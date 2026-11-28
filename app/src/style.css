@@ -5827,6 +5827,9 @@ button.app-fi-row:hover, button.app-fi-row:focus-visible { background: #f7f6f3; 
 .app-fi-table-menu .app-fi-tr { grid-template-columns: minmax(0, 1fr) repeat(var(--fi-cols, 2), minmax(110px, 190px)) 44px; }
 .app-fi-narrow .app-fi-table-menu .app-fi-tr { grid-template-columns: minmax(0, 1fr) 44px; }
 .app-fi-narrow .app-fi-th > .app-fi-thmenu { display: block; }
+/* the name alone (favourites; a list with every column unticked) */
+.app-fi-table-solo .app-fi-tr { grid-template-columns: minmax(0, 1fr); }
+.app-fi-table-solo.app-fi-table-menu .app-fi-tr { grid-template-columns: minmax(0, 1fr) 44px; }
 div.app-fi-row {
   min-height: 58px; padding-top: 8px; padding-bottom: 8px; cursor: pointer;
   border-bottom: 1px solid #f1efec; background: #fff;

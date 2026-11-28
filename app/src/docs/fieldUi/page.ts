@@ -15,7 +15,7 @@ import { clear, el } from "../../../../shared/ui/dom";
 import { fileTypeChip } from "../../../../shared/ui/format";
 import { copyText } from "../../../../shared/ui/clipboard";
 import { qrSvg } from "../../../../shared/ui/qr";
-import { DocRow, LIBRARY_SLOT, formatDayMonthYear, splitNameForEllipsis } from "../rows";
+import { DocRow, LIBRARY_SLOT, formatDayMonthShortYear, splitNameForEllipsis } from "../rows";
 import { KeptList, KeyValue, fetchedWords, forgetInterface, keepDefinition, keepList, keptDefinition, keptList } from "./cache";
 import {
   FieldColumn,
@@ -121,7 +121,7 @@ export function cellText(col: FieldColumn, values: Record<string, string>): stri
   if (col.kind === "date") {
     // the ISO twin is the real value; the display text is the site's locale
     const iso = values[`${col.internal}.`] ?? "";
-    return iso !== "" ? formatDayMonthYear(iso) : raw;
+    return iso !== "" ? formatDayMonthShortYear(iso) : raw;
   }
   if (col.kind === "person") return raw.split(";")[0].trim();
   return raw;
@@ -385,9 +385,11 @@ export function mountFieldPage(parent: HTMLElement, o: FieldPageOpts): () => voi
           else listBox.appendChild(emptyState(searching));
           return;
         }
-        const table = el("div", "app-fi-table" + (o.source.extras !== undefined ? " app-fi-table-menu" : ""));
+        // a list with no column but the name: CSS's repeat() takes no
+        // zero, so that layout has a class of its own
+        const table = el("div", "app-fi-table" + (o.source.extras !== undefined ? " app-fi-table-menu" : "") + (d.columns.length === 0 ? " app-fi-table-solo" : ""));
         table.setAttribute("role", "table");
-        table.style.setProperty("--fi-cols", String(d.columns.length));
+        if (d.columns.length > 0) table.style.setProperty("--fi-cols", String(d.columns.length));
         const cur = sort ?? d.sort;
         const headRow = el("div", "app-fi-tr app-fi-th");
         headRow.setAttribute("role", "row");
@@ -558,8 +560,8 @@ export function mountFieldPage(parent: HTMLElement, o: FieldPageOpts): () => voi
           content.appendChild(box);
           return;
         }
-        const table = el("div", "app-fi-table app-fi-table-menu");
-        table.style.setProperty("--fi-cols", "0");
+        // the name and the menu only: a favourite carries no columns
+        const table = el("div", "app-fi-table app-fi-table-menu app-fi-table-solo");
         for (const r of [...rows].sort((a, b) => a.name.toLowerCase().localeCompare(b.name.toLowerCase()))) {
           const tr = el("div", "app-fi-tr app-fi-row");
           tr.tabIndex = 0;

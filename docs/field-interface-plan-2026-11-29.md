@@ -690,3 +690,11 @@ NOT SEEN RUNNING: anything against the real term store, SharePoint or
 Dataverse — Ben's walk on dev is the first time the builder meets
 them.
 
+### Stage 4 test walk (Ben, on dev, 2026-11-29)
+
+| # | Test | Result |
+|---|---|---|
+| 1 | The tab, and a new interface from the template | Pass |
+| 2 | The template's ticks, Save, the list row | Pass |
+| 3 | The frontline page from its link | Two faults, fixed: on a wide screen the "My favourites" list dropped each ⋮ under its name (the table asked CSS for `repeat(0, …)`, which is not valid, so the row lost its layout — now `app-fi-table-solo`, used for any list with no column but the name); and dates in the field list read **dd-MMM-yy** ("19-Jan-26", `formatDayMonthShortYear`) at Ben's word, not dd-MMM-yyyy. His picture also showed the top bar blank — asked whether it was cropped |
+

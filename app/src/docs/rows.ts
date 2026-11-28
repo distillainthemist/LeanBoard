@@ -905,6 +905,15 @@ export function formatDayMonthYear(iso: string): string {
   return `${String(d.getDate()).padStart(2, "0")}-${MONTHS_SHORT[d.getMonth()]}-${d.getFullYear()}`;
 }
 
+/** dd-MMM-yy, "19-Jan-26" (Ben, 2026-11-29): the field interface's
+ *  dates, read at arm's length. Local date parts, as above. */
+export function formatDayMonthShortYear(iso: string): string {
+  const t = Date.parse(iso);
+  if (iso === "" || Number.isNaN(t)) return iso;
+  const d = new Date(t);
+  return `${String(d.getDate()).padStart(2, "0")}-${MONTHS_SHORT[d.getMonth()]}-${String(d.getFullYear() % 100).padStart(2, "0")}`;
+}
+
 /** A humane distance to a date ("in 18 months", "8 days ago",
  *  "today") — the review-due hint beside the absolute date (overlay
  *  polish O2). "" for anything unparseable: the hint is decoration,

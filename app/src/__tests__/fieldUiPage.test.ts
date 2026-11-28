@@ -14,7 +14,7 @@ const owner = { internal: "Owner", label: "Owner", kind: "person" as const };
 
 describe("a cell in the list", () => {
   it("shows a date from its ISO twin, not the site's own spelling of it", () => {
-    expect(cellText(approved, { Effective: "1/19/2026", "Effective.": "2026-01-19T00:00:00Z" })).toMatch(/19-Jan-2026|18-Jan-2026/);
+    expect(cellText(approved, { Effective: "1/19/2026", "Effective.": "2026-01-19T00:00:00Z" })).toMatch(/^(19|18)-Jan-26$/);
     expect(cellText(approved, { Effective: "19 Jan 2026" })).toBe("19 Jan 2026");
     expect(cellText(approved, {})).toBe("");
   });
@@ -29,7 +29,7 @@ describe("Library and Modified as list columns", () => {
   it("fills in what the feed does not put among a row's columns", () => {
     const r = withOwn({ ...row("a.pdf", { DocType: "Form" }), modified: "2026-11-02T03:00:00Z" }, { title: "Standards" });
     expect(cellText({ internal: "__library", label: "Library", kind: "text" }, r.values)).toBe("Standards");
-    expect(cellText({ internal: "Modified", label: "Modified", kind: "date" }, r.values)).toMatch(/Nov-2026$/);
+    expect(cellText({ internal: "Modified", label: "Modified", kind: "date" }, r.values)).toMatch(/Nov-26$/);
     // a feed that did bring the date keeps its own
     expect(withOwn({ ...row("a.pdf", { "Modified.": "2026-01-01T00:00:00Z" }), modified: "2026-11-02T03:00:00Z" }, { title: "S" }).values["Modified."]).toBe("2026-01-01T00:00:00Z");
   });
