@@ -255,3 +255,15 @@ steps:
 1. Settings → Users → "Import a site's team…". In "Add another starting person" type three letters and wait. Pick someone, then search for them again.
 2. Settings → UAT → a run's testers. Type two letters of a roster name; pick with ↓ and Enter; type another.
 expected: step 1 one directory search goes out after the typing pauses; the pick becomes a chip; searched again they show greyed with "already a start"; step 2 the roster matches show at once, the pick joins the testers and the cursor stays in the box; a tester already chosen is not offered
+
+## Journey 8 — Field interfaces (field-interface-plan-2026-11-29)
+
+### UAT-SET-023 — The camera test says whether this device may scan
+persona: user
+modules: cameraProbe.ts screens/settings.ts
+preconditions: the hosted app on a phone and on a laptop; a QR code to hand (any one)
+steps:
+1. Settings → My profile → Camera test → "Test the camera". Answer the browser's prompt, if it asks.
+2. Read the two lines at the top of the result. If the picture shows, point it at the QR code.
+3. Press "Copy the result". Press Stop. Leave the tab while the camera is running, on a second try.
+expected: step 1 either the camera's picture shows, or a line says it was REFUSED and who refused (the frame LeanBoard runs in, this device's own setting, no camera, a busy camera); step 2 the first line reads "CAMERA: ALLOWED" or "CAMERA: REFUSED" and the second says whether the device reads QR codes by itself; where it does, the code's text shows as text and nothing opens; step 3 the result is on the clipboard (or a line says to copy it by hand); Stop turns the camera off, and so does leaving the tab; no picture is stored or sent

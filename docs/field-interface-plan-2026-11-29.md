@@ -11,9 +11,9 @@ screen. A design concept came with the brief
 reference, not the target: the result must match LeanBoard's current
 look and feel.
 
-**Status: review done; ten questions answered (2026-11-29); THE PLAN
-IS WRITTEN AND AWAITS BEN'S APPROVAL, with two decisions still open
-(A and B below). NO CODE until it is approved.**
+**Status: PLAN APPROVED by Ben, 2026-11-29** ("Choice 1, approved"),
+with decision A made (a new table) and decision B waiting on the
+camera test. Building began the same day with stage 0.
 
 ## The brief, in Ben's words
 
@@ -224,7 +224,10 @@ and document controllers.
 
 ### Decisions still open
 
-**A. Where the definitions are stored.**
+**A. Where the definitions are stored.** DECIDED: **a new table, one
+row per interface** (Ben, 2026-11-29, choice 1). The release is
+SCHEMA-CARRYING: Ben signs in for the dev deploy; production imports
+the managed solution first. The options as put to him:
 
 1. *A new table, one row per interface (recommended).* Each interface
    is its own small row, saved by itself, filtered by site on the
@@ -240,6 +243,12 @@ and document controllers.
    code. It will run out of room.
 
 **B. How the scanner reads a code** (only if the camera probe passes).
+DECIDED: **decide after the camera test** (Ben, 2026-11-29, choice 1):
+the stage 0 test page reports, on each device it is opened on, whether
+the camera is allowed AND whether that device reads codes by itself.
+If every device can, nothing is added; if some cannot, the choice is
+made then, knowing which. Writing our own reader is ruled out. The
+options as put to him:
 
 1. *The browser's own reader, where it has one.* No new code in the
    app. It works on Android phones and on Macs; it does NOT work on
@@ -316,3 +325,29 @@ its builder (about 53 hours); 5 to 7 can follow in a second release.
 - Export from the field interface.
 - Anything for Restricted View readers or shared device accounts
   (question 1).
+
+## As built
+
+### Stage 0 (2026-11-29, on dev, unreleased) — SCHEMA-CARRYING
+
+- **The table.** `ben_ltkdocinterface` in `data/schema.mjs`: the
+  interface's id (the key, and what its links carry), its site (blank
+  = the whole company), the definition as JSON (up to 1,048,576
+  characters), an order, who saved it and when. Deployed to dev with
+  the repo's own tool; the dev token was refreshed from the sign-in of
+  2026-11-26 (`exchange-token.mjs`), so no new sign-in was needed.
+  Wired into the app with `pac code add-data-source`. Nothing reads or
+  writes it yet.
+- **The camera test.** `app/src/cameraProbe.ts`, mounted in Settings →
+  My profile beside the other diagnostics, runnable by anyone. It
+  reports whether the camera is allowed and, when it is not, who
+  refused (the frame's policy where the browser tells, the device's
+  own remembered answer, no camera, a busy camera); whether the device
+  reads QR codes by itself (`BarcodeDetector` with `qr_code`); and
+  shows a code it reads as TEXT. "Copy the result" gives the lines to
+  paste back. The camera stops on Stop and when the tab is left.
+  `refusalWords` and `probeSummary` are pure and tested. UAT-SET-023.
+
+**Not seen running:** the test itself — it needs the hosted app and a
+camera. That is its whole point: Ben runs it on a phone and a laptop,
+and decision B is made from what it says.

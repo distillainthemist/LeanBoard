@@ -40,6 +40,13 @@ export const dataSourcesInfo = {
     "dataSourceType": "Dataverse",
     "apis": {}
   },
+  "ben_ltkdocinterfaces": {
+    "tableId": "",
+    "version": "",
+    "primaryKey": "ben_ltkdocinterfaceid",
+    "dataSourceType": "Dataverse",
+    "apis": {}
+  },
   "ben_ltkhealthchecks": {
     "tableId": "",
     "version": "",

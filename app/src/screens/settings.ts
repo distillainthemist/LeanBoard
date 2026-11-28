@@ -788,6 +788,26 @@ async function renderProfile(
   });
   body.append(diagNote, diagBtn, diagOut);
 
+  // ---- camera test (field-interface-plan-2026-11-29, stage 0) ---------
+  // Whether the hosted app may use the camera, and whether this device
+  // reads a QR code by itself: measured, on the device it is run on —
+  // the field interface's scan button waits on the answer. Anyone may
+  // run it; nothing is stored or sent.
+  body.appendChild(settingsSection("Camera test"));
+  const camHost = el("div", "app-camprobe");
+  body.appendChild(camHost);
+  void import("../cameraProbe").then(({ mountCameraProbe }) => {
+    if (!camHost.isConnected) return;
+    const stopCamera = mountCameraProbe(camHost);
+    // leaving the tab must not leave the camera running
+    const watch = new MutationObserver(() => {
+      if (camHost.isConnected) return;
+      stopCamera();
+      watch.disconnect();
+    });
+    watch.observe(document.body, { childList: true, subtree: true });
+  });
+
   // ---- notification probe (N0, kept as a support tool) -----------------
   // Measures the Teams/Outlook transports the notification feature rides
   // (docs/leanboard-notifications-plan.md). Email goes to YOURSELF; the

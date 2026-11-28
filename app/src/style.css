@@ -5741,3 +5741,8 @@ button.app-docs-featbtn-on { color: var(--app-accent); border-color: var(--app-a
 .app-pr-yearchange { white-space: nowrap; }
 /* the priority form: a year with no sub-pillars to choose (report 23) */
 .app-cp-nosubs { font-size: 12.5px; color: #7a1c12; padding: 6px 0; }
+
+/* ---- the camera test (cameraProbe.ts): Settings → My profile ---- */
+.app-camprobe { display: flex; flex-direction: column; gap: 8px; align-items: flex-start; }
+.app-camprobe-video { width: min(360px, 100%); border-radius: 10px; border: 1px solid #e4e0d8; background: #111; }
+.app-camprobe-read { font-size: 14px; font-weight: 600; overflow-wrap: anywhere; }

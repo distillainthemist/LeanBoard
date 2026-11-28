@@ -209,6 +209,10 @@
         "leanboardattachments": {
           "entitySetName": "ben_ltkattachments",
           "logicalName": "ben_ltkattachment"
+        },
+        "leanboarddocumentinterfaces": {
+          "entitySetName": "ben_ltkdocinterfaces",
+          "logicalName": "ben_ltkdocinterface"
         }
       },
       "environmentVariableName": ""

@@ -828,6 +828,32 @@ export const TABLES = [
     },
     role: { delete: true },
   },
+  {
+    // A FIELD INTERFACE (field-interface-plan-2026-11-29.md): a page for
+    // frontline people, opened by a link or a QR code, that walks them
+    // through up to three steps of tiles to a list of approved
+    // documents. One row per interface, saved by itself — the Documents
+    // configuration row has no room for them (its JSON column holds
+    // 200 000 characters) and two site admins saving at once must not
+    // overwrite each other. The definition is SELF-CONTAINED: the page
+    // reads this row and nothing else before it shows its tiles.
+    // ben_site "" = the whole company.
+    schema: "ben_LTKDocInterface",
+    logical: "ben_ltkdocinterface",
+    display: "LeanBoard Document Interface",
+    plural: "LeanBoard Document Interfaces",
+    primaryNameMax: 200, // the interface's name, as its page titles it
+    columns: {
+      ben_interfaceid: { ...text(40), display: "Interface Id (in its links)", required: true },
+      ben_site: { ...text(200), display: "Site (blank = whole company)" },
+      ben_definitionjson: { ...memo(1048576), display: "Definition (JSON)" },
+      ben_order: { kind: "int", display: "Order" },
+      ben_modifiedbyname: { ...text(200), display: "Last saved by (name)" },
+      ben_savedat: { ...text(40), display: "Last saved at (ISO)" },
+    },
+    key: ["ben_interfaceid"],
+    role: { delete: true },
+  },
   // ---- Improvement (P7 templates builder, 2026-08-19; design review 11a) ---
   {
     // An initiative template: method, stages (each mapped to PDCA, with an
