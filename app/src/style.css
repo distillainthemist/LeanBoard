@@ -5851,7 +5851,9 @@ button.app-fi-rowmenu:hover { background: #eceae5; color: #26241f; }
 
 /* ---- Settings → Document interfaces: the list and the builder
    (field-interface plan, stage 4) ------------------------------------- */
-.app-fb-listhead { display: flex; align-items: center; margin: -30px 0 10px; }
+/* its own row, clear of the card's edge and of the section strip above
+   (Ben, 2026-11-29: the button sat too close to the border) */
+.app-fb-listhead { display: flex; align-items: center; margin: 10px 0 12px; padding: 0 4px; }
 .app-fb-list { display: flex; flex-direction: column; }
 .app-fb-list > .app-section { margin-top: 14px; }
 .app-fb-row { display: flex; align-items: center; gap: 8px; padding: 10px 2px; border-top: 1px solid #f1efec; }

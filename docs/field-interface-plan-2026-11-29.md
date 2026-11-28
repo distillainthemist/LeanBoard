@@ -697,4 +697,5 @@ them.
 | 1 | The tab, and a new interface from the template | Pass |
 | 2 | The template's ticks, Save, the list row | Pass |
 | 3 | The frontline page from its link | Two faults, fixed: on a wide screen the "My favourites" list dropped each ⋮ under its name (the table asked CSS for `repeat(0, …)`, which is not valid, so the row lost its layout — now `app-fi-table-solo`, used for any list with no column but the name); and dates in the field list read **dd-MMM-yy** ("19-Jan-26", `formatDayMonthShortYear`) at Ben's word, not dd-MMM-yyyy. His picture also showed the top bar blank — asked whether it was cropped |
+| 3b | "New interface" sat too close to the border (Ben) | Fixed: the button has its own row with space above and at the side, no longer pulled up beside the heading |
 
