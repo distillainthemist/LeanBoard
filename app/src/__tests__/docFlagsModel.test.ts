@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { DEFAULT_REVIEW_LEVELS, DocFlag, flagChipText, flagKey, flagNotice, flagTitle, flagsByDoc, flagsForTasks, reviewLevelsOf } from "../docs/docFlagsModel";
+import { DEFAULT_REVIEW_LEVELS, DocFlag, flagAudience, flagChipText, flagKey, flagNotice, flagOwners, flagTitle, flagsByDoc, flagsForTasks, reviewLevelsOf, rolePeopleOf } from "../docs/docFlagsModel";
 
 const flag = (over: Partial<DocFlag>): DocFlag => ({
   id: "f", site: "https://x/sites/a", listId: "l1", itemId: 1, uid: "", docName: "Doc", docVersion: "2.0", level: "Content review", comment: "", status: "open", source: "register",
@@ -36,5 +36,33 @@ describe("document flags (issue 23)", () => {
     expect(n.message).toContain("Ann flagged “SOP 1” — Withdraw");
     expect(n.quote.text).toBe("out of date");
     expect(flagNotice({ level: "x", docName: "d", flaggerName: "", comment: "" }).quote.text).toBe("(no comment)");
+  });
+  it("a person column's people: names and emails paired by position", () => {
+    expect(rolePeopleOf({ Owner: "Sam Lee; Kim Lowe", "Owner#email": "sam@x.com;kim@x.com" }, "Owner")).toEqual([
+      { name: "Sam Lee", email: "sam@x.com" },
+      { name: "Kim Lowe", email: "kim@x.com" },
+    ]);
+    // a name the feed did not carry falls back to the address
+    expect(rolePeopleOf({ Owner: "Sam Lee", "Owner#email": "sam@x.com;kim@x.com" }, "Owner")[1]).toEqual({ name: "kim@x.com", email: "kim@x.com" });
+    expect(rolePeopleOf({ Owner: "Sam Lee" }, "Owner")).toEqual([]);
+    expect(rolePeopleOf({ Owner: "Sam Lee", "Owner#email": "sam@x.com" }, "")).toEqual([]);
+  });
+  it("who hears a flag: the owners, never the person flagging; else the controllers", () => {
+    const sam = { name: "Sam Lee", email: "sam@x.com" };
+    const kim = { name: "Kim Lowe", email: "kim@x.com" };
+    const ctl = [{ name: "Con Troller", email: "con@x.com" }, { name: "Me", email: "ME@x.com" }, { name: "No Mail", email: "" }];
+    expect(flagOwners([sam, kim], "SAM@x.com")).toEqual([kim]);
+    const one = flagAudience([sam], ctl, "me@x.com");
+    expect(one.recipients).toEqual([sam]);
+    expect(one.label).toBe("Sam Lee (the owner) will");
+    expect(flagAudience([sam, kim], ctl, "me@x.com").label).toBe("Sam Lee, Kim Lowe (the owners) will");
+    // the owner flags their own document: the controllers hear, less the flagger
+    const own = flagAudience([sam], ctl, "sam@x.com");
+    expect(own.recipients).toEqual([{ name: "Con Troller", email: "con@x.com" }, { name: "Me", email: "ME@x.com" }]);
+    expect(own.label).toContain("You are the owner");
+    const none = flagAudience([], ctl, "me@x.com");
+    expect(none.recipients).toEqual([{ name: "Con Troller", email: "con@x.com" }]);
+    expect(none.label).toBe("No owner is named on this document — the document controllers (Con Troller) will");
+    expect(flagAudience([], [], "me@x.com").label).toContain("(none found)");
   });
 });

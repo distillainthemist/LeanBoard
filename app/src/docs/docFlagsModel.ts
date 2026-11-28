@@ -37,6 +37,42 @@ export function reviewLevelsOf(cfg: { reviewLevels: string[] }): string[] {
   return own.length > 0 ? own : [...DEFAULT_REVIEW_LEVELS];
 }
 
+export interface FlagPerson {
+  name: string;
+  email: string;
+}
+
+/** A person column's people from a row — the feed keeps display names
+ *  in the value and emails under "<col>#email", paired by position. */
+export function rolePeopleOf(values: Record<string, string>, internal: string): FlagPerson[] {
+  if (internal === "") return [];
+  const names = (values[internal] ?? "")
+    .split(";")
+    .map((s) => s.trim())
+    .filter((s) => s !== "");
+  const mails = (values[`${internal}#email`] ?? "").split(";").filter((s) => s !== "");
+  return mails.map((email, i) => ({ email, name: names[i] ?? email }));
+}
+
+/** The owners a flag goes to: the named owners, less the person
+ *  flagging (Teams refuses a chat with yourself). */
+export function flagOwners(named: FlagPerson[], myEmail: string): FlagPerson[] {
+  return named.filter((p) => p.email.toLowerCase() !== myEmail.toLowerCase());
+}
+
+/** Who hears a flag, and the words the dialog says it with: the
+ *  document's owners; where there are none to tell, the document
+ *  controllers. ONE rule for the register and the field interface. */
+export function flagAudience(named: FlagPerson[], controllers: FlagPerson[], myEmail: string): { recipients: FlagPerson[]; label: string } {
+  const owners = flagOwners(named, myEmail);
+  if (owners.length > 0) return { recipients: owners, label: `${owners.map((p) => p.name).join(", ")} (${owners.length === 1 ? "the owner" : "the owners"}) will` };
+  const recipients = controllers.filter((m) => m.email !== "" && m.email.toLowerCase() !== myEmail.toLowerCase());
+  return {
+    recipients,
+    label: `${named.length > 0 ? "You are the owner" : "No owner is named on this document"} — the document controllers (${recipients.map((p) => p.name).join(", ") || "none found"}) will`,
+  };
+}
+
 /** The register's key for a document: list + item. */
 export function flagKey(listId: string, itemId: number): string {
   return `${listId.trim().toLowerCase()}:${itemId}`;

@@ -11,7 +11,8 @@ import { paneLabels, sortByDictionary } from "../model";
 import { DocRow, buildRenderViewXml } from "../rows";
 import { openDocViewer } from "../viewer";
 import type { FieldInterface } from "./model";
-import type { FieldSource } from "./page";
+import { liveExtras } from "./actions";
+import type { FieldExtras, FieldSource } from "./page";
 import { readInterface } from "./store";
 
 /** Open a document from a field list. The list's rows carry only the
@@ -19,8 +20,8 @@ import { readInterface } from "./store";
  *  properties then read as they do everywhere else. The Documents
  *  configuration is read HERE, at the moment of reading a document,
  *  never before the list. */
-function openDocument(d: FieldInterface, row: DocRow): () => void {
-  let closed = false;
+function openDocument(d: FieldInterface, row: DocRow, closed: () => void, extras: FieldExtras): () => void {
+  let shut = false;
   let closeViewer: (() => void) | null = null;
   const line = el("div", "app-fi-opening", "Opening the document…");
   document.body.appendChild(line);
@@ -35,13 +36,17 @@ function openDocument(d: FieldInterface, row: DocRow): () => void {
         const lib = libraries.find((l) => l.listId.toLowerCase() === row.listId.toLowerCase()) ?? libraries.find((l) => d.libraries.some((x) => x.listId === l.listId.toLowerCase()));
         if (lib === undefined) return fail("This document's library is not available to you.");
         const site = app.siteUrl !== "" ? app.siteUrl : d.siteUrl;
+        // a favourite carries no item number: it is opened by its file,
+        // as the Documents screen opens its own favourites
         const [page, driveId] = await Promise.all([
-          renderListPage(site, lib.listId, buildRenderViewXml({ idIn: [row.id], fields: lib.config.columns.filter((c) => c.available).map((c) => c.internal), rowLimit: 1 })),
+          row.id > 0
+            ? renderListPage(site, lib.listId, buildRenderViewXml({ idIn: [row.id], fields: lib.config.columns.filter((c) => c.available).map((c) => c.internal), rowLimit: 1 }))
+            : Promise.resolve({ rows: [row], next: "", error: "" }),
           driveIdFor(site, lib.listId),
         ]);
         // a transport failure comes back SOFT: thrown here so it is retried
         if (page.error !== "") throw new Error(page.error);
-        if (closed) return line.remove();
+        if (shut) return line.remove();
         const full = page.rows[0];
         if (full === undefined) return fail("This document is no longer there, or you cannot see it.");
         const dict = app.sites[Object.keys(app.sites)[0] ?? ""] ?? { columns: [] };
@@ -53,6 +58,12 @@ function openDocument(d: FieldInterface, row: DocRow): () => void {
           libraryName: lib.config.title !== "" ? lib.config.title : lib.name,
           askToWork: false,
           detailsOpen: false,
+          // the person closed it themselves: the page takes its Back
+          // entry out again
+          onClose: () => {
+            if (!shut) closed();
+          },
+          favorite: { isFav: () => extras.isFavourite(full), toggle: () => extras.toggleFavourite(full) },
           labels: paneLabels(lib.config.columns, dict),
           columns: sortByDictionary(
             lib.config.columns.filter((c) => c.available).map((c) => c.internal),
@@ -61,20 +72,21 @@ function openDocument(d: FieldInterface, row: DocRow): () => void {
         });
         return;
       } catch (e) {
-        if (closed) return line.remove();
+        if (shut) return line.remove();
         if (tries >= 2) return fail(`The document could not be opened: ${(e instanceof Error ? e.message : String(e)).slice(0, 160)}`);
         await new Promise((r) => setTimeout(r, 900));
       }
     }
   })();
   return () => {
-    closed = true;
+    shut = true;
     line.remove();
     closeViewer?.();
   };
 }
 
 export function liveSource(): FieldSource {
+  const extras = liveExtras();
   return {
     definition: readInterface,
     page: async (d, lib, ask, next, limit) => {
@@ -83,7 +95,8 @@ export function liveSource(): FieldSource {
       const p = await renderListPage(d.siteUrl, lib.listId, xml, next);
       return { rows: p.rows, next: p.next, error: p.error };
     },
-    open: openDocument,
+    open: (d, row, closed) => openDocument(d, row, closed, extras),
     linkTo: fieldInterfaceUrl,
+    extras,
   };
 }

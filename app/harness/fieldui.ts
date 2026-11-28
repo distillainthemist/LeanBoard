@@ -70,6 +70,7 @@ for (const a of [...termsAtLevel(org, 3), ...termsAtLevel(org, 2)]) {
 }
 
 const wait = (ms: number) => new Promise((r) => setTimeout(r, ms));
+const starred = new Set<string>(["u3", "u11"]);
 const log: string[] = [];
 (window as unknown as { log: string[] }).log = log;
 const source: FieldSource = {
@@ -100,6 +101,20 @@ const source: FieldSource = {
     setTimeout(() => banner.remove(), 1600);
   },
   linkTo: (id, picks) => `https://apps.powerapps.com/play/e/env/app/appid?ltkfind=${encodeURIComponent([id, ...picks].join("~"))}`,
+  extras: {
+    docLink: (row) => `https://apps.powerapps.com/play/e/env/app/appid?ltkdoc=l1:${row.id}`,
+    report: (_d, row) => log.push(`report ${row.name}`),
+    favourites: async () => {
+      await wait(60);
+      return docs.filter((r) => starred.has(r.uniqueId)).map((r) => ({ ...r, id: 0, values: {} }));
+    },
+    isFavourite: (row) => starred.has(row.uniqueId),
+    toggleFavourite: async (row) => {
+      if (starred.has(row.uniqueId)) starred.delete(row.uniqueId);
+      else starred.add(row.uniqueId);
+      return starred.has(row.uniqueId);
+    },
+  },
 };
 
 const host = document.getElementById("host")!;

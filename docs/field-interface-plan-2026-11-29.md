@@ -451,3 +451,63 @@ phone's Back key goes up a step and closes the document, rather than
 only closing the document.
 
 UAT-DOC-125, UAT-DOC-126.
+
+### The camera test's first result (Ben, 2026-11-29, on dev `v0.101.0-4-gf40013f`)
+
+Run on Ben's phone, in the **Power Apps app on an iPhone** (iOS 18.7;
+the device line carries `PowerApps/…`):
+
+| What | Result |
+|---|---|
+| Camera | **ALLOWED** (back camera; the picture showed) |
+| Reads QR codes by itself | **NO** — the app would have to bring a reader |
+| In a frame | no — the phone app shows LeanBoard as the top page, which is why the camera question does not arise there |
+| Frame policy | not told (Safari's engine does not say) |
+| Remembered answer | prompt |
+
+So: the scan button CAN work in the Power Apps phone app, and on an
+iPhone it needs a reader the app brings — which makes decision B a
+real choice now. Still unknown: a laptop browser, where LeanBoard IS in
+the player's frame. That only decides whether the button shows there.
+
+### Stage 3 (2026-11-29, on dev, unreleased) — a document's menu, "My favourites"
+
+Question 8's answer, built as the app's EXISTING features reached from
+the field page. Nothing new is stored.
+
+- **A ⋮ on every row** (`openRowMenu` in `fieldUi/page.ts`): Add to /
+  Remove from favourites, Report a problem, Copy link, and a QR code of
+  that link. A row is now a `div` with the ⋮ as its own button, so
+  pressing the menu never opens the document.
+- **"My favourites"** is the first tile of the first step (pick `fav`,
+  `#/find/<id>/fav`). It reads the person's ONE favourites list
+  (`docPrefs`, `toggleFavorite`), the same list the Documents tab
+  shows: not per interface, and not filtered to the interface's
+  libraries. A favourite carries no item number, so it opens by its
+  file (as Documents opens its own favourites) and its menu offers
+  only Remove.
+- **Report a problem** is the document flag (`openFlagDialog`, source
+  "register"). Who hears is now ONE rule, `flagAudience` in
+  `docFlagsModel.ts` (with `rolePeopleOf`, `flagOwners`): the owners,
+  never the person flagging, else the document controllers. The
+  register's `openFlagRow` was moved onto it in the same change. The
+  field list reads only the columns it shows, so the owner is read
+  fresh for the one row when the menu item is pressed. That is the
+  page's first read of the documents config, and it happens only on
+  that press.
+- **The page takes these as `FieldExtras`** (`FieldSource.extras`):
+  the live ones are `fieldUi/actions.ts` `liveExtras()`, the harness
+  has a fake, and a source without extras shows no ⋮ and no
+  favourites tile (the builder's preview will run that way).
+- **Back closes a document** (a fault found building this): opening a
+  document now adds one history entry, so the phone's Back key closes
+  the viewer and leaves the list where it was. Before, Back went up a
+  step underneath the open document.
+
+Checked in the harness on phone and wide widths: the tile, the
+favourites list, the menu and its QR code, a row still opening, Back.
+Tests: `docFlagsModel.test.ts` (the audience rule). UAT-DOC-127. The
+flag reaching Teams, favourites saved to the person's row and the
+Back key in the Power Apps phone app are Ben's checks, once the
+builder (stage 4) gives him an interface to open.
+

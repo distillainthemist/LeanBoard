@@ -5823,6 +5823,24 @@ button.app-fi-row:hover, button.app-fi-row:focus-visible { background: #f7f6f3; 
 .app-fi-menu { position: fixed; z-index: 40; width: 240px; }
 .app-fi-qr { display: flex; flex-direction: column; align-items: center; gap: 4px; padding: 10px 8px 6px; }
 .app-fi-qrnote { font-size: 12px; color: #6d675c; }
+/* a document's own ⋮, and "My favourites" */
+.app-fi-table-menu .app-fi-tr { grid-template-columns: minmax(0, 1fr) repeat(var(--fi-cols, 2), minmax(110px, 190px)) 44px; }
+.app-fi-narrow .app-fi-table-menu .app-fi-tr { grid-template-columns: minmax(0, 1fr) 44px; }
+.app-fi-narrow .app-fi-th > .app-fi-thmenu { display: block; }
+div.app-fi-row {
+  min-height: 58px; padding-top: 8px; padding-bottom: 8px; cursor: pointer;
+  border-bottom: 1px solid #f1efec; background: #fff;
+}
+div.app-fi-row:last-child { border-bottom: none; }
+div.app-fi-row:hover, div.app-fi-row:focus-visible { background: #f7f6f3; }
+div.app-fi-row:focus-visible { outline: 2px solid var(--app-accent, #2563eb); outline-offset: -2px; }
+button.app-fi-rowmenu {
+  width: 44px; height: 44px; border: none; border-radius: 8px; background: none; cursor: pointer;
+  font: inherit; font-size: 18px; color: #8a847a;
+}
+button.app-fi-rowmenu:hover { background: #eceae5; color: #26241f; }
+.app-fi-tile-fav { background: #fbfcff; border-color: #cdd8f5; }
+.app-fi-tilestar { font-size: 20px; color: var(--app-accent, #2563eb); line-height: 1; }
 .app-fi-opening {
   position: fixed; left: 16px; right: 16px; bottom: 16px; z-index: 60; margin: 0 auto; max-width: 420px;
   padding: 12px 14px; border-radius: 10px; background: #26241f; color: #fff; font-size: 14px; text-align: center;

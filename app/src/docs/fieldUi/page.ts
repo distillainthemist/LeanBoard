@@ -23,6 +23,7 @@ import {
   FieldLibrary,
   LibraryAsk,
   PICK_ALL,
+  PICK_FAVOURITES,
   PICK_OTHER,
   cleanPicks,
   crumbsOf,
@@ -52,10 +53,26 @@ export interface FieldSource {
   /** One page of one library's documents for an ask. */
   page: (d: FieldInterface, lib: FieldLibrary, ask: LibraryAsk, next: string, limit: number) => Promise<FieldPage>;
   /** Open a document, whole, in the viewer. May hand back the viewer's
-   *  close, so leaving the page does not leave a document open over it. */
-  open: (d: FieldInterface, row: DocRow) => (() => void) | void;
+   *  close, so leaving the page does not leave a document open over it;
+   *  `closed` is called when the person closes the viewer themselves. */
+  open: (d: FieldInterface, row: DocRow, closed: () => void) => (() => void) | void;
   /** The link to a place, for "Copy link to this place" and its QR code. */
   linkTo: (id: string, picks: string[]) => string;
+  /** What a person can do with a document beyond opening it (stage 3).
+   *  Absent in the builder's preview. */
+  extras?: FieldExtras;
+}
+
+export interface FieldExtras {
+  /** The link to one document; "" = it has none to give. */
+  docLink: (row: DocRow) => string;
+  /** "Report a problem": the document flag, to its owners. */
+  report: (d: FieldInterface, row: DocRow) => void;
+  /** The person's starred documents. */
+  favourites: () => Promise<DocRow[]>;
+  isFavourite: (row: DocRow) => boolean;
+  /** Star or unstar; resolves to whether it is starred now. */
+  toggleFavourite: (row: DocRow) => Promise<boolean>;
 }
 
 export interface FieldPageOpts {
@@ -121,6 +138,48 @@ export function mountFieldPage(parent: HTMLElement, o: FieldPageOpts): () => voi
   let dead = false;
   let closeOpened: (() => void) | null = null;
   let stopResize: (() => void) | null = null;
+
+  /** Open a document. While it is open, Back — and a phone's Back key —
+   *  CLOSES THE DOCUMENT and leaves the person on the list; it used to
+   *  go up a step as well. One history entry is added for the document
+   *  and taken away again when it is closed by its own button. */
+  const openDoc = (d: FieldInterface, row: DocRow) => {
+    closeOpened?.();
+    let pushed = false;
+    if (o.draft === undefined) {
+      try {
+        history.pushState({ ltkFieldDoc: true }, "");
+        pushed = true;
+      } catch {
+        pushed = false;
+      }
+    }
+    const onPop = () => {
+      window.removeEventListener("popstate", onPop);
+      pushed = false;
+      closeViewer?.();
+      closeOpened = null;
+    };
+    if (pushed) window.addEventListener("popstate", onPop);
+    const closeViewer =
+      o.source.open(d, row, () => {
+        // closed by its own button: take the document's entry back out
+        window.removeEventListener("popstate", onPop);
+        closeOpened = null;
+        if (pushed) {
+          pushed = false;
+          try {
+            history.back();
+          } catch {
+            /* the entry stays; Back then does nothing visible once */
+          }
+        }
+      }) ?? null;
+    closeOpened = () => {
+      window.removeEventListener("popstate", onPop);
+      closeViewer?.();
+    };
+  };
   const timers = new Set<ReturnType<typeof setTimeout>>();
   const later = (fn: () => void, ms: number) => {
     const t = setTimeout(() => {
@@ -244,6 +303,14 @@ export function mountFieldPage(parent: HTMLElement, o: FieldPageOpts): () => voi
       clear(content);
       const grid = el("div", "app-fi-tiles");
       const go = (pick: string) => o.navigate(fieldHash(d.id, picksAfter(d, picks, n, pick)));
+      // "My favourites" leads the first step: the few documents a person
+      // reopens every week are one tap away
+      if (n === 0 && o.source.extras !== undefined) {
+        const b = btn("", "app-fi-tile app-fi-tile-fav");
+        b.append(el("span", "app-fi-tilestar", "★"), el("span", "app-fi-tilename", "My favourites"));
+        b.addEventListener("click", () => go(PICK_FAVOURITES));
+        grid.appendChild(b);
+      }
       for (const t of tilesAt(d, n, picks)) {
         const b = btn("", "app-fi-tile");
         b.appendChild(el("span", "app-fi-tilename", tileName(t)));
@@ -304,7 +371,7 @@ export function mountFieldPage(parent: HTMLElement, o: FieldPageOpts): () => voi
           else listBox.appendChild(emptyState(searching));
           return;
         }
-        const table = el("div", "app-fi-table");
+        const table = el("div", "app-fi-table" + (o.source.extras !== undefined ? " app-fi-table-menu" : ""));
         table.setAttribute("role", "table");
         table.style.setProperty("--fi-cols", String(d.columns.length));
         const cur = sort ?? d.sort;
@@ -321,10 +388,12 @@ export function mountFieldPage(parent: HTMLElement, o: FieldPageOpts): () => voi
         };
         headRow.appendChild(sortBtn("Document", "name"));
         for (const c of d.columns) headRow.appendChild(sortBtn(c.label, c.internal));
+        if (o.source.extras !== undefined) headRow.appendChild(el("span", "app-fi-thmenu", ""));
         table.appendChild(headRow);
         for (const r of shown) {
-          const tr = btn("", "app-fi-tr app-fi-row");
+          const tr = el("div", "app-fi-tr app-fi-row");
           tr.setAttribute("role", "row");
+          tr.tabIndex = 0;
           const name = el("span", "app-fi-namecell");
           const { stem } = splitNameForEllipsis(r.name);
           const words2 = el("span", "app-fi-nametext");
@@ -336,9 +405,20 @@ export function mountFieldPage(parent: HTMLElement, o: FieldPageOpts): () => voi
           name.title = r.name;
           tr.appendChild(name);
           for (const c of d.columns) tr.appendChild(el("span", "app-fi-td", cellText(c, r.values)));
-          tr.addEventListener("click", () => {
-            closeOpened?.();
-            closeOpened = o.source.open(d, r) ?? null;
+          if (o.source.extras !== undefined) {
+            const m = btn("⋮", "app-fi-rowmenu");
+            m.setAttribute("aria-label", `More for ${r.name}`);
+            m.addEventListener("click", (e) => {
+              e.stopPropagation();
+              openRowMenu(m, d, r, () => paint(null, false));
+            });
+            tr.appendChild(m);
+          }
+          tr.addEventListener("click", () => openDoc(d, r));
+          tr.addEventListener("keydown", (e) => {
+            if (e.target !== tr || (e.key !== "Enter" && e.key !== " ")) return;
+            e.preventDefault();
+            openDoc(d, r);
           });
           table.appendChild(tr);
         }
@@ -443,7 +523,68 @@ export function mountFieldPage(parent: HTMLElement, o: FieldPageOpts): () => voi
     };
 
     // ---- what shows: tiles, the list, or the search results in scope
+    /** "My favourites": the person's starred documents, from their own
+     *  preferences — no library is asked. */
+    const showFavourites = () => {
+      const mine = ++asked;
+      h1.textContent = "My favourites";
+      sub.textContent = "";
+      searchWrap.style.display = "none";
+      clear(content);
+      content.appendChild(el("div", "app-loading-line", "Finding your favourites…"));
+      const draw = (rows: DocRow[]) => {
+        clear(content);
+        sub.textContent = `${rows.length} document${rows.length === 1 ? "" : "s"}`;
+        if (rows.length === 0) {
+          const box = el("div", "app-fi-empty");
+          box.append(el("div", "app-fi-empty-h", "No favourites yet"), el("div", "app-fi-empty-t", "Open a list, press ⋮ beside a document and choose Add to favourites."));
+          const up = btn(`Back to ${d.name}`, "app-btn app-btn-primary");
+          up.addEventListener("click", () => o.navigate(fieldHash(d.id, [])));
+          box.appendChild(up);
+          content.appendChild(box);
+          return;
+        }
+        const table = el("div", "app-fi-table app-fi-table-menu");
+        table.style.setProperty("--fi-cols", "0");
+        for (const r of [...rows].sort((a, b) => a.name.toLowerCase().localeCompare(b.name.toLowerCase()))) {
+          const tr = el("div", "app-fi-tr app-fi-row");
+          tr.tabIndex = 0;
+          const name = el("span", "app-fi-namecell");
+          const text = el("span", "app-fi-nametext");
+          text.appendChild(el("span", "app-fi-name", splitNameForEllipsis(r.name).stem));
+          name.append(fileTypeChip(r.ext), text);
+          name.title = r.name;
+          const m = btn("⋮", "app-fi-rowmenu");
+          m.setAttribute("aria-label", `More for ${r.name}`);
+          m.addEventListener("click", (e) => {
+            e.stopPropagation();
+            openRowMenu(m, d, r, showFavourites);
+          });
+          tr.append(name, m);
+          tr.addEventListener("click", () => openDoc(d, r));
+          table.appendChild(tr);
+        }
+        content.appendChild(table);
+      };
+      void o.source.extras?.favourites().then(
+        (rows) => {
+          if (!dead && mine === asked) draw(rows);
+        },
+        () => {
+          if (dead || mine !== asked) return;
+          clear(content);
+          const box = el("div", "app-fi-empty");
+          box.append(el("div", "app-fi-empty-h", "No signal"), el("div", "app-fi-empty-t", "Your favourites could not be fetched."));
+          const again = btn("Try again", "app-btn app-btn-primary");
+          again.addEventListener("click", showFavourites);
+          box.appendChild(again);
+          content.appendChild(box);
+        }
+      );
+    };
+
     const show = () => {
+      if (place.kind === "favourites") return showFavourites();
       const words = query.trim();
       if (place.kind === "list" || words.length >= 2) showList(words);
       else showTiles();
@@ -460,12 +601,9 @@ export function mountFieldPage(parent: HTMLElement, o: FieldPageOpts): () => voi
     show();
   };
 
-  /** The ⋮ beside the search: a link, and a QR code, to this place. */
-  const openPlaceMenu = (anchor: HTMLElement, d: FieldInterface, picks: string[]) => {
-    document.querySelectorAll(".app-fi-menu").forEach((m) => m.remove());
-    const link = o.source.linkTo(d.id, picks);
-    const menu = el("div", "app-cp-menu app-fi-menu");
-    const copy = btn("Copy link to this place", "app-cp-menu-item");
+  /** A link's two forms in a menu: copy it, and its QR code. */
+  const linkItems = (menu: HTMLElement, link: string, copyWords: string, scanWords: string) => {
+    const copy = btn(copyWords, "app-cp-menu-item");
     copy.addEventListener("click", () => {
       void copyText(link).then((ok) => {
         copy.textContent = ok ? "Link copied" : "Could not copy the link";
@@ -475,18 +613,71 @@ export function mountFieldPage(parent: HTMLElement, o: FieldPageOpts): () => voi
     const qr = qrSvg(link, 200);
     if (qr !== null) {
       const box = el("div", "app-fi-qr");
-      box.append(qr, el("div", "app-fi-qrnote", "Scan to open this place"));
+      box.append(qr, el("div", "app-fi-qrnote", scanWords));
       menu.appendChild(box);
     }
-    const r = anchor.getBoundingClientRect();
-    menu.style.top = `${r.bottom + 4}px`;
-    menu.style.left = `${Math.max(8, Math.min(r.right - 240, window.innerWidth - 248))}px`;
-    document.body.appendChild(menu);
-    const off = (e: PointerEvent) => {
-      if (menu.contains(e.target as Node)) return;
+  };
+
+  /** A document's ⋮: its link and QR code, Report a problem, and the
+   *  star. `changed` redraws the list the row sits in. */
+  const openRowMenu = (anchor: HTMLElement, d: FieldInterface, row: DocRow, changed: () => void) => {
+    const x = o.source.extras;
+    if (x === undefined) return;
+    placeMenu(anchor, (menu, close) => {
+      const starred = x.isFavourite(row);
+      const fav = btn(starred ? "Remove from favourites" : "Add to favourites", "app-cp-menu-item");
+      fav.addEventListener("click", () => {
+        fav.disabled = true;
+        void x.toggleFavourite(row).then(
+          () => {
+            close();
+            changed();
+          },
+          () => {
+            fav.disabled = false;
+            fav.textContent = "Could not save. Try again";
+          }
+        );
+      });
+      menu.appendChild(fav);
+      // a favourite carries no item number, so it has no link and no flag
+      if (row.id > 0) {
+        const report = btn("Report a problem", "app-cp-menu-item");
+        report.title = "Tell the document's owners something is wrong with it";
+        report.addEventListener("click", () => {
+          close();
+          x.report(d, row);
+        });
+        menu.appendChild(report);
+        const link = x.docLink(row);
+        if (link !== "") linkItems(menu, link, "Copy link", "Scan to open this document");
+      }
+    });
+  };
+
+  /** The ⋮ beside the search: a link, and a QR code, to this place. */
+  const openPlaceMenu = (anchor: HTMLElement, d: FieldInterface, picks: string[]) => {
+    placeMenu(anchor, (menu) => linkItems(menu, o.source.linkTo(d.id, picks), "Copy link to this place", "Scan to open this place"));
+  };
+
+  const placeMenu = (anchor: HTMLElement, fill: (menu: HTMLElement, close: () => void) => void) => {
+    document.querySelectorAll(".app-fi-menu").forEach((m) => m.remove());
+    const menu = el("div", "app-cp-menu app-fi-menu");
+    const close = () => {
       menu.remove();
       document.removeEventListener("pointerdown", off, true);
     };
+    const off = (e: PointerEvent) => {
+      if (!menu.contains(e.target as Node)) close();
+    };
+    fill(menu, close);
+    const r = anchor.getBoundingClientRect();
+    document.body.appendChild(menu);
+    // under the button, or above it when there is no room below
+    const h = menu.offsetHeight;
+    const below = window.innerHeight - r.bottom - 8;
+    menu.style.top = `${below >= h || r.top < h ? r.bottom + 4 : Math.max(8, r.top - h - 4)}px`;
+    menu.style.left = `${Math.max(8, Math.min(r.right - 240, window.innerWidth - 248))}px`;
     later(() => document.addEventListener("pointerdown", off, true), 0);
   };
 

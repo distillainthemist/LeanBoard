@@ -41,7 +41,7 @@ import {
   pdfViewUrlFor,
   pickBrowseHead,
   taxonomySearchProperty, FLAGS_FIELD, KEPT_SYSTEM_FIELDS, LIBRARY_SLOT, NAME_SLOT, VERSION_FIELD, termTreeOrder, viewerPageUrl } from "./rows";
-import { DocFlag, flagChipText, flagKey, flagsByDoc, flagsForTasks, reviewLevelsOf } from "./docFlagsModel";
+import { DocFlag, flagAudience, flagChipText, flagKey, flagOwners, flagsByDoc, flagsForTasks, reviewLevelsOf } from "./docFlagsModel";
 import { DocLibrary, docsConfig, patchAppDocsConfig } from "./docsStore";
 import {
   BasePermissions,
@@ -1320,15 +1320,11 @@ export function mountDocs(
           const page = await renderListPage(app.siteUrl, row.listId, buildRenderViewXml({ idIn: [row.id], fields: [ownerCol], rowLimit: 1 })).catch(() => ({ rows: [] as DocRow[] }));
           if (page.rows.length > 0) src = page.rows[0];
         }
-        const owners = rolePeople(src, ownerCol).filter((p) => p.email.toLowerCase() !== myEmail);
-        let recipients = owners;
-        let recipientsLabel = `${owners.map((p) => p.name).join(", ")} (${owners.length === 1 ? "the owner" : "the owners"}) will`;
-        if (recipients.length === 0) {
-          const ctl = await controllerMembers().catch(() => []);
-          recipients = ctl.filter((m) => m.email !== "" && m.email.toLowerCase() !== myEmail).map((m) => ({ name: m.name, email: m.email }));
-          const named = rolePeople(src, ownerCol).length > 0;
-          recipientsLabel = `${named ? "You are the owner" : "No owner is named on this document"} — the document controllers (${recipients.map((p) => p.name).join(", ") || "none found"}) will`;
-        }
+        // who hears, by the one rule the field interface shares
+        // (docFlagsModel.ts): the owners, else the controllers
+        const named = rolePeople(src, ownerCol);
+        const ctl = flagOwners(named, myEmail).length === 0 ? (await controllerMembers().catch(() => [])).map((m) => ({ name: m.name, email: m.email })) : [];
+        const { recipients, label: recipientsLabel } = flagAudience(named, ctl, myEmail);
         openFlagDialog({
           host: dialogHost,
           doc: { site: app.siteUrl, listId: row.listId, itemId: row.id, uid: row.uniqueId, name: row.name, version: row.values[VERSION_FIELD] ?? "" },
