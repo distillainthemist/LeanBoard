@@ -351,3 +351,44 @@ its builder (about 53 hours); 5 to 7 can follow in a second release.
 **Not seen running:** the test itself — it needs the hosted app and a
 camera. That is its whole point: Ben runs it on a phone and a laptop,
 and decision B is made from what it says.
+
+### Stage 1 (2026-11-29, built, not pushed — nothing to see yet)
+
+Pure code with tests; nothing on screen uses it yet.
+
+- **`docs/fieldUi/model.ts`** — the definition (`FieldInterface`:
+  libraries with the columns each carries, pre-filters, up to three
+  steps of tiles, the list's columns and sort, the approved statuses),
+  read tolerantly (`parseInterface` — an old or odd definition still
+  opens; a fourth step is dropped). A tile carries its term id, name,
+  short name, the tile above it on a following step, and the names and
+  ids of everything beneath it (`tileFor`). Where a person is:
+  `tilesAt` (a following step shows only the tiles inside what was
+  tapped), `cleanPicks` (an old link's path ends where it stops making
+  sense), `picksAfter` (a same-column step after "Other" is stepped
+  over), `placeOf`, `crumbsOf`, `stepHeading`. What a place asks:
+  `termsAt`, `libraryAsk` (by `viewFeed.ts`'s rules; null for a library
+  that lacks a filtered column), `rowAtPlace` (the exact pass by id,
+  then "Other" — `otherKeeps`: a row carrying none of the tiles the
+  step shows there, a row with no value included). Links: `fieldHash`
+  / `parseFieldHash` (`#/find/<id>/<pick>/…?q=`). **Check:**
+  `checkReport` — a count under every tile, the empty tiles, the
+  documents under no tile of a step, the PATHS that end empty though
+  each of their tiles holds documents, and the documents nothing
+  reaches. `interfaceProblems` says what stops a save.
+- **`docs/fieldUi/store.ts`** — one row per interface
+  (`readInterface`, `listInterfaces`, `saveInterface`,
+  `deleteInterface`); `interfacesFor` (a person's site's and the
+  company-wide ones) and `mayEditInterface` (a super admin any; a site
+  admin or a document controller their own site's, never the
+  company-wide ones).
+- **`docs/fieldUi/cache.ts`** — what is kept on the device: the
+  definition, and the last list at each of a dozen places (two hundred
+  rows of each) with when it was fetched (`fetchedWords`). Every read
+  and write is guarded: a device that refuses storage still opens the
+  page. A document is never kept.
+- **A wording changed from the plan:** the crumb for "All" reads
+  "All", not "All <column>s" — a column's name does not pluralise
+  safely ("All document type").
+
+Tests: `fieldUiModel.test.ts`, `fieldUiCache.test.ts`.
