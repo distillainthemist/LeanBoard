@@ -1,0 +1,318 @@
+# Field document interface — review and plan
+
+Ben, 2026-11-29: a document interface for frontline people in the
+field, opened by a permalink, that walks them through at most three
+navigational filters to a short list of approved documents. Site admins
+define the interfaces in a new Settings tab, "Document Interface",
+which also manages a site's saved views of the existing Documents
+screen. A design concept came with the brief
+(`document-finder-handoff.zip`: a README and an HTML prototype,
+"Document Finder" — Department → Area → Document type → list). It is a
+reference, not the target: the result must match LeanBoard's current
+look and feel.
+
+**Status: review done; ten questions answered (2026-11-29); THE PLAN
+IS WRITTEN AND AWAITS BEN'S APPROVAL, with two decisions still open
+(A and B below). NO CODE until it is approved.**
+
+## The brief, in Ben's words
+
+- Site admins get a new Settings tab, "Document Interface". It manages
+  the site's saved views of the existing interface, and the new field
+  interfaces.
+- A field interface opens from a permalink straight to a view that
+  presents a sequence of navigational filters, three steps at most.
+- It is built for efficiency: nothing loaded that it does not need (no
+  other document data, terms or app tabs), filtering and loading
+  directly in a clear, focused page.
+- A button at the top right leads back to the main app.
+- A navigational filter is a metadata column, with a chosen LEVEL and
+  SET OF VALUES, and an "Other" option that gets every other document
+  in the filter context.
+- An interface also carries overall pre-filters, such as site = X and
+  department = Y.
+- Goal: a simple interface, extremely friendly for field access, with
+  settings flexible enough for site admins to build several quickly.
+
+## What the app already has (checked in the code, 2026-11-29)
+
+- **A chrome-free page opened by a link.** The document kiosk
+  (`#/doc`, `docs/docSolo.ts`, 5I): a `doc` launch parameter, the top
+  bar hidden, only the Documents modules loaded by a dynamic import.
+  Launch parameters reach the app through the SDK context
+  (`links.ts`: `ritual`, `docview`, `prview`, `doc`).
+- **QR codes** (`shared/ui/qr.ts`), used for document links.
+- **A phone layout for the register** (v0.66.0) and the register's own
+  cells and width buckets (`docs/registerCells.ts`, `mountDocList`).
+- **The register's feed rules as one pure module** (`docs/viewFeed.ts`,
+  v0.101.0) and the exact-term pass (`matchesTermFilters`).
+- **Term walks cached in the browser** (`cachedTermPaths`,
+  localStorage) and the approved-only rule from the status vocabulary.
+- **Site views**: ONE list for the whole app (`sharedViewsJson` on the
+  Documents configuration), curated by document controllers from the
+  Saved views menu inside Documents. Not per site; not in Settings.
+- **The Documents configuration is one JSON row**, with a merge-safe
+  patch (`patchAppDocsConfig`). Interface definitions fit there with no
+  schema change.
+- **Per-site hub tabs** (`ben_hubtabs` on the site settings row).
+- **A reader with Restricted View** sees page one of a document in the
+  app and is handed to SharePoint's viewer; a reader with Read sees the
+  whole document.
+
+## Critical review of the design concept
+
+Kept:
+
+- A permalink, no hub header and no tabs; a button back to Documents.
+- Tiles that render with no document query.
+- A breadcrumb that is always there; one search box scoped to where
+  you are.
+- Approved documents only; an approved document past its review date
+  still shows.
+
+Challenged:
+
+1. **Dead ends.** Every tile shows, with no counts, empty ones
+   included. Three taps to "No documents match" costs trust in the
+   field.
+2. **Three taps every time.** A person who always works in one area
+   repeats the path daily. Links and QR codes that land on a step, and
+   remembering the last place, answer it.
+3. **A 760 px table.** It scrolls sideways on a phone. The app's phone
+   list is the base to use.
+4. **Office columns.** Owner matters little at a workface; document
+   number, revision and date matter more.
+5. **Nothing on poor signal**, or on the hardware Back button.
+6. **A fixed flow.** Department → Area → Type is one interface among
+   many; the brief makes the steps configurable.
+7. **"Other".** SharePoint has no "not in these values" for term
+   columns, and two terms can share a name (report 5 of the 2026-11-25
+   round). It needs a careful rule or a different approach.
+8. **Its own token list.** The page must be built from
+   `docs/ui-standard.md` and the app's classes, not the prototype's
+   inline styles.
+
+## Suggestions carried into the questions
+
+- **A self-contained definition.** When an admin saves an interface,
+  its resolved values (term ids, names, the approved labels, the
+  libraries and their columns) are stored with it, so opening it reads
+  no term store.
+- ~~**Load once, navigate in memory.**~~ WITHDRAWN at question 2: Ben's
+  rule is that the page reads no documents before the list; the admin
+  crafts the interface, helped by a "Check" in the builder.
+- **Links and QR codes to a step**, and a site able to make an
+  interface its people's landing page.
+- **A builder with a live preview**, a starter template and
+  "Duplicate".
+- **Short tile names and tile order** set by the admin.
+
+## Questions and answers
+
+| # | Question | Answer |
+|---|---|---|
+| 1 | Who opens it, and with what access? | **Named frontline people with Read** (Ben, 2026-11-29). Each signs in as themselves and reads whole documents in the app. No shared device accounts; no Restricted View hand-off to design for. Devices not yet stated |
+| 2 | How many documents does one interface cover, and how does the page stay fast and free of dead ends? | **Hundreds generally, a few thousand in a few cases — and NO pre-scan** (Ben, 2026-11-29, correcting my proposal to read the documents once and navigate in memory): the site admin crafts the interface and leaves out values that hold no documents, "Other" included where it is not wanted. The page reads no documents before the list. Said back to him: two things this lives with — DRIFT (a document later approved under a value with no tile cannot be browsed to; a tile's last document retired leaves a dead end) and COMBINATIONS (tiles are per step, not per path, so one path can be empty while its tile is right everywhere else). **Chosen: a "Check" button in the builder** (choice 1): it reads the interface's documents once, in Settings, and shows a count on every tile, the empty tiles and paths, and how many documents no tile reaches; the admin fixes what it shows. At run time an empty path says so plainly and offers one tap back up. "Other" is a category on a step that the admin turns ON or OFF (Ben, confirmed at question 3); it is the one tile that catches a document under a value nobody made a tile for, and it reads documents only when tapped. Not chosen: storing the last Check so the page hides empty paths |
+| 3 | Who owns a saved view or a field interface? | **Per site, with a company-wide set** (Ben, 2026-11-29, choice 1). Each view and each interface belongs to one LeanBoard site or to the whole company. A site's admins manage their own; super admins manage the company-wide ones and any site's; document controllers keep managing them for the site they work in (so nobody loses the ability they have today). Readers see their own site's views plus the company-wide ones. Today's site views (`sharedViewsJson`, one list for the app) become company-wide. A field interface's link opens for anyone who has it: ownership decides who may EDIT, SharePoint decides which documents a person can read |
+| 4 | How are a step's tiles chosen? | **The admin ticks the values** (Ben, 2026-11-29, choice 1). A step is a column, a level in it, and a set of values. The builder lists every value at the level, with "Tick all"; what is ticked is SAVED WITH THE INTERFACE, so the page opens without reading the term store. A term added later does not appear by itself: its documents fall under "Other" where that is on, and Check reports a value with documents and no tile. Given, not asked: a pick includes everything beneath it (the standing filter rule); steps on the same column follow each other (department then area shows only the areas inside the department tapped) |
+| 5 | The "All" tile | **On or off per step, on by default** (Ben, 2026-11-29, choice 1). It skips the step, so the next one covers everything; it sits last and looks different from the value tiles. Distinct from "Other" (the documents no tile reaches). Given, not asked: tile order is the admin's (it starts in the term set's order; "All" and "Other" always last); a tile may carry a short name while the term stays as it is |
+| 6 | How do people get in? | **Links and QR codes, and a way in from Documents** (Ben, 2026-11-29, choice 2). The Documents screen gains a small "Field interfaces" entry listing the ones for the person's site and the company-wide ones. Given, not asked: a link and a QR code to ANY place inside an interface, from the builder and from the page's "Copy link to this place"; Back, and a phone's hardware Back key, go up one step. Not chosen: a site setting an interface as its people's landing page (noted for later; it needs a rule for who counts as frontline) |
+| 6b | A QR scanner button in the field interface's top bar (Ben's idea, 2026-11-29) — scanning a code for an interface or a document | **Include it, behind a test** (Ben, choice 1). Worth having: a code scanned with the phone's own camera opens LeanBoard from cold; a scan inside the page jumps to the document or interface with no reload. NOT PROMISED: the app runs in a frame the Power Apps player controls, and a framed page gets the camera only if the frame allows it — Microsoft's embed guidance says to add the camera permission to a frame you host yourself and does not say whether the standard player does (web-checked 2026-11-29; the same kind of gap as the Power BI embed, 2026-08-17). So the FIRST STEP of the build is a probe on dev, run by Ben on a phone and a laptop: does the hosted app get the camera. Allowed: the button goes in the top bar; refused: it is left out, and the phone's camera with the same codes still works. Reading the code needs a small decoder on iPhones and Windows browsers (no native reader), loaded only when the button is pressed. Safety rule either way: a scanned code is followed only if it is a LeanBoard link for THIS app; anything else is shown as text, never opened. Unclear in Microsoft's pages: whether code apps run in the Power Apps mobile app |
+| 7 | What does the list show? | **A default the admin may change; the default is Document, Type and Approved date** (Ben, 2026-11-29, choice 1 with his own default — my proposal had the document number, version and effective date under the name). In the builder, "Choose columns" (the chooser Documents already has) swaps or adds a column for that interface and sets the sort; most interfaces never touch it. Sorted by name; headings sort when tapped; no owner, no status (every document listed is approved). On a phone the row is the name with type and approved date under it. DEVICE NOT STATED (asked, not answered): designed phone first, every width following |
+| 8 | What can a frontline person do with a document? | **Lean, plus favourites** (Ben, 2026-11-29, choice 2). Tapping a row opens the whole document in the app's viewer. A row's menu: "Copy link" with its QR code, "Report a problem" (the existing document flag, which reaches the document controllers as a task), "Add to favourites". A "My favourites" tile at the start of every interface lists the person's starred documents. Properties and history stay inside the opened document. Left out: the design's "Export CSV" (an office task Documents already does) |
+| 9 | What happens with poor signal? | **Fast to find, always fresh to read** (Ben, 2026-11-29, choice 1). The interface's definition and the last list seen at each place are kept on the device: tiles appear at once on a second visit, a list shows at once with the time it was fetched and refreshes itself when the signal returns. A DOCUMENT always comes from SharePoint, so what is read is always the current approved version; with no signal the page says so plainly and retries by itself. Not chosen: documents kept on the device (the only choice that works in a dead spot; days of work, and it puts possibly out-of-date controlled documents on personal devices — a second stage only with the document controllers' agreement) |
+| 10 | How does an admin build one? | **A form beside a live preview** (Ben, 2026-11-29, choice 1). Settings on the left (name and site, libraries, pre-filters, up to three steps, the list); on the right the real interface, working, changing as the admin ticks; Check puts its counts on the preview's tiles. Given, not asked: the tab has two parts, "Saved views" and "Field interfaces"; a saved view is still MADE in Documents and is managed in Settings; "New" starts from a template (department → area → document type for the admin's site); "Duplicate"; saving makes it live (no draft state); the tab reads "Document interfaces" and an interface's own name is its page title |
+
+## The plan
+
+### What a frontline person gets
+
+A page opened by a link or a QR code, with no hub and no tabs.
+
+- **Top bar:** the interface's name; a scan button (decision B, and
+  only if the camera probe passes); "Open LeanBoard" at the right,
+  which leads to Documents.
+- **Up to three steps of tiles.** Each tile is a value the admin
+  ticked, under the name the admin gave it, in the admin's order. A
+  step may end with "All" and with "Other". A "My favourites" tile
+  leads the first step.
+- **A breadcrumb** that is always there. Back, and a phone's Back key,
+  go up one step.
+- **One search box**, scoped to where the person is.
+- **A list** of approved documents: Document, Type and Approved date by
+  default; one row per document on a phone.
+- **A row opens the whole document** in the app's viewer. Its menu:
+  Copy link (with QR code), Report a problem, Add to favourites.
+- **"Copy link to this place"** in the page's menu.
+- **Speed:** the tiles come from the saved definition, so nothing is
+  read before they show; the first document read happens at the list.
+  The definition and the last list at each place are kept on the
+  device and shown at once on a return visit.
+- **No signal:** the page says so and retries by itself. A document is
+  always fetched from SharePoint.
+- **An empty place** says so plainly and offers one tap back up.
+
+### What an admin gets
+
+Settings → **Document interfaces**, for a site's admins, super admins
+and document controllers.
+
+- **Saved views:** the site's views of the Documents screen and the
+  company-wide ones — rename, reorder, delete, copy link; a super
+  admin may move a view between a site and the whole company. Views
+  are still saved from Documents.
+- **Field interfaces:** the site's interfaces, each with its link, its
+  QR code, Edit, Duplicate, Check and Delete; "New" starts from the
+  template.
+- **The builder:** a form beside a live preview.
+  - Name; the site it belongs to (or the whole company, super admins).
+  - Libraries it covers.
+  - Pre-filters: a term column and the values that apply to every
+    document in the interface (site = X, department = Y).
+  - Up to three steps: a column, a level, the ticked values, each
+    tile's short name and order, the step's heading, "All" on or off,
+    "Other" on or off.
+  - The list: columns and sort, from the chooser Documents has.
+  - **Check:** reads the interface's documents once and shows a count
+    on every tile, the empty tiles and paths, and the documents no
+    tile reaches.
+- **In Documents:** a "Field interfaces" entry listing the person's
+  site's interfaces and the company-wide ones.
+
+### How it is built
+
+- **Route and launch.** A launch parameter (`find`) and a route
+  (`#/find/<interface>/<pick>/<pick>/<pick>`) beside the document
+  kiosk's (`#/doc`): the top bar hidden, the Documents modules loaded
+  by a dynamic import, each step its own hash so Back works.
+- **A self-contained definition.** Saved with each interface: the
+  libraries and the column names it needs, the pre-filters, every
+  tile's term id, name and the names and ids beneath it, and the
+  status values that mean "approved". The page reads no term store and
+  no Documents configuration before the list.
+- **The list** is the register's own feed: `viewFeed.ts` builds the
+  query, the rows are kept by term id (`matchesTermFilters`), the cells
+  are the register's (`registerCells.ts`). Nothing is copied.
+- **"Other"** reads the documents of the place it is on (the pre-filter
+  and the picks so far), in pages, and keeps the ones that carry none
+  of the step's ticked values, by id. Exact, with no "not in" query.
+  It runs only when tapped. Above about 5,000 documents it says the
+  place is too large to sift and asks for a narrower pre-filter.
+- **A rename.** Tiles are asked for by NAME, so a term renamed later
+  would empty its tile. A rename made in the app's term manager
+  re-saves the interfaces that use the term; one made directly in
+  SharePoint is caught by Check.
+- **New modules** under `app/src/docs/fieldUi/`: `model.ts` (pure:
+  the definition, the path in a link, the query for a place, the Check
+  report), `store.ts` (the table and the device cache), `page.ts`,
+  `builder.ts`, `scan.ts`. Touched: `links.ts`, `main.ts`,
+  `screens/settings.ts`, `docs/docsScreen.ts` (the entry, and views by
+  site), `docs/views.ts`, the term manager's rename.
+
+### Two things I said earlier that the code corrects
+
+1. **"No schema change is needed" was wrong.** The Documents
+   configuration is one row whose JSON column holds 200,000 characters
+   (`ben_configjson` on `ben_ltkdoclibrary`), and it already carries the
+   site dictionaries, term bindings and views. A definition with its
+   saved values runs to tens of thousands of characters; a few dozen
+   interfaces would not fit. See decision A.
+2. **The app has no third-party code in it** beyond Microsoft's SDK —
+   its QR ENCODER is hand-written for that reason. Reading a QR code
+   from a camera picture is a far larger piece of code than writing
+   one. See decision B.
+
+### Decisions still open
+
+**A. Where the definitions are stored.**
+
+1. *A new table, one row per interface (recommended).* Each interface
+   is its own small row, saved by itself, filtered by site on the
+   server. Two admins saving at once cannot overwrite each other. It
+   makes the release SCHEMA-CARRYING: Ben signs in for the dev deploy,
+   and production imports the managed solution first.
+2. *Rows in the existing libraries table.* No schema change: an
+   interface is stored the way the configuration row is, in the table
+   that holds the libraries. An OLDER build would read those rows as
+   libraries, so every older build must be locked the moment it lands,
+   and the table then holds two different things.
+3. *Inside the configuration row.* No schema change and the least
+   code. It will run out of room.
+
+**B. How the scanner reads a code** (only if the camera probe passes).
+
+1. *The browser's own reader, where it has one.* No new code in the
+   app. It works on Android phones and on Macs; it does NOT work on
+   iPhones or in Windows browsers, where the button would not show.
+2. *A small open-source reader, loaded only when the button is
+   pressed.* It works everywhere the camera does. It would be the
+   first third-party code in the app.
+3. *Write our own reader.* Three to four days, and the riskiest code
+   in the plan.
+
+It turns on which phones frontline people carry, which is still not
+stated.
+
+### Stages
+
+Each stage ends with its as-built record, its UAT cases and Ben's test
+walk, as every tranche has. Hours are estimates made after reading the
+code, not from the design.
+
+| Stage | What | Hours |
+|---|---|---|
+| 0 | The camera probe, pushed to dev for Ben to open on a phone and a laptop; the table deployed to dev (decision A) | 3 |
+| 1 | The model and the store: the definition, the link's path, the query for a place, the Check report, the table, the device cache — pure, with tests | 9 |
+| 2 | The page: route, bar, tiles, breadcrumb, Back, lists, search, "All" and "Other", the empty and no-signal states, the viewer, links and QR codes to a place; a harness page | 18 |
+| 3 | A document's menu and "My favourites" | 5 |
+| 4 | The builder: the tab, the list of interfaces, the form beside the live preview, the template, Duplicate, Choose columns, Check | 18 |
+| 5 | Saved views by site: a site on each view, the list in Settings, the Documents menu following it, today's views made company-wide | 7 |
+| 6 | The entry in Documents; a rename re-saving the interfaces that use the term | 4 |
+| 7 | The scanner — only if the probe passes (decision B, choice 1 or 2) | 5 |
+| — | UAT cases, the records, the architecture page | 5 |
+| | **Total** | **about 74 (65–85)** |
+
+About nine working days. Stages 0 to 4 make a usable interface with
+its builder (about 53 hours); 5 to 7 can follow in a second release.
+
+### Risks and unknowns
+
+- **The camera** in the Power Apps player and its phone app: unknown
+  until Ben runs the probe.
+- **A second link while the app is open, on a phone.** Measured on
+  2026-08-07 for the document kiosk: the phone app hands a link's
+  parameters over only at start, so a link tapped while LeanBoard is
+  already open cannot re-route it. The in-page scanner is the answer to
+  that; without it, a second code needs the app closed first.
+- **The Back key on a phone** inside the player: each step is a hash,
+  which is how the rest of the app navigates; to be seen on a real
+  phone in the test walk.
+- **Large libraries.** SharePoint refuses a filtered read of a library
+  over 5,000 items on a column that is not indexed. The Documents
+  screen lives under the same limit today.
+- **Drift**, as accepted at question 2: Check is the remedy, and it
+  runs when an admin runs it.
+- **Favourites** are the person's, whichever interface they are in: the
+  tile lists every starred document that is approved, not only those
+  in the interface's scope.
+- **Not seen running by me:** everything that needs SharePoint, the
+  player or a phone. The harness will show the page and the builder on
+  made-up data.
+
+### For the rollout (not part of the build)
+
+- Each frontline person needs the LeanBoard app shared with them and
+  Read on the document libraries. Microsoft's licensing page says a
+  person running a code app needs Power Apps Premium — worth checking
+  against the number of frontline people before the links go up.
+- A link works for anyone who has it; SharePoint decides what they can
+  read.
+
+### Out of scope
+
+- Documents kept on the device for dead spots (question 9).
+- An interface as a site's landing page (question 6).
+- Counts on tiles and hiding empty paths at run time (question 2).
+- Export from the field interface.
+- Anything for Restricted View readers or shared device accounts
+  (question 1).
