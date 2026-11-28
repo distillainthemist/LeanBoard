@@ -1,0 +1,521 @@
+// The field document interface — the page a frontline person sees
+// (field-interface-plan-2026-11-29.md, stage 2).
+//
+// No hub, no tabs: a name, a button back to LeanBoard, a breadcrumb, one
+// search box, up to three steps of tiles, then a list of approved
+// documents. Ben's rule for its speed: NOTHING is read before the tiles
+// show (they come from the saved definition, kept on the device after
+// the first visit) and no document is read before the list.
+//
+// The page talks to the world through a `FieldSource` it is handed, so
+// the harness and the builder's live preview run this same code on
+// their own data — and so this module pulls in no connector itself.
+
+import { clear, el } from "../../../../shared/ui/dom";
+import { fileTypeChip } from "../../../../shared/ui/format";
+import { copyText } from "../../../../shared/ui/clipboard";
+import { qrSvg } from "../../../../shared/ui/qr";
+import { DocRow, formatDayMonthYear, splitNameForEllipsis } from "../rows";
+import { KeptList, KeyValue, fetchedWords, forgetInterface, keepDefinition, keepList, keptDefinition, keptList } from "./cache";
+import {
+  FieldColumn,
+  FieldInterface,
+  FieldLibrary,
+  LibraryAsk,
+  PICK_ALL,
+  PICK_OTHER,
+  cleanPicks,
+  crumbsOf,
+  fieldHash,
+  libraryAsk,
+  parseFieldHash,
+  parseInterface,
+  pathOf,
+  picksAfter,
+  placeOf,
+  rowAtPlace,
+  serializeInterface,
+  stepHeading,
+  tileName,
+  tilesAt,
+} from "./model";
+
+export interface FieldPage {
+  rows: DocRow[];
+  next: string;
+  error: string;
+}
+
+export interface FieldSource {
+  /** The interface as stored now; null = there is none by that id. */
+  definition: (id: string) => Promise<FieldInterface | null>;
+  /** One page of one library's documents for an ask. */
+  page: (d: FieldInterface, lib: FieldLibrary, ask: LibraryAsk, next: string, limit: number) => Promise<FieldPage>;
+  /** Open a document, whole, in the viewer. May hand back the viewer's
+   *  close, so leaving the page does not leave a document open over it. */
+  open: (d: FieldInterface, row: DocRow) => (() => void) | void;
+  /** The link to a place, for "Copy link to this place" and its QR code. */
+  linkTo: (id: string, picks: string[]) => string;
+}
+
+export interface FieldPageOpts {
+  /** The route: "#/find/<id>/<pick>/…". */
+  hash: string;
+  source: FieldSource;
+  /** Go to another place (the host changes the route). */
+  navigate: (hash: string) => void;
+  /** "Open LeanBoard". */
+  openApp: () => void;
+  /** Where things are kept on the device; null = nowhere. */
+  store: KeyValue | null;
+  /** The builder's preview: this definition, as it is being edited —
+   *  nothing is read from or kept on the device. */
+  draft?: FieldInterface;
+  now?: () => Date;
+}
+
+/** Rows asked of each library per page. */
+const PAGE = 100;
+/** "Other" sifts a place's documents in the browser; past this many it
+ *  says the place is too large to sift. */
+export const OTHER_CAP = 5000;
+
+const btn = (label: string, cls: string): HTMLButtonElement => {
+  const b = el("button", cls, label) as HTMLButtonElement;
+  b.type = "button";
+  return b;
+};
+
+/** A cell's text for a column, as the list shows it. */
+export function cellText(col: FieldColumn, values: Record<string, string>): string {
+  const raw = values[col.internal] ?? "";
+  if (col.kind === "date") {
+    // the ISO twin is the real value; the display text is the site's locale
+    const iso = values[`${col.internal}.`] ?? "";
+    return iso !== "" ? formatDayMonthYear(iso) : raw;
+  }
+  if (col.kind === "person") return raw.split(";")[0].trim();
+  return raw;
+}
+
+/** The rows in the order the list shows them. */
+export function sortRows(rows: DocRow[], sort: { key: string; dir: 1 | -1 }, columns: FieldColumn[]): DocRow[] {
+  const col = columns.find((c) => c.internal === sort.key);
+  const keyOf = (r: DocRow): string => {
+    if (col === undefined) return r.name.toLowerCase();
+    if (col.kind === "date") return r.values[`${col.internal}.`] ?? r.values[col.internal] ?? "";
+    return cellText(col, r.values).toLowerCase();
+  };
+  return [...rows].sort((a, b) => {
+    const ka = keyOf(a);
+    const kb = keyOf(b);
+    return (ka < kb ? -1 : ka > kb ? 1 : a.name.toLowerCase() < b.name.toLowerCase() ? -1 : 1) * sort.dir;
+  });
+}
+
+export function mountFieldPage(parent: HTMLElement, o: FieldPageOpts): () => void {
+  const now = o.now ?? (() => new Date());
+  const at = parseFieldHash(o.hash);
+  const root = el("div", "app-fi");
+  parent.appendChild(root);
+  let dead = false;
+  let closeOpened: (() => void) | null = null;
+  let stopResize: (() => void) | null = null;
+  const timers = new Set<ReturnType<typeof setTimeout>>();
+  const later = (fn: () => void, ms: number) => {
+    const t = setTimeout(() => {
+      timers.delete(t);
+      if (!dead) fn();
+    }, ms);
+    timers.add(t);
+  };
+  const teardown = () => {
+    dead = true;
+    for (const t of timers) clearTimeout(t);
+    stopResize?.();
+    closeOpened?.();
+    root.remove();
+  };
+
+  const say = (title: string, text: string) => {
+    clear(root);
+    const box = el("div", "app-fi-message");
+    box.append(el("div", "app-fi-message-h", title), el("div", "app-fi-message-t", text));
+    const back = btn("Open LeanBoard", "app-btn");
+    back.addEventListener("click", o.openApp);
+    box.appendChild(back);
+    root.appendChild(box);
+  };
+  if (at === null) {
+    say("This link names no interface", "Ask whoever gave you the link for a new one.");
+    return teardown;
+  }
+
+  // ---- the definition: the device's copy first, the stored one behind it
+  let def: FieldInterface | null = o.draft ?? null;
+  if (def === null) {
+    const kept = keptDefinition(o.store, at.id);
+    if (kept !== "") def = parseInterface(kept, { id: at.id });
+    if (def !== null && def.steps.length === 0) def = null;
+  }
+  let query = at.query;
+  let sort: { key: string; dir: 1 | -1 } | null = null;
+  // a list or a search in flight: a newer one makes an older answer stale
+  let asked = 0;
+
+  const render = () => {
+    if (dead || def === null) return;
+    const d = def;
+    const picks = cleanPicks(d, at.picks);
+    const place = placeOf(d, picks);
+    clear(root);
+
+    // ---- the top bar: the interface's name, and the way back
+    const bar = el("header", "app-fi-bar");
+    bar.appendChild(el("span", "app-fi-title", d.name));
+    const tools = el("span", "app-fi-bartools");
+    const app = btn("Open LeanBoard", "app-btn app-fi-openapp");
+    app.title = "Leave this page for the Documents screen in LeanBoard";
+    app.addEventListener("click", o.openApp);
+    tools.appendChild(app);
+    bar.appendChild(tools);
+    root.appendChild(bar);
+
+    const main = el("main", "app-fi-main");
+    root.appendChild(main);
+    stopResize?.();
+    // by the page's own width, not the window's (the preview is a pane)
+    const fit = () => main.classList.toggle("app-fi-narrow", main.clientWidth < 640);
+    fit();
+    if (typeof ResizeObserver !== "undefined") {
+      const ro = new ResizeObserver(fit);
+      ro.observe(main);
+      stopResize = () => ro.disconnect();
+    }
+
+    // ---- the breadcrumb: always there, each earlier crumb a way back up
+    const crumbs = crumbsOf(d, picks);
+    const nav = el("nav", "app-fi-crumbs");
+    nav.setAttribute("aria-label", "Where you are");
+    crumbs.forEach((c, n) => {
+      if (n > 0) nav.appendChild(el("span", "app-fi-crumbsep", "›"));
+      if (n === crumbs.length - 1) {
+        const here = el("span", "app-fi-crumb-here", c.label);
+        here.setAttribute("aria-current", "location");
+        nav.appendChild(here);
+      } else {
+        const b = btn(c.label, "app-link app-fi-crumb");
+        b.addEventListener("click", () => o.navigate(fieldHash(d.id, c.picks)));
+        nav.appendChild(b);
+      }
+    });
+    main.appendChild(nav);
+
+    // ---- the heading row: where you are, and one search box scoped to it
+    const scope = crumbs[crumbs.length - 1].label;
+    const head = el("div", "app-fi-head");
+    const titles = el("div", "app-fi-headtitles");
+    const h1 = el("h1", "app-fi-h1", "");
+    const sub = el("div", "app-fi-sub", "");
+    titles.append(h1, sub);
+    const searchWrap = el("div", "app-fi-search");
+    const search = el("input", "app-input app-fi-searchbox") as HTMLInputElement;
+    search.type = "search";
+    search.value = query;
+    search.placeholder = place.kind === "list" ? "Search this list" : `Search ${scope}`;
+    search.setAttribute("aria-label", search.placeholder);
+    search.autocomplete = "off";
+    const more = btn("⋮", "app-btn app-fi-more");
+    more.setAttribute("aria-label", "More: copy a link to this place");
+    more.title = "Copy a link to this place";
+    searchWrap.append(search, more);
+    head.append(titles, searchWrap);
+    main.appendChild(head);
+    const content = el("div", "app-fi-content");
+    main.appendChild(content);
+
+    more.addEventListener("click", () => openPlaceMenu(more, d, picks));
+
+    const showTiles = () => {
+      if (place.kind !== "step") return;
+      const n = place.step;
+      h1.textContent = stepHeading(d, n);
+      sub.textContent = `Step ${n + 1} of ${d.steps.length}`;
+      clear(content);
+      const grid = el("div", "app-fi-tiles");
+      const go = (pick: string) => o.navigate(fieldHash(d.id, picksAfter(d, picks, n, pick)));
+      for (const t of tilesAt(d, n, picks)) {
+        const b = btn("", "app-fi-tile");
+        b.appendChild(el("span", "app-fi-tilename", tileName(t)));
+        if (t.short !== "" && t.short !== t.label) b.title = t.label;
+        b.addEventListener("click", () => go(t.id));
+        grid.appendChild(b);
+      }
+      // "Other" then "All": always last, and drawn apart from the values
+      if (d.steps[n].other) {
+        const b = btn("", "app-fi-tile app-fi-tile-aside");
+        b.append(el("span", "app-fi-tilename", "Other"), el("span", "app-fi-tilehint", "Anything not on a tile"));
+        b.addEventListener("click", () => go(PICK_OTHER));
+        grid.appendChild(b);
+      }
+      if (d.steps[n].all) {
+        const b = btn("", "app-fi-tile app-fi-tile-aside");
+        b.append(el("span", "app-fi-tilename", n === 0 ? "All documents" : "All"), el("span", "app-fi-tilehint", n === 0 ? "Skip this step" : `Everything in ${scope}`));
+        b.addEventListener("click", () => go(PICK_ALL));
+        grid.appendChild(b);
+      }
+      if (grid.childElementCount === 0) content.appendChild(el("div", "app-fi-empty-t", "This step has nothing to choose from."));
+      else content.appendChild(grid);
+    };
+
+    /** The list at this place, or the search results within it. */
+    const showList = (words: string) => {
+      const mine = ++asked;
+      const searching = words.trim() !== "";
+      const placeKey = pathOf(picks) || "top";
+      // the list's title is the path walked, less the "All"s: "Carbon ·
+      // Green carbon · Procedure"
+      const walked = crumbs
+        .slice(1)
+        .map((c) => c.label)
+        .filter((l) => l !== "All");
+      h1.textContent = searching ? `Results for “${words.trim()}”` : walked.length > 0 ? walked.join(" · ") : d.name;
+      sub.textContent = "";
+      clear(content);
+      const status = el("div", "app-fi-status", "");
+      const listBox = el("div", "app-fi-list");
+      const foot = el("div", "app-fi-foot", "");
+      content.append(status, listBox, foot);
+
+      let rows: DocRow[] = [];
+      const nexts = new Map<string, string>(); // listId → paging token ("" = done)
+      const libs = d.libraries.map((lib) => ({ lib, ask: libraryAsk(d, picks, lib, words) })).filter((x): x is { lib: FieldLibrary; ask: LibraryAsk } => x.ask !== null);
+      const other = picks.includes(PICK_OTHER);
+
+      const paint = (from: KeptList<DocRow> | null, loading: boolean) => {
+        clear(listBox);
+        const shown = sortRows(rows, sort ?? d.sort, d.columns);
+        const count = `${shown.length}${[...nexts.values()].some((x) => x !== "") ? "+" : ""} approved document${shown.length === 1 && [...nexts.values()].every((x) => x === "") ? "" : "s"}`;
+        sub.textContent = loading && shown.length === 0 ? "" : searching ? `${count} in ${scope}` : count;
+        status.textContent = from !== null ? `${fetchedWords(from.at, now())}. Checking for changes…` : "";
+        status.style.display = status.textContent === "" ? "none" : "";
+        if (shown.length === 0) {
+          if (loading) listBox.appendChild(el("div", "app-loading-line", "Finding the documents…"));
+          else listBox.appendChild(emptyState(searching));
+          return;
+        }
+        const table = el("div", "app-fi-table");
+        table.setAttribute("role", "table");
+        table.style.setProperty("--fi-cols", String(d.columns.length));
+        const cur = sort ?? d.sort;
+        const headRow = el("div", "app-fi-tr app-fi-th");
+        headRow.setAttribute("role", "row");
+        const sortBtn = (label: string, key: string): HTMLElement => {
+          const b = btn(`${label}${cur.key === key ? (cur.dir === 1 ? " ▲" : " ▼") : ""}`, "app-fi-sort" + (cur.key === key ? " app-fi-sort-on" : ""));
+          b.setAttribute("role", "columnheader");
+          b.addEventListener("click", () => {
+            sort = { key, dir: cur.key === key ? (cur.dir === 1 ? -1 : 1) : 1 };
+            paint(null, false);
+          });
+          return b;
+        };
+        headRow.appendChild(sortBtn("Document", "name"));
+        for (const c of d.columns) headRow.appendChild(sortBtn(c.label, c.internal));
+        table.appendChild(headRow);
+        for (const r of shown) {
+          const tr = btn("", "app-fi-tr app-fi-row");
+          tr.setAttribute("role", "row");
+          const name = el("span", "app-fi-namecell");
+          const { stem } = splitNameForEllipsis(r.name);
+          const words2 = el("span", "app-fi-nametext");
+          words2.appendChild(el("span", "app-fi-name", stem));
+          // on a narrow page the columns fold under the name
+          const meta = d.columns.map((c) => cellText(c, r.values)).filter((x) => x !== "");
+          words2.appendChild(el("span", "app-fi-meta", meta.join(" · ")));
+          name.append(fileTypeChip(r.ext), words2);
+          name.title = r.name;
+          tr.appendChild(name);
+          for (const c of d.columns) tr.appendChild(el("span", "app-fi-td", cellText(c, r.values)));
+          tr.addEventListener("click", () => {
+            closeOpened?.();
+            closeOpened = o.source.open(d, r) ?? null;
+          });
+          table.appendChild(tr);
+        }
+        listBox.appendChild(table);
+        clear(foot);
+        if ([...nexts.values()].some((x) => x !== "")) {
+          const m = btn("Show more", "app-btn");
+          m.addEventListener("click", () => {
+            m.disabled = true;
+            m.textContent = "Loading…";
+            void load(false);
+          });
+          foot.appendChild(m);
+        }
+      };
+
+      const emptyState = (inSearch: boolean): HTMLElement => {
+        const box = el("div", "app-fi-empty");
+        box.appendChild(el("div", "app-fi-empty-h", inSearch ? "No documents match" : "No approved documents here"));
+        box.appendChild(el("div", "app-fi-empty-t", inSearch ? "Clear the search, or go back up a level." : "Nothing is filed here yet. Go back up a level, or search."));
+        const acts = el("div", "app-fi-empty-acts");
+        if (inSearch) {
+          const c = btn("Clear search", "app-btn");
+          c.addEventListener("click", () => {
+            query = "";
+            render();
+          });
+          acts.appendChild(c);
+        }
+        if (crumbs.length > 1) {
+          const up = btn(`Back to ${crumbs[crumbs.length - 2].label}`, "app-btn app-btn-primary");
+          up.addEventListener("click", () => o.navigate(fieldHash(d.id, crumbs[crumbs.length - 2].picks)));
+          acts.appendChild(up);
+        }
+        box.appendChild(acts);
+        return box;
+      };
+
+      /** One round: the first page of every library, or their next
+       *  pages. "Other" is sifted in the browser, so it reads on until
+       *  it has a screenful or the place is exhausted. */
+      const load = async (first: boolean, tries = 0): Promise<void> => {
+        try {
+          let sifted = 0;
+          for (;;) {
+            const todo = libs.filter((x) => first || (nexts.get(x.lib.listId) ?? "") !== "");
+            const pages = await Promise.all(todo.map((x) => o.source.page(d, x.lib, x.ask, first ? "" : (nexts.get(x.lib.listId) ?? ""), PAGE)));
+            if (dead || mine !== asked) return;
+            const bad = pages.find((p) => p.error !== "");
+            if (bad) throw new Error(bad.error);
+            const got: DocRow[] = [];
+            pages.forEach((p, i) => {
+              nexts.set(todo[i].lib.listId, p.next);
+              sifted += p.rows.length;
+              for (const r of p.rows) if (rowAtPlace(d, picks, r.values)) got.push(r);
+            });
+            rows = first ? got : [...rows, ...got];
+            first = false;
+            const moreToRead = [...nexts.values()].some((x) => x !== "");
+            // an exact pass or an "Other" can empty a page: read on
+            if (!moreToRead || rows.length >= 30) break;
+            if (other && sifted >= OTHER_CAP) {
+              for (const k of nexts.keys()) nexts.set(k, "");
+              foot.textContent = `This place holds more than ${OTHER_CAP.toLocaleString()} documents, too many to sift for "Other". Pick a tile, or search.`;
+              break;
+            }
+          }
+          paint(null, false);
+          if (!searching && o.draft === undefined) keepList(o.store, d.id, placeKey, { at: now().toISOString(), rows, more: [...nexts.values()].some((x) => x !== "") });
+        } catch (e) {
+          if (dead || mine !== asked) return;
+          // the first calls after a phone wakes can fail: go again by itself
+          if (tries < 3) {
+            status.style.display = "";
+            status.textContent = `No answer from the document library. Trying again… (${tries + 1} of 3)`;
+            later(() => void load(first, tries + 1), 900 * (tries + 1));
+            return;
+          }
+          status.style.display = "";
+          status.textContent = rows.length > 0 ? "No signal. This is the list as it was last fetched." : "";
+          if (rows.length === 0) {
+            clear(listBox);
+            const box = el("div", "app-fi-empty");
+            box.append(el("div", "app-fi-empty-h", "No signal"), el("div", "app-fi-empty-t", `The documents could not be fetched: ${(e instanceof Error ? e.message : String(e)).slice(0, 160)}`));
+            const again = btn("Try again", "app-btn app-btn-primary");
+            again.addEventListener("click", () => showList(words));
+            box.appendChild(again);
+            listBox.appendChild(box);
+          }
+        }
+      };
+
+      if (libs.length === 0) {
+        paint(null, false);
+        return;
+      }
+      // the list as it was last fetched shows at once; the fresh one follows
+      const kept = searching || o.draft !== undefined ? null : keptList<DocRow>(o.store, d.id, placeKey);
+      if (kept !== null) rows = kept.rows.filter((r) => rowAtPlace(d, picks, r.values));
+      paint(kept, true);
+      void load(true);
+    };
+
+    // ---- what shows: tiles, the list, or the search results in scope
+    const show = () => {
+      const words = query.trim();
+      if (place.kind === "list" || words.length >= 2) showList(words);
+      else showTiles();
+    };
+    let typing: ReturnType<typeof setTimeout> | null = null;
+    search.addEventListener("input", () => {
+      query = search.value;
+      if (typing !== null) clearTimeout(typing);
+      // a pause in the typing, then one question for what is in the box
+      typing = setTimeout(() => {
+        if (!dead) show();
+      }, 350);
+    });
+    show();
+  };
+
+  /** The ⋮ beside the search: a link, and a QR code, to this place. */
+  const openPlaceMenu = (anchor: HTMLElement, d: FieldInterface, picks: string[]) => {
+    document.querySelectorAll(".app-fi-menu").forEach((m) => m.remove());
+    const link = o.source.linkTo(d.id, picks);
+    const menu = el("div", "app-cp-menu app-fi-menu");
+    const copy = btn("Copy link to this place", "app-cp-menu-item");
+    copy.addEventListener("click", () => {
+      void copyText(link).then((ok) => {
+        copy.textContent = ok ? "Link copied" : "Could not copy the link";
+      });
+    });
+    menu.appendChild(copy);
+    const qr = qrSvg(link, 200);
+    if (qr !== null) {
+      const box = el("div", "app-fi-qr");
+      box.append(qr, el("div", "app-fi-qrnote", "Scan to open this place"));
+      menu.appendChild(box);
+    }
+    const r = anchor.getBoundingClientRect();
+    menu.style.top = `${r.bottom + 4}px`;
+    menu.style.left = `${Math.max(8, Math.min(r.right - 240, window.innerWidth - 248))}px`;
+    document.body.appendChild(menu);
+    const off = (e: PointerEvent) => {
+      if (menu.contains(e.target as Node)) return;
+      menu.remove();
+      document.removeEventListener("pointerdown", off, true);
+    };
+    later(() => document.addEventListener("pointerdown", off, true), 0);
+  };
+
+  // ---- first paint, then the stored definition behind it
+  if (def !== null) render();
+  else root.appendChild(el("div", "app-loading-line", "Opening…"));
+  if (o.draft === undefined) {
+    void o.source.definition(at.id).then(
+      (fresh) => {
+        if (dead) return;
+        if (fresh === null) {
+          forgetInterface(o.store, at.id);
+          def = null;
+          say("This interface is no longer there", "It may have been removed. Ask whoever gave you the link for a new one.");
+          return;
+        }
+        const json = serializeInterface(fresh);
+        const changed = def === null || serializeInterface(def) !== json;
+        keepDefinition(o.store, at.id, json);
+        if (changed) {
+          def = fresh;
+          render();
+        }
+      },
+      () => {
+        // no signal: the device's copy stands; without one, say so
+        if (!dead && def === null) say("No signal", "This page could not be opened. It will open here once it has been opened with signal.");
+      }
+    );
+  }
+  return teardown;
+}

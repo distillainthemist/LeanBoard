@@ -392,3 +392,62 @@ Pure code with tests; nothing on screen uses it yet.
   safely ("All document type").
 
 Tests: `fieldUiModel.test.ts`, `fieldUiCache.test.ts`.
+
+### Stage 2 (2026-11-29, on dev, unreleased) — the page
+
+- **`docs/fieldUi/page.ts`** — the page, talking to the world through
+  a `FieldSource` it is handed (the stored definition, a page of a
+  library's documents, open a document, the link to a place), so the
+  harness and the builder's preview run the same code and the module
+  pulls in no connector. A slim bar (the interface's name, "Open
+  LeanBoard"); the breadcrumb; a heading and "Step n of m"; one search
+  box; tiles (a short name where the admin gave one; "Other" and "All"
+  last, drawn apart); the list. The list's title is the path walked
+  ("Carbon · Green carbon · Procedure"). Layout follows the PAGE's own
+  width (under 640 px: two tiles a row, one document per row with its
+  columns folded under the name).
+- **Speed, as planned.** The definition is taken from the device and
+  drawn at once; the stored one is read behind it and redraws only if
+  it differs. A list seen before is drawn at once with "Fetched at …
+  Checking for changes…", then replaced. No document read happens
+  before a list or a search.
+- **The list** asks each library by the register's query (`libraryAsk`
+  → `buildRenderViewXml`, by name, in name order), 100 rows a page,
+  keeps rows by term id (`rowAtPlace`), and reads on when the exact
+  pass or an "Other" empties a page. "Show more" where there is more.
+  Headings sort what is loaded. **"Other"** sifts in the browser and
+  stops at 5,000 documents with a line saying the place is too large.
+- **Search** waits for a pause in the typing and two letters, then
+  asks within the place the person is at.
+- **No signal:** three tries by itself (the first calls after a phone
+  wakes can fail), then "No signal" with "Try again"; a kept list
+  stays on screen with a line saying it is as last fetched.
+- **⋮ beside the search:** "Copy link to this place" and the QR code
+  of that link.
+- **`source.ts`** — the live source. A document is opened the way the
+  kiosk opens one: its whole row is read first, then the app's viewer;
+  the Documents configuration is read THEN, never before the list.
+  Leaving the page closes a document left open over it.
+- **`route.ts`, `links.ts`, `main.ts`** — the launch parameter
+  `ltkfind` ("<interface>~<pick>~<pick>~<pick>"), the route
+  `#/find/<interface>/<pick>/…`, the top bar hidden as for the kiosk,
+  the modules loaded on demand. A field link wins over whatever route
+  the app booted on, as a document link does.
+- **Not as the plan said:** the list's cells are drawn by the page
+  from the columns SAVED with the interface (a label and a kind each),
+  not by `registerCells.ts`, which needs the Documents configuration
+  the page must not read before the list. The file-type chip and the
+  date format are the register's own.
+
+**Seen in the harness** (`harness/fieldui.html`, made-up data): the
+three steps and the list on a wide screen and at 375 px; a following
+step showing only its department's areas; "Other" listing the
+documents filed at the department itself; the empty place; the ⋮ menu
+with its QR code; no sideways scroll on the phone. **Not seen
+running:** everything against SharePoint and in the player — and Ben
+cannot walk it yet either, because no interface exists until the
+builder (stage 4) can make one. **Known gap:** with a document open, a
+phone's Back key goes up a step and closes the document, rather than
+only closing the document.
+
+UAT-DOC-125, UAT-DOC-126.

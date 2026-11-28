@@ -216,6 +216,34 @@ export function appLinkUrl(): string {
   return `${PLAYER}/e/${host.environmentId}/app/${host.appId}?${q.toString()}`;
 }
 
+/** Player query parameter naming a field document interface and the
+ *  place inside it: "<interface>~<pick>~<pick>~<pick>". Ids are term
+ *  GUIDs and short tokens, so "~" cannot occur in one. */
+export const FIND_PARAM = "ltkfind";
+
+/** The app's own route for a field interface payload — "#/find/<id>/
+ *  <pick>/…". Built here by hand: this module pulls in nothing. */
+export function fieldRouteOf(payload: string): string {
+  const parts = payload
+    .split("~")
+    .map((p) => p.trim())
+    .filter((p) => p !== "");
+  return parts.length === 0 ? "" : `#/find/${parts.map(encodeURIComponent).join("/")}`;
+}
+
+/** The absolute player URL for a field interface, or a place in it. */
+export function fieldInterfaceUrl(id: string, picks: string[] = []): string {
+  const payload = [id, ...picks].join("~");
+  if (!host || host.appId === "" || host.environmentId === "") {
+    const base = window.location.href.split("#")[0].split("?")[0];
+    return `${base}?${FIND_PARAM}=${encodeURIComponent(payload)}#/`;
+  }
+  const q = new URLSearchParams();
+  if (host.tenantId !== "") q.set("tenantId", host.tenantId);
+  q.set(FIND_PARAM, payload);
+  return `${PLAYER}/e/${host.environmentId}/app/${host.appId}?${q.toString()}#/`;
+}
+
 /** The absolute player URL for one document. */
 export function docLinkUrl(listId: string, itemId: number): string {
   const payload = `${listId}:${itemId}`;
@@ -349,6 +377,10 @@ export function launchTarget(): string {
     // scanned code in the field reads a procedure, nothing else
     return "#/doc";
   }
+  // a FIELD INTERFACE (field-interface-plan-2026-11-29): the link names
+  // the interface and, after it, the place inside it
+  const find = param(FIND_PARAM);
+  if (find !== "") return fieldRouteOf(find);
   const boardId = param(LAUNCH_PARAM);
   return boardId === "" ? "" : boardHash(boardId, param(AT_PARAM));
 }

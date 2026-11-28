@@ -1289,3 +1289,30 @@ steps:
 5. Tick "Search everything" with a word in the search box. Copy link, paste.
 6. Paste the Owner link of step 1 into the Document health card.
 expected: step 1 the design line names the filter ("Owner: <name>") and the card lists only that person's documents — it used to list everyone's; step 2 the card shows documents with EITHER term — it used to show none; step 3 only the picked branch's documents, as the register shows; step 4 the card matches the register each time; step 5 a line on the card says it matches the words in names only; step 6 the overdue and due-soon counts are that owner's alone; a library that lacks a filtered term column contributes nothing rather than refusing
+
+## Journey — the field document interface (field-interface-plan-2026-11-29)
+
+### UAT-DOC-125 — A field interface: tiles, then a list of approved documents
+persona: reader
+modules: docs/fieldUi/page.ts docs/fieldUi/model.ts docs/fieldUi/source.ts docs/fieldUi/route.ts docs/fieldUi/store.ts links.ts main.ts
+preconditions: a field interface for your site with three steps (department, area, document type), "All" on every step and "Other" on the second; its link; documents approved, in draft and filed at a department itself; a phone and a laptop
+steps:
+1. Open the link. Read the page before anything loads.
+2. Tap a department, then an area, then a document type. Read the list.
+3. Press Back (the browser's, and a phone's Back key). Tap a crumb in the breadcrumb.
+4. On the area step tap "All"; go back and tap "Other".
+5. Tap a document. Close it.
+6. Open the link a second time.
+expected: step 1 no LeanBoard top bar and no tabs — the interface's name, "Open LeanBoard" at the right, a breadcrumb, a heading ("Choose a department", "Step 1 of 3"), a search box, and the tiles at once; step 2 each step shows only the tiles inside what was tapped; the list is titled with the path walked, counts its approved documents, and shows Document, Type and Approved date (on a phone, one document per row with type and date under the name); no draft is listed; step 3 Back goes up ONE step each time and never leaves the interface by surprise; a crumb jumps to its step; step 4 "All" lists everything in the department; "Other" lists the documents no area tile reaches, those filed at the department itself among them; step 5 the whole document opens in the app's viewer; step 6 the tiles show at once, and a list seen before shows at once with "Fetched at …" until the fresh one lands
+
+### UAT-DOC-126 — A field interface: search, an empty place, no signal, a link to a place
+persona: reader
+modules: docs/fieldUi/page.ts docs/fieldUi/cache.ts docs/fieldUi/model.ts links.ts
+preconditions: the interface of UAT-DOC-125; a path the admin knows to be empty; a way to drop the signal (flight mode)
+steps:
+1. On the first step type two words of a document's name in the search box. Go into a department and search again.
+2. Clear the search. Walk the empty path.
+3. On a list press ⋮ beside the search. Copy the link; scan the QR code with a second device.
+4. Open a list, then drop the signal and open another place. Restore it.
+5. Open the interface's link with one tile id in it changed to nonsense.
+expected: step 1 the tiles give way to results across the whole interface, then only within the department ("Results for …", "n approved documents in <place>"); step 2 "No approved documents here", with one button back up a level; step 3 the link opens the SAME place on the second device, and the code is that link; step 4 a place seen before shows its list as last fetched with a line saying so; a place never seen says "No signal" with "Try again" after three tries by itself; with the signal back it loads; nothing is asked of the device's storage for a document — one always opens from SharePoint; step 5 the page opens as far along the path as it still makes sense, never an error

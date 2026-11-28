@@ -5746,3 +5746,84 @@ button.app-docs-featbtn-on { color: var(--app-accent); border-color: var(--app-a
 .app-camprobe { display: flex; flex-direction: column; gap: 8px; align-items: flex-start; }
 .app-camprobe-video { width: min(360px, 100%); border-radius: 10px; border: 1px solid #e4e0d8; background: #111; }
 .app-camprobe-read { font-size: 14px; font-weight: 600; overflow-wrap: anywhere; }
+
+/* ---- the field document interface (docs/fieldUi/page.ts): a page for
+   frontline people — tiles, then a list. Flat, large targets, laid out
+   by the page's own width (the builder previews it in a pane). ---- */
+.app-fi { min-height: 100%; display: flex; flex-direction: column; background: #f2f1ee; color: #26241f; }
+.app-fi-bar {
+  position: sticky; top: 0; z-index: 3;
+  display: flex; align-items: center; justify-content: space-between; gap: 12px;
+  min-height: 56px; padding: 8px 16px; box-sizing: border-box;
+  background: #fff; border-bottom: 1px solid #e5e2dc;
+}
+.app-fi-title { font-size: 17px; font-weight: 700; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.app-fi-bartools { display: flex; align-items: center; gap: 8px; flex: none; }
+.app-fi-openapp { min-height: 40px; white-space: nowrap; }
+.app-fi-main { width: 100%; max-width: 1100px; margin: 0 auto; box-sizing: border-box; padding: 16px 16px 40px; display: flex; flex-direction: column; gap: 12px; }
+.app-fi-crumbs { display: flex; flex-wrap: wrap; align-items: center; gap: 2px 4px; font-size: 14.5px; }
+.app-fi-crumbsep { color: #a8a29a; padding: 0 2px; }
+button.app-fi-crumb { font-size: 14.5px; padding: 8px 2px; min-height: 36px; }
+.app-fi-crumb-here { font-weight: 700; padding: 8px 2px; }
+.app-fi-head { display: flex; flex-wrap: wrap; align-items: flex-end; justify-content: space-between; gap: 10px 20px; }
+.app-fi-headtitles { display: flex; flex-direction: column; gap: 2px; min-width: 0; }
+.app-fi-h1 { margin: 0; font-size: 21px; font-weight: 700; letter-spacing: -0.2px; }
+.app-fi-sub { font-size: 13.5px; color: #6d675c; min-height: 18px; }
+.app-fi-search { display: flex; align-items: center; gap: 8px; flex: 1 1 280px; max-width: 420px; min-width: 0; }
+.app-fi-searchbox { flex: 1; min-width: 0; min-height: 44px; font-size: 15px; border-radius: 10px; }
+.app-fi-more { flex: none; width: 44px; min-height: 44px; padding: 0; font-size: 18px; border-radius: 10px; }
+.app-fi-tiles { display: grid; grid-template-columns: repeat(auto-fill, minmax(150px, 1fr)); gap: 12px; }
+.app-fi-tile {
+  aspect-ratio: 1 / 1; display: flex; flex-direction: column; justify-content: flex-end; gap: 6px;
+  padding: 16px; text-align: left; font: inherit; color: #26241f; cursor: pointer;
+  background: #fff; border: 1px solid #e4e0d8; border-radius: 10px;
+  transition: border-color 120ms ease, background 120ms ease;
+}
+.app-fi-tile:hover, .app-fi-tile:focus-visible { border-color: var(--app-accent, #2563eb); background: #fbfcff; }
+.app-fi-tile:focus-visible { outline: 2px solid var(--app-accent, #2563eb); outline-offset: 2px; }
+.app-fi-tilename { font-size: 16.5px; font-weight: 600; line-height: 1.3; overflow-wrap: anywhere; }
+.app-fi-tilehint { font-size: 12.5px; color: #6d675c; }
+.app-fi-tile-aside { border-style: dashed; border-color: #cfcbc2; background: #faf9f7; }
+.app-fi-narrow .app-fi-tiles { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 10px; }
+.app-fi-narrow .app-fi-tile { aspect-ratio: auto; min-height: 96px; padding: 14px; }
+.app-fi-status { font-size: 13px; color: #6d675c; }
+.app-fi-table { background: #fff; border: 1px solid #e4e0d8; border-radius: 10px; overflow: clip; }
+.app-fi-tr {
+  display: grid; grid-template-columns: minmax(0, 1fr) repeat(var(--fi-cols, 2), minmax(110px, 190px));
+  align-items: center; gap: 0 14px; width: 100%; box-sizing: border-box; padding: 0 14px;
+}
+.app-fi-th { min-height: 42px; background: #faf9f7; border-bottom: 1px solid #eceae5; }
+button.app-fi-sort {
+  justify-self: start; border: none; background: none; padding: 0; min-height: 42px; cursor: pointer;
+  font: inherit; font-size: 11.5px; font-weight: 700; text-transform: uppercase; letter-spacing: 0.05em; color: #6d675c;
+}
+button.app-fi-sort-on { color: var(--app-accent, #2563eb); }
+button.app-fi-row {
+  min-height: 58px; padding-top: 8px; padding-bottom: 8px; text-align: left; cursor: pointer;
+  border: none; border-bottom: 1px solid #f1efec; background: #fff; font: inherit; color: inherit;
+}
+button.app-fi-row:last-child { border-bottom: none; }
+button.app-fi-row:hover, button.app-fi-row:focus-visible { background: #f7f6f3; }
+.app-fi-namecell { display: flex; align-items: flex-start; gap: 10px; min-width: 0; }
+.app-fi-namecell .ltk-filetype-chip { flex: none; margin-top: 1px; }
+.app-fi-nametext { display: flex; flex-direction: column; gap: 2px; min-width: 0; }
+.app-fi-name { font-size: 15px; font-weight: 600; line-height: 1.3; overflow-wrap: anywhere; }
+.app-fi-meta { display: none; font-size: 13px; color: #6d675c; }
+.app-fi-td { font-size: 14px; color: #57534a; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+/* a phone: one document per row, the columns folded under its name */
+.app-fi-narrow .app-fi-tr { grid-template-columns: minmax(0, 1fr); }
+.app-fi-narrow .app-fi-td, .app-fi-narrow .app-fi-th > :not(:first-child) { display: none; }
+.app-fi-narrow .app-fi-meta { display: block; }
+.app-fi-foot { display: flex; justify-content: center; padding-top: 4px; font-size: 13px; color: #6d675c; }
+.app-fi-empty, .app-fi-message { display: flex; flex-direction: column; align-items: center; gap: 8px; padding: 40px 20px; text-align: center; }
+.app-fi-empty { background: #fff; border: 1px solid #e4e0d8; border-radius: 10px; }
+.app-fi-empty-h, .app-fi-message-h { font-size: 17px; font-weight: 700; }
+.app-fi-empty-t, .app-fi-message-t { font-size: 14.5px; color: #6d675c; max-width: 46ch; }
+.app-fi-empty-acts { display: flex; flex-wrap: wrap; justify-content: center; gap: 8px; margin-top: 6px; }
+.app-fi-menu { position: fixed; z-index: 40; width: 240px; }
+.app-fi-qr { display: flex; flex-direction: column; align-items: center; gap: 4px; padding: 10px 8px 6px; }
+.app-fi-qrnote { font-size: 12px; color: #6d675c; }
+.app-fi-opening {
+  position: fixed; left: 16px; right: 16px; bottom: 16px; z-index: 60; margin: 0 auto; max-width: 420px;
+  padding: 12px 14px; border-radius: 10px; background: #26241f; color: #fff; font-size: 14px; text-align: center;
+}

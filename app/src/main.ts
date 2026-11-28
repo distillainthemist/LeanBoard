@@ -140,7 +140,9 @@ void (async () => {
     // for ritual/view links, where a hand-typed hash should keep ruling
     // (mobile hosts have booted on unexpected hashes, 2026-08-07)
     const landing = window.location.hash === "" || window.location.hash === "#/";
-    if (target !== "" && (landing || target === "#/doc")) {
+    // …and so does a field interface's link: a frontline person tapped
+    // a link or scanned a code, and wants that page, nothing else
+    if (target !== "" && (landing || target === "#/doc" || target.startsWith("#/find/"))) {
       if (window.location.hash === target) {
         // already on the landing route (a docview launch): no hashchange
         // will fire, so re-route by hand — the hub re-mounts and sees the
@@ -287,7 +289,9 @@ function route(): void {
   // the focused meeting view runs full-bleed — its own title row carries
   // the meeting name and Back; the document KIOSK (5I) is chrome-free by
   // design (a scanned code reads a procedure, nothing else)
-  bar.style.display = parts[0] === "edit" || parts[0] === "doc" ? "none" : "";
+  // …and so is the FIELD INTERFACE: its own slim bar carries its name
+  // and the way back to LeanBoard
+  bar.style.display = parts[0] === "edit" || parts[0] === "doc" || parts[0] === "find" ? "none" : "";
 
   void (async () => {
     try {
@@ -309,6 +313,11 @@ function route(): void {
         // startup bundle, same door the hub's Documents tab uses
         const { mountDocSolo } = await import("./docs/docSolo");
         mount = () => mountDocSolo(screenRoot);
+      } else if (parts[0] === "find" && parts[1]) {
+        // a field document interface — the same door as the kiosk: the
+        // docs modules load on demand and never ride the startup bundle
+        const { mountFieldRoute } = await import("./docs/fieldUi/route");
+        mount = () => mountFieldRoute(screenRoot, hash);
       } else if (parts[0] === "boards") {
         const { mountBoards } = await import("./screens/boards");
         mount = () => mountBoards(screenRoot);
