@@ -14,6 +14,7 @@
 import { clear, el } from "../../../../shared/ui/dom";
 import { fileTypeChip } from "../../../../shared/ui/format";
 import { copyText } from "../../../../shared/ui/clipboard";
+import { ownerCell } from "../registerCells";
 import { qrSvg } from "../../../../shared/ui/qr";
 import { DocRow, LIBRARY_SLOT, formatDayMonthShortYear, splitNameForEllipsis } from "../rows";
 import { KeptList, KeyValue, fetchedWords, forgetInterface, keepDefinition, keepList, keptDefinition, keptList } from "./cache";
@@ -66,8 +67,11 @@ export interface FieldSource {
 export interface FieldExtras {
   /** The link to one document; "" = it has none to give. */
   docLink: (row: DocRow) => string;
-  /** "Report a problem": the document flag, to its owners. */
-  report: (d: FieldInterface, row: DocRow) => void;
+  /** "Flag for review": the document flag, to its owners. */
+  flag: (d: FieldInterface, row: DocRow) => void;
+  /** "Report a problem": the app's own report, from the page's menu —
+   *  this page has no top bar to carry the ⚐ Report button. */
+  reportProblem: (d: FieldInterface, place: string) => void;
   /** The person's starred documents. */
   favourites: () => Promise<DocRow[]>;
   isFavourite: (row: DocRow) => boolean;
@@ -115,12 +119,22 @@ export function withOwn(row: DocRow, lib: { title: string }): DocRow {
   return { ...row, values };
 }
 
+/** A date column's value as ISO, "" when it has none. The feed brings a
+ *  date AS ISO in the value itself ("2026-10-09T07:00:00Z" — the
+ *  register's cells humanise the same way); a feed that brings the
+ *  site's own spelling carries the ISO beside it under "<col>.". */
+export function isoOf(col: FieldColumn, values: Record<string, string>): string {
+  const twin = values[`${col.internal}.`] ?? "";
+  if (twin !== "") return twin;
+  const raw = values[col.internal] ?? "";
+  return /^\d{4}-\d{2}-\d{2}(T|$)/.test(raw) ? raw : "";
+}
+
 /** A cell's text for a column, as the list shows it. */
 export function cellText(col: FieldColumn, values: Record<string, string>): string {
   const raw = values[col.internal] ?? "";
   if (col.kind === "date") {
-    // the ISO twin is the real value; the display text is the site's locale
-    const iso = values[`${col.internal}.`] ?? "";
+    const iso = isoOf(col, values);
     return iso !== "" ? formatDayMonthShortYear(iso) : raw;
   }
   if (col.kind === "person") return raw.split(";")[0].trim();
@@ -132,7 +146,7 @@ export function sortRows(rows: DocRow[], sort: { key: string; dir: 1 | -1 }, col
   const col = columns.find((c) => c.internal === sort.key);
   const keyOf = (r: DocRow): string => {
     if (col === undefined) return r.name.toLowerCase();
-    if (col.kind === "date") return r.values[`${col.internal}.`] ?? r.values[col.internal] ?? "";
+    if (col.kind === "date") return isoOf(col, r.values) || (r.values[col.internal] ?? "");
     return cellText(col, r.values).toLowerCase();
   };
   return [...rows].sort((a, b) => {
@@ -385,59 +399,29 @@ export function mountFieldPage(parent: HTMLElement, o: FieldPageOpts): () => voi
           else listBox.appendChild(emptyState(searching));
           return;
         }
-        // a list with no column but the name: CSS's repeat() takes no
-        // zero, so that layout has a class of its own
-        const table = el("div", "app-fi-table" + (o.source.extras !== undefined ? " app-fi-table-menu" : "") + (d.columns.length === 0 ? " app-fi-table-solo" : ""));
+        const table = tableFor(d.columns.length);
         table.setAttribute("role", "table");
-        if (d.columns.length > 0) table.style.setProperty("--fi-cols", String(d.columns.length));
         const cur = sort ?? d.sort;
-        const headRow = el("div", "app-fi-tr app-fi-th");
+        const headRow = el("div", "app-doclist-head app-fi-tr");
         headRow.setAttribute("role", "row");
+        // the register's own header cells: the label, and ▴ / ▾ on the
+        // column the list is sorted by
         const sortBtn = (label: string, key: string): HTMLElement => {
-          const b = btn(`${label}${cur.key === key ? (cur.dir === 1 ? " ▲" : " ▼") : ""}`, "app-fi-sort" + (cur.key === key ? " app-fi-sort-on" : ""));
+          const on = cur.key === key;
+          const b = btn(`${label}${on ? (cur.dir === 1 ? " \u25b4" : " \u25be") : ""}`, `app-doclist-h app-doclist-hsort${on ? " app-doclist-hsort-on" : ""}`);
           b.setAttribute("role", "columnheader");
+          b.title = on ? "Reverse the sort" : `Sort by ${label.toLowerCase()}`;
           b.addEventListener("click", () => {
-            sort = { key, dir: cur.key === key ? (cur.dir === 1 ? -1 : 1) : 1 };
+            sort = { key, dir: on ? (cur.dir === 1 ? -1 : 1) : 1 };
             paint(null, false);
           });
           return b;
         };
         headRow.appendChild(sortBtn("Document", "name"));
         for (const c of d.columns) headRow.appendChild(sortBtn(c.label, c.internal));
-        if (o.source.extras !== undefined) headRow.appendChild(el("span", "app-fi-thmenu", ""));
+        if (o.source.extras !== undefined) headRow.appendChild(el("span", "app-doclist-h", ""));
         table.appendChild(headRow);
-        for (const r of shown) {
-          const tr = el("div", "app-fi-tr app-fi-row");
-          tr.setAttribute("role", "row");
-          tr.tabIndex = 0;
-          const name = el("span", "app-fi-namecell");
-          const { stem } = splitNameForEllipsis(r.name);
-          const words2 = el("span", "app-fi-nametext");
-          words2.appendChild(el("span", "app-fi-name", stem));
-          // on a narrow page the columns fold under the name
-          const meta = d.columns.map((c) => cellText(c, r.values)).filter((x) => x !== "");
-          words2.appendChild(el("span", "app-fi-meta", meta.join(" · ")));
-          name.append(fileTypeChip(r.ext), words2);
-          name.title = r.name;
-          tr.appendChild(name);
-          for (const c of d.columns) tr.appendChild(el("span", "app-fi-td", cellText(c, r.values)));
-          if (o.source.extras !== undefined) {
-            const m = btn("⋮", "app-fi-rowmenu");
-            m.setAttribute("aria-label", `More for ${r.name}`);
-            m.addEventListener("click", (e) => {
-              e.stopPropagation();
-              openRowMenu(m, d, r, () => paint(null, false));
-            });
-            tr.appendChild(m);
-          }
-          tr.addEventListener("click", () => openDoc(d, r));
-          tr.addEventListener("keydown", (e) => {
-            if (e.target !== tr || (e.key !== "Enter" && e.key !== " ")) return;
-            e.preventDefault();
-            openDoc(d, r);
-          });
-          table.appendChild(tr);
-        }
+        for (const r of shown) table.appendChild(rowFor(d, r, d.columns, () => paint(null, false)));
         listBox.appendChild(table);
         clear(foot);
         if ([...nexts.values()].some((x) => x !== "")) {
@@ -561,25 +545,8 @@ export function mountFieldPage(parent: HTMLElement, o: FieldPageOpts): () => voi
           return;
         }
         // the name and the menu only: a favourite carries no columns
-        const table = el("div", "app-fi-table app-fi-table-menu app-fi-table-solo");
-        for (const r of [...rows].sort((a, b) => a.name.toLowerCase().localeCompare(b.name.toLowerCase()))) {
-          const tr = el("div", "app-fi-tr app-fi-row");
-          tr.tabIndex = 0;
-          const name = el("span", "app-fi-namecell");
-          const text = el("span", "app-fi-nametext");
-          text.appendChild(el("span", "app-fi-name", splitNameForEllipsis(r.name).stem));
-          name.append(fileTypeChip(r.ext), text);
-          name.title = r.name;
-          const m = btn("⋮", "app-fi-rowmenu");
-          m.setAttribute("aria-label", `More for ${r.name}`);
-          m.addEventListener("click", (e) => {
-            e.stopPropagation();
-            openRowMenu(m, d, r, showFavourites);
-          });
-          tr.append(name, m);
-          tr.addEventListener("click", () => openDoc(d, r));
-          table.appendChild(tr);
-        }
+        const table = tableFor(0);
+        for (const r of [...rows].sort((a, b) => a.name.toLowerCase().localeCompare(b.name.toLowerCase()))) table.appendChild(rowFor(d, r, [], showFavourites));
         content.appendChild(table);
       };
       void o.source.extras?.favourites().then(
@@ -634,8 +601,64 @@ export function mountFieldPage(parent: HTMLElement, o: FieldPageOpts): () => voi
     }
   };
 
-  /** A document's ⋮: its link and QR code, Report a problem, and the
-   *  star. `changed` redraws the list the row sits in. */
+  /** A list's box, in the Documents register's own table format
+   *  (`app-doclist-*`): the Document column three shares wide, each
+   *  other column one, and a narrow last track for a row's ⋮. */
+  const tableFor = (cols: number): HTMLElement => {
+    const menu = o.source.extras !== undefined;
+    const table = el("div", "app-fi-table");
+    table.style.setProperty("--fi-tracks", `${cols > 0 ? `minmax(190px, 3fr) repeat(${cols}, minmax(90px, 1fr))` : "minmax(0, 1fr)"}${menu ? " 36px" : ""}`);
+    table.style.setProperty("--fi-tracks-narrow", `minmax(0, 1fr)${menu ? " 36px" : ""}`);
+    return table;
+  };
+
+  /** One document's row: the register's name cell (file-type chip, the
+   *  name without its extension), a cell per column, and its ⋮. On a
+   *  narrow page the columns fold under the name. */
+  const rowFor = (d: FieldInterface, r: DocRow, cols: FieldColumn[], changed: () => void): HTMLElement => {
+    const tr = el("div", "app-doclist-row app-fi-tr app-fi-row");
+    tr.setAttribute("role", "row");
+    tr.tabIndex = 0;
+    const first = el("div", "app-doclist-cell app-fi-doccell");
+    const name = el("span", "app-docs-namecell");
+    const nm = el("span", "app-docs-name");
+    nm.title = r.name;
+    nm.appendChild(el("span", "app-docs-namestem", splitNameForEllipsis(r.name).stem));
+    name.append(fileTypeChip(r.ext), nm);
+    first.appendChild(name);
+    const meta = cols.map((c) => cellText(c, r.values)).filter((x) => x !== "");
+    if (meta.length > 0) first.appendChild(el("div", "app-fi-meta", meta.join(" · ")));
+    tr.appendChild(first);
+    for (const c of cols) {
+      const cell = el("div", "app-doclist-cell app-fi-td");
+      const text = cellText(c, r.values);
+      // a person as the register shows one: initials, then the name
+      if (c.kind === "person" && text !== "") cell.appendChild(ownerCell(r.values[c.internal] ?? ""));
+      else cell.textContent = text;
+      tr.appendChild(cell);
+    }
+    if (o.source.extras !== undefined) {
+      const m = btn("⋮", "app-kebab app-docs-kebab");
+      m.setAttribute("aria-label", `More for ${r.name}`);
+      m.addEventListener("click", (e) => {
+        e.stopPropagation();
+        openRowMenu(m, d, r, changed);
+      });
+      tr.appendChild(m);
+    }
+    tr.addEventListener("click", () => openDoc(d, r));
+    tr.addEventListener("keydown", (e) => {
+      if (e.target !== tr || (e.key !== "Enter" && e.key !== " ")) return;
+      e.preventDefault();
+      openDoc(d, r);
+    });
+    return tr;
+  };
+
+  /** A document's ⋮ (Ben, 2026-11-29): the star, its link, and "Flag
+   *  for review" — the document flag under the name the rest of
+   *  Documents gives it. No QR code here: a place has one, a document's
+   *  is in its viewer. `changed` redraws the list the row sits in. */
   const openRowMenu = (anchor: HTMLElement, d: FieldInterface, row: DocRow, changed: () => void) => {
     const x = o.source.extras;
     if (x === undefined) return;
@@ -658,22 +681,48 @@ export function mountFieldPage(parent: HTMLElement, o: FieldPageOpts): () => voi
       menu.appendChild(fav);
       // a favourite carries no item number, so it has no link and no flag
       if (row.id > 0) {
-        const report = btn("Report a problem", "app-cp-menu-item");
-        report.title = "Tell the document's owners something is wrong with it";
-        report.addEventListener("click", () => {
-          close();
-          x.report(d, row);
-        });
-        menu.appendChild(report);
         const link = x.docLink(row);
-        if (link !== "") linkItems(menu, link, "Copy link", "Scan to open this document");
+        if (link !== "") {
+          const copy = btn("Copy link", "app-cp-menu-item");
+          copy.addEventListener("click", () => {
+            void copyText(link).then((ok) => {
+              copy.textContent = ok ? "Link copied" : "Could not copy the link";
+              later(close, 900);
+            });
+          });
+          menu.appendChild(copy);
+        }
+        const flag = btn("Flag for review", "app-cp-menu-item");
+        flag.title = "Tell the document's owners it needs looking at";
+        flag.addEventListener("click", () => {
+          close();
+          x.flag(d, row);
+        });
+        menu.appendChild(flag);
       }
     });
   };
 
   /** The ⋮ beside the search: a link, and a QR code, to this place. */
   const openPlaceMenu = (anchor: HTMLElement, d: FieldInterface, picks: string[]) => {
-    placeMenu(anchor, (menu) => linkItems(menu, o.source.linkTo(d.id, picks), "Copy link to this place", "Scan to open this place"));
+    placeMenu(anchor, (menu, close) => {
+      linkItems(menu, o.source.linkTo(d.id, picks), "Copy link to this place", "Scan to open this place");
+      const x = o.source.extras;
+      if (x === undefined) return;
+      // this page has no top bar, so the app's Report lives here
+      const report = btn("Report a problem", "app-cp-menu-item");
+      report.title = "Tell the LeanBoard team something is wrong, or share an idea";
+      report.addEventListener("click", () => {
+        close();
+        x.reportProblem(
+          d,
+          crumbsOf(d, picks)
+            .map((c) => c.label)
+            .join(" › ")
+        );
+      });
+      menu.appendChild(report);
+    });
   };
 
   const placeMenu = (anchor: HTMLElement, fill: (menu: HTMLElement, close: () => void) => void) => {

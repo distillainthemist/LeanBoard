@@ -62,7 +62,7 @@ for (const a of [...termsAtLevel(org, 3), ...termsAtLevel(org, 2)]) {
         serverUrl: `/sites/dms/Standards/${n}`,
         listId: "l1",
         modified: "",
-        values: { Org: a.labels[a.labels.length - 1], "Org#termid": a.id, DocType: t.labels[0], "DocType#termid": t.id, Status: "Approved", Effective: "", "Effective.": `2026-${String(month).padStart(2, "0")}-${String(day).padStart(2, "0")}T00:00:00Z` },
+        values: { Org: a.labels[a.labels.length - 1], "Org#termid": a.id, DocType: t.labels[0], "DocType#termid": t.id, Status: "Approved", Effective: `2026-${String(month).padStart(2, "0")}-${String(day).padStart(2, "0")}T07:00:00Z` },
       });
     }
   }
@@ -102,7 +102,8 @@ export const source: FieldSource = {
   linkTo: (id, picks) => `https://apps.powerapps.com/play/e/env/app/appid?ltkfind=${encodeURIComponent([id, ...picks].join("~"))}`,
   extras: {
     docLink: (row) => `https://apps.powerapps.com/play/e/env/app/appid?ltkdoc=l1:${row.id}`,
-    report: (_d, row) => log.push(`report ${row.name}`),
+    flag: (_d, row) => log.push(`flag ${row.name}`),
+    reportProblem: (_d, place) => log.push(`report a problem at ${place}`),
     favourites: async () => {
       await wait(60);
       return docs.filter((r) => starred.has(r.uniqueId)).map((r) => ({ ...r, id: 0, values: {} }));

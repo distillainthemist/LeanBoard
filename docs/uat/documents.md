@@ -1317,16 +1317,17 @@ steps:
 5. Open the interface's link with one tile id in it changed to nonsense.
 expected: step 1 the tiles give way to results across the whole interface, then only within the department ("Results for …", "n approved documents in <place>"); step 2 "No approved documents here", with one button back up a level; step 3 the link opens the SAME place on the second device, and the code is that link; step 4 a place seen before shows its list as last fetched with a line saying so; a place never seen says "No signal" with "Try again" after three tries by itself; with the signal back it loads; nothing is asked of the device's storage for a document — one always opens from SharePoint; step 5 the page opens as far along the path as it still makes sense, never an error
 
-### UAT-DOC-127 — A field interface: a document's menu, "My favourites", Back closes a document
+### UAT-DOC-127 — A field interface: a document's menu, "My favourites", the page's menu, Back closes a document
 persona: reader
 modules: docs/fieldUi/page.ts docs/fieldUi/actions.ts docs/fieldUi/source.ts docs/docFlagsModel.ts docs/docsScreen.ts
-preconditions: the interface of UAT-DOC-125; a document with a named owner who is not you, and one with no owner; a phone and a second device
+preconditions: the interface of UAT-DOC-125; a document with a named owner who is not you, and one with no owner; a phone and a second device; the Documents tab open beside it for comparison
 steps:
-1. On a list press ⋮ on a document's row. Press "Add to favourites". Open the menu again.
-2. Go to the first step. Tap "My favourites". Open a document from it. Press ⋮ on one and "Remove from favourites".
-3. Open the Documents tab of LeanBoard and read your favourites there.
-4. On a list press ⋮ and "Report a problem" on the document with an owner. Choose a level, write a comment, send it. Do the same on the document with no owner, and read who will be told before sending.
-5. Press ⋮ and "Copy link"; paste it on the second device. Scan the QR code in the menu.
-6. Open a document from a list. Press the phone's Back key (or the browser's Back).
-expected: step 1 the menu offers Add to favourites, Report a problem, Copy link and a QR code, and pressing ⋮ does not open the document; the second time it reads "Remove from favourites"; step 2 "My favourites" is the first tile, with a star; it lists what you starred, one line each with its ⋮ at the right of the row on a wide screen and a phone alike, each opens in the viewer, and a removed one leaves the list at once; step 3 the same favourites show in Documents — one list for a person, not one per interface; step 4 the same flag dialog as the Documents register; the owner is named as who will be told and receives the Teams card; with no owner the document controllers are named; the document then carries its flag in the register; step 5 the link, and the code, open THAT document in LeanBoard on the second device; step 6 Back closes the document and leaves you on the same list — it does not jump up a step
-
+1. Compare a list in the field interface with the Documents register: the header, a row, the file-type chip, the name, a date.
+2. On a list press ⋮ on a document's row. Press "Add to favourites". Open the menu again.
+3. Go to the first step. Tap "My favourites". Open a document from it. Press ⋮ on one and "Remove from favourites".
+4. Open the Documents tab of LeanBoard and read your favourites there.
+5. On a list press ⋮ and "Flag for review" on the document with an owner. Choose a level, write a comment, send it. Do the same on the document with no owner, and read who will be told before sending.
+6. Press ⋮ on a row and "Copy link"; paste it on the second device.
+7. Press the ⋮ beside the search box. Scan the QR code. Press "Report a problem" and send a report.
+8. Open a document from a list. Press the phone's Back key (or the browser's Back).
+expected: step 1 the list is the register's table — the same header cells with ▴ or ▾ on the sorted column, the same row height and type size, the same chip and name cell; a date reads 19-Jan-26; step 2 the menu offers exactly Add to favourites, Copy link and Flag for review — no QR code — and pressing ⋮ does not open the document; the second time it reads "Remove from favourites"; step 3 "My favourites" is the first tile, with a star; it lists what you starred, one line each with its ⋮ at the right of the row on a wide screen and a phone alike, each opens in the viewer, and a removed one leaves the list at once; step 4 the same favourites show in Documents — one list for a person, not one per interface; step 5 the same flag dialog as the Documents register; the owner is named as who will be told and receives the Teams card; with no owner the document controllers are named; the document then carries its flag in the register; step 6 the link opens THAT document in LeanBoard on the second device; step 7 the page's menu offers "Copy link to this place", the place's QR code and "Report a problem"; the code opens the same place; the report is LeanBoard's own (it reaches Settings → Issues) and carries the interface's name and the place; step 8 Back closes the document and leaves you on the same list — it does not jump up a step

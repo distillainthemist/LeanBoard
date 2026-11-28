@@ -1,6 +1,7 @@
 // What a frontline person can do with a document beyond opening it
-// (field-interface-plan-2026-11-29.md, stage 3, question 8): copy its
-// link, report a problem, and star it. Each is the app's EXISTING
+// (field-interface-plan-2026-11-29.md, stage 3, question 8): star it,
+// copy its link, flag it for review — and, from the page's own menu,
+// report a problem with the app. Each is the app's EXISTING
 // feature — the document flag, the person's favourites — reached from
 // the field page. Live code: the page takes it as `extras`.
 
@@ -31,10 +32,10 @@ export function favouriteRow(f: FavDoc): DocRow {
   return { id: 0, uniqueId: f.uniqueId, name: f.name, ext: f.ext, serverUrl: f.serverUrl, listId: f.listId, modified: "", values: {} };
 }
 
-/** "Report a problem": the document flag, raised from the field. Who
+/** "Flag for review": the document flag, raised from the field. Who
  *  hears is the register's own rule (`flagAudience`): the document's
  *  owners, else the document controllers. */
-async function report(d: FieldInterface, row: DocRow): Promise<void> {
+async function flag(d: FieldInterface, row: DocRow): Promise<void> {
   const myEmail = (currentViewer()?.email ?? "").toLowerCase();
   const { app, libraries } = await docsConfig();
   const lib = libraries.find((l) => l.listId.toLowerCase() === row.listId.toLowerCase());
@@ -62,7 +63,7 @@ async function report(d: FieldInterface, row: DocRow): Promise<void> {
     recipients,
     recipientsLabel: label,
     link: docLinkUrlWork(row.listId, row.id),
-    onRaised: () => toast(`“${row.name}” reported. Its owners have been told.`),
+    onRaised: () => toast(`“${row.name}” flagged for review. Its owners have been told.`),
   });
 }
 
@@ -80,8 +81,15 @@ export function liveExtras(): FieldExtras {
   void load().catch(() => undefined);
   return {
     docLink: (row) => (row.id > 0 && row.listId !== "" ? docLinkUrl(row.listId, row.id) : ""),
-    report: (d, row) => {
-      void report(d, row).catch((e) => toast(`Could not open the report: ${(e instanceof Error ? e.message : String(e)).slice(0, 120)}`));
+    flag: (d, row) => {
+      void flag(d, row).catch((e) => toast(`The flag could not be opened: ${(e instanceof Error ? e.message : String(e)).slice(0, 120)}`));
+    },
+    // the app's own Report (issues/report.ts), saying where the person was
+    reportProblem: (d, place) => {
+      void import("../../issues/report").then(
+        ({ openReportDialog }) => openReportDialog({ host: document.body, prefill: { context: { fieldInterface: d.name, place } } }),
+        () => toast("The report could not be opened. Try again.")
+      );
     },
     favourites: async () => (await load()).map(favouriteRow),
     isFavourite: (row) => favs.some((f) => f.uniqueId === row.uniqueId),

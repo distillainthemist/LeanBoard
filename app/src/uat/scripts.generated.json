@@ -3132,7 +3132,7 @@
       },
       {
        "id": "UAT-DOC-127",
-       "title": "A field interface: a document's menu, \"My favourites\", Back closes a document",
+       "title": "A field interface: a document's menu, \"My favourites\", the page's menu, Back closes a document",
        "journey": "Journey — the field document interface (field-interface-plan-2026-11-29)",
        "persona": "reader",
        "modules": [
@@ -3142,17 +3142,19 @@
         "docs/docFlagsModel.ts",
         "docs/docsScreen.ts"
        ],
-       "preconditions": "the interface of UAT-DOC-125; a document with a named owner who is not you, and one with no owner; a phone and a second device",
+       "preconditions": "the interface of UAT-DOC-125; a document with a named owner who is not you, and one with no owner; a phone and a second device; the Documents tab open beside it for comparison",
        "steps": [
+        "Compare a list in the field interface with the Documents register: the header, a row, the file-type chip, the name, a date.",
         "On a list press ⋮ on a document's row. Press \"Add to favourites\". Open the menu again.",
         "Go to the first step. Tap \"My favourites\". Open a document from it. Press ⋮ on one and \"Remove from favourites\".",
         "Open the Documents tab of LeanBoard and read your favourites there.",
-        "On a list press ⋮ and \"Report a problem\" on the document with an owner. Choose a level, write a comment, send it. Do the same on the document with no owner, and read who will be told before sending.",
-        "Press ⋮ and \"Copy link\"; paste it on the second device. Scan the QR code in the menu.",
+        "On a list press ⋮ and \"Flag for review\" on the document with an owner. Choose a level, write a comment, send it. Do the same on the document with no owner, and read who will be told before sending.",
+        "Press ⋮ on a row and \"Copy link\"; paste it on the second device.",
+        "Press the ⋮ beside the search box. Scan the QR code. Press \"Report a problem\" and send a report.",
         "Open a document from a list. Press the phone's Back key (or the browser's Back)."
        ],
-       "expected": "step 1 the menu offers Add to favourites, Report a problem, Copy link and a QR code, and pressing ⋮ does not open the document; the second time it reads \"Remove from favourites\"; step 2 \"My favourites\" is the first tile, with a star; it lists what you starred, one line each with its ⋮ at the right of the row on a wide screen and a phone alike, each opens in the viewer, and a removed one leaves the list at once; step 3 the same favourites show in Documents — one list for a person, not one per interface; step 4 the same flag dialog as the Documents register; the owner is named as who will be told and receives the Teams card; with no owner the document controllers are named; the document then carries its flag in the register; step 5 the link, and the code, open THAT document in LeanBoard on the second device; step 6 Back closes the document and leaves you on the same list — it does not jump up a step",
-       "hash": "b97b189c",
+       "expected": "step 1 the list is the register's table — the same header cells with ▴ or ▾ on the sorted column, the same row height and type size, the same chip and name cell; a date reads 19-Jan-26; step 2 the menu offers exactly Add to favourites, Copy link and Flag for review — no QR code — and pressing ⋮ does not open the document; the second time it reads \"Remove from favourites\"; step 3 \"My favourites\" is the first tile, with a star; it lists what you starred, one line each with its ⋮ at the right of the row on a wide screen and a phone alike, each opens in the viewer, and a removed one leaves the list at once; step 4 the same favourites show in Documents — one list for a person, not one per interface; step 5 the same flag dialog as the Documents register; the owner is named as who will be told and receives the Teams card; with no owner the document controllers are named; the document then carries its flag in the register; step 6 the link opens THAT document in LeanBoard on the second device; step 7 the page's menu offers \"Copy link to this place\", the place's QR code and \"Report a problem\"; the code opens the same place; the report is LeanBoard's own (it reaches Settings → Issues) and carries the interface's name and the place; step 8 Back closes the document and leaves you on the same list — it does not jump up a step",
+       "hash": "7e80b952",
        "changed": "2026-11-29"
       }
      ]
