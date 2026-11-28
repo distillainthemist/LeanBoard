@@ -15,7 +15,7 @@ import { clear, el } from "../../../../shared/ui/dom";
 import { fileTypeChip } from "../../../../shared/ui/format";
 import { copyText } from "../../../../shared/ui/clipboard";
 import { qrSvg } from "../../../../shared/ui/qr";
-import { DocRow, formatDayMonthYear, splitNameForEllipsis } from "../rows";
+import { DocRow, LIBRARY_SLOT, formatDayMonthYear, splitNameForEllipsis } from "../rows";
 import { KeptList, KeyValue, fetchedWords, forgetInterface, keepDefinition, keepList, keptDefinition, keptList } from "./cache";
 import {
   FieldColumn,
@@ -88,6 +88,9 @@ export interface FieldPageOpts {
   /** The builder's preview: this definition, as it is being edited —
    *  nothing is read from or kept on the device. */
   draft?: FieldInterface;
+  /** The builder's preview after a Check: how many approved documents
+   *  sit under a tile (undefined = say nothing). */
+  counts?: (step: number, tileId: string) => number | undefined;
   now?: () => Date;
 }
 
@@ -102,6 +105,15 @@ const btn = (label: string, cls: string): HTMLButtonElement => {
   b.type = "button";
   return b;
 };
+
+/** A row with the two values the feed does not put among a row's
+ *  columns: which library it came from, and when it was last changed —
+ *  so "Library" and "Modified" can be list columns like any other. */
+export function withOwn(row: DocRow, lib: { title: string }): DocRow {
+  const values: Record<string, string> = { ...row.values, [LIBRARY_SLOT]: lib.title };
+  if ((values["Modified."] ?? "") === "" && row.modified !== "") values["Modified."] = row.modified;
+  return { ...row, values };
+}
 
 /** A cell's text for a column, as the list shows it. */
 export function cellText(col: FieldColumn, values: Record<string, string>): string {
@@ -315,6 +327,8 @@ export function mountFieldPage(parent: HTMLElement, o: FieldPageOpts): () => voi
         const b = btn("", "app-fi-tile");
         b.appendChild(el("span", "app-fi-tilename", tileName(t)));
         if (t.short !== "" && t.short !== t.label) b.title = t.label;
+        const count = o.counts?.(n, t.id);
+        if (count !== undefined) b.appendChild(el("span", `app-fi-tilecount${count === 0 ? " app-fi-tilecount-none" : ""}`, count === 0 ? "No documents" : count === 1 ? "1 document" : `${count.toLocaleString()} documents`));
         b.addEventListener("click", () => go(t.id));
         grid.appendChild(b);
       }
@@ -473,7 +487,7 @@ export function mountFieldPage(parent: HTMLElement, o: FieldPageOpts): () => voi
             pages.forEach((p, i) => {
               nexts.set(todo[i].lib.listId, p.next);
               sifted += p.rows.length;
-              for (const r of p.rows) if (rowAtPlace(d, picks, r.values)) got.push(r);
+              for (const r of p.rows) if (rowAtPlace(d, picks, r.values)) got.push(withOwn(r, todo[i].lib));
             });
             rows = first ? got : [...rows, ...got];
             first = false;

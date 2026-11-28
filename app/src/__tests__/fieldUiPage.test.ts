@@ -2,7 +2,7 @@
 // (links.ts) — the pure parts (field-interface plan, stage 2).
 
 import { describe, expect, it } from "vitest";
-import { cellText, sortRows } from "../docs/fieldUi/page";
+import { cellText, sortRows, withOwn } from "../docs/fieldUi/page";
 import { fieldInterfaceUrl, fieldRouteOf, setAppHost } from "../links";
 import { parseFieldHash } from "../docs/fieldUi/model";
 import type { DocRow } from "../docs/rows";
@@ -22,6 +22,16 @@ describe("a cell in the list", () => {
   it("shows the first person of a person column, and text as it is", () => {
     expect(cellText(owner, { Owner: "Sam Lee; Kim Lowe" })).toBe("Sam Lee");
     expect(cellText(type, { DocType: "Procedure" })).toBe("Procedure");
+  });
+});
+
+describe("Library and Modified as list columns", () => {
+  it("fills in what the feed does not put among a row's columns", () => {
+    const r = withOwn({ ...row("a.pdf", { DocType: "Form" }), modified: "2026-11-02T03:00:00Z" }, { title: "Standards" });
+    expect(cellText({ internal: "__library", label: "Library", kind: "text" }, r.values)).toBe("Standards");
+    expect(cellText({ internal: "Modified", label: "Modified", kind: "date" }, r.values)).toMatch(/Nov-2026$/);
+    // a feed that did bring the date keeps its own
+    expect(withOwn({ ...row("a.pdf", { "Modified.": "2026-01-01T00:00:00Z" }), modified: "2026-11-02T03:00:00Z" }, { title: "S" }).values["Modified."]).toBe("2026-01-01T00:00:00Z");
   });
 });
 

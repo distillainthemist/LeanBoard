@@ -28,22 +28,7 @@ export async function listInterfaces(): Promise<FieldInterface[]> {
   return rows.map(fromRow).sort((a, b) => a.order - b.order || a.name.localeCompare(b.name));
 }
 
-/** The interfaces a person at `site` is offered: their site's and the
- *  company-wide ones. Pure. */
-export function interfacesFor(all: FieldInterface[], site: string): FieldInterface[] {
-  const mine = site.trim().toLowerCase();
-  return all.filter((d) => d.site === "" || d.site.trim().toLowerCase() === mine);
-}
-
-/** May this person change an interface? A super admin, any; a site
- *  admin or a document controller, their own site's — never the
- *  company-wide ones. Pure. */
-export function mayEditInterface(who: { role: string; site: string; isController: boolean }, d: { site: string }): boolean {
-  if (who.role === "superadmin") return true;
-  if (d.site === "") return false;
-  const same = d.site.trim().toLowerCase() === who.site.trim().toLowerCase();
-  return same && (who.role === "siteadmin" || who.isController);
-}
+export { interfacesFor, mayEditInterface } from "./model";
 
 export async function saveInterface(d: FieldInterface, who: string, nowIso: string): Promise<void> {
   const saved: FieldInterface = { ...d, savedAt: nowIso, savedBy: who };
@@ -59,6 +44,33 @@ export async function saveInterface(d: FieldInterface, who: string, nowIso: stri
       ben_savedat: nowIso,
     })
   );
+}
+
+const updated = (res: { success?: boolean; error?: { message?: string } }): void => {
+  if (res.success === false) throw new Error(res.error?.message ?? "The change could not be saved.");
+};
+
+/** The admin's order (stage 4, item 2): each id's place in the list,
+ *  written to the row's own column — the definition is not rewritten,
+ *  so a move never touches who saved it or when. */
+export async function saveOrder(order: { id: string; order: number }[]): Promise<void> {
+  await writing(
+    TOPIC,
+    (async () => {
+      for (const o of order) {
+        const row = await firstWhere(Ben_ltkdocinterfacesService.getAll, eq("ben_interfaceid", o.id), ["ben_ltkdocinterfaceid"]);
+        if (row) updated(await Ben_ltkdocinterfacesService.update(row.ben_ltkdocinterfaceid, { ben_order: o.order } as never));
+      }
+    })()
+  );
+}
+
+/** Check ran over a SAVED interface nobody had changed: its date is
+ *  recorded, and who saved the interface, and when, stay as they were. */
+export async function stampChecked(d: FieldInterface, nowIso: string): Promise<void> {
+  const row = await firstWhere(Ben_ltkdocinterfacesService.getAll, eq("ben_interfaceid", d.id), ["ben_ltkdocinterfaceid"]);
+  if (!row) return;
+  await writing(TOPIC, Ben_ltkdocinterfacesService.update(row.ben_ltkdocinterfaceid, { ben_definitionjson: serializeInterface({ ...d, checkedAt: nowIso }) } as never).then(updated));
 }
 
 export async function deleteInterface(id: string): Promise<void> {

@@ -283,6 +283,17 @@ export function mountSettings(parent: HTMLElement, initialTab = ""): () => void 
     // uses (the tab scopes itself by role — site admins see their site's,
     // users see the rituals they own)
     tabs.push({ key: "boards", label: "Rituals", render: (pane) => renderBoardsAdmin(pane, me) });
+    // field interfaces for frontline people (field-interface plan, stage
+    // 4): ADMINS ONLY — site admins and super admins (Ben, 2026-11-29).
+    // Dynamic import only: it reaches the Documents modules.
+    const docInterfacesTab = {
+      key: "docinterfaces",
+      label: "Document interfaces",
+      render: async (pane: HTMLElement, ctx: DirtyCtx) => {
+        const { renderDocInterfaces } = await import("../docs/fieldUi/builderTab");
+        await renderDocInterfaces(pane, me, ctx);
+      },
+    };
     if (isAdmin) {
       tabs.push({ key: "users", label: "Users", render: (pane) => renderUsers(pane, me) });
       tabs.push({ key: "org", label: "Organisation", render: (pane, ctx) => renderOrg(pane, me, ctx) });
@@ -359,6 +370,7 @@ export function mountSettings(parent: HTMLElement, initialTab = ""): () => void 
           await renderDocsSettings(pane, ctx);
         },
       });
+      tabs.push(docInterfacesTab);
       tabs.push({
         key: "uat",
         label: "UAT",
@@ -380,6 +392,8 @@ export function mountSettings(parent: HTMLElement, initialTab = ""): () => void 
         },
       });
     }
+    // a site admin's last tab; a super admin has it beside Documents
+    if (me.role === "siteadmin") tabs.push(docInterfacesTab);
     if (!isAdmin) {
       tabs.push({ key: "request", label: "Request admin", render: (pane) => renderRequest(pane, me) });
     }

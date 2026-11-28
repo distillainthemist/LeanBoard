@@ -101,10 +101,33 @@ export interface FieldInterface {
   status: { col: string; approved: string[] };
   savedAt: string;
   savedBy: string;
+  /** When Check last ran over the definition as it then stood; "" =
+   *  never. The ONE thing kept of a Check (stage 4, item 8): the list
+   *  says "Checked <date>" or "Changed since it was checked". */
+  checkedAt: string;
 }
 
 export function emptyInterface(): FieldInterface {
-  return { id: "", name: "", site: "", order: 0, siteUrl: "", libraries: [], prefilters: [], steps: [], columns: [], sort: { key: "name", dir: 1 }, status: { col: "", approved: [] }, savedAt: "", savedBy: "" };
+  return { id: "", name: "", site: "", order: 0, siteUrl: "", libraries: [], prefilters: [], steps: [], columns: [], sort: { key: "name", dir: 1 }, status: { col: "", approved: [] }, savedAt: "", savedBy: "", checkedAt: "" };
+}
+
+// ---- whose an interface is ---------------------------------------------------
+
+/** The interfaces a person at `site` is offered: their site's and the
+ *  company-wide ones. Pure. */
+export function interfacesFor(all: FieldInterface[], site: string): FieldInterface[] {
+  const mine = site.trim().toLowerCase();
+  return all.filter((d) => d.site === "" || d.site.trim().toLowerCase() === mine);
+}
+
+/** May this person change an interface? A super admin, any; a site
+ *  admin, their own site's — never the company-wide ones. ADMINS ONLY
+ *  (Ben, 2026-11-29, stage 4 item 1): a document controller who is not
+ *  an admin does not build field interfaces. Pure. */
+export function mayEditInterface(who: { role: string; site: string }, d: { site: string }): boolean {
+  if (who.role === "superadmin") return true;
+  if (d.site === "") return false;
+  return who.role === "siteadmin" && d.site.trim().toLowerCase() === who.site.trim().toLowerCase();
 }
 
 // ---- reading and writing a definition ------------------------------------
@@ -188,6 +211,7 @@ export function parseInterface(raw: string, row: { id?: string; name?: string; s
   if (status !== null) out.status = { col: str(status.col), approved: strs(status.approved) };
   out.savedAt = str(o.savedAt);
   out.savedBy = str(o.savedBy);
+  out.checkedAt = str(o.checkedAt);
   return out;
 }
 
@@ -206,6 +230,7 @@ export function serializeInterface(d: FieldInterface): string {
     status: d.status,
     savedAt: d.savedAt,
     savedBy: d.savedBy,
+    checkedAt: d.checkedAt,
   });
 }
 

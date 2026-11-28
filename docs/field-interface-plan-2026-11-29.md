@@ -511,3 +511,182 @@ flag reaching Teams, favourites saved to the person's row and the
 Back key in the Power Apps phone app are Ben's checks, once the
 builder (stage 4) gives him an interface to open.
 
+### Decision B, decided (Ben, 2026-11-29): bring a reader
+
+"Choice 1 ... Needs to be freely licensable for commercial purposes."
+The reader, told to Ben before adding it: **`qr` by Paul Miller,
+0.7.2, `decode.js` only** (npm `qr`, github paulmillr/qr). Dual
+licensed MIT OR Apache-2.0; MIT taken; its copyright and licence text
+kept with the pinned copy in the repo and in the bundle. Measured
+2026-11-29: 44 kB minified, 18.7 kB gzipped; no dependencies, plain
+JavaScript, no WebAssembly and no worker. Loaded only when the scan
+button is pressed. Runner-up: jsQR 1.4.0, Apache-2.0, 131 kB / 47.6 kB,
+no release since 2021. Added at stage 7, not before.
+
+### Stage 4 walk (2026-11-29) — decisions, item by item
+
+1. **The tab and who sees it.** Found in the code: Settings →
+   Documents is super admin only, site admins have no Documents
+   settings, and Settings does not know who is a document controller
+   (that is read from SharePoint, in Documents). Ben: **"Admins
+   only."** The tab "Document interfaces" is for super admins (beside
+   Documents) and site admins (last of their tabs); a site admin edits
+   their own site's interfaces and sees the company-wide ones
+   read-only. **Document controllers do not build field interfaces** —
+   this REVERSES that part of question 3 (flagged to Ben when asked).
+   `mayEditInterface` drops `isController` in the build. Whether
+   controllers keep managing SAVED VIEWS is stage 5's question.
+2. **The list of interfaces.** One row each: name, site or "Whole
+   company", its steps in words, who saved it and when; "Edit" (or
+   "View") on the row; ⋮ with Copy link, QR code, Duplicate, Check,
+   Delete; "New interface" top right; Delete asks first and says the
+   links and printed codes stop working; an interface keeps its id
+   (so its link) for life, Duplicate makes a new one; company-wide
+   ones in their own group. Ben: **the admin's own order** (choice 2,
+   against my recommendation of by-name): up and down arrows on each
+   row, saved at once (`ben_order`); the same order feeds the
+   Documents entry at stage 6. A site admin orders their site's; a
+   super admin the company-wide ones.
+3. **"New interface" and the template.** For a site admin: name
+   "<Site> documents", every library not marked UAT only, pre-filter
+   Organisation = the site, step 1 departments, step 2 areas with
+   "Other" on, step 3 document types, "All" on every step. A super
+   admin is asked first: which site, or the whole company (sites,
+   departments, document types). Site unknown to the Organisation
+   set: no pre-filter and a line saying so. Ben: **the template ticks
+   only the values that hold approved documents** (choice 1): New
+   reads the site's approved documents once, in Settings (Check's own
+   read), and ticks what it finds. The step editor carries "Tick only
+   values with documents" for doing it again.
+4. **The builder's layout.** Opens inside the tab in place of the
+   list, "‹ Field interfaces" back; the form a column of folding
+   sections (Details, Libraries, Pre-filters, Step 1–3, The list), one
+   open at a time; the Settings save bar (Save / Discard), leaving
+   asks; the preview is the real page on real documents, following
+   every change and keeping its place; it leaves out "My favourites"
+   and the document menu; Check's counts show on the preview's tiles;
+   narrow window = two views with a switch; not offered on a phone.
+   Ben: **the preview is WIDE by default, with a switch to phone**
+   (choice 2, against my recommendation of phone first).
+5. **Libraries and pre-filters.** Libraries: a tick list, UAT-only
+   ones marked and unticked in the template; a warning beside a
+   library that lacks a column the interface uses. Pre-filters: "Add a
+   pre-filter" = a term column and values ticked in its tree; values
+   in one column are alternatives, separate pre-filters must all hold,
+   a tick includes everything beneath; approved-only is always on and
+   is not a pre-filter. TERM COLUMNS ONLY in this build (told to Ben;
+   no objection). Ben: **a site admin's interface may reach beyond
+   their own site** (choice 1): the template starts at the site and
+   the admin may widen or remove it; SharePoint decides what each
+   person can open.
+6. **A step.** Column, then level (levels shown with examples, a term
+   set's levels having no names); the values at that level inside the
+   pre-filter, with "Tick all", "Untick all", "Tick only values with
+   documents"; a step following the one before on the same column
+   lists its values grouped under that step's tiles, and a level may
+   be skipped; a step on another column stands alone; each ticked
+   value a row with its name, a short name and up / down arrows, the
+   order starting as the term set's, "Sort A to Z"; heading; "All" and
+   "Other" switches; "Add a step" / "Remove this step". Ben: **one
+   value per tile** (choice 1); grouped tiles left for later (the
+   definition already allows several ids on a tile).
+7. **The list.** FOUND: the Documents column chooser is a closure
+   inside `docsScreen.ts` and cannot be reused as it stands, so the
+   builder has its own short version inside the form (no dialog).
+   Document always first; a tick list of the columns the interface's
+   libraries carry, plus Version, Library and Modified (no Flags, no
+   status), ordered by up / down arrows; a person column shows the
+   first person; default sort name A to Z unless the admin picks a
+   column and direction; on a phone a row is the name with the first
+   two chosen columns under it. Ben: **up to four columns after
+   Document** (choice 1).
+8. **Check.** Pressed at the top of the builder and from a row's ⋮
+   (opens the builder and runs). A panel above the form: the count of
+   approved documents covered; tiles that hold none + "Untick the
+   empty tiles"; paths that hold none (listed, the accepted cost of
+   steps on different columns); documents no tile reaches + "Show
+   them" (each with the value it carries); tiles whose term was
+   renamed in SharePoint + "Update names". Counts on the preview's
+   tiles until the form next changes. Above about 5,000 documents it
+   says the scope is too large. Ben: **Check runs only when pressed,
+   and the list says how fresh it is** (choice 1): a row reads
+   "Checked <date>" or "Changed since it was checked" — ONE date
+   stored with the interface (`checkedAt`), nothing else of the
+   result.
+9. **Links and QR codes for the wall.** "Link and QR code" in a row's
+   ⋮: a dialog with the code, the link, "Copy link", and the
+   interface's own tiles to step to any place and take ITS code; the
+   preview's menu offers the same for the place it shows. A code
+   points at the interface's fixed id and the tile's term id, so
+   renames, reorders and new tiles never break it; unticking a saved
+   tile warns that codes for it will open one step higher. Ben: **a
+   picture of the code** (choice 1): "Download picture" saves a PNG of
+   the code with the interface's name and the place under it. No PDF
+   sign. **"Build it"** — the walk is complete (2026-11-29).
+
+### Stage 4 (2026-11-29, on dev, unreleased) — the builder
+
+Settings → **Document interfaces**, built to the nine decisions of the
+walk above.
+
+- **The tab** (`screens/settings.ts`, key `docinterfaces`): a super
+  admin has it beside Documents, a site admin as their last tab; it is
+  loaded by a dynamic import. `mayEditInterface` no longer knows
+  controllers and moved to `model.ts` (the store re-exports it).
+- **The list** (`builderUi.ts`): grouped by site, then "Whole
+  company"; name, steps in words, who saved it and when; a chip from
+  the one Check date (`freshness`: "Checked <date>", "Changed since it
+  was checked", "Not checked"); up / down arrows (`reordered` →
+  `saveOrder`, which writes `ben_order` alone); Edit or View; ⋮ with
+  Link and QR code, Duplicate, Check, Delete.
+- **New** (`templateFor`): the site's template, or the whole
+  company's; then ONE read of the scope's approved documents and
+  `withoutEmptyTiles`, so only values that hold documents stay ticked.
+  Too large, or unreadable: every value stays ticked and a line says
+  why.
+- **The builder**: folding sections (Details, Libraries, Pre-filters,
+  Step 1–3, The list); every edit is a pure function in
+  `builderModel.ts` from draft to draft (`tick`, `withTiles`,
+  `moveTile`, `setShort`, `setStepColumn`, `setPrefilter`, `tidy` …);
+  Save and Discard are the Settings bar's own. Unticking a
+  department takes its areas with it (`tidy`); a narrower pre-filter
+  drops the tiles outside it. Saving without a tile that was saved
+  before asks first (`tilesDropped`).
+- **The preview** is `mountFieldPage` with the draft and the live
+  source less its extras (`previewSource`): WIDE by default, a switch
+  to phone; below 900 px of pane the form and the preview are two
+  views.
+- **Check** (`readScope` → `checkReport`): the panel above the form
+  (documents covered, empty tiles + "Untick the empty tiles", dead-end
+  paths, unreached documents + "Show them", tiles out of step with the
+  term store + "Update from the term store"); counts on the preview's
+  tiles while the draft is still the one checked. `checkedAt` is saved
+  with the interface: at once when Check ran over a saved interface
+  nobody had changed (`stampChecked`), else by the next save of the
+  draft Check ran over (`checkedAtOnSave`).
+- **Links** (`linkDialog.ts`): one select per step to reach any place,
+  the code, the link, "Copy link", "Download picture" (a PNG: the
+  code, the interface's name, the place).
+- **The list's columns**: up to four (`LIST_COLUMN_CAP`); "Library"
+  and "Modified" are filled in by the page (`withOwn`), not asked of
+  SharePoint as columns.
+
+Three things that differ from what was said in the walk:
+
+1. Item 9 said the link dialog "has the same tiles as the interface".
+   It has one SELECT per step, offering what the page offers there.
+2. Item 6 said a level is shown as "Level 3: Carbon, Casting,
+   Reduction". It is, with the count after a long level.
+3. A saved interface's libraries are levelled with Documents each time
+   the builder opens (`withFreshLibraries`), so a column a library has
+   gained since is offered without the admin re-ticking the library.
+
+Checked in the harness (`harness/fieldbuilder.html`) at wide, narrow
+and as a site admin: the list, New, the form's sections, the
+pre-filter tree, Check and its buttons, the save question, the link
+dialog and its picture, the phone preview, a read-only company
+interface. Tests: `fieldUiBuilder.test.ts`. UAT-SET-024, 025, 026.
+NOT SEEN RUNNING: anything against the real term store, SharePoint or
+Dataverse — Ben's walk on dev is the first time the builder meets
+them.
+

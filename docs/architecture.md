@@ -1395,6 +1395,50 @@ Key concepts (details: [leanboard-standard-documents-plan.md](leanboard-standard
   function (`adminTab.ts` `mergeInto`) for the dialog and the import;
   the import merges into a parent of any status.
 
+### 4.x Field interfaces (2026-11-29, [field-interface-plan-2026-11-29.md](field-interface-plan-2026-11-29.md), unreleased)
+
+A page for frontline people, opened by a link or a QR code: up to
+three steps of tiles, then a list of approved documents. Everything is
+under `app/src/docs/fieldUi/`.
+
+- **The definition is self-contained and saved per interface** in the
+  table `ben_ltkdocinterface` (SCHEMA-CARRYING; key `ben_interfaceid`,
+  `ben_site` blank = whole company, `ben_definitionjson`, `ben_order`).
+  It carries the libraries and the columns they carry, the pre-filters,
+  every tile's term id, name and the names and ids beneath it, and the
+  status values that mean "approved". So the page reads ONE small row,
+  no term store and no Documents configuration before the list.
+- **Route and launch**: launch parameter `ltkfind`
+  ("<id>~<pick>~<pick>~<pick>") → `#/find/<id>/<pick>/…` (`links.ts`,
+  `main.ts`: the top bar is hidden for it, as for the document kiosk).
+  Picks are tile term ids, or `all`, `other`, `fav`.
+- **Modules**: `model.ts` (pure: the definition, places, the query a
+  place asks of one library through `viewFeed.ts`, the exact pass by
+  term id, "Other", the Check report); `store.ts` (the table);
+  `cache.ts` (the definition and the last lists, on the device);
+  `page.ts` (the page — it takes a `FieldSource`, so the harness and
+  the builder's preview run the same page); `source.ts` (the live
+  source: the register's feed and the app's viewer); `actions.ts` (a
+  document's menu: favourites, the document flag, links); `route.ts`.
+- **The builder** — Settings → **Document interfaces**, for site
+  admins and super admins only (not document controllers):
+  `builderModel.ts` (pure: every edit is a function from draft to
+  draft; the template; what Check's findings do to a draft; the one
+  date kept of a Check), `builderData.ts` (the Documents configuration
+  as the builder needs it, a term set's walk, the ONE read of an
+  interface's approved documents that Check, the template and "Tick
+  only values with documents" share, capped at 5,000), `builderUi.ts`
+  (the list and the form beside the real page, over a `BuilderHost`),
+  `builderTab.ts` (the live host), `linkDialog.ts` (link, QR code and
+  the picture of it). An interface keeps its id for life; its order in
+  the list is `ben_order`, written by itself.
+- **Who may change one** is `mayEditInterface` (`model.ts`): a super
+  admin any, a site admin their own site's. APP-LEVEL: the rows stay
+  readable and writable through Dataverse by anyone with the table
+  role. What a person can READ through an interface is SharePoint's.
+- Harness: `harness/fieldui.html` (the page), `harness/fieldbuilder.html`
+  (the builder), both on `harness/fieldFake.ts`.
+
 ## 5. SharePoint interfacing (the connector roads)
 
 Cookbook of record: [sharepoint-writes.md](sharepoint-writes.md).

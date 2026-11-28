@@ -267,3 +267,50 @@ steps:
 2. Read the two lines at the top of the result. If the picture shows, point it at the QR code.
 3. Press "Copy the result". Press Stop. Leave the tab while the camera is running, on a second try.
 expected: step 1 either the camera's picture shows, or a line says it was REFUSED and who refused (the frame LeanBoard runs in, this device's own setting, no camera, a busy camera); step 2 the first line reads "CAMERA: ALLOWED" or "CAMERA: REFUSED" and the second says whether the device reads QR codes by itself; where it does, the code's text shows as text and nothing opens; step 3 the result is on the clipboard (or a line says to copy it by hand); Stop turns the camera off, and so does leaving the tab; no picture is stored or sent
+
+### UAT-SET-024 — Document interfaces: the list, a new interface from the template
+persona: siteadmin
+modules: docs/fieldUi/builderUi.ts docs/fieldUi/builderTab.ts docs/fieldUi/builderModel.ts docs/fieldUi/builderData.ts docs/fieldUi/store.ts docs/fieldUi/model.ts screens/settings.ts
+preconditions: a site with approved documents in several departments and areas, and at least one area with none; a second account that is a document controller but not an admin; a super admin
+steps:
+1. As the site admin open Settings. Find "Document interfaces". As the controller, and as an ordinary user, look for the same tab.
+2. Press "New interface". Wait for it to open. Read the form's sections and the preview.
+3. Open "Step 1" and "Step 2". Compare the ticked values with where the site's approved documents are.
+4. Press "Save now" in the bar. Go back to the list ("‹ Field interfaces").
+5. Make a second interface with "Duplicate" from the first one's ⋮, save it, and move it above the first with the arrows. Reopen Settings.
+6. As a super admin press "New interface".
+7. As the site admin open a company-wide interface.
+expected: step 1 the tab is the site admin's last tab; a controller who is not an admin, and a user, have no such tab; step 2 the builder opens named "<Site> documents" with every Documents library except UAT-only ones, one pre-filter (Organisation: the site), three steps (department, area, document type) and the list Document, Type, Approved; the preview on the right is the working interface, wide; step 3 only values that hold approved documents are ticked — the empty area is offered, unticked; "Other" is on for the area step; step 4 the interface is in the list under the site, with its steps in words, who saved it, and "Checked <today>"; step 5 the copy has "(copy)" in its name and its own link; the order chosen holds after reopening; step 6 a super admin is first asked which site, or the whole company; step 7 it opens to look at ("View"), nothing in it can be changed, and it has no arrows and no Delete
+
+### UAT-SET-025 — Document interfaces: pre-filters, steps, tiles and the list
+persona: siteadmin
+modules: docs/fieldUi/builderUi.ts docs/fieldUi/builderModel.ts docs/fieldUi/page.ts docs/fieldUi/source.ts
+preconditions: the interface of UAT-SET-024, open in the builder
+steps:
+1. Under Pre-filters press "Change", unfold the site and tick one department only. Press "Done".
+2. Under "Add a pre-filter…" choose another column, tick a value, then remove that pre-filter with ✕.
+3. In Step 2 untick an area; give another a short name; move one up with its arrow; press "Sort A to Z".
+4. In Step 1 untick a department that has ticked areas. Read Step 2.
+5. Change Step 3's column, then put it back. Press "Tick only values with documents".
+6. Switch a step's "All" tile and "Other" tile off and on. Remove a step, then "Add a step".
+7. Under "The list" tick columns until no more can be ticked; reorder two; set the sort to Approved, newest first.
+8. In the preview tap through to a list and open a document. Switch the preview to Phone.
+9. Narrow the window until the preview leaves the side.
+10. Change something, then press "‹ Field interfaces".
+expected: step 1 a ticked value shows everything beneath it ticked and greyed; after "Done" the steps keep only the tiles inside the pre-filter and the preview follows; step 2 the column's tree appears for ticking; ✕ removes the pre-filter; step 3 the preview shows each change within a moment — the tile gone, the short name on the tile, the new order; step 4 the department's areas leave Step 2 with it; step 5 a new column clears the step's ticks; "Tick only values with documents" reads the documents once and ticks exactly the values that hold some; step 6 the "All" and "Other" tiles come and go in the preview; three steps at most; step 7 Document cannot be unticked; a fifth column cannot be ticked ("4 columns at most after Document"); the preview's list follows the columns and the sort; step 8 the list holds real approved documents and one opens in the viewer; the phone preview is a phone's width; step 9 "Form" and "Preview" become two views with a switch; step 10 it asks whether to save, discard or stay
+
+### UAT-SET-026 — Document interfaces: Check, and links and QR codes for the wall
+persona: siteadmin
+modules: docs/fieldUi/builderUi.ts docs/fieldUi/builderModel.ts docs/fieldUi/builderData.ts docs/fieldUi/linkDialog.ts docs/fieldUi/model.ts
+preconditions: a saved interface; in it, tick one value known to hold no approved document, switch "All" and "Other" off on one step and untick a value there that does hold documents; a term renamed in SharePoint's term store since the interface was saved; a phone
+steps:
+1. Press "Check". Read the panel and the preview's tiles.
+2. Press "Show them" on the unreached documents. Press "Untick the empty tiles". Press "Update from the term store".
+3. Change a tile by hand. Read the panel and the preview. Save, and read the interface's row in the list.
+4. Open a saved, unchanged interface and press Check. Go back to the list.
+5. From a row's ⋮ press "Link and QR code". Choose a department, then an area. Press "Copy link" and "Download picture". Scan the picture with the phone.
+6. In the builder walk the preview to a place and press "Link and QR code" at the top.
+7. Untick a tile that was saved, and press "Save now".
+8. Delete an interface from its ⋮. Open its old link.
+expected: step 1 the panel says how many approved documents are covered, names the tile that holds none, says how many documents no tile reaches, and names the renamed term; each tile in the preview shows its count; step 2 the unreached documents are listed with the value they carry; the empty tile is unticked and the panel says every tile holds a document; the tile takes the term's new name; step 3 the panel says it changed since the check and the counts leave the preview; the row reads "Changed since it was checked"; step 4 the row reads "Checked <today>" without a save; step 5 each choice changes the code and the link; the picture is the code with the interface's name and the place under it; the phone opens LeanBoard at THAT place; step 6 the dialog opens at the place the preview shows; step 7 it asks first, naming the tile and saying a code for it will open one step higher; the old code then opens the step above; step 8 it asks first and says links and printed codes stop working; the old link says the interface is no longer there
+

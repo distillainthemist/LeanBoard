@@ -85,6 +85,13 @@ function openDocument(d: FieldInterface, row: DocRow, closed: () => void, extras
   };
 }
 
+/** The builder's preview: the live feed and viewer, less a document's
+ *  menu and "My favourites" — they are the same on every interface and
+ *  nothing in the form changes them (stage 4, item 4). */
+export function previewSource(): FieldSource {
+  return { ...liveSource(), extras: undefined };
+}
+
 export function liveSource(): FieldSource {
   const extras = liveExtras();
   return {

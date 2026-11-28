@@ -79,11 +79,12 @@ describe("who sees and who changes an interface", () => {
   });
 
   it("lets a super admin change any, a site admin or controller their own site's", () => {
-    expect(mayEditInterface({ role: "superadmin", site: "", isController: false }, at(""))).toBe(true);
-    expect(mayEditInterface({ role: "siteadmin", site: "Bell Bay", isController: false }, at("Bell Bay"))).toBe(true);
-    expect(mayEditInterface({ role: "user", site: "Bell Bay", isController: true }, at("Bell Bay"))).toBe(true);
-    expect(mayEditInterface({ role: "siteadmin", site: "Bell Bay", isController: false }, at("Weipa"))).toBe(false);
-    expect(mayEditInterface({ role: "siteadmin", site: "Bell Bay", isController: false }, at(""))).toBe(false);
-    expect(mayEditInterface({ role: "user", site: "Bell Bay", isController: false }, at("Bell Bay"))).toBe(false);
+    expect(mayEditInterface({ role: "superadmin", site: "" }, at(""))).toBe(true);
+    expect(mayEditInterface({ role: "siteadmin", site: "Bell Bay" }, at("Bell Bay"))).toBe(true);
+    // admins only (stage 4, item 1): a controller who is not an admin does not build
+    expect(mayEditInterface({ role: "user", site: "Bell Bay" }, at("Bell Bay"))).toBe(false);
+    expect(mayEditInterface({ role: "siteadmin", site: "Bell Bay" }, at("Weipa"))).toBe(false);
+    expect(mayEditInterface({ role: "siteadmin", site: "Bell Bay" }, at(""))).toBe(false);
+    expect(mayEditInterface({ role: "user", site: "Bell Bay" }, at("Bell Bay"))).toBe(false);
   });
 });
