@@ -870,3 +870,10 @@ Tests: `fieldUiBuilder.test.ts` (levelled, usesColumns),
 `fieldUiEntry.test.ts`. UAT-DOC-129, UAT-SET-028. NOT SEEN RUNNING:
 both parts need the real Documents screen and term store.
 
+### Stage 6 test walk (Ben, on dev `v0.101.0-13-g0eb8b4a`, 2026-11-29)
+
+| # | Test | Result |
+|---|---|---|
+| 1 | "Field interfaces…" in the Documents menu, the same window, the way back | Pass |
+| 2 | A rename in the term manager reaching the interfaces | **To UAT** (UAT-SET-028), at Ben's word — not seen running |
+
