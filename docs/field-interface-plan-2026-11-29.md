@@ -699,4 +699,17 @@ them.
 | 3 | The frontline page from its link | Two faults, fixed: on a wide screen the "My favourites" list dropped each ⋮ under its name (the table asked CSS for `repeat(0, …)`, which is not valid, so the row lost its layout — now `app-fi-table-solo`, used for any list with no column but the name); and dates in the field list read **dd-MMM-yy** ("19-Jan-26", `formatDayMonthShortYear`) at Ben's word, not dd-MMM-yyyy. His picture also showed the top bar blank — asked whether it was cropped |
 | 3b | "New interface" sat too close to the border (Ben) | Fixed: the button has its own row with space above and at the side, no longer pulled up beside the heading |
 | 3c | The list on real documents (Ben's picture) | Three things. (1) FAULT: dates showed raw ("2026-10-09T07:00:00Z"). The live feed brings a date AS ISO in the value itself; the page looked only for an ISO twin under "<col>.", which the harness had made up. `isoOf` reads either, and the harness now feeds dates the way SharePoint does. (2) Ben: **a document's menu is Add to favourites, Copy link, Flag for review — no QR code; "Report a problem" belongs in the page's menu.** This CHANGES question 8's answer (which had the QR code and "Report a problem" on the row): "Flag for review" is the document flag under the name Documents gives it (`FieldExtras.flag`); "Report a problem" is the app's own ⚐ Report (`issues/report.ts`, `FieldExtras.reportProblem`), in the ⋮ beside the search with the place's link and code, since this page has no top bar to carry it; the report's context names the interface and the place. (3) Ben: **the table is to match the Documents tab.** The list is now built from the register's own classes — `app-doclist-head` / `-row` / `-cell`, `app-doclist-hsort` headers with ▴ ▾, `app-docs-namecell`, `app-docs-kebab`, `ownerCell` for a person — at the register's 13.5px and 44px row; `app-fi-*` keeps only the white box, the tracks and the fold-under-the-name phone row. Kept different on purpose: the date as dd-MMM-yy (his word), and "Show more" in place of the register's endless scroll |
+| 3 again | The list as the register's table, dates dd-MMM-yy, the two menus, favourites | Pass (dev `v0.101.0-9-g2e289d9`) |
+| 4 | Pre-filters and steps: the tree, tiles dropped outside a pre-filter, short names, order, a department taking its areas, the "All" tile | Pass |
+| 5 | The list's columns (the cap of four, order, sort), Check, "Untick the empty tiles", the "Checked" chip after a save | Pass |
+| 6 | Link and QR code for a place, the picture, a phone opening at the place, the builder's dialog at the preview's place | Pass |
+| 7 | Duplicate, the admin's order holding, Delete and the dead link's page | Pass |
+| 8 | Favourites shared with Documents, Flag for review, Copy link, Report a problem, Back closing a document | Pass |
+| 9 | Search, an empty place, "Other", no signal and the kept lists, the second open | Pass |
+
+The stage 4 walk is complete: nine tests, all passed, with the faults
+of test 3 fixed on the way. Stages 0 to 4 stand tested on dev
+(`v0.101.0-9-g2e289d9`). Not answered: whether the page's top bar was
+blank in Ben's first picture, or the picture cropped (asked twice; he
+passed the page three times after).
 
