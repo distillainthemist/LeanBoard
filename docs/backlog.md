@@ -5,6 +5,28 @@ its decision date and enough context to pick it up cold. The phase plans
 (`leanboard-phase5-plan.md`, `leanboard-standard-documents-plan.md`)
 stay the design detail; this is the queue.
 
+## Released in v0.102.0 (2026-11-30)
+
+**The field document interface** — a new piece of work, not from this
+queue: `field-interface-plan-2026-11-29.md`, seven stages, with saved
+views by site and a QR scanner. **The 2026-11-29 issue round** — five
+reports, two causes: `issue-review-2026-11-29.md`. Left out at Ben's
+word, and so on this list now:
+
+- **Level field interfaces after a rename by the Organisation or
+  Process sync.** Today only a rename in the term manager re-saves the
+  interfaces that use the set, and the term manager cannot rename an
+  Organisation or Process term. A renamed department or area is found
+  by Check. One call to `levelInterfacesFor(setId)` at each sync.
+- **Grouped tiles** — one tile standing for several values. The saved
+  definition already allows it (a tile carries a list of ids).
+- **A ready-made A4 sign** for a QR code (a PDF). Today: a PNG.
+- **Documents kept on the device** for dead spots (question 9 of the
+  plan) — only with the document controllers' agreement.
+- **An interface as a site's landing page** (question 6).
+- Remove the Share dialog's "close it first" line once a phone-camera
+  scan is seen to move a running app (`restartApp`, UAT-DOC-131).
+
 ## The working set (Ben, 2026-11-22)
 
 Ben went through this whole file as a checklist and marked 50 items to

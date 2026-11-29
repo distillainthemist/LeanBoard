@@ -2,6 +2,7 @@
 // plus Entra ID search through the Office 365 Users connector (the
 // shared_office365users connection added via pac code add-data-source).
 
+import { noteLogin } from "../logins";
 import { Ben_ltkpeoplesService } from "../generated/services/Ben_ltkpeoplesService";
 import { Office365UsersService } from "../generated/services/Office365UsersService";
 import { currentViewer } from "../runtime";
@@ -96,7 +97,12 @@ export async function searchEntra(query: string): Promise<EntraHit[]> {
   const q = query.trim();
   if (q === "") return [];
   const result = await Office365UsersService.SearchUserV2(q, 15, true);
-  return (result.data?.value ?? [])
+  const users = result.data?.value ?? [];
+  // each hit's sign-in name is kept (logins.ts): a person picked from
+  // this search is then written into SharePoint by the login it knows
+  // them by, with no second lookup
+  for (const u of users) if (u.Mail && u.UserPrincipalName) noteLogin(u.Mail, u.UserPrincipalName);
+  return users
     .filter((u) => u.Id)
     .map((u) => ({
       objectId: u.Id,
@@ -115,7 +121,9 @@ export async function signInNameOf(address: string): Promise<string> {
   if (a === "") return "";
   const result = await Office365UsersService.SearchUserV2(a, 5, true);
   const hit = (result.data?.value ?? []).find((u) => (u.Mail ?? "").toLowerCase() === a || (u.UserPrincipalName ?? "").toLowerCase() === a);
-  return (hit?.UserPrincipalName ?? "").trim();
+  const name = (hit?.UserPrincipalName ?? "").trim();
+  noteLogin(a, name); // "" too: asked, and nobody is known by it
+  return name;
 }
 
 export interface DirectoryProfile {

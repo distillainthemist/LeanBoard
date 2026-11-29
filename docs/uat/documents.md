@@ -1390,7 +1390,7 @@ expected: step 1 the phone offers to open Power Apps (not a web page), and the P
 
 ### UAT-DOC-132 — A person whose mail address differs from their sign-in name is still themselves
 persona: owner
-modules: identity.ts identityLearn.ts runtime.ts main.ts docs/rows.ts docs/docsScreen.ts docs/notifyModel.ts docs/notify.ts docs/docFlagsModel.ts docs/ingestionModel.ts docs/siteScope.ts docs/accessRequests.ts docs/tagProposals.ts store/people.ts
+modules: identity.ts identityLearn.ts runtime.ts main.ts docs/rows.ts docs/docsScreen.ts docs/notifyModel.ts docs/notify.ts docs/docFlagsModel.ts docs/ingestionModel.ts docs/siteScope.ts docs/accessRequests.ts docs/tagProposals.ts store/people.ts logins.ts docs/sp.ts
 preconditions: a person whose mail address is NOT their sign-in name (in Outlook their address reads differently from what they sign in with), in the Owners & approvers group, named as the owner of one document, an approver of another and a reviewer of a third; a second person, a controller; a third person whose two addresses are the same
 steps:
 1. As the first person open Settings → Access diagnostics and run it. Read the line under "Signed in as".
@@ -1399,7 +1399,8 @@ steps:
 4. As the controller, flag the first document for review and send the card. Then run a lifecycle step on a document the first person must hear about, and press "Send on Teams".
 5. As the first person, run a step whose next person is themselves and one other. Read who the message goes to.
 6. As the third person, repeat steps 2 and 4 with their own documents.
-expected: step 1 the diagnostic says "also known by" and their mail address; step 2 the owner's commands are offered exactly as for any other owner; the row reads "✎ you", not another person's lock; step 3 the approver's and the reviewer's commands are offered; step 4 the Teams card and the message both ARRIVE with the first person (before this fix: "Could not open the chat … 'user@odata.bind' field is missing"); step 5 they are not offered themselves as a recipient; step 6 nothing has changed for a person whose two addresses are the same
+7. As the controller, name the first person as an approver on a fourth document (Edit properties), reassign a role to them (Reassign roles), and approve an edit-access request of theirs.
+expected: step 1 the diagnostic says "also known by" and their mail address; step 2 the owner's commands are offered exactly as for any other owner; the row reads "✎ you", not another person's lock; step 3 the approver's and the reviewer's commands are offered; step 4 the Teams card and the message both ARRIVE with the first person (before this fix: "Could not open the chat … 'user@odata.bind' field is missing"); step 5 they are not offered themselves as a recipient; step 6 nothing has changed for a person whose two addresses are the same; step 7 each save lands and SharePoint shows THAT person in the column (and seated in the editors group) — the app writes them by their sign-in name, which is the login SharePoint knows them by
 
 ### UAT-DOC-133 — The link in a message opens the document
 persona: reviewer

@@ -355,9 +355,30 @@ Ben approved the plan and asked for the three observed items too
   knows the person by. UAT-SET-029. Whether the photographed run had
   hung or was still running is not known; either way it now ends.
 
-### Found while building, NOT built — for Ben
+### O4 — found while building; BUILT 2026-11-30 at Ben's word ("Build the SharePoint login fix")
 
-- **O4 — naming such a person on a document from the app.** The app
+- `app/src/logins.ts` (pure): what is known of a person's sign-in
+  name (`noteLogin`, `loginFor`), the addresses a text's claims name
+  (`claimAddresses`), and a text rewritten by sign-in name
+  (`rewriteClaims`).
+- `docs/sp.ts` `signInClaims` — THE one rule for writing people into
+  SharePoint — is applied in the three calls every such write passes
+  through: `validateUpdateListItem` (every person field: owner,
+  approvers, reviewers, the editors of a revision), `addSiteGroupUser`
+  and `removeSiteGroupUser` (the editors group's seats). The builders
+  in `model.ts`, `lifecycleCmds.ts`, `roleReassign.ts` and
+  `accessRequests.ts` go on writing claims by address; they need not
+  know.
+- A lookup is made once per address per session. The signed-in person
+  costs none; a person picked from a directory search costs none
+  (`store/people.ts` `searchEntra` keeps each hit's sign-in name). A
+  lookup that fails or takes more than six seconds leaves the address
+  as it was.
+- Tests: `logins.test.ts`. UAT-DOC-132 step 7. NOT seen running.
+
+What was found:
+
+- **Naming such a person on a document from the app.** The app
   writes people into SharePoint by a login built from the address it
   holds (`i:0#.f|membership|<address>`, in `model.ts`,
   `lifecycleCmds.ts`, `roleReassign.ts`, `accessRequests.ts`,
@@ -367,8 +388,7 @@ Ben approved the plan and asked for the three observed items too
   seating them in the editors group, is likely to fail or to be
   refused — the same cause as this cluster, on the write side. The
   affected owner was presumably named in SharePoint itself. Not
-  reported, not tested, not built: it needs the same lookup
-  (`signInNameOf`) before each such write.
+  reported by anyone.
 
 ### What has NOT been seen running
 
@@ -394,12 +414,28 @@ Ben; cluster A (issues 2, 3, 4) and the three observed items are built
 and NOT seen running. Phase 4 must not call 2, 3 or 4 Resolved on the
 build alone.
 
-## Close-out (completed in Phase 4)
+## Close-out (Phase 4, 2026-11-30)
+
+Released in **v0.102.0** on 2026-11-30, at Ben's word ("cut the
+release and provide an issues CSV"). The resolution file is
+`issue-resolutions-2026-11-29.csv`: five rows, one per issue id, read
+clean by the app's own import reader.
 
 | # | Final status | Release | Tested (Y/N, how) | Deviation from plan |
 |---|---|---|---|---|
-| 1 | | | | |
-| 2 | | | | |
-| 3 | | | | |
-| 4 | | | | |
-| 5 | | | | |
+| 1 | Duplicate (of 5) | v0.102.0 | Y — with 5 | none |
+| 2 | **Partially resolved** | v0.102.0 | **N** — built, unit-tested, not seen running | Built where addresses enter, not at each comparison (see "As built") |
+| 3 | **Partially resolved** | v0.102.0 | **N** — as 2 | as 2 |
+| 4 | **Partially resolved** | v0.102.0 | **N** — as 2 | as 2 |
+| 5 | Resolved | v0.102.0 | Y — Ben on dev, tests 1 and 2 of the walk | none |
+
+**Exceptions, for Ben.**
+
+| Issues | Why not Resolved | What closes them |
+|---|---|---|
+| 2, 3, 4 | The rule is that an issue is never marked Resolved without evidence it was built AND tested. These are built; nobody has seen them work. They cannot be reproduced on dev without an account whose mail address differs from its sign-in name. Following the last round's precedent for "to UAT, not seen running", each is **Partially resolved**, which keeps it in the open queue, and its message to the reporter says a check is still to come | UAT-DOC-132 in production, with the affected person: he opens a document he owns; a flag card and a "Send on Teams" message reach him. Then re-import the three rows as Resolved |
+
+Also owed in UAT from this round, with no issue of their own: a
+Teams refusal in plain words (UAT-DOC-133 step 7), the access
+diagnostic finishing (UAT-SET-029), and the SharePoint login fix
+(UAT-DOC-132 step 7).

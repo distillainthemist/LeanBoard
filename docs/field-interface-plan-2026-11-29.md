@@ -15,6 +15,11 @@ look and feel.
 with decision A made (a new table) and decision B waiting on the
 camera test. Building began the same day with stage 0.
 
+> **RELEASED in v0.102.0 (2026-11-30)**, all seven stages, with the
+> 2026-11-29 issue round. SCHEMA-CARRYING (`ben_ltkdocinterface`). The
+> ledger (`leanboard-cascade-improvement-plan.md`) has the production
+> order and what went to UAT unseen.
+
 ## The brief, in Ben's words
 
 - Site admins get a new Settings tab, "Document Interface". It manages

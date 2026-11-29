@@ -531,6 +531,53 @@ workflow (the asset is replaced) and import again.
   review's summary tiles and the task banner heading removed) is
   SOLUTION-CARRYING for the Utilities app only: prod imports the managed
   solution; the LeanBoard app is unchanged. No schema change.
+  v0.102.0 (2026-11-30, SCHEMA-CARRYING — the table
+  `ben_ltkdocinterface`: the field document interface, all seven
+  stages — `docs/field-interface-plan-2026-11-29.md` — and the
+  2026-11-29 issue round — `docs/issue-review-2026-11-29.md`, closed
+  with `docs/issue-resolutions-2026-11-29.csv`. The field interface is
+  `app/src/docs/fieldUi/`: `model.ts` (pure: a self-contained
+  definition saved per interface, so the page reads ONE row and no
+  term store before its list), `page.ts` over a `FieldSource` (the
+  harness and the builder's preview run the same page), the builder
+  (`builderModel.ts` pure, `builderUi.ts` over a `BuilderHost`,
+  Settings → Document interfaces, site admins and super admins ONLY),
+  `scan.ts`. Route `#/find/<id>/<pick>…`, launch parameter `ltkfind`.
+  Shared Documents views carry a site (`docs/sharedViews.ts`; company
+  views are super admins' alone). **LeanBoard's first third-party
+  code** is `app/src/vendor/qr` (`qr` 0.7.2, MIT, a COPY in the repo,
+  checked against npm's checksum; its README says how to update it) —
+  never add a dependency to `package.json` for it. **A QR code carries
+  the Power Apps MOBILE link** (`links.ts` `mobileLink`: `ms-apps:`
+  with the environment id Microsoft requires since December 2025 and
+  `restartApp=true`); "Copy link" stays the web link.
+  THREE RULES from the issue round, each one function: (1) **never
+  compare an address with the viewer's by `===`** — the host names the
+  signed-in person by SIGN-IN name, SharePoint and the directory name
+  people by MAIL address, and for some people they differ:
+  `app/src/identity.ts` (`asMine` where an address is read from a row,
+  `isSelf` where a stored one is compared); (2) **people are written
+  into SharePoint by sign-in name** — `docs/sp.ts` `signInClaims`
+  rewrites every claims login in the three calls such writes pass
+  through (`app/src/logins.ts`); Teams likewise (`notify.ts` retries a
+  refused chat by sign-in name); (3) **a launch link's payload is held
+  by `links.ts` `launchHolder`** for 20 seconds and read by every
+  mount — the hub mounts a tab's screen twice during a launch, and a
+  one-shot read lost the payload three times (priorities view,
+  Documents view, the document link in every message).
+  Prod: import the solution FIRST, install the app, "Lock every older
+  build" (an older bundle drops a shared view's site). RELEASED PARTLY
+  UNSEEN — the ledger lists it; issue-round cluster A cannot be seen
+  on dev at all (no account there has a mail address different from
+  its sign-in name), so issues 2, 3 and 4 are Partially resolved.
+  LESSONS: a harness's made-up data must have the LIVE feed's shape —
+  the field list showed raw timestamps because the fake carried an ISO
+  twin SharePoint does not send; `repeat(0, …)` is invalid CSS and
+  takes the whole declaration with it; look at the PHONE layout before
+  saying "everyone sees it" (the phone register hides the ⋮ menu); and
+  before building a parallel thing, look for the precedent — document
+  QR codes already carried the mobile link, and the field codes were
+  built without it.)
   v0.101.0 (2026-11-28, app-only, no schema: R4, R5 and R6 of the
   2026-11-25 issue round — `docs/issue-review-2026-11-25.md`, closed
   with `docs/issue-resolutions-2026-11-25.csv` — and tranches 5, 6
@@ -783,6 +830,12 @@ workflow (the asset is replaced) and import again.
   with `issue-resolutions-YYYY-MM-DD.csv` (one row per issue id, the
   Dataverse row id exactly as exported). No code in phases 1–3. Never
   mark an issue Resolved without evidence it was built and tested.
+- docs/field-interface-plan-2026-11-29.md — the field document
+  interface (v0.102.0): the review, Ben's answers, seven stages, each
+  walked, built and test-walked; saved views by site; the scanner.
+- docs/issue-review-2026-11-29.md — the round that found the two
+  identifiers (sign-in name vs mail address) and the one-shot launch
+  payload.
 - docs/uat-proposal-2026-10.md + docs/uat/ — UAT runs in the app: the
   script format, the two tables, Settings → UAT, the testers' tab.
 - docs/release-gate-2026-10-31.md — the release gate and the 2026-11-02

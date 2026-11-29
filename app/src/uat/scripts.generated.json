@@ -3282,7 +3282,9 @@
         "docs/siteScope.ts",
         "docs/accessRequests.ts",
         "docs/tagProposals.ts",
-        "store/people.ts"
+        "store/people.ts",
+        "logins.ts",
+        "docs/sp.ts"
        ],
        "preconditions": "a person whose mail address is NOT their sign-in name (in Outlook their address reads differently from what they sign in with), in the Owners & approvers group, named as the owner of one document, an approver of another and a reviewer of a third; a second person, a controller; a third person whose two addresses are the same",
        "steps": [
@@ -3291,10 +3293,11 @@
         "Open the document they approve, and the one they review.",
         "As the controller, flag the first document for review and send the card. Then run a lifecycle step on a document the first person must hear about, and press \"Send on Teams\".",
         "As the first person, run a step whose next person is themselves and one other. Read who the message goes to.",
-        "As the third person, repeat steps 2 and 4 with their own documents."
+        "As the third person, repeat steps 2 and 4 with their own documents.",
+        "As the controller, name the first person as an approver on a fourth document (Edit properties), reassign a role to them (Reassign roles), and approve an edit-access request of theirs."
        ],
-       "expected": "step 1 the diagnostic says \"also known by\" and their mail address; step 2 the owner's commands are offered exactly as for any other owner; the row reads \"✎ you\", not another person's lock; step 3 the approver's and the reviewer's commands are offered; step 4 the Teams card and the message both ARRIVE with the first person (before this fix: \"Could not open the chat … 'user@odata.bind' field is missing\"); step 5 they are not offered themselves as a recipient; step 6 nothing has changed for a person whose two addresses are the same",
-       "hash": "066abcd4",
+       "expected": "step 1 the diagnostic says \"also known by\" and their mail address; step 2 the owner's commands are offered exactly as for any other owner; the row reads \"✎ you\", not another person's lock; step 3 the approver's and the reviewer's commands are offered; step 4 the Teams card and the message both ARRIVE with the first person (before this fix: \"Could not open the chat … 'user@odata.bind' field is missing\"); step 5 they are not offered themselves as a recipient; step 6 nothing has changed for a person whose two addresses are the same; step 7 each save lands and SharePoint shows THAT person in the column (and seated in the editors group) — the app writes them by their sign-in name, which is the login SharePoint knows them by",
+       "hash": "c853823e",
        "changed": "2026-11-30"
       },
       {

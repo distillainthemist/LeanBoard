@@ -1515,6 +1515,82 @@ reschedule/cancel history with a reason picklist.
   **Unexplained and still open:** report 1's own fault (a 2027 view
   with no pillar row, not reproduced) and why Approve failed on the
   edit request of report 16.
+- **2026-11-30 — released as v0.102.0** (SCHEMA-CARRYING: the new
+  table `ben_ltkdocinterface`; Utilities unchanged). **The field
+  document interface**, all seven stages
+  (`field-interface-plan-2026-11-29.md` holds the review, Ben's
+  answers, each stage's walk, the as-built record and his test walks),
+  and **the 2026-11-29 issue round**, five reports
+  (`issue-review-2026-11-29.md`, closed with
+  `issue-resolutions-2026-11-29.csv`, read clean by the app's own
+  import reader).
+  **Production, in this order:** import the managed solution FIRST
+  (the table is additive and starts empty); install the app; "Lock
+  every older build" — an older bundle drops a shared view's site
+  when it saves the list, turning a site's view into a company view.
+  Nothing else to run. Then, when wanted: a super admin moves today's
+  shared views from "Company views" to the sites they belong to
+  (Settings → Document interfaces → Saved views → ⋮ → Move to…).
+  **Tell the sites before it lands:** document controllers do not
+  build field interfaces (site admins and super admins do); a
+  controller with no site on their person row can no longer save a
+  shared view; "Site views" in Documents now reads the site's own
+  name, and every shared view saved before today sits under "Company
+  views"; a document's "Share document…" QR code now carries the
+  environment id Microsoft requires — codes printed before today
+  should be printed again; dates in a field interface read dd-MMM-yy.
+  **The field interface:** a page for frontline people opened by a
+  link or a QR code — up to three steps of tiles, then a list of
+  approved documents in the register's own table format; "My
+  favourites"; a document's menu (favourites, Copy link, Flag for
+  review); the page's menu (link and code for the place, Report a
+  problem); search; "All" and "Other"; the last lists kept on the
+  device. **The builder:** Settings → Document interfaces, for site
+  admins and super admins — the list in the admin's own order, New
+  from a template that ticks only values holding approved documents,
+  a form beside the real page as a live preview, Check with one date
+  kept, links and QR codes for any place with a picture to print.
+  **Saved views by site** (stage 5): a shared view belongs to a site
+  or to the whole company; "Saved views" in the same Settings tab.
+  **Stage 6:** "Field interfaces…" in the Documents menu (a button
+  under the filters on a phone); a rename in the term manager re-saves
+  the interfaces that use the set. **Stage 7:** "Scan QR code" on the
+  field page, with **LeanBoard's first third-party code** —
+  `app/src/vendor/qr`, `qr` 0.7.2 by Paul Miller, MIT, two files
+  copied as published and checked against npm's checksum; the licence
+  ships in the package as `third-party-licenses.txt`. **QR codes now
+  carry the Power Apps mobile link** (`ms-apps:` with the environment
+  id and `restartApp=true`), so a phone's own camera opens the app and
+  not the browser. **Favourites show their column values**, in
+  Documents and in the field interface.
+  **The issue round:** a person whose mail address differs from their
+  sign-in name is recognised as owner, approver, reviewer and editor,
+  can be sent a Teams chat, and is written into SharePoint by the
+  login it knows them by (`identity.ts`, `logins.ts`; issues 2, 3, 4);
+  the link in a message opens its document, through one holder for
+  every launch link (`links.ts` `launchHolder`; issues 5 and 1); a
+  Teams refusal reads in plain words and is said once; the access
+  diagnostic always finishes.
+  **Tested on dev by Ben:** stage 4 (nine tests), stage 5 (three of
+  four), stage 6 (the Documents entry), stage 7 on an iPhone in the
+  Power Apps app (a place's code, a document's code, a foreign code,
+  closing the scanner), and the message link (issue round tests 1 and
+  2). **Released unseen running, to UAT:** what the other roles see
+  of shared views (UAT-DOC-128); the term-manager rename (UAT-SET-028);
+  the scanner on a laptop, a refused camera, a view or board code
+  (UAT-DOC-130); a code scanned with the phone's OWN camera, cold and
+  with LeanBoard open — whether `restartApp` moves a running code app
+  is unproven (UAT-DOC-131); favourites with their columns
+  (UAT-DOC-015, UAT-DOC-127 step 3) and the field page's bar, neither
+  confirmed by Ben after the fix; ALL of issue-round cluster A and the
+  SharePoint login fix (UAT-DOC-132 — it needs a person whose mail
+  address differs from their sign-in name, which dev does not have);
+  a Teams refusal in words (UAT-DOC-133 step 7); the access diagnostic
+  (UAT-SET-029). Issues 2, 3 and 4 are therefore **Partially
+  resolved** in the resolution file, not Resolved. **Not built, at
+  Ben's word:** levelling interfaces after a rename made by the
+  Organisation or Process syncs (Check finds it); grouped tiles; a
+  PDF sign.
 - **2026-11-28 — released as v0.101.0** (app-only, no schema;
   Utilities unchanged). The second release of the 2026-11-25 issue
   round — **R4, R5 and R6** (`issue-review-2026-11-25.md`) — and

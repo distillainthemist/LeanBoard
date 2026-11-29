@@ -1808,9 +1808,12 @@ document row compare as the sign-in name (`docs/rows.ts`), and `isSelf`
 is the test wherever a stored address is compared. Never compare an
 address with the viewer's by `===`. Teams opens a chat by sign-in name:
 `docs/notify.ts` retries a refused chat with names found by
-`store/people.ts` `signInNameOf`. STILL BY ADDRESS, and so still wrong
-for such a person: the logins the app builds to WRITE people into
-SharePoint (`i:0#.f|membership|<address>`).
+`store/people.ts` `signInNameOf`. And SharePoint's login for a person
+is their sign-in name: the app builds claims by address
+(`i:0#.f|membership|<address>`), and `docs/sp.ts` `signInClaims`
+rewrites each by sign-in name (`app/src/logins.ts`) in the three calls
+every such write passes through — `validateUpdateListItem`,
+`addSiteGroupUser`, `removeSiteGroupUser`.
 
 A payload a launch link delivers (a view, a document) is held by
 `links.ts` `launchHolder` for 20 seconds and read by every mount — the

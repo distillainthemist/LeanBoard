@@ -11,6 +11,9 @@
 // search postquery, list REST, /_api/v2.1 term store, the /_api/v2.0
 // drive surface and format=pdf (Phase 0 probes, 6/6).
 
+import { inTime } from "../inTime";
+import { claimAddresses, rewriteClaims, unknownAddresses } from "../logins";
+import { signInNameOf } from "../store/people";
 import { getClient } from "@microsoft/power-apps/data";
 import { dataSourcesInfo } from "../../.power/schemas/appschemas/dataSourcesInfo";
 import { termTreeOrder } from "./rows";
@@ -160,12 +163,13 @@ export function fetchSiteGroupUsers(site: string, groupId: number): Promise<SpRe
 /** Add by claims login (i:0#.f|membership|email). Plain-JSON body first;
  *  the verbose flag retries with the __metadata envelope some tenants
  *  demand — the probe measures which lands here. */
-export function addSiteGroupUser(
+export async function addSiteGroupUser(
   site: string,
   groupId: number,
   loginName: string,
   verbose = false
 ): Promise<SpResult> {
+  loginName = (await signInClaims([loginName]))(loginName);
   return spRequest(site, "POST", `_api/web/sitegroups(${groupId})/users`, {
     body: JSON.stringify(
       verbose
@@ -185,11 +189,12 @@ export function addSiteGroupUser(
 
 /** Remove by claims login — body form, so the | and # never need URL
  *  escaping. Removing a non-member is SharePoint's error to report. */
-export function removeSiteGroupUser(
+export async function removeSiteGroupUser(
   site: string,
   groupId: number,
   loginName: string
 ): Promise<SpResult> {
+  loginName = (await signInClaims([loginName]))(loginName);
   return spRequest(site, "POST", `_api/web/sitegroups(${groupId})/users/removebyloginname`, {
     body: JSON.stringify({ loginName }),
   });
@@ -851,15 +856,40 @@ export function validateUpdateListItem(
   // Ordinary edits pass false.
   newDocument = false
 ): Promise<SpResult> {
-  return spRequest(
-    site,
-    "POST",
-    `_api/web/lists(guid'${listId}')/items(${itemId})/ValidateUpdateListItem`,
-    {
-      headers: { "Content-Type": "application/json;odata=nometadata" },
-      body: JSON.stringify({ formValues: values, bNewDocumentUpdate: newDocument }),
-    }
+  // a person field names its people by claims login; each is sent by
+  // the login SharePoint knows them by (signInClaims, below)
+  return signInClaims(values.map((v) => v.FieldValue)).then((byLogin) =>
+    spRequest(
+      site,
+      "POST",
+      `_api/web/lists(guid'${listId}')/items(${itemId})/ValidateUpdateListItem`,
+      {
+        headers: { "Content-Type": "application/json;odata=nometadata" },
+        body: JSON.stringify({ formValues: values.map((v) => ({ ...v, FieldValue: byLogin(v.FieldValue) })), bNewDocumentUpdate: newDocument }),
+      }
+    )
   );
+}
+
+/**
+ * THE one rule for writing people into SharePoint (issue review
+ * 2026-11-29, O4). The app builds a claims login from the address it
+ * holds for a person — their MAIL address. SharePoint's login is their
+ * SIGN-IN name. For a person whose two differ, the login named nobody.
+ *
+ * Every write that names people passes through here: the addresses in
+ * its claims are looked up in the directory (once each per session;
+ * the signed-in person's own and anyone already picked from a search
+ * cost nothing), and the returned function rewrites a text's claims by
+ * sign-in name. A lookup that fails, or takes more than six seconds,
+ * leaves that address as it was — the write goes as it always did.
+ */
+async function signInClaims(texts: string[]): Promise<(text: string) => string> {
+  const need = unknownAddresses(claimAddresses(texts));
+  if (need.length > 0) {
+    await Promise.all(need.map((a) => inTime(signInNameOf(a), 6000).catch(() => "")));
+  }
+  return rewriteClaims;
 }
 
 /** The site's regional settings — the forms engine validates dates in
