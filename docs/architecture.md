@@ -1438,6 +1438,14 @@ under `app/src/docs/fieldUi/`.
   role. What a person can READ through an interface is SharePoint's.
 - Harness: `harness/fieldui.html` (the page), `harness/fieldbuilder.html`
   (the builder), both on `harness/fieldFake.ts`.
+- **What a QR code carries**: the Power Apps MOBILE deep link
+  (`links.ts` `mobileLink` → `fieldInterfaceCode`, `docLinkUrlMobile`:
+  `ms-apps:///providers/Microsoft.PowerApps/apps/<app>?tenantId=…&
+  environmentId=…&restartApp=true&<parameter>`), so a phone's own
+  camera opens the Power Apps app and not the browser. The environment
+  id is required by Microsoft since December 2025; `restartApp` is
+  documented for canvas apps and unproven here. "Copy link" stays the
+  web link.
 - **The scanner** (stage 7): "Scan" on the field page reads a QR code
   with the device's camera (`fieldUi/scan.ts`) and follows it only if
   it is a field-interface or document link for THIS app in THIS

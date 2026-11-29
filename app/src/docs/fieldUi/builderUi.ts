@@ -83,6 +83,9 @@ export interface BuilderHost {
   /** The live page's source, less a document's menu and favourites. */
   preview: FieldSource;
   linkTo: (id: string, picks: string[]) => string;
+  /** What a QR code carries where that differs from the link: the
+   *  Power Apps mobile deep link. Absent = the link. */
+  codeTo?: (id: string, picks: string[]) => string;
   /** The shared Documents views, for the "Saved views" section under
    *  the interfaces (stage 5). */
   views?: ViewsHost;
@@ -242,7 +245,7 @@ export function mountInterfaces(body: HTMLElement, host: BuilderHost, ctx: Dirty
         more.setAttribute("aria-label", `More for ${d.name}`);
         more.addEventListener("click", () =>
           popMenu(more, [
-            { label: "Link and QR code", run: () => openLinkDialog({ d, picks: [], linkTo: host.linkTo, unsaved: false }) },
+            { label: "Link and QR code", run: () => openLinkDialog({ d, picks: [], linkTo: host.linkTo, codeTo: host.codeTo, unsaved: false }) },
             { label: "Duplicate", run: () => void duplicate(d) },
             ...(may
               ? [
@@ -686,7 +689,7 @@ export function mountInterfaces(body: HTMLElement, host: BuilderHost, ctx: Dirty
       check.disabled = draft.steps.length === 0 || draft.libraries.length === 0;
       check.addEventListener("click", () => void runCheck());
       const link = btn("Link and QR code", "app-btn");
-      link.addEventListener("click", () => openLinkDialog({ d: draft, picks: parseFieldHash(previewHash)?.picks ?? [], linkTo: host.linkTo, unsaved: saved === null }));
+      link.addEventListener("click", () => openLinkDialog({ d: draft, picks: parseFieldHash(previewHash)?.picks ?? [], linkTo: host.linkTo, codeTo: host.codeTo, unsaved: saved === null }));
       // Save and Discard are the Settings bar's, as on every tab
       top.append(back, title, state, el("span", "app-bar-gap"), check, link);
     };

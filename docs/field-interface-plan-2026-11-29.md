@@ -973,3 +973,40 @@ build — that is Ben's walk, on the iPhone first.
 | 3 | A code that is not LeanBoard's; Copy, Scan again, Cancel; the app sent to the background | Pass |
 | 4 | The laptop (camera allowed or not — still unknown), a refused camera and its memory | **To UAT** (UAT-DOC-130 steps 7 and 8), with the view / board code of step 4 |
 
+### After stage 7: QR codes that open the Power Apps app (Ben, 2026-11-29)
+
+Ben asked how a code scanned with the phone's OWN camera can open the
+Power Apps app, not the browser. Answer, and what was built:
+
+- A code carrying an `https://apps.powerapps.com/…` link opens the
+  phone's browser (Ben's own measurement, 2026-08-07). A code carrying
+  the Power Apps MOBILE deep link (`ms-apps:///providers/
+  Microsoft.PowerApps/apps/<app>?…`) opens the app. A document's
+  "Share document…" code has carried the mobile link since August;
+  the field interface's codes carried the web link — MY MISS, the
+  precedent was in the code and I did not follow it.
+- Microsoft's page, read 2026-11-29
+  (learn.microsoft.com/power-apps/mobile/mobile-deep-links): the
+  **environment id is now required** in a mobile link (links without
+  it "supported" only until December 2025) — LeanBoard's document
+  codes had none; and **`restartApp=true`** is what delivers a link's
+  parameters "when the app is already open" — the limit Ben measured
+  in August. The page says so for CANVAS apps; for a code app it is
+  UNPROVEN until tried on a phone.
+- Ben: **every code is a phone code** (choice 1; no toggle, as he
+  chose for document codes in August).
+- Built: `links.ts` `mobileLink` (tenant, environment, restartApp,
+  then the parameters) behind `docLinkUrlMobile` and the new
+  `fieldInterfaceCode`; `FieldSource.codeTo` / `BuilderHost.codeTo`,
+  so the page's place code, the "Link and QR code" dialog and its
+  picture carry the mobile link while "Copy link" and the link box
+  keep the web link (a laptop cannot follow a mobile link); the
+  dialog says which is which. `readScannedLink` reads the
+  environment from the mobile link's parameter. Outside the player
+  the code carries the web link.
+- NOT changed: the Share dialog still says to close LeanBoard before
+  scanning. That line goes only when `restartApp` is seen to work
+  (UAT-DOC-131 step 2).
+- Cannot do: a phone without the app; a laptop's camera; a device
+  policy that sends links to the browser. Not seen on Android.
+

@@ -3,7 +3,7 @@
 // For site admins and super admins only (Ben, 2026-11-29).
 
 import { clear } from "../../../../shared/ui/dom";
-import { docsViewUrl, fieldInterfaceUrl, stashDocView } from "../../links";
+import { docsViewUrl, fieldInterfaceCode, fieldInterfaceUrl, stashDocView } from "../../links";
 import type { RosterPerson } from "../../store/mappers";
 import { leanBoardSites, loadBuilderContext, readScope, termNodes } from "./builderData";
 import type { BuilderContext } from "./builderModel";
@@ -53,6 +53,7 @@ export async function renderDocInterfaces(pane: HTMLElement, me: RosterPerson, c
       stampChecked,
       preview: previewSource(),
       linkTo: fieldInterfaceUrl,
+      codeTo: fieldInterfaceCode,
       views: {
         list: sharedViews,
         change: changeSharedViews,

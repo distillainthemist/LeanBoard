@@ -4,7 +4,7 @@
 // and the builder's preview hand it their own source).
 
 import { el } from "../../../../shared/ui/dom";
-import { fieldInterfaceUrl } from "../../links";
+import { fieldInterfaceCode, fieldInterfaceUrl } from "../../links";
 import { driveIdFor, renderListPage } from "../data";
 import { docsConfig } from "../docsStore";
 import { paneLabels, sortByDictionary } from "../model";
@@ -104,6 +104,7 @@ export function liveSource(): FieldSource {
     },
     open: (d, row, closed) => openDocument(d, row, closed, extras),
     linkTo: fieldInterfaceUrl,
+    codeTo: fieldInterfaceCode,
     extras,
   };
 }

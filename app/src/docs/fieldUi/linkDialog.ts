@@ -44,7 +44,7 @@ export function codePicture(link: string, name: string, place: string, scale = 1
 
 const fileName = (name: string, place: string): string => `${[name, place].filter((s) => s !== "").join(" - ").replace(/[^\w -]+/g, "").replace(/\s+/g, " ").trim() || "interface"}.png`;
 
-export function openLinkDialog(o: { d: FieldInterface; picks: string[]; linkTo: (id: string, picks: string[]) => string; unsaved: boolean }): void {
+export function openLinkDialog(o: { d: FieldInterface; picks: string[]; linkTo: (id: string, picks: string[]) => string; codeTo?: (id: string, picks: string[]) => string; unsaved: boolean }): void {
   const { d } = o;
   let picks = cleanPicks(d, o.picks);
   const overlay = el("div", "app-modal-overlay app-modal-top");
@@ -98,12 +98,17 @@ export function openLinkDialog(o: { d: FieldInterface; picks: string[]; linkTo: 
       steps.appendChild(row);
     }
     const link = o.linkTo(d.id, picks);
+    // the CODE is for a phone's camera: it carries the Power Apps mobile
+    // link, which opens the app and not the browser; the link box and
+    // "Copy link" keep the web link, which a laptop can follow
+    const coded = o.codeTo?.(d.id, picks) || link;
     const place = placeWords(d, picks);
     clear(code);
-    const svg = qrSvg(link, 220);
+    const svg = qrSvg(coded, 220);
     if (svg !== null) code.appendChild(svg);
     else code.appendChild(el("div", "app-settings-note", "This link is too long for a code."));
     code.append(el("div", "app-fb-linkname", d.name), el("div", "app-fb-linkplace", place !== "" ? place : "First page"));
+    if (coded !== link) code.appendChild(el("div", "app-fb-linknote", "The code opens the Power Apps app on a phone. The link below is for a browser."));
     linkBox.value = link;
     copy.textContent = "Copy link";
     copy.onclick = () => {
@@ -113,7 +118,7 @@ export function openLinkDialog(o: { d: FieldInterface; picks: string[]; linkTo: 
     };
     save.disabled = svg === null;
     save.onclick = () => {
-      const canvas = codePicture(link, d.name, place);
+      const canvas = codePicture(coded, d.name, place);
       canvas?.toBlob((blob) => {
         if (blob === null) return;
         const a = document.createElement("a");

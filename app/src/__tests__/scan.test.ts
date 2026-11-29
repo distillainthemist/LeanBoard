@@ -5,7 +5,7 @@
 
 import { afterEach, describe, expect, it } from "vitest";
 import { qrMatrix } from "../../../shared/ui/qr";
-import { appIdentityWords, docLinkUrl, docLinkUrlMobile, docsViewUrl, fieldInterfaceUrl, looksLikePlayerLink, readScannedLink, routeForScanned, setAppHost } from "../links";
+import { appIdentityWords, docLinkUrl, docLinkUrlMobile, docsViewUrl, fieldInterfaceCode, fieldInterfaceUrl, looksLikePlayerLink, readScannedLink, routeForScanned, setAppHost } from "../links";
 import { decodeQR } from "../vendor/qr/decode.js";
 
 const HOST = { appId: "APP-1", environmentId: "ENV-1", tenantId: "T", queryParams: {} };
@@ -52,6 +52,26 @@ describe("what a scanned code is", () => {
     expect(looksLikePlayerLink(REAL)).toBe(true);
     expect(looksLikePlayerLink("https://example.com/x")).toBe(false);
     expect(appIdentityWords()).toContain("(no id given)");
+  });
+
+  it("a QR code carries the phone app's link, with the environment and restartApp; the scanner reads it", () => {
+    setAppHost({ ...HOST, appId: "82469410-d9ad-45cf-bf87-da62f880f4e3", environmentId: "5636a57c-b563-ea93-9772-1c883cc88cc0", tenantId: "346199b2-daee-4f51-a061-4b547660c94d" });
+    const code = fieldInterfaceCode("fihu7iwc2cyc", ["ec41013a-b8a8-4d97-b995-a62029c9aefe", "all"]);
+    expect(code).toBe(
+      "ms-apps:///providers/Microsoft.PowerApps/apps/82469410-d9ad-45cf-bf87-da62f880f4e3?tenantId=346199b2-daee-4f51-a061-4b547660c94d&environmentId=5636a57c-b563-ea93-9772-1c883cc88cc0&restartApp=true&ltkfind=fihu7iwc2cyc%7Eec41013a-b8a8-4d97-b995-a62029c9aefe%7Eall"
+    );
+    expect(readScannedLink(code)).toEqual({ kind: "place", hash: "#/find/fihu7iwc2cyc/ec41013a-b8a8-4d97-b995-a62029c9aefe/all", sure: true });
+    const doc = docLinkUrlMobile("79c77d8b-1c74-4429-b35c-5e38d63bb10b", 318);
+    expect(doc).toContain("&environmentId=5636a57c-b563-ea93-9772-1c883cc88cc0&restartApp=true&ltkdoc=");
+    expect(readScannedLink(doc)).toEqual({ kind: "doc", listId: "79c77d8b-1c74-4429-b35c-5e38d63bb10b", itemId: 318, sure: true });
+    // the longest code an interface can ask for still fits a QR code,
+    // and the bundled reader reads it back
+    const longest = fieldInterfaceCode("fihu7iwc2cyc", ["ec41013a-b8a8-4d97-b995-a62029c9aefe", "2c9a17cf-08d8-4107-a5d6-38df1c4b5a55", "79c77d8b-1c74-4429-b35c-5e38d63bb10b"]);
+    expect(qrMatrix(longest)).not.toBeNull();
+    // the phone link names the environment in a parameter: another one is not taken on trust
+    expect(readScannedLink(code.replace("5636a57c", "00000000"))).toEqual({ kind: "place", hash: "#/find/fihu7iwc2cyc/ec41013a-b8a8-4d97-b995-a62029c9aefe/all", sure: false });
+    // (outside the player there is no phone link to give, and the code
+    // carries the web link — seen in the harness, which has a window)
   });
 
   it("another LeanBoard link is named, not followed", () => {

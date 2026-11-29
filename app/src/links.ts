@@ -252,6 +252,34 @@ export function fieldInterfaceUrl(id: string, picks: string[] = []): string {
   return `${PLAYER}/e/${host.environmentId}/app/${host.appId}?${q.toString()}#/`;
 }
 
+/** A Power Apps MOBILE deep link carrying launch parameters — what a
+ *  QR code holds, so a phone's own camera opens the Power Apps app and
+ *  not the browser (an https player link opens the browser: Ben,
+ *  2026-08-07). Microsoft's form for an app
+ *  (learn.microsoft.com/power-apps/mobile/mobile-deep-links, read
+ *  2026-11-29): the environment id is REQUIRED — links without it were
+ *  supported only until December 2025 — and `restartApp=true` is what
+ *  delivers the parameters when the app is already open. "" when the
+ *  player never said which app this is. */
+function mobileLink(params: [string, string][]): string {
+  if (!host || host.appId === "") return "";
+  const q = new URLSearchParams();
+  if (host.tenantId !== "") q.set("tenantId", host.tenantId);
+  if (host.environmentId !== "") q.set("environmentId", host.environmentId);
+  q.set("restartApp", "true");
+  for (const [k, v] of params) q.set(k, v);
+  return `ms-apps:///providers/Microsoft.PowerApps/apps/${host.appId}?${q.toString()}`;
+}
+
+/** What a field interface's QR CODE carries: the mobile deep link, so
+ *  a phone's camera opens the Power Apps app at the place; outside the
+ *  player (the harness), the web link. "Copy link" keeps
+ *  `fieldInterfaceUrl` — a laptop cannot follow a mobile link. */
+export function fieldInterfaceCode(id: string, picks: string[] = []): string {
+  const mobile = mobileLink([[FIND_PARAM, [id, ...picks].join("~")]]);
+  return mobile !== "" ? mobile : fieldInterfaceUrl(id, picks);
+}
+
 /** The absolute player URL for one document. */
 export function docLinkUrl(listId: string, itemId: number): string {
   const payload = `${listId}:${itemId}`;
@@ -290,11 +318,7 @@ export function docLinkUrlWork(listId: string, itemId: number): string {
  * procedure. Needs the mobile app installed.
  */
 export function docLinkUrlMobile(listId: string, itemId: number): string {
-  if (!host || host.appId === "") return "";
-  const q = new URLSearchParams();
-  if (host.tenantId !== "") q.set("tenantId", host.tenantId);
-  q.set(DOC_PARAM, `${listId}:${itemId}`);
-  return `ms-apps:///providers/Microsoft.PowerApps/apps/${host.appId}?${q.toString()}`;
+  return mobileLink([[DOC_PARAM, `${listId}:${itemId}`]]);
 }
 
 /** Player query parameter pinning one occurrence ("yyyy-mm-ddTHH:MM"). */
@@ -509,7 +533,9 @@ export function readScannedLink(text: string, here: { origin: string; pathname: 
     const phone = url.protocol === "ms-apps:" && path.includes("/microsoft.powerapps/apps/");
     if (web || phone) {
       const linkApp = bareId(phone ? path.slice(path.lastIndexOf("/apps/") + 6) : path.includes("/app/") ? path.slice(path.lastIndexOf("/app/") + 5) : path.slice(6));
-      const linkEnv = bareId(path.match(/\/e\/([^/]+)\//)?.[1] ?? "");
+      // the browser link names the environment in its path, the phone
+      // link in a parameter
+      const linkEnv = bareId(path.match(/\/e\/([^/]+)\//)?.[1] ?? url.searchParams.get("environmentId") ?? "");
       const mine = bareId(host.appId);
       const myEnv = bareId(host.environmentId);
       // The id matches: ours, with nothing more to ask. It does not —

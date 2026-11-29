@@ -59,6 +59,10 @@ export interface FieldSource {
   open: (d: FieldInterface, row: DocRow, closed: () => void) => (() => void) | void;
   /** The link to a place, for "Copy link to this place" and its QR code. */
   linkTo: (id: string, picks: string[]) => string;
+  /** What a place's QR CODE carries, where that differs from its link:
+   *  the Power Apps mobile deep link, so a phone's camera opens the app
+   *  and not the browser. Absent = the link itself. */
+  codeTo?: (id: string, picks: string[]) => string;
   /** What a person can do with a document beyond opening it (stage 3).
    *  Absent in the builder's preview. */
   extras?: FieldExtras;
@@ -611,7 +615,7 @@ export function mountFieldPage(parent: HTMLElement, o: FieldPageOpts): () => voi
   };
 
   /** A link's two forms in a menu: copy it, and its QR code. */
-  const linkItems = (menu: HTMLElement, link: string, copyWords: string, scanWords: string) => {
+  const linkItems = (menu: HTMLElement, link: string, copyWords: string, scanWords: string, code?: string) => {
     const copy = btn(copyWords, "app-cp-menu-item");
     copy.addEventListener("click", () => {
       void copyText(link).then((ok) => {
@@ -619,7 +623,7 @@ export function mountFieldPage(parent: HTMLElement, o: FieldPageOpts): () => voi
       });
     });
     menu.appendChild(copy);
-    const qr = qrSvg(link, 200);
+    const qr = qrSvg(code !== undefined && code !== "" ? code : link, 200);
     if (qr !== null) {
       const box = el("div", "app-fi-qr");
       box.append(qr, el("div", "app-fi-qrnote", scanWords));
@@ -732,7 +736,7 @@ export function mountFieldPage(parent: HTMLElement, o: FieldPageOpts): () => voi
   /** The ⋮ beside the search: a link, and a QR code, to this place. */
   const openPlaceMenu = (anchor: HTMLElement, d: FieldInterface, picks: string[]) => {
     placeMenu(anchor, (menu, close) => {
-      linkItems(menu, o.source.linkTo(d.id, picks), "Copy link to this place", "Scan to open this place");
+      linkItems(menu, o.source.linkTo(d.id, picks), "Copy link to this place", "Scan with a phone to open this place", o.source.codeTo?.(d.id, picks));
       const x = o.source.extras;
       if (x === undefined) return;
       // this page has no top bar, so the app's Report lives here
