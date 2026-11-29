@@ -384,6 +384,15 @@ its sign-in name.
 | # | Test | Result |
 |---|---|---|
 | 1 | Cluster B: the link in a message opens its document, LeanBoard closed | Pass (2026-11-30) |
+| 2 | The document does not reopen on a remount; the Documents view link, the priorities view link and "Share document…" still open as before | Pass (2026-11-30) |
+| 3 | The access diagnostic: the "known by" line, and the run ending with "Done." | **To UAT** (UAT-SET-029), at Ben's word |
+| — | Cluster A (UAT-DOC-132): not testable on dev without an account whose mail address differs from its sign-in name | **To UAT**, with the affected person |
+| — | A Teams refusal in plain words, told once (UAT-DOC-133 step 7): needs a real refusal | **To UAT** |
+
+So at the release: cluster B (issues 5 and 1) is built AND tested by
+Ben; cluster A (issues 2, 3, 4) and the three observed items are built
+and NOT seen running. Phase 4 must not call 2, 3 or 4 Resolved on the
+build alone.
 
 ## Close-out (completed in Phase 4)
 
