@@ -877,3 +877,88 @@ both parts need the real Documents screen and term store.
 | 1 | "Field interfaces…" in the Documents menu, the same window, the way back | Pass |
 | 2 | A rename in the term manager reaching the interfaces | **To UAT** (UAT-SET-028), at Ben's word — not seen running |
 
+### Stage 7 walk (2026-11-29) — the scanner
+
+Checked first: the camera test of stage 0 is there; nothing of the
+scanner is built. Unknown still: whether the camera is allowed on a
+laptop, where LeanBoard sits in the player's frame (Ben has not run
+the test there).
+
+1. **Where the button shows, and a refusal.** "Scan" in the field
+   page's top bar, left of "Open LeanBoard"; the camera opens over the
+   page (back camera on a phone), a frame to aim at, Cancel; the
+   camera is on only while the panel is open, and no picture is stored
+   or sent; the device's own reader where it has one, else the bundled
+   reader loaded at that moment; no Scan button in the builder's
+   preview. Ben: **always show the button, and explain a refusal**
+   (choice 1): the panel says in plain words that the camera was
+   refused and that the phone's own camera on the same code still
+   works; a device that refused once shows that at once the next time,
+   without asking again, and still offers "Try again".
+2. **What a scanned code may do.** Found: LeanBoard makes several
+   kinds of link (a field interface or place, a document, a Documents
+   view, a priorities view, a ritual board), each in two spellings
+   (the browser link and the Power Apps phone app's own `ms-apps:`
+   link); the scanner accepts both, for THIS app in THIS environment
+   only. A field interface or place: the page goes there, no reload. A
+   document: it opens in the viewer over the page, in scope or not
+   (SharePoint decides). Anything that is not a link for this app: its
+   text, "Copy", "Scan again" — never opened. Ben: **follow field
+   interfaces and documents only** (choice 1): any other LeanBoard
+   link is shown as text with what it is and an "Open in LeanBoard"
+   button the person must press. This NARROWS question 6b, which would
+   have followed every LeanBoard link.
+3. **How the reader is kept.** The decoder and the one shared file it
+   depends on go into the repo, checked against the checksum npm
+   publishes for the version, with the version and checksum recorded
+   beside them; its MIT licence text beside the code and in a
+   "Third-party licences" file shipped in the app package; loaded only
+   when Scan is pressed on a device with no reader of its own; the
+   Camera test in Settings → My profile stays and says which reader a
+   device uses; the architecture page says the app now has one piece
+   of third-party code. Ben: **a copy in the repo** (choice 1), not a
+   dependency in `package.json`. **"Build it."**
+
+### Stage 7 (2026-11-29, on dev, unreleased) — the scanner
+
+- **The reader** is `app/src/vendor/qr/` — `decode.js` and `index.js`
+  of `qr` 0.7.2 by Paul Miller, AS PUBLISHED (the tarball checked
+  against npm's sha512 before a file was copied; both files read
+  before commit: no network, no storage), with `LICENSE-MIT`, a
+  `README.md` that records the version, the checksums and how to
+  update, and a `decode.d.ts` of ours. `app/public/
+  third-party-licenses.txt` ships the licence in the app package. The
+  FIRST third-party code in LeanBoard beyond Microsoft's SDK.
+- **`fieldUi/scan.ts` `openScanner`**: the back camera in a
+  full-page panel, a square to aim at, Cancel; the browser's own
+  `BarcodeDetector` where it reads QR codes, else the bundled reader
+  by dynamic import, one frame at a time at up to 960 px; the camera
+  stops on a read, on Cancel or Escape, when the page is hidden, on a
+  route change and when the page is torn down. A refusal is said in
+  `cameraProbe.ts`'s own words (`refusalWords`), with what still
+  works, and remembered on the device (`ltk-scan-refused`): the next
+  press says it at once and offers "Try again".
+- **`links.ts` `readScannedLink`** (pure, tested): a link is ours only
+  for THIS app in THIS environment — the browser link or the phone
+  app's `ms-apps:` one. `ltkfind` → a place (the page navigates);
+  `ltkdoc` → a document (the page opens it in the viewer over where
+  the person is); any other LeanBoard link → named, and opened only on
+  "Open in LeanBoard" (`routeForScanned`, the launch's own rule,
+  factored out of `launchTarget` as `targetFor`); anything else →
+  its text and "Copy", never opened.
+- **The page**: `FieldExtras.scan`, a "Scan" button in the bar left of
+  "Open LeanBoard" (none in the builder's preview); the live one is
+  in `fieldUi/actions.ts`.
+- **The Camera test** stays in Settings → My profile and now says
+  "LeanBoard's own reader is used on this device" where a device has
+  none.
+
+Checked: `scan.test.ts` (16 link cases; the bundled reader decoding
+codes OUR encoder draws for a place and for a document; a blank
+picture throwing). In the harness (`fieldui.html`, `?scan=<text>`
+stands in for a camera): the refusal panel and its memory, a place
+gone to, a document opened, another LeanBoard link held for a press,
+a foreign link shown as text. NOT SEEN: a camera. The in-app browser
+refuses one, so no real code has been read through a lens by this
+build — that is Ben's walk, on the iPhone first.
+

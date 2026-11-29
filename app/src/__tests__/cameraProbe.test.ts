@@ -44,8 +44,8 @@ describe("the result a person reads and pastes back", () => {
     expect(probeSummary(facts({ outcome: "ok", reader: "qr" }))[1]).toContain("Point it at any QR code");
   });
 
-  it("says the app would have to bring a reader where the device has none", () => {
-    expect(probeSummary(facts({ outcome: "ok", reader: "none" }))[1]).toBe("READS QR CODES BY ITSELF: NO. The app would have to bring a reader.");
+  it("says LeanBoard's own reader is used where the device has none", () => {
+    expect(probeSummary(facts({ outcome: "ok", reader: "none" }))[1]).toBe("READS QR CODES BY ITSELF: NO. LeanBoard's own reader is used on this device.");
     expect(probeSummary(facts({ outcome: "ok", reader: "no qr" }))[1]).toContain("not for QR codes");
   });
 

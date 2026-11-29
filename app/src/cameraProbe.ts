@@ -61,7 +61,7 @@ export function probeSummary(f: CameraFacts): string[] {
       ? `READS QR CODES BY ITSELF: YES${f.outcome === "ok" ? (f.decoded ? ", and it read one just now." : ". Point it at any QR code to prove it.") : "."}`
       : f.reader === "no qr"
         ? "READS QR CODES BY ITSELF: NO. It has a reader, but not for QR codes."
-        : "READS QR CODES BY ITSELF: NO. The app would have to bring a reader."
+        : "READS QR CODES BY ITSELF: NO. LeanBoard's own reader is used on this device."
   );
   out.push(`Detail: secure ${f.secure ? "yes" : "no"} · in a frame ${f.framed ? "yes" : "no"} · frame policy ${f.policy} · remembered answer ${f.permission}${f.errorName !== "" ? ` · ${f.errorName}${f.errorMessage !== "" ? `: ${f.errorMessage.slice(0, 120)}` : ""}` : ""}`);
   out.push(`Device: ${f.device}`);

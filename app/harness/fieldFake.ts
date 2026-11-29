@@ -6,6 +6,7 @@
 import type { DocRow } from "../src/docs/rows";
 import { FieldInterface, emptyInterface, rowAtPlace, termsAtLevel, tileFor } from "../src/docs/fieldUi/model";
 import type { FieldSource } from "../src/docs/fieldUi/page";
+import { openScanner } from "../src/docs/fieldUi/scan";
 
 export const q = new URLSearchParams(location.search);
 export const org = [
@@ -104,6 +105,15 @@ export const source: FieldSource = {
     docLink: (row) => `https://apps.powerapps.com/play/e/env/app/appid?ltkdoc=l1:${row.id}`,
     flag: (_d, row) => log.push(`flag ${row.name}`),
     reportProblem: (_d, place) => log.push(`report a problem at ${place}`),
+    // the real scanner; `?scan=<text>` treats that text as scanned, so
+    // each answer can be seen without a camera
+    scan: (on) =>
+      openScanner({
+        onPlace: on.place,
+        onDoc: on.doc,
+        onOther: (l) => log.push(`open in LeanBoard: ${l.what}`),
+        pretend: q.get("scan") ?? undefined,
+      }),
     favourites: async () => {
       await wait(60);
       return docs.filter((r) => starred.has(r.uniqueId)).map((r) => ({ ...r, id: 0, values: {} }));

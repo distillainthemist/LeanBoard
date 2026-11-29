@@ -1359,3 +1359,19 @@ steps:
 4. As the person whose site has no interface, open the list.
 expected: step 1 a short list: your site's interfaces in the order Settings gives them, each with its steps in words, then "Whole company" with the company-wide one; the other site's interface is not there; Documents opened no slower for it (the list is read when the item is pressed); step 2 the interface opens in the SAME window at its first page; "Open LeanBoard" returns to Documents and Back returns to the interface; step 3 the site admin has "Manage in Settings", which opens Settings → Document interfaces; a reader has only Close; step 4 the company-wide interfaces only, or "No field interfaces for <site> yet." when there are none
 
+### UAT-DOC-130 — A field interface: Scan
+persona: reader
+modules: docs/fieldUi/scan.ts docs/fieldUi/page.ts docs/fieldUi/actions.ts links.ts vendor/qr/decode.js cameraProbe.ts
+preconditions: printed (or on a second screen) QR codes for: a place inside a field interface, a document, a Documents view ("Copy link to this view" made into a code), and something that is not LeanBoard (any website); an iPhone with the Power Apps app, an Android phone, and a laptop browser; a device whose camera you can refuse
+steps:
+1. On the iPhone open a field interface and press "Scan" in the top bar. Allow the camera if asked.
+2. Point it at the code for a place.
+3. Press Scan again and point it at the document's code. Close the document with Back.
+4. Scan the Documents view's code. Press "Scan again" without opening it, then scan it once more and press "Open in LeanBoard".
+5. Scan the code that is not LeanBoard. Press "Copy".
+6. Press Scan and then Cancel. Press Scan, then put the app in the background and return.
+7. Repeat steps 1 to 3 on the Android phone, and on the laptop.
+8. On a device where the camera is refused (decline the prompt, or block the camera for the site), press Scan. Press Scan a second time. Allow the camera in the browser's settings and press "Try again".
+9. Settings → My profile → Camera test on the iPhone.
+expected: step 1 the camera's picture fills the page with a square to aim at, "Point the camera at a LeanBoard QR code" and Cancel; step 2 the page goes to that place at once, with no reload, and the camera is off; step 3 the document opens in the viewer over the page; Back closes it and leaves the place as it was; a document outside the interface's scope opens too, if you may read it; step 4 a panel says the code is for a Documents view and that opening it leaves the page — nothing opens until "Open in LeanBoard" is pressed, which then opens Documents in that view; step 5 a panel says it is not a LeanBoard code, shows its text, and opens NOTHING; Copy puts the text on the clipboard; step 6 Cancel closes the camera; a page sent to the background has its scanner closed and the camera off; step 7 the same on Android (which reads codes with its own reader) and on the laptop IF the Power Apps window allows the camera there; step 8 a panel says the camera is not available here, in words that say why, and that the phone's own camera can still read the same code; the second press shows it at once without asking; "Try again" asks afresh and scans once the camera is allowed; step 9 the test reads "READS QR CODES BY ITSELF: NO. LeanBoard's own reader is used on this device."; at no step is a picture stored or sent anywhere
+

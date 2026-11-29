@@ -91,6 +91,29 @@ export function liveExtras(): FieldExtras {
         () => toast("The report could not be opened. Try again.")
       );
     },
+    // the scanner (stage 7), loaded when Scan is pressed. A LeanBoard
+    // link of another kind is opened only once the person presses for it
+    scan: (on) => {
+      let close: (() => void) | null = null;
+      let cancelled = false;
+      void Promise.all([import("./scan"), import("../../links")]).then(
+        ([{ openScanner }, { routeForScanned }]) => {
+          if (cancelled) return;
+          close = openScanner({
+            onPlace: on.place,
+            onDoc: on.doc,
+            onOther: (link) => {
+              window.location.hash = routeForScanned(link.params);
+            },
+          });
+        },
+        () => toast("The scanner could not be loaded. Check the connection and try again.")
+      );
+      return () => {
+        cancelled = true;
+        close?.();
+      };
+    },
     favourites: async () => (await load()).map(favouriteRow),
     isFavourite: (row) => favs.some((f) => f.uniqueId === row.uniqueId),
     toggleFavourite: async (row) => {

@@ -1438,6 +1438,17 @@ under `app/src/docs/fieldUi/`.
   role. What a person can READ through an interface is SharePoint's.
 - Harness: `harness/fieldui.html` (the page), `harness/fieldbuilder.html`
   (the builder), both on `harness/fieldFake.ts`.
+- **The scanner** (stage 7): "Scan" on the field page reads a QR code
+  with the device's camera (`fieldUi/scan.ts`) and follows it only if
+  it is a field-interface or document link for THIS app in THIS
+  environment (`links.ts` `readScannedLink`); another LeanBoard link
+  needs a press, anything else is shown as text. Where the browser has
+  no QR reader (iPhones, Windows) it loads **the app's one piece of
+  third-party code**: `app/src/vendor/qr/` — `qr` 0.7.2 by Paul Miller,
+  MIT, two files copied as published and checked against npm's
+  checksum, never fetched at build or run time (its README says how to
+  update it; `public/third-party-licenses.txt` ships the licence). No
+  picture leaves the device or is stored.
 - **The way in from Documents, and upkeep** (stage 6): "Field
   interfaces…" in the register's ⋮ menu (`fieldUi/entry.ts`, read on
   demand). A term RENAMED IN THE TERM MANAGER re-saves the interfaces

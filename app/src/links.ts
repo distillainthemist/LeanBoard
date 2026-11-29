@@ -356,6 +356,13 @@ export function launchTarget(): string {
     );
     return ((named?.[1] ?? "").trim() || (query.get(name) ?? "").trim());
   };
+  return targetFor(param);
+}
+
+/** Where a link's parameters lead inside the app — the launch's own
+ *  rule, shared with a link read from a scanned code (stage 7). It
+ *  stashes a view or a document for the screen that will read it. */
+function targetFor(param: (name: string) => string): string {
   const dv = param(DOCVIEW_PARAM);
   if (dv !== "") {
     pendingDocView = dv;
@@ -423,3 +430,66 @@ export function latestInstanceIso(
   const when = pick !== "" ? pick : ahead;
   return when === "" ? "" : when.slice(0, 16);
 }
+
+// ---- a link read from a scanned QR code (field-interface plan, stage 7) --
+
+export type ScannedLink =
+  /** A field interface, or a place inside one: the app's own route. */
+  | { kind: "place"; hash: string }
+  | { kind: "doc"; listId: string; itemId: number }
+  /** Another LeanBoard link for this app: shown, opened only on a press. */
+  | { kind: "other"; what: string; params: Record<string, string> }
+  /** Not a link for this app: its text is shown and nothing is opened. */
+  | { kind: "text" };
+
+/** What a scanned code is. A link counts as LeanBoard's only when it is
+ *  for THIS app in THIS environment — the browser link
+ *  (apps.powerapps.com/play/e/<environment>/app/<app>) or the Power Apps
+ *  phone app's own (ms-apps:///providers/Microsoft.PowerApps/apps/<app>).
+ *  Outside the player (the harness) it is a link to this very page.
+ *  Anything else — another site, another app, this app elsewhere — is
+ *  text. Pure but for the host it was told of. */
+export function readScannedLink(text: string, here: { origin: string; pathname: string } | null = typeof window === "undefined" ? null : window.location): ScannedLink {
+  let url: URL;
+  try {
+    url = new URL(text.trim());
+  } catch {
+    return { kind: "text" };
+  }
+  const path = url.pathname.toLowerCase();
+  let ours = false;
+  if (host && host.appId !== "") {
+    const app = host.appId.toLowerCase();
+    if (url.protocol === "ms-apps:") ours = path.endsWith(`/microsoft.powerapps/apps/${app}`);
+    else if (url.protocol === "https:" && url.hostname.toLowerCase() === "apps.powerapps.com") {
+      const env = path.match(/\/e\/([^/]+)\//)?.[1] ?? "";
+      ours = (path.endsWith(`/app/${app}`) || path.endsWith(`/play/${app}`)) && (env === "" || host.environmentId === "" || env === host.environmentId.toLowerCase());
+    }
+  } else if (here !== null) {
+    ours = url.origin === here.origin && url.pathname === here.pathname;
+  }
+  if (!ours) return { kind: "text" };
+  const params: Record<string, string> = {};
+  url.searchParams.forEach((v, k) => {
+    params[k.toLowerCase()] = v.trim();
+  });
+  const find = params[FIND_PARAM] ?? "";
+  if (find !== "") return { kind: "place", hash: fieldRouteOf(find) };
+  const doc = params[DOC_PARAM] ?? "";
+  if (doc !== "") {
+    const cut = doc.lastIndexOf(":");
+    const itemId = Number(doc.slice(cut + 1));
+    if (cut > 0 && Number.isInteger(itemId) && itemId > 0) return { kind: "doc", listId: doc.slice(0, cut), itemId };
+    return { kind: "text" };
+  }
+  const what = (params[DOCVIEW_PARAM] ?? "") !== "" ? "a Documents view" : (params[PRVIEW_PARAM] ?? "") !== "" ? "a priorities view" : (params[LAUNCH_PARAM] ?? "") !== "" ? "a ritual board" : "LeanBoard";
+  return { kind: "other", what, params };
+}
+
+/** The route for "Open in LeanBoard" on a scanned link of another kind:
+ *  the launch's own rule over the link's parameters. */
+export function routeForScanned(params: Record<string, string>): string {
+  const t = targetFor((name) => params[name] ?? "");
+  return t !== "" ? t : "#/";
+}
+

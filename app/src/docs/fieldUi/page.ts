@@ -72,6 +72,10 @@ export interface FieldExtras {
   /** "Report a problem": the app's own report, from the page's menu —
    *  this page has no top bar to carry the ⚐ Report button. */
   reportProblem: (d: FieldInterface, place: string) => void;
+  /** "Scan" (stage 7): open the camera and read a LeanBoard QR code.
+   *  It hands back a place to go to, or a document to open; returns
+   *  the scanner's closer. Absent = no Scan button. */
+  scan?: (on: { place: (hash: string) => void; doc: (listId: string, itemId: number) => void }) => () => void;
   /** The person's starred documents. */
   favourites: () => Promise<DocRow[]>;
   isFavourite: (row: DocRow) => boolean;
@@ -163,6 +167,9 @@ export function mountFieldPage(parent: HTMLElement, o: FieldPageOpts): () => voi
   parent.appendChild(root);
   let dead = false;
   let closeOpened: (() => void) | null = null;
+  /** The scanner, while it is open: closed with the page, so a camera
+   *  is never left running behind it. */
+  let closeScanner: (() => void) | null = null;
   let stopResize: (() => void) | null = null;
 
   /** Open a document. While it is open, Back — and a phone's Back key —
@@ -219,6 +226,7 @@ export function mountFieldPage(parent: HTMLElement, o: FieldPageOpts): () => voi
     for (const t of timers) clearTimeout(t);
     stopResize?.();
     closeOpened?.();
+    closeScanner?.();
     root.remove();
   };
 
@@ -259,6 +267,24 @@ export function mountFieldPage(parent: HTMLElement, o: FieldPageOpts): () => voi
     const bar = el("header", "app-fi-bar");
     bar.appendChild(el("span", "app-fi-title", d.name));
     const tools = el("span", "app-fi-bartools");
+    // "Scan": a code on a wall, a cabinet or a printed sheet, read
+    // without leaving the page — a place is gone to, a document opens
+    // over the page the person is on
+    const scan = o.source.extras?.scan;
+    if (scan !== undefined) {
+      const sb = btn("Scan", "app-btn app-fi-scanbtn");
+      sb.title = "Scan a LeanBoard QR code with this device's camera";
+      sb.addEventListener("click", () => {
+        closeScanner?.();
+        closeScanner = scan({
+          place: (hash) => o.navigate(hash),
+          // the code names the document by library and item: the viewer
+          // reads the rest, as it does for any row
+          doc: (listId, itemId) => openDoc(d, { id: itemId, uniqueId: "", name: "", ext: "", serverUrl: "", listId, modified: "", values: {} }),
+        });
+      });
+      tools.appendChild(sb);
+    }
     const app = btn("Open LeanBoard", "app-btn app-fi-openapp");
     app.title = "Leave this page for the Documents screen in LeanBoard";
     app.addEventListener("click", o.openApp);

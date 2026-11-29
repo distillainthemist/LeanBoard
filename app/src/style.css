@@ -5939,3 +5939,26 @@ button.app-fb-entry {
   padding: 10px 12px; min-height: 48px; border: 1px solid #e4e0d8; border-radius: 8px; background: #fff; color: #26241f;
 }
 button.app-fb-entry:hover, button.app-fb-entry:focus-visible { border-color: #b9c9f2; background: #fbfcff; }
+/* the field interface's scanner (stage 7) */
+.app-fi-scanbtn { min-height: 40px; white-space: nowrap; }
+.app-fi-scan { position: fixed; inset: 0; z-index: 10300; background: #111; display: flex; flex-direction: column; align-items: center; justify-content: center; }
+.app-fi-scanvideo { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; background: #111; }
+.app-fi-scanframe {
+  position: relative; width: min(62vw, 62vh, 320px); aspect-ratio: 1 / 1; border-radius: 16px;
+  border: 3px solid rgba(255, 255, 255, 0.92); box-shadow: 0 0 0 100vmax rgba(0, 0, 0, 0.38); pointer-events: none;
+}
+.app-fi-scanfoot {
+  position: absolute; left: 0; right: 0; bottom: 0; display: flex; align-items: center; justify-content: space-between; gap: 12px;
+  padding: 14px 16px calc(14px + env(safe-area-inset-bottom, 0px)); background: rgba(17, 17, 17, 0.82); color: #fff;
+}
+.app-fi-scanstatus { font-size: 14.5px; min-width: 0; }
+.app-fi-scanfoot .app-btn { min-height: 44px; flex: none; }
+.app-fi-scancard {
+  position: relative; width: min(440px, calc(100vw - 32px)); max-height: calc(100vh - 40px); overflow: auto; box-sizing: border-box;
+  display: flex; flex-direction: column; gap: 10px; padding: 18px; border-radius: 12px; background: #fff; color: #26241f;
+}
+.app-fi-scantitle { font-size: 17px; font-weight: 700; }
+.app-fi-scanline { font-size: 14.5px; line-height: 1.45; color: #3f3b34; }
+.app-fi-scantext { font-size: 13.5px; padding: 10px 12px; border-radius: 8px; background: #f4f1ea; overflow-wrap: anywhere; user-select: text; }
+.app-fi-scanacts { display: flex; flex-wrap: wrap; align-items: center; justify-content: flex-end; gap: 8px; padding-top: 4px; }
+.app-fi-scanacts .app-btn { min-height: 44px; }
