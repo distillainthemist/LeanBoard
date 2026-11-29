@@ -379,6 +379,12 @@ now opens the linked document. None of the three can be reproduced on
 dev without (for cluster A) an account whose mail address differs from
 its sign-in name.
 
+### Test walk (Ben, on dev `v0.101.0-23-g5de5d4e`)
+
+| # | Test | Result |
+|---|---|---|
+| 1 | Cluster B: the link in a message opens its document, LeanBoard closed | Pass (2026-11-30) |
+
 ## Close-out (completed in Phase 4)
 
 | # | Final status | Release | Tested (Y/N, how) | Deviation from plan |
