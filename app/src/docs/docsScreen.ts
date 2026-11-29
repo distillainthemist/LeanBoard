@@ -6775,6 +6775,20 @@ export function mountDocs(
           openViewsMenu
         );
       }
+      // the field interfaces of the person's site and the company's
+      // (field-interface plan, stage 6): read only when asked for, and
+      // opened in this window
+      item("Field interfaces…", "Pages that lead to approved documents in a few taps, made for people in the field.", () => {
+        void Promise.all([import("./fieldUi/entry"), import("./fieldUi/store")]).then(([{ openFieldInterfacesList }, { listInterfaces }]) =>
+          openFieldInterfacesList({
+            who: { role: myRole, site: myProfile.site },
+            list: listInterfaces,
+            go: (hash) => {
+              window.location.hash = hash;
+            },
+          })
+        );
+      });
       item(
         "Copy link to this view",
         "A link that opens Documents exactly as you see it now.",

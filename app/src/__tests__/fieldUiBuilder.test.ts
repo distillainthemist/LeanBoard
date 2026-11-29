@@ -12,6 +12,7 @@ import {
   columnOf,
   contentKey,
   freshness,
+  levelled,
   levelsFor,
   libraryGaps,
   moveTile,
@@ -33,6 +34,7 @@ import {
   tick,
   tilesDropped,
   unreachedRows,
+  usesColumns,
   withFreshLibraries,
   withLibraries,
   withTiles,
@@ -265,6 +267,43 @@ describe("Check, applied", () => {
     expect(staleTiles(r, nodesFor)).toEqual([]);
     // a walk that was not read says nothing
     expect(staleTiles(d, () => [])).toEqual([]);
+  });
+});
+
+describe("levelling after a rename in the term manager", () => {
+  const now = ORG.filter((n) => n.id !== "bake")
+    .map((n) => (n.id === "cast" ? t("cast", "Pechey", "Bell Bay", "Cast house") : n.id === "ingot" ? t("ingot", "Pechey", "Bell Bay", "Cast house", "Ingot") : n))
+    .concat([t("rod", "Pechey", "Bell Bay", "Carbon", "Rodding")]);
+  const nodesFor = (cols: string[]) => (cols.includes("OrgUnit") ? now : []);
+
+  it("takes the new name and what is now beneath, and never adds or removes a tile", () => {
+    const d = setShort(tpl("Bell Bay"), 0, "cast", "Cast");
+    const l = levelled(d, nodesFor);
+    expect(l.steps[0].tiles.map((x) => [x.id, x.label, x.short])).toEqual([["car", "Carbon", ""], ["cast", "Cast house", "Cast"], ["hse", "HSE", ""]]);
+    expect(l.steps[0].tiles[1].labels).toContain("cast house");
+    expect(l.steps[0].tiles[0].ids).toContain("rod"); // a term added beneath Carbon
+    // the tile whose term is gone stays exactly as it was saved
+    expect(ids(l, 1)).toEqual(["green", "bake", "ingot"]);
+    expect(l.steps[1].tiles[1]).toEqual(d.steps[1].tiles[1]);
+    expect(l.steps[1].tiles.map((x) => x.parent)).toEqual(["car", "car", "cast"]);
+    // a column that was not read is left alone
+    expect(l.steps[2]).toBe(d.steps[2]);
+    expect(l.prefilters[0].ids).toContain("rod");
+    expect(contentKey(levelled(l, nodesFor))).toBe(contentKey(l));
+  });
+
+  it("leaves a pre-filter wholly as saved when one of its terms is gone", () => {
+    const d = setPrefilter(tpl("Bell Bay"), org, [ORG[2], ORG[5]], ORG); // Carbon and Casting
+    const without = now.filter((n) => n.id !== "car");
+    expect(levelled(d, () => without).prefilters[0]).toBe(d.prefilters[0]);
+  });
+
+  it("knows which interfaces a term set touches", () => {
+    const d = tpl("Bell Bay");
+    expect(usesColumns(d, ["OrgUnit2"])).toBe(true);
+    expect(usesColumns(d, ["DocType"])).toBe(true);
+    expect(usesColumns(d, ["Tags"])).toBe(false);
+    expect(usesColumns({ ...d, steps: d.steps.slice(2) }, ["OrgUnit"])).toBe(true); // by its pre-filter
   });
 });
 

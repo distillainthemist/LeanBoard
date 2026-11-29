@@ -327,3 +327,14 @@ steps:
 6. As the site admin open the same section.
 expected: step 1 the views are grouped "<Site> views" per site, then "Company views", each row with its name and, under it, its library and filters in words; step 2 the order chosen is the order in the Documents menu; step 3 Documents opens as "View · <name>", and Update is offered there; step 4 the view leaves "Company views" and is last among that site's; the second move asks for a new name and never replaces the site's own view; step 5 the new name shows at once; the link opens Documents with the view's filters; Delete asks first, saying who loses it; step 6 only that site's views and the company views are listed; the site's have arrows, Rename and Delete; the company views can be opened and their link copied, nothing more; there is no "Move to…"
 
+### UAT-SET-028 — A term renamed in the term manager reaches the field interfaces that use it
+persona: superadmin
+modules: docs/termManager.ts docs/fieldUi/level.ts docs/fieldUi/builderModel.ts docs/fieldUi/store.ts
+preconditions: a field interface with a step on the Document type column (or another term set the term manager may rename in — NOT Organisation or Process, whose names come from their own settings), saved and checked; documents under one of its tiles; the interface's link open on a second device
+steps:
+1. Settings → Documents → the term manager for that set. Rename the term behind one of the interface's tiles. Read the line under Save.
+2. Open the interface's link afresh. Tap the renamed tile.
+3. Open the interface in Settings → Document interfaces. Read the tile, and the row's saved-by, date and Check chip in the list.
+4. Rename an Organisation unit in Settings → Organisation, let it sync, then open an interface with a tile for it and press Check.
+expected: step 1 the save says how many field interfaces were brought up to date with the new name; step 2 the tile carries the new name and still lists its documents; step 3 the tile has the new name with its short name and place unchanged; who saved the interface, when, and its Check chip are as they were; step 4 the interface was NOT updated by itself — Check reports the tile as out of step with the term store and "Update from the term store" then Save puts it right (a rename by a sync, or one made in SharePoint, is Check's to find)
+

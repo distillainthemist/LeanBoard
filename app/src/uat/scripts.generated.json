@@ -3184,6 +3184,28 @@
        "expected": "step 1 the old view is under \"Company views\"; the button reads \"Save for <the site on your row>\"; step 2 the view is listed under \"<Site> views\", ticked as the open one, and the title reads \"View · <name>\"; step 3 the reader sees it and can open it, with no Rename or Delete on it; the second controller does not see it at all; step 4 the update is kept; the rename shows at once; a rename onto a name the site already has is refused in words and changes nothing; step 5 a company view has neither — only a super admin has them; step 6 both views exist and each site sees its own; the super admin's menu shows their own site's views and the company's; step 7 the site admin has \"Save for <site>\" and Rename and Delete on the site's views; the controller with no site has no button for a shared view; step 8 a small question offers every site and \"Whole company\"; the view lands where chosen; step 9 the question says everyone at the site loses it and that the documents are untouched",
        "hash": "4f7acb69",
        "changed": "2026-11-29"
+      },
+      {
+       "id": "UAT-DOC-129",
+       "title": "\"Field interfaces…\" in the Documents menu",
+       "journey": "Journey — the field document interface (field-interface-plan-2026-11-29)",
+       "persona": "reader",
+       "modules": [
+        "docs/fieldUi/entry.ts",
+        "docs/docsScreen.ts",
+        "docs/fieldUi/store.ts",
+        "docs/fieldUi/model.ts"
+       ],
+       "preconditions": "two field interfaces for your site in an order set in Settings, one company-wide interface, one for another site; a site admin; a person whose site has none",
+       "steps": [
+        "In Documents press ⋮ (\"More actions\") and \"Field interfaces…\".",
+        "Tap an interface. On the field page press \"Open LeanBoard\", then the browser's Back.",
+        "As the site admin open the same list and press \"Manage in Settings\".",
+        "As the person whose site has no interface, open the list."
+       ],
+       "expected": "step 1 a short list: your site's interfaces in the order Settings gives them, each with its steps in words, then \"Whole company\" with the company-wide one; the other site's interface is not there; Documents opened no slower for it (the list is read when the item is pressed); step 2 the interface opens in the SAME window at its first page; \"Open LeanBoard\" returns to Documents and Back returns to the interface; step 3 the site admin has \"Manage in Settings\", which opens Settings → Document interfaces; a reader has only Close; step 4 the company-wide interfaces only, or \"No field interfaces for <site> yet.\" when there are none",
+       "hash": "5007af5d",
+       "changed": "2026-11-29"
       }
      ]
     }
@@ -6174,6 +6196,28 @@
        ],
        "expected": "step 1 the views are grouped \"<Site> views\" per site, then \"Company views\", each row with its name and, under it, its library and filters in words; step 2 the order chosen is the order in the Documents menu; step 3 Documents opens as \"View · <name>\", and Update is offered there; step 4 the view leaves \"Company views\" and is last among that site's; the second move asks for a new name and never replaces the site's own view; step 5 the new name shows at once; the link opens Documents with the view's filters; Delete asks first, saying who loses it; step 6 only that site's views and the company views are listed; the site's have arrows, Rename and Delete; the company views can be opened and their link copied, nothing more; there is no \"Move to…\"",
        "hash": "9daf4f09",
+       "changed": "2026-11-29"
+      },
+      {
+       "id": "UAT-SET-028",
+       "title": "A term renamed in the term manager reaches the field interfaces that use it",
+       "journey": "Journey 8 — Field interfaces (field-interface-plan-2026-11-29)",
+       "persona": "superadmin",
+       "modules": [
+        "docs/termManager.ts",
+        "docs/fieldUi/level.ts",
+        "docs/fieldUi/builderModel.ts",
+        "docs/fieldUi/store.ts"
+       ],
+       "preconditions": "a field interface with a step on the Document type column (or another term set the term manager may rename in — NOT Organisation or Process, whose names come from their own settings), saved and checked; documents under one of its tiles; the interface's link open on a second device",
+       "steps": [
+        "Settings → Documents → the term manager for that set. Rename the term behind one of the interface's tiles. Read the line under Save.",
+        "Open the interface's link afresh. Tap the renamed tile.",
+        "Open the interface in Settings → Document interfaces. Read the tile, and the row's saved-by, date and Check chip in the list.",
+        "Rename an Organisation unit in Settings → Organisation, let it sync, then open an interface with a tile for it and press Check."
+       ],
+       "expected": "step 1 the save says how many field interfaces were brought up to date with the new name; step 2 the tile carries the new name and still lists its documents; step 3 the tile has the new name with its short name and place unchanged; who saved the interface, when, and its Check chip are as they were; step 4 the interface was NOT updated by itself — Check reports the tile as out of step with the term store and \"Update from the term store\" then Save puts it right (a rename by a sync, or one made in SharePoint, is Check's to find)",
+       "hash": "e5871da5",
        "changed": "2026-11-29"
       }
      ]

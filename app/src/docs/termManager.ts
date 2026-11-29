@@ -381,6 +381,7 @@ export function openTermManager(o: TermManagerOpts): () => void {
           invalidateTermPaths();
           // the tree shows the default label of the store's language
           const newName = labels.find((l) => l.isDefault && l.languageTag === defaultLang)?.name ?? labels.find((l) => l.isDefault)?.name ?? nodeLabel(node);
+          const oldName = nodeLabel(node);
           if (newName !== nodeLabel(node)) {
             const oldPath = node.path;
             for (const n of tree.nodes) {
@@ -392,6 +393,23 @@ export function openTermManager(o: TermManagerOpts): () => void {
             paintTree();
           }
           status.textContent = "Saved.";
+          // a RENAME: the field interfaces that use this set take the new
+          // name, or their tile would ask SharePoint for the old one and
+          // show nothing (field-interface plan, stage 6)
+          if (newName !== oldName) {
+            void import("./fieldUi/level").then(
+              ({ levelInterfacesFor }) =>
+                levelInterfacesFor(o.setId).then(
+                  (n) => {
+                    if (!dead && n > 0) status.textContent = `Saved. ${n} field interface${n === 1 ? "" : "s"} brought up to date with the new name.`;
+                  },
+                  () => {
+                    if (!dead) status.textContent = "Saved. The field interfaces could not be updated with the new name: open each in Settings → Document interfaces, press Check, then save.";
+                  }
+                ),
+              () => undefined
+            );
+          }
           o.onChanged?.();
         })();
       });

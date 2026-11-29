@@ -5930,3 +5930,12 @@ button.app-fb-addstep { align-self: flex-start; }
 /* "Saved views", under the interfaces (stage 5) */
 .app-fb-viewsnote { font-size: 12.5px; color: #6d675c; min-height: 0; }
 .app-fb-viewsnote:empty { display: none; }
+/* "Field interfaces…" from the Documents menu (stage 6) */
+.app-fb-entrybox { width: min(440px, calc(100vw - 32px)); display: flex; flex-direction: column; gap: 10px; max-height: calc(100vh - 40px); }
+.app-fb-entrylist { display: flex; flex-direction: column; gap: 4px; overflow: auto; }
+.app-fb-entrylist > .app-section { margin-top: 8px; }
+button.app-fb-entry {
+  display: flex; flex-direction: column; gap: 2px; text-align: left; font: inherit; cursor: pointer;
+  padding: 10px 12px; min-height: 48px; border: 1px solid #e4e0d8; border-radius: 8px; background: #fff; color: #26241f;
+}
+button.app-fb-entry:hover, button.app-fb-entry:focus-visible { border-color: #b9c9f2; background: #fbfcff; }

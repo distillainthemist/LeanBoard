@@ -73,6 +73,15 @@ export async function stampChecked(d: FieldInterface, nowIso: string): Promise<v
   await writing(TOPIC, Ben_ltkdocinterfacesService.update(row.ben_ltkdocinterfaceid, { ben_definitionjson: serializeInterface({ ...d, checkedAt: nowIso }) } as never).then(updated));
 }
 
+/** Upkeep of a saved definition (a term renamed in the term manager):
+ *  the definition and the name are written, and who saved the
+ *  interface, when, and its Check date stay as they were. */
+export async function resaveDefinition(d: FieldInterface): Promise<void> {
+  const row = await firstWhere(Ben_ltkdocinterfacesService.getAll, eq("ben_interfaceid", d.id), ["ben_ltkdocinterfaceid"]);
+  if (!row) return;
+  await writing(TOPIC, Ben_ltkdocinterfacesService.update(row.ben_ltkdocinterfaceid, { ben_definitionjson: serializeInterface(d) } as never).then(updated));
+}
+
 export async function deleteInterface(id: string): Promise<void> {
   const row = await firstWhere(Ben_ltkdocinterfacesService.getAll, eq("ben_interfaceid", id), ["ben_ltkdocinterfaceid"]);
   if (row) await writing(TOPIC, Ben_ltkdocinterfacesService.delete(row.ben_ltkdocinterfaceid));

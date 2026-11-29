@@ -513,6 +513,43 @@ export function refreshed(d: FieldInterface, nodesFor: (cols: string[]) => TermL
   return next;
 }
 
+/** An interface brought level with a term set WITHOUT anyone at the
+ *  form (stage 6: a rename in the app's term manager): each tile and
+ *  pre-filter takes its term's name as it is now, and the names and ids
+ *  now beneath it. Upkeep, not an edit — so it never adds or removes a
+ *  tile: a term that is gone keeps its tile exactly as saved (Check
+ *  reports it, an admin decides), and a pre-filter with a term gone is
+ *  left wholly as saved. Order, short names and where each tile is
+ *  filed stay. `nodesFor` gives [] for a column that was not read. */
+export function levelled(d: FieldInterface, nodesFor: (cols: string[]) => TermLike[]): FieldInterface {
+  const steps = d.steps.map((s) => {
+    const nodes = nodesFor(s.cols);
+    if (nodes.length === 0) return s;
+    return {
+      ...s,
+      tiles: s.tiles.map((t) => {
+        const term = termById(nodes, t.id);
+        return term ? { ...tileFor(term, nodes, [], t.short), parent: t.parent } : t;
+      }),
+    };
+  });
+  const prefilters = d.prefilters.map((p) => {
+    const nodes = nodesFor(p.cols);
+    if (nodes.length === 0) return p;
+    const terms = p.picks.map((x) => termById(nodes, x.id));
+    if (terms.some((t) => t === undefined)) return p;
+    const parts = (terms as TermLike[]).map((t) => tileFor(t, nodes));
+    return { ...p, picks: (terms as TermLike[]).map((t) => ({ id: t.id, label: leaf(t) })), labels: [...new Set(parts.flatMap((x) => x.labels))], ids: [...new Set(parts.flatMap((x) => x.ids))] };
+  });
+  return { ...d, steps, prefilters };
+}
+
+/** Does an interface take tiles or a pre-filter from any of these
+ *  columns? */
+export function usesColumns(d: FieldInterface, cols: string[]): boolean {
+  return [...d.steps.map((s) => s.cols), ...d.prefilters.map((p) => p.cols)].some((cs) => cs.some((c) => cols.includes(c)));
+}
+
 // ---- the list of interfaces ------------------------------------------------
 
 /** What an interface IS, less who saved it and when, its place in the

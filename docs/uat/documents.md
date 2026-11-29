@@ -1348,3 +1348,14 @@ steps:
 9. As the first controller delete the site's view and read the question.
 expected: step 1 the old view is under "Company views"; the button reads "Save for <the site on your row>"; step 2 the view is listed under "<Site> views", ticked as the open one, and the title reads "View · <name>"; step 3 the reader sees it and can open it, with no Rename or Delete on it; the second controller does not see it at all; step 4 the update is kept; the rename shows at once; a rename onto a name the site already has is refused in words and changes nothing; step 5 a company view has neither — only a super admin has them; step 6 both views exist and each site sees its own; the super admin's menu shows their own site's views and the company's; step 7 the site admin has "Save for <site>" and Rename and Delete on the site's views; the controller with no site has no button for a shared view; step 8 a small question offers every site and "Whole company"; the view lands where chosen; step 9 the question says everyone at the site loses it and that the documents are untouched
 
+### UAT-DOC-129 — "Field interfaces…" in the Documents menu
+persona: reader
+modules: docs/fieldUi/entry.ts docs/docsScreen.ts docs/fieldUi/store.ts docs/fieldUi/model.ts
+preconditions: two field interfaces for your site in an order set in Settings, one company-wide interface, one for another site; a site admin; a person whose site has none
+steps:
+1. In Documents press ⋮ ("More actions") and "Field interfaces…".
+2. Tap an interface. On the field page press "Open LeanBoard", then the browser's Back.
+3. As the site admin open the same list and press "Manage in Settings".
+4. As the person whose site has no interface, open the list.
+expected: step 1 a short list: your site's interfaces in the order Settings gives them, each with its steps in words, then "Whole company" with the company-wide one; the other site's interface is not there; Documents opened no slower for it (the list is read when the item is pressed); step 2 the interface opens in the SAME window at its first page; "Open LeanBoard" returns to Documents and Back returns to the interface; step 3 the site admin has "Manage in Settings", which opens Settings → Document interfaces; a reader has only Close; step 4 the company-wide interfaces only, or "No field interfaces for <site> yet." when there are none
+

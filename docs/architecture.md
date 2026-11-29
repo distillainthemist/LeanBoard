@@ -1438,6 +1438,13 @@ under `app/src/docs/fieldUi/`.
   role. What a person can READ through an interface is SharePoint's.
 - Harness: `harness/fieldui.html` (the page), `harness/fieldbuilder.html`
   (the builder), both on `harness/fieldFake.ts`.
+- **The way in from Documents, and upkeep** (stage 6): "Field
+  interfaces…" in the register's ⋮ menu (`fieldUi/entry.ts`, read on
+  demand). A term RENAMED IN THE TERM MANAGER re-saves the interfaces
+  that use its set (`fieldUi/level.ts` → `levelled`), keeping who
+  saved each and when; the Organisation and Process sets are not
+  renamed there, so a rename by their syncs, like one made in
+  SharePoint, is found by Check.
 - **Shared Documents views by site** (stage 5, same plan): the one
   list on the configuration row (`sharedViewsJson`) now carries a site
   on each view (`views.ts` `SharedView`, key `st`; none = a company

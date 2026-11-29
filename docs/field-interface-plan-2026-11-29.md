@@ -809,3 +809,64 @@ one drops a view's site when it saves the list.
 | 3 | Move to…, a clash of names, Rename, Copy link, Delete | Pass |
 | 4 | What a controller, a reader, another site's person and a site admin see | **To UAT** (UAT-DOC-128, UAT-SET-027 step 6) — not seen by Ben, who has one account to hand |
 
+### Stage 6 walk (2026-11-29)
+
+Checked first: neither part is built.
+
+1. **The "Field interfaces" entry in Documents.** "Field
+   interfaces…" in the register's ⋮ menu under "Saved views…", for
+   everyone; a short list of the person's site's interfaces then the
+   company-wide ones, in the admin's order; read when the item is
+   pressed, not when Documents opens; an empty list says so; "Manage
+   in Settings" at its foot for a site admin or super admin. Ben: **an
+   interface opens in the same window** (choice 1).
+2. **Keeping interfaces level with the term store.** Found: the app
+   writes to term sets in several places (the term manager, the
+   Organisation and Process syncs, "Align term sets", the tags editor,
+   an accepted tag proposal), and a rename is only one way a tile goes
+   stale (a new term beneath a tile is another). Given: the levelling
+   keeps who saved the interface, when, and its Check date; it never
+   adds or removes a tile; it does nothing on a term set that could
+   not be read to the end; a change made directly in SharePoint is
+   caught by Check alone. Ben: **renames in the term manager only**
+   (choice 2, against my recommendation of every change the app makes)
+   — as the plan said. So a new term from a sync, or a rename made by
+   a sync, reaches an interface only when an admin runs Check and
+   saves. **"Build it."**
+
+### Stage 6 (2026-11-29, on dev, unreleased)
+
+- **"Field interfaces…"** in the Documents ⋮ menu, under "Saved
+  views…" (`docsScreen.ts`; the list is `fieldUi/entry.ts`, loaded
+  with the store only when the item is pressed): the person's site's
+  interfaces then the company-wide ones in the admin's order
+  (`entryGroups`; a super admin is offered every site's, their own
+  first — not asked, said to Ben after), each with its steps in
+  words; a tap goes to `#/find/<id>` in the same window; "Manage in
+  Settings" for an admin; an empty list says so.
+- **A rename in the term manager** (`termManager.ts`, where the
+  default label changed) calls `fieldUi/level.ts`
+  `levelInterfacesFor(setId)` by dynamic import: the interfaces that
+  take tiles or a pre-filter from a column of that set
+  (`usesColumns`) are passed through `levelled` (`builderModel.ts`) —
+  the new name, and the names and ids now beneath, on every tile and
+  pre-filter whose term is still there; a tile whose term is gone, and
+  a pre-filter with a term gone, stay exactly as saved; nothing is
+  added or removed — and re-saved with `resaveDefinition`, which keeps
+  who saved it, when, and its Check date. It does nothing on a set
+  that could not be read to the end. The term manager's status line
+  says how many interfaces were brought up to date.
+
+A consequence of the choice, FOUND WHILE BUILDING and told to Ben: the
+term manager cannot rename an Organisation or Process term at all —
+those sets are "structure locked" there, and their names come from
+Settings → Organisation and Settings → Process through the syncs. So a
+renamed department or area, the commonest tiles, is NOT levelled by
+this: Check reports it and an admin updates and saves. Extending the
+hook to the two syncs is one call at each (`levelInterfacesFor`), left
+out at his word.
+
+Tests: `fieldUiBuilder.test.ts` (levelled, usesColumns),
+`fieldUiEntry.test.ts`. UAT-DOC-129, UAT-SET-028. NOT SEEN RUNNING:
+both parts need the real Documents screen and term store.
+
