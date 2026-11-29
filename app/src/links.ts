@@ -434,21 +434,66 @@ export function latestInstanceIso(
 // ---- a link read from a scanned QR code (field-interface plan, stage 7) --
 
 export type ScannedLink =
-  /** A field interface, or a place inside one: the app's own route. */
-  | { kind: "place"; hash: string }
-  | { kind: "doc"; listId: string; itemId: number }
+  /** A field interface, or a place inside one: the app's own route.
+   *  `sure` false = the link is a Power Apps link in LeanBoard's shape,
+   *  but this device's player did not say which app it is running, so
+   *  the scanner must check that the interface exists HERE before
+   *  following it. */
+  | { kind: "place"; hash: string; sure: boolean }
+  | { kind: "doc"; listId: string; itemId: number; sure: boolean }
   /** Another LeanBoard link for this app: shown, opened only on a press. */
   | { kind: "other"; what: string; params: Record<string, string> }
   /** Not a link for this app: its text is shown and nothing is opened. */
   | { kind: "text" };
 
+const GUIDS = /[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}/g;
+/** An id as a player reports or a link spells it, reduced to what can
+ *  be compared: its GUID where it carries one (a player may hand back
+ *  "/providers/Microsoft.PowerApps/apps/<guid>" or "Default-<guid>"),
+ *  else the text itself, lower-cased. */
+const bareId = (id: string): string => {
+  const t = id.trim().toLowerCase();
+  return (t.match(GUIDS) ?? []).pop() ?? t;
+};
+
+/** What this device's player says the app is — for the scanner's "not a
+ *  LeanBoard code" panel, so a refusal can be explained. */
+export function appIdentityWords(): string {
+  if (!host) return "this page is not running in the Power Apps player";
+  return `this device knows the app as ${host.appId !== "" ? host.appId : "(no id given)"} in ${host.environmentId !== "" ? host.environmentId : "(no environment given)"}`;
+}
+
+/** Is the text a Power Apps player link at all (whoever's)? */
+export function looksLikePlayerLink(text: string): boolean {
+  try {
+    const u = new URL(text.trim());
+    return (u.protocol === "https:" && u.hostname.toLowerCase() === "apps.powerapps.com") || u.protocol === "ms-apps:";
+  } catch {
+    return false;
+  }
+}
+
 /** What a scanned code is. A link counts as LeanBoard's only when it is
- *  for THIS app in THIS environment — the browser link
- *  (apps.powerapps.com/play/e/<environment>/app/<app>) or the Power Apps
- *  phone app's own (ms-apps:///providers/Microsoft.PowerApps/apps/<app>).
- *  Outside the player (the harness) it is a link to this very page.
- *  Anything else — another site, another app, this app elsewhere — is
- *  text. Pure but for the host it was told of. */
+ *  a Power Apps player link — the browser one
+ *  (apps.powerapps.com/play/e/<environment>/app/<app>) or the phone
+ *  app's own (ms-apps:///providers/Microsoft.PowerApps/apps/<app>) — for
+ *  THIS app. An app id is unique to its environment, so the app decides
+ *  it; the environment is compared too where both sides give one.
+ *
+ *  FOUND ON AN iPHONE (Ben, 2026-11-29): the first build compared the
+ *  link with what the player reports and called LeanBoard's own link
+ *  "not a LeanBoard code" — the phone's player does not report the app
+ *  the way the browser's does (what it does report is not known here).
+ *  So: ids are compared by their GUID, whatever is wrapped round it,
+ *  and a match is `sure`. A Power Apps link in LeanBoard's shape that
+ *  does NOT match — or a player that names no app — is returned as
+ *  `sure: false`: the scanner follows it only once it has found the
+ *  interface (or the document's library) in this app's own data. A
+ *  link of another kind (a view, a board) is offered to open only when
+ *  sure.
+ *
+ *  Outside the player (the harness) a link to this very page is ours.
+ *  Anything else is text. Pure but for the host it was told of. */
 export function readScannedLink(text: string, here: { origin: string; pathname: string } | null = typeof window === "undefined" ? null : window.location): ScannedLink {
   let url: URL;
   try {
@@ -458,12 +503,24 @@ export function readScannedLink(text: string, here: { origin: string; pathname: 
   }
   const path = url.pathname.toLowerCase();
   let ours = false;
-  if (host && host.appId !== "") {
-    const app = host.appId.toLowerCase();
-    if (url.protocol === "ms-apps:") ours = path.endsWith(`/microsoft.powerapps/apps/${app}`);
-    else if (url.protocol === "https:" && url.hostname.toLowerCase() === "apps.powerapps.com") {
-      const env = path.match(/\/e\/([^/]+)\//)?.[1] ?? "";
-      ours = (path.endsWith(`/app/${app}`) || path.endsWith(`/play/${app}`)) && (env === "" || host.environmentId === "" || env === host.environmentId.toLowerCase());
+  let sure = true;
+  if (host) {
+    const web = url.protocol === "https:" && url.hostname.toLowerCase() === "apps.powerapps.com" && path.startsWith("/play/");
+    const phone = url.protocol === "ms-apps:" && path.includes("/microsoft.powerapps/apps/");
+    if (web || phone) {
+      const linkApp = bareId(phone ? path.slice(path.lastIndexOf("/apps/") + 6) : path.includes("/app/") ? path.slice(path.lastIndexOf("/app/") + 5) : path.slice(6));
+      const linkEnv = bareId(path.match(/\/e\/([^/]+)\//)?.[1] ?? "");
+      const mine = bareId(host.appId);
+      const myEnv = bareId(host.environmentId);
+      // The id matches: ours, with nothing more to ask. It does not —
+      // or the player named no app: the SHAPE is LeanBoard's, and the
+      // scanner follows it only once it has found what the link names
+      // in this app's own data. That holds whatever a device's player
+      // reports about the app, which cannot be seen from here; and a
+      // code from another environment names an interface this one does
+      // not have.
+      ours = true;
+      sure = mine !== "" && linkApp === mine && (linkEnv === "" || myEnv === "" || linkEnv === myEnv);
     }
   } else if (here !== null) {
     ours = url.origin === here.origin && url.pathname === here.pathname;
@@ -474,14 +531,16 @@ export function readScannedLink(text: string, here: { origin: string; pathname: 
     params[k.toLowerCase()] = v.trim();
   });
   const find = params[FIND_PARAM] ?? "";
-  if (find !== "") return { kind: "place", hash: fieldRouteOf(find) };
+  if (find !== "") return { kind: "place", hash: fieldRouteOf(find), sure };
   const doc = params[DOC_PARAM] ?? "";
   if (doc !== "") {
     const cut = doc.lastIndexOf(":");
     const itemId = Number(doc.slice(cut + 1));
-    if (cut > 0 && Number.isInteger(itemId) && itemId > 0) return { kind: "doc", listId: doc.slice(0, cut), itemId };
+    if (cut > 0 && Number.isInteger(itemId) && itemId > 0) return { kind: "doc", listId: doc.slice(0, cut), itemId, sure };
     return { kind: "text" };
   }
+  // a link this device cannot be sure is this app's is not offered to open
+  if (!sure) return { kind: "text" };
   const what = (params[DOCVIEW_PARAM] ?? "") !== "" ? "a Documents view" : (params[PRVIEW_PARAM] ?? "") !== "" ? "a priorities view" : (params[LAUNCH_PARAM] ?? "") !== "" ? "a ritual board" : "LeanBoard";
   return { kind: "other", what, params };
 }

@@ -18,6 +18,7 @@ import { DocRow, VERSION_FIELD, buildRenderViewXml } from "../rows";
 import type { FavDoc } from "../views";
 import type { FieldInterface } from "./model";
 import type { FieldExtras } from "./page";
+import { readInterface } from "./store";
 
 const toast = (text: string): void => {
   const line = el("div", "app-fi-opening", text);
@@ -102,6 +103,10 @@ export function liveExtras(): FieldExtras {
           close = openScanner({
             onPlace: on.place,
             onDoc: on.doc,
+            // a phone's player may not say which app it is running: a link
+            // is then followed only if what it names is in this app's data
+            knowsInterface: async (id) => (await readInterface(id)) !== null,
+            knowsLibrary: async (listId) => (await docsConfig()).libraries.some((l) => l.listId.toLowerCase() === listId.trim().toLowerCase()),
             onOther: (link) => {
               window.location.hash = routeForScanned(link.params);
             },

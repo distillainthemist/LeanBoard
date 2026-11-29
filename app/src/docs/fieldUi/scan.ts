@@ -16,7 +16,8 @@
 import { copyText } from "../../../../shared/ui/clipboard";
 import { clear, el } from "../../../../shared/ui/dom";
 import { emptyFacts, refusalWords } from "../../cameraProbe";
-import { ScannedLink, readScannedLink } from "../../links";
+import { ScannedLink, appIdentityWords, looksLikePlayerLink, readScannedLink } from "../../links";
+import { parseFieldHash } from "./model";
 
 const REFUSED_KEY = "ltk-scan-refused";
 
@@ -55,6 +56,12 @@ export interface ScanHandlers {
   onDoc: (listId: string, itemId: number) => void;
   /** Another LeanBoard link, once "Open in LeanBoard" is pressed. */
   onOther: (link: Extract<ScannedLink, { kind: "other" }>) => void;
+  /** Is this interface one of this app's? Asked only when the device's
+   *  player did not say which app it is running (a phone), so the link
+   *  could not be matched by its id. */
+  knowsInterface?: (id: string) => Promise<boolean>;
+  /** Likewise for a document's library. */
+  knowsLibrary?: (listId: string) => Promise<boolean>;
   /** The harness: treat this text as scanned, with no camera. */
   pretend?: string;
 }
@@ -139,15 +146,48 @@ export function openScanner(o: ScanHandlers): () => void {
     say("The camera is not available here", [words, "Your phone's own camera can still read the same code: point it at the code and tap the link it shows."], [again("Try again")]);
   };
 
+  /** The text of a code that is not followed. A Power Apps link that
+   *  was not taken for this app's says what this device knows the app
+   *  as — the fact needed to tell a wrong code from a wrong rule. */
+  const notOurs = (text: string) => {
+    const box = el("div", "app-fi-scantext", text.slice(0, 600));
+    const copy = btn("Copy", "app-btn");
+    copy.addEventListener("click", () => {
+      void copyText(text).then((ok) => {
+        copy.textContent = ok ? "Copied" : "Could not copy";
+      });
+    });
+    const lines: (string | HTMLElement)[] = ["Nothing was opened. The code reads:", box];
+    if (looksLikePlayerLink(text)) lines.push(el("div", "app-fi-scannote", `It is a Power Apps link, but not one for this app here: ${appIdentityWords()}.`));
+    say("This is not a LeanBoard code", lines, [copy, again()]);
+  };
+
+  /** A link in LeanBoard's shape that the device could not match by the
+   *  app's id: followed only if what it names is in this app's data. */
+  const proven = async (ask: Promise<boolean> | undefined): Promise<boolean> => {
+    if (ask === undefined) return false;
+    stopCamera();
+    status.textContent = "Checking the code…";
+    return ask.catch(() => false);
+  };
+
   const got = (text: string) => {
     if (closed) return;
     const link = readScannedLink(text);
     if (link.kind === "place") {
-      close();
-      o.onPlace(link.hash);
+      void (async () => {
+        if (!link.sure && !(await proven(o.knowsInterface?.(parseFieldHash(link.hash)?.id ?? "")))) return closed ? undefined : notOurs(text);
+        if (closed) return;
+        close();
+        o.onPlace(link.hash);
+      })();
     } else if (link.kind === "doc") {
-      close();
-      o.onDoc(link.listId, link.itemId);
+      void (async () => {
+        if (!link.sure && !(await proven(o.knowsLibrary?.(link.listId)))) return closed ? undefined : notOurs(text);
+        if (closed) return;
+        close();
+        o.onDoc(link.listId, link.itemId);
+      })();
     } else if (link.kind === "other") {
       const open = btn("Open in LeanBoard", "app-btn");
       open.addEventListener("click", () => {
@@ -155,16 +195,7 @@ export function openScanner(o: ScanHandlers): () => void {
         o.onOther(link);
       });
       say(`This code is for ${link.what}`, ["It is a LeanBoard link, but not a field interface or a document. Opening it leaves this page."], [open, again()]);
-    } else {
-      const box = el("div", "app-fi-scantext", text.slice(0, 600));
-      const copy = btn("Copy", "app-btn");
-      copy.addEventListener("click", () => {
-        void copyText(text).then((ok) => {
-          copy.textContent = ok ? "Copied" : "Could not copy";
-        });
-      });
-      say("This is not a LeanBoard code", ["Nothing was opened. The code reads:", box], [copy, again()]);
-    }
+    } else notOurs(text);
   };
 
   /** One reader for the visit: the browser's own, else the bundled one. */

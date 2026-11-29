@@ -5,7 +5,7 @@
 
 import { afterEach, describe, expect, it } from "vitest";
 import { qrMatrix } from "../../../shared/ui/qr";
-import { docLinkUrl, docLinkUrlMobile, docsViewUrl, fieldInterfaceUrl, readScannedLink, routeForScanned, setAppHost } from "../links";
+import { appIdentityWords, docLinkUrl, docLinkUrlMobile, docsViewUrl, fieldInterfaceUrl, looksLikePlayerLink, readScannedLink, routeForScanned, setAppHost } from "../links";
 import { decodeQR } from "../vendor/qr/decode.js";
 
 const HOST = { appId: "APP-1", environmentId: "ENV-1", tenantId: "T", queryParams: {} };
@@ -14,12 +14,44 @@ afterEach(() => setAppHost(null));
 describe("what a scanned code is", () => {
   it("a field interface, a place in one, and a document — in both spellings", () => {
     setAppHost(HOST);
-    expect(readScannedLink(fieldInterfaceUrl("fiabc", []))).toEqual({ kind: "place", hash: "#/find/fiabc" });
-    expect(readScannedLink(fieldInterfaceUrl("fiabc", ["t1", "all"]))).toEqual({ kind: "place", hash: "#/find/fiabc/t1/all" });
-    expect(readScannedLink(docLinkUrl("LIST-9", 42))).toEqual({ kind: "doc", listId: "LIST-9", itemId: 42 });
+    expect(readScannedLink(fieldInterfaceUrl("fiabc", []))).toEqual({ kind: "place", hash: "#/find/fiabc", sure: true });
+    expect(readScannedLink(fieldInterfaceUrl("fiabc", ["t1", "all"]))).toEqual({ kind: "place", hash: "#/find/fiabc/t1/all", sure: true });
+    expect(readScannedLink(docLinkUrl("LIST-9", 42))).toEqual({ kind: "doc", listId: "LIST-9", itemId: 42, sure: true });
     // the Power Apps phone app's own link
-    expect(readScannedLink(docLinkUrlMobile("LIST-9", 42))).toEqual({ kind: "doc", listId: "LIST-9", itemId: 42 });
-    expect(readScannedLink("ms-apps:///providers/Microsoft.PowerApps/apps/app-1?tenantId=T&ltkfind=fiabc~t1")).toEqual({ kind: "place", hash: "#/find/fiabc/t1" });
+    expect(readScannedLink(docLinkUrlMobile("LIST-9", 42))).toEqual({ kind: "doc", listId: "LIST-9", itemId: 42, sure: true });
+    expect(readScannedLink("ms-apps:///providers/Microsoft.PowerApps/apps/app-1?tenantId=T&ltkfind=fiabc~t1")).toEqual({ kind: "place", hash: "#/find/fiabc/t1", sure: true });
+  });
+
+  // Ben's iPhone, 2026-11-29: LeanBoard's own link, read correctly by
+  // the camera, was called "not a LeanBoard code"
+  const REAL = "https://apps.powerapps.com/play/e/5636a57c-b563-ea93-9772-1c883cc88cc0/app/82469410-d9ad-45cf-bf87-da62f880f4e3?tenantId=346199b2-daee-4f51-a061-4b547660c94d&ltkfind=fihu7iwc2cyc%7Eec41013a-b8a8-4d97-b995-a62029c9aefe#/";
+  const PLACE = "#/find/fihu7iwc2cyc/ec41013a-b8a8-4d97-b995-a62029c9aefe";
+
+  it("matches the app by its GUID, however the player wraps it", () => {
+    for (const appId of ["82469410-d9ad-45cf-bf87-da62f880f4e3", "82469410-D9AD-45CF-BF87-DA62F880F4E3", "/providers/Microsoft.PowerApps/apps/82469410-d9ad-45cf-bf87-da62f880f4e3"]) {
+      for (const environmentId of ["5636a57c-b563-ea93-9772-1c883cc88cc0", "Default-5636a57c-b563-ea93-9772-1c883cc88cc0", ""]) {
+        setAppHost({ ...HOST, appId, environmentId });
+        expect(readScannedLink(REAL)).toEqual({ kind: "place", hash: PLACE, sure: true });
+      }
+    }
+    // another environment, or another app id: LeanBoard's shape, but
+    // not taken on trust — the scanner must find the interface here
+    setAppHost({ ...HOST, appId: "82469410-d9ad-45cf-bf87-da62f880f4e3", environmentId: "00000000-0000-4000-8000-000000000000" });
+    expect(readScannedLink(REAL)).toEqual({ kind: "place", hash: PLACE, sure: false });
+    setAppHost({ ...HOST, appId: "11111111-d9ad-45cf-bf87-da62f880f4e3", environmentId: "" });
+    expect(readScannedLink(REAL)).toEqual({ kind: "place", hash: PLACE, sure: false });
+  });
+
+  it("a player that names no app: the link's shape is taken, to be proven against the app's data", () => {
+    setAppHost({ ...HOST, appId: "", environmentId: "" });
+    expect(readScannedLink(REAL)).toEqual({ kind: "place", hash: PLACE, sure: false });
+    expect(readScannedLink("ms-apps:///providers/Microsoft.PowerApps/apps/82469410-d9ad-45cf-bf87-da62f880f4e3?ltkdoc=LIST-9%3A42")).toEqual({ kind: "doc", listId: "LIST-9", itemId: 42, sure: false });
+    // nothing else is offered to open on trust, and another site is still text
+    expect(readScannedLink("https://apps.powerapps.com/play/e/E/app/A?docview=abc")).toEqual({ kind: "text" });
+    expect(readScannedLink("https://example.com/play/e/E/app/A?ltkfind=fiabc")).toEqual({ kind: "text" });
+    expect(looksLikePlayerLink(REAL)).toBe(true);
+    expect(looksLikePlayerLink("https://example.com/x")).toBe(false);
+    expect(appIdentityWords()).toContain("(no id given)");
   });
 
   it("another LeanBoard link is named, not followed", () => {
@@ -38,12 +70,16 @@ describe("what a scanned code is", () => {
   it("anything that is not this app, here, is text", () => {
     setAppHost(HOST);
     expect(readScannedLink("https://example.com/?ltkfind=fiabc")).toEqual({ kind: "text" });
-    // another app, and this app in another environment
-    expect(readScannedLink("https://apps.powerapps.com/play/e/ENV-1/app/APP-2?ltkfind=fiabc")).toEqual({ kind: "text" });
-    expect(readScannedLink("https://apps.powerapps.com/play/e/ENV-2/app/APP-1?ltkfind=fiabc")).toEqual({ kind: "text" });
+    // another app, and this app in another environment: never sure, so
+    // followed only if the interface is found in THIS app's data — and
+    // a view or a board from there is not offered at all
+    expect(readScannedLink("https://apps.powerapps.com/play/e/ENV-1/app/APP-2?ltkfind=fiabc")).toEqual({ kind: "place", hash: "#/find/fiabc", sure: false });
+    expect(readScannedLink("https://apps.powerapps.com/play/e/ENV-2/app/APP-1?ltkfind=fiabc")).toEqual({ kind: "place", hash: "#/find/fiabc", sure: false });
+    expect(readScannedLink("https://apps.powerapps.com/play/e/ENV-1/app/APP-2?docview=abc")).toEqual({ kind: "text" });
+    expect(readScannedLink("https://apps.powerapps.com/play/e/ENV-1/app/APP-2")).toEqual({ kind: "text" });
     expect(readScannedLink("https://apps.powerapps.com.evil.example/play/e/ENV-1/app/APP-1?ltkfind=fiabc")).toEqual({ kind: "text" });
     expect(readScannedLink("http://apps.powerapps.com/play/e/ENV-1/app/APP-1?ltkfind=fiabc")).toEqual({ kind: "text" });
-    expect(readScannedLink("ms-apps:///providers/Microsoft.PowerApps/apps/app-2?ltkfind=fiabc")).toEqual({ kind: "text" });
+    expect(readScannedLink("ms-apps:///providers/Microsoft.PowerApps/apps/app-2?ltkfind=fiabc")).toEqual({ kind: "place", hash: "#/find/fiabc", sure: false });
     expect(readScannedLink("WIFI:S:plant;T:WPA;P:secret;;")).toEqual({ kind: "text" });
     expect(readScannedLink("just words")).toEqual({ kind: "text" });
     expect(readScannedLink("javascript:alert(1)")).toEqual({ kind: "text" });
@@ -53,7 +89,7 @@ describe("what a scanned code is", () => {
 
   it("outside the player, a link to this very page counts as ours", () => {
     const here = { origin: "http://localhost:5199", pathname: "/fieldui.html" };
-    expect(readScannedLink("http://localhost:5199/fieldui.html?ltkfind=bellbay~car", here)).toEqual({ kind: "place", hash: "#/find/bellbay/car" });
+    expect(readScannedLink("http://localhost:5199/fieldui.html?ltkfind=bellbay~car", here)).toEqual({ kind: "place", hash: "#/find/bellbay/car", sure: true });
     expect(readScannedLink("http://localhost:5199/other.html?ltkfind=bellbay", here)).toEqual({ kind: "text" });
   });
 });

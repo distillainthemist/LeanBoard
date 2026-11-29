@@ -5964,3 +5964,4 @@ button.app-fb-entry:hover, button.app-fb-entry:focus-visible { border-color: #b9
 .app-fi-scanacts .app-btn { min-height: 44px; }
 /* the phone register's way into the field interfaces */
 button.app-docs-phonefield { min-height: 42px; width: 100%; }
+.app-fi-scannote { font-size: 12.5px; line-height: 1.45; color: #6d675c; overflow-wrap: anywhere; }
