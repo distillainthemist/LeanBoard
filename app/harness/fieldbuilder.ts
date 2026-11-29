@@ -6,6 +6,7 @@ import "../src/style.css";
 import type { BuilderContext } from "../src/docs/fieldUi/builderModel";
 import { mountInterfaces } from "../src/docs/fieldUi/builderUi";
 import { FieldInterface, emptyInterface, rowAtPlace } from "../src/docs/fieldUi/model";
+import { SharedView, emptyDocView } from "../src/docs/views";
 import { def, docs, org, q, source, types } from "./fieldFake";
 
 const wait = (ms: number) => new Promise((r) => setTimeout(r, ms));
@@ -41,6 +42,14 @@ let rows: FieldInterface[] = [
   { ...def, order: 1, savedAt: "2026-11-27T02:00:00Z", savedBy: "Sam Lee", checkedAt: "2026-11-27T02:00:00Z" },
   { ...def, id: "bbcarbon", name: "Carbon control room", order: 2, steps: def.steps.slice(1), savedAt: "2026-11-28T02:00:00Z", savedBy: "Kim Lowe", checkedAt: "2026-11-20T02:00:00Z" },
   { ...emptyInterface(), ...def, id: "company", name: "Company policies", site: "", order: 1, prefilters: [], steps: def.steps.slice(2), savedAt: "2026-11-10T02:00:00Z", savedBy: "Ben", checkedAt: "" },
+];
+
+let views: SharedView[] = [
+  { ...emptyDocView(), name: "Policies", site: "" },
+  { ...emptyDocView(), name: "Procedures", site: "Bell Bay", listId: "l1", query: "procedure" },
+  { ...emptyDocView(), name: "Forms and checklists", site: "Bell Bay", listId: "l1" },
+  { ...emptyDocView(), name: "Procedures", site: "Weipa", listId: "l1" },
+  { ...emptyDocView(), name: "Registers", site: "" },
 ];
 
 const bar = document.getElementById("bar")!;
@@ -98,6 +107,24 @@ mountInterfaces(
     },
     preview: { ...source, extras: undefined },
     linkTo: source.linkTo,
+    views: {
+      list: async () => {
+        await wait(slow ? 900 : 40);
+        return views;
+      },
+      change: async (op) => {
+        await wait(100);
+        const next = op(views);
+        if (next !== null) views = next;
+        return next;
+      },
+      describe: async () => (v) => [v.listId === "" ? "All libraries" : "Standards", v.query !== "" ? `“${v.query}”` : ""].filter((x) => x !== "").join(" · "),
+      link: (v) => `https://apps.powerapps.com/play/e/env/app/appid?docview=${encodeURIComponent(v.name)}`,
+      open: (v) => {
+        document.getElementById("bar")!.style.display = "flex";
+        document.getElementById("bar")!.textContent = `(Documents would open in the view “${v.name}”)`;
+      },
+    },
   },
   {
     markDirty: () => paintBar((dirty = true)),

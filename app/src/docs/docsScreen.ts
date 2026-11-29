@@ -42,7 +42,10 @@ import {
   pickBrowseHead,
   taxonomySearchProperty, FLAGS_FIELD, KEPT_SYSTEM_FIELDS, LIBRARY_SLOT, NAME_SLOT, VERSION_FIELD, termTreeOrder, viewerPageUrl } from "./rows";
 import { DocFlag, flagAudience, flagChipText, flagKey, flagOwners, flagsByDoc, flagsForTasks, reviewLevelsOf } from "./docFlagsModel";
-import { DocLibrary, docsConfig, patchAppDocsConfig } from "./docsStore";
+import { DocLibrary, docsConfig } from "./docsStore";
+import { groupTitle, lossWords, mayManageShared, saveTargets, takeSharedOpen, viewsFor, withRemoved, withRenamed, withSaved } from "./sharedViews";
+import { changeSharedViews } from "./sharedViewsStore";
+import { askSite } from "./siteChoice";
 import {
   BasePermissions,
   DocLink,
@@ -116,8 +119,9 @@ import {
   emptyDocView,
   columnsToShow,
   encodeDocView,
-  parseDocViews,
-  serializeDocViews,
+  parseSharedViews,
+  serializeSharedViews,
+  SharedView,
   toCsv,
 } from "./views";
 import { promptConfirm, promptText } from "../prompts";
@@ -132,6 +136,11 @@ import {
 // library ticks re-mount the screen in place (the embedded pattern), and
 // the state rides here rather than in the hash.
 let pendingView: DocView | null = null;
+/** The SHARED view the register is open as, kept across the screen's
+ *  own remounts (a column change remounts and keeps the view): two
+ *  sites may each have a view of one name, so the name alone does not
+ *  say which is open. null = not a shared view. */
+let keptShared: { name: string; site: string } | null = null;
 let pendingFav = false;
 let pendingLibs: string[] | null = null;
 /** Carried across a remount with the view (reports 4 and 26,
@@ -593,6 +602,9 @@ export function mountDocs(
     /** The timing readout on the status line is a diagnostic for super
      *  admins (Ben, 2026-10-12) — everyone else reads the plain count. */
     let meIsSuper = false;
+    /** The viewer's LeanBoard role: a site admin manages their site's
+     *  shared views beside its controllers (stage 5). */
+    let myRole = "";
     /** The viewer's own site and department (their profile): which
      *  featured terms lead a filter and where a vocabulary's tree opens
      *  (issues 7 and 8, 2026-11-17). */
@@ -606,6 +618,7 @@ export function mountDocs(
         ? viewerPerson(whoId).then(
             (p) => {
               meIsSuper = p?.role === "superadmin";
+              myRole = p?.role ?? "";
               myProfile = { site: p?.site ?? "", department: p?.department ?? "" };
             },
             () => {}
@@ -2943,6 +2956,20 @@ export function mountDocs(
     };
     // B4: the saved view this register was opened as ("" = none)
     let activeViewName = bootView?.name ?? "";
+    /** Whose the open view is: a site's name, "" for a company view,
+     *  null for the person's own (or none). Asked of the screen that
+     *  opened it — the views menu, or Settings — never guessed. */
+    let activeShared: string | null = null;
+    if (activeViewName !== "") {
+      const asked = takeSharedOpen(activeViewName);
+      activeShared = asked !== null ? asked : keptShared !== null && keptShared.name === activeViewName ? keptShared.site : null;
+    }
+    const setActive = (name: string, site: string | null) => {
+      activeViewName = name;
+      activeShared = name === "" ? null : site;
+      keptShared = activeShared === null ? null : { name, site: activeShared };
+    };
+    setActive(activeViewName, activeShared);
     const dateFor = (col: string): DateFilter | null =>
       dateFilters.find((d) => d.col === col) ?? null;
     const setDateFilter = (col: string, from: string, to: string) => {
@@ -3522,11 +3549,20 @@ export function mountDocs(
               .filter((l): l is DocLibrary => l !== undefined)
               .map((l) => l.config.title || l.name)
               .join(" & ");
-    /** Site views (issue 5): the controllers' shared list, read from
-     *  the documents config; a controller saves or removes one here. */
-    let siteViews: DocView[] = parseDocViews(app.sharedViewsJson);
-    const activeSaved = (): DocView | null =>
-      savedViews.find((v) => v.name === activeViewName) ?? siteViews.find((v) => v.name === activeViewName) ?? null;
+    /** Shared views (issue 5; by site since stage 5 of the field-
+     *  interface plan): one list on the documents config, each view a
+     *  site's or the whole company's. `docs/sharedViews.ts` says who
+     *  sees and who manages which. */
+    let shared: SharedView[] = parseSharedViews(app.sharedViewsJson);
+    const viewsWho = () => ({ role: myRole, site: myProfile.site, isController: docAdmin() });
+    const sharedIs = (v: SharedView, site: string, name: string): boolean => v.name === name && v.site.trim().toLowerCase() === site.trim().toLowerCase();
+    const activeSaved = (): DocView | null => {
+      if (activeShared !== null) return shared.find((v) => sharedIs(v, activeShared ?? "", activeViewName)) ?? null;
+      // a view opened by name alone (an older stash): the person's own
+      // first, then their site's, then the company's
+      const offered = viewsFor(shared, myProfile.site);
+      return savedViews.find((v) => v.name === activeViewName) ?? offered.site.find((v) => v.name === activeViewName) ?? offered.company.find((v) => v.name === activeViewName) ?? null;
+    };
     /** Has the register moved away from the active view's saved state? */
     const viewDrifted = (): boolean => {
       const v = activeSaved();
@@ -3537,12 +3573,15 @@ export function mountDocs(
         return false; // a paint must never die on the drift question
       }
     };
-    const saveSiteViews = async (next: DocView[]) => {
-      siteViews = next;
-      app.sharedViewsJson = serializeDocViews(next);
-      await patchAppDocsConfig((c) => {
-        c.sharedViewsJson = serializeDocViews(next);
-      });
+    /** One change to the shared list, made on the list as it stands in
+     *  the row now. null = refused (the name is taken). */
+    const changeShared = async (op: (all: SharedView[]) => SharedView[] | null): Promise<SharedView[] | null> => {
+      const next = await changeSharedViews(op);
+      if (next !== null) {
+        shared = next;
+        app.sharedViewsJson = serializeSharedViews(next);
+      }
+      return next;
     };
 
     const paintTitle = () => {
@@ -6172,7 +6211,7 @@ export function mountDocs(
             savedViews = list;
             // the view just saved IS the active one — the chip shows it and
             // Update becomes available at once (Ben, 2026-10-06)
-            activeViewName = name;
+            setActive(name, null);
             paintViewChip();
             nameIn.value = "";
             paint();
@@ -6183,38 +6222,63 @@ export function mountDocs(
           if (e.key === "Enter") commit();
         });
         saveRow.append(nameIn, saveB);
-        // a controller saves the view FOR THE SITE (issue 5): everyone
-        // sees it under Site views
-        if (docAdmin()) {
-          const siteB = el("button", "app-btn", "Save for the site") as HTMLButtonElement;
-          siteB.title = "A view every reader of this register sees, kept by document controllers";
-          siteB.addEventListener("click", () => {
+        // a shared view is saved FOR A SITE (issue 5; stage 5): by that
+        // site's controllers and its site admin, for their own site — the
+        // button names it — and by a super admin for any site or for the
+        // whole company, asked each time
+        const who = viewsWho();
+        const saveFor = (site: string, name: string) => {
+          void changeShared((all) => withSaved(all, site, { ...currentView(), name })).then(() => {
+            if (dead) return;
+            setActive(name, site);
+            paintViewChip();
+            nameIn.value = "";
+            status.textContent = `Saved “${name}” for ${site === "" ? "the whole company" : site} ✓`;
+            if (menu !== null) paint();
+          });
+        };
+        if (myRole === "superadmin") {
+          const sharedB = el("button", "app-btn", "Save for…") as HTMLButtonElement;
+          sharedB.title = "A view everyone at a site sees, or everyone in the company";
+          sharedB.addEventListener("click", () => {
             const name = nameIn.value.trim();
             if (name === "") return;
-            void saveSiteViews([{ ...currentView(), name }, ...siteViews.filter((v) => v.name !== name)]).then(() => {
-              if (dead) return;
-              activeViewName = name;
-              paintViewChip();
-              nameIn.value = "";
-              paint();
-            });
+            closeMenu();
+            void (async () => {
+              const { orgJson } = await import("../store/config");
+              const sites = parseOrgTree(await orgJson().catch(() => "")).map((x) => x.site);
+              const site = await askSite({ title: `Save “${name}” for…`, label: "For", sites: saveTargets(who, sites), mine: myProfile.site, confirm: "Save" });
+              if (site !== null && !dead) saveFor(site, name);
+            })();
           });
-          saveRow.appendChild(siteB);
+          saveRow.appendChild(sharedB);
+        } else {
+          const [site] = saveTargets(who, []);
+          if (site !== undefined) {
+            const siteB = el("button", "app-btn", `Save for ${site}`) as HTMLButtonElement;
+            siteB.title = `A view everyone at ${site} sees, kept by its document controllers and site admin`;
+            siteB.addEventListener("click", () => {
+              const name = nameIn.value.trim();
+              if (name !== "") saveFor(site, name);
+            });
+            saveRow.appendChild(siteB);
+          }
         }
         menu!.appendChild(saveRow);
-        if (activeViewName !== "" && docAdmin() && !savedViews.some((v) => v.name === activeViewName) && siteViews.some((v) => v.name === activeViewName)) {
-          const upd = el("button", "app-docs-menuitem", `Update site view “${activeViewName}” with the current view`) as HTMLButtonElement;
+        if (activeViewName !== "" && activeShared !== null && mayManageShared(who, activeShared) && shared.some((v) => sharedIs(v, activeShared ?? "", activeViewName))) {
+          const site = activeShared;
+          const upd = el("button", "app-docs-menuitem", `Update the ${site === "" ? "company" : site} view “${activeViewName}” with the current view`) as HTMLButtonElement;
           upd.addEventListener("click", () => {
-            void saveSiteViews(siteViews.map((v) => (v.name === activeViewName ? { ...currentView(), name: activeViewName } : v))).then(() => {
+            void changeShared((all) => withSaved(all, site, { ...currentView(), name: activeViewName })).then(() => {
               if (dead) return;
-              status.textContent = `Site view “${activeViewName}” updated ✓`;
+              status.textContent = `${site === "" ? "Company" : site} view “${activeViewName}” updated ✓`;
               paintTitle();
               closeMenu();
             });
           });
           menu!.appendChild(upd);
         }
-        if (activeViewName !== "" && savedViews.some((v) => v.name === activeViewName)) {
+        if (activeViewName !== "" && activeShared === null && savedViews.some((v) => v.name === activeViewName)) {
           const upd = el("button", "app-docs-menuitem", `Update “${activeViewName}” with the current view`) as HTMLButtonElement;
           upd.title = "Save what you see now over the saved view of that name";
           upd.addEventListener("click", () => {
@@ -6230,7 +6294,7 @@ export function mountDocs(
           const leave = el("button", "app-docs-menuitem", `Close “${activeViewName}”`) as HTMLButtonElement;
           leave.title = "Back to the plain register title — the filters stay, your own columns return, nothing is deleted";
           leave.addEventListener("click", () => {
-            activeViewName = "";
+            setActive("", null);
             closeMenu();
             // the view's columns go with it: the person's own set comes
             // back (reports 4 and 26, 2026-11-27). The filters, the
@@ -6247,20 +6311,23 @@ export function mountDocs(
           });
           menu!.appendChild(leave);
         }
-        // one row shape for both lists: ✓ marks the active view (issue 6),
-        // ✎ renames (issue 5), × deletes — the site list for controllers
-        const viewRow = (v: DocView, kind: "mine" | "site") => {
+        // one row shape for every list: ✓ marks the active view (issue 6),
+        // ✎ renames (issue 5), × deletes — a shared view for whoever may
+        // manage its site's. `site` null = the person's own view.
+        const viewRow = (v: DocView, site: string | null) => {
           const row = el("div", "app-docs-viewrow");
-          const active = v.name === activeViewName;
+          const active = v.name === activeViewName && (site === null ? activeShared === null : activeShared !== null && activeShared.trim().toLowerCase() === site.trim().toLowerCase());
           const open = el("button", `app-docs-menuitem${active ? " app-docs-menuitem-on" : ""}`, `${active ? "✓ " : ""}${v.name}`) as HTMLButtonElement;
           open.title = active ? "The view you are in" : "Open this view";
           open.addEventListener("click", () => {
             closeMenu();
             pendingView = v;
+            // which view of that name: the remount reads it
+            keptShared = site === null ? null : { name: v.name, site };
             remount();
           });
           row.appendChild(open);
-          const mayEdit = kind === "mine" || docAdmin();
+          const mayEdit = site === null || mayManageShared(who, site);
           if (mayEdit) {
             const ren = el("button", "app-docs-viewbtn", "✎ Rename") as HTMLButtonElement;
             ren.title = `Rename “${v.name}”`;
@@ -6270,9 +6337,13 @@ export function mountDocs(
               void promptText({ title: "Rename view", initial: v.name, required: "A name is needed.", confirmLabel: "Rename" }).then(async (to) => {
                 if (to === null || to.trim() === "" || to.trim() === v.name || dead) return;
                 const name = to.trim();
-                if (kind === "mine") savedViews = await renameDocView(whoId, v.name, name);
-                else await saveSiteViews(siteViews.filter((x) => x.name !== name).map((x) => (x.name === v.name ? { ...x, name } : x)));
-                if (activeViewName === v.name) activeViewName = name;
+                if (site === null) savedViews = await renameDocView(whoId, v.name, name);
+                else if ((await changeShared((all) => withRenamed(all, site, v.name, name))) === null) {
+                  // never over another view: say so and change nothing
+                  status.textContent = `There is already a view called “${name}” for ${site === "" ? "the company" : site}. Nothing was renamed.`;
+                  return;
+                }
+                if (active) setActive(name, site);
                 paintTitle();
               });
             });
@@ -6283,16 +6354,16 @@ export function mountDocs(
             del.addEventListener("click", () => {
               closeMenu();
               void promptConfirm({
-                title: `Delete the ${kind === "site" ? "site " : ""}view “${v.name}”?`,
-                note: kind === "site" ? "Everyone on the site loses it; the documents are untouched." : "The documents are untouched.",
+                title: `Delete the ${site === null ? "" : site === "" ? "company " : `${site} `}view “${v.name}”?`,
+                note: site === null ? "The documents are untouched." : lossWords(site),
                 confirmLabel: "Delete",
                 danger: true,
               }).then(async (ok) => {
                 if (!ok || dead) return;
-                if (kind === "mine") savedViews = await deleteDocView(whoId, v.name);
-                else await saveSiteViews(siteViews.filter((x) => x.name !== v.name));
+                if (site === null) savedViews = await deleteDocView(whoId, v.name);
+                else await changeShared((all) => withRemoved(all, site, v.name));
                 if (dead) return;
-                if (activeViewName === v.name) activeViewName = "";
+                if (active) setActive("", null);
                 paintTitle();
                 status.textContent = `View “${v.name}” deleted`;
               });
@@ -6304,12 +6375,19 @@ export function mountDocs(
         if (savedViews.length > 0) {
           menu!.appendChild(el("div", "app-docs-menusep", ""));
           menu!.appendChild(el("div", "app-docs-menulabel", "My views"));
-          for (const v of savedViews) menu!.appendChild(viewRow(v, "mine"));
+          for (const v of savedViews) menu!.appendChild(viewRow(v, null));
         }
-        if (siteViews.length > 0) {
+        // the person's own site's views, then the company's (stage 5)
+        const offered = viewsFor(shared, myProfile.site);
+        if (offered.site.length > 0) {
           menu!.appendChild(el("div", "app-docs-menusep", ""));
-          menu!.appendChild(el("div", "app-docs-menulabel", "Site views"));
-          for (const v of siteViews) menu!.appendChild(viewRow(v, "site"));
+          menu!.appendChild(el("div", "app-docs-menulabel", groupTitle(myProfile.site)));
+          for (const v of offered.site) menu!.appendChild(viewRow(v, v.site));
+        }
+        if (offered.company.length > 0) {
+          menu!.appendChild(el("div", "app-docs-menusep", ""));
+          menu!.appendChild(el("div", "app-docs-menulabel", groupTitle("")));
+          for (const v of offered.company) menu!.appendChild(viewRow(v, ""));
         }
       };
       paint();

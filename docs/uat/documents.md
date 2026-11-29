@@ -1331,3 +1331,20 @@ steps:
 7. Press the ⋮ beside the search box. Scan the QR code. Press "Report a problem" and send a report.
 8. Open a document from a list. Press the phone's Back key (or the browser's Back).
 expected: step 1 the list is the register's table — the same header cells with ▴ or ▾ on the sorted column, the same row height and type size, the same chip and name cell; a date reads 19-Jan-26; step 2 the menu offers exactly Add to favourites, Copy link and Flag for review — no QR code — and pressing ⋮ does not open the document; the second time it reads "Remove from favourites"; step 3 "My favourites" is the first tile, with a star; it lists what you starred, one line each with its ⋮ at the right of the row on a wide screen and a phone alike, each opens in the viewer, and a removed one leaves the list at once; step 4 the same favourites show in Documents — one list for a person, not one per interface; step 5 the same flag dialog as the Documents register; the owner is named as who will be told and receives the Teams card; with no owner the document controllers are named; the document then carries its flag in the register; step 6 the link opens THAT document in LeanBoard on the second device; step 7 the page's menu offers "Copy link to this place", the place's QR code and "Report a problem"; the code opens the same place; the report is LeanBoard's own (it reaches Settings → Issues) and carries the interface's name and the place; step 8 Back closes the document and leaves you on the same list — it does not jump up a step
+
+### UAT-DOC-128 — Shared views belong to a site, or to the whole company
+persona: controller
+modules: docs/docsScreen.ts docs/sharedViews.ts docs/sharedViewsStore.ts docs/views.ts docs/siteChoice.ts
+preconditions: a shared ("site") view saved before this release; a controller whose person row names a site; a second controller whose row names ANOTHER site; a controller with no site on their row; a site admin who is not a controller; a reader at the first site; a super admin
+steps:
+1. As the first controller open the views menu (⋮ beside the register's title). Read the groups and the buttons beside the name box.
+2. Set a filter, type a name and press "Save for <your site>". Open the menu again.
+3. As the reader at that site, and as the second controller, open the views menu.
+4. As the first controller open the new view, change a filter, and press "Update the <site> view". Rename it. Try to rename it to the name of another view of the same site.
+5. As the first controller look for Rename and Delete on a company view.
+6. As the second controller save a view of the SAME name for their own site. As the super admin open the menu.
+7. As the site admin save a view for the site. As the controller with no site look for a button to save a shared view.
+8. As the super admin press "Save for…", choose "Whole company", then again choosing a site.
+9. As the first controller delete the site's view and read the question.
+expected: step 1 the old view is under "Company views"; the button reads "Save for <the site on your row>"; step 2 the view is listed under "<Site> views", ticked as the open one, and the title reads "View · <name>"; step 3 the reader sees it and can open it, with no Rename or Delete on it; the second controller does not see it at all; step 4 the update is kept; the rename shows at once; a rename onto a name the site already has is refused in words and changes nothing; step 5 a company view has neither — only a super admin has them; step 6 both views exist and each site sees its own; the super admin's menu shows their own site's views and the company's; step 7 the site admin has "Save for <site>" and Rename and Delete on the site's views; the controller with no site has no button for a shared view; step 8 a small question offers every site and "Whole company"; the view lands where chosen; step 9 the question says everyone at the site loses it and that the documents are untouched
+

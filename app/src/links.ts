@@ -87,6 +87,14 @@ export function prioritiesViewUrl(encoded: string): string {
 
 /** The docview payload the launch delivered — readable by every
  *  Documents mount inside the grace window, gone after it. */
+/** Hand the Documents screen a view to open from INSIDE the app (the
+ *  "Saved views" list in Settings): the same stash a shared link's
+ *  payload lands in, read once when Documents next mounts. */
+export function stashDocView(payload: string): void {
+  pendingDocView = payload;
+  pendingDocViewAt = Date.now();
+}
+
 export function takePendingDocView(): string {
   if (pendingDocView === "") return "";
   if (Date.now() - pendingDocViewAt > DOCVIEW_GRACE_MS) {

@@ -713,3 +713,90 @@ of test 3 fixed on the way. Stages 0 to 4 stand tested on dev
 blank in Ben's first picture, or the picture cropped (asked twice; he
 passed the page three times after).
 
+### Stage 5 walk (2026-11-29) — saved views by site
+
+Checked first (code and `git log`): nothing of it was built. Today
+"Site views" are ONE list for the whole app (`sharedViewsJson` on the
+Documents configuration row), managed by document controllers alone,
+in the Documents views menu; a view is known by its name and carries
+no site; site admins have no part.
+
+1. **Who may manage a site's views.** Ben: **controllers and admins
+   both** (choice 1): a controller keeps "Save for the site" for their
+   own site, a site admin gets the same button and the list in
+   Settings.
+2. **What a person sees; who manages company views.** A person's site
+   is the site on their person row; the menu shows "My views", the
+   site's views under the site's name, then "Company views"; no site
+   = company views only; a view's site is kept on the view, in the
+   same configuration row (no schema change); names are unique within
+   a site; today's views become company views with no step to run;
+   older builds must be locked (one drops a view's site when it saves
+   the list). Ben: **super admins ONLY manage company views** (choice
+   2, against my recommendation, which added controllers with no
+   site) — so a controller with no site on their person row can save
+   no shared view at all; to be said in the release notes.
+3. **The "Saved views" section in Settings.** One row per shared view,
+   grouped by site then "Company views": name, libraries, filters in
+   words; the admin's own order with arrows (the Documents menu
+   follows it); "Open" opens Documents in the view (a view is still
+   made and changed in Documents); ⋮ with Copy link, Rename, Delete; a
+   site admin manages their site's and sees the company views
+   read-only; a super admin sees all and has "Move to…"; a clash of
+   names on a move asks for a new name. Ben: **move only** (choice 1),
+   no "Copy to…".
+4. **Saving a shared view in Documents.** The button names the site
+   ("Save for Bell Bay"); a controller with a site and a site admin
+   get it for their own site, a controller with no site gets none;
+   Update / Rename / Delete show only to someone who may manage that
+   view; the same name may sit in two groups, so the app tracks which
+   group the open view came from; the delete question says who loses
+   it. Ben: **a super admin's save asks each time** (choice 1): "Save
+   for…" offers the sites and "Whole company". **"Build it."**
+
+### Stage 5 (2026-11-29, on dev, unreleased) — saved views by site
+
+Built to the four decisions of the walk above. No schema change.
+
+- **A view's site** rides on the view in the same list as before
+  (`sharedViewsJson` on the Documents configuration row): `SharedView`
+  = `DocView` + `site`, written as `st` (`views.ts`
+  `parseSharedViews` / `serializeSharedViews`). No `st` = a company
+  view, so every view saved before is one, with nothing to migrate,
+  and a company view is written byte for byte as it always was.
+- **The rules** are `docs/sharedViews.ts` (pure, tested): `viewsFor`
+  (a person's site's views and the company's), `mayManageShared` (a
+  site's: its controllers, its site admin, super admins; the
+  company's: super admins only), `saveTargets`, `withSaved` /
+  `withRenamed` / `withMoved` / `withRemoved` / `withOrder` — a rename
+  or a move onto a taken name returns null and nothing is written.
+  The order IS the stored list's order; a view moves among its own
+  site's.
+- **Every change is made on the row as it stands**
+  (`sharedViewsStore.ts` `changeSharedViews`): read, change, save —
+  never a screen's copy, so two people cannot undo each other.
+- **Documents** (`docsScreen.ts`): the menu's groups are "My views",
+  "<Site> views", "Company views"; "Save for <site>" for a controller
+  with a site and for a site admin; "Save for…" for a super admin
+  (`siteChoice.ts` `askSite`, now also the builder's "New"); Update /
+  Rename / Delete only where `mayManageShared` allows. The open view
+  is tracked by name AND group (`activeShared`, kept across the
+  screen's own remounts in `keptShared`), because two groups may hold
+  one name.
+- **Settings** (`sharedViewsSection.ts`, mounted by `builderUi.ts`
+  under the interfaces): rows by site then "Company views" with the
+  view in words; arrows; "Open" (Documents opens by name through
+  `links.ts` `stashDocView` + `stashSharedOpen`); ⋮ Copy link, Rename,
+  Move to… (super admins; a clash asks for a new name), Delete.
+
+Checked in the harness (`fieldbuilder.html`): the section as a super
+admin and as a site admin, an arrow, a move. Tests:
+`sharedViews.test.ts`. UAT-DOC-128, UAT-SET-027. NOT SEEN RUNNING: the
+Documents views menu (the harness has no Documents screen) and
+anything stored — Ben's walk.
+
+To be said at the release: a controller with no site on their person
+row can no longer save a shared view; today's shared views are company
+views until a super admin moves them; older builds are locked, since
+one drops a view's site when it saves the list.
+

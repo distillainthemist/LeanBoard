@@ -12,6 +12,8 @@ import { showLoading } from "../../loading";
 import { confirmRemoval, progressNote, promptConfirm, promptUnsaved } from "../../prompts";
 import { settingsSection } from "../../settingsSection";
 import { formatDayMonthYear } from "../rows";
+import { ViewsHost, mountSharedViews } from "../sharedViewsSection";
+import { askSite } from "../siteChoice";
 import {
   BuilderColumn,
   BuilderContext,
@@ -55,6 +57,7 @@ import {
   withoutEmptyTiles,
 } from "./builderModel";
 import { openLinkDialog } from "./linkDialog";
+import { popMenu } from "./popMenu";
 import { CheckReport, FieldInterface, MAX_STEPS, TermLike, checkReport, fieldHash, interfaceProblems, mayEditInterface, parseFieldHash, pathWords, stepHeading, tileName } from "./model";
 import { FieldSource, OTHER_CAP, mountFieldPage } from "./page";
 
@@ -80,6 +83,9 @@ export interface BuilderHost {
   /** The live page's source, less a document's menu and favourites. */
   preview: FieldSource;
   linkTo: (id: string, picks: string[]) => string;
+  /** The shared Documents views, for the "Saved views" section under
+   *  the interfaces (stage 5). */
+  views?: ViewsHost;
 }
 
 export interface DirtyCtx {
@@ -98,73 +104,6 @@ const btn = (label: string, cls: string): HTMLButtonElement => {
 const low = (s: string): string => s.trim().toLowerCase();
 const said = (e: unknown): string => (e instanceof Error ? e.message : String(e)).slice(0, 200);
 const many = (n: number, one: string, more: string): string => `${n.toLocaleString()} ${n === 1 ? one : more}`;
-
-/** A small menu under a button; a click anywhere else closes it. */
-function popMenu(anchor: HTMLElement, items: { label: string; danger?: boolean; run: () => void }[]): void {
-  document.querySelectorAll(".app-fb-menu").forEach((m) => m.remove());
-  const menu = el("div", "app-cp-menu app-fb-menu");
-  const close = () => {
-    menu.remove();
-    document.removeEventListener("pointerdown", off, true);
-  };
-  const off = (e: PointerEvent) => {
-    if (!menu.contains(e.target as Node)) close();
-  };
-  for (const it of items) {
-    const b = btn(it.label, `app-cp-menu-item${it.danger ? " app-fb-danger" : ""}`);
-    b.addEventListener("click", () => {
-      close();
-      it.run();
-    });
-    menu.appendChild(b);
-  }
-  const r = anchor.getBoundingClientRect();
-  document.body.appendChild(menu);
-  const h = menu.offsetHeight;
-  menu.style.top = `${window.innerHeight - r.bottom - 8 >= h || r.top < h ? r.bottom + 4 : Math.max(8, r.top - h - 4)}px`;
-  menu.style.left = `${Math.max(8, Math.min(r.right - 220, window.innerWidth - 228))}px`;
-  setTimeout(() => document.addEventListener("pointerdown", off, true), 0);
-}
-
-/** "Which site?" — a super admin's first question on New. null =
- *  cancelled; "" = the whole company. */
-function askSite(sites: string[], mine: string): Promise<string | null> {
-  return new Promise((resolve) => {
-    const overlay = el("div", "app-modal-overlay app-modal-top");
-    const box = el("div", "app-modal");
-    box.appendChild(el("div", "app-modal-title", "New interface"));
-    const field = el("label", "app-field");
-    field.appendChild(el("span", "app-field-label", "For"));
-    const sel = el("select", "app-input") as HTMLSelectElement;
-    for (const s of sites) sel.appendChild(new Option(s, s));
-    sel.appendChild(new Option("Whole company", ""));
-    sel.value = sites.includes(mine) ? mine : (sites[0] ?? "");
-    field.appendChild(sel);
-    box.appendChild(field);
-    const footer = el("div", "app-modal-footer");
-    const done = (v: string | null) => {
-      overlay.remove();
-      document.removeEventListener("keydown", onKey, true);
-      resolve(v);
-    };
-    const onKey = (e: KeyboardEvent) => {
-      if (e.key === "Escape") {
-        e.stopPropagation();
-        done(null);
-      }
-    };
-    const cancel = btn("Cancel", "app-link");
-    cancel.addEventListener("click", () => done(null));
-    const ok = btn("Continue", "app-btn app-btn-primary");
-    ok.addEventListener("click", () => done(sel.value));
-    footer.append(cancel, ok);
-    box.appendChild(footer);
-    overlay.appendChild(box);
-    document.body.appendChild(overlay);
-    document.addEventListener("keydown", onKey, true);
-    sel.focus();
-  });
-}
 
 /** A term set as a tree of ticks. A ticked term covers everything
  *  beneath it, so those boxes show ticked and cannot be changed. */
@@ -245,6 +184,9 @@ export function mountInterfaces(body: HTMLElement, host: BuilderHost, ctx: Dirty
     body.appendChild(sec);
     const listBox = el("div", "app-fb-list");
     sec.appendChild(listBox);
+    // the shared Documents views sit under the interfaces, and load by
+    // themselves: neither list waits for the other
+    if (host.views) mountSharedViews(body, host.views, me, allSites);
     const stop = showLoading(listBox);
     try {
       known = await host.list();
@@ -381,7 +323,7 @@ export function mountInterfaces(body: HTMLElement, host: BuilderHost, ctx: Dirty
     let sites: string[] = [];
     if (isSuper) {
       sites = await allSites();
-      const pick = await askSite(sites, me.site);
+      const pick = await askSite({ title: "New interface", label: "For", sites, mine: me.site, confirm: "Continue" });
       if (pick === null) return;
       site = pick;
     }

@@ -314,3 +314,16 @@ steps:
 8. Delete an interface from its ⋮. Open its old link.
 expected: step 1 the panel says how many approved documents are covered, names the tile that holds none, says how many documents no tile reaches, and names the renamed term; each tile in the preview shows its count; step 2 the unreached documents are listed with the value they carry; the empty tile is unticked and the panel says every tile holds a document; the tile takes the term's new name; step 3 the panel says it changed since the check and the counts leave the preview; the row reads "Changed since it was checked"; step 4 the row reads "Checked <today>" without a save; step 5 each choice changes the code and the link; the picture is the code with the interface's name and the place under it; the phone opens LeanBoard at THAT place; step 6 the dialog opens at the place the preview shows; step 7 it asks first, naming the tile and saying a code for it will open one step higher; the old code then opens the step above; step 8 it asks first and says links and printed codes stop working; the old link says the interface is no longer there
 
+### UAT-SET-027 — Document interfaces: the "Saved views" section
+persona: superadmin
+modules: docs/sharedViewsSection.ts docs/sharedViews.ts docs/sharedViewsStore.ts docs/fieldUi/builderUi.ts docs/fieldUi/builderTab.ts links.ts
+preconditions: the shared views of UAT-DOC-128: two for one site, one for another, two company views, one of them sharing its name with a view of the first site; a site admin of the first site
+steps:
+1. As the super admin open Settings → Document interfaces and scroll to "Saved views".
+2. Move a view down with its arrow. Open the views menu in Documents as a reader of that site.
+3. Press "Open" on a view.
+4. From a company view's ⋮ press "Move to…" and choose a site. Do the same with the company view whose name the site already has.
+5. From a ⋮ press "Rename", then "Copy link" and paste it in a new tab, then "Delete".
+6. As the site admin open the same section.
+expected: step 1 the views are grouped "<Site> views" per site, then "Company views", each row with its name and, under it, its library and filters in words; step 2 the order chosen is the order in the Documents menu; step 3 Documents opens as "View · <name>", and Update is offered there; step 4 the view leaves "Company views" and is last among that site's; the second move asks for a new name and never replaces the site's own view; step 5 the new name shows at once; the link opens Documents with the view's filters; Delete asks first, saying who loses it; step 6 only that site's views and the company views are listed; the site's have arrows, Rename and Delete; the company views can be opened and their link copied, nothing more; there is no "Move to…"
+

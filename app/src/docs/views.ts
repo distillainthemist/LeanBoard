@@ -230,6 +230,41 @@ export function serializeDocViews(views: DocView[]): string {
   return JSON.stringify(views.map(viewToJson));
 }
 
+// ---- shared views: a site's, or the whole company's ---------------------
+// (field-interface-plan-2026-11-29.md, stage 5.) One list on the
+// Documents configuration row, as before; each view now says whose it
+// is. A view with no site is a COMPANY view — which is what every view
+// saved before this was, so nothing is migrated.
+
+export interface SharedView extends DocView {
+  /** The LeanBoard site that owns it; "" = the whole company. */
+  site: string;
+}
+
+export function parseSharedViews(raw: string | null | undefined): SharedView[] {
+  const t = (raw ?? "").trim();
+  if (t === "") return [];
+  try {
+    const arr = JSON.parse(t) as unknown;
+    if (!Array.isArray(arr)) return [];
+    return arr
+      .map((item) => ({ ...viewFromJson(item), site: item && typeof item === "object" ? asStr((item as Record<string, unknown>).st) : "" }))
+      .filter((v) => v.name !== "");
+  } catch {
+    return [];
+  }
+}
+
+export function serializeSharedViews(views: SharedView[]): string {
+  return JSON.stringify(views.map((v) => (v.site.trim() !== "" ? { ...viewToJson(v), st: v.site.trim() } : viewToJson(v))));
+}
+
+/** A view as its payload WITH its name — what opens it, by name, from
+ *  another screen (a link's payload drops the name on purpose). */
+export function encodeNamedView(v: DocView): string {
+  return JSON.stringify(viewToJson(v));
+}
+
 /** A favourited document — enough to render and open without a lookup. */
 export interface FavDoc {
   uniqueId: string;

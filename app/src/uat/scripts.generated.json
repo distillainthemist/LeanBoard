@@ -3156,6 +3156,34 @@
        "expected": "step 1 the list is the register's table — the same header cells with ▴ or ▾ on the sorted column, the same row height and type size, the same chip and name cell; a date reads 19-Jan-26; step 2 the menu offers exactly Add to favourites, Copy link and Flag for review — no QR code — and pressing ⋮ does not open the document; the second time it reads \"Remove from favourites\"; step 3 \"My favourites\" is the first tile, with a star; it lists what you starred, one line each with its ⋮ at the right of the row on a wide screen and a phone alike, each opens in the viewer, and a removed one leaves the list at once; step 4 the same favourites show in Documents — one list for a person, not one per interface; step 5 the same flag dialog as the Documents register; the owner is named as who will be told and receives the Teams card; with no owner the document controllers are named; the document then carries its flag in the register; step 6 the link opens THAT document in LeanBoard on the second device; step 7 the page's menu offers \"Copy link to this place\", the place's QR code and \"Report a problem\"; the code opens the same place; the report is LeanBoard's own (it reaches Settings → Issues) and carries the interface's name and the place; step 8 Back closes the document and leaves you on the same list — it does not jump up a step",
        "hash": "7e80b952",
        "changed": "2026-11-29"
+      },
+      {
+       "id": "UAT-DOC-128",
+       "title": "Shared views belong to a site, or to the whole company",
+       "journey": "Journey — the field document interface (field-interface-plan-2026-11-29)",
+       "persona": "controller",
+       "modules": [
+        "docs/docsScreen.ts",
+        "docs/sharedViews.ts",
+        "docs/sharedViewsStore.ts",
+        "docs/views.ts",
+        "docs/siteChoice.ts"
+       ],
+       "preconditions": "a shared (\"site\") view saved before this release; a controller whose person row names a site; a second controller whose row names ANOTHER site; a controller with no site on their row; a site admin who is not a controller; a reader at the first site; a super admin",
+       "steps": [
+        "As the first controller open the views menu (⋮ beside the register's title). Read the groups and the buttons beside the name box.",
+        "Set a filter, type a name and press \"Save for <your site>\". Open the menu again.",
+        "As the reader at that site, and as the second controller, open the views menu.",
+        "As the first controller open the new view, change a filter, and press \"Update the <site> view\". Rename it. Try to rename it to the name of another view of the same site.",
+        "As the first controller look for Rename and Delete on a company view.",
+        "As the second controller save a view of the SAME name for their own site. As the super admin open the menu.",
+        "As the site admin save a view for the site. As the controller with no site look for a button to save a shared view.",
+        "As the super admin press \"Save for…\", choose \"Whole company\", then again choosing a site.",
+        "As the first controller delete the site's view and read the question."
+       ],
+       "expected": "step 1 the old view is under \"Company views\"; the button reads \"Save for <the site on your row>\"; step 2 the view is listed under \"<Site> views\", ticked as the open one, and the title reads \"View · <name>\"; step 3 the reader sees it and can open it, with no Rename or Delete on it; the second controller does not see it at all; step 4 the update is kept; the rename shows at once; a rename onto a name the site already has is refused in words and changes nothing; step 5 a company view has neither — only a super admin has them; step 6 both views exist and each site sees its own; the super admin's menu shows their own site's views and the company's; step 7 the site admin has \"Save for <site>\" and Rename and Delete on the site's views; the controller with no site has no button for a shared view; step 8 a small question offers every site and \"Whole company\"; the view lands where chosen; step 9 the question says everyone at the site loses it and that the documents are untouched",
+       "hash": "4f7acb69",
+       "changed": "2026-11-29"
       }
      ]
     }
@@ -6120,6 +6148,32 @@
        ],
        "expected": "step 1 the panel says how many approved documents are covered, names the tile that holds none, says how many documents no tile reaches, and names the renamed term; each tile in the preview shows its count; step 2 the unreached documents are listed with the value they carry; the empty tile is unticked and the panel says every tile holds a document; the tile takes the term's new name; step 3 the panel says it changed since the check and the counts leave the preview; the row reads \"Changed since it was checked\"; step 4 the row reads \"Checked <today>\" without a save; step 5 each choice changes the code and the link; the picture is the code with the interface's name and the place under it; the phone opens LeanBoard at THAT place; step 6 the dialog opens at the place the preview shows; step 7 it asks first, naming the tile and saying a code for it will open one step higher; the old code then opens the step above; step 8 it asks first and says links and printed codes stop working; the old link says the interface is no longer there",
        "hash": "5131c293",
+       "changed": "2026-11-29"
+      },
+      {
+       "id": "UAT-SET-027",
+       "title": "Document interfaces: the \"Saved views\" section",
+       "journey": "Journey 8 — Field interfaces (field-interface-plan-2026-11-29)",
+       "persona": "superadmin",
+       "modules": [
+        "docs/sharedViewsSection.ts",
+        "docs/sharedViews.ts",
+        "docs/sharedViewsStore.ts",
+        "docs/fieldUi/builderUi.ts",
+        "docs/fieldUi/builderTab.ts",
+        "links.ts"
+       ],
+       "preconditions": "the shared views of UAT-DOC-128: two for one site, one for another, two company views, one of them sharing its name with a view of the first site; a site admin of the first site",
+       "steps": [
+        "As the super admin open Settings → Document interfaces and scroll to \"Saved views\".",
+        "Move a view down with its arrow. Open the views menu in Documents as a reader of that site.",
+        "Press \"Open\" on a view.",
+        "From a company view's ⋮ press \"Move to…\" and choose a site. Do the same with the company view whose name the site already has.",
+        "From a ⋮ press \"Rename\", then \"Copy link\" and paste it in a new tab, then \"Delete\".",
+        "As the site admin open the same section."
+       ],
+       "expected": "step 1 the views are grouped \"<Site> views\" per site, then \"Company views\", each row with its name and, under it, its library and filters in words; step 2 the order chosen is the order in the Documents menu; step 3 Documents opens as \"View · <name>\", and Update is offered there; step 4 the view leaves \"Company views\" and is last among that site's; the second move asks for a new name and never replaces the site's own view; step 5 the new name shows at once; the link opens Documents with the view's filters; Delete asks first, saying who loses it; step 6 only that site's views and the company views are listed; the site's have arrows, Rename and Delete; the company views can be opened and their link copied, nothing more; there is no \"Move to…\"",
+       "hash": "9daf4f09",
        "changed": "2026-11-29"
       }
      ]

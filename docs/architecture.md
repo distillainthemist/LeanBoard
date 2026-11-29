@@ -1438,6 +1438,13 @@ under `app/src/docs/fieldUi/`.
   role. What a person can READ through an interface is SharePoint's.
 - Harness: `harness/fieldui.html` (the page), `harness/fieldbuilder.html`
   (the builder), both on `harness/fieldFake.ts`.
+- **Shared Documents views by site** (stage 5, same plan): the one
+  list on the configuration row (`sharedViewsJson`) now carries a site
+  on each view (`views.ts` `SharedView`, key `st`; none = a company
+  view). `docs/sharedViews.ts` is who sees and who manages which —
+  APP-LEVEL, like every ownership rule here; `sharedViewsStore.ts`
+  makes each change on the row as it stands; `sharedViewsSection.ts`
+  is the "Saved views" list in the same Settings tab. No schema.
 
 ## 5. SharePoint interfacing (the connector roads)
 
