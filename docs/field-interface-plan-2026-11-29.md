@@ -800,3 +800,12 @@ row can no longer save a shared view; today's shared views are company
 views until a super admin moves them; older builds are locked, since
 one drops a view's site when it saves the list.
 
+### Stage 5 test walk (Ben, on dev `v0.101.0-11-gf187fdb`, 2026-11-29)
+
+| # | Test | Result |
+|---|---|---|
+| 1 | The Documents views menu: the groups, "Save for…", the new view ticked | Pass |
+| 2 | "Saved views" in Settings: groups, a view in words, the order followed by Documents, Open | Pass |
+| 3 | Move to…, a clash of names, Rename, Copy link, Delete | Pass |
+| 4 | What a controller, a reader, another site's person and a site admin see | **To UAT** (UAT-DOC-128, UAT-SET-027 step 6) — not seen by Ben, who has one account to hand |
+
