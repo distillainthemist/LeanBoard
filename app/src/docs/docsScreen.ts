@@ -3658,6 +3658,20 @@ export function mountDocs(
       // importance sat above process area); the rest keep their places
       return orderFilterColumns(cols, (c) => (c === "" ? "orgUnit" : (dictBy.get(c)?.role ?? "")));
     };
+    /** "Field interfaces": the list of the person's site's interfaces
+     *  and the company's — from the ⋮ menu, and on a phone (which has no
+     *  ⋮ menu) from its own button under the filters. */
+    const openFieldList = () => {
+      void Promise.all([import("./fieldUi/entry"), import("./fieldUi/store")]).then(([{ openFieldInterfacesList }, { listInterfaces }]) =>
+        openFieldInterfacesList({
+          who: { role: myRole, site: myProfile.site },
+          list: listInterfaces,
+          go: (hash) => {
+            window.location.hash = hash;
+          },
+        })
+      );
+    };
     const phoneFilters = el("div", "app-docs-phonefilters");
     main.appendChild(phoneFilters);
     /** The vocabularies behind the selects, read once per column (the
@@ -3736,6 +3750,13 @@ export function mountDocs(
         });
         phoneFilters.appendChild(sel);
       }
+      // a phone has no ⋮ menu: the way into the field interfaces is here
+      // (Ben, 2026-11-29 — the phone is where they are most wanted)
+      const field = el("button", "app-btn app-docs-phonefield", "Field interfaces") as HTMLButtonElement;
+      field.type = "button";
+      field.title = "Pages that lead to approved documents in a few taps";
+      field.addEventListener("click", openFieldList);
+      phoneFilters.appendChild(field);
     };
 
     // a controller's template libraries join the Library select once the
@@ -6778,17 +6799,7 @@ export function mountDocs(
       // the field interfaces of the person's site and the company's
       // (field-interface plan, stage 6): read only when asked for, and
       // opened in this window
-      item("Field interfaces…", "Pages that lead to approved documents in a few taps, made for people in the field.", () => {
-        void Promise.all([import("./fieldUi/entry"), import("./fieldUi/store")]).then(([{ openFieldInterfacesList }, { listInterfaces }]) =>
-          openFieldInterfacesList({
-            who: { role: myRole, site: myProfile.site },
-            list: listInterfaces,
-            go: (hash) => {
-              window.location.hash = hash;
-            },
-          })
-        );
-      });
+      item("Field interfaces…", "Pages that lead to approved documents in a few taps, made for people in the field.", openFieldList);
       item(
         "Copy link to this view",
         "A link that opens Documents exactly as you see it now.",

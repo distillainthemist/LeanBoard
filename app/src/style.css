@@ -5962,3 +5962,5 @@ button.app-fb-entry:hover, button.app-fb-entry:focus-visible { border-color: #b9
 .app-fi-scantext { font-size: 13.5px; padding: 10px 12px; border-radius: 8px; background: #f4f1ea; overflow-wrap: anywhere; user-select: text; }
 .app-fi-scanacts { display: flex; flex-wrap: wrap; align-items: center; justify-content: flex-end; gap: 8px; padding-top: 4px; }
 .app-fi-scanacts .app-btn { min-height: 44px; }
+/* the phone register's way into the field interfaces */
+button.app-docs-phonefield { min-height: 42px; width: 100%; }

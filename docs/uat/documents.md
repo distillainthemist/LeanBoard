@@ -1357,7 +1357,8 @@ steps:
 2. Tap an interface. On the field page press "Open LeanBoard", then the browser's Back.
 3. As the site admin open the same list and press "Manage in Settings".
 4. As the person whose site has no interface, open the list.
-expected: step 1 a short list: your site's interfaces in the order Settings gives them, each with its steps in words, then "Whole company" with the company-wide one; the other site's interface is not there; Documents opened no slower for it (the list is read when the item is pressed); step 2 the interface opens in the SAME window at its first page; "Open LeanBoard" returns to Documents and Back returns to the interface; step 3 the site admin has "Manage in Settings", which opens Settings → Document interfaces; a reader has only Close; step 4 the company-wide interfaces only, or "No field interfaces for <site> yet." when there are none
+5. On a phone open Documents.
+expected: step 1 a short list: your site's interfaces in the order Settings gives them, each with its steps in words, then "Whole company" with the company-wide one; the other site's interface is not there; Documents opened no slower for it (the list is read when the item is pressed); step 2 the interface opens in the SAME window at its first page; "Open LeanBoard" returns to Documents and Back returns to the interface; step 3 the site admin has "Manage in Settings", which opens Settings → Document interfaces; a reader has only Close; step 4 the company-wide interfaces only, or "No field interfaces for <site> yet." when there are none; step 5 the phone register has no ⋮ menu, so a "Field interfaces" button sits under its filters and opens the same list
 
 ### UAT-DOC-130 — A field interface: Scan
 persona: reader

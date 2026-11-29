@@ -962,3 +962,9 @@ a foreign link shown as text. NOT SEEN: a camera. The in-app browser
 refuses one, so no real code has been read through a lens by this
 build — that is Ben's walk, on the iPhone first.
 
+### Stage 7 test walk (Ben, on dev, 2026-11-29)
+
+| # | Test | Result |
+|---|---|---|
+| — | Before test 1: "How do I open a field interface from the phone — there is no option on the documents tab?" | A FAULT OF STAGE 6, mine: the entry was put in the register's ⋮ menu, and the phone register hides that menu (`.app-docs-phone .app-docs-topkebab { display: none }`) — I had said "everyone sees it" without looking at the phone layout. Fixed: a "Field interfaces" button under the phone register's filters opens the same list (`openFieldList`, one function for both). UAT-DOC-129 step 5 |
+
