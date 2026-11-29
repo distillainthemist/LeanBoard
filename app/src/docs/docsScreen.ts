@@ -46,6 +46,7 @@ import { DocLibrary, docsConfig } from "./docsStore";
 import { groupTitle, lossWords, mayManageShared, saveTargets, takeSharedOpen, viewsFor, withRemoved, withRenamed, withSaved } from "./sharedViews";
 import { changeSharedViews } from "./sharedViewsStore";
 import { askSite } from "./siteChoice";
+import { bareFavourite, favouriteRows } from "./favouriteRows";
 import {
   BasePermissions,
   DocLink,
@@ -5849,23 +5850,31 @@ export function mountDocs(
       if (done && !reset) return;
       // favourites are local rows — no query, no paging
       if (favMode) {
-        list.setRows(
-          favs.map((f) => ({
-            id: 0,
-            uniqueId: f.uniqueId,
-            name: f.name,
-            ext: f.ext,
-            serverUrl: f.serverUrl,
-            listId: f.listId,
-            modified: "",
-            values: {},
-          }))
-        );
+        // the names at once, from what was kept; then the columns, read
+        // from each favourite's library (Ben, 2026-11-30: a favourite
+        // showed its title and nothing else)
+        list.setRows(favs.map(bareFavourite));
         done = true;
         status.textContent =
           favs.length === 0
             ? "No favourites yet"
             : `${favs.length} favourite${favs.length === 1 ? "" : "s"}`;
+        if (favs.length > 0) {
+          const gen = ++generation;
+          const shown = chosenColumns.length > 0 ? chosenColumns : defaultInternals();
+          const fieldsOf = (listId: string): string[] => {
+            const carried = new Set((byListId.get(listId.toLowerCase())?.config.columns ?? []).map((c) => c.internal));
+            // only what the register shows, and only what the library
+            // carries (an uncarried column is a refused query)
+            return [...new Set([...shown, statusInternal, ownerInternal])].filter((c) => c !== "" && c !== "Modified" && carried.has(c));
+          };
+          void favouriteRows(favs, fieldsOf, (listId, xml) => renderListPage(app.siteUrl, listId, xml)).then(
+            (rows) => {
+              if (!dead && gen === generation && favMode) list.setRows(rows);
+            },
+            () => undefined // the names stay: a failed read takes nothing away
+          );
+        }
         return;
       }
       inFlight = true;

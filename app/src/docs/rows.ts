@@ -127,6 +127,13 @@ export interface RenderQueryOpts {
    * whole words by prefix and cannot see the "heat" inside "Preheat").
    */
   idIn?: number[];
+  /** Only the files with these unique ids — a person's favourites,
+   *  which are kept by the file's own id so a rename does not lose
+   *  them (2026-11-30). */
+  uniqueIdIn?: string[];
+  /** Only the files at these server-relative paths — the favourites'
+   *  second road, for a library that will not be asked by unique id. */
+  fileRefIn?: string[];
   /** Per filter: OR of label Eqs across the given columns (a term and
    *  its subtree, matched by display label); filters AND together. */
   termFilters?: { cols: string[]; labels: string[] }[];
@@ -196,6 +203,10 @@ export function buildRenderViewXml(opts: RenderQueryOpts = {}): string {
   const match =
     nameTree !== "" && idTree !== "" ? camlJoin("Or", [nameTree, idTree]) : nameTree || idTree;
   if (match !== "") clauses.push(match);
+  const uids = (opts.uniqueIdIn ?? []).map((u) => u.trim().replace(/^\{|\}$/g, "")).filter((u) => u !== "");
+  if (uids.length > 0) clauses.push(`<In><FieldRef Name="UniqueId"/><Values>${uids.map((u) => `<Value Type="Guid">${xmlEsc(u)}</Value>`).join("")}</Values></In>`);
+  const refs = (opts.fileRefIn ?? []).map((r) => r.trim()).filter((r) => r !== "");
+  if (refs.length > 0) clauses.push(`<In><FieldRef Name="FileRef"/><Values>${refs.map((r) => `<Value Type="Text">${xmlEsc(r)}</Value>`).join("")}</Values></In>`);
   for (const dr of opts.dateRanges ?? []) {
     const col = dr.col.trim();
     if (col === "") continue;

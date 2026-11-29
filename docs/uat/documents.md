@@ -139,13 +139,13 @@ expected: opening the view paints the register with its filters (never a blank r
 
 ### UAT-DOC-015 — Favourites and Back to libraries
 persona: reader
-modules: docs/docsScreen.ts docs/prefs.ts
+modules: docs/docsScreen.ts docs/prefs.ts docs/favouriteRows.ts
 preconditions: any library
 steps:
 1. Star two documents (★ in the row).
 2. Open ★ Favourites.
 3. Click "← Back to libraries" at the far right.
-expected: Favourites lists the starred documents across libraries; Back returns to the tiles; the star is remembered per person
+expected: Favourites lists the starred documents across libraries, each with the register's columns filled in (status, type, owner, dates — the names show first, the columns a moment later); a favourite renamed since it was starred shows its new name; one whose file is gone, or whose library you can no longer read, is still listed by its name alone; Back returns to the tiles; the star is remembered per person
 
 ### UAT-DOC-016 — The register on a phone
 persona: reader
@@ -1319,7 +1319,7 @@ expected: step 1 the tiles give way to results across the whole interface, then 
 
 ### UAT-DOC-127 — A field interface: a document's menu, "My favourites", the page's menu, Back closes a document
 persona: reader
-modules: docs/fieldUi/page.ts docs/fieldUi/actions.ts docs/fieldUi/source.ts docs/docFlagsModel.ts docs/docsScreen.ts
+modules: docs/fieldUi/page.ts docs/fieldUi/actions.ts docs/fieldUi/source.ts docs/docFlagsModel.ts docs/docsScreen.ts docs/favouriteRows.ts
 preconditions: the interface of UAT-DOC-125; a document with a named owner who is not you, and one with no owner; a phone and a second device; the Documents tab open beside it for comparison
 steps:
 1. Compare a list in the field interface with the Documents register: the header, a row, the file-type chip, the name, a date.
@@ -1330,7 +1330,7 @@ steps:
 6. Press ⋮ on a row and "Copy link"; paste it on the second device.
 7. Press the ⋮ beside the search box. Scan the QR code. Press "Report a problem" and send a report.
 8. Open a document from a list. Press the phone's Back key (or the browser's Back).
-expected: step 1 the list is the register's table — the same header cells with ▴ or ▾ on the sorted column, the same row height and type size, the same chip and name cell; a date reads 19-Jan-26; step 2 the menu offers exactly Add to favourites, Copy link and Flag for review — no QR code — and pressing ⋮ does not open the document; the second time it reads "Remove from favourites"; step 3 "My favourites" is the first tile, with a star; it lists what you starred, one line each with its ⋮ at the right of the row on a wide screen and a phone alike, each opens in the viewer, and a removed one leaves the list at once; step 4 the same favourites show in Documents — one list for a person, not one per interface; step 5 the same flag dialog as the Documents register; the owner is named as who will be told and receives the Teams card; with no owner the document controllers are named; the document then carries its flag in the register; step 6 the link opens THAT document in LeanBoard on the second device; step 7 the page's menu offers "Copy link to this place", the place's QR code and "Report a problem"; the code opens the same place; the report is LeanBoard's own (it reaches Settings → Issues) and carries the interface's name and the place; step 8 Back closes the document and leaves you on the same list — it does not jump up a step
+expected: step 1 the list is the register's table — the same header cells with ▴ or ▾ on the sorted column, the same row height and type size, the same chip and name cell; a date reads 19-Jan-26; step 2 the menu offers exactly Add to favourites, Copy link and Flag for review — no QR code — and pressing ⋮ does not open the document; the second time it reads "Remove from favourites"; step 3 "My favourites" is the first tile, with a star; it lists what you starred with the list's own columns filled in (Type, Approved …) under the same headings as any list, one line each with its ⋮ at the right of the row on a wide screen and a phone alike; the ⋮ offers Copy link and Flag for review as on any row; each opens in the viewer, and a removed one leaves the list at once; step 4 the same favourites show in Documents — one list for a person, not one per interface; step 5 the same flag dialog as the Documents register; the owner is named as who will be told and receives the Teams card; with no owner the document controllers are named; the document then carries its flag in the register; step 6 the link opens THAT document in LeanBoard on the second device; step 7 the page's menu offers "Copy link to this place", the place's QR code and "Report a problem"; the code opens the same place; the report is LeanBoard's own (it reaches Settings → Issues) and carries the interface's name and the place; step 8 Back closes the document and leaves you on the same list — it does not jump up a step
 
 ### UAT-DOC-128 — Shared views belong to a site, or to the whole company
 persona: controller

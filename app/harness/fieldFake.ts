@@ -116,7 +116,9 @@ export const source: FieldSource = {
       }),
     favourites: async () => {
       await wait(60);
-      return docs.filter((r) => starred.has(r.uniqueId)).map((r) => ({ ...r, id: 0, values: {} }));
+      // as the live read gives them: with their columns — but for one
+      // kept bare, as a favourite whose file is gone would be
+      return docs.filter((r) => starred.has(r.uniqueId)).map((r) => (r.uniqueId === "u11" ? { ...r, id: 0, values: {} } : r));
     },
     isFavourite: (row) => starred.has(row.uniqueId),
     toggleFavourite: async (row) => {

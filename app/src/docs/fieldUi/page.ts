@@ -80,8 +80,9 @@ export interface FieldExtras {
    *  It hands back a place to go to, or a document to open; returns
    *  the scanner's closer. Absent = no Scan button. */
   scan?: (on: { place: (hash: string) => void; doc: (listId: string, itemId: number) => void }) => () => void;
-  /** The person's starred documents. */
-  favourites: () => Promise<DocRow[]>;
+  /** The person's starred documents, each with the list's columns
+   *  where its library carries them. */
+  favourites: (d: FieldInterface) => Promise<DocRow[]>;
   isFavourite: (row: DocRow) => boolean;
   /** Star or unstar; resolves to whether it is starred now. */
   toggleFavourite: (row: DocRow) => Promise<boolean>;
@@ -574,12 +575,20 @@ export function mountFieldPage(parent: HTMLElement, o: FieldPageOpts): () => voi
           content.appendChild(box);
           return;
         }
-        // the name and the menu only: a favourite carries no columns
-        const table = tableFor(0);
-        for (const r of [...rows].sort((a, b) => a.name.toLowerCase().localeCompare(b.name.toLowerCase()))) table.appendChild(rowFor(d, r, [], showFavourites));
+        // the list's own columns (a favourite from a library that lacks
+        // one shows that cell empty); by name, since a favourite may come
+        // from any library
+        const table = tableFor(d.columns.length);
+        if (d.columns.length > 0) {
+          const head = el("div", "app-doclist-head app-fi-tr");
+          for (const label of ["Document", ...d.columns.map((c) => c.label)]) head.appendChild(el("span", "app-doclist-h", label));
+          if (o.source.extras !== undefined) head.appendChild(el("span", "app-doclist-h", ""));
+          table.appendChild(head);
+        }
+        for (const r of [...rows].sort((a, b) => a.name.toLowerCase().localeCompare(b.name.toLowerCase()))) table.appendChild(rowFor(d, r, d.columns, showFavourites));
         content.appendChild(table);
       };
-      void o.source.extras?.favourites().then(
+      void o.source.extras?.favourites(d).then(
         (rows) => {
           if (!dead && mine === asked) draw(rows);
         },

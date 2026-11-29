@@ -17,7 +17,8 @@ import { docPrefs, toggleFavorite } from "../prefs";
 import { DocRow, VERSION_FIELD, buildRenderViewXml } from "../rows";
 import type { FavDoc } from "../views";
 import type { FieldInterface } from "./model";
-import type { FieldExtras } from "./page";
+import { FieldExtras, withOwn } from "./page";
+import { favouriteRows } from "../favouriteRows";
 import { readInterface } from "./store";
 
 const toast = (text: string): void => {
@@ -25,13 +26,6 @@ const toast = (text: string): void => {
   document.body.appendChild(line);
   setTimeout(() => line.remove(), 4000);
 };
-
-/** A favourite as a row the list can draw and the viewer can open. It
- *  carries no item number: it is opened by its file, as the Documents
- *  screen opens its own favourites. */
-export function favouriteRow(f: FavDoc): DocRow {
-  return { id: 0, uniqueId: f.uniqueId, name: f.name, ext: f.ext, serverUrl: f.serverUrl, listId: f.listId, modified: "", values: {} };
-}
 
 /** "Flag for review": the document flag, raised from the field. Who
  *  hears is the register's own rule (`flagAudience`): the document's
@@ -119,7 +113,27 @@ export function liveExtras(): FieldExtras {
         close?.();
       };
     },
-    favourites: async () => (await load()).map(favouriteRow),
+    // the favourites with the list's columns, read from each one's own
+    // library (a favourite may come from any library, not only the
+    // interface's)
+    favourites: async (d) => {
+      const mine = await load();
+      if (mine.length === 0) return [];
+      const { app, libraries } = await docsConfig();
+      const site = app.siteUrl !== "" ? app.siteUrl : d.siteUrl;
+      const lib = (listId: string) => libraries.find((l) => l.listId.toLowerCase() === listId.toLowerCase());
+      const wanted = d.columns.map((c) => c.internal);
+      const rows = await favouriteRows(
+        mine,
+        (listId) => {
+          const carried = new Set([...(lib(listId)?.config.columns ?? []).map((c) => c.internal), VERSION_FIELD]);
+          return wanted.filter((c) => carried.has(c));
+        },
+        (listId, xml) => renderListPage(site, listId, xml)
+      );
+      // "Library" and "Modified" are filled in by the page's own rule
+      return rows.map((r) => withOwn(r, { title: lib(r.listId)?.config.title || lib(r.listId)?.name || "" }));
+    },
     isFavourite: (row) => favs.some((f) => f.uniqueId === row.uniqueId),
     toggleFavourite: async (row) => {
       if (whoId === "") throw new Error("not signed in");

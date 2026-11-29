@@ -1010,3 +1010,34 @@ Power Apps app, not the browser. Answer, and what was built:
 - Cannot do: a phone without the app; a laptop's camera; a device
   policy that sends links to the browser. Not seen on Android.
 
+### Favourites with their columns (Ben, 2026-11-30)
+
+Ben: "In both the field interface, and normal documents tab, favourite
+documents are missing column values other than the title?" — true of
+both, and of Documents since favourites were first built: a favourite
+is KEPT as the file alone (unique id, name, path, library), and both
+screens drew a row from that and nothing else. (I had told him so at
+test 3 and left it; he is right that it reads as a fault.)
+
+- `docs/favouriteRows.ts` `favouriteRows(favs, fieldsFor, read)`: one
+  question per library by the files' UNIQUE IDS (`uniqueIdIn`, new in
+  `buildRenderViewXml`; a rename keeps the id), then by PATH
+  (`fileRefIn`) for whatever that did not bring back, then the kept
+  name alone for whatever is still missing — a favourite is never
+  dropped. In-clauses of 60; recursive scope, so a file in a folder is
+  found. The reader is handed in and the rule is tested without
+  SharePoint (`favouriteRows.test.ts`).
+- Documents (`docsScreen.ts`, favourites mode): the names paint at
+  once, then the rows are replaced with their columns — only the
+  columns the register shows and the library carries (the 12-lookup
+  throttle).
+- The field interface (`fieldUi/actions.ts`): `favourites(d)` brings
+  the interface's own list columns; the favourites table has the
+  list's headings; a found favourite has its item number, so its ⋮
+  offers Copy link and Flag for review like any row.
+
+NOT SEEN RUNNING: whether SharePoint's list feed answers a question by
+`UniqueId` is untested here — that is why the path question follows
+it, and the names stay if both fail. Ben's check: UAT-DOC-015 and
+UAT-DOC-127 step 3.
+
