@@ -1041,3 +1041,29 @@ NOT SEEN RUNNING: whether SharePoint's list feed answers a question by
 it, and the names stay if both fail. Ben's check: UAT-DOC-015 and
 UAT-DOC-127 step 3.
 
+### The field page's bar (Ben, 2026-11-30)
+
+Ben, from a picture of the page: the bar should be as the main app's
+— no margin above it or at its sides, with the app's logo; the title
+fixed as "Documents" (the breadcrumb carries the interface's name);
+"Scan" to read "Scan QR Code" and "Open LeanBoard" to read "Open Full
+App".
+
+- The margin was the app outlet's own padding round every screen: the
+  `find` route now drops it (`app-outlet-bleed`, set in `main.ts`).
+- The bar takes `.app-bar`'s measures (55 px, 18 px sides, the same
+  rule under it), the logo as the shell holds it (`route.ts` reads the
+  shell's own `<img>`; `main.ts` says "ltk-brand" when branding lands,
+  so no second read), and the buttons wear `app-btn-bar` like the main
+  bar's.
+- Title: "Documents", always.
+- Labels: **"Scan QR code"** and **"Open full app"** — in SENTENCE
+  CASE, which is the app's rule (`ui-standard.md`: "Sentence case
+  everywhere") and what every other button in it wears; Ben wrote them
+  in title case, and was told. The scanner's "Open in LeanBoard" reads
+  "Open in the full app" to match (the app's name is a branding
+  setting, so the page no longer assumes it).
+- A phone (the page under 520 px, `app-fi-slim`): the same four things
+  on one line, a little smaller; under about 350 px the title
+  shortens before anything wraps.
+

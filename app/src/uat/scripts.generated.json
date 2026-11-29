@@ -1,5 +1,5 @@
 {
- "generatedAt": "2026-11-29",
+ "generatedAt": "2026-11-30",
  "releases": [
   {
    "tag": "v0.101.0",
@@ -3104,9 +3104,9 @@
         "Tap a document. Close it.",
         "Open the link a second time."
        ],
-       "expected": "step 1 no LeanBoard top bar and no tabs — the interface's name, \"Open LeanBoard\" at the right, a breadcrumb, a heading (\"Choose a department\", \"Step 1 of 3\"), a search box, and the tiles at once; step 2 each step shows only the tiles inside what was tapped; the list is titled with the path walked, counts its approved documents, and shows Document, Type and Approved date, the date as 19-Jan-26 (on a phone, one document per row with type and date under the name); no draft is listed; step 3 Back goes up ONE step each time and never leaves the interface by surprise; a crumb jumps to its step; step 4 \"All\" lists everything in the department; \"Other\" lists the documents no area tile reaches, those filed at the department itself among them; step 5 the whole document opens in the app's viewer; step 6 the tiles show at once, and a list seen before shows at once with \"Fetched at …\" until the fresh one lands",
-       "hash": "d6925783",
-       "changed": "2026-11-29"
+       "expected": "step 1 no app tabs — a top bar like the main app's, flush with the top and sides of the window: the app's logo, the fixed title \"Documents\", and \"Scan QR code\" and \"Open full app\" at the right (on a phone all four stay on one line); under it a breadcrumb that starts with the interface's own name, a heading (\"Choose a department\", \"Step 1 of 3\"), a search box, and the tiles at once; step 2 each step shows only the tiles inside what was tapped; the list is titled with the path walked, counts its approved documents, and shows Document, Type and Approved date, the date as 19-Jan-26 (on a phone, one document per row with type and date under the name); no draft is listed; step 3 Back goes up ONE step each time and never leaves the interface by surprise; a crumb jumps to its step; step 4 \"All\" lists everything in the department; \"Other\" lists the documents no area tile reaches, those filed at the department itself among them; step 5 the whole document opens in the app's viewer; step 6 the tiles show at once, and a list seen before shows at once with \"Fetched at …\" until the fresh one lands",
+       "hash": "75710ebd",
+       "changed": "2026-11-30"
       },
       {
        "id": "UAT-DOC-126",
@@ -3201,14 +3201,14 @@
        "preconditions": "two field interfaces for your site in an order set in Settings, one company-wide interface, one for another site; a site admin; a person whose site has none",
        "steps": [
         "In Documents press ⋮ (\"More actions\") and \"Field interfaces…\".",
-        "Tap an interface. On the field page press \"Open LeanBoard\", then the browser's Back.",
+        "Tap an interface. On the field page press \"Open full app\", then the browser's Back.",
         "As the site admin open the same list and press \"Manage in Settings\".",
         "As the person whose site has no interface, open the list.",
         "On a phone open Documents."
        ],
-       "expected": "step 1 a short list: your site's interfaces in the order Settings gives them, each with its steps in words, then \"Whole company\" with the company-wide one; the other site's interface is not there; Documents opened no slower for it (the list is read when the item is pressed); step 2 the interface opens in the SAME window at its first page; \"Open LeanBoard\" returns to Documents and Back returns to the interface; step 3 the site admin has \"Manage in Settings\", which opens Settings → Document interfaces; a reader has only Close; step 4 the company-wide interfaces only, or \"No field interfaces for <site> yet.\" when there are none; step 5 the phone register has no ⋮ menu, so a \"Field interfaces\" button sits under its filters and opens the same list",
-       "hash": "3ba0b2bd",
-       "changed": "2026-11-29"
+       "expected": "step 1 a short list: your site's interfaces in the order Settings gives them, each with its steps in words, then \"Whole company\" with the company-wide one; the other site's interface is not there; Documents opened no slower for it (the list is read when the item is pressed); step 2 the interface opens in the SAME window at its first page; \"Open full app\" returns to Documents and Back returns to the interface; step 3 the site admin has \"Manage in Settings\", which opens Settings → Document interfaces; a reader has only Close; step 4 the company-wide interfaces only, or \"No field interfaces for <site> yet.\" when there are none; step 5 the phone register has no ⋮ menu, so a \"Field interfaces\" button sits under its filters and opens the same list",
+       "hash": "b3af0075",
+       "changed": "2026-11-30"
       },
       {
        "id": "UAT-DOC-130",
@@ -3225,19 +3225,19 @@
        ],
        "preconditions": "printed (or on a second screen) QR codes for: a place inside a field interface, a document, a Documents view (\"Copy link to this view\" made into a code), and something that is not LeanBoard (any website); an iPhone with the Power Apps app, an Android phone, and a laptop browser; a device whose camera you can refuse",
        "steps": [
-        "On the iPhone open a field interface and press \"Scan\" in the top bar. Allow the camera if asked.",
+        "On the iPhone open a field interface and press \"Scan QR code\" in the top bar. Allow the camera if asked.",
         "Point it at the code for a place.",
         "Press Scan again and point it at the document's code. Close the document with Back.",
-        "Scan the Documents view's code. Press \"Scan again\" without opening it, then scan it once more and press \"Open in LeanBoard\".",
+        "Scan the Documents view's code. Press \"Scan again\" without opening it, then scan it once more and press \"Open in the full app\".",
         "Scan the code that is not LeanBoard. Press \"Copy\".",
         "Press Scan and then Cancel. Press Scan, then put the app in the background and return.",
         "Repeat steps 1 to 3 on the Android phone, and on the laptop.",
         "On a device where the camera is refused (decline the prompt, or block the camera for the site), press Scan. Press Scan a second time. Allow the camera in the browser's settings and press \"Try again\".",
         "Settings → My profile → Camera test on the iPhone."
        ],
-       "expected": "step 1 the camera's picture fills the page with a square to aim at, \"Point the camera at a LeanBoard QR code\" and Cancel; step 2 the page goes to that place within a second or two (\"Checking the code…\" may show first on a phone, where the link is proven against the app's own interfaces), with no reload, and the camera is off; a code for an interface of ANOTHER environment is shown as text, with a line saying what this device knows the app as; step 3 the document opens in the viewer over the page; Back closes it and leaves the place as it was; a document outside the interface's scope opens too, if you may read it; step 4 a panel says the code is for a Documents view and that opening it leaves the page — nothing opens until \"Open in LeanBoard\" is pressed, which then opens Documents in that view; step 5 a panel says it is not a LeanBoard code, shows its text, and opens NOTHING; Copy puts the text on the clipboard; step 6 Cancel closes the camera; a page sent to the background has its scanner closed and the camera off; step 7 the same on Android (which reads codes with its own reader) and on the laptop IF the Power Apps window allows the camera there; step 8 a panel says the camera is not available here, in words that say why, and that the phone's own camera can still read the same code; the second press shows it at once without asking; \"Try again\" asks afresh and scans once the camera is allowed; step 9 the test reads \"READS QR CODES BY ITSELF: NO. LeanBoard's own reader is used on this device.\"; at no step is a picture stored or sent anywhere",
-       "hash": "6c3cce04",
-       "changed": "2026-11-29"
+       "expected": "step 1 the camera's picture fills the page with a square to aim at, \"Point the camera at a LeanBoard QR code\" and Cancel; step 2 the page goes to that place within a second or two (\"Checking the code…\" may show first on a phone, where the link is proven against the app's own interfaces), with no reload, and the camera is off; a code for an interface of ANOTHER environment is shown as text, with a line saying what this device knows the app as; step 3 the document opens in the viewer over the page; Back closes it and leaves the place as it was; a document outside the interface's scope opens too, if you may read it; step 4 a panel says the code is for a Documents view and that opening it leaves the page — nothing opens until \"Open in the full app\" is pressed, which then opens Documents in that view; step 5 a panel says it is not a LeanBoard code, shows its text, and opens NOTHING; Copy puts the text on the clipboard; step 6 Cancel closes the camera; a page sent to the background has its scanner closed and the camera off; step 7 the same on Android (which reads codes with its own reader) and on the laptop IF the Power Apps window allows the camera there; step 8 a panel says the camera is not available here, in words that say why, and that the phone's own camera can still read the same code; the second press shows it at once without asking; \"Try again\" asks afresh and scans once the camera is allowed; step 9 the test reads \"READS QR CODES BY ITSELF: NO. LeanBoard's own reader is used on this device.\"; at no step is a picture stored or sent anywhere",
+       "hash": "3cc5cd5c",
+       "changed": "2026-11-30"
       },
       {
        "id": "UAT-DOC-131",

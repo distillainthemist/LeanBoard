@@ -94,10 +94,14 @@ export interface FieldPageOpts {
   source: FieldSource;
   /** Go to another place (the host changes the route). */
   navigate: (hash: string) => void;
-  /** "Open LeanBoard". */
+  /** "Open full app". */
   openApp: () => void;
   /** Where things are kept on the device; null = nowhere. */
   store: KeyValue | null;
+  /** The app's logo (a data: image), "" when it has none or it has not
+   *  arrived yet — it is read again when the app says it has
+   *  ("ltk-brand"). */
+  logo?: () => string;
   /** The builder's preview: this definition, as it is being edited —
    *  nothing is read from or kept on the device. */
   draft?: FieldInterface;
@@ -232,14 +236,26 @@ export function mountFieldPage(parent: HTMLElement, o: FieldPageOpts): () => voi
     stopResize?.();
     closeOpened?.();
     closeScanner?.();
+    window.removeEventListener("ltk-brand", onBrand);
     root.remove();
   };
+  /** The logo is read by the app's shell after it boots: when it lands,
+   *  the bar already on the page takes it. */
+  const onBrand = () => {
+    const img = root.querySelector<HTMLImageElement>(".app-fi-logo");
+    const src = o.logo?.() ?? "";
+    if (img && src !== "") {
+      img.src = src;
+      img.hidden = false;
+    }
+  };
+  window.addEventListener("ltk-brand", onBrand);
 
   const say = (title: string, text: string) => {
     clear(root);
     const box = el("div", "app-fi-message");
     box.append(el("div", "app-fi-message-h", title), el("div", "app-fi-message-t", text));
-    const back = btn("Open LeanBoard", "app-btn");
+    const back = btn("Open full app", "app-btn");
     back.addEventListener("click", o.openApp);
     box.appendChild(back);
     root.appendChild(box);
@@ -268,16 +284,26 @@ export function mountFieldPage(parent: HTMLElement, o: FieldPageOpts): () => voi
     const place = placeOf(d, picks);
     clear(root);
 
-    // ---- the top bar: the interface's name, and the way back
+    // ---- the top bar, as the main app's: the app's logo and a fixed
+    // title, flush with the window's edges (Ben, 2026-11-30). The title
+    // is "Documents" on every interface — the breadcrumb's first crumb
+    // carries the interface's own name.
     const bar = el("header", "app-fi-bar");
-    bar.appendChild(el("span", "app-fi-title", d.name));
+    const brand = el("span", "app-fi-brand");
+    const logo = el("img", "app-logo app-fi-logo") as HTMLImageElement;
+    logo.alt = "";
+    const src = o.logo?.() ?? "";
+    if (src !== "") logo.src = src;
+    else logo.hidden = true;
+    brand.append(logo, el("span", "app-fi-title", "Documents"));
+    bar.appendChild(brand);
     const tools = el("span", "app-fi-bartools");
     // "Scan": a code on a wall, a cabinet or a printed sheet, read
     // without leaving the page — a place is gone to, a document opens
     // over the page the person is on
     const scan = o.source.extras?.scan;
     if (scan !== undefined) {
-      const sb = btn("Scan", "app-btn app-fi-scanbtn");
+      const sb = btn("Scan QR code", "app-btn app-btn-bar app-fi-scanbtn");
       sb.title = "Scan a LeanBoard QR code with this device's camera";
       sb.addEventListener("click", () => {
         closeScanner?.();
@@ -290,7 +316,7 @@ export function mountFieldPage(parent: HTMLElement, o: FieldPageOpts): () => voi
       });
       tools.appendChild(sb);
     }
-    const app = btn("Open LeanBoard", "app-btn app-fi-openapp");
+    const app = btn("Open full app", "app-btn app-btn-bar app-fi-openapp");
     app.title = "Leave this page for the Documents screen in LeanBoard";
     app.addEventListener("click", o.openApp);
     tools.appendChild(app);
@@ -301,7 +327,12 @@ export function mountFieldPage(parent: HTMLElement, o: FieldPageOpts): () => voi
     root.appendChild(main);
     stopResize?.();
     // by the page's own width, not the window's (the preview is a pane)
-    const fit = () => main.classList.toggle("app-fi-narrow", main.clientWidth < 640);
+    const fit = () => {
+      main.classList.toggle("app-fi-narrow", main.clientWidth < 640);
+      // a phone's bar: the same things, a little smaller, so the logo,
+      // the title and both buttons stay on one line
+      root.classList.toggle("app-fi-slim", root.clientWidth < 520);
+    };
     fit();
     if (typeof ResizeObserver !== "undefined") {
       const ro = new ResizeObserver(fit);

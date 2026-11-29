@@ -173,6 +173,8 @@ void (async () => {
       img.src = b.logo;
       img.alt = "";
       brand.prepend(img);
+      // a page with its own bar (the field interface) shows the logo too
+      window.dispatchEvent(new Event("ltk-brand"));
     }
     let accent = b.accent.trim();
     const viewer = currentViewer();
@@ -292,6 +294,9 @@ function route(): void {
   // …and so is the FIELD INTERFACE: its own slim bar carries its name
   // and the way back to LeanBoard
   bar.style.display = parts[0] === "edit" || parts[0] === "doc" || parts[0] === "find" ? "none" : "";
+  // …whose bar sits flush with the window, as the app's own does: the
+  // outlet's margin is dropped for it (Ben, 2026-11-30)
+  outlet.classList.toggle("app-outlet-bleed", parts[0] === "find");
 
   void (async () => {
     try {

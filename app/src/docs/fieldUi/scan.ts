@@ -189,7 +189,7 @@ export function openScanner(o: ScanHandlers): () => void {
         o.onDoc(link.listId, link.itemId);
       })();
     } else if (link.kind === "other") {
-      const open = btn("Open in LeanBoard", "app-btn");
+      const open = btn("Open in the full app", "app-btn");
       open.addEventListener("click", () => {
         close();
         o.onOther(link);

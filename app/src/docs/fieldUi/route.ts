@@ -13,7 +13,10 @@ export function mountFieldRoute(parent: HTMLElement, hash: string): () => void {
     navigate: (h) => {
       window.location.hash = h;
     },
-    // "Open LeanBoard": the hub, fronting its Documents tab
+    // the app's own logo, as the shell's bar holds it once branding has
+    // been read (no second read of it here)
+    logo: () => document.querySelector<HTMLImageElement>(".app-bar .app-logo")?.src ?? "",
+    // "Open full app": the hub, fronting its Documents tab
     openApp: () => {
       window.location.hash = "#/docs";
     },

@@ -5751,15 +5751,27 @@ button.app-docs-featbtn-on { color: var(--app-accent); border-color: var(--app-a
    frontline people — tiles, then a list. Flat, large targets, laid out
    by the page's own width (the builder previews it in a pane). ---- */
 .app-fi { min-height: 100%; display: flex; flex-direction: column; background: #f2f1ee; color: #26241f; }
+/* the bar is the main app's bar (.app-bar): its height, its padding,
+   its logo and title — flush with the window (Ben, 2026-11-30) */
+.app-outlet.app-outlet-bleed { padding: 0; }
 .app-fi-bar {
-  position: sticky; top: 0; z-index: 3;
-  display: flex; align-items: center; justify-content: space-between; gap: 12px;
-  min-height: 56px; padding: 8px 16px; box-sizing: border-box;
+  position: sticky; top: 0; z-index: 3; flex: 0 0 auto;
+  display: flex; align-items: center; justify-content: space-between; gap: 18px;
+  height: 55px; padding: 0 18px; box-sizing: border-box;
   background: #fff; border-bottom: 1px solid #e5e2dc;
 }
-.app-fi-title { font-size: 17px; font-weight: 700; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.app-fi-brand { display: flex; align-items: center; gap: 8px; min-width: 0; }
+.app-fi-logo[hidden] { display: none; }
+.app-fi-title { font-size: 17px; font-weight: 700; letter-spacing: 0.02em; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+/* a phone: the logo, "Documents" and both buttons on one line */
+.app-fi-slim .app-fi-bar { gap: 8px; padding: 0 12px; }
+.app-fi-slim .app-fi-brand { gap: 6px; }
+.app-fi-slim .app-fi-logo { max-width: 44px; height: 22px; }
+.app-fi-slim .app-fi-title { font-size: 15px; letter-spacing: 0; }
+.app-fi-slim .app-fi-bartools { gap: 6px; }
+.app-fi-slim .app-fi-bartools .app-btn { padding: 0 8px; font-size: 13px; min-width: 0; }
 .app-fi-bartools { display: flex; align-items: center; gap: 8px; flex: none; }
-.app-fi-openapp { min-height: 40px; white-space: nowrap; }
+.app-fi-openapp { white-space: nowrap; }
 .app-fi-main { width: 100%; max-width: 1100px; margin: 0 auto; box-sizing: border-box; padding: 16px 16px 40px; display: flex; flex-direction: column; gap: 12px; }
 .app-fi-crumbs { display: flex; flex-wrap: wrap; align-items: center; gap: 2px 4px; font-size: 14.5px; }
 .app-fi-crumbsep { color: #a8a29a; padding: 0 2px; }
@@ -5940,7 +5952,7 @@ button.app-fb-entry {
 }
 button.app-fb-entry:hover, button.app-fb-entry:focus-visible { border-color: #b9c9f2; background: #fbfcff; }
 /* the field interface's scanner (stage 7) */
-.app-fi-scanbtn { min-height: 40px; white-space: nowrap; }
+.app-fi-scanbtn { white-space: nowrap; }
 .app-fi-scan { position: fixed; inset: 0; z-index: 10300; background: #111; display: flex; flex-direction: column; align-items: center; justify-content: center; }
 .app-fi-scanvideo { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; background: #111; }
 .app-fi-scanframe {
