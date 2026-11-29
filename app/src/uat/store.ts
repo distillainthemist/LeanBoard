@@ -6,6 +6,7 @@ import { Ben_ltkuatrunsService } from "../generated/services/Ben_ltkuatrunsServi
 import { Ben_ltkuatresultsService } from "../generated/services/Ben_ltkuatresultsService";
 import type { Ben_ltkuatruns } from "../generated/models/Ben_ltkuatrunsModel";
 import type { Ben_ltkuatresults } from "../generated/models/Ben_ltkuatresultsModel";
+import { isSelf } from "../identity";
 import { currentViewer } from "../runtime";
 import { nowIso } from "../../../shared/schema/id";
 import { UatAssignee, UatOutcome, UatResult, UatRun, UatRunCase, UatScripts, parseAssignees, parseComponentKeys, parseRunCases } from "./model";
@@ -158,5 +159,6 @@ export async function myOpenRuns(email: string): Promise<UatRun[]> {
   const e = email.trim().toLowerCase();
   if (e === "") return [];
   const runs = await listRuns().catch(() => [] as UatRun[]);
-  return runs.filter((r) => r.status === "running" && r.assignees.some((a) => a.email === e));
+  // a tester is stored by the address they were picked with (identity.ts)
+  return runs.filter((r) => r.status === "running" && r.assignees.some((a) => isSelf(a.email, e)));
 }

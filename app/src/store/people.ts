@@ -106,6 +106,18 @@ export async function searchEntra(query: string): Promise<EntraHit[]> {
     }));
 }
 
+/** A person's SIGN-IN NAME, found from an address the app holds for
+ *  them (usually their mail address). "" = the directory knows nobody
+ *  by that address. Teams opens a chat by sign-in name, and a person's
+ *  mail address is not always it (issue review 2026-11-29). */
+export async function signInNameOf(address: string): Promise<string> {
+  const a = address.trim().toLowerCase();
+  if (a === "") return "";
+  const result = await Office365UsersService.SearchUserV2(a, 5, true);
+  const hit = (result.data?.value ?? []).find((u) => (u.Mail ?? "").toLowerCase() === a || (u.UserPrincipalName ?? "").toLowerCase() === a);
+  return (hit?.UserPrincipalName ?? "").trim();
+}
+
 export interface DirectoryProfile {
   jobTitle: string;
   /** true if the Entra account is enabled; false if disabled/revoked. */

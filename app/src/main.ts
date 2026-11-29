@@ -131,6 +131,22 @@ void (async () => {
     const { detectHost, currentViewer } = await import("./runtime");
     viewerNow = currentViewer;
     if (!(await detectHost())) return;
+    // the signed-in person's OTHER addresses (identity.ts; issue review
+    // 2026-11-29): started now, so a screen that asks "is this me" can
+    // wait for it; the connector behind it loads only here
+    {
+      const me = currentViewer();
+      if (me) {
+        const { learnMyAddresses } = await import("./identity");
+        let kept: Storage | null = null;
+        try {
+          kept = window.localStorage;
+        } catch {
+          kept = null;
+        }
+        void learnMyAddresses(me.objectId, [async () => (await import("./identityLearn")).rosterAddress(me.objectId), async () => (await import("./identityLearn")).directoryAddresses()], kept);
+      }
+    }
     // a shared ritual link arrives as a player launch parameter — honour
     // it once, and only when the app opened on its landing route
     const { launchTarget } = await import("./links");

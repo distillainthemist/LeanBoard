@@ -3,6 +3,7 @@
 // on a bare dev server there is no host, and the app runs in demo mode.
 
 import { getContext } from "@microsoft/power-apps/app";
+import { rememberedAddresses, setIdentity } from "./identity";
 import { setAppHost } from "./links";
 
 export interface Viewer {
@@ -96,6 +97,15 @@ function adopt(context: HostContext): void {
     tenantId: user.tenantId ?? "",
     queryParams: context.app?.queryParams ?? {},
   });
+  // the person by EVERY address they are known by: the sign-in name
+  // now, and whatever this device learnt of them before (identity.ts)
+  let kept: Storage | null = null;
+  try {
+    kept = window.localStorage;
+  } catch {
+    kept = null;
+  }
+  setIdentity(user.userPrincipalName ?? "", rememberedAddresses(kept, user.objectId));
   viewer = {
     objectId: user.objectId,
     name: user.fullName ?? user.userPrincipalName ?? "Me",

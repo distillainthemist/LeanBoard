@@ -46,6 +46,7 @@ import { DocLibrary, docsConfig } from "./docsStore";
 import { groupTitle, lossWords, mayManageShared, saveTargets, takeSharedOpen, viewsFor, withRemoved, withRenamed, withSaved } from "./sharedViews";
 import { changeSharedViews } from "./sharedViewsStore";
 import { askSite } from "./siteChoice";
+import { identityReady, isSelf } from "../identity";
 import { bareFavourite, favouriteRows } from "./favouriteRows";
 import {
   BasePermissions,
@@ -101,6 +102,7 @@ import {
   docLinkUrlWork,
   docsViewUrl,
   takePendingDocView,
+  settlePendingWorkDoc,
   takePendingWorkDoc,
 } from "../links";
 import { rememberTaskCount } from "../taskBadge";
@@ -240,7 +242,13 @@ export function mountDocs(
     let palettes: Awaited<ReturnType<typeof appPalettes>>;
     try {
       const tCfg = tnow();
+      // …and who the signed-in person is by every address (identity.ts):
+      // the rows read below name people by mail address, and "is this
+      // me" must already know theirs. Settled at once on a device that
+      // remembers it; never longer than a few seconds
+      const known = identityReady();
       [cfg, palettes] = await Promise.all([docsConfig(), appPalettes()]);
+      await known;
       markTiming("app", tCfg, "documents config");
     } catch (e) {
       stopLoading();
@@ -1954,7 +1962,7 @@ export function mountDocs(
           const ledger = (await readLedger()).filter((e) => !isUatHidden(e.listId));
           const outgoingEntries = ledger.filter((e) => e.kind !== "reviewer" && e.who.id === whoId);
           const iPreside = (e: (typeof ledger)[number]) =>
-            docAdmin() || e.owners.some((o) => o.toLowerCase() === myEmail);
+            docAdmin() || e.owners.some((o) => isSelf(o, myEmail));
           const mine = ledger.filter(
             (e) => e.declined === undefined && e.granted === undefined && iPreside(e)
           );
@@ -1995,7 +2003,7 @@ export function mountDocs(
           const { branch: myBranch } = await controllerScope();
           const inMySite = (e: Entry): boolean =>
             myBranch === null ||
-            e.owners.some((o) => o.toLowerCase() === myEmail) ||
+            e.owners.some((o) => isSelf(o, myEmail)) ||
             rowSite(rowFor.get(`${e.listId.toLowerCase()}:${e.itemId}`), myBranch) !== "other";
           const taskRowOf = (e: Entry): RequestTaskRow => {
             const k = e.listId.toLowerCase();
@@ -7011,6 +7019,9 @@ export function mountDocs(
         return;
       }
       onRowOpen(row, { details: true });
+      // it has opened: a later remount of this screen must not open it
+      // again (the payload is otherwise readable for twenty seconds)
+      settlePendingWorkDoc();
     };
 
     // the status vocabulary first: "Show only Approved" is on by default,

@@ -41,37 +41,67 @@ export const LAUNCH_PARAM = "ritual";
  *  the view STATE itself — saved views are per person, so a link with an
  *  id would be dead for the recipient. */
 export const DOCVIEW_PARAM = "docview";
-let pendingDocView = "";
-let pendingDocViewAt = 0;
-/** The Documents view link's own grace window (ms) — the same fault
- *  the Priorities link had: the hub mounts the register twice on a
- *  launch, and a one-shot read left the second mount with the defaults
- *  (Ben, 2026-10-19: "opened with Show only approved still ticked"). */
-const DOCVIEW_GRACE_MS = 20_000;
+
+/** How long a payload a launch delivered stays readable (ms). */
+export const LAUNCH_GRACE_MS = 20_000;
+
+/**
+ * ONE holder for a payload a launch hands to the screen that will act
+ * on it (issue review 2026-11-29, cluster B). The hub mounts a tab's
+ * screen TWICE during a launch — once on the landing route, once after
+ * the launch re-routes — and the first mount is thrown away. A payload
+ * that could be read once was therefore lost to the mount that did not
+ * survive. It happened three times, in three hand-written copies of
+ * this idea: the priorities view (Ben, 2026-10-07), the Documents view
+ * (2026-10-19: "opened with Show only approved still ticked"), and the
+ * document link every notification carries (2026-11-29: "the link goes
+ * to the register, not the document").
+ *
+ * So: a payload stays readable, by EVERY mount, for `graceMs` after it
+ * arrives; then it is gone. A payload whose effect must not repeat (a
+ * document that has opened and been closed) is `settle`d by the screen
+ * once it has acted. Every launch link uses this — never write a
+ * fourth copy.
+ */
+export function launchHolder(graceMs: number = LAUNCH_GRACE_MS): {
+  put: (payload: string, now?: number) => void;
+  read: (now?: number) => string;
+  has: (now?: number) => boolean;
+  settle: () => void;
+} {
+  let value = "";
+  let at = 0;
+  const read = (now: number = Date.now()): string => {
+    if (value !== "" && now - at > graceMs) value = "";
+    return value;
+  };
+  return {
+    put: (payload, now = Date.now()) => {
+      value = payload;
+      at = now;
+    },
+    read,
+    has: (now) => read(now) !== "",
+    settle: () => {
+      value = "";
+    },
+  };
+}
+
+const docViewHeld = launchHolder();
 
 /** Player query parameter carrying a shared PRIORITIES view (Ben,
  *  2026-10-07): org, period, status, view mode and the toggles —
  *  `priorities/viewLink.ts` encodes it. */
 export const PRVIEW_PARAM = "prview";
-let pendingPrView = "";
-let pendingPrViewAt = 0;
-/** How long a launched view stays readable (ms). The hub that boots on
- *  the landing route can front Priorities from the last-tab preference
- *  and read the view BEFORE the launch re-routes and mounts the hub
- *  again — a one-shot read left the second mount with nothing, and the
- *  screen fell back to prefs (Ben, 2026-10-07). Every mount inside the
- *  window applies it; after the window it is gone. */
-const PRVIEW_GRACE_MS = 20_000;
+const prViewHeld = launchHolder();
+/** The priorities view the launch delivered: every mount inside the
+ *  window applies it; after the window it is gone (`launchHolder`). */
 export function takePendingPrioritiesView(): string {
-  if (pendingPrView === "") return "";
-  if (Date.now() - pendingPrViewAt > PRVIEW_GRACE_MS) {
-    pendingPrView = "";
-    return "";
-  }
-  return pendingPrView;
+  return prViewHeld.read();
 }
 export function hasPendingPrioritiesView(): boolean {
-  return pendingPrView !== "" && Date.now() - pendingPrViewAt <= PRVIEW_GRACE_MS;
+  return prViewHeld.has();
 }
 /** The absolute player URL for a Priorities view. */
 export function prioritiesViewUrl(encoded: string): string {
@@ -91,23 +121,17 @@ export function prioritiesViewUrl(encoded: string): string {
  *  "Saved views" list in Settings): the same stash a shared link's
  *  payload lands in, read once when Documents next mounts. */
 export function stashDocView(payload: string): void {
-  pendingDocView = payload;
-  pendingDocViewAt = Date.now();
+  docViewHeld.put(payload);
 }
 
 export function takePendingDocView(): string {
-  if (pendingDocView === "") return "";
-  if (Date.now() - pendingDocViewAt > DOCVIEW_GRACE_MS) {
-    pendingDocView = "";
-    return "";
-  }
-  return pendingDocView;
+  return docViewHeld.read();
 }
 
 /** Non-consuming peek: the hub uses it to front its Documents tab, whose
  *  mount then reads the payload. */
 export function hasPendingDocView(): boolean {
-  return pendingDocView !== "" && Date.now() - pendingDocViewAt <= DOCVIEW_GRACE_MS;
+  return docViewHeld.has();
 }
 
 /** The absolute player URL for a Documents view (encoded via
@@ -128,7 +152,7 @@ export function docsViewUrl(encoded: string): string {
  *  The link opens the app on the document overlay alone — preview up,
  *  details collapsed — the share-a-procedure permalink/QR target. */
 export const DOC_PARAM = "ltkdoc";
-let pendingDoc = "";
+const docHeld = launchHolder();
 
 /** Mode modifier for a document link (N1). Absent = the kiosk (pure
  *  preview, printed-QR territory). "work" = the WORK link notifications
@@ -137,31 +161,36 @@ let pendingDoc = "";
  *  not "read this procedure". */
 export const MODE_PARAM = "ltkmode";
 const MODE_WORK = "work";
-let pendingWorkDoc = "";
+const workDocHeld = launchHolder();
 
-/** The work-link payload the launch delivered — consumed once by the
- *  Documents screen when it mounts. */
+/** The work-link payload the launch delivered — readable by every
+ *  Documents mount inside the window (the first mount of a launch does
+ *  not survive: read once, the document never opened and the person
+ *  was left on the register — issue review 2026-11-29). The screen
+ *  calls `settlePendingWorkDoc` once the document HAS opened. */
 export function takePendingWorkDoc(): string {
-  const v = pendingWorkDoc;
-  pendingWorkDoc = "";
-  return v;
+  return workDocHeld.read();
+}
+
+/** The document the link named is open: it must not open again when
+ *  the screen next remounts (a column change, a library switch). */
+export function settlePendingWorkDoc(): void {
+  workDocHeld.settle();
 }
 
 /** Non-consuming peek: the hub fronts its Documents tab on it. */
 export function hasPendingWorkDoc(): boolean {
-  return pendingWorkDoc !== "";
+  return workDocHeld.has();
 }
 
-/** The document payload the launch delivered — consumed once by the
- *  Documents screen when it mounts. */
+/** The document payload the launch delivered to the kiosk — the same
+ *  holder, so a second mount of the kiosk page still finds it. */
 export function takePendingDoc(): string {
-  const v = pendingDoc;
-  pendingDoc = "";
-  return v;
+  return docHeld.read();
 }
 
 export function hasPendingDoc(): boolean {
-  return pendingDoc !== "";
+  return docHeld.has();
 }
 
 /** The last ltkdoc payload this session ACTED on — resume dedupe. */
@@ -207,7 +236,7 @@ export function resumeDocLaunch(): boolean {
     `resume check: params=[${Object.keys(params).join(",") || "none"}] doc="${doc.slice(-24)}" handled="${lastDocHandled.slice(-24)}"`
   );
   if (doc === "" || doc === lastDocHandled) return false;
-  pendingDoc = doc;
+  docHeld.put(doc);
   lastDocHandled = doc;
   logResume("→ routing to the kiosk");
   return true;
@@ -389,16 +418,14 @@ export function launchTarget(): string {
 function targetFor(param: (name: string) => string): string {
   const dv = param(DOCVIEW_PARAM);
   if (dv !== "") {
-    pendingDocView = dv;
-    pendingDocViewAt = Date.now();
+    docViewHeld.put(dv);
     // land on the hub — its Documents tab fronts itself and consumes the
     // payload (the standalone #/docs page has no app chrome around it)
     return "#/";
   }
   const pv = param(PRVIEW_PARAM);
   if (pv !== "") {
-    pendingPrView = pv;
-    pendingPrViewAt = Date.now();
+    prViewHeld.put(pv);
     return "#/priorities"; // the hub fronts Priorities; its mount reads it
   }
   const doc = param(DOC_PARAM);
@@ -408,10 +435,13 @@ function targetFor(param: (name: string) => string): string {
       // the WORK route (N1): a notification's "come do your step" —
       // land on the hub, whose Documents tab consumes the payload and
       // opens the overlay with commands live
-      pendingWorkDoc = doc;
+      // one document link at a time: the other slot is emptied
+      workDocHeld.put(doc);
+      docHeld.settle();
       return "#/";
     }
-    pendingDoc = doc;
+    docHeld.put(doc);
+    workDocHeld.settle();
     // the KIOSK route (5I): only the document, no app chrome — a
     // scanned code in the field reads a procedure, nothing else
     return "#/doc";

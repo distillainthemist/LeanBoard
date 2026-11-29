@@ -4,6 +4,7 @@
 // Edit people / Export PDF. Starting a run sends each assignee a Teams
 // card with the link to their UAT tab.
 
+import { isSelf } from "../identity";
 import { clear, el } from "../../../shared/ui/dom";
 import { buildTypeAhead } from "../../../shared/ui/typeAhead";
 import { openDialog } from "../../../shared/ui/dialog";
@@ -67,7 +68,7 @@ export async function renderUatSettings(body: HTMLElement): Promise<void> {
       const { sendNotifyTeams } = await import("../docs/notify");
       const failed: string[] = [];
       for (const a of assignees) {
-        if (a.email === "" || a.email === myEmail) continue;
+        if (a.email === "" || isSelf(a.email, myEmail)) continue;
         const r = await sendNotifyTeams(
           [{ email: a.email, name: a.name || a.email }],
           `UAT: ${run.name}`,

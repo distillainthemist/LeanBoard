@@ -1796,6 +1796,27 @@ no ad-hoc credential handling.
   prerequisites. The embed-token relay road (Custom API + service
   principal, needs Power BI capacity) is specified there and ON HOLD.
 
+### Who the signed-in person is (2026-11-30, issue review 2026-11-29)
+
+The host names the signed-in person by their SIGN-IN name
+(`userPrincipalName`); SharePoint and the directory name people by
+their MAIL address. For some people the two differ. `app/src/identity.ts`
+is the one rule: the person's addresses are their sign-in name, their
+roster row's and their directory profile's (`identityLearn.ts`, read
+once, remembered on the device); `asMine` makes an address read from a
+document row compare as the sign-in name (`docs/rows.ts`), and `isSelf`
+is the test wherever a stored address is compared. Never compare an
+address with the viewer's by `===`. Teams opens a chat by sign-in name:
+`docs/notify.ts` retries a refused chat with names found by
+`store/people.ts` `signInNameOf`. STILL BY ADDRESS, and so still wrong
+for such a person: the logins the app builds to WRITE people into
+SharePoint (`i:0#.f|membership|<address>`).
+
+A payload a launch link delivers (a view, a document) is held by
+`links.ts` `launchHolder` for 20 seconds and read by every mount — the
+hub mounts a tab's screen twice during a launch. Never write a
+one-shot copy of it.
+
 ## 8. Living documents map
 
 | Question | Document |

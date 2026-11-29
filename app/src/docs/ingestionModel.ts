@@ -4,6 +4,7 @@
 // still missing before it may move, and how a run log reads. No DOM,
 // no SharePoint, no SDK — tested in node.
 
+import { isSelf } from "../identity";
 import { AddFieldValue, sanitizeFileName } from "./model";
 
 export type IngestionStatus = "open" | "running" | "closed";
@@ -266,7 +267,9 @@ export function canSeeTask(t: IngestionTask, viewerEmail: string, isController: 
   if (isController) return true;
   const me = viewerEmail.trim().toLowerCase();
   if (me === "") return false;
-  return t.createdByEmail === me || t.assignees.some((a) => a.email === me);
+  // by whichever address the person is known (identity.ts): an assignee
+  // is stored by the address they were picked with
+  return isSelf(t.createdByEmail, me) || t.assignees.some((a) => isSelf(a.email, me));
 }
 
 /** The tasks a viewer's Document-tasks panel lists: open ones they can

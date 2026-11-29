@@ -4,6 +4,7 @@
 // opens prefilled with the case; the result is recorded once the issue
 // is sent. Results are per tester (decision 1).
 
+import { isSelf } from "../identity";
 import { clear, el } from "../../../shared/ui/dom";
 import { statusChip } from "../../../shared/ui/format";
 import { currentViewer } from "../runtime";
@@ -77,7 +78,7 @@ export function mountUat(host: HTMLElement): () => void {
         });
         head.appendChild(sel);
       } else head.appendChild(el("div", "app-uat-runtitle", run.name));
-      const meta = run.assignees.find((a) => a.email === myEmail);
+      const meta = run.assignees.find((a) => isSelf(a.email, myEmail));
       head.appendChild(el("div", "app-field-hint", `v${run.appVersion} · ${run.environment} · you test as ${meta?.personas.join(", ") || "every persona"} · ${p.total - p.untested} of ${p.total} recorded${p.fail > 0 ? ` · ${p.fail} fail` : ""}${p.blocked > 0 ? ` · ${p.blocked} blocked` : ""}`));
       // the run's instructions (Ben, 2026-10-19) — what the testers
       // need before the first case

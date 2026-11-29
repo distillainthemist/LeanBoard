@@ -15,6 +15,8 @@
 // unchanged. What a person owns, was asked to do, or raised themselves
 // is theirs whatever the site. Pure — unit-tested.
 
+import { isSelf } from "../identity";
+
 export interface SiteBranch {
   /** The site as the person row names it. */
   site: string;
@@ -94,5 +96,5 @@ export function taskInSite(
   const mine = norm(mySite);
   if (mine === "" || norm(t.site) === "" || norm(t.site) === mine) return true;
   const me = norm(myEmail);
-  return me !== "" && (norm(t.createdByEmail) === me || t.assignees.some((a) => norm(a.email) === me));
+  return me !== "" && (isSelf(t.createdByEmail, me) || t.assignees.some((a) => isSelf(a.email, me)));
 }

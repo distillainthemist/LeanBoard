@@ -13,6 +13,7 @@
 // still race, but entries are tiny, per-document-per-person, and a lost
 // write is a re-request, not corruption.
 
+import { isSelf } from "../identity";
 import { newBracket, refused } from "./bracket";
 import { el } from "../../../shared/ui/dom";
 import { openDialog } from "../../../shared/ui/dialog";
@@ -586,7 +587,7 @@ export async function endOwnGrant(opts: {
 }): Promise<string> {
   const { site, row } = opts;
   const me = opts.myEmail.trim().toLowerCase();
-  const rest = opts.current.filter((e) => e.trim().toLowerCase() !== me);
+  const rest = opts.current.filter((e) => !isSelf(e, me));
   const out = await timedSp(checkOutFile(site, row.serverUrl), "Check-out");
   if (!out.ok && !/checked out/i.test(spErrorText(out.status))) {
     return `Your edit access was not ended (check-out refused: ${spErrorText(out.status).slice(0, 160)}) — the owner can Revoke it.`;

@@ -450,7 +450,10 @@ export function openLifecycleCommand(opts: LifecycleRunOpts): void {
       autoSend: auto ? "teams" : undefined,
       onSent: (line, ok) => {
         const sentWords = line.replace(/^✓ /, "");
-        status.textContent = doneLine(ok ? sentWords : line);
+        // a failed send is told ONCE, in the panel's own line beside the
+        // buttons; here it is only pointed at (issue review 2026-11-29:
+        // the same failure was printed twice)
+        status.textContent = doneLine(ok ? sentWords : "The message was not sent: see below.");
         status.classList.toggle("app-docs-addstatus-warn", !ok);
       },
     });

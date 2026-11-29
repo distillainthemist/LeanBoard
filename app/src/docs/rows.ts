@@ -4,6 +4,7 @@
 // display text — one call, no per-type handling); search mode reads
 // postquery's verbose table shape. Both normalise to DocRow.
 
+import { asMine } from "../identity";
 import { isUatHidden } from "./uatLibraries";
 
 export interface DocRow {
@@ -440,7 +441,10 @@ export function parseRenderPage(raw: unknown, listId: string): RenderPage {
             e && typeof e === "object" ? asStr((e as Record<string, unknown>).email) : ""
           )
           .filter((s) => s !== "")
-          .map((s) => s.toLowerCase());
+          // the signed-in person's own addresses all read as their
+          // sign-in name: SharePoint names a person by MAIL address,
+          // and the app compares with the SIGN-IN name (identity.ts)
+          .map((s) => asMine(s));
         if (emails.length > 0) values[`${k}#email`] = emails.join(";");
       }
     }
@@ -460,7 +464,7 @@ export function parseRenderPage(raw: unknown, listId: string): RenderPage {
       : undefined;
     rows.push({
       checkoutName: asStr(checkout?.title),
-      checkoutEmail: asStr(checkout?.email).toLowerCase(),
+      checkoutEmail: asMine(asStr(checkout?.email)),
       id: Number(r.ID ?? 0) || 0,
       uniqueId: String(r.UniqueId ?? "").replace(/^\{|\}$/g, "").toLowerCase(),
       name,

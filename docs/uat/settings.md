@@ -338,3 +338,12 @@ steps:
 4. Rename an Organisation unit in Settings → Organisation, let it sync, then open an interface with a tile for it and press Check.
 expected: step 1 the save says how many field interfaces were brought up to date with the new name; step 2 the tile carries the new name and still lists its documents; step 3 the tile has the new name with its short name and place unchanged; who saved the interface, when, and its Check chip are as they were; step 4 the interface was NOT updated by itself — Check reports the tile as out of step with the term store and "Update from the term store" then Save puts it right (a rename by a sync, or one made in SharePoint, is Check's to find)
 
+### UAT-SET-029 — The access diagnostic always finishes
+persona: user
+modules: docs/accessProbe.ts inTime.ts identity.ts screens/settings.ts
+preconditions: any signed-in account; a way to slow or drop the network part-way through (the browser's offline setting)
+steps:
+1. Settings → Access diagnostics → Run. Read to the last line.
+2. Run it again and drop the network as the roster line appears.
+expected: step 1 the run ends with "Done."; under "Signed in as" a line says which other addresses the app knows this person by, or that it knows them by the sign-in name only; step 2 each question that does not answer within fifteen seconds is reported as "FAIL — … no answer in 15 seconds" by name, the run moves on, and it still ends with "Done." — it never stops part-way with "Running…" above it
+

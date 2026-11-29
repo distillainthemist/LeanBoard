@@ -3,6 +3,7 @@
 // connector imports here — the screen derives a plan for every command
 // it opens, and only the send click loads transport bytes.
 
+import { isSelf } from "../identity";
 import { LifecycleCommandKey, LifecycleStage } from "./model";
 
 export interface NotifyRecipient {
@@ -39,7 +40,8 @@ const people = (myEmail: string, ...groups: NotifyRecipient[][]): NotifyRecipien
   for (const g of groups) {
     for (const p of g) {
       const email = p.email.trim().toLowerCase();
-      if (email === "" || email === me || seen.has(email)) continue;
+      // never the sender, by whichever address they are known (identity.ts)
+      if (email === "" || isSelf(email, me) || seen.has(email)) continue;
       seen.add(email);
       out.push({ name: p.name !== "" ? p.name : p.email, email: p.email.trim() });
     }
@@ -55,6 +57,43 @@ const people = (myEmail: string, ...groups: NotifyRecipient[][]): NotifyRecipien
  *  and the reviewers' card was refused). */
 export function withoutSelf(recipients: NotifyRecipient[], myEmail: string): NotifyRecipient[] {
   return people(myEmail, recipients);
+}
+
+/** What Teams said when it refused, in words a sender can act on
+ *  (issue review 2026-11-29: the raw reply was shown — a line of
+ *  brackets, codes and request ids). The reply's own message is kept,
+ *  shortened and without its wrapping, only where nothing better is
+ *  known. Pure. */
+export function teamsFailureWords(raw: string): string {
+  const text = (raw ?? "").trim();
+  // the reply is usually JSON wrapped in more text: take its message
+  const inner = text.match(/"message"\s*:\s*"((?:\\.|[^"\\])*)"/);
+  let msg = inner ? inner[1] : text;
+  try {
+    // the captured text is a JSON string's body: read its escapes
+    msg = JSON.parse(`"${msg}"`) as string;
+  } catch {
+    /* not an escaped string: as it came */
+  }
+  msg = msg
+    .replace(/\\u0027/g, "'")
+    .replace(/[{}"]/g, " ")
+    .replace(/\s+/g, " ")
+    .trim();
+  if (/user@odata\.bind/i.test(text)) return "Teams could not find one of the people by the address LeanBoard holds for them. Send by email instead.";
+  if (/duplicate chat members/i.test(text)) return "Teams does not open a chat with yourself.";
+  if (/\b429\b|too many requests|throttl/i.test(text)) return "Teams is busy. Wait a minute and send again, or send by email.";
+  if (/\b40[13]\b|forbidden|unauthori[sz]ed|insufficient|not allowed/i.test(text)) return "Teams did not let your account send this. Send by email instead.";
+  return `Teams did not accept it${msg !== "" ? ` (${msg.slice(0, 140)})` : ""}. Send by email instead.`;
+}
+
+/** The line a sender reads when a chat could not be opened: the people
+ *  Teams could not find are NAMED when they are known. Pure. */
+export function chatFailureWords(raw: string, notFound: string[]): string {
+  const names = notFound.map((n) => n.trim()).filter((n) => n !== "");
+  if (names.length === 0) return teamsFailureWords(raw);
+  const list = names.length === 1 ? names[0] : `${names.slice(0, -1).join(", ")} and ${names[names.length - 1]}`;
+  return `Teams could not find ${list}. Send by email instead.`;
 }
 
 /** A HAND-OVER: the step passes the document to someone who now has

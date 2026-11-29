@@ -12,7 +12,8 @@
 
 import { Office365OutlookService } from "../generated/services/Office365OutlookService";
 import { MicrosoftTeamsService } from "../generated/services/MicrosoftTeamsService";
-import { NotifyQuote, NotifyRecipient, chatTopic, notifyCard, notifyChatHtml, notifyEmailHtml, withoutSelf } from "./notifyModel";
+import { NotifyQuote, NotifyRecipient, chatFailureWords, chatTopic, notifyCard, notifyChatHtml, notifyEmailHtml, withoutSelf } from "./notifyModel";
+import { signInNameOf } from "../store/people";
 import { spErrorText } from "./model";
 import { currentViewer } from "../runtime";
 
@@ -78,20 +79,40 @@ export async function sendNotifyTeams(
   // (the one rule for every sender: withoutSelf)
   const to = withoutSelf(recipients, currentViewer()?.email ?? "");
   if (to.length === 0) return { error: "There is nobody but you to tell, and Teams does not open a chat with yourself.", how: "" };
-  try {
-    const r = (await MicrosoftTeamsService.CreateChat({
-      members: to.map((p) => p.email).join(";"),
-      ...(to.length > 1 ? { topic: chatTopic(subject) } : {}),
-    })) as OpResult;
-    const why = failText(r);
-    if (why !== "") return { error: `Could not open the chat: ${spErrorText(why).slice(0, 240)}`, how: "" };
-    chatId = String(((r.data ?? {}) as { id?: unknown }).id ?? "");
-    if (chatId === "") {
-      return { error: "The chat was created but no chat id came back.", how: "" };
+  /** One attempt to open the chat with these members. */
+  const open = async (members: string[]): Promise<{ id: string; why: string }> => {
+    try {
+      const r = (await MicrosoftTeamsService.CreateChat({
+        members: members.join(";"),
+        ...(to.length > 1 ? { topic: chatTopic(subject) } : {}),
+      })) as OpResult;
+      const why = failText(r);
+      if (why !== "") return { id: "", why };
+      const id = String(((r.data ?? {}) as { id?: unknown }).id ?? "");
+      return id !== "" ? { id, why: "" } : { id: "", why: "The chat was created but no chat id came back." };
+    } catch (e) {
+      return { id: "", why: trim(e) };
     }
-  } catch (e) {
-    return { error: `Could not open the chat: ${trim(e)}`, how: "" };
+  };
+  // The app holds a person's MAIL address; Teams opens a chat by
+  // SIGN-IN name. For most people they are the same and the first
+  // attempt lands. For someone whose two differ it is refused
+  // ("'user@odata.bind' field is missing" — issue review 2026-11-29),
+  // so each person is then looked up in the directory and the chat is
+  // opened once more by sign-in name. Nobody pays a lookup otherwise.
+  let opened = await open(to.map((p) => p.email));
+  if (opened.id === "") {
+    const names = await Promise.all(to.map((p) => signInName(p.email)));
+    const changed = names.some((n, i) => n !== "" && n.toLowerCase() !== to[i].email.trim().toLowerCase());
+    if (changed) opened = await open(to.map((p, i) => (names[i] !== "" ? names[i] : p.email)));
+    if (opened.id === "") {
+      // "not found" is said only of people the directory was asked
+      // about and did not know (null = the lookup itself failed)
+      const notFound = to.filter((_, i) => names[i] === "" && asked.get(to[i].email.trim().toLowerCase()) === "").map((p) => p.name || p.email);
+      return { error: chatFailureWords(opened.why, notFound), how: "" };
+    }
   }
+  chatId = opened.id;
 
   // the card first (Ben, 2026-08-08) — richer in Teams, with an Open
   // button; its body shape is dynamic in the swagger, so both plausible
@@ -129,3 +150,20 @@ export async function sendNotifyTeams(
 
 const trim = (e: unknown): string =>
   (e instanceof Error ? e.message : String(e)).slice(0, 300);
+
+/** Sign-in names found this session, by the address asked with: "" =
+ *  the directory knows nobody by it; absent = not asked, or the lookup
+ *  failed (and may be asked again). */
+const asked = new Map<string, string>();
+async function signInName(address: string): Promise<string> {
+  const key = address.trim().toLowerCase();
+  const had = asked.get(key);
+  if (had !== undefined) return had;
+  try {
+    const name = await signInNameOf(key);
+    asked.set(key, name);
+    return name;
+  } catch {
+    return ""; // not known either way: the address goes as it is
+  }
+}

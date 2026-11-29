@@ -25,12 +25,22 @@ import {
   memberByListing,
   memberByPath,
 } from "../store/accessGroup";
+import { identityReady, myAddresses } from "../identity";
+import { inTime } from "../inTime";
 import { currentViewer } from "../runtime";
 import { viewerPerson } from "../store/people";
 import { appDocsConfig, docsConfig } from "./docsStore";
 // the ledger transport lives with the request flow it carries (5G2);
 // the probe exercises the REAL one, not a copy
 import { AccessRequest, readLedger, writeLedger } from "./accessRequests";
+
+/** How long one question may take before the probe moves on. The probe
+ *  is what a person runs when something is wrong, so it must always
+ *  FINISH: a question that never answers is reported by name and the
+ *  run goes on (issue review 2026-11-29: a run was photographed stopped
+ *  after its roster line, with nothing to say which step it waited on). */
+const STEP_MS = 15_000;
+const within = <T>(p: Promise<T>, ms: number = STEP_MS): Promise<T> => inTime(p, ms);
 
 export async function runAccessProbe(log: (line: string) => void): Promise<void> {
   const viewer = currentViewer();
@@ -39,6 +49,12 @@ export async function runAccessProbe(log: (line: string) => void): Promise<void>
     return;
   }
   log(`Signed in as ${viewer.name} (${viewer.email}).`);
+  // every address the app knows this person by (identity.ts): a person
+  // whose mail address differs from their sign-in name was once not
+  // recognised as an owner — this line says what "is this me" accepts
+  await within(identityReady(), 5000).catch(() => undefined);
+  const known = myAddresses();
+  log(known.length > 1 ? `OK — also known by: ${known.filter((a) => a !== viewer.email.trim().toLowerCase()).join(", ")}.` : "INFO — known by the sign-in name only (the mail address is the same, or could not be read).");
   // what THIS boot saw — run right after following a share link on a
   // device, this line says whether the ltkdoc parameter ever arrived
   const { launchDebug, readResumeLog } = await import("../links");
@@ -49,7 +65,7 @@ export async function runAccessProbe(log: (line: string) => void): Promise<void>
 
   // ---- roster + app access group (visibility facts) --------------------
   try {
-    const me = await viewerPerson(viewer.objectId);
+    const me = await within(viewerPerson(viewer.objectId));
     log(
       me
         ? `OK — roster row found; app role: ${me.role}.`
@@ -59,9 +75,9 @@ export async function runAccessProbe(log: (line: string) => void): Promise<void>
     log(`FAIL — could not read the roster: ${trim(e)}`);
   }
   try {
-    const ag = await accessGroup();
+    const ag = await within(accessGroup());
     if (ag) {
-      const member = await isGroupMember(ag.id, viewer.objectId);
+      const member = await within(isGroupMember(ag.id, viewer.objectId));
       log(`OK — app access group "${ag.name}": ${member ? "member" : "NOT a member"}.`);
     } else {
       log("INFO — no app access group configured.");
@@ -76,7 +92,7 @@ export async function runAccessProbe(log: (line: string) => void): Promise<void>
   let siteUrl = "";
   let spGroupName = "";
   try {
-    const cfg = await appDocsConfig();
+    const cfg = await within(appDocsConfig());
     const line = (label: string, id: string, name: string) =>
       log(id !== "" ? `OK — ${label} linked: ${name}.` : `INFO — ${label} not linked yet.`);
     line("Document controllers group", cfg.controllersGroupId, cfg.controllersGroupName);
@@ -95,7 +111,7 @@ export async function runAccessProbe(log: (line: string) => void): Promise<void>
   }
   if (ownersId !== "") {
     try {
-      const inPool = await isGroupMember(ownersId, viewer.objectId);
+      const inPool = await within(isGroupMember(ownersId, viewer.objectId));
       log(`INFO — owners & approvers pool: ${inPool ? "member" : "not a member"}.`);
     } catch (e) {
       log(`FAIL — could not read the owners & approvers group: ${trim(e)}`);
@@ -116,14 +132,14 @@ export async function runAccessProbe(log: (line: string) => void): Promise<void>
     const ms = (n: number) => (n < 950 ? `${Math.round(n)} ms` : `${(n / 1000).toFixed(1)} s`);
     const t0 = clock();
     try {
-      await appDocsConfig();
+      await within(appDocsConfig());
       log(`INFO — documents config row (fresh read): ${ms(clock() - t0)}.`);
     } catch (e) {
       log(`FAIL — documents config row: ${trim(e)}`);
     }
     const t1 = clock();
     try {
-      await docsConfig();
+      await within(docsConfig());
       log(`INFO — documents config (session cache, shared with the register): ${ms(clock() - t1)}.`);
     } catch (e) {
       log(`FAIL — documents config: ${trim(e)}`);
@@ -133,7 +149,7 @@ export async function runAccessProbe(log: (line: string) => void): Promise<void>
       log(`${a.member === null ? "FAIL" : "OK"} — ${label}: ${a.member === null ? "no answer" : a.member ? "member" : "not a member"} in ${ms(a.ms)} (${a.note}).`);
     let cfgGroups: { label: string; id: string }[] = [];
     try {
-      const cfg = await appDocsConfig();
+      const cfg = await within(appDocsConfig());
       cfgGroups = [
         { label: "Document controllers", id: cfg.controllersGroupId },
         { label: "Owners & approvers", id: cfg.ownersGroupId },
@@ -144,15 +160,15 @@ export async function runAccessProbe(log: (line: string) => void): Promise<void>
     if (cfgGroups.length === 0) log("SKIP — no document groups linked.");
     for (const g of cfgGroups) {
       log(`· ${g.label}`);
-      const truth = await memberByListing(g.id, viewer.objectId);
+      const truth = await within(memberByListing(g.id, viewer.objectId));
       say("listing (today's road)", truth);
-      const filterMe = await memberByFilter(g.id, viewer.objectId);
+      const filterMe = await within(memberByFilter(g.id, viewer.objectId));
       say("filter road, you", filterMe);
-      const filterNobody = await memberByFilter(g.id, NOBODY);
+      const filterNobody = await within(memberByFilter(g.id, NOBODY));
       say("filter road, a non-member", filterNobody);
-      const pathMe = await memberByPath(g.id, viewer.objectId);
+      const pathMe = await within(memberByPath(g.id, viewer.objectId));
       say("path road, you", pathMe);
-      const pathNobody = await memberByPath(g.id, NOBODY);
+      const pathNobody = await within(memberByPath(g.id, NOBODY));
       say("path road, a non-member", pathNobody);
       const agrees = (me: MembershipAnswer, nobody: MembershipAnswer) =>
         truth.member !== null && me.member === truth.member && nobody.member === false;
@@ -179,7 +195,7 @@ export async function runAccessProbe(log: (line: string) => void): Promise<void>
     when: new Date().toISOString(),
   };
   try {
-    const before = await readLedger();
+    const before = await within(readLedger());
     log(`OK — ledger row read (${before.length} entr${before.length === 1 ? "y" : "ies"}).`);
     await writeLedger([...before, probeEntry]);
     const after = await readLedger();
@@ -208,7 +224,7 @@ export async function runAccessProbe(log: (line: string) => void): Promise<void>
     const { addSiteGroupUser, fetchSiteGroupByName, fetchSiteGroupUsers, removeSiteGroupUser } =
       await import("./sp");
     const myLogin = `i:0#.f|membership|${viewer.email.trim().toLowerCase()}`;
-    const resolved = await fetchSiteGroupByName(siteUrl, spGroupName);
+    const resolved = await within(fetchSiteGroupByName(siteUrl, spGroupName));
     const groupId = Number(
       ((resolved.data ?? {}) as { Id?: unknown }).Id ?? 0
     );

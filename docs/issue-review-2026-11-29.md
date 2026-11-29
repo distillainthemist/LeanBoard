@@ -282,6 +282,103 @@ Not in scope unless Ben says so.
 | 4 | Which document, and what did he try? | Documents he owns; no more detail |
 | 5 | Merge issue 1 into issue 5? | Yes |
 
+## As built (2026-11-30, on dev, unreleased)
+
+Ben approved the plan and asked for the three observed items too
+("Approved, address the out of scope").
+
+### Cluster B — the launch holder
+
+- `links.ts` `launchHolder(graceMs)`: `put`, `read` (by every mount,
+  for 20 seconds), `has`, `settle`. The Documents view link, the
+  priorities view link, the document WORK link and the kiosk document
+  link all use it; the three hand-written copies are gone.
+- `docsScreen.ts` `openWorkDoc` calls `settlePendingWorkDoc()` once
+  the document's overlay has opened, so a remount inside the window
+  does not open it again.
+- A launch that delivers one kind of document link empties the other
+  slot (a work link and a kiosk link cannot both be pending).
+- Tests: `links.test.ts` (the holder against a clock; a work link read
+  twice, then settled). UAT-DOC-133.
+
+### Cluster A — one rule for "is this me"
+
+- `app/src/identity.ts`: `setIdentity`, `addMyAddresses`, `isMe`,
+  `isSelf(address, me)`, `asMine(address)`, `learnMyAddresses`,
+  `identityReady`. The signed-in person's addresses are their sign-in
+  name (set by `runtime.ts` as the host answers, with whatever the
+  device remembered), their roster row's address and their directory
+  profile's mail address and sign-in name (`identityLearn.ts`:
+  `MyProfile_V2`, asked once from `main.ts` after boot, bounded at four
+  seconds, kept in `localStorage` under `ltk-me|<object id>`).
+- **Where it is applied — a deviation in HOW from the brief, not in
+  what.** The brief said every comparison would take the rule in place
+  of `myEmail`. Built instead at the two places addresses ENTER:
+  1. `docs/rows.ts` — a person column's `<col>#email` values and
+     `checkoutEmail` pass through `asMine`, so the signed-in person's
+     mail address reads as their sign-in name in every document row.
+     Every existing comparison in `docsScreen.ts` (owner, approver,
+     reviewer, editor, grants, "checked out by me", the queues) then
+     holds unchanged. One line, not sixty.
+  2. Where an address was STORED by the app and is compared later, the
+     comparison is `isSelf`: `notifyModel.ts` (`withoutSelf` and every
+     plan), `docFlagsModel.ts` (`flagOwners`, `flagAudience`,
+     `flagsForTasks`), `ingestionModel.ts` (`canSeeTask`),
+     `siteScope.ts` (`taskInSite`), `accessRequests.ts`,
+     `tagProposals.ts`, `docsScreen.ts` (who presides over an access
+     request), `uat/store.ts`, `uat/uatTab.ts`, `uat/settingsTab.ts`.
+- `docsScreen.ts` waits for `identityReady()` beside its configuration
+  read, so the first rows are read knowing who the viewer is. On a
+  device that remembers the addresses that wait is nothing.
+- **Teams:** `notify.ts` `sendNotifyTeams` opens the chat with the
+  addresses it holds; on a refusal it asks the directory for each
+  person's sign-in name (`store/people.ts` `signInNameOf`,
+  `SearchUserV2`), and opens it once more by those. No lookup is made
+  when the first attempt lands. Names are kept for the session.
+- Tests: `identity.test.ts`, `identityRules.test.ts` (a row read by
+  mail address comparing as the sign-in name; never their own
+  recipient; their flags and tasks; nothing changed for a person of
+  one address). UAT-DOC-132.
+
+### Observed items, built at Ben's word
+
+- **O1** — `notifyModel.ts` `teamsFailureWords` / `chatFailureWords`:
+  a Teams refusal reads in words ("Teams could not find <name>. Send
+  by email instead."; busy; not allowed; "Teams did not accept it
+  (<its own message, shortened>)"), never the raw reply.
+- **O2** — `lifecycleCmds.ts`: a failed send is told once, in the
+  panel's line beside the buttons; the dialog's top line only points
+  to it.
+- **O3** — `accessProbe.ts`: each read step has fifteen seconds
+  (`inTime.ts`), is reported by name if it does not answer, and the
+  run goes on to "Done."; a new line says which addresses the app
+  knows the person by. UAT-SET-029. Whether the photographed run had
+  hung or was still running is not known; either way it now ends.
+
+### Found while building, NOT built — for Ben
+
+- **O4 — naming such a person on a document from the app.** The app
+  writes people into SharePoint by a login built from the address it
+  holds (`i:0#.f|membership|<address>`, in `model.ts`,
+  `lifecycleCmds.ts`, `roleReassign.ts`, `accessRequests.ts`,
+  `sp.ts`). SharePoint's login for a person is their SIGN-IN name. For
+  a person whose mail address differs, that login names nobody, so
+  assigning them as owner, approver or editor from the app, or
+  seating them in the editors group, is likely to fail or to be
+  refused — the same cause as this cluster, on the write side. The
+  affected owner was presumably named in SharePoint itself. Not
+  reported, not tested, not built: it needs the same lookup
+  (`signInNameOf`) before each such write.
+
+### What has NOT been seen running
+
+Everything hosted. In particular: that the directory profile returns
+the mail address for the affected person; that Teams accepts the chat
+by sign-in name on the retry; and that the second mount of Documents
+now opens the linked document. None of the three can be reproduced on
+dev without (for cluster A) an account whose mail address differs from
+its sign-in name.
+
 ## Close-out (completed in Phase 4)
 
 | # | Final status | Release | Tested (Y/N, how) | Deviation from plan |

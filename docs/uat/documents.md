@@ -1388,3 +1388,30 @@ steps:
 5. On a laptop, paste the link from "Copy link" into the browser.
 expected: step 1 the phone offers to open Power Apps (not a web page), and the Power Apps app opens LeanBoard at that place; step 2 the app restarts into that place — the code carries restartApp=true, which Microsoft documents for canvas apps; IF it only brings the app forward where it was, record that: the Scan button inside the field page is then the way to move a running app; step 3 the document opens by itself with no app chrome; the place opens; step 4 the same, unless the organisation's device policy sends links to the browser; step 5 the web link opens LeanBoard in the browser at the same place — a laptop cannot follow the code's link
 
+### UAT-DOC-132 — A person whose mail address differs from their sign-in name is still themselves
+persona: owner
+modules: identity.ts identityLearn.ts runtime.ts main.ts docs/rows.ts docs/docsScreen.ts docs/notifyModel.ts docs/notify.ts docs/docFlagsModel.ts docs/ingestionModel.ts docs/siteScope.ts docs/accessRequests.ts docs/tagProposals.ts store/people.ts
+preconditions: a person whose mail address is NOT their sign-in name (in Outlook their address reads differently from what they sign in with), in the Owners & approvers group, named as the owner of one document, an approver of another and a reviewer of a third; a second person, a controller; a third person whose two addresses are the same
+steps:
+1. As the first person open Settings → Access diagnostics and run it. Read the line under "Signed in as".
+2. Open the document they own. Read the commands offered. Check it out and look at its row in the register.
+3. Open the document they approve, and the one they review.
+4. As the controller, flag the first document for review and send the card. Then run a lifecycle step on a document the first person must hear about, and press "Send on Teams".
+5. As the first person, run a step whose next person is themselves and one other. Read who the message goes to.
+6. As the third person, repeat steps 2 and 4 with their own documents.
+expected: step 1 the diagnostic says "also known by" and their mail address; step 2 the owner's commands are offered exactly as for any other owner; the row reads "✎ you", not another person's lock; step 3 the approver's and the reviewer's commands are offered; step 4 the Teams card and the message both ARRIVE with the first person (before this fix: "Could not open the chat … 'user@odata.bind' field is missing"); step 5 they are not offered themselves as a recipient; step 6 nothing has changed for a person whose two addresses are the same
+
+### UAT-DOC-133 — The link in a message opens the document
+persona: reviewer
+modules: links.ts docs/docsScreen.ts screens/hub.ts docs/docSolo.ts docs/notifyPanel.ts docs/flagDialog.ts
+preconditions: a "needs your review" message from a lifecycle step, a flag card, and an access request, each received on Teams and by email; a Documents view link; a priorities view link; a document's "Share document…" link
+steps:
+1. With LeanBoard closed, follow the link in the review message, from Teams.
+2. Close the document. Change a column in the register (Choose columns), within a few seconds of the document opening.
+3. With LeanBoard open in another browser tab, follow the same link from the email.
+4. Follow the link in the flag card, and the one in the access request.
+5. Follow a link to a document in a library you cannot see.
+6. Follow the Documents view link, the priorities view link, and the "Share document…" link.
+7. A Teams send that fails for a reason of its own (send to a person with no Teams, or with the network off).
+expected: step 1 Documents opens with THAT document in its popped-up view, its details open and its commands live — not the plain register; step 2 the document does not open again by itself; step 3 the same as step 1, in a new tab; step 4 each opens its own document; step 5 the register opens with a line saying the linked document's library is not available to you; step 6 each opens as it always did — the view applied, the priorities view applied, the document alone on its page; step 7 the failure is said ONCE, in the line beside the Send buttons, in plain words ("Teams could not find <name>. Send by email instead.", or "Teams did not accept it …") with no brackets, codes or request ids; the line at the top of the dialog only points to it
+

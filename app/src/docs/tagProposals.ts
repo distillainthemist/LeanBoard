@@ -5,6 +5,7 @@
 // carries a message to the proposer (the issues pattern — never
 // silent). Proposals are never deleted: the decision is the record.
 
+import { isSelf } from "../identity";
 import { currentViewer } from "../runtime";
 import { Ben_ltktagproposalsService } from "../generated/services/Ben_ltktagproposalsService";
 import { LifecycleStage, SiteDictionary, stageOfTerm, tagLabelProblems } from "./model";
@@ -281,7 +282,7 @@ export async function declineProposal(
   }
   const me = currentViewer();
   const myEmail = (me?.email ?? "").toLowerCase();
-  if (p.proposerEmail === "" || p.proposerEmail === myEmail) {
+  if (p.proposerEmail === "" || isSelf(p.proposerEmail, myEmail)) {
     return { error: "", warn: "" }; // nothing to deliver, or self
   }
   try {

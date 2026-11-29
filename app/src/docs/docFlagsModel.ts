@@ -5,6 +5,8 @@
 // controllers triage; Mark reviewed offers to close. vitest covers
 // this module; the store (docFlags.ts) talks to Dataverse.
 
+import { isSelf } from "../identity";
+
 export interface DocFlag {
   id: string;
   site: string;
@@ -57,7 +59,7 @@ export function rolePeopleOf(values: Record<string, string>, internal: string): 
 /** The owners a flag goes to: the named owners, less the person
  *  flagging (Teams refuses a chat with yourself). */
 export function flagOwners(named: FlagPerson[], myEmail: string): FlagPerson[] {
-  return named.filter((p) => p.email.toLowerCase() !== myEmail.toLowerCase());
+  return named.filter((p) => !isSelf(p.email, myEmail));
 }
 
 /** Who hears a flag, and the words the dialog says it with: the
@@ -66,7 +68,7 @@ export function flagOwners(named: FlagPerson[], myEmail: string): FlagPerson[] {
 export function flagAudience(named: FlagPerson[], controllers: FlagPerson[], myEmail: string): { recipients: FlagPerson[]; label: string } {
   const owners = flagOwners(named, myEmail);
   if (owners.length > 0) return { recipients: owners, label: `${owners.map((p) => p.name).join(", ")} (${owners.length === 1 ? "the owner" : "the owners"}) will` };
-  const recipients = controllers.filter((m) => m.email !== "" && m.email.toLowerCase() !== myEmail.toLowerCase());
+  const recipients = controllers.filter((m) => m.email !== "" && !isSelf(m.email, myEmail));
   return {
     recipients,
     label: `${named.length > 0 ? "You are the owner" : "No owner is named on this document"} — the document controllers (${recipients.map((p) => p.name).join(", ") || "none found"}) will`,
@@ -103,7 +105,7 @@ export function flagsForTasks(
   const me = who.myEmail.trim().toLowerCase();
   return flags
     .filter((f) => f.status === "open")
-    .filter((f) => who.isController || (me !== "" && (who.ownerEmailsOf(f) ?? []).some((e) => e.trim().toLowerCase() === me)))
+    .filter((f) => who.isController || (me !== "" && (who.ownerEmailsOf(f) ?? []).some((e) => isSelf(e, me))))
     .sort((a, b) => (a.flaggedAt < b.flaggedAt ? 1 : a.flaggedAt > b.flaggedAt ? -1 : 0));
 }
 

@@ -8,6 +8,8 @@ import {
   latestInstanceIso,
   launchTarget,
   setAppHost,
+  launchHolder,
+  settlePendingWorkDoc,
   takePendingDoc,
   takePendingDocView,
   takePendingWorkDoc,
@@ -81,9 +83,17 @@ describe("launchTarget", () => {
     expect(launchTarget()).toBe("#/"); // full app — the overlay needs its commands
     expect(hasPendingWorkDoc()).toBe(true); // the peek does not consume
     expect(hasPendingWorkDoc()).toBe(true);
+    // the hub mounts Documents twice on a launch and the first mount is
+    // thrown away: a read does not consume (issue review 2026-11-29 —
+    // read once, the document never opened)
     expect(takePendingWorkDoc()).toBe("list-1:42");
-    expect(hasPendingWorkDoc()).toBe(false); // the take does
+    expect(takePendingWorkDoc()).toBe("list-1:42");
+    expect(hasPendingWorkDoc()).toBe(true);
     expect(takePendingDoc()).toBe(""); // the kiosk slot stays empty
+    // the document has opened: it does not open again on a remount
+    settlePendingWorkDoc();
+    expect(takePendingWorkDoc()).toBe("");
+    expect(hasPendingWorkDoc()).toBe(false);
   });
 
   it("an unknown mode value falls back to the kiosk", () => {
@@ -135,3 +145,28 @@ describe("latestInstanceIso", () => {
     expect(iso).toBe("2026-07-20T06:00");
   });
 });
+
+describe("a payload a launch delivers (issue review 2026-11-29, cluster B)", () => {
+  it("is readable by every mount inside the window, then gone", () => {
+    const h = launchHolder(20_000);
+    expect(h.read(0)).toBe("");
+    expect(h.has(0)).toBe(false);
+    h.put("list-1:42", 1_000);
+    expect(h.read(1_001)).toBe("list-1:42"); // the mount that is thrown away
+    expect(h.read(9_000)).toBe("list-1:42"); // the mount that stays
+    expect(h.has(21_000)).toBe(true);
+    expect(h.read(21_001)).toBe("");
+    expect(h.read(1_500)).toBe(""); // once gone it stays gone
+  });
+
+  it("is dropped once the screen says it has acted on it", () => {
+    const h = launchHolder();
+    h.put("list-1:42", 1_000);
+    h.settle();
+    expect(h.read(1_001)).toBe("");
+    // a new launch fills it again
+    h.put("list-2:7", 2_000);
+    expect(h.read(2_001)).toBe("list-2:7");
+  });
+});
+
