@@ -23,7 +23,12 @@ async function viewWords(): Promise<(v: SharedView) => string> {
   const dict = app.sites[siteKey(app.siteUrl)];
   const labelOf = (col: string): string => dict?.columns.find((c) => c.internal === col)?.label || col;
   return (v) => {
-    const lib = v.listId === "" ? "All libraries" : (libraries.find((l) => l.listId.toLowerCase() === v.listId.toLowerCase())?.config.title || libraries.find((l) => l.listId.toLowerCase() === v.listId.toLowerCase())?.name || "A library no longer in Documents");
+    const titleOf = (id: string): string => {
+      const l = libraries.find((x) => x.listId.toLowerCase() === id.toLowerCase());
+      return l ? l.config.title || l.name : "a library no longer in Documents";
+    };
+    // one library, a set of them, or all
+    const lib = v.listId !== "" ? titleOf(v.listId) : v.libs.length > 0 ? v.libs.map(titleOf).join(", ") : "All libraries";
     const terms = [v.orgPath[v.orgPath.length - 1] ?? "", ...v.filters.map((f) => f.path[f.path.length - 1] ?? "")].filter((t) => t !== "");
     return [lib, ...terms, ...viewFilterWords(v, labelOf), ...(v.nonCurrent ? ["drafts and superseded included"] : [])].join(" · ");
   };

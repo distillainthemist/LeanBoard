@@ -9,6 +9,8 @@ import {
   parseDocViews,
   parseFavDocs,
   serializeDocViews,
+  libsToOpen,
+  libsToSave,
   serializeFavDocs,
   toCsv,
   viewFromPaste,
@@ -19,6 +21,7 @@ describe("view link payload", () => {
     const v = {
       name: "My casting view",
       listId: "l1",
+      libs: [] as string[],
       query: "sop",
       contents: true,
       nonCurrent: true,
@@ -240,3 +243,47 @@ describe("date filters ride the view (2026-08-03)", () => {
   });
 
 });
+
+// issue review 2026-11-30, issue 2: a view saved with three of four
+// libraries ticked reopened with all four — it could hold one or none
+describe("a view's libraries", () => {
+  const ALL = ["L-Controlled", "L-Records", "L-Working", "L-UAT"];
+
+  it("records one library, a SET of them, or nothing for all", () => {
+    expect(libsToSave(["L-Records"], ALL)).toEqual({ listId: "L-Records", libs: [] });
+    expect(libsToSave(["L-Working", "L-Controlled", "l-records"], ALL)).toEqual({ listId: "", libs: ["l-controlled", "l-records", "l-working"] });
+    expect(libsToSave(ALL, ALL)).toEqual({ listId: "", libs: [] });
+    expect(libsToSave([], ALL)).toEqual({ listId: "", libs: [] });
+  });
+
+  it("the set rides the stored view and the link; one and all are stored as they always were", () => {
+    const set = { ...emptyDocView(), name: "BSL", ...libsToSave(["L-Controlled", "L-Records", "L-Working"], ALL) };
+    const back = decodeDocView(encodeDocView(set));
+    expect(back.libs).toEqual(["l-controlled", "l-records", "l-working"]);
+    expect(back.listId).toBe("");
+    expect(parseDocViews(serializeDocViews([set]))[0].libs).toEqual(set.libs);
+    // byte for byte as before for a view of one library, and of all
+    expect(encodeDocView({ ...emptyDocView(), listId: "l1" })).toBe('{"l":"l1"}');
+    expect(encodeDocView(emptyDocView())).toBe("{}");
+    // a view saved before sets existed reads as "all"
+    expect(decodeDocView('{"q":"pump"}').libs).toEqual([]);
+    // one library wins over a stray set
+    expect(decodeDocView('{"l":"l1","ls":["a","b"]}').libs).toEqual([]);
+  });
+
+  it("opens with exactly its libraries, of those the person can see", () => {
+    const three = { listId: "", libs: ["l-controlled", "l-records", "l-working"] };
+    expect(libsToOpen(three, ALL)).toEqual({ ids: ["L-Controlled", "L-Records", "L-Working"], lost: false });
+    // a person who cannot see one of them gets the rest
+    expect(libsToOpen(three, ["L-Controlled", "L-Records"])).toEqual({ ids: ["L-Controlled", "L-Records"], lost: false });
+    // a library added since is NOT ticked by the view
+    expect(libsToOpen(three, [...ALL, "L-New"]).ids).not.toContain("L-New");
+    // none of them is here any more: all, and it says so
+    expect(libsToOpen(three, ["L-UAT"])).toEqual({ ids: ["L-UAT"], lost: true });
+    // one library, and all, as before
+    expect(libsToOpen({ listId: "l-records", libs: [] }, ALL)).toEqual({ ids: ["L-Records"], lost: false });
+    expect(libsToOpen({ listId: "gone", libs: [] }, ALL)).toEqual({ ids: ALL, lost: true });
+    expect(libsToOpen({ listId: "", libs: [] }, ALL)).toEqual({ ids: ALL, lost: false });
+  });
+});
+

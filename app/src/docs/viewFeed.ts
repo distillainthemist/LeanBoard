@@ -104,6 +104,7 @@ export function filtersByColumn<T extends { col: string }>(filters: T[]): { col:
 export const CARD_VIEW_PARTS: Record<keyof DocView, "applied" | "said" | "no meaning"> = {
   name: "no meaning",
   listId: "applied",
+  libs: "applied",
   query: "applied",
   contents: "said",
   nonCurrent: "applied",

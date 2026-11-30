@@ -1416,3 +1416,29 @@ steps:
 7. A Teams send that fails for a reason of its own (send to a person with no Teams, or with the network off).
 expected: step 1 Documents opens with THAT document in its popped-up view, its details open and its commands live — not the plain register; step 2 the document does not open again by itself; step 3 the same as step 1, in a new tab; step 4 each opens its own document; step 5 the register opens with a line saying the linked document's library is not available to you; step 6 each opens as it always did — the view applied, the priorities view applied, the document alone on its page; step 7 the failure is said ONCE, in the line beside the Send buttons, in plain words ("Teams could not find <name>. Send by email instead.", or "Teams did not accept it …") with no brackets, codes or request ids; the line at the top of the dialog only points to it
 
+### UAT-DOC-134 — A field interface opens a document as Documents does
+persona: reader
+modules: docs/fieldUi/source.ts docs/fieldUi/page.ts docs/openWords.ts docs/docsScreen.ts
+preconditions: a field interface over a production-sized library (many person and term columns); a starred document; a printed code for a document; a "needs your review" message with its link; a way to drop the network; the browser's network list open (a super admin, on a laptop)
+steps:
+1. In the field interface search for a document and tap a result. Then tap one from a tile's list, one from "Other" and one from "My favourites".
+2. Watch the network list while a document opens, and compare with the same document opened from the Documents tab.
+3. Press "Scan QR code" and scan a document's code.
+4. Drop the network and tap a document. Restore it and tap again.
+5. Follow the link in the message. Then, as a controller, use "Replace content" on a document and look at the viewer that reopens.
+expected: step 1 each opens in the viewer without a long "Opening the document…" wait, and its properties pane fills in as it does in Documents; step 2 no request for the document's whole row is made before the viewer opens — the same requests as Documents makes; step 3 the document opens after one small request; step 4 a plain sentence ("SharePoint did not answer. Try again in a moment.") with no brackets, codes or gateway names; it opens once the network is back; step 5 the message's document opens with its commands live, and the viewer reopens on the replaced content — each as before
+
+### UAT-DOC-135 — A view remembers the libraries it was saved with
+persona: controller
+modules: docs/views.ts docs/docsScreen.ts docs/docsCards.ts docs/viewFeed.ts docs/fieldUi/builderTab.ts
+preconditions: at least four libraries visible to you (a person in UAT mode has the UAT library as one); a second person who cannot see one of them; a view saved BEFORE this release with several libraries ticked; a board with a document card
+steps:
+1. Tick three of the four libraries. Save the view as your own, and again for the site. Open another view, then reopen each.
+2. Press "Copy link to this view" with the three ticked. Open the link in a new tab, and as the second person.
+3. Save a view with one library ticked, and one with all ticked. Reopen each.
+4. Reopen the view saved before this release. Then tick the three you meant, press "Update", and reopen it.
+5. Open a three-library view, tick the fourth, and read the title.
+6. Paste the three-library view's link into a document card's settings on a board.
+7. Settings → Document interfaces → Saved views: read the line under the three-library site view.
+expected: step 1 exactly the three are ticked each time — the fourth (the UAT library, for a person in UAT mode) stays unticked; step 2 the same three for you; the second person gets the ones of the three they can see; step 3 one library, and all libraries, as before; step 4 the old view still opens with every library ticked (it was stored as "all"); after Update it opens with the three; step 5 the title reads the view as edited, with Update offered; step 6 the card lists documents from those three libraries only; step 7 the line names the three libraries, not "All libraries"
+

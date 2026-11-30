@@ -281,6 +281,52 @@ Both taken into the build at Ben's word ("Yes to both").
 Also learnt: the message link of the last round (issue 5 of
 `issue-review-2026-11-29.md`) is now confirmed working in PRODUCTION.
 
+## As built (2026-12-01, on dev, unreleased)
+
+### Issue 1
+
+- `docs/fieldUi/source.ts` `openDocument` opens with the row in hand:
+  the library's drive, then `openDocViewer`. The whole-row read is
+  gone. A row with no file behind it (`uniqueId === ""` and an item
+  number — a scanned document code) is read for the file's own fields
+  only (`fields: []`).
+- **O1** — `docs/openWords.ts` `openFailureWords`: "SharePoint did not
+  answer. Try again in a moment." / "You do not have access to this
+  document." / "This document is no longer there." / "SharePoint is
+  busy…" / a plain fallback. The raw reply goes to the console only.
+  The message link's failure line uses it too.
+- **O2** — `openWords.ts` `rowFieldsToOpen` and `docsScreen.ts`
+  `fieldsToOpen(lib)`: the columns on show plus the ones the commands
+  are decided by (status, owner, approvers, reviewers, revision
+  editors — the site's and the library's own mapping), only those the
+  library carries. `openWorkDoc` (the message link) asks for those,
+  and on a failed read once more for the command columns alone. The
+  re-open after "Replace content" asks for the same.
+- Tests: `openWords.test.ts` (the screenshot's own reply). UAT-DOC-134.
+
+### Issue 2
+
+- `docs/views.ts`: `DocView.libs`; `libsToSave(selected, all)` (one →
+  `listId`; all → nothing; some → the set, lower-cased and sorted so
+  two views of the same libraries compare equal); `libsToOpen(view,
+  available)` (`lost` when the view named libraries and none is
+  here). Stored under `ls`, only when it is a set — a view of one
+  library or of all is written byte for byte as before.
+- `docs/docsScreen.ts`: `currentView()` records it; the boot ticks
+  `libsToOpen(...)`; a view whose libraries are all gone opens on all
+  and the status line says so after the list is up; the two places
+  that widen a view to all libraries clear the set.
+- `docs/docsCards.ts`: a card from a pasted view lists from the set;
+  `viewFeed.ts` `CARD_VIEW_PARTS.libs = "applied"`.
+- `fieldUi/builderTab.ts`: a shared view's line names its libraries.
+- Tests: `docsViews.test.ts` ("a view's libraries"). UAT-DOC-135.
+
+### Not seen running
+
+Everything hosted. Issue 1's original failure cannot be reproduced on
+dev (its libraries have few columns); what dev can show is that
+documents open from every kind of row and that the request is gone.
+
 ## Close-out (completed in Phase 4)
 
 | # | Final status | Release | Tested (Y/N, how) | Deviation from plan |

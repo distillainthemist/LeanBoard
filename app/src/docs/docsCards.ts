@@ -207,6 +207,15 @@ async function resolveCardScope(opts: CardMount): Promise<CardScope> {
       out.fatal = "The pasted view's library is not exposed here.";
       return out;
     }
+  } else if (out.view.libs.length > 0) {
+    // a view saved with SOME of the libraries ticked: the card lists
+    // from those, as the view does (issue review 2026-11-30)
+    const set = new Set(out.view.libs);
+    libs = libraries.filter((l) => set.has(l.listId.toLowerCase()));
+    if (libs.length === 0) {
+      out.fatal = "None of the pasted view's libraries is exposed here.";
+      return out;
+    }
   }
   const wantNames = cfg(opts, "docsLibrary")
     .split(",")

@@ -17,8 +17,14 @@ export interface DocFilter {
 export interface DocView {
   /** Display name ("" for the transient state a link carries). */
   name: string;
-  /** Library list id, "" = all documents. */
+  /** Library list id, "" = all documents — or the SET in `libs`. */
   listId: string;
+  /** The libraries ticked when the view was saved, when they were SOME
+   *  BUT NOT ALL of them (list ids, lower-cased, sorted). [] = one
+   *  library (`listId`) or all of them. Until 2026-12-01 a view could
+   *  hold one library or none, so one saved with three of four ticked
+   *  reopened with all four (issue review 2026-11-30, issue 2). */
+  libs: string[];
   query: string;
   /** "Search everything" toggle (contents and all fields). */
   contents: boolean;
@@ -66,6 +72,7 @@ export function emptyDocView(): DocView {
   return {
     name: "",
     listId: "",
+    libs: [],
     query: "",
     contents: false,
     nonCurrent: false,
@@ -85,10 +92,43 @@ export function emptyDocView(): DocView {
 
 const asStr = (v: unknown): string => (typeof v === "string" ? v.trim() : "");
 
+/** List ids as a set a view can be compared by: lower-cased, once
+ *  each, sorted. */
+const libSet = (ids: string[]): string[] => [...new Set(ids.map((i) => i.trim().toLowerCase()).filter((i) => i !== ""))].sort();
+
+/** What a view records of the libraries ticked: ONE → that library;
+ *  ALL of them → nothing (a library added later then joins the view,
+ *  as "all" promises); SOME → the set. */
+export function libsToSave(selected: string[], all: string[]): { listId: string; libs: string[] } {
+  const sel = libSet(selected);
+  const every = libSet(all);
+  if (sel.length === 1) return { listId: selected.find((s) => s.trim().toLowerCase() === sel[0]) ?? sel[0], libs: [] };
+  if (sel.length === 0 || sel.length >= every.length) return { listId: "", libs: [] };
+  return { listId: "", libs: sel };
+}
+
+/** The libraries a view opens with, of those the person can see: its
+ *  one library, its set, or all. `lost` = the view named libraries and
+ *  none of them is here any more, so it opened on all. */
+export function libsToOpen(view: Pick<DocView, "listId" | "libs">, available: string[]): { ids: string[]; lost: boolean } {
+  const here = (id: string): string | undefined => available.find((a) => a.trim().toLowerCase() === id.trim().toLowerCase());
+  if (view.listId !== "") {
+    const one = here(view.listId);
+    return one !== undefined ? { ids: [one], lost: false } : { ids: available, lost: true };
+  }
+  if (view.libs.length > 0) {
+    const some = view.libs.map(here).filter((x): x is string => x !== undefined);
+    return some.length > 0 ? { ids: some, lost: false } : { ids: available, lost: true };
+  }
+  return { ids: available, lost: false };
+}
+
 function viewToJson(v: DocView): Record<string, unknown> {
   const o: Record<string, unknown> = {};
   if (v.name !== "") o.n = v.name;
   if (v.listId !== "") o.l = v.listId;
+  // only a set: one library or all of them is stored as it always was
+  if (v.listId === "" && v.libs.length > 0) o.ls = v.libs;
   if (v.query !== "") o.q = v.query;
   if (v.contents) o.c = 1;
   if (v.nonCurrent) o.d = 1;
@@ -119,6 +159,7 @@ function viewFromJson(raw: unknown): DocView {
   const o = raw as Record<string, unknown>;
   out.name = asStr(o.n);
   out.listId = asStr(o.l);
+  out.libs = out.listId === "" && Array.isArray(o.ls) ? libSet((o.ls as unknown[]).map(asStr)) : [];
   out.query = asStr(o.q);
   out.contents = o.c === 1 || o.c === true;
   out.nonCurrent = o.d === 1 || o.d === true;

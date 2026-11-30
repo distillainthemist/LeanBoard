@@ -46,6 +46,7 @@ import { DocLibrary, docsConfig } from "./docsStore";
 import { groupTitle, lossWords, mayManageShared, saveTargets, takeSharedOpen, viewsFor, withRemoved, withRenamed, withSaved } from "./sharedViews";
 import { changeSharedViews } from "./sharedViewsStore";
 import { askSite } from "./siteChoice";
+import { openFailureWords, rowFieldsToOpen } from "./openWords";
 import { identityReady, isSelf } from "../identity";
 import { bareFavourite, favouriteRows } from "./favouriteRows";
 import {
@@ -120,6 +121,8 @@ import {
   decodeDocView,
   emptyDocUiPrefs,
   emptyDocView,
+  libsToOpen,
+  libsToSave,
   columnsToShow,
   encodeDocView,
   parseSharedViews,
@@ -424,12 +427,14 @@ export function mountDocs(
     // the ticks carried across a library change lead (the view that
     // rides with them names no library of its own); else a view's
     // library, or all; else the person's last ticks
+    // a view opens with its one library, its SET of libraries, or all
+    // (`libsToOpen`); `lost` = it named libraries and none is here now
+    const viewLibs0 = bootView !== null ? libsToOpen(bootView, allListIds) : { ids: allListIds, lost: false };
+    const viewLibsLost = stashedLibs === null && viewLibs0.lost;
     const wantedIds: string[] =
       stashedLibs ??
       (bootView !== null
-        ? bootView.listId !== ""
-          ? [bootView.listId]
-          : allListIds
+        ? viewLibs0.ids
         : selected !== ""
           ? [selected]
           : uiState.libraries.length > 0
@@ -1538,7 +1543,7 @@ export function mountDocs(
               const page = await renderListPage(
                 app.siteUrl,
                 row.listId,
-                buildRenderViewXml({ idIn: [row.id], fields: (lib?.config.columns ?? []).filter((c) => c.available).map((c) => c.internal), rowLimit: 1 })
+                buildRenderViewXml({ idIn: [row.id], fields: lib ? fieldsToOpen(lib).full : [], rowLimit: 1 })
               ).catch(() => ({ rows: [] as DocRow[] }));
               if (dead) return;
               closeViewer?.();
@@ -1567,6 +1572,15 @@ export function mountDocs(
      * dictionary yet falls back to the per-library ticks, so an
      * unconfigured site still browses.
      */
+    /** The columns asked for when ONE document's row is read to open
+     *  it (`openWords.ts` `rowFieldsToOpen`): the register's own
+     *  columns and the ones the commands are decided by. */
+    const fieldsToOpen = (lib: DocLibrary): { full: string[]; gate: string[] } =>
+      rowFieldsToOpen(
+        new Set(lib.config.columns.map((c) => c.internal)),
+        chosenColumns.length > 0 ? chosenColumns : defaultInternals(),
+        [statusInternal, ownerInternal, approversInternal, reviewersInternal, revEditorsInternal, ...["status", "owner", "approvers", "reviewers", "revisionEditors"].map((role) => libRoleInternal(lib.config.columns, role, ""))]
+      );
     const defaultInternals = (): string[] => {
       if (siteDict.columns.length > 0) return defaultColumnsFor(siteDict, viewTypes());
       const wanted = new Set<string>();
@@ -2727,7 +2741,7 @@ export function mountDocs(
       pendingSort = { ...sort };
       pendingDefaultCols = defaultColsOnPurpose;
       if (entering) {
-        viewBeforeFav = { ...currentView(), listId: "" };
+        viewBeforeFav = { ...currentView(), listId: "", libs: [] };
         pendingView = { ...emptyDocView(), columns: chosenColumns };
       } else {
         pendingView = viewBeforeFav ?? { ...emptyDocView(), columns: chosenColumns };
@@ -2779,7 +2793,7 @@ export function mountDocs(
      *  change used to drop all four). */
     const carryView = (ids: string[]) => {
       pendingLibs = ids;
-      pendingView = { ...currentView(), listId: "" };
+      pendingView = { ...currentView(), listId: "", libs: [] };
       pendingSort = { ...sort };
       pendingDefaultCols = defaultColsOnPurpose;
     };
@@ -6199,7 +6213,9 @@ export function mountDocs(
       const org = filterFor("");
       return {
         ...emptyDocView(),
-        listId: current?.listId ?? "",
+        // one library, a SET of them, or all (issue review 2026-11-30:
+        // a view saved with three of four ticked reopened with all four)
+        ...libsToSave(favMode ? [] : selectedIds, allListIds),
         query: query.trim(),
         contents: searchContents,
         // the toggle rides the view and the link (issue 22): ticked =
@@ -6999,22 +7015,21 @@ export function mountDocs(
         status.textContent = "The linked document's library is not available to you.";
         return;
       }
-      const page = await renderListPage(
-        app.siteUrl,
-        lib.listId,
-        buildRenderViewXml({
-          idIn: [itemId],
-          fields: lib.config.columns.filter((c) => c.available).map((c) => c.internal),
-          rowLimit: 1,
-        })
-      );
+      // what a register row carries, not "every available column" — a
+      // query over many person and term columns is slow, and past
+      // twelve it is throttled; and if even that fails, the few columns
+      // the commands are decided by (issue review 2026-11-30, O2)
+      const ask = fieldsToOpen(lib);
+      const read = (fields: string[]) => renderListPage(app.siteUrl, lib.listId, buildRenderViewXml({ idIn: [itemId], fields, rowLimit: 1 }));
+      let page = await read(ask.full);
+      if (page.error !== "" && !dead) page = await read(ask.gate);
       if (dead) return;
       const row = page.rows[0];
       if (row === undefined) {
         // soft errors are named, not painted as "gone" (the docSolo lesson)
         status.textContent =
           page.error !== ""
-            ? `The linked document could not be loaded: ${page.error.slice(0, 160)}`
+            ? `The linked document did not open. ${openFailureWords(page.error)}`
             : "The linked document no longer exists (or you cannot see it).";
         return;
       }
@@ -7046,7 +7061,10 @@ export function mountDocs(
           onlyApproved = false;
           paintChips();
         }
-        void load(true, "open");
+        void load(true, "open").then(() => {
+          // said once the list is up, so the count does not wipe it
+          if (viewLibsLost && !dead) status.textContent = `${status.textContent ?? ""} · This view's libraries are no longer in Documents, so it opened on all libraries.`;
+        });
       });
       if (workDoc !== "") void openWorkDoc(workDoc);
     });
