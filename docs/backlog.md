@@ -5,6 +5,14 @@ its decision date and enough context to pick it up cold. The phase plans
 (`leanboard-phase5-plan.md`, `leanboard-standard-documents-plan.md`)
 stay the design detail; this is the queue.
 
+## Released in v0.102.1 (2026-12-02)
+
+**The 2026-11-30 issue round** — three reports, not from this queue:
+`issue-review-2026-11-30.md`. A field document opens with the row in
+hand; a saved view remembers its set of libraries. Nothing joined this
+list. One report stays open until production shows it: field documents
+opening reliably when SharePoint is slow.
+
 ## Released in v0.102.0 (2026-11-30)
 
 **The field document interface** — a new piece of work, not from this

@@ -531,6 +531,25 @@ workflow (the asset is replaced) and import again.
   review's summary tiles and the task banner heading removed) is
   SOLUTION-CARRYING for the Utilities app only: prod imports the managed
   solution; the LeanBoard app is unchanged. No schema change.
+  v0.102.1 (2026-12-02, app-only, no schema: the 2026-11-30 issue
+  round — `docs/issue-review-2026-11-30.md`, closed with
+  `docs/issue-resolutions-2026-11-30.csv`. TWO RULES: (1) **never read
+  "every available column" to open one document** — the field
+  interface did, before every open, on the wrong belief that the
+  viewer needed it (the viewer reads its properties itself,
+  `itemDetails`); in production it was slow and failed with a gateway
+  error. A document opens with the row in hand, as `onRowOpen` does;
+  where a row must be read (a message's link, a scanned code), ask for
+  what `docs/openWords.ts` `rowFieldsToOpen` gives or for nothing.
+  (2) **a view's libraries are one, a SET, or all** — `views.ts`
+  `DocView.libs`, `libsToSave`, `libsToOpen`; the set is stored only
+  when it is some but not all, so old views read as before. A failed
+  open reads in words (`openFailureWords`). Prod: install the app,
+  "Lock every older build" (an older bundle drops a view's set).
+  LESSON: before adding a read "so the next screen has what it needs",
+  check that the next screen does not already fetch it — and remember
+  dev's libraries are small: a request that is cheap there can be the
+  one that fails in production.)
   v0.102.0 (2026-11-30, SCHEMA-CARRYING — the table
   `ben_ltkdocinterface`: the field document interface, all seven
   stages — `docs/field-interface-plan-2026-11-29.md` — and the

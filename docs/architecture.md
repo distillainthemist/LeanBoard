@@ -1446,6 +1446,13 @@ under `app/src/docs/fieldUi/`.
   id is required by Microsoft since December 2025; `restartApp` is
   documented for canvas apps and unproven here. "Copy link" stays the
   web link.
+- **Opening a document** (2026-12-02, issue review 2026-11-30): the
+  field page opens a document with the row it has, as the Documents
+  tab does — the library's drive, then the viewer, which reads the
+  properties pane itself. It never re-reads the row first. A row is
+  read only where there is none to hand (a scanned code: the file's
+  own fields; a message's link in Documents: a register row's columns,
+  `docs/openWords.ts` `rowFieldsToOpen`).
 - **The scanner** (stage 7): "Scan" on the field page reads a QR code
   with the device's camera (`fieldUi/scan.ts`) and follows it only if
   it is a field-interface or document link for THIS app in THIS

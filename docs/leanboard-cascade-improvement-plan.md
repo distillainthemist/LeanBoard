@@ -1515,6 +1515,38 @@ reschedule/cancel history with a reason picklist.
   **Unexplained and still open:** report 1's own fault (a 2027 view
   with no pillar row, not reproduced) and why Approve failed on the
   edit request of report 16.
+- **2026-12-02 — released as v0.102.1** (app-only, no schema;
+  Utilities unchanged). **The 2026-11-30 issue round**, three reports
+  filed against v0.102.0 in production (`issue-review-2026-11-30.md`,
+  closed with `issue-resolutions-2026-11-30.csv`, read clean by the
+  app's own import reader). **Production:** install the app, then
+  "Lock every older build" — an older bundle drops a view's set of
+  libraries when it saves the view. **Tell the sites:** a saved view
+  now reopens with exactly the libraries it was saved with; a view
+  saved before today with several libraries ticked was stored as "all
+  libraries" and stays so until it is opened, set and updated.
+  **Issue 1 — a document would not open from the field interface**
+  (a gateway error, when SharePoint was slow): the page re-read the
+  document's whole row, every column, before opening it — a request
+  the viewer never needed and the only one the Documents tab does not
+  make. It now opens with the row in hand; a scanned document code
+  alone makes a small read. A failed open reads in plain words
+  (`docs/openWords.ts`). The message link and the re-open after
+  "Replace content" ask for a register row's columns, not every
+  column. **Issue 2 — a saved view reopened with every library
+  ticked**: a view held one library or none; it now records the set
+  (`views.ts` `DocView.libs`, `libsToSave`, `libsToOpen`), on a view,
+  on its link and on a doc card built from it. **Issue 3** (find
+  documents that link to old libraries): declined for LeanBoard at
+  Ben's word — a separate agent in the production environment.
+  **Tested on dev by Ben:** all three walk tests. **Released with the
+  fault itself unseen:** issue 1's gateway error never occurred on dev
+  (its libraries have few columns), so it is Partially resolved until
+  production opens documents reliably. **To UAT:** a doc card
+  following a view's set (UAT-DOC-135 step 6); the failure words
+  (UAT-DOC-134 step 4). The push of this round's dev build failed
+  three times over a slow connection before it landed — nothing was
+  called testable until the output said so.
 - **2026-11-30 — released as v0.102.0** (SCHEMA-CARRYING: the new
   table `ben_ltkdocinterface`; Utilities unchanged). **The field
   document interface**, all seven stages

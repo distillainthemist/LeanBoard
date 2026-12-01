@@ -337,11 +337,31 @@ the fourth attempt. Nothing was called testable until the output read
 | # | Test | Result |
 |---|---|---|
 | 1 | Issue 2: a view saved with some of the libraries reopens with exactly those, from the menu and from its link | Pass (2026-12-02) |
+| 2 | Issue 1: a document opens from a tile's list, a search result, "Other" and "My favourites"; the properties pane fills in | Pass (2026-12-02) |
+| 3 | O2 and the scan: the message link with its commands live, the viewer after Replace content, a scanned document code | Pass (2026-12-02) |
 
-## Close-out (completed in Phase 4)
+Not tested: a doc card built from a view with a set (UAT-DOC-135 step
+6), and the failure words (they need a failure). Both go to UAT.
+
+## Close-out (Phase 4, 2026-12-02)
+
+Released in **v0.102.1** on 2026-12-02, at Ben's word ("cut the
+release and provide the CSV"). The resolution file is
+`issue-resolutions-2026-11-30.csv`: three rows, one per issue id, read
+clean by the app's own import reader.
 
 | # | Final status | Release | Tested (Y/N, how) | Deviation from plan |
 |---|---|---|---|---|
-| 1 | | | | |
-| 2 | | | | |
-| 3 | | | | |
+| 1 | **Partially resolved** | v0.102.1 | Y for the change (Ben on dev, walk tests 2 and 3); **N for the fault** — it could not be reproduced on dev | none |
+| 2 | Resolved | v0.102.1 | Y — Ben on dev, walk test 1 | none |
+| 3 | Declined | none | n/a | none |
+
+**Exception, for Ben.**
+
+| Issue | Why not Resolved | What closes it |
+|---|---|---|
+| 1 | The change is built and Ben saw every kind of row open on dev. But the reported fault — a gateway error when SharePoint is slow, on libraries with many columns — never happened on dev, and my confidence that the removed request was the one failing is medium, not high. The last round's precedent for "could not be forced on dev" is **Partially resolved**, which keeps the issue in the open queue | Field documents opening reliably in production after the release. Ben is the reporter: when he is satisfied, the row is re-imported as Resolved |
+
+Also owed in UAT: a doc card following a view's set of libraries
+(UAT-DOC-135 step 6); the open failure in plain words (UAT-DOC-134
+step 4).
