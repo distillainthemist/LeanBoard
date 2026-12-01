@@ -327,6 +327,17 @@ Everything hosted. Issue 1's original failure cannot be reproduced on
 dev (its libraries have few columns); what dev can show is that
 documents open from every kind of row and that the request is gone.
 
+### Test walk (Ben, on dev `v0.102.0-3-gde1095e`)
+
+The push to dev failed three times on 2026-12-01 (the publish service
+timed out over a slow connection from the build machine) and landed on
+the fourth attempt. Nothing was called testable until the output read
+"App pushed successfully".
+
+| # | Test | Result |
+|---|---|---|
+| 1 | Issue 2: a view saved with some of the libraries reopens with exactly those, from the menu and from its link | Pass (2026-12-02) |
+
 ## Close-out (completed in Phase 4)
 
 | # | Final status | Release | Tested (Y/N, how) | Deviation from plan |
