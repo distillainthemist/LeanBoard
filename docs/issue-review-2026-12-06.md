@@ -396,6 +396,7 @@ whether it lands checked out are compared with before in the test walk.
 | 6 | A stale row: the document renamed in SharePoint, then Check out pressed in the app | **Pass** — the refusal read as a sentence and wrapped inside the dialog. The two messages of the app's own cannot be raised on demand now that their causes are fixed; they are proven by unit tests on the replies of the first probes |
 | 7 | A links card: "Show contents" on a SharePoint folder link, and a sub-folder under it | **Pass** — the one address outside Documents |
 | 8 | The reported scenario: approve an edit request whose reason holds a `#` | **Skipped** — no second person on dev to raise the request. Its check-in is the call tests 2 and 4 and the probe proved with the same characters. Report 1 therefore closes as **Partially resolved** until the stuck request in production (MP SW 3101) is approved after the release |
+| 9 | Rename the document with a `#` in its name back to a plain name; read the history | **Pass** — the action that failed half-way in the first probe |
 
 **Finding A — a template copy's Created.** The two comparison rows:
 now "Created is its own; it lands checked in"; before "Created is the
