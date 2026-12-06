@@ -4,8 +4,10 @@
 `leanboard-issues-2026-12-02.pdf` and `.csv`, 6 reports filed against
 production on v0.102.0 (one on v0.99.0), with six screenshots. Reviewed
 by `issue-review-prompt.md`, one issue at a time. The decisions are
-Ben's, made between 2026-12-03 and 2026-12-06. Nothing in this document
-has been built.
+Ben's, made between 2026-12-03 and 2026-12-06. **APPROVED by Ben on
+2026-12-06** ("Approve, walk me through the plan as normal"). Each
+tranche is walked item by item before it is built; the walk decisions
+are recorded under "The walks" below.
 
 ## Summary
 
@@ -327,6 +329,23 @@ the PDF's order.
 | T2 | 6 | 1.5 days | none |
 | T3 | 4 | 1 day | none |
 | T4 | 1 | 1.5 days | one column |
+
+## The walks
+
+### Tranche 1 — issue 3 with O1, then issue 2
+
+Walked 2026-12-06, one item and one decision at a time.
+
+| Item | Decision | Ben's choice |
+|---|---|---|
+| 1. Typing a date (issue 3) | What the list shows while a new date is half typed over an old one | **Keep the last good filter** until the new date is complete |
+| 2. Modified custom range (O1) | Whether to reopen the 2026-10-26 report that was answered as resolved | **No** — fix it, and say in the release notes that it did not work before |
+| 3. Popups (issue 2) | Placing only, or one shared menu for the whole app | **One shared menu** (choice 2, against the recommendation): every action menu is rebuilt on one builder that places, closes, and takes Escape and the arrow keys. Tranche 1 grows from 1.5 to about 3.5 days, and every menu is retested |
+
+**A correction to the brief's count:** 29 hand-placed popups; 25 never
+check the window, 1 half checks, 3 are right (the type-ahead list,
+`fieldUi/popMenu.ts`, the field page's own menu).
+
 
 ## Close-out (completed in Phase 4)
 
