@@ -395,8 +395,11 @@ now "Created is its own; it lands checked in"; before "Created is the
 SOURCE's; it lands checked in". So until now a document made from a
 template carried the template's creation date (and, by the same
 switch, its author as Created by). The new road makes it the copier's
-and today's. The app reads neither column for any rule. **Ben to
-decide** which is wanted.
+and today's. The app reads neither column for any rule. **Ben's
+decision, 2026-12-06: its own** — Created is the day it was added and
+Created by the person who added it, as built. Documents made from a
+template before v0.103.1 keep the template's date and author; nothing
+is rewritten.
 
 **Finding B — upload changes "%2B" to "+".** The connector's own
 Create file decoded the name once more: "upload #2 100%2B …" arrived
