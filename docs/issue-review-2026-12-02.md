@@ -467,6 +467,11 @@ v0.102.1-6-gfc7b150.
 - UAT-DOC-138. Documents runs only hosted: unseen running until Ben's
   test walk.
 
+**Test walk (Ben, 2026-12-06, hosted on dev v0.102.1-8-g8a3f431):** six
+tests, all pass — sub-terms stay live; the "only" row; a part-ticked
+parent and search; the chip; a saved view and its link (every
+organisation pick back); a doc card and the phone. UAT-DOC-138.
+
 ## Close-out (completed in Phase 4)
 
 | # | Final status | Release | Tested (Y/N, how) | Deviation from plan |
