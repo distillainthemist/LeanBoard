@@ -3404,6 +3404,34 @@
        "expected": "step 1 the cursor stays in the box for all eight digits and the list filters once, at the last digit — never for a year such as 0002; step 2 the list keeps the earlier filter until the new date is complete, then changes once; step 3 the list filters at once and Clear shows beside the boxes; step 4 the list opens at that end as soon as the box is empty; Clear empties both boxes and removes the filter; the pane is never redrawn under the cursor; step 5 the list shows only documents modified in the range, the chip reads \"Modified: <from> – <to>\" (an open end reads \"…\"), and the presets are off — before 2026-12-06 Apply range did nothing",
        "hash": "ce13b3fd",
        "changed": "2026-12-06"
+      },
+      {
+       "id": "UAT-DOC-137",
+       "title": "Documents menus and panes stay inside the window",
+       "journey": "Journey — the field document interface (field-interface-plan-2026-11-29)",
+       "persona": "controller",
+       "modules": [
+        "menu.ts",
+        "docs/docsScreen.ts",
+        "docs/viewer.ts",
+        "docs/ingestionScreen.ts",
+        "docs/fieldUi/page.ts",
+        "docs/fieldUi/popMenu.ts"
+       ],
+       "preconditions": "a library with enough documents to fill the window; a saved view; an open ingestion task with documents in its grid; a window about 600 px high",
+       "steps": [
+        "Scroll the register so its last visible row touches the bottom of the window. Press that row's ⋮.",
+        "Read the menu: its groups, \"Open PDF ↗\", a disabled item if the document is checked out by someone else.",
+        "Press the register's own ⋮ (top right), then \"Saved views…\". Type a name in the box, press Tab to reach Save, press Save. Press Escape.",
+        "Open Filters. Tick values until the pane is long. Make the window shorter and open Filters again.",
+        "Open a document; in its viewer press ⋯. Press Escape once, then again.",
+        "Open \"Ingestion tasks\".",
+        "In an ingestion grid, click a term cell in the last visible row. Hover the ✓ or ⚠ ready mark of a row near the bottom of the window.",
+        "On a field interface page, press ⋮ beside the search, and a document's ⋮ at the bottom of a list."
+       ],
+       "expected": "step 1 the menu opens above the button, whole — it used to run off the bottom; step 2 one look with every other menu in the app: a hairline between groups, never two together or one at the end; \"Open PDF ↗\" is still a link (a middle click opens a new tab); the disabled item explains itself on hover; step 3 the saved views open under the ⋮ in the same box; typing, Tab and the buttons work without the popup closing; Escape closes it; step 4 the pane reaches from under Filters to the bottom of the window and scrolls inside itself — one scroll bar, Done always reachable; on the short window it still ends inside the window; step 5 the first Escape closes the menu, the second the viewer; step 6 the panel is centred with its foot inside the window on a short window (it used to hang from its button); step 7 the cell editor opens above the cell when there is no room below, and so does the tip; step 8 both menus stay inside the window, the QR code whole",
+       "hash": "b31bd108",
+       "changed": "2026-12-06"
       }
      ]
     }
@@ -5766,6 +5794,34 @@
        "expected": "step 1 the tab reads \"Measures · 0 of 4\", \"No measure set\", an \"Add measure\" button, and no paragraph explaining sources or ticks; the tile shows no chart; step 2 the measure is a row: its light, \"Name: objective\", plan and actual, and its initiative's title as a link that opens the initiative — its readings are entered THERE, one set, never a copy; the tile shows its chart; step 3 a child priority's initiative is offered \"via <org>\"; a metric already listed is greyed; at four the button is greyed: \"A priority holds at most 4 measures. Remove one to add another.\"; step 4 the order changes and the tile and summary follow it; removing a reference takes it off the list and leaves the metric on its initiative; step 5 a question: \"Is “Average changeover time” already measured?\" offering \"Use “Changeover minutes” from <initiative>\" and \"Create a new measure\" — a duplicate is a choice; step 6 the own measure joins the list as \"This priority\", with its row, plan boxes and full chart under \"This priority's own measures\", as own metrics always had; removing it from the list asks with its number of readings and deletes them; step 7 the first row reads \"No longer on its initiative\", the second \"Its initiative is no longer under this priority\", each until removed; neither shows on the tile (before this they vanished without a word); step 8 after the usual confirmation a second question offers to add the initiative's key metrics as measures; \"Not now\" leaves the list empty; with a list that already has measures nothing is offered, and its stars change nothing on the priority; step 9 the rows, no ⋮ and no Add measure. A priority carried in with MORE than four shows the first four on the tile with \"+n\", greys the rows past four, and cannot be added to until trimmed",
        "hash": "c7dde7e0",
        "changed": "2026-11-27"
+      },
+      {
+       "id": "UAT-PRI-025",
+       "title": "A menu never opens off the window",
+       "journey": "Journey 7 — Metrics on a priority (2026-11-18)",
+       "persona": "orgowner",
+       "modules": [
+        "menu.ts",
+        "priorities/prioritiesScreen.ts",
+        "priorities/lifecycle.ts",
+        "improvement/rowMenu.ts",
+        "improvement/boardHeader.ts",
+        "improvement/gantt.ts",
+        "screens/board.ts"
+       ],
+       "preconditions": "a year with enough priorities that the last tile of a column sits at the bottom of the window (or a window made short, about 600 px high); an initiative board the viewer can change",
+       "steps": [
+        "On Priorities, scroll so the LAST tile of a column touches the bottom of the window. Press its ⋮.",
+        "Press the same ⋮ again. Press it once more, then press Escape. Open it again and click somewhere else on the page.",
+        "Open the ⋮ of a tile, then press the ⋮ of another tile.",
+        "Tab to a tile's ⋮ and press Enter. Use the down and up arrows, Home and End; press Enter on an item. Open it again and press Tab.",
+        "Make the window very short (a phone on its side, or about 320 px high) and open the view options menu at the top right.",
+        "Open a priority and press its ⋮ at the top of the popup; press Escape once, then again.",
+        "On Improvement open an initiative row's ⋮ at the bottom of the list, then the initiative board's ⋮ → \"Copy link to this initiative\"."
+       ],
+       "expected": "step 1 the menu opens ABOVE the button, whole, every item reachable — before 2026-12-06 it ran off the bottom of the window and its lower items could not be reached; step 2 the second press closes it (it does not flicker open again); Escape closes it and the cursor is back on the ⋮; a click elsewhere closes it; step 3 only one menu is ever open; step 4 the cursor lands on the first item, the arrows walk the items and wrap, Home and End jump, Enter runs the item, Tab closes the menu; step 5 the menu stays inside the window with its own scroll bar; step 6 the first Escape closes the menu only, the second closes the popup; step 7 the row menu opens above its button; the board menu stays open to say \"✓ Link copied\" — where the host refuses the clipboard a \"Copy this link\" dialog opens with the link in it. Every menu has one look: white, rounded, a hairline between groups, a destructive item in red",
+       "hash": "b3b14836",
+       "changed": "2026-12-06"
       }
      ]
     }

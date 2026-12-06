@@ -24,6 +24,7 @@ import { setTitleBarExtras } from "../../../shared/ui/chrome";
 import { el } from "../../../shared/ui/dom";
 import { statusChip } from "../../../shared/ui/format";
 import { cardMounter, supportedCardTypes } from "../cardRegistry";
+import { MenuEntry, MenuHandle, openMenu } from "../menu";
 import { flushPendingSaves } from "../saver";
 import { track } from "../store/inflight";
 import { appTheme, editorHost } from "../cardHost";
@@ -517,51 +518,28 @@ export function mountCardEditor(
         more.type = "button";
         more.setAttribute("aria-haspopup", "menu");
         more.setAttribute("aria-expanded", "false");
-        // the menu lives on document.body with FIXED positioning — the
-        // tabs strip clips its own overflow (that is the windowing), so
-        // an absolute child there would open invisibly
-        const menu = el("div", "app-menu");
-        menu.style.position = "fixed";
-        for (const { s, i } of hiddenSlots) {
-          const item = el(
-            "a",
-            "app-menuitem",
-            `${i + 1} · ${s.title || cardLabel(s.cardType)}`
-          ) as HTMLAnchorElement;
-          item.href = editHref(s);
-          const go = hop(s.cardId, editHref(s));
-          item.addEventListener("click", (e) => {
-            closeMenu();
-            go(e);
-          });
-          menu.appendChild(item);
-        }
-        const closeMenu = () => {
-          menu.remove();
-          more.setAttribute("aria-expanded", "false");
-        };
+        // the shared menu (issue review 2026-12-02, issue 2): placed by
+        // the one rule on document.body — the tabs strip clips its own
+        // overflow (that is the windowing). Its rows stay LINKS, so a
+        // middle click still opens a card in a new tab.
+        let menu: MenuHandle | null = null;
         more.addEventListener("click", (e) => {
           e.stopPropagation();
-          if (menu.isConnected) {
-            closeMenu();
-            return;
-          }
-          const r = more.getBoundingClientRect();
-          menu.style.top = `${r.bottom + 4}px`;
-          menu.style.left = `${Math.min(r.left, window.innerWidth - 240)}px`;
-          document.body.appendChild(menu);
-          more.setAttribute("aria-expanded", "true");
+          const entries: MenuEntry[] = hiddenSlots.map(({ s, i }) => {
+            const item = el("a", "app-cp-menu-item", `${i + 1} · ${s.title || cardLabel(s.cardType)}`) as HTMLAnchorElement;
+            item.href = editHref(s);
+            item.setAttribute("role", "menuitem");
+            item.tabIndex = -1;
+            const go = hop(s.cardId, editHref(s));
+            item.addEventListener("click", (ev) => {
+              menu?.close();
+              go(ev);
+            });
+            return { custom: item };
+          });
+          menu = openMenu(more, entries);
         });
-        const closeOnOutside = (e: PointerEvent) => {
-          if (menu.isConnected && !menu.contains(e.target as Node) && e.target !== more) {
-            closeMenu();
-          }
-        };
-        document.addEventListener("pointerdown", closeOnOutside);
-        cleanups.push(() => {
-          document.removeEventListener("pointerdown", closeOnOutside);
-          menu.remove();
-        });
+        cleanups.push(() => menu?.close());
         strip.appendChild(more);
       }
       const backBtn = el("a", "app-btn app-card-back", "‹ Back to board") as HTMLAnchorElement;

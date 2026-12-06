@@ -12,6 +12,8 @@
 import { mountTermCascade } from "../../../shared/ui/termCascade";
 import { requiredMark } from "./fieldEditors";
 import { el, clear } from "../../../shared/ui/dom";
+import { placePopup } from "../../../shared/ui/placePopup";
+import { MenuEntry, MenuHandle, MenuItem, closeMenus, openMenu, openPopover } from "../menu";
 import { statusChip as tonePill } from "../../../shared/ui/format";
 import { draggableRow } from "../../../shared/ui/dragList";
 import { showLoading } from "../loading";
@@ -1670,9 +1672,9 @@ export function mountDocs(
       scrim.addEventListener("pointerdown", (e) => {
         if (e.target === scrim) closePanel();
       });
-      const r = ingestBtn.getBoundingClientRect();
-      panel.style.top = `${r.bottom + 6}px`;
-      panel.style.right = `${Math.max(8, window.innerWidth - r.right)}px`;
+      // one large centred panel since 2026-11-27: the stylesheet places
+      // it. The top it was still given from its button pushed its foot
+      // off a short window (issue review 2026-12-02, issue 2).
       const bodyEl = el("div", "app-docs-tasksbody");
       panel.append(el("div", "app-docs-taskshead", "Ingestion tasks"), bodyEl);
       scrim.appendChild(panel);
@@ -3918,7 +3920,7 @@ export function mountDocs(
         return;
       }
       termQuery.clear();
-      menu = el("div", "app-docs-menu app-docs-filterpop");
+      menu = el("div", "app-docs-filterpop");
       const body = el("div", "app-docs-filterpop-body");
       menu.appendChild(body);
       const paintPop = () => {
@@ -4322,16 +4324,13 @@ export function mountDocs(
         doneB.addEventListener("click", () => closeMenu());
         foot.append(clearAll, doneB);
         body.appendChild(foot);
+        // placed by the one rule (issue review 2026-12-02): under the
+        // button to the bottom of the window (reports 8 and 6,
+        // 2026-11-27), above it where that is the roomier side — the
+        // body is the pane's one scroller
+        if (menu !== null) placePopup(menu, filtersBtn, { scroller: body });
       };
       paintPop();
-      const r = filtersBtn.getBoundingClientRect();
-      menu.style.top = `${r.bottom + 4}px`;
-      menu.style.left = `${Math.max(8, Math.min(r.left, window.innerWidth - 500))}px`;
-      // the pane reaches from under the button to the bottom of the
-      // window (reports 8 and 6, 2026-11-27 — its list was capped at
-      // 480 px however tall the window was)
-      body.style.maxHeight = `${Math.max(240, window.innerHeight - r.bottom - 20)}px`;
-      document.body.appendChild(menu);
     });
 
     /** The status column, from the dictionary — so it is found whether
@@ -5522,6 +5521,10 @@ export function mountDocs(
     };
 
     // ---- kebab menu ----------------------------------------------------
+    // the row ⋮, the register ⋮ and the saved views are the shared menu
+    // (app/src/menu.ts — issue review 2026-12-02, issue 2). `menu` here
+    // is the FILTER PANE alone: a pane, not a menu, placed by the rule.
+    innerCleanups.push(() => closeMenus());
     let menu: HTMLElement | null = null;
     const closeMenu = () => {
       menu?.remove();
@@ -5543,20 +5546,14 @@ export function mountDocs(
     document.addEventListener("keydown", onMenuKey, true);
     innerCleanups.push(() => document.removeEventListener("keydown", onMenuKey, true));
     const openKebab = (anchor: HTMLElement, row: DocRow) => {
-      closeMenu();
-      menu = el("div", "app-docs-menu");
+      closeMenu(); // the filter pane, if it is open
+      const entries: MenuEntry[] = [];
+      let handle: MenuHandle | null = null;
+      // a divider only lands between non-empty groups
+      let afterSep = true;
       const item = (label: string, onPick: (() => void) | null, hint = "") => {
-        const b = el("button", "app-docs-menuitem", label) as HTMLButtonElement;
-        if (onPick) {
-          b.addEventListener("click", () => {
-            closeMenu();
-            onPick();
-          });
-        } else {
-          b.disabled = true;
-          if (hint !== "") b.title = hint;
-        }
-        menu!.appendChild(b);
+        entries.push({ label, run: () => onPick?.(), disabled: onPick === null, title: hint });
+        afterSep = false;
       };
       const lib = byListId.get(row.listId) ?? current;
       // R10 (design review 2026-08-08): grouped, not flat — Open PDF
@@ -5564,9 +5561,9 @@ export function mountDocs(
       // and the lifecycle transitions LAST behind their own separator.
       // A divider only lands between non-empty groups.
       const divider = () => {
-        if (menu!.childElementCount === 0) return;
-        if (menu!.lastElementChild?.classList.contains("app-docs-menusep")) return;
-        menu!.appendChild(el("div", "app-docs-menusep", ""));
+        if (afterSep) return;
+        entries.push({ sep: true });
+        afterSep = true;
       };
       // readers get the PDF rendering, never the editable source.
       // A LINK, not a button running window.open: `window.open("",
@@ -5580,12 +5577,15 @@ export function mountDocs(
       const rowPerms = permsByLib.get((lib?.listId ?? row.listId).toLowerCase()) ?? null;
       const viewOnly = rowPerms !== null && !rowPerms.open;
       let bestPdf = viewOnly && row.ext !== "pdf" ? viewerPageUrl(app.siteUrl, row) : pdfViewUrlFor(app.siteUrl, "", row);
-      const openPdf = el("a", "app-docs-menuitem", viewOnly ? "Open in viewer ↗" : "Open PDF ↗") as HTMLAnchorElement;
+      const openPdf = el("a", "app-cp-menu-item", viewOnly ? "Open in viewer ↗" : "Open PDF ↗") as HTMLAnchorElement;
       openPdf.href = bestPdf;
       openPdf.target = "_blank";
       openPdf.rel = "noopener";
-      openPdf.addEventListener("click", () => closeMenu());
-      menu.appendChild(openPdf);
+      openPdf.setAttribute("role", "menuitem");
+      openPdf.tabIndex = -1;
+      openPdf.addEventListener("click", () => handle?.close());
+      entries.push({ custom: openPdf });
+      afterSep = false;
       void driveIdFor(app.siteUrl, row.listId || lib?.listId || "").then((d) => {
         if (viewOnly && row.ext !== "pdf") return; // the viewer page stays
         bestPdf = pdfViewUrlFor(app.siteUrl, d, row);
@@ -5648,13 +5648,8 @@ export function mountDocs(
       if (canCancelRevision(row, lib)) {
         item("Cancel revision…", () => openCancelRevisionRow(row));
       }
-      if (menu.lastElementChild?.classList.contains("app-docs-menusep")) {
-        menu.lastElementChild.remove();
-      }
-      const r = anchor.getBoundingClientRect();
-      menu.style.top = `${r.bottom + 4}px`;
-      menu.style.left = `${Math.max(8, r.right - 200)}px`;
-      document.body.appendChild(menu);
+      if (afterSep) entries.pop();
+      handle = openMenu(anchor, entries, { align: "right" });
     };
 
     // ---- data flow -----------------------------------------------------
@@ -6256,207 +6251,211 @@ export function mountDocs(
     // save the current state on top, the saved list beneath, delete per
     // row. Opening a view remounts in place, same as always.
     const openViewsMenu = () => {
-      menu = el("div", "app-docs-menu app-docs-viewsmenu");
-      const paint = () => {
-        clear(menu!);
-        const saveRow = el("div", "app-docs-saverow");
-        const nameIn = el("input", "app-input app-docs-viewname") as HTMLInputElement;
-        nameIn.placeholder = "Save current view as…";
-        const saveB = el("button", "app-btn app-btn-primary", "Save") as HTMLButtonElement;
-        const commit = () => {
-          const name = nameIn.value.trim();
-          if (name === "") return;
-          void saveDocView(whoId, { ...currentView(), name }).then((list) => {
-            if (dead) return;
-            savedViews = list;
-            // the view just saved IS the active one — the chip shows it and
-            // Update becomes available at once (Ben, 2026-10-06)
-            setActive(name, null);
-            paintViewChip();
-            nameIn.value = "";
-            paint();
-          });
-        };
-        saveB.addEventListener("click", commit);
-        nameIn.addEventListener("keydown", (e) => {
-          if (e.key === "Enter") commit();
-        });
-        saveRow.append(nameIn, saveB);
-        // a shared view is saved FOR A SITE (issue 5; stage 5): by that
-        // site's controllers and its site admin, for their own site — the
-        // button names it — and by a super admin for any site or for the
-        // whole company, asked each time
-        const who = viewsWho();
-        const saveFor = (site: string, name: string) => {
-          void changeShared((all) => withSaved(all, site, { ...currentView(), name })).then(() => {
-            if (dead) return;
-            setActive(name, site);
-            paintViewChip();
-            nameIn.value = "";
-            status.textContent = `Saved “${name}” for ${site === "" ? "the whole company" : site} ✓`;
-            if (menu !== null) paint();
-          });
-        };
-        if (myRole === "superadmin") {
-          const sharedB = el("button", "app-btn", "Save for…") as HTMLButtonElement;
-          sharedB.title = "A view everyone at a site sees, or everyone in the company";
-          sharedB.addEventListener("click", () => {
+      closeMenu(); // the filter pane, if it is open
+      // a popup with controls of its own (the name box, the row buttons):
+      // the shared shell — placed, closed and Escaped like a menu
+      openPopover(
+        topKebab,
+        (box, handle) => {
+        const paint = () => {
+          clear(box);
+          const saveRow = el("div", "app-docs-saverow");
+          const nameIn = el("input", "app-input app-docs-viewname") as HTMLInputElement;
+          nameIn.placeholder = "Save current view as…";
+          const saveB = el("button", "app-btn app-btn-primary", "Save") as HTMLButtonElement;
+          const commit = () => {
             const name = nameIn.value.trim();
             if (name === "") return;
-            closeMenu();
-            void (async () => {
-              const { orgJson } = await import("../store/config");
-              const sites = parseOrgTree(await orgJson().catch(() => "")).map((x) => x.site);
-              const site = await askSite({ title: `Save “${name}” for…`, label: "For", sites: saveTargets(who, sites), mine: myProfile.site, confirm: "Save" });
-              if (site !== null && !dead) saveFor(site, name);
-            })();
-          });
-          saveRow.appendChild(sharedB);
-        } else {
-          const [site] = saveTargets(who, []);
-          if (site !== undefined) {
-            const siteB = el("button", "app-btn", `Save for ${site}`) as HTMLButtonElement;
-            siteB.title = `A view everyone at ${site} sees, kept by its document controllers and site admin`;
-            siteB.addEventListener("click", () => {
-              const name = nameIn.value.trim();
-              if (name !== "") saveFor(site, name);
-            });
-            saveRow.appendChild(siteB);
-          }
-        }
-        menu!.appendChild(saveRow);
-        if (activeViewName !== "" && activeShared !== null && mayManageShared(who, activeShared) && shared.some((v) => sharedIs(v, activeShared ?? "", activeViewName))) {
-          const site = activeShared;
-          const upd = el("button", "app-docs-menuitem", `Update the ${site === "" ? "company" : site} view “${activeViewName}” with the current view`) as HTMLButtonElement;
-          upd.addEventListener("click", () => {
-            void changeShared((all) => withSaved(all, site, { ...currentView(), name: activeViewName })).then(() => {
-              if (dead) return;
-              status.textContent = `${site === "" ? "Company" : site} view “${activeViewName}” updated ✓`;
-              paintTitle();
-              closeMenu();
-            });
-          });
-          menu!.appendChild(upd);
-        }
-        if (activeViewName !== "" && activeShared === null && savedViews.some((v) => v.name === activeViewName)) {
-          const upd = el("button", "app-docs-menuitem", `Update “${activeViewName}” with the current view`) as HTMLButtonElement;
-          upd.title = "Save what you see now over the saved view of that name";
-          upd.addEventListener("click", () => {
-            void saveDocView(whoId, { ...currentView(), name: activeViewName }).then((list) => {
+            void saveDocView(whoId, { ...currentView(), name }).then((list) => {
               if (dead) return;
               savedViews = list;
-              status.textContent = `View “${activeViewName}” updated ✓`;
-              paintTitle();
-              closeMenu();
+              // the view just saved IS the active one — the chip shows it and
+              // Update becomes available at once (Ben, 2026-10-06)
+              setActive(name, null);
+              paintViewChip();
+              nameIn.value = "";
+              paint();
             });
+          };
+          saveB.addEventListener("click", commit);
+          nameIn.addEventListener("keydown", (e) => {
+            if (e.key === "Enter") commit();
           });
-          menu!.appendChild(upd);
-          const leave = el("button", "app-docs-menuitem", `Close “${activeViewName}”`) as HTMLButtonElement;
-          leave.title = "Back to the plain register title — the filters stay, your own columns return, nothing is deleted";
-          leave.addEventListener("click", () => {
-            setActive("", null);
-            closeMenu();
-            // the view's columns go with it: the person's own set comes
-            // back (reports 4 and 26, 2026-11-27). The filters, the
-            // search, the sort and the libraries stay as they are.
-            const mine = uiState.columns;
-            if (chosenColumns.length !== mine.length || chosenColumns.some((c, i) => c !== mine[i])) {
-              pendingLibs = selectedIds;
-              pendingSort = { ...sort };
-              pendingView = { ...currentView(), name: "", columns: [] };
-              remount();
-              return;
+          saveRow.append(nameIn, saveB);
+          // a shared view is saved FOR A SITE (issue 5; stage 5): by that
+          // site's controllers and its site admin, for their own site — the
+          // button names it — and by a super admin for any site or for the
+          // whole company, asked each time
+          const who = viewsWho();
+          const saveFor = (site: string, name: string) => {
+            void changeShared((all) => withSaved(all, site, { ...currentView(), name })).then(() => {
+              if (dead) return;
+              setActive(name, site);
+              paintViewChip();
+              nameIn.value = "";
+              status.textContent = `Saved “${name}” for ${site === "" ? "the whole company" : site} ✓`;
+              if (handle().isOpen) paint();
+            });
+          };
+          if (myRole === "superadmin") {
+            const sharedB = el("button", "app-btn", "Save for…") as HTMLButtonElement;
+            sharedB.title = "A view everyone at a site sees, or everyone in the company";
+            sharedB.addEventListener("click", () => {
+              const name = nameIn.value.trim();
+              if (name === "") return;
+              handle().close();
+              void (async () => {
+                const { orgJson } = await import("../store/config");
+                const sites = parseOrgTree(await orgJson().catch(() => "")).map((x) => x.site);
+                const site = await askSite({ title: `Save “${name}” for…`, label: "For", sites: saveTargets(who, sites), mine: myProfile.site, confirm: "Save" });
+                if (site !== null && !dead) saveFor(site, name);
+              })();
+            });
+            saveRow.appendChild(sharedB);
+          } else {
+            const [site] = saveTargets(who, []);
+            if (site !== undefined) {
+              const siteB = el("button", "app-btn", `Save for ${site}`) as HTMLButtonElement;
+              siteB.title = `A view everyone at ${site} sees, kept by its document controllers and site admin`;
+              siteB.addEventListener("click", () => {
+                const name = nameIn.value.trim();
+                if (name !== "") saveFor(site, name);
+              });
+              saveRow.appendChild(siteB);
             }
-            paintTitle();
-          });
-          menu!.appendChild(leave);
-        }
-        // one row shape for every list: ✓ marks the active view (issue 6),
-        // ✎ renames (issue 5), × deletes — a shared view for whoever may
-        // manage its site's. `site` null = the person's own view.
-        const viewRow = (v: DocView, site: string | null) => {
-          const row = el("div", "app-docs-viewrow");
-          const active = v.name === activeViewName && (site === null ? activeShared === null : activeShared !== null && activeShared.trim().toLowerCase() === site.trim().toLowerCase());
-          const open = el("button", `app-docs-menuitem${active ? " app-docs-menuitem-on" : ""}`, `${active ? "✓ " : ""}${v.name}`) as HTMLButtonElement;
-          open.title = active ? "The view you are in" : "Open this view";
-          open.addEventListener("click", () => {
-            closeMenu();
-            pendingView = v;
-            // which view of that name: the remount reads it
-            keptShared = site === null ? null : { name: v.name, site };
-            remount();
-          });
-          row.appendChild(open);
-          const mayEdit = site === null || mayManageShared(who, site);
-          if (mayEdit) {
-            const ren = el("button", "app-docs-viewbtn", "✎ Rename") as HTMLButtonElement;
-            ren.title = `Rename “${v.name}”`;
-            ren.setAttribute("aria-label", `Rename the view ${v.name}`);
-            ren.addEventListener("click", () => {
-              closeMenu();
-              void promptText({ title: "Rename view", initial: v.name, required: "A name is needed.", confirmLabel: "Rename" }).then(async (to) => {
-                if (to === null || to.trim() === "" || to.trim() === v.name || dead) return;
-                const name = to.trim();
-                if (site === null) savedViews = await renameDocView(whoId, v.name, name);
-                else if ((await changeShared((all) => withRenamed(all, site, v.name, name))) === null) {
-                  // never over another view: say so and change nothing
-                  status.textContent = `There is already a view called “${name}” for ${site === "" ? "the company" : site}. Nothing was renamed.`;
-                  return;
-                }
-                if (active) setActive(name, site);
-                paintTitle();
-              });
-            });
-            row.appendChild(ren);
-            const del = el("button", "app-docs-viewbtn app-docs-viewbtn-del", "× Delete") as HTMLButtonElement;
-            del.title = `Delete “${v.name}”`;
-            del.setAttribute("aria-label", `Delete the view ${v.name}`);
-            del.addEventListener("click", () => {
-              closeMenu();
-              void promptConfirm({
-                title: `Delete the ${site === null ? "" : site === "" ? "company " : `${site} `}view “${v.name}”?`,
-                note: site === null ? "The documents are untouched." : lossWords(site),
-                confirmLabel: "Delete",
-                danger: true,
-              }).then(async (ok) => {
-                if (!ok || dead) return;
-                if (site === null) savedViews = await deleteDocView(whoId, v.name);
-                else await changeShared((all) => withRemoved(all, site, v.name));
-                if (dead) return;
-                if (active) setActive("", null);
-                paintTitle();
-                status.textContent = `View “${v.name}” deleted`;
-              });
-            });
-            row.appendChild(del);
           }
-          return row;
+          box.appendChild(saveRow);
+          if (activeViewName !== "" && activeShared !== null && mayManageShared(who, activeShared) && shared.some((v) => sharedIs(v, activeShared ?? "", activeViewName))) {
+            const site = activeShared;
+            const upd = el("button", "app-cp-menu-item", `Update the ${site === "" ? "company" : site} view “${activeViewName}” with the current view`) as HTMLButtonElement;
+            upd.addEventListener("click", () => {
+              void changeShared((all) => withSaved(all, site, { ...currentView(), name: activeViewName })).then(() => {
+                if (dead) return;
+                status.textContent = `${site === "" ? "Company" : site} view “${activeViewName}” updated ✓`;
+                paintTitle();
+                handle().close();
+              });
+            });
+            box.appendChild(upd);
+          }
+          if (activeViewName !== "" && activeShared === null && savedViews.some((v) => v.name === activeViewName)) {
+            const upd = el("button", "app-cp-menu-item", `Update “${activeViewName}” with the current view`) as HTMLButtonElement;
+            upd.title = "Save what you see now over the saved view of that name";
+            upd.addEventListener("click", () => {
+              void saveDocView(whoId, { ...currentView(), name: activeViewName }).then((list) => {
+                if (dead) return;
+                savedViews = list;
+                status.textContent = `View “${activeViewName}” updated ✓`;
+                paintTitle();
+                handle().close();
+              });
+            });
+            box.appendChild(upd);
+            const leave = el("button", "app-cp-menu-item", `Close “${activeViewName}”`) as HTMLButtonElement;
+            leave.title = "Back to the plain register title — the filters stay, your own columns return, nothing is deleted";
+            leave.addEventListener("click", () => {
+              setActive("", null);
+              handle().close();
+              // the view's columns go with it: the person's own set comes
+              // back (reports 4 and 26, 2026-11-27). The filters, the
+              // search, the sort and the libraries stay as they are.
+              const mine = uiState.columns;
+              if (chosenColumns.length !== mine.length || chosenColumns.some((c, i) => c !== mine[i])) {
+                pendingLibs = selectedIds;
+                pendingSort = { ...sort };
+                pendingView = { ...currentView(), name: "", columns: [] };
+                remount();
+                return;
+              }
+              paintTitle();
+            });
+            box.appendChild(leave);
+          }
+          // one row shape for every list: ✓ marks the active view (issue 6),
+          // ✎ renames (issue 5), × deletes — a shared view for whoever may
+          // manage its site's. `site` null = the person's own view.
+          const viewRow = (v: DocView, site: string | null) => {
+            const row = el("div", "app-docs-viewrow");
+            const active = v.name === activeViewName && (site === null ? activeShared === null : activeShared !== null && activeShared.trim().toLowerCase() === site.trim().toLowerCase());
+            const open = el("button", `app-cp-menu-item${active ? " app-cp-menu-item-on" : ""}`, `${active ? "✓ " : ""}${v.name}`) as HTMLButtonElement;
+            open.title = active ? "The view you are in" : "Open this view";
+            open.addEventListener("click", () => {
+              handle().close();
+              pendingView = v;
+              // which view of that name: the remount reads it
+              keptShared = site === null ? null : { name: v.name, site };
+              remount();
+            });
+            row.appendChild(open);
+            const mayEdit = site === null || mayManageShared(who, site);
+            if (mayEdit) {
+              const ren = el("button", "app-docs-viewbtn", "✎ Rename") as HTMLButtonElement;
+              ren.title = `Rename “${v.name}”`;
+              ren.setAttribute("aria-label", `Rename the view ${v.name}`);
+              ren.addEventListener("click", () => {
+                handle().close();
+                void promptText({ title: "Rename view", initial: v.name, required: "A name is needed.", confirmLabel: "Rename" }).then(async (to) => {
+                  if (to === null || to.trim() === "" || to.trim() === v.name || dead) return;
+                  const name = to.trim();
+                  if (site === null) savedViews = await renameDocView(whoId, v.name, name);
+                  else if ((await changeShared((all) => withRenamed(all, site, v.name, name))) === null) {
+                    // never over another view: say so and change nothing
+                    status.textContent = `There is already a view called “${name}” for ${site === "" ? "the company" : site}. Nothing was renamed.`;
+                    return;
+                  }
+                  if (active) setActive(name, site);
+                  paintTitle();
+                });
+              });
+              row.appendChild(ren);
+              const del = el("button", "app-docs-viewbtn app-docs-viewbtn-del", "× Delete") as HTMLButtonElement;
+              del.title = `Delete “${v.name}”`;
+              del.setAttribute("aria-label", `Delete the view ${v.name}`);
+              del.addEventListener("click", () => {
+                handle().close();
+                void promptConfirm({
+                  title: `Delete the ${site === null ? "" : site === "" ? "company " : `${site} `}view “${v.name}”?`,
+                  note: site === null ? "The documents are untouched." : lossWords(site),
+                  confirmLabel: "Delete",
+                  danger: true,
+                }).then(async (ok) => {
+                  if (!ok || dead) return;
+                  if (site === null) savedViews = await deleteDocView(whoId, v.name);
+                  else await changeShared((all) => withRemoved(all, site, v.name));
+                  if (dead) return;
+                  if (active) setActive("", null);
+                  paintTitle();
+                  status.textContent = `View “${v.name}” deleted`;
+                });
+              });
+              row.appendChild(del);
+            }
+            return row;
+          };
+          if (savedViews.length > 0) {
+            box.appendChild(el("div", "app-cp-menu-sep"));
+            box.appendChild(el("div", "app-cp-menu-h", "My views"));
+            for (const v of savedViews) box.appendChild(viewRow(v, null));
+          }
+          // the person's own site's views, then the company's (stage 5)
+          const offered = viewsFor(shared, myProfile.site);
+          if (offered.site.length > 0) {
+            box.appendChild(el("div", "app-cp-menu-sep"));
+            box.appendChild(el("div", "app-cp-menu-h", groupTitle(myProfile.site)));
+            for (const v of offered.site) box.appendChild(viewRow(v, v.site));
+          }
+          if (offered.company.length > 0) {
+            box.appendChild(el("div", "app-cp-menu-sep"));
+            box.appendChild(el("div", "app-cp-menu-h", groupTitle("")));
+            for (const v of offered.company) box.appendChild(viewRow(v, ""));
+          }
+          // its height has changed: place it again
+          handle().place();
         };
-        if (savedViews.length > 0) {
-          menu!.appendChild(el("div", "app-docs-menusep", ""));
-          menu!.appendChild(el("div", "app-docs-menulabel", "My views"));
-          for (const v of savedViews) menu!.appendChild(viewRow(v, null));
-        }
-        // the person's own site's views, then the company's (stage 5)
-        const offered = viewsFor(shared, myProfile.site);
-        if (offered.site.length > 0) {
-          menu!.appendChild(el("div", "app-docs-menusep", ""));
-          menu!.appendChild(el("div", "app-docs-menulabel", groupTitle(myProfile.site)));
-          for (const v of offered.site) menu!.appendChild(viewRow(v, v.site));
-        }
-        if (offered.company.length > 0) {
-          menu!.appendChild(el("div", "app-docs-menusep", ""));
-          menu!.appendChild(el("div", "app-docs-menulabel", groupTitle("")));
-          for (const v of offered.company) menu!.appendChild(viewRow(v, ""));
-        }
-      };
-      paint();
-      const r = topKebab.getBoundingClientRect();
-      menu.style.top = `${r.bottom + 4}px`;
-      // the menu is 340 px wide (the labelled row controls, 2026-10-26):
-      // right-aligned to the button and never past the viewport's edge
-      menu.style.left = `${Math.max(8, Math.min(r.right - 340, window.innerWidth - 348))}px`;
-      document.body.appendChild(menu);
+          paint();
+        },
+        { align: "right", cls: "app-docs-viewsmenu" }
+      );
     };
     /** Every document the current filters match in the given
      *  libraries — the question the register and its export answer —
@@ -6738,24 +6737,12 @@ export function mountDocs(
     };
 
     topKebab.addEventListener("click", () => {
-      if (menu) {
-        closeMenu();
-        return;
-      }
-      menu = el("div", "app-docs-menu");
-      const item = (label: string, title: string, onPick: (() => void) | null): HTMLButtonElement => {
-        const b = el("button", "app-docs-menuitem", label) as HTMLButtonElement;
-        b.title = title;
-        if (onPick) {
-          b.addEventListener("click", () => {
-            closeMenu();
-            onPick();
-          });
-        } else {
-          b.disabled = true;
-        }
-        menu!.appendChild(b);
-        return b;
+      closeMenu(); // the filter pane, if it is open
+      const entries: MenuEntry[] = [];
+      const item = (label: string, title: string, onPick: (() => void) | null): MenuItem => {
+        const e: MenuItem = { label, title, run: () => onPick?.(), disabled: onPick === null };
+        entries.push(e);
+        return e;
       };
       // document controllers decide tag proposals here (issue 2): the
       // Settings block is super-admin only, so this is their queue
@@ -6778,9 +6765,12 @@ export function mountDocs(
             })
           );
         });
-        void import("./tagProposals").then(({ listProposals }) => listProposals("pending")).then((pending) => {
-          if (b.isConnected && pending.length > 0) b.textContent = `Tag proposals (${pending.length})…`;
-        }).catch(() => undefined);
+        // the count arrives after the menu has opened
+        b.mount = (btn) => {
+          void import("./tagProposals").then(({ listProposals }) => listProposals("pending")).then((pending) => {
+            if (btn.isConnected && pending.length > 0) btn.textContent = `Tag proposals (${pending.length})…`;
+          }).catch(() => undefined);
+        };
       }
       // document flags (issue 23): controllers triage every open flag;
       // anyone scopes the register to the flagged documents
@@ -7002,10 +6992,7 @@ export function mountDocs(
           }
         );
       }
-      const r = topKebab.getBoundingClientRect();
-      menu.style.top = `${r.bottom + 4}px`;
-      menu.style.left = `${Math.max(8, r.right - 200)}px`;
-      document.body.appendChild(menu);
+      openMenu(topKebab, entries, { align: "right" });
     });
 
     // a notification's WORK link (N1): the recipient arrived to DO

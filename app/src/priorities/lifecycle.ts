@@ -32,6 +32,7 @@ import { relinkPillarPlan, relinkPillarWords } from "./relinkPillar";
 import { staleTag } from "../improvement/staleMark";
 import { partLine, partNone, partView } from "./orgPart";
 import { setMeasures, starredKeys } from "./measures";
+import { MenuEntry, openMenu } from "../menu";
 import {
   CLOSE_REASONS,
   CloseReason,
@@ -1034,27 +1035,12 @@ export function openPriorityOverlay(ctx: LifecycleCtx, p: Priority, onEdit: (p: 
       const more = btn("⋮", "app-btn app-cp-ov-morebtn");
       more.title = `Adopted by ${orgName(adoptOrg)} · Customise · Drop`;
       more.addEventListener("click", () => {
-        const menu = el("div", "app-cp-menu");
-        const item = (label: string, run: () => void) => {
-          const b = btn(label, "app-cp-menu-item");
-          b.addEventListener("click", () => {
-            menu.remove();
-            run();
-          });
-          menu.appendChild(b);
+        const entries: MenuEntry[] = [];
+        const item = (label: string, run: () => void, danger = false) => {
+          entries.push({ label, run, danger });
         };
         adoptItems(item);
-        const r = more.getBoundingClientRect();
-        menu.style.top = `${r.bottom + 4}px`;
-        menu.style.left = `${Math.min(r.left, window.innerWidth - 240)}px`;
-        document.body.appendChild(menu);
-        const off = (e: PointerEvent) => {
-          if (!menu.contains(e.target as Node)) {
-            menu.remove();
-            document.removeEventListener("pointerdown", off, true);
-          }
-        };
-        setTimeout(() => document.addEventListener("pointerdown", off, true), 0);
+        openMenu(more, entries);
       });
       headBtns.appendChild(more);
     }
@@ -1142,14 +1128,9 @@ export function openPriorityOverlay(ctx: LifecycleCtx, p: Priority, onEdit: (p: 
       const more = btn("⋮", "app-btn app-cp-ov-morebtn");
       more.title = "Cascade · Edit · Complete · Archive";
       more.addEventListener("click", () => {
-        const menu = el("div", "app-cp-menu");
-        const item = (label: string, run: () => void) => {
-          const b = btn(label, "app-cp-menu-item");
-          b.addEventListener("click", () => {
-            menu.remove();
-            run();
-          });
-          menu.appendChild(b);
+        const entries: MenuEntry[] = [];
+        const item = (label: string, run: () => void, danger = false) => {
+          entries.push({ label, run, danger });
         };
         item("Cascade to…", () => cascadeDialog(ctx, live));
         item("Edit…", () => {
@@ -1193,19 +1174,9 @@ export function openPriorityOverlay(ctx: LifecycleCtx, p: Priority, onEdit: (p: 
             close();
             await ctx.changed();
           })();
-        });
+        }, true);
         adoptItems(item);
-        const r = more.getBoundingClientRect();
-        menu.style.top = `${r.bottom + 4}px`;
-        menu.style.left = `${Math.min(r.left, window.innerWidth - 240)}px`;
-        document.body.appendChild(menu);
-        const off = (e: PointerEvent) => {
-          if (!menu.contains(e.target as Node)) {
-            menu.remove();
-            document.removeEventListener("pointerdown", off, true);
-          }
-        };
-        setTimeout(() => document.addEventListener("pointerdown", off, true), 0);
+        openMenu(more, entries);
       });
       headBtns.appendChild(more);
     }

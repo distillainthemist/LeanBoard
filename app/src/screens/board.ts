@@ -57,6 +57,7 @@ import {
   resetInstance,
 } from "../store/instances";
 import { boundContent, embedPreloadEnabled, joinTiles, liveTilesEnabled, liveWanted } from "../store/tiles";
+import { MenuEntry, MenuHandle, menuItem, openMenu } from "../menu";
 
 /** Remembers the live-tiles comparison toggle per browser. */
 const LIVE_TILES_KEY = "ltk.liveTiles";
@@ -533,20 +534,13 @@ async function renderBoard(
       });
       return;
     }
-    document.querySelectorAll(".app-cp-menu").forEach((m) => m.remove());
-    const menu = el("div", "app-cp-menu");
+    const entries: MenuEntry[] = [];
+    let handle: MenuHandle | null = null;
     const item = (label: string, run: () => void, on: boolean) => {
-      const b = el("button", "app-cp-menu-item", `${on ? "● " : "○ "}${label}`) as HTMLButtonElement;
-      b.type = "button";
-      b.addEventListener("click", () => {
-        menu.remove();
-        run();
-      });
-      menu.appendChild(b);
+      entries.push({ label: `${on ? "● " : "○ "}${label}`, on, run });
     };
     item("Live board", () => showSnapshot(null), viewingSnap === null);
-    if (gateSnaps.length === 0) menu.appendChild(el("div", "app-cp-menu-h", "No gate snapshots yet — one is stamped at each gate approval"));
-    else menu.appendChild(el("div", "app-cp-menu-h", "Gate snapshots"));
+    entries.push({ heading: gateSnaps.length === 0 ? "No gate snapshots yet — one is stamped at each gate approval" : "Gate snapshots" });
     // which snapshot stands (programme E17 part 2, 2026-11-24): the
     // newest of a stage leads, marked "reverted" when a later revert
     // undid its gate; earlier ones of the same stage are "superseded"
@@ -563,42 +557,34 @@ async function renderBoard(
       item(`Gate — ${grp.head.snap.stage} · ${grp.head.snap.at}${headMark !== "" ? ` · ${headMark}` : ""}`, () => showSnapshot(grp.head.snap, headMark), isOpen(grp.head.snap));
       if (grp.older.length === 0) continue;
       // folded: open already when the one being viewed is inside
-      const fold = el("button", "app-cp-menu-item app-board-snapfold") as HTMLButtonElement;
-      fold.type = "button";
       const inner = el("div", "app-board-snapolder");
       let open = grp.older.some((o) => isOpen(o.snap));
-      const paintFold = () => {
-        fold.textContent = `${open ? "▾" : "▸"} ${grp.older.length} superseded`;
-        fold.setAttribute("aria-expanded", String(open));
-        inner.style.display = open ? "" : "none";
-      };
-      fold.addEventListener("click", () => {
-        open = !open;
-        paintFold();
+      const foldWords = () => `${open ? "▾" : "▸"} ${grp.older.length} superseded`;
+      inner.style.display = open ? "" : "none";
+      entries.push({
+        label: foldWords(),
+        cls: "app-board-snapfold",
+        keepOpen: true,
+        mount: (b) => b.setAttribute("aria-expanded", String(open)),
+        run: (m, b) => {
+          open = !open;
+          b.textContent = foldWords();
+          b.setAttribute("aria-expanded", String(open));
+          inner.style.display = open ? "" : "none";
+          m.place(); // the menu changed height
+        },
       });
-      menu.append(fold, inner);
       for (const o of grp.older) {
-        const b = el("button", "app-cp-menu-item app-board-snapold", `${isOpen(o.snap) ? "● " : "○ "}${o.snap.at} · superseded`) as HTMLButtonElement;
-        b.type = "button";
-        b.addEventListener("click", () => {
-          menu.remove();
-          showSnapshot(o.snap, "superseded");
-        });
-        inner.appendChild(b);
+        inner.appendChild(
+          menuItem(
+            { label: `${isOpen(o.snap) ? "● " : "○ "}${o.snap.at} · superseded`, on: isOpen(o.snap), cls: "app-board-snapold", run: () => showSnapshot(o.snap, "superseded") },
+            () => handle as MenuHandle
+          )
+        );
       }
-      paintFold();
+      entries.push({ custom: inner });
     }
-    const r = liveBtn.getBoundingClientRect();
-    menu.style.top = `${r.bottom + 4}px`;
-    menu.style.left = `${Math.min(r.left, window.innerWidth - 300)}px`;
-    document.body.appendChild(menu);
-    const off = (e: PointerEvent) => {
-      if (!menu.contains(e.target as Node)) {
-        menu.remove();
-        document.removeEventListener("pointerdown", off, true);
-      }
-    };
-    setTimeout(() => document.addEventListener("pointerdown", off, true), 0);
+    handle = openMenu(liveBtn, entries);
   });
 
   async function refreshBoardActions(): Promise<void> {

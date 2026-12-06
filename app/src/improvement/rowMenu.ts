@@ -3,11 +3,11 @@
 // the same five actions as the Improvement tab): Open · Edit details ·
 // Flag / Clear flag · Escalate to sponsor · Archive / Restore.
 
-import { el } from "../../../shared/ui/dom";
 import type { RosterPerson } from "../store/mappers";
 import { appendInitiativeEvent, saveInitiative } from "../store/initiatives";
 import { boardUrl } from "../links";
 import { AdminScope, Initiative, adminOver, myRoles } from "./initiativeModel";
+import { MenuEntry, openMenu } from "../menu";
 
 export interface RowMenuDeps {
   /** Where the Edit details / Escalate dialogs mount. */
@@ -22,12 +22,6 @@ export interface RowMenuDeps {
   onChanged: () => void;
 }
 
-const btn = (label: string, cls: string): HTMLButtonElement => {
-  const b = el("button", cls, label) as HTMLButtonElement;
-  b.type = "button";
-  return b;
-};
-
 /** May this viewer act on the initiative: a role on it, or an admin
  *  whose scope reaches it (a site admin: their own site's initiatives). */
 export function mayManageInitiative(i: Initiative, viewer: { whoId: string; adminScope: AdminScope }): boolean {
@@ -37,16 +31,9 @@ export function mayManageInitiative(i: Initiative, viewer: { whoId: string; admi
 /** Opens the menu under `anchor`; returns a remover for the caller's
  *  cleanup list. */
 export function openInitiativeRowMenu(anchor: HTMLElement, i: Initiative, d: RowMenuDeps): () => void {
-  document.querySelectorAll(".app-cp-menu").forEach((m) => m.remove());
-  const menu = el("div", "app-cp-menu");
+  const entries: MenuEntry[] = [];
   const item = (label: string, run: () => void, disabled = false) => {
-    const b = btn(label, "app-cp-menu-item");
-    b.disabled = disabled;
-    b.addEventListener("click", () => {
-      menu.remove();
-      run();
-    });
-    menu.appendChild(b);
+    entries.push({ label, run, disabled });
   };
   const mine = mayManageInitiative(i, d.viewer);
 
@@ -99,16 +86,6 @@ export function openInitiativeRowMenu(anchor: HTMLElement, i: Initiative, d: Row
   item("Move stage (next update)", () => undefined, true);
   item(i.status === "archived" ? "Restore" : "Archive", () => void archive(), !mine);
 
-  const r = anchor.getBoundingClientRect();
-  menu.style.top = `${r.bottom + 4}px`;
-  menu.style.left = `${Math.min(r.left, window.innerWidth - 260)}px`;
-  document.body.appendChild(menu);
-  const off = (e: PointerEvent) => {
-    if (!menu.contains(e.target as Node)) {
-      menu.remove();
-      document.removeEventListener("pointerdown", off, true);
-    }
-  };
-  setTimeout(() => document.addEventListener("pointerdown", off, true), 0);
-  return () => menu.remove();
+  const menu = openMenu(anchor, entries);
+  return () => menu.close();
 }

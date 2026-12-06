@@ -14,6 +14,7 @@
 import { clear, el } from "../../../../shared/ui/dom";
 import { fileTypeChip } from "../../../../shared/ui/format";
 import { copyText } from "../../../../shared/ui/clipboard";
+import { MenuHandle, openMenu } from "../../menu";
 import { ownerCell } from "../registerCells";
 import { qrSvg } from "../../../../shared/ui/qr";
 import { DocRow, LIBRARY_SLOT, formatDayMonthShortYear, splitNameForEllipsis } from "../rows";
@@ -795,25 +796,18 @@ export function mountFieldPage(parent: HTMLElement, o: FieldPageOpts): () => voi
     });
   };
 
+  // the shared menu (issue review 2026-12-02, issue 2): placed by the
+  // one rule, closed by a click elsewhere or Escape, walked by the
+  // arrow keys. `fill` still builds the rows — a QR code sits among them.
   const placeMenu = (anchor: HTMLElement, fill: (menu: HTMLElement, close: () => void) => void) => {
-    document.querySelectorAll(".app-fi-menu").forEach((m) => m.remove());
-    const menu = el("div", "app-cp-menu app-fi-menu");
-    const close = () => {
-      menu.remove();
-      document.removeEventListener("pointerdown", off, true);
-    };
-    const off = (e: PointerEvent) => {
-      if (!menu.contains(e.target as Node)) close();
-    };
-    fill(menu, close);
-    const r = anchor.getBoundingClientRect();
-    document.body.appendChild(menu);
-    // under the button, or above it when there is no room below
-    const h = menu.offsetHeight;
-    const below = window.innerHeight - r.bottom - 8;
-    menu.style.top = `${below >= h || r.top < h ? r.bottom + 4 : Math.max(8, r.top - h - 4)}px`;
-    menu.style.left = `${Math.max(8, Math.min(r.right - 240, window.innerWidth - 248))}px`;
-    later(() => document.addEventListener("pointerdown", off, true), 0);
+    const rows = el("div", "app-fi-menurows");
+    let handle: MenuHandle | null = null;
+    fill(rows, () => handle?.close());
+    for (const b of rows.querySelectorAll<HTMLElement>(".app-cp-menu-item")) {
+      b.setAttribute("role", "menuitem");
+      b.tabIndex = -1;
+    }
+    handle = openMenu(anchor, [{ custom: rows }], { align: "right", cls: "app-fi-menu" });
   };
 
   // ---- first paint, then the stored definition behind it

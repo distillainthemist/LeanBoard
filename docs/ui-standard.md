@@ -58,8 +58,23 @@ the same commit.
   surfaces (settings dialogs, wizard shells) the same look is
   `.ltk-cs-seg` / `.ltk-cs-segbtn(-on)` — never a row of grey
   `ltk-check` chips for mutually exclusive modes (Ben, 2026-08-30).
-- **Kebab menus**: `.app-cp-menu` fixed popover, `.app-cp-menu-h` small
-  caps section heads, ●/○ prefix for radio-ish items.
+- **Menus — one menu for the whole app** (Ben, 2026-12-06; issue
+  review 2026-12-02, issue 2). Every ⋮ menu, row menu and pick-one list
+  under a button is `openMenu(button, entries)` from `app/src/menu.ts`:
+  one look (`.app-cp-menu`, `.app-cp-menu-h` small caps section heads,
+  `.app-cp-menu-sep` a hairline between groups, a destructive item in
+  red, ●/○ prefix for radio-ish items), one behaviour. It opens under
+  its button, above it when it does not fit below, and on the roomier
+  side with its own scroll when it fits on neither — never off the
+  window. One menu is open at a time; a second press of the button, a
+  click elsewhere, Escape or Tab closes it; the arrow keys, Home and
+  End walk it. A popup with controls of its own (the saved views with
+  their name box, the priority picker with its search) is
+  `openPopover`: the same box, placing and closing, and its controls
+  keep the keys. A filter pane is a pane, not a menu: its own box
+  (`.app-docs-filterpop`), placed by the same rule
+  (`shared/ui/placePopup.ts`). Nothing else places a popup or builds a
+  menu — `app/tools/popup-gate.mjs`.
 - **Priorities grid columns** are `minmax(0, 1fr)`, every cell
   `min-width: 0` with `overflow-wrap: anywhere`: long titles and
   objectives wrap and the page scrolls vertically, never sideways (the
@@ -109,8 +124,9 @@ the same commit.
   never the page's own: inside Power Apps the page is an embedded
   frame on another domain, and its URL opens nothing. The initiative
   board's ⋮ menu offers `🔗 Copy link to this initiative`; it stays
-  open to say `✓ Link copied`, and hands over the raw URL when the
-  host refuses the clipboard.
+  open to say `✓ Link copied`, and when the host refuses the clipboard
+  it opens the standard "Copy this link" dialog with the URL selected
+  (2026-12-06 — it was a text box inside the menu).
 - **Going back** on an initiative board: `↩ Revert to this stage…`
   on each completed stage of the rail, `↩ Revert to an earlier
   stage…` (or `↩ Reopen initiative…`) on the ⋮ menu, `Withdraw
@@ -301,7 +317,7 @@ stays as it is.
    `.app-cp-tvbtn` controls — 44px tall, 15px text, 12px gaps
    (2026-08-25 alignment).
 3. **Filters behind the button**: a popover anchored under `Filters`
-   (`.app-docs-menu.app-docs-filterpop`, 400px, scrolling body) — one
+   (`.app-docs-filterpop`, scrolling body, placed by the one rule) — one
    `.app-docs-fgroup` per dimension with a small-caps `-label`, values
    as `.app-docs-fpill` pills (`-on` = accent tint; clicking the lit
    pill clears to "all"), footer `Clear all` / primary `Done`. Outside

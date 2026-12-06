@@ -15,6 +15,7 @@
 // Working documents ask before opening for edit (the draft's UX).
 
 import { el, clear } from "../../../shared/ui/dom";
+import { MenuEntry, openMenu } from "../menu";
 import { markDialog, trapFocus } from "../focusTrap";
 import { fileTypeChip, statusChip as tonePill } from "../../../shared/ui/format";
 import {
@@ -678,36 +679,11 @@ export function openDocViewer(opts: ViewerOpts): () => void {
   moreBtn.setAttribute("aria-label", "More actions");
   moreBtn.setAttribute("aria-haspopup", "menu");
   moreBtn.addEventListener("click", () => {
-    const open = document.querySelector(".app-docs-panemenu");
-    if (open !== null) {
-      open.remove();
-      return;
-    }
-    const menu = el("div", "app-docs-menu app-docs-panemenu");
-    const closeMenu = () => {
-      menu.remove();
-      document.removeEventListener("pointerdown", onDoc, true);
-      document.removeEventListener("keydown", onMenuKey, true);
-    };
-    const onDoc = (e: PointerEvent) => {
-      if (!menu.contains(e.target as Node)) closeMenu();
-    };
-    // first Escape closes the menu, the second the overlay
-    const onMenuKey = (e: KeyboardEvent) => {
-      if (e.key === "Escape") {
-        e.stopPropagation();
-        closeMenu();
-      }
-    };
-    document.addEventListener("pointerdown", onDoc, true);
-    document.addEventListener("keydown", onMenuKey, true);
+    // the shared menu (issue review 2026-12-02, issue 2): it takes the
+    // first Escape itself, the overlay the second
+    const entries: MenuEntry[] = [];
     const item = (label: string, run: () => void) => {
-      const b = el("button", "app-docs-menuitem", label) as HTMLButtonElement;
-      b.addEventListener("click", () => {
-        closeMenu();
-        run();
-      });
-      menu.appendChild(b);
+      entries.push({ label, run });
     };
     const s = ctl?.state() ?? null;
     if (s?.canProps === true && ctl?.editProps !== undefined) {
@@ -727,14 +703,7 @@ export function openDocViewer(opts: ViewerOpts): () => void {
     // the PDF rendition only (Ben, 2026-10-06): nobody asked for the
     // editable source, and editors have Edit source and check-out
     if (!viewOnly) item(row.ext === "pdf" ? "Download PDF" : "Download as PDF", () => void downloadNamed("pdf"));
-    if (menu.childElementCount === 0) {
-      menu.appendChild(el("div", "app-field-hint", "No further actions."));
-    }
-    const r = moreBtn.getBoundingClientRect();
-    menu.style.position = "fixed";
-    menu.style.top = `${r.bottom + 4}px`;
-    menu.style.right = `${Math.max(8, window.innerWidth - r.right)}px`;
-    document.body.appendChild(menu);
+    openMenu(moreBtn, entries.length > 0 ? entries : [{ heading: "No further actions" }], { align: "right" });
   });
   util.appendChild(moreBtn);
 

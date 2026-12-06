@@ -32,6 +32,7 @@ import { mergeUserPrefs, userPrefsJson } from "../store/config";
 import { modal, field } from "../priorities/dialogs";
 import { Initiative } from "./initiativeModel";
 import { PDCA_TOKENS } from "./templateModel";
+import { MenuEntry, openMenu } from "../menu";
 import {
   DAY_MS,
   GANTT_PRESETS,
@@ -495,29 +496,13 @@ export function mountGantt(opts: GanttOpts): () => void {
     more.type = "button";
     more.title = "Export";
     more.addEventListener("click", () => {
-      const menu = el("div", "app-cp-menu");
+      const entries: MenuEntry[] = [];
       const item = (label: string, run: () => void) => {
-        const b = el("button", "app-cp-menu-item", label) as HTMLButtonElement;
-        b.type = "button";
-        b.addEventListener("click", () => {
-          menu.remove();
-          run();
-        });
-        menu.appendChild(b);
+        entries.push({ label, run });
       };
       item("Export CSV", () => exportCsv());
-      const r = more.getBoundingClientRect();
-      menu.style.top = `${r.bottom + 4}px`;
-      menu.style.left = `${Math.min(r.left, window.innerWidth - 240)}px`;
-      document.body.appendChild(menu);
-      const off = (e: PointerEvent) => {
-        if (!menu.contains(e.target as Node)) {
-          menu.remove();
-          document.removeEventListener("pointerdown", off, true);
-        }
-      };
-      setTimeout(() => document.addEventListener("pointerdown", off, true), 0);
-      cleanups.push(() => menu.remove());
+      const menu = openMenu(more, entries);
+      cleanups.push(() => menu.close());
     });
     bar.appendChild(more);
     (opts.toolbarHost ?? wrap).appendChild(bar);

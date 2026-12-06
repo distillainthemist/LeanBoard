@@ -32,6 +32,7 @@ import type { RosterPerson } from "../store/mappers";
 export { alsoSummary, groupFor, isShortKind, pairFields } from "./initiativeFormModel";
 export type { FormGroup } from "./initiativeFormModel";
 import { alsoSummary, FormGroup, groupFor, pairFields } from "./initiativeFormModel";
+import { MenuHandle, openPopover } from "../menu";
 
 // ---- the form -------------------------------------------------------------------
 
@@ -296,8 +297,6 @@ export function renderInitiativeForm(o: InitiativeFormOpts): InitiativeFormHandl
       // a PROPOSED priority may be linked too (issue 13): work can start
       // under a proposal, and the link stands if it is declined
       const open = all.filter((p) => (p.status === "active" || p.status === "proposed") && !links.some((l) => l.priorityId === p.id) && (sameOrg(p.org, at) || isDescendant(at, p.org)) && may(p));
-      document.querySelectorAll(".app-im-primenu").forEach((m) => m.remove());
-      const menu = el("div", "app-cp-menu app-im-primenu");
       // searchable, and the initiative's own org first (Ben, 2026-10-31):
       // the parents' priorities sit behind one line until asked for, or
       // until a search is typed — unless this org has none of its own
@@ -306,14 +305,10 @@ export function renderInitiativeForm(o: InitiativeFormOpts): InitiativeFormHandl
       search.placeholder = `Search ${open.length} open ${open.length === 1 ? "priority" : "priorities"}…`;
       search.setAttribute("aria-label", "Search priorities");
       const items = el("div", "app-im-priitems");
-      menu.append(search, items);
-      const off = (e: PointerEvent) => {
-        if (!menu.contains(e.target as Node)) closeMenu();
-      };
-      const closeMenu = () => {
-        menu.remove();
-        document.removeEventListener("pointerdown", off, true);
-      };
+      // a popup with a search box inside: the shared shell — placing,
+      // closing, Escape, the one look — and its own keys (below)
+      let pop: MenuHandle | null = null;
+      const closeMenu = () => pop?.close();
       let showAbove = false;
       const draw = () => {
         clear(items);
@@ -342,6 +337,7 @@ export function renderInitiativeForm(o: InitiativeFormOpts): InitiativeFormHandl
             showAbove = true;
             draw();
             keys.reset();
+            pop?.place();
             search.focus();
           });
           items.appendChild(more);
@@ -356,18 +352,15 @@ export function renderInitiativeForm(o: InitiativeFormOpts): InitiativeFormHandl
       search.addEventListener("input", () => {
         draw();
         keys.reset();
+        pop?.place(); // the list changed height
       });
       onEscape(search, () => {
         closeMenu();
         return true;
       });
       draw();
+      pop = openPopover(priAdd, (box) => box.append(search, items), { cls: "app-im-primenu" });
       setTimeout(() => search.focus(), 0);
-      const r = priAdd.getBoundingClientRect();
-      menu.style.top = `${r.bottom + 4}px`;
-      menu.style.left = `${Math.min(r.left, window.innerWidth - 340)}px`;
-      document.body.appendChild(menu);
-      setTimeout(() => document.addEventListener("pointerdown", off, true), 0);
     })();
   });
   paintLinks();

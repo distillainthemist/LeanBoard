@@ -29,6 +29,7 @@ From `app/`:
 npx tsc --noEmit
 node tools/import-gate.mjs
 node tools/native-dialog-gate.mjs
+node tools/popup-gate.mjs
 npx vitest run
 npm run build
 node tools/chunk-report.mjs
@@ -224,6 +225,17 @@ workflow (the asset is replaced) and import again.
   `tools/native-dialog-gate.mjs` scans the source and runs in CI. Prompts open on the
   topmost layer, so one asked from the card picker is never hidden
   behind it (2026-09-29).
+- **One menu, one placing rule** (2026-12-06; issue review 2026-12-02,
+  issue 2) — a menu under a button is `openMenu(button, entries)` from
+  `app/src/menu.ts`; a popup with controls in it (a name box, a search
+  box) is `openPopover`; anything else that floats against a button is
+  placed by `placePopup` (`shared/ui/placePopup.ts`: below if it fits,
+  above if it fits there, else the roomier side with a height limit).
+  Never set a popup's `top` from a rectangle and never build an
+  `app-cp-menu` box by hand — `tools/popup-gate.mjs` refuses both and
+  runs in CI. A pane with its own scroller passes it as `scroller`, so
+  the limit lands on it (one scroller). The cards (`controls/`) are not
+  under the gate yet.
 - **Links that leave the app use `boardUrl`** (`app/src/links.ts`),
   never `window.location`: hosted, the page is a frame on
   `powerplatformusercontent.com` and its URL opens nothing for the

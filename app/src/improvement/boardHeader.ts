@@ -40,6 +40,7 @@ import { actionBelongsTo, LtkAction } from "../../../shared/schema/actions";
 import { endorsementOn, endorserIds } from "./endorsers";
 import { applyRevert, gateDeclined, mayRevert, mayWithdraw, revertTargets, standingRevert, StageViewer, undoneApproverRoles } from "./stageRevert";
 import { RevertLike, revertsOf } from "./gateSnapshots";
+import { MenuEntry, openMenu } from "../menu";
 import { parseImprovementSettings, PDCA_TOKENS, roleFillersAt, PDCA_ORDER } from "./templateModel";
 
 const btn = (label: string, cls = "app-btn"): HTMLButtonElement => {
@@ -241,7 +242,7 @@ export function mountInitiativePane(o: InitiativePaneOpts): InitiativePaneHandle
       }
       o.controlsHost.appendChild(seg);
       const more = btn("⋮", "app-btn app-cp-more");
-      more.addEventListener("click", () => openMenu(more));
+      more.addEventListener("click", () => openBoardMenu(more));
       (o.kebabHost ?? o.controlsHost).appendChild(more);
 
       // ---- pane -------------------------------------------------------------
@@ -857,43 +858,33 @@ export function mountInitiativePane(o: InitiativePaneOpts): InitiativePaneHandle
     };
 
     // ---- ⋮ + escalation (notify via the docs road) -------------------------------
-    const openMenu = (anchor: HTMLElement) => {
-      document.querySelectorAll(".app-cp-menu").forEach((m) => m.remove());
-      const menu = el("div", "app-cp-menu");
+    const openBoardMenu = (anchor: HTMLElement) => {
+      const entries: MenuEntry[] = [];
       const item = (label: string, run: () => void, disabled = false) => {
-        const b = btn(label, "app-cp-menu-item");
-        b.disabled = disabled;
-        b.addEventListener("click", () => {
-          menu.remove();
-          run();
-        });
-        menu.appendChild(b);
+        entries.push({ label, run, disabled });
       };
       // a permalink (Ben, 2026-09-29): the player's own URL, so it opens
       // the app ON this initiative from a chat, an email or a bookmark.
       // The menu stays open to say it worked; a host that refuses the
-      // clipboard hands over the raw URL to copy by hand (the ritual
-      // "Copy link" pattern).
+      // clipboard hands over the raw URL in the standard "Copy this
+      // link" dialog (Ben, 2026-12-06 — it was a box inside the menu).
       if (i.boardId !== "") {
-        const copy = btn("🔗 Copy link to this initiative", "app-cp-menu-item");
-        copy.addEventListener("click", () => {
-          const link = boardUrl(i.boardId);
-          void copyText(link).then((ok) => {
-            if (!ok) {
-              const box = el("input", "app-input app-ritual-link app-ib-linkbox") as HTMLInputElement;
-              box.value = link;
-              box.readOnly = true;
-              box.setAttribute("aria-label", "Link to this initiative — copy it");
-              copy.replaceWith(box);
-              box.focus();
-              box.select();
-              return;
-            }
-            copy.textContent = "✓ Link copied";
-            window.setTimeout(() => menu.remove(), 1100);
-          });
+        entries.push({
+          label: "🔗 Copy link to this initiative",
+          keepOpen: true,
+          run: (m, copy) => {
+            const link = boardUrl(i.boardId);
+            void copyText(link).then((ok) => {
+              if (!ok) {
+                m.close();
+                void promptText({ title: "Copy this link", note: "The host refused the clipboard — copy it from here.", initial: link, confirmLabel: "Done" });
+                return;
+              }
+              copy.textContent = "✓ Link copied";
+              window.setTimeout(() => m.close(), 1100);
+            });
+          },
         });
-        menu.appendChild(copy);
       }
       item("Edit details…", () => {
         void import("./editDetails").then(({ openEditDetails }) => {
@@ -923,7 +914,7 @@ export function mountInitiativePane(o: InitiativePaneOpts): InitiativePaneHandle
       if (!i.singleAction) {
         item(i.status === "completed" ? "↩ Reopen initiative…" : "↩ Revert to an earlier stage…", () => openRevert(), !mayRevert(i, stageViewer()));
       }
-      item("＋ Add card from template", () => void addFromTemplate(), !mine() || i.status !== "active" || i.templateId === "");
+      item("＋ Add card from template", () => void addFromTemplate(anchor), !mine() || i.status !== "active" || i.templateId === "");
       item("Reset board to template…", () => void resetToTemplate(), !mine() || i.status !== "active" || i.templateId === "");
       item(i.status === "archived" ? "Restore" : "Archive", () => {
         void (async () => {
@@ -934,24 +925,14 @@ export function mountInitiativePane(o: InitiativePaneOpts): InitiativePaneHandle
           render();
         })();
       }, !mine());
-      const r = anchor.getBoundingClientRect();
-      menu.style.top = `${r.bottom + 4}px`;
-      menu.style.left = `${Math.min(r.left, window.innerWidth - 260)}px`;
-      document.body.appendChild(menu);
-      const off = (e: PointerEvent) => {
-        if (!menu.contains(e.target as Node)) {
-          menu.remove();
-          document.removeEventListener("pointerdown", off, true);
-        }
-      };
-      setTimeout(() => document.addEventListener("pointerdown", off, true), 0);
-      cleanups.push(() => menu.remove());
+      const menu = openMenu(anchor, entries);
+      cleanups.push(() => menu.close());
     };
 
     /** The template's cards not yet on this board (design 2.3; since
      *  issue 29 every template card is copied at creation, so this is
      *  for cards the author added to the template later). */
-    const addFromTemplate = async () => {
+    const addFromTemplate = async (anchor: HTMLElement) => {
       const [{ getTemplate }, { getBoard, saveManifest }, { parseManifest }] = await Promise.all([
         import("../store/templates"),
         import("../store/boards"),
@@ -969,16 +950,15 @@ export function mountInitiativePane(o: InitiativePaneOpts): InitiativePaneHandle
         void promptConfirm({ title: "Nothing to add", note: "Every card from the template is already on this board.", confirmLabel: "OK" });
         return;
       }
-      const menu = el("div", "app-cp-menu");
       const stageName = (sl: (typeof offer)[number]) => {
         const tpl = (sl.settings.template ?? {}) as Record<string, unknown>;
         const st = i.snapshot.stages.find((x) => x.id === String(tpl.stage ?? ""));
         return st ? ` · ${st.name}` : "";
       };
-      for (const sl of offer) {
-        const b = btn(`＋ ${sl.title || sl.cardType}${stageName(sl)}`, "app-cp-menu-item");
-        b.addEventListener("click", () => {
-          menu.remove();
+      // the shared menu, back under the board's ⋮ (it floated mid-window)
+      const picks: MenuEntry[] = offer.map((sl) => ({
+        label: `＋ ${sl.title || sl.cardType}${stageName(sl)}`,
+        run: () => {
           void (async () => {
             // its template cell when that is free, else the first free cell
             const { firstFreePos } = await import("../store/initiatives");
@@ -989,19 +969,9 @@ export function mountInitiativePane(o: InitiativePaneOpts): InitiativePaneHandle
             await saveManifest(myBoard.id, manifest);
             window.location.reload();
           })();
-        });
-        menu.appendChild(b);
-      }
-      menu.style.top = "120px";
-      menu.style.left = "50%";
-      document.body.appendChild(menu);
-      const off = (e: PointerEvent) => {
-        if (!menu.contains(e.target as Node)) {
-          menu.remove();
-          document.removeEventListener("pointerdown", off, true);
-        }
-      };
-      setTimeout(() => document.addEventListener("pointerdown", off, true), 0);
+        },
+      }));
+      openMenu(anchor, picks);
     };
 
     /** Put the board back to the template's card set and layout (Ben,

@@ -63,6 +63,8 @@ import {
   STANDARD_ROLES,
   stepperChips, activeRoles } from "./templateModel";
 import { buildTree, childOrgs, orgInTree, pickOrg, pickOwner, siblingOrgs } from "../priorities/dialogs";
+import { MenuEntry, openMenu } from "../menu";
+import { placePopup } from "../../../shared/ui/placePopup";
 
 const btn = (label: string, cls = "app-btn"): HTMLButtonElement => {
   const b = el("button", cls, label) as HTMLButtonElement;
@@ -368,52 +370,40 @@ export function mountImprovement(parent: HTMLElement, _opts: ImprovementMountOpt
      *  Browse all…. The crumb IS the org scope (at-or-below), so there
      *  is no Site filter group and no subtitle/count lines. */
     const openOrgMenu = (anchor: HTMLElement) => {
-      document.querySelectorAll(".app-cp-menu").forEach((m) => m.remove());
-      const menu = el("div", "app-cp-menu app-cp-orgmenu");
-      const row = (o: OrgRef, here: boolean) => {
-        const b = btn((here ? "✓ " : "") + orgName(o), "app-cp-menu-item app-cp-orgmenu-item" + (here ? " app-cp-orgmenu-here" : ""));
-        b.addEventListener("click", () => {
-          menu.remove();
+      const row = (o: OrgRef, here: boolean): MenuEntry => ({
+        label: (here ? "✓ " : "") + orgName(o),
+        cls: here ? "app-cp-orgmenu-here" : "",
+        run: () => {
           if (!here) {
             scope = o;
             render();
           }
-        });
-        menu.appendChild(b);
-      };
-      const sibs = siblingOrgs(tree, scope);
-      if (sibs.length > 1) {
-        menu.appendChild(el("div", "app-cp-menu-h", `Switch ${orgLevel(scope)}`));
-        for (const o of sibs) row(o, sameOrg(o, scope));
-      }
-      const kids = childOrgs(tree, scope);
-      if (kids.length > 0) {
-        menu.appendChild(el("div", "app-cp-menu-h", "Descend"));
-        for (const o of kids) row(o, false);
-      }
-      const browse = btn("Browse all…", "app-cp-menu-item app-cp-orgmenu-browse");
-      browse.addEventListener("click", () => {
-        menu.remove();
-        void pickOrg(wrap, tree, scope).then((o) => {
-          if (o) {
-            scope = o;
-            render();
-          }
-        });
+        },
       });
-      menu.appendChild(browse);
-      const r = anchor.getBoundingClientRect();
-      menu.style.top = `${r.bottom + 4}px`;
-      menu.style.left = `${Math.min(r.left, window.innerWidth - 300)}px`;
-      document.body.appendChild(menu);
-      const close = (e: PointerEvent) => {
-        if (!menu.contains(e.target as Node)) {
-          menu.remove();
-          document.removeEventListener("pointerdown", close, true);
-        }
-      };
-      setTimeout(() => document.addEventListener("pointerdown", close, true), 0);
-      cleanups.push(() => menu.remove());
+      const sibs = siblingOrgs(tree, scope);
+      const kids = childOrgs(tree, scope);
+      const menu = openMenu(
+        anchor,
+        [
+          sibs.length > 1 && { heading: `Switch ${orgLevel(scope)}` },
+          ...(sibs.length > 1 ? sibs.map((o) => row(o, sameOrg(o, scope))) : []),
+          kids.length > 0 && { heading: "Descend" },
+          ...kids.map((o) => row(o, false)),
+          {
+            label: "Browse all…",
+            cls: "app-cp-orgmenu-browse",
+            run: () =>
+              void pickOrg(wrap, tree, scope).then((o) => {
+                if (o) {
+                  scope = o;
+                  render();
+                }
+              }),
+          },
+        ],
+        { cls: "app-cp-orgmenu" }
+      );
+      cleanups.push(() => menu.close());
     };
     const renderHeader = (): HTMLElement => {
       const head = el("div", "app-im-head");
@@ -485,27 +475,10 @@ export function mountImprovement(parent: HTMLElement, _opts: ImprovementMountOpt
       more.title = "More";
       more.setAttribute("aria-label", "More");
       more.addEventListener("click", () => {
-        document.querySelectorAll(".app-cp-menu").forEach((m) => m.remove());
-        const menu = el("div", "app-cp-menu");
-        const item = btn("Due-date moves…", "app-cp-menu-item");
-        item.title = "How often action due dates moved later, by the reason given";
-        item.addEventListener("click", () => {
-          menu.remove();
-          openMoveReport();
-        });
-        menu.appendChild(item);
-        const r = more.getBoundingClientRect();
-        menu.style.top = `${r.bottom + 4}px`;
-        menu.style.left = `${Math.max(8, Math.min(r.left, window.innerWidth - 240))}px`;
-        document.body.appendChild(menu);
-        const close = (e: PointerEvent) => {
-          if (!menu.contains(e.target as Node)) {
-            menu.remove();
-            document.removeEventListener("pointerdown", close, true);
-          }
-        };
-        setTimeout(() => document.addEventListener("pointerdown", close, true), 0);
-        cleanups.push(() => menu.remove());
+        const menu = openMenu(more, [
+          { label: "Due-date moves…", title: "How often action due dates moved later, by the reason given", run: () => openMoveReport() },
+        ]);
+        cleanups.push(() => menu.close());
       });
       head.appendChild(more);
       return head;
@@ -569,7 +542,7 @@ export function mountImprovement(parent: HTMLElement, _opts: ImprovementMountOpt
 
     const openFilters = (anchor: HTMLElement) => {
       closeFilterPop();
-      const menu = el("div", "app-docs-menu app-docs-filterpop");
+      const menu = el("div", "app-docs-filterpop");
       const body = el("div", "app-docs-filterpop-body");
       menu.appendChild(body);
       filterPop = menu;
@@ -674,10 +647,9 @@ export function mountImprovement(parent: HTMLElement, _opts: ImprovementMountOpt
       };
       paintFilterPop = paintPop;
       paintPop();
-      const r = anchor.getBoundingClientRect();
-      menu.style.top = `${r.bottom + 4}px`;
-      menu.style.left = `${Math.max(8, Math.min(r.left, window.innerWidth - 420))}px`;
-      document.body.appendChild(menu);
+      // not a menu (controls inside): the placing rule only, its body
+      // the one scroller
+      placePopup(menu, anchor, { scroller: body });
     };
     // outside click / Escape close the popover (the Documents behaviour)
     const onFilterPointer = (e: PointerEvent) => {

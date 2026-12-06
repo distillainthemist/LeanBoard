@@ -377,6 +377,13 @@ Owed from it:
 
 Recent decisions of record:
 
+- **The initiative form's priority picker as a type-ahead** (issue
+  review 2026-12-02, issue 2; Ben's walk, 2026-12-06): it is a button
+  that opens a popup holding a search box and a list. It took the
+  shared popover shell (`openPopover`) so it is placed and closed like
+  every menu; the standing pattern is a type-ahead (`buildTypeAhead`).
+  Also owed from the same round: the cards under `controls/` are not
+  under the popup gate (the meeting scheduler places its own menu).
 - **Search pickers: where the type-ahead pattern is still owed**
   (survey 2026-11-16, read from the code; the pattern is
   `ui-standard.md` §2.x). Built: the action dialog's "Search everyone…"

@@ -668,6 +668,14 @@ initiative health check (`healthQuestions`, `__health`) was removed.
   months. `CARD_VIEW_PARTS` lists what a card does with every part of
   a `DocView`, and a test fails when a part is added without a line
   there.
+- **One menu and one placing rule** (2026-12-06; issue review
+  2026-12-02, issue 2): `app/src/menu.ts` is the only builder of a menu
+  (`openMenu`) or of a popup with controls in it (`openPopover`), and
+  `shared/ui/placePopup.ts` the only code that places a popup against
+  its button — `popupPlace` is the pure rule with the tests. 24 menus,
+  2 popovers and 4 panes use them; `app/tools/popup-gate.mjs` refuses a
+  hand-set `top` and a hand-built menu box. `menu.ts` touches no DOM at
+  import, so a module under test may import it.
 - **One search-picker builder** (`shared/ui/typeAhead.ts`,
   2026-11-27): `buildTypeAhead` is the standing type-ahead of
   `ui-standard.md` §2.x for the app and the controls alike — held

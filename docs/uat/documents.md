@@ -1454,3 +1454,17 @@ steps:
 4. Delete the "from" date entirely. Then press Clear.
 5. Filters → Modified → Custom range: set a from date and a to date → Apply range. Then leave "from" empty and apply again.
 expected: step 1 the cursor stays in the box for all eight digits and the list filters once, at the last digit — never for a year such as 0002; step 2 the list keeps the earlier filter until the new date is complete, then changes once; step 3 the list filters at once and Clear shows beside the boxes; step 4 the list opens at that end as soon as the box is empty; Clear empties both boxes and removes the filter; the pane is never redrawn under the cursor; step 5 the list shows only documents modified in the range, the chip reads "Modified: <from> – <to>" (an open end reads "…"), and the presets are off — before 2026-12-06 Apply range did nothing
+### UAT-DOC-137 — Documents menus and panes stay inside the window
+persona: controller
+modules: menu.ts docs/docsScreen.ts docs/viewer.ts docs/ingestionScreen.ts docs/fieldUi/page.ts docs/fieldUi/popMenu.ts
+preconditions: a library with enough documents to fill the window; a saved view; an open ingestion task with documents in its grid; a window about 600 px high
+steps:
+1. Scroll the register so its last visible row touches the bottom of the window. Press that row's ⋮.
+2. Read the menu: its groups, "Open PDF ↗", a disabled item if the document is checked out by someone else.
+3. Press the register's own ⋮ (top right), then "Saved views…". Type a name in the box, press Tab to reach Save, press Save. Press Escape.
+4. Open Filters. Tick values until the pane is long. Make the window shorter and open Filters again.
+5. Open a document; in its viewer press ⋯. Press Escape once, then again.
+6. Open "Ingestion tasks".
+7. In an ingestion grid, click a term cell in the last visible row. Hover the ✓ or ⚠ ready mark of a row near the bottom of the window.
+8. On a field interface page, press ⋮ beside the search, and a document's ⋮ at the bottom of a list.
+expected: step 1 the menu opens above the button, whole — it used to run off the bottom; step 2 one look with every other menu in the app: a hairline between groups, never two together or one at the end; "Open PDF ↗" is still a link (a middle click opens a new tab); the disabled item explains itself on hover; step 3 the saved views open under the ⋮ in the same box; typing, Tab and the buttons work without the popup closing; Escape closes it; step 4 the pane reaches from under Filters to the bottom of the window and scrolls inside itself — one scroll bar, Done always reachable; on the short window it still ends inside the window; step 5 the first Escape closes the menu, the second the viewer; step 6 the panel is centred with its foot inside the window on a short window (it used to hang from its button); step 7 the cell editor opens above the cell when there is no room below, and so does the tip; step 8 both menus stay inside the window, the QR code whole

@@ -28,6 +28,7 @@ import { field, pickOwner } from "../priorities/dialogs";
 import { dropRescheduleSettings } from "../actions/reschedule";
 import { cleanReasons, OTHER_REASON } from "../../../shared/schema/reschedule";
 import { parseOrgTree } from "../../../shared/schema/meeting";
+import { MenuEntry, openMenu } from "../menu";
 import {
   METRIC_RULE_LABELS,
   MetricRule,
@@ -1218,17 +1219,9 @@ export async function renderImprovementSettings(body: HTMLElement, isSuper: bool
       const more = el("button", "app-btn app-cp-more", "⋮") as HTMLButtonElement;
       more.type = "button";
       more.addEventListener("click", () => {
-        document.querySelectorAll(".app-cp-menu").forEach((m) => m.remove());
-        const menu = el("div", "app-cp-menu");
+        const entries: MenuEntry[] = [];
         const item = (label: string, run: () => void, disabled = false) => {
-          const b = el("button", "app-cp-menu-item", label) as HTMLButtonElement;
-          b.type = "button";
-          b.disabled = disabled;
-          b.addEventListener("click", () => {
-            menu.remove();
-            run();
-          });
-          menu.appendChild(b);
+          entries.push({ label, run, disabled });
         };
         item("Duplicate", () => {
           void (async () => {
@@ -1258,17 +1251,7 @@ export async function renderImprovementSettings(body: HTMLElement, isSuper: bool
             await renderImprovementSettings(body, isSuper);
           });
         });
-        const r = more.getBoundingClientRect();
-        menu.style.top = `${r.bottom + 4}px`;
-        menu.style.left = `${Math.min(r.left, window.innerWidth - 240)}px`;
-        document.body.appendChild(menu);
-        const off = (e: PointerEvent) => {
-          if (!menu.contains(e.target as Node)) {
-            menu.remove();
-            document.removeEventListener("pointerdown", off, true);
-          }
-        };
-        setTimeout(() => document.addEventListener("pointerdown", off, true), 0);
+        const menu = openMenu(more, entries);
       });
       head.appendChild(more);
     }

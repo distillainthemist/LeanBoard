@@ -17,6 +17,7 @@
 // Ingestion nav card); in the docs chunk, like everything SharePoint.
 
 import { clear, el } from "../../../shared/ui/dom";
+import { placePopup } from "../../../shared/ui/placePopup";
 import { buildTypeAhead } from "../../../shared/ui/typeAhead";
 import { landed } from "./peopleField";
 import { openDialog } from "../../../shared/ui/dialog";
@@ -117,10 +118,11 @@ function attachTip(target: HTMLElement, text: string): void {
     tip = el("div", "app-ing-tip");
     for (const line of text.split("\n")) tip.appendChild(el("div", undefined, line));
     document.body.appendChild(tip);
+    // centred under its element — above it where there is no room below
     const r = target.getBoundingClientRect();
     const w = tip.offsetWidth;
-    tip.style.top = `${r.bottom + 6}px`;
-    tip.style.left = `${Math.max(8, Math.min(r.left + r.width / 2 - w / 2, window.innerWidth - w - 8))}px`;
+    const mid = r.left + r.width / 2;
+    placePopup(tip, { left: mid - w / 2, right: mid + w / 2, top: r.top, bottom: r.bottom }, { gap: 6 });
   };
   target.tabIndex = 0;
   target.addEventListener("mouseenter", show);
@@ -901,6 +903,7 @@ export function openIngestionTask(o: IngestionScreenOpts): () => void {
      *  taxonomy, people, notes: the pickers already know these kinds. */
     const openCellPopover = async (anchor: HTMLElement, row: DocRow, f: SpField) => {
       document.querySelectorAll(".app-ing-pop").forEach((p) => p.remove());
+      // popup-gate: ok — the grid's cell editor owns its keys (Enter sets and moves a row, Escape yields to an open list)
       const pop = el("div", "app-cp-menu app-ing-pop");
       const box = el("div", "app-ing-popbody");
       const bar = el("div", "app-ing-popbar");
@@ -980,10 +983,8 @@ export function openIngestionTask(o: IngestionScreenOpts): () => void {
         e.stopPropagation();
         apply(move === "down" ? 1 : -1);
       });
-      const r = anchor.getBoundingClientRect();
-      pop.style.top = `${Math.min(r.bottom + 4, window.innerHeight - 380)}px`;
-      pop.style.left = `${Math.min(r.left, window.innerWidth - 400)}px`;
-      document.body.appendChild(pop);
+      // under the cell, above it where there is no room below
+      placePopup(pop, anchor);
       setTimeout(() => {
         document.addEventListener("pointerdown", off, true);
         document.addEventListener("keydown", onPopKey, true);

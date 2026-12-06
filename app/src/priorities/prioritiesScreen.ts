@@ -85,6 +85,7 @@ import { REOPEN_PRIORITY_KEY } from "../improvement/boardOrigin";
 import { PDCA_TOKENS } from "../improvement/templateModel";
 import { buildMetricState, loadMetricLasts, loadOwnMetricLasts, ownMetricValues, statusMetricsOf } from "../improvement/metricValues";
 import type { DriverLast, MetricValue } from "../improvement/metricValues";
+import { MenuEntry, openMenu } from "../menu";
 import {
   canApproveAt,
   canCustomiseAt,
@@ -817,32 +818,19 @@ export function mountPriorities(parent: HTMLElement, opts: PrioritiesMountOpts =
       pill.type = "button";
       pill.title = isCurrent ? "The current year — pick another" : `Viewing ${state.period} — the current year is ${currentPeriod}`;
       pill.addEventListener("click", () => {
-        document.querySelectorAll(".app-cp-menu").forEach((m) => m.remove());
-        const menu = el("div", "app-cp-menu");
-        menu.appendChild(el("div", "app-cp-menu-h", "Year"));
-        for (const per of offered) {
-          const b = el("button", "app-cp-menu-item app-cp-orgmenu-item", (state.period === per ? "● " : "○ ") + per) as HTMLButtonElement;
-          b.type = "button";
-          if (per === currentPeriod) b.appendChild(el("span", "app-cp-orgmenu-badge", "current"));
-          b.addEventListener("click", () => {
-            menu.remove();
-            state.period = per;
-            render();
-          });
-          menu.appendChild(b);
-        }
-        const r = pill.getBoundingClientRect();
-        menu.style.top = `${r.bottom + 4}px`;
-        menu.style.left = `${Math.min(r.left, window.innerWidth - 240)}px`;
-        document.body.appendChild(menu);
-        const off = (e: PointerEvent) => {
-          if (!menu.contains(e.target as Node)) {
-            menu.remove();
-            document.removeEventListener("pointerdown", off, true);
-          }
-        };
-        setTimeout(() => document.addEventListener("pointerdown", off, true), 0);
-        cleanups.push(() => menu.remove());
+        const m = openMenu(pill, [
+          { heading: "Year" },
+          ...offered.map((per) => ({
+            label: (state.period === per ? "● " : "○ ") + per,
+            on: state.period === per,
+            badge: per === currentPeriod ? "current" : undefined,
+            run: () => {
+              state.period = per;
+              render();
+            },
+          })),
+        ]);
+        cleanups.push(() => m.close());
       });
       ctl.append(step(-1, "‹", "Earlier year"), pill, step(1, "›", "Later year"));
       if (!isCurrent) {
@@ -965,39 +953,29 @@ export function mountPriorities(parent: HTMLElement, opts: PrioritiesMountOpts =
           hb.type = "button";
           hb.title = "A maturity check of one sub-pillar at this organisation";
           hb.addEventListener("click", () => {
-            document.querySelectorAll(".app-cp-menu").forEach((m) => m.remove());
-            const menu = el("div", "app-cp-menu");
-            menu.appendChild(el("div", "app-cp-menu-h", `Sub-pillars at ${orgName(state.org)}`));
             const subs = objectiveColumns(livePillars(), null);
-            if (subs.length === 0) menu.appendChild(el("div", "app-cp-menu-h", "No sub-pillars in this period"));
-            for (const col of subs) {
-              const b = el("button", "app-cp-menu-item", col.name) as HTMLButtonElement;
-              b.type = "button";
-              const scope = { type: "priorities" as const, site: state.org.site, pillarId: col.id, org: { ...state.org }, label: `${col.name} — ${orgName(state.org)}` };
-              void latestFor(scope).then(({ today, latest }) => {
-                const s = today ?? latest;
-                if (s !== null && b.isConnected) b.appendChild(el("span", "app-cp-orgmenu-badge", `${s.status === "draft" ? "draft" : s.score.value === null ? "—" : s.score.value.toFixed(1)} · ${s.date.slice(5)}`));
-              });
-              b.addEventListener("click", () => {
-                menu.remove();
-                void import("../health/checkDialog").then(({ openHealthCheck }) =>
-                  openHealthCheck({ host: wrap, scope, mayRun: canManage(), isAdmin: viewer.role !== "user", onChanged: () => render() })
-                );
-              });
-              menu.appendChild(b);
-            }
-            const r = hb.getBoundingClientRect();
-            menu.style.top = `${r.bottom + 4}px`;
-            menu.style.left = `${Math.min(r.left, window.innerWidth - 300)}px`;
-            document.body.appendChild(menu);
-            const off = (e: PointerEvent) => {
-              if (!menu.contains(e.target as Node)) {
-                menu.remove();
-                document.removeEventListener("pointerdown", off, true);
-              }
-            };
-            setTimeout(() => document.addEventListener("pointerdown", off, true), 0);
-            cleanups.push(() => menu.remove());
+            const m = openMenu(hb, [
+              { heading: `Sub-pillars at ${orgName(state.org)}` },
+              subs.length === 0 && { heading: "No sub-pillars in this period" },
+              ...subs.map((col) => {
+                const scope = { type: "priorities" as const, site: state.org.site, pillarId: col.id, org: { ...state.org }, label: `${col.name} — ${orgName(state.org)}` };
+                return {
+                  label: col.name,
+                  cls: "app-cp-menu-item-split",
+                  // the last score arrives after the menu is up
+                  mount: (b: HTMLButtonElement) =>
+                    void latestFor(scope).then(({ today, latest }) => {
+                      const s = today ?? latest;
+                      if (s !== null && b.isConnected) b.appendChild(el("span", "app-cp-menu-badge", `${s.status === "draft" ? "draft" : s.score.value === null ? "—" : s.score.value.toFixed(1)} · ${s.date.slice(5)}`));
+                    }),
+                  run: () =>
+                    void import("../health/checkDialog").then(({ openHealthCheck }) =>
+                      openHealthCheck({ host: wrap, scope, mayRun: canManage(), isAdmin: viewer.role !== "user", onChanged: () => render() })
+                    ),
+                };
+              }),
+            ]);
+            cleanups.push(() => m.close());
           });
           hcHost.appendChild(hb);
         });
@@ -1178,50 +1156,35 @@ export function mountPriorities(parent: HTMLElement, opts: PrioritiesMountOpts =
     // popover with Switch (siblings) · Descend (children, with pending-
     // cascade counts) · Browse all… (the tree picker for far jumps).
     const openOrgMenu = (anchor: HTMLElement) => {
-      document.querySelectorAll(".app-cp-menu").forEach((m) => m.remove());
-      const menu = el("div", "app-cp-menu app-cp-orgmenu");
-      const row = (o: OrgRef, here: boolean, badge: number) => {
-        const b = el("button", "app-cp-menu-item app-cp-orgmenu-item" + (here ? " app-cp-orgmenu-here" : "")) as HTMLButtonElement;
-        b.type = "button";
-        b.appendChild(el("span", "app-cp-orgmenu-name", (here ? "✓ " : "") + orgName(o)));
-        if (badge > 0) b.appendChild(el("span", "app-cp-orgmenu-badge", `⇩ ${badge}`));
-        b.addEventListener("click", () => {
-          menu.remove();
+      const row = (o: OrgRef, here: boolean, badge: number): MenuEntry => ({
+        label: (here ? "✓ " : "") + orgName(o),
+        cls: here ? "app-cp-orgmenu-here" : "",
+        badge: badge > 0 ? `⇩ ${badge}` : undefined,
+        run: () => {
           if (!here) void goTo(o);
-        });
-        menu.appendChild(b);
-      };
-      const sibs = siblingOrgs(tree, state.org);
-      if (sibs.length > 1) {
-        menu.appendChild(el("div", "app-cp-menu-h", `Switch ${orgLevel(state.org)}`));
-        for (const o of sibs) row(o, sameOrg(o, state.org), pendingCascades(o, data.assignments).length);
-      }
-      const kids = childOrgs(tree, state.org);
-      if (kids.length > 0) {
-        menu.appendChild(el("div", "app-cp-menu-h", "Descend"));
-        for (const o of kids) row(o, false, pendingCascades(o, data.assignments).length);
-      }
-      const browse = el("button", "app-cp-menu-item app-cp-orgmenu-browse", "Browse all…") as HTMLButtonElement;
-      browse.type = "button";
-      browse.addEventListener("click", () => {
-        menu.remove();
-        void pickOrg(wrap, tree, state.org).then((o) => {
-          if (o) void goTo(o);
-        });
+        },
       });
-      menu.appendChild(browse);
-      const r = anchor.getBoundingClientRect();
-      menu.style.top = `${r.bottom + 4}px`;
-      menu.style.left = `${Math.min(r.left, window.innerWidth - 300)}px`;
-      document.body.appendChild(menu);
-      const close = (e: PointerEvent) => {
-        if (!menu.contains(e.target as Node)) {
-          menu.remove();
-          document.removeEventListener("pointerdown", close, true);
-        }
-      };
-      setTimeout(() => document.addEventListener("pointerdown", close, true), 0);
-      cleanups.push(() => menu.remove());
+      const sibs = siblingOrgs(tree, state.org);
+      const kids = childOrgs(tree, state.org);
+      const m = openMenu(
+        anchor,
+        [
+          sibs.length > 1 && { heading: `Switch ${orgLevel(state.org)}` },
+          ...(sibs.length > 1 ? sibs.map((o) => row(o, sameOrg(o, state.org), pendingCascades(o, data.assignments).length)) : []),
+          kids.length > 0 && { heading: "Descend" },
+          ...kids.map((o) => row(o, false, pendingCascades(o, data.assignments).length)),
+          {
+            label: "Browse all…",
+            cls: "app-cp-orgmenu-browse",
+            run: () =>
+              void pickOrg(wrap, tree, state.org).then((o) => {
+                if (o) void goTo(o);
+              }),
+          },
+        ],
+        { cls: "app-cp-orgmenu" }
+      );
+      cleanups.push(() => m.close());
     };
 
     const goTo = async (o: OrgRef) => {
@@ -1327,97 +1290,78 @@ export function mountPriorities(parent: HTMLElement, opts: PrioritiesMountOpts =
     };
 
     const openViewOptions = (anchor: HTMLElement) => {
-      document.querySelectorAll(".app-cp-menu").forEach((m) => m.remove());
-      const menu = el("div", "app-cp-menu");
-      const item = (label: string, on: boolean | null, run: () => void) => {
-        const b = el("button", "app-cp-menu-item", (on === null ? "" : on ? "● " : "○ ") + label) as HTMLButtonElement;
-        b.type = "button";
-        b.addEventListener("click", () => {
-          menu.remove();
-          run();
-        });
-        menu.appendChild(b);
-      };
+      const item = (label: string, on: boolean, run: () => void): MenuEntry => ({ label: (on ? "● " : "○ ") + label, on, run });
       // the period left this menu (Ben, 2026-11-01): the year pill in the
       // header and the phone head's select are its doors
-      menu.appendChild(el("div", "app-cp-menu-h", "Status"));
-      for (const [v, l] of [
-        ["active", "Active"],
-        ["completed", "Completed"],
-        ["all", "All"],
-      ] as const) {
-        item(l, state.status === v, () => {
-          state.status = v;
-          render();
-        });
-      }
-      menu.appendChild(el("div", "app-cp-menu-h", "Show"));
-      item("Other (unlinked initiatives)", state.showOther, () => {
-        state.showOther = !state.showOther;
-        render();
-      });
-      item("Group by pillar (7+ columns)", state.groupByPillar, () => {
-        state.groupByPillar = !state.groupByPillar;
-        render();
-      });
-      item("Health check scores", state.showHealth, () => {
-        state.showHealth = !state.showHealth;
-        render();
-      });
-      // a permalink to THIS view (Ben, 2026-10-07): org, period, status,
-      // view, pillar filter, rule, toggles — the player's URL, never the
-      // page's own; the menu stays open to say it copied
-      menu.appendChild(el("div", "app-cp-menu-h", "Share"));
-      const link = el("button", "app-cp-menu-item", "🔗 Copy link to this view") as HTMLButtonElement;
-      link.type = "button";
-      link.addEventListener("click", () => {
-        const url = prioritiesViewUrl(
-          encodePrioritiesView({
-            org: orgKey(state.org),
-            period: state.period,
-            status: state.status,
-            view: state.view,
-            l1: state.l1 ?? "",
-            focus: state.focus ?? [],
-            rule: "",
-            showOther: state.showOther,
-            groupByPillar: state.groupByPillar,
-          })
-        );
-        navigator.clipboard.writeText(url).then(
-          () => {
-            link.textContent = "✓ Link copied";
-            setTimeout(() => menu.remove(), 1200);
+      const m = openMenu(
+        anchor,
+        [
+          { heading: "Status" },
+          ...(
+            [
+              ["active", "Active"],
+              ["completed", "Completed"],
+              ["all", "All"],
+            ] as const
+          ).map(([v, l]) =>
+            item(l, state.status === v, () => {
+              state.status = v;
+              render();
+            })
+          ),
+          { heading: "Show" },
+          item("Other (unlinked initiatives)", state.showOther, () => {
+            state.showOther = !state.showOther;
+            render();
+          }),
+          item("Group by pillar (7+ columns)", state.groupByPillar, () => {
+            state.groupByPillar = !state.groupByPillar;
+            render();
+          }),
+          item("Health check scores", state.showHealth, () => {
+            state.showHealth = !state.showHealth;
+            render();
+          }),
+          // a permalink to THIS view (Ben, 2026-10-07): org, period, status,
+          // view, pillar filter, rule, toggles — the player's URL, never the
+          // page's own; the menu stays open to say it copied
+          { heading: "Share" },
+          {
+            label: "🔗 Copy link to this view",
+            keepOpen: true,
+            run: (menu, link) => {
+              const url = prioritiesViewUrl(
+                encodePrioritiesView({
+                  org: orgKey(state.org),
+                  period: state.period,
+                  status: state.status,
+                  view: state.view,
+                  l1: state.l1 ?? "",
+                  focus: state.focus ?? [],
+                  rule: "",
+                  showOther: state.showOther,
+                  groupByPillar: state.groupByPillar,
+                })
+              );
+              navigator.clipboard.writeText(url).then(
+                () => {
+                  link.textContent = "✓ Link copied";
+                  setTimeout(() => menu.close(), 1200);
+                },
+                () => {
+                  menu.close();
+                  void import("../prompts").then(({ promptText }) => promptText({ title: "Copy this link", note: "The host refused the clipboard — copy it from here.", initial: url, confirmLabel: "Done" }));
+                }
+              );
+            },
           },
-          () => {
-            menu.remove();
-            void import("../prompts").then(({ promptText }) => promptText({ title: "Copy this link", note: "The host refused the clipboard — copy it from here.", initial: url, confirmLabel: "Done" }));
-          }
-        );
-      });
-      menu.appendChild(link);
-      // the poster (Ben, 2026-10-08): this view — org, period, filters —
-      // as a clean A3 PDF, no controls; the layout is pure (pdfPoster.ts)
-      const pdf = el("button", "app-cp-menu-item", "⬇ Download PDF version") as HTMLButtonElement;
-      pdf.type = "button";
-      pdf.title = "An A3 landscape PDF of this view for a wall or a deck";
-      pdf.addEventListener("click", () => {
-        menu.remove();
-        void downloadPoster();
-      });
-      menu.appendChild(pdf);
-      const r = anchor.getBoundingClientRect();
-      menu.style.top = `${r.bottom + 4}px`;
-      menu.style.right = `${Math.max(8, window.innerWidth - r.right)}px`;
-      document.body.appendChild(menu);
-      const close = (e: PointerEvent) => {
-        if (!menu.contains(e.target as Node)) {
-          menu.remove();
-          document.removeEventListener("pointerdown", close, true);
-        }
-      };
-      setTimeout(() => document.addEventListener("pointerdown", close, true), 0);
-      cleanups.push(() => menu.remove());
+          // the poster (Ben, 2026-10-08): this view — org, period, filters —
+          // as a clean A3 PDF, no controls; the layout is pure (pdfPoster.ts)
+          { label: "⬇ Download PDF version", title: "An A3 landscape PDF of this view for a wall or a deck", run: () => void downloadPoster() },
+        ],
+        { align: "right" }
+      );
+      cleanups.push(() => m.close());
     };
 
     /** Do the tiles carry their objectives? The header's switch. Kept in
@@ -1862,64 +1806,33 @@ export function mountPriorities(parent: HTMLElement, opts: PrioritiesMountOpts =
     };
 
     const openCardMenu = (anchor: HTMLElement, p: Priority) => {
-      document.querySelectorAll(".app-cp-menu").forEach((m) => m.remove());
-      const menu = el("div", "app-cp-menu");
-      const item = (label: string, run: () => void, disabled = false) => {
-        const b = el("button", "app-cp-menu-item", label) as HTMLButtonElement;
-        b.type = "button";
-        b.disabled = disabled;
-        b.addEventListener("click", () => {
-          menu.remove();
-          run();
-        });
-        menu.appendChild(b);
-      };
+      const item = (label: string, run: () => void, disabled = false): MenuEntry => ({ label, run, disabled });
       // shown here adopted: the row is its own org's — an action raised
       // on it HERE is all this org may add
       if (!sameOrg(p.org, state.org)) {
-        item("Add action…", () => addActionTo(p), !canRaiseOn(p));
-        const ar = anchor.getBoundingClientRect();
-        menu.style.top = `${ar.bottom + 4}px`;
-        menu.style.left = `${Math.min(ar.left, window.innerWidth - 240)}px`;
-        document.body.appendChild(menu);
-        const shut = (e: PointerEvent) => {
-          if (!menu.contains(e.target as Node)) {
-            menu.remove();
-            document.removeEventListener("pointerdown", shut, true);
-          }
-        };
-        setTimeout(() => document.addEventListener("pointerdown", shut, true), 0);
-        cleanups.push(() => menu.remove());
+        const m = openMenu(anchor, [item("Add action…", () => addActionTo(p), !canRaiseOn(p))]);
+        cleanups.push(() => m.close());
         return;
       }
-      item("Edit…", () => void editPriority(p));
-      // past its planned end in the year in view: the flag's own answer
-      // (report 23, 2026-11-25 — the form's Start period was changed
-      // instead, which blanked the sub-pillar and held Save)
-      if (reviewDue(settings.period, p, state.period)) item(`Extend to ${state.period}`, () => void extendPriority(p));
-      item("Add action…", () => addActionTo(p), !canRaiseOn(p));
       const siblings = visibleFor(state.org).filter((x) => colOf(x) === colOf(p) && orgKey(x.org) === orgKey(state.org));
       const i = siblings.indexOf(p);
-      item("Move up", () => void reorder(siblings, i, i - 1), i <= 0);
-      item("Move down", () => void reorder(siblings, i, i + 1), i < 0 || i >= siblings.length - 1);
-      item("Cascade to…", () => cascadeDialog(ctx, p), p.status !== "active");
-      item("Complete…", () => void closeFromCard(p, "complete"), p.status !== "active");
-      item("Archive…", () => void closeFromCard(p, "archive"), p.status !== "active");
-      // the undo of Accept, for whoever may accept (Ben, 2026-11-16)
-      if (canApprove(p.org)) item("Move back to proposed…", () => void moveBackToProposed(ctx, p), p.status !== "active");
-      item("Reopen", () => void reopenPriority(ctx, p), p.status === "active" || p.status === "proposed" || (isDeclined(p) && !canApprove(p.org)));
-      const r = anchor.getBoundingClientRect();
-      menu.style.top = `${r.bottom + 4}px`;
-      menu.style.left = `${Math.min(r.left, window.innerWidth - 240)}px`;
-      document.body.appendChild(menu);
-      const close = (e: PointerEvent) => {
-        if (!menu.contains(e.target as Node)) {
-          menu.remove();
-          document.removeEventListener("pointerdown", close, true);
-        }
-      };
-      setTimeout(() => document.addEventListener("pointerdown", close, true), 0);
-      cleanups.push(() => menu.remove());
+      const m = openMenu(anchor, [
+        item("Edit…", () => void editPriority(p)),
+        // past its planned end in the year in view: the flag's own answer
+        // (report 23, 2026-11-25 — the form's Start period was changed
+        // instead, which blanked the sub-pillar and held Save)
+        reviewDue(settings.period, p, state.period) && item(`Extend to ${state.period}`, () => void extendPriority(p)),
+        item("Add action…", () => addActionTo(p), !canRaiseOn(p)),
+        item("Move up", () => void reorder(siblings, i, i - 1), i <= 0),
+        item("Move down", () => void reorder(siblings, i, i + 1), i < 0 || i >= siblings.length - 1),
+        item("Cascade to…", () => cascadeDialog(ctx, p), p.status !== "active"),
+        item("Complete…", () => void closeFromCard(p, "complete"), p.status !== "active"),
+        item("Archive…", () => void closeFromCard(p, "archive"), p.status !== "active"),
+        // the undo of Accept, for whoever may accept (Ben, 2026-11-16)
+        canApprove(p.org) && item("Move back to proposed…", () => void moveBackToProposed(ctx, p), p.status !== "active"),
+        item("Reopen", () => void reopenPriority(ctx, p), p.status === "active" || p.status === "proposed" || (isDeclined(p) && !canApprove(p.org))),
+      ]);
+      cleanups.push(() => m.close());
     };
 
     /** "Extend to <the year in view>": the planned end moves to that

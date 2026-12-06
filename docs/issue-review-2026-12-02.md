@@ -357,6 +357,54 @@ ingestion cell editor); the type-ahead list is untouched.
 check the window, 1 half checks, 3 are right (the type-ahead list,
 `fieldUi/popMenu.ts`, the field page's own menu).
 
+**As built (2026-12-06, tranche 1).**
+
+- Issue 3 and O1: `docs/filterModel.ts` (`dateBoxReady`,
+  `dateRangeToApply`, `modifiedRangeToApply`), the date boxes no longer
+  redraw the pane, a Clear button beside them. UAT-DOC-136.
+- The rule: `shared/ui/placePopup.ts` — `popupPlace` (pure, eight
+  tests) and `placePopup`. Below if it fits; above if it fits there;
+  else the roomier side with a height limit; a window too short for
+  either side gets the whole window between its margins. A pane with a
+  scroller of its own passes it, and the limit lands on the scroller.
+- The menu: `app/src/menu.ts` — `openMenu`, `openPopover`, `menuItem`,
+  `closeMenus`. One open at a time; a second press of the button, a
+  click elsewhere, Escape (spent before a dialog hears it) or Tab
+  closes; arrows, Home and End walk; `aria-expanded` and menu roles. A
+  popover keeps Tab and the arrows for its controls, and is placed
+  again on a resize instead of closing, because a phone's keyboard
+  coming up is a resize.
+- On the shared menu, 24: Priorities six, the priority popup two, the
+  initiative row, the Improvement org and due-date menus, the Gantt,
+  the template wizard, the initiative board's ⋮ and its "Add card from
+  template" list (which floated mid-window and now opens under the ⋮),
+  the ritual board's Live and snapshots menu, the card editor's "more"
+  tabs, the Documents row ⋮ and register ⋮, the viewer's ⋯, the two
+  Settings lists of Document interfaces, and the field page's two.
+- On the shell, 2: the Documents saved views and the initiative form's
+  priority picker.
+- Placing only, 4: the two filter panes (their body the one scroller),
+  the ingestion ready-mark tip and the ingestion cell editor. The cell
+  editor keeps its own box and keys and carries the gate's allow mark.
+- The Ingestion tasks panel turned out to be a centred panel since
+  2026-11-27 that was still handed a top from its button, which pushed
+  its foot off a short window. The hand placement is removed; the
+  stylesheet places it.
+- One look: `.app-docs-menu*` and `.app-menu*` are gone from the
+  stylesheet. Rows that are links stay links (Open PDF, the card tabs).
+- The gate: `app/tools/popup-gate.mjs`, in `npm run gate`, CLAUDE.md
+  and the app's CI. It covers `app/src`, `utility/src` and `shared/ui`.
+  **Not covered:** the cards under `controls/` (the meeting scheduler
+  places a menu of its own). Left for a later round.
+- UAT: UAT-PRI-025 (menus) and UAT-DOC-137 (Documents menus and panes).
+  The ids in the briefs above shift by one: issue 6 takes UAT-DOC-138,
+  issue 4 UAT-DOC-139 and UAT-SET-030, issue 1 UAT-PRI-026 and 027.
+- Seen in the harness: the last tile's menu opens above its button; a
+  320 px window gives a menu its own scroll inside the window; the
+  field page's menu with its QR code. The Documents screen runs only
+  hosted, so its menus, saved views and filter pane are Ben's check.
+- Backlog: the initiative form's priority picker as a type-ahead.
+
 
 ## Close-out (completed in Phase 4)
 
