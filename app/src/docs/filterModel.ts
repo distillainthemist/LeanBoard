@@ -206,6 +206,146 @@ export function openBranches<T extends TermLike>(nodes: T[], profile: { site: st
   return open;
 }
 
+// ---- ticks in the tree (issue review 2026-12-02, issue 6) ---------------------
+//
+// Until 2026-12-06 a tick had one meaning — this term and everything
+// under it — and the terms under a ticked one were drawn ticked and
+// LOCKED. Three of six sub-types plus the plain parent could not be
+// asked, and neither could "this level, no deeper".
+//
+// The rule now: every term has a tick of its OWN (documents tagged at
+// that level, no deeper). A parent's box only reports the ticks under
+// it — all, some (part-ticked) or none — and its own tick has a row,
+// "<Parent> only". What is saved stays the shortest true description:
+// a whole branch as one pick, exactly as before, and an "only" pick for
+// a term whose branch is ticked in part.
+
+/** One pick on a column. `only` = the term itself and no deeper;
+ *  otherwise the term and everything under it. */
+export interface TermPick {
+  id: string;
+  only: boolean;
+}
+
+export type TickState = "on" | "part" | "off";
+
+const treeIndex = <T extends TermLike>(nodes: T[]): Map<string, TermTreeNode<T>> => {
+  const by = new Map<string, TermTreeNode<T>>();
+  const walk = (t: TermTreeNode<T>) => {
+    by.set(t.node.id, t);
+    t.children.forEach(walk);
+  };
+  termTree(nodes).forEach(walk);
+  return by;
+};
+
+/** A term and everything under it. A term the walk does not hold is
+ *  itself alone — never lost. */
+export function branchIds<T extends TermLike>(nodes: T[], id: string): string[] {
+  const at = treeIndex(nodes).get(id);
+  if (at === undefined) return [id];
+  const out: string[] = [];
+  const walk = (t: TermTreeNode<T>) => {
+    out.push(t.node.id);
+    t.children.forEach(walk);
+  };
+  walk(at);
+  return out;
+}
+
+/** The ticks a list of picks stands for: one per term matched. */
+export function ticksOf<T extends TermLike>(nodes: T[], picks: TermPick[]): Set<string> {
+  const ticks = new Set<string>();
+  for (const p of picks) {
+    if (p.only) ticks.add(p.id);
+    else for (const id of branchIds(nodes, p.id)) ticks.add(id);
+  }
+  return ticks;
+}
+
+/** Every term's box: ticked when its own tick and all under it are on,
+ *  part-ticked when some are, empty when none is. */
+export function tickStates<T extends TermLike>(nodes: T[], ticks: ReadonlySet<string>): Map<string, TickState> {
+  const out = new Map<string, TickState>();
+  const walk = (t: TermTreeNode<T>): [number, number] => {
+    let total = 1;
+    let on = ticks.has(t.node.id) ? 1 : 0;
+    for (const c of t.children) {
+      const [a, b] = walk(c);
+      total += a;
+      on += b;
+    }
+    out.set(t.node.id, on === 0 ? "off" : on === total ? "on" : "part");
+    return [total, on];
+  };
+  termTree(nodes).forEach(walk);
+  return out;
+}
+
+/** A click. On a term's box: a ticked branch clears, an empty OR
+ *  part-ticked one fills (Ben, 2026-12-06). On its "only" row: that one
+ *  tick flips. */
+export function toggleTick<T extends TermLike>(nodes: T[], ticks: ReadonlySet<string>, id: string, only: boolean): Set<string> {
+  const next = new Set(ticks);
+  if (only) {
+    if (next.has(id)) next.delete(id);
+    else next.add(id);
+    return next;
+  }
+  const state = tickStates(nodes, ticks).get(id) ?? (ticks.has(id) ? "on" : "off");
+  for (const b of branchIds(nodes, id)) {
+    if (state === "on") next.delete(b);
+    else next.add(b);
+  }
+  return next;
+}
+
+/** The ticks as the fewest picks, in the vocabulary's order: a fully
+ *  ticked branch is ONE pick (as it was always saved), a part-ticked
+ *  term with its own tick on is an "only" pick. A tick on a term the
+ *  walk does not hold is kept as it stood. */
+export function picksOf<T extends TermLike>(nodes: T[], ticks: ReadonlySet<string>): TermPick[] {
+  const states = tickStates(nodes, ticks);
+  const out: TermPick[] = [];
+  const walk = (t: TermTreeNode<T>) => {
+    const s = states.get(t.node.id);
+    if (s === "off") return;
+    if (s === "on") {
+      out.push({ id: t.node.id, only: false });
+      return;
+    }
+    if (ticks.has(t.node.id)) out.push({ id: t.node.id, only: true });
+    t.children.forEach(walk);
+  };
+  termTree(nodes).forEach(walk);
+  for (const id of ticks) if (!states.has(id)) out.push({ id, only: false });
+  return out;
+}
+
+/** Does a parent's "only" row show? Always in an open branch; during a
+ *  search only where the parent's OWN name matches — the results stay
+ *  short (Ben, 2026-12-06). */
+export function onlyRowShows(parentLabel: string, query: string): boolean {
+  const q = query.trim().toLowerCase();
+  return q === "" || parentLabel.toLowerCase().includes(q);
+}
+
+/** How a column's picks read on a chip: one whole pick by its path, an
+ *  "only" pick as its row reads, several by name — three, then
+ *  "+ n more", the whole list in `full` for the hover (Ben, 2026-12-06). */
+export function pickWords(picks: { labels: string[]; only: boolean }[], max = 3): { text: string; full: string } {
+  const name = (p: { labels: string[]; only: boolean }) => `${p.labels[p.labels.length - 1] ?? ""}${p.only ? " only" : ""}`;
+  if (picks.length === 1) {
+    const p = picks[0];
+    return { text: p.only ? name(p) : p.labels.join(" › "), full: `${p.labels.join(" › ")}${p.only ? " only" : ""}` };
+  }
+  const names = picks.map(name);
+  return {
+    text: names.length > max ? `${names.slice(0, max).join(", ")} + ${names.length - max} more` : names.join(", "),
+    full: names.join(", "),
+  };
+}
+
 // ---- a site's default branches (Settings → Documents → Default filters) -----
 
 /** Is `a` the label path of `b` or of one of its ancestors? Case-blind. */

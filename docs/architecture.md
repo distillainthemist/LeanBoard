@@ -668,6 +668,20 @@ initiative health check (`healthQuestions`, `__health`) was removed.
   months. `CARD_VIEW_PARTS` lists what a card does with every part of
   a `DocView`, and a test fails when a part is added without a line
   there.
+- **A pick is a branch or a term alone** (2026-12-06; issue review
+  2026-12-02, issue 6). A term filter is a list of picks; each is the
+  term and everything under it, or — `only` — the term itself. The
+  filter tree works in TICKS (one per term, `filterModel.ticksOf`) and
+  stores the fewest picks that say them (`picksOf`): a fully ticked
+  branch is one pick, exactly as before the change, so every older
+  view and link reads the same. A view stores `only` as `o: 1` on a
+  pick, and every organisation pick under `og` when one whole branch
+  cannot say it (`views.ts` `viewOrgPicks` / `orgPicksToSave` — read a
+  view's organisation picks through `viewOrgPicks`, never from
+  `orgTermId`). The query is unchanged in form: a list of term names
+  for SharePoint, then the exact pass by term id. An older build
+  ignores `o` and `og` and shows more than the view promises, so
+  older builds are locked at the release.
 - **One menu and one placing rule** (2026-12-06; issue review
   2026-12-02, issue 2): `app/src/menu.ts` is the only builder of a menu
   (`openMenu`) or of a popup with controls in it (`openPopover`), and

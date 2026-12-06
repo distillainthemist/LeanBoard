@@ -73,15 +73,18 @@ export function phoneOptions(nodes: TermNode[], maxDepth = 3): PhoneOption[] {
  */
 export function phoneSelectState(
   picked: TermNode[],
-  options: PhoneOption[]
+  options: PhoneOption[],
+  /** The picks that are a term ITSELF ALONE (issue review 2026-12-02,
+   *  issue 6) — a select cannot say that, so such a filter is named. */
+  only: ReadonlySet<string> = new Set()
 ): { value: string; severalLabel: string } {
   if (picked.length === 0) return { value: "", severalLabel: "" };
-  if (picked.length === 1 && options.some((o) => o.id === picked[0].id)) {
+  if (picked.length === 1 && !only.has(picked[0].id) && options.some((o) => o.id === picked[0].id)) {
     return { value: picked[0].id, severalLabel: "" };
   }
   return {
     value: PHONE_SEVERAL,
-    severalLabel: picked.map((n) => n.labels[n.labels.length - 1]).join(" · "),
+    severalLabel: picked.map((n) => `${n.labels[n.labels.length - 1]}${only.has(n.id) ? " only" : ""}`).join(" · "),
   };
 }
 

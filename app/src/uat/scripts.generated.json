@@ -3432,6 +3432,36 @@
        "expected": "step 1 the menu opens above the button, whole — it used to run off the bottom; step 2 one look with every other menu in the app: a hairline between groups, never two together or one at the end; \"Open PDF ↗\" is still a link (a middle click opens a new tab); the disabled item explains itself on hover; step 3 the saved views open under the ⋮ in the same box; typing, Tab and the buttons work without the popup closing; Escape closes it; step 4 the pane reaches from under Filters to the bottom of the window and scrolls inside itself — one scroll bar, Done always reachable; on the short window it still ends inside the window; step 5 the first Escape closes the menu, the second the viewer; step 6 the panel is centred with its foot inside the window on a short window (it used to hang from its button); step 7 the cell editor opens above the cell when there is no room below, and so does the tip; step 8 both menus stay inside the window, the QR code whole",
        "hash": "b31bd108",
        "changed": "2026-12-06"
+      },
+      {
+       "id": "UAT-DOC-138",
+       "title": "The tick tree: sub-types stay live, and \"<Parent> only\"",
+       "journey": "Journey — the field document interface (field-interface-plan-2026-11-29)",
+       "persona": "controller",
+       "modules": [
+        "docs/filterModel.ts",
+        "docs/docsScreen.ts",
+        "docs/views.ts",
+        "docs/docsCards.ts",
+        "docs/phoneRegister.ts"
+       ],
+       "preconditions": "a filter column that shows as a TREE (more than 14 terms, three levels deep — Document type in production, Organisation on dev) with a parent that has several sub-terms; documents tagged with the parent itself and with its sub-terms",
+       "steps": [
+        "Open Filters. Open a parent (Procedure) and tick it. Read the rows under it.",
+        "Untick one sub-type (Current Best Practice). Read the parent's box, the level above it, the list and the chip.",
+        "Tick that sub-type again.",
+        "Clear the column. Tick three sub-types, then the first row under the parent, \"Procedure only\".",
+        "Clear the column. Tick \"Procedure only\" alone. Close the parent's branch.",
+        "With a parent part-ticked, press the parent's own box. Press it again.",
+        "Part-tick a parent, then type part of a sub-type's name in the tree's search box; then type part of the parent's name.",
+        "Tick more than three terms that do not make a whole branch. Read the chip, and hover it.",
+        "On Organisation: tick a site, untick one department, save the view (⋮ → Saved views…), close it, open it again. Copy the view's link and open the link.",
+        "Add a Documents card to a board from that view.",
+        "Open the same view on a phone."
+       ],
+       "expected": "step 1 every sub-type shows ticked and NONE is greyed or locked — before 2026-12-06 they were ticked and locked; the first row under the parent reads \"Procedure only\", in italics, ticked; step 2 the parent shows part-ticked (a dash in its box) and so does the level above; the other sub-types and \"Procedure only\" stay ticked; the list drops only Current Best Practice documents; step 3 the parent reads fully ticked again and the chip names the parent alone; step 4 the list shows documents of the three sub-types and documents tagged Procedure itself, none of the other sub-types; the parent is part-ticked; a \"Procedure only\" pill shows above the tree and pressing it takes it off; step 5 the list shows documents tagged Procedure itself and none with a sub-type; the closed parent still shows part-ticked; step 6 the first press ticks the whole branch, the second clears it; step 7 a search by a sub-type's name shows the parent as the path, without its \"only\" row; a search by the parent's name shows \"Procedure only\"; the ticks are as they were; step 8 the chip names three and then \"+ n more\", on one line; hovering shows the whole list; a pick of a term alone reads \"… only\"; step 9 a chip \"Organisation: <Site> only, …\" shows (Organisation has no chip otherwise); the view reopens with the same ticks and the same list, and so does its link — before 2026-12-06 a view kept only the first organisation pick; a view saved before this release opens exactly as it did; step 10 the card lists the same documents as the register, not the whole branch; step 11 the list is the same; the select names the picks (\"<Site> only · …\") and choosing a term there replaces them",
+       "hash": "da7a7c29",
+       "changed": "2026-12-06"
       }
      ]
     }

@@ -418,6 +418,54 @@ menus, saved views, the filter pane, the viewer; ingestion and the
 field page). One fix in the walk: the four-digit year, dev build
 v0.102.1-6-gfc7b150.
 
+### Tranche 2 — issue 6
+
+**The walk (Ben, 2026-12-06), six items:**
+
+1. **Where the tree shows.** A column is a tick tree only past 14
+   terms and three levels deep; anything smaller is pills. The
+   reporter's Document type is a tree; dev's (13 terms) is pills.
+   *Decision:* keep the plan — the tree gets the new behaviour, pills
+   stay as they are. The gap ("Procedure only" cannot be asked of a
+   small two-level vocabulary) goes to the backlog.
+2. **Ticking under a ticked parent.** Sub-types stay live; unticking
+   one part-ticks the parent and every level above. *Decision:* a click
+   on a part-ticked parent ticks the whole branch; the next clears it.
+3. **The "<Parent> only" row.** First row in an open branch, italic,
+   with a hover. *Decision:* during a search it shows only where the
+   parent's own name matches.
+4. **The chip.** The shortest true description. *Decision:* three
+   names, then "+ n more", the whole list on hover.
+5. **Views, links, doc cards.** One new key on a pick. *Found:* a view
+   saved only the FIRST organisation pick. *Decision:* a view saves
+   every organisation pick, the first still in its old slot.
+6. **Folders pane, phone, tests.** *Decision:* an Organisation chip
+   shows only when a pick is an "only" pick — a narrow exception to
+   "no Organisation chip" (2026-08-03). A phone names such picks and
+   cannot make them.
+
+**As built (2026-12-06):**
+
+- The rules, pure, in `docs/filterModel.ts`: `ticksOf`, `tickStates`,
+  `toggleTick`, `picksOf`, `branchIds`, `onlyRowShows`, `pickWords`
+  (eleven new tests). Every term has a tick of its own; a parent's box
+  reports the ticks under it. What is saved is the fewest picks that
+  say it: a whole branch as one pick, as always, and an "only" pick.
+- `docsScreen.ts`: the active filter carries `only`; the tree is drawn
+  from the ticks (`tickFilter`), pills keep their own rule
+  (`toggleFilter`); an "only" pick has an italic pill; the chip reads
+  through `pickWords`; the cursor returns to the box pressed.
+- `docs/views.ts`: `only` on a pick (`o: 1` in the stored view),
+  `orgPicks` (`og`), `viewOrgPicks`, `orgPicksToSave`. A view with one
+  whole organisation pick is stored byte for byte as before.
+- `docs/docsCards.ts` honours "only" and every organisation pick;
+  `fieldUi/builderTab.ts` words them; `phoneRegister.ts` names them.
+- **Deviation:** on a chip the "only" pick comes in the tree's order,
+  before the sub-types under it, not after them as the walk showed.
+- **Found and fixed in passing:** the style rule for "Show all n"
+  under a row of pills sat inside another rule and never applied.
+- UAT-DOC-138. Documents runs only hosted: unseen running until Ben's
+  test walk.
 
 ## Close-out (completed in Phase 4)
 

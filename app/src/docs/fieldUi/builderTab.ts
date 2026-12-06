@@ -15,7 +15,7 @@ import { siteKey } from "../model";
 import { stashSharedOpen } from "../sharedViews";
 import { changeSharedViews, sharedViews } from "../sharedViewsStore";
 import { viewFilterWords } from "../viewFeed";
-import { SharedView, encodeDocView, encodeNamedView } from "../views";
+import { SharedView, encodeDocView, encodeNamedView, viewOrgPicks } from "../views";
 
 /** A shared view in words: its libraries, then what it filters by. */
 async function viewWords(): Promise<(v: SharedView) => string> {
@@ -29,7 +29,9 @@ async function viewWords(): Promise<(v: SharedView) => string> {
     };
     // one library, a set of them, or all
     const lib = v.listId !== "" ? titleOf(v.listId) : v.libs.length > 0 ? v.libs.map(titleOf).join(", ") : "All libraries";
-    const terms = [v.orgPath[v.orgPath.length - 1] ?? "", ...v.filters.map((f) => f.path[f.path.length - 1] ?? "")].filter((t) => t !== "");
+    // a pick of a term itself alone reads as its row does: "Casthouse only"
+    const word = (f: { path: string[]; only?: boolean }): string => (f.path.length > 0 ? `${f.path[f.path.length - 1]}${f.only === true ? " only" : ""}` : "");
+    const terms = [...viewOrgPicks(v).map(word), ...v.filters.map(word)].filter((t) => t !== "");
     return [lib, ...terms, ...viewFilterWords(v, labelOf), ...(v.nonCurrent ? ["drafts and superseded included"] : [])].join(" · ");
   };
 }

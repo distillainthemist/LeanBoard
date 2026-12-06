@@ -110,6 +110,7 @@ export const CARD_VIEW_PARTS: Record<keyof DocView, "applied" | "said" | "no mea
   nonCurrent: "applied",
   orgTermId: "applied",
   orgPath: "no meaning",
+  orgPicks: "applied",
   filters: "applied",
   columns: "applied",
   groupBy: "no meaning",

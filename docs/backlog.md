@@ -377,6 +377,15 @@ Owed from it:
 
 Recent decisions of record:
 
+- **"<Parent> only" in a row of pills** (issue review 2026-12-02,
+  issue 6; Ben's walk, 2026-12-06 — left as planned): a filter column
+  is a tick tree only past 14 terms and three levels deep
+  (`TREE_FILTER_MIN_DEPTH`). A smaller vocabulary with two levels shows
+  as pills, where a parent's pill still means the parent and everything
+  under it, so "Procedure only" cannot be asked there. Nobody has
+  reported it. The way in would be to make every vocabulary with levels
+  a tree, which reverses the 2026-11-17 decision to keep pills for the
+  small ones.
 - **The initiative form's priority picker as a type-ahead** (issue
   review 2026-12-02, issue 2; Ben's walk, 2026-12-06): it is a button
   that opens a popup holding a search box and a list. It took the

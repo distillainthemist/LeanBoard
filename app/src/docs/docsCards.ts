@@ -40,7 +40,7 @@ import {
   pickBrowseHead,
 } from "./rows";
 import { taskGroupHeader, taskRowEl } from "./taskRows";
-import { DocView, emptyDocView, viewFromPaste } from "./views";
+import { DocView, emptyDocView, viewFromPaste, viewOrgPicks } from "./views";
 import { TermAsk, cardViewLimits, filtersByColumn, termFilterFields, viewFilterWords, viewQueryFor } from "./viewFeed";
 import { matchesTermFilters } from "./filterModel";
 import {
@@ -288,12 +288,15 @@ async function resolveCardScope(opts: CardMount): Promise<CardScope> {
   /** One column's filter from the terms picked on it: every pick's
    *  subtree, names and ids unioned — any of them matches (the
    *  register's `filterFromPicks`; a card used to AND them, so two
-   *  statuses ticked in a view showed nothing). */
+   *  statuses ticked in a view showed nothing). A pick in `only` is the
+   *  term itself and no deeper (issue review 2026-12-02, issue 6) — a
+   *  card used to widen every pick to its branch. */
   const addFilter = async (
     col: string,
     setId: string,
     termIds: string[],
-    legacyLeaf: string
+    legacyLeaf: string,
+    only: ReadonlySet<string> = new Set()
   ): Promise<boolean> => {
     if (setId === "") {
       out.fatal = "A filtered column's term set is unknown here.";
@@ -324,19 +327,26 @@ async function resolveCardScope(opts: CardMount): Promise<CardScope> {
     const labels = new Set<string>();
     const ids = new Set<string>();
     for (const node of picks) {
+      const own = node.labels[node.labels.length - 1];
+      if (only.has(node.id)) {
+        labels.add(own.toLowerCase());
+        ids.add(node.id);
+        filterPaths.push(`${own} only`);
+        continue;
+      }
       const subtree = subtreeIn(nodes, node);
       for (const l of leafLabels(node, subtree)) labels.add(l);
       for (const n of [node, ...subtree]) ids.add(n.id);
-      filterPaths.push(node.labels[node.labels.length - 1]);
+      filterPaths.push(own);
     }
     out.termFilters.push({ cols: col === "" ? orgCols : [col], labels: [...labels], ids: [...ids] });
     return true;
   };
-  // the organisation slot and any organisation picks among the filters
-  // are one column ("" = the organisation columns)
+  // every organisation pick the view holds is one column ("" = the
+  // organisation columns)
   const asked = filtersByColumn([
-    ...(out.view.orgTermId !== "" ? [{ col: "", termId: out.view.orgTermId }] : []),
-    ...out.view.filters.map((f) => ({ col: f.col, termId: f.termId })),
+    ...viewOrgPicks(out.view).map((f) => ({ col: "", termId: f.termId, only: f.only === true })),
+    ...out.view.filters.map((f) => ({ col: f.col, termId: f.termId, only: f.only === true })),
   ]);
   if (asked.length === 0 && view === null && cfg(opts, "docsOrg") !== "") {
     if (app.orgSetId === "") {
@@ -347,7 +357,9 @@ async function resolveCardScope(opts: CardMount): Promise<CardScope> {
   }
   for (const f of asked) {
     const ids = [...new Set(f.picks.map((x) => x.termId))];
-    if (!(await addFilter(f.col, f.col === "" ? app.orgSetId : setForCol(f.col), ids, ""))) return out;
+    // a term asked for both ways is the wider one: the whole branch
+    const only = new Set(ids.filter((id) => f.picks.every((x) => x.termId !== id || x.only)));
+    if (!(await addFilter(f.col, f.col === "" ? app.orgSetId : setForCol(f.col), ids, "", only))) return out;
   }
   // "has a value": never the tags column — the register drops it too
   // (tags are filtered by value; issue 33 of the 2026-10-18 round)

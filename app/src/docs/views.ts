@@ -12,6 +12,10 @@ export interface DocFilter {
   col: string;
   termId: string;
   path: string[];
+  /** The term itself and no deeper (issue review 2026-12-02, issue 6).
+   *  Absent = the term and everything under it, as every pick was
+   *  until then — so a view saved before opens exactly as it did. */
+  only?: boolean;
 }
 
 export interface DocView {
@@ -35,6 +39,13 @@ export interface DocView {
    *  it into the same filter list as `filters`. */
   orgTermId: string;
   orgPath: string[];
+  /** EVERY organisation pick, when they are more than one whole branch
+   *  (col ""). [] = `orgTermId` alone, or none. Until 2026-12-06 a view
+   *  kept the first organisation pick and dropped the rest: two
+   *  departments ticked reopened as one. `orgTermId` still holds the
+   *  first, for links and builds from before. Read through
+   *  `viewOrgPicks`, never directly. */
+  orgPicks: DocFilter[];
   /** Taxonomy filters beyond the organisation (Phase 3a). */
   filters: DocFilter[];
   /** Column internal names shown, in order; [] = the library default. */
@@ -78,6 +89,7 @@ export function emptyDocView(): DocView {
     nonCurrent: false,
     orgTermId: "",
     orgPath: [],
+    orgPicks: [],
     filters: [],
     columns: [],
     groupBy: "",
@@ -123,6 +135,26 @@ export function libsToOpen(view: Pick<DocView, "listId" | "libs">, available: st
   return { ids: available, lost: false };
 }
 
+/** A view's organisation picks, whichever way it holds them. */
+export function viewOrgPicks(v: Pick<DocView, "orgTermId" | "orgPath" | "orgPicks">): DocFilter[] {
+  if (v.orgPicks.length > 0) return v.orgPicks;
+  return v.orgTermId !== "" ? [{ col: "", termId: v.orgTermId, path: v.orgPath }] : [];
+}
+
+/** The organisation picks as a view stores them: the first in the slot
+ *  it has always had; the full list beside it only when the slot cannot
+ *  say it all (several picks, or an "only" pick). */
+export function orgPicksToSave(picks: DocFilter[]): Pick<DocView, "orgTermId" | "orgPath" | "orgPicks"> {
+  const first = picks[0];
+  if (first === undefined) return { orgTermId: "", orgPath: [], orgPicks: [] };
+  const plain = picks.length === 1 && first.only !== true;
+  return {
+    orgTermId: first.termId,
+    orgPath: first.path,
+    orgPicks: plain ? [] : picks.map((p) => ({ col: "", termId: p.termId, path: p.path, ...(p.only === true ? { only: true } : {}) })),
+  };
+}
+
 function viewToJson(v: DocView): Record<string, unknown> {
   const o: Record<string, unknown> = {};
   if (v.name !== "") o.n = v.name;
@@ -134,8 +166,11 @@ function viewToJson(v: DocView): Record<string, unknown> {
   if (v.nonCurrent) o.d = 1;
   if (v.orgTermId !== "") o.o = v.orgTermId;
   if (v.orgPath.length > 0) o.p = v.orgPath;
+  if (v.orgPicks.length > 0) {
+    o.og = v.orgPicks.map((f) => ({ t: f.termId, p: f.path, ...(f.only === true ? { o: 1 } : {}) }));
+  }
   if (v.filters.length > 0) {
-    o.f = v.filters.map((f) => ({ c: f.col, t: f.termId, p: f.path }));
+    o.f = v.filters.map((f) => ({ c: f.col, t: f.termId, p: f.path, ...(f.only === true ? { o: 1 } : {}) }));
   }
   if (v.columns.length > 0) o.k = v.columns;
   if (v.groupBy !== "") o.g = v.groupBy;
@@ -172,7 +207,16 @@ function viewFromJson(raw: unknown): DocView {
       const col = asStr(fo.c);
       const termId = asStr(fo.t);
       if (col === "" || termId === "") continue;
-      out.filters.push({ col, termId, path: asStrings(fo.p) });
+      out.filters.push({ col, termId, path: asStrings(fo.p), ...(fo.o === 1 || fo.o === true ? { only: true } : {}) });
+    }
+  }
+  if (Array.isArray(o.og)) {
+    for (const item of o.og as unknown[]) {
+      if (!item || typeof item !== "object") continue;
+      const fo = item as Record<string, unknown>;
+      const termId = asStr(fo.t);
+      if (termId === "") continue;
+      out.orgPicks.push({ col: "", termId, path: asStrings(fo.p), ...(fo.o === 1 || fo.o === true ? { only: true } : {}) });
     }
   }
   out.columns = asStrings(o.k);

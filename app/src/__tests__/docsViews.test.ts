@@ -11,7 +11,9 @@ import {
   serializeDocViews,
   libsToOpen,
   libsToSave,
+  orgPicksToSave,
   serializeFavDocs,
+  viewOrgPicks,
   toCsv,
   viewFromPaste,
 } from "../docs/views";
@@ -27,7 +29,8 @@ describe("view link payload", () => {
       nonCurrent: true,
       orgTermId: "t9",
       orgPath: ["Bell Bay", "Casting"],
-      filters: [{ col: "DMSProcess", termId: "p3", path: ["Casting", "Rodding"] }],
+      orgPicks: [] as { col: string; termId: string; path: string[]; only?: boolean }[],
+      filters: [{ col: "DMSProcess", termId: "p3", path: ["Casting", "Rodding"] }] as { col: string; termId: string; path: string[]; only?: boolean }[],
       columns: ["DMSStatus", "Modified"],
       groupBy: "DMSProcess",
       modifiedDays: 30,
@@ -67,6 +70,47 @@ describe("view link payload", () => {
   it("a mangled link opens the plain area rather than throwing", () => {
     expect(decodeDocView("not json")).toEqual(emptyDocView());
     expect(decodeDocView("")).toEqual(emptyDocView());
+  });
+});
+
+// Issue review 2026-12-02, issue 6.
+describe("an only pick and every organisation pick ride the view", () => {
+  const proc = { col: "DMSType", termId: "proc", path: ["Controlled Document", "Procedure"] };
+  it("an only pick round-trips; a whole pick is stored exactly as it always was", () => {
+    const v = { ...emptyDocView(), filters: [{ ...proc, only: true }, { col: "DMSType", termId: "csp", path: ["Controlled Document", "Procedure", "Confined Space Procedure"] }] };
+    const raw = encodeDocView(v);
+    expect(JSON.parse(raw).f).toEqual([
+      { c: "DMSType", t: "proc", p: ["Controlled Document", "Procedure"], o: 1 },
+      { c: "DMSType", t: "csp", p: ["Controlled Document", "Procedure", "Confined Space Procedure"] },
+    ]);
+    expect(decodeDocView(raw).filters).toEqual(v.filters);
+  });
+  it("a view from before has no marker: every pick is the whole branch", () => {
+    const old = decodeDocView('{"o":"t9","p":["Bell Bay"],"f":[{"c":"DMSType","t":"proc","p":["Procedure"]}]}');
+    expect(old.filters).toEqual([{ col: "DMSType", termId: "proc", path: ["Procedure"] }]);
+    expect(old.orgPicks).toEqual([]);
+    expect(viewOrgPicks(old)).toEqual([{ col: "", termId: "t9", path: ["Bell Bay"] }]);
+  });
+  it("one whole organisation pick is stored in its old slot alone", () => {
+    const saved = orgPicksToSave([{ col: "", termId: "t9", path: ["Bell Bay"] }]);
+    expect(saved).toEqual({ orgTermId: "t9", orgPath: ["Bell Bay"], orgPicks: [] });
+    expect(encodeDocView({ ...emptyDocView(), ...saved })).toBe('{"o":"t9","p":["Bell Bay"]}');
+  });
+  it("several organisation picks all come back — the first still in the old slot", () => {
+    const picks = [
+      { col: "", termId: "bb", path: ["Bell Bay"], only: true },
+      { col: "", termId: "cast", path: ["Bell Bay", "Casting"] },
+      { col: "", termId: "pot", path: ["Bell Bay", "Potlines"] },
+    ];
+    const v = { ...emptyDocView(), ...orgPicksToSave(picks) };
+    expect(v.orgTermId).toBe("bb");
+    const back = decodeDocView(encodeDocView(v));
+    expect(viewOrgPicks(back)).toEqual(picks);
+    expect(back.orgTermId).toBe("bb");
+  });
+  it("no organisation pick is no slot and no list", () => {
+    expect(orgPicksToSave([])).toEqual({ orgTermId: "", orgPath: [], orgPicks: [] });
+    expect(viewOrgPicks(emptyDocView())).toEqual([]);
   });
 });
 

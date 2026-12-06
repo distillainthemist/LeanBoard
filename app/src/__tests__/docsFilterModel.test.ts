@@ -1,7 +1,7 @@
 // The register's Filters pane — order, featured terms and the tree
 // (2026-11-17, issues 7, 8 and 9).
 import { describe, expect, it } from "vitest";
-import { featuredFor, featuredScopeKey, featuredScopeLabel, leadTerms, openBranches, orderFilterColumns, parseFeatured, restAfterLead, termTree, treeSearch, vocabularyDepth } from "../docs/filterModel";
+import { branchIds, featuredFor, featuredScopeKey, featuredScopeLabel, leadTerms, onlyRowShows, openBranches, orderFilterColumns, parseFeatured, picksOf, pickWords, restAfterLead, termTree, tickStates, ticksOf, toggleTick, treeSearch, vocabularyDepth } from "../docs/filterModel";
 
 const t = (id: string, ...labels: string[]) => ({ id, labels });
 
@@ -93,3 +93,104 @@ describe("a short vocabulary's other terms", () => {
   });
 });
 
+
+// Issue review 2026-12-02, issue 6: the reported vocabulary — Procedure
+// with six sub-types under Controlled Document.
+describe("ticks in the tree", () => {
+  const nodes = [
+    t("cd", "Controlled Document"),
+    t("form", "Controlled Document", "Form"),
+    t("proc", "Controlled Document", "Procedure"),
+    t("csp", "Controlled Document", "Procedure", "Confined Space Procedure"),
+    t("cbp", "Controlled Document", "Procedure", "Current Best Practice"),
+    t("iso", "Controlled Document", "Procedure", "Isolation Procedure"),
+    t("jha", "Controlled Document", "Procedure", "Job Hazard Analysis"),
+    t("spl", "Controlled Document", "Procedure", "Single Point Lesson"),
+    t("sop", "Controlled Document", "Procedure", "Standard Operating Procedure"),
+    t("mr", "Managed Record"),
+  ];
+  const whole = (id: string) => ({ id, only: false });
+  const only = (id: string) => ({ id, only: true });
+  const sorted = (s: Iterable<string>) => [...s].sort();
+
+  it("a whole pick ticks the term and everything under it; an only pick ticks the term alone", () => {
+    expect(sorted(ticksOf(nodes, [whole("proc")]))).toEqual(["cbp", "csp", "iso", "jha", "proc", "sop", "spl"]);
+    expect(sorted(ticksOf(nodes, [only("proc")]))).toEqual(["proc"]);
+    expect(branchIds(nodes, "gone")).toEqual(["gone"]);
+  });
+
+  it("a ticked parent's sub-types stay live: unticking one leaves the parent part-ticked", () => {
+    const ticks = toggleTick(nodes, ticksOf(nodes, [whole("proc")]), "cbp", false);
+    const states = tickStates(nodes, ticks);
+    expect(states.get("proc")).toBe("part");
+    expect(states.get("cd")).toBe("part"); // a part-tick carries upward
+    expect(states.get("cbp")).toBe("off");
+    expect(states.get("csp")).toBe("on");
+    expect(states.get("mr")).toBe("off");
+    // the remaining sub-types and "Procedure only", in the vocabulary's order
+    expect(picksOf(nodes, ticks)).toEqual([only("proc"), whole("csp"), whole("iso"), whole("jha"), whole("spl"), whole("sop")]);
+  });
+
+  it("ticking it again reads as the parent ticked — one pick, as it was always saved", () => {
+    const part = toggleTick(nodes, ticksOf(nodes, [whole("proc")]), "cbp", false);
+    expect(picksOf(nodes, toggleTick(nodes, part, "cbp", false))).toEqual([whole("proc")]);
+  });
+
+  it("the reported wish: three of six sub-types plus plain Procedure", () => {
+    let ticks = new Set<string>();
+    for (const id of ["csp", "jha", "sop"]) ticks = toggleTick(nodes, ticks, id, false);
+    ticks = toggleTick(nodes, ticks, "proc", true);
+    expect(tickStates(nodes, ticks).get("proc")).toBe("part");
+    expect(sorted(ticks)).toEqual(["csp", "jha", "proc", "sop"]); // the ids the list is asked for
+    expect(picksOf(nodes, ticks)).toEqual([only("proc"), whole("csp"), whole("jha"), whole("sop")]);
+  });
+
+  it("only \"Procedure only\": the term itself and none of its sub-types", () => {
+    const ticks = toggleTick(nodes, new Set(), "proc", true);
+    expect(sorted(ticks)).toEqual(["proc"]);
+    expect(tickStates(nodes, ticks).get("proc")).toBe("part");
+    expect(picksOf(nodes, ticks)).toEqual([only("proc")]);
+  });
+
+  it("a click on a part-ticked parent ticks the whole branch; the next click clears it", () => {
+    const part = ticksOf(nodes, [whole("csp"), only("proc")]);
+    const full = toggleTick(nodes, part, "proc", false);
+    expect(picksOf(nodes, full)).toEqual([whole("proc")]);
+    expect(picksOf(nodes, toggleTick(nodes, full, "proc", false))).toEqual([]);
+  });
+
+  it("two levels of part-ticks; everything ticked is the top term alone", () => {
+    const ticks = ticksOf(nodes, [whole("form"), only("proc"), whole("csp")]);
+    const states = tickStates(nodes, ticks);
+    expect(states.get("cd")).toBe("part");
+    expect(states.get("proc")).toBe("part");
+    expect(states.get("form")).toBe("on");
+    expect(picksOf(nodes, ticksOf(nodes, [only("cd"), whole("form"), whole("proc")]))).toEqual([whole("cd")]);
+  });
+
+  it("a state from before the change — parent and three of its sub-types picked — reads as the parent ticked", () => {
+    const ticks = ticksOf(nodes, [whole("proc"), whole("csp"), whole("jha"), whole("sop")]);
+    expect(tickStates(nodes, ticks).get("proc")).toBe("on");
+    expect(picksOf(nodes, ticks)).toEqual([whole("proc")]);
+  });
+
+  it("a leaf is never an only pick, and a tick the walk does not hold is kept", () => {
+    expect(picksOf(nodes, toggleTick(nodes, new Set(), "mr", true))).toEqual([whole("mr")]);
+    expect(picksOf(nodes, new Set(["gone"]))).toEqual([whole("gone")]);
+  });
+
+  it("the only row shows in an open branch, and in a search only where the parent's own name matches", () => {
+    expect(onlyRowShows("Procedure", "")).toBe(true);
+    expect(onlyRowShows("Procedure", "proc")).toBe(true);
+    expect(onlyRowShows("Procedure", "confined")).toBe(false);
+  });
+
+  it("a chip names up to three picks, then counts the rest", () => {
+    const p = (only: boolean, ...labels: string[]) => ({ labels, only });
+    expect(pickWords([p(false, "Controlled Document", "Procedure")])).toEqual({ text: "Controlled Document › Procedure", full: "Controlled Document › Procedure" });
+    expect(pickWords([p(true, "Controlled Document", "Procedure")])).toEqual({ text: "Procedure only", full: "Controlled Document › Procedure only" });
+    expect(pickWords([p(false, "A", "Csp"), p(false, "A", "Jha"), p(false, "A", "Sop"), p(true, "A")]).text).toBe("Csp, Jha, Sop + 1 more");
+    expect(pickWords([p(false, "A", "Csp"), p(false, "A", "Jha"), p(false, "A", "Sop"), p(true, "A")]).full).toBe("Csp, Jha, Sop, A only");
+    expect(pickWords([p(false, "A", "Csp"), p(true, "A")]).text).toBe("Csp, A only");
+  });
+});

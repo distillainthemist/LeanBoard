@@ -98,7 +98,7 @@ import {
 import { openDialog } from "../../../shared/ui/dialog";
 import { currentViewer } from "../runtime";
 import { viewerPerson } from "../store/people";
-import { dateRangeToApply, modifiedRangeToApply, defaultBranchRoots, featuredFor, firstVisitFolds, leadTerms, restAfterLead, openBranches, orderFilterColumns, termTree, TermTreeNode, TREE_FILTER_MIN_DEPTH, matchesTermFilters, treeSearch, vocabularyDepth } from "./filterModel";
+import { dateRangeToApply, modifiedRangeToApply, defaultBranchRoots, featuredFor, firstVisitFolds, leadTerms, restAfterLead, onlyRowShows, openBranches, orderFilterColumns, picksOf, pickWords, termTree, TermTreeNode, tickStates, ticksOf, toggleTick, TREE_FILTER_MIN_DEPTH, matchesTermFilters, treeSearch, vocabularyDepth } from "./filterModel";
 import {
   docLinkUrl,
   docLinkUrlMobile,
@@ -125,6 +125,8 @@ import {
   emptyDocView,
   libsToOpen,
   libsToSave,
+  orgPicksToSave,
+  viewOrgPicks,
   columnsToShow,
   encodeDocView,
   parseSharedViews,
@@ -2949,6 +2951,10 @@ export function mountDocs(
        *  at once, OR'd; `node` is the first, kept for the tree and for
        *  callers that read one. */
       nodes: TermNode[];
+      /** Which of `nodes` are picked as THEMSELVES ALONE — the term and
+       *  no deeper (issue review 2026-12-02, issue 6). Every other pick
+       *  is the term and everything under it. */
+      only: Set<string>;
     }
     let filters: ActiveFilter[] = [];
     const filterFor = (col: string): ActiveFilter | null =>
@@ -3012,38 +3018,64 @@ export function mountDocs(
             node.labels.every((l, i) => n.labels[i] === l))
       );
     /** One column's filter from the terms picked on it: every pick's
-     *  subtree, ids and labels unioned (OR within the column). */
-    const filterFromPicks = (col: string, picked: TermNode[], nodes: TermNode[]): ActiveFilter => {
+     *  subtree, ids and labels unioned (OR within the column). A pick in
+     *  `only` is the term itself — its id and its name, nothing under. */
+    const filterFromPicks = (col: string, picked: TermNode[], nodes: TermNode[], only: ReadonlySet<string> = new Set()): ActiveFilter => {
       const ids = new Set<string>();
       const labels = new Set<string>();
       for (const pick of picked) {
+        if (only.has(pick.id)) {
+          ids.add(pick.id);
+          labels.add(pick.labels[pick.labels.length - 1].toLowerCase());
+          continue;
+        }
         const subtree = subtreeIn(nodes, pick);
         for (const n of subtree) ids.add(n.id);
         ids.add(pick.id);
         // the picked node itself even when the walk missed it
         for (const n of [pick, ...subtree]) labels.add(n.labels[n.labels.length - 1].toLowerCase());
       }
-      return { col, node: picked[0], nodes: picked, ids: [...ids], labels, roots: picked.map((n) => n.id) };
+      return { col, node: picked[0], nodes: picked, ids: [...ids], labels, roots: picked.map((n) => n.id), only: new Set(picked.filter((n) => only.has(n.id)).map((n) => n.id)) };
+    };
+    /** Replace one column's picks ([] clears it), repaint, reload. */
+    const setPicks = (col: string, picked: TermNode[], only: ReadonlySet<string>, nodes: TermNode[]) => {
+      filters = filters.filter((f) => f.col !== col);
+      if (picked.length > 0) filters.push(filterFromPicks(col, picked, nodes, only));
+      paintTreeSelection();
+      paintChips();
+      void load(true);
     };
     /** Set/replace (node) or clear (null) the filter on one column. */
-    const applyFilter = (col: string, node: TermNode | null, nodes: TermNode[]) => {
-      filters = filters.filter((f) => f.col !== col);
-      if (node !== null) filters.push(filterFromPicks(col, [node], nodes));
-      paintTreeSelection();
-      paintChips();
-      void load(true);
-    };
-    /** B1: add a term to the column's filter, or take it off again. */
+    const applyFilter = (col: string, node: TermNode | null, nodes: TermNode[]) => setPicks(col, node !== null ? [node] : [], new Set(), nodes);
+    /** B1: add a term to the column's filter, or take it off again —
+     *  the PILLS' rule: each pick stands for itself and its branch. A
+     *  term held as an "only" pick becomes the whole branch. */
     const toggleFilter = (col: string, node: TermNode, nodes: TermNode[]) => {
       const cur = filterFor(col);
+      const wasOn = cur !== null && cur.nodes.some((n) => n.id === node.id && !cur.only.has(n.id));
       const kept = (cur?.nodes ?? []).filter((n) => n.id !== node.id);
-      const wasOn = cur !== null && kept.length !== cur.nodes.length;
-      const picked = wasOn ? kept : [...kept, node];
-      filters = filters.filter((f) => f.col !== col);
-      if (picked.length > 0) filters.push(filterFromPicks(col, picked, nodes));
-      paintTreeSelection();
-      paintChips();
-      void load(true);
+      const only = new Set([...(cur?.only ?? [])].filter((id) => id !== node.id));
+      setPicks(col, wasOn ? kept : [...kept, node], only, nodes);
+    };
+    /** Take one pick off a column (the pill of an "only" pick). */
+    const dropPick = (col: string, id: string, nodes: TermNode[]) => {
+      const cur = filterFor(col);
+      if (cur === null) return;
+      setPicks(col, cur.nodes.filter((n) => n.id !== id), new Set([...cur.only].filter((x) => x !== id)), nodes);
+    };
+    /** The TREE's rule (issue review 2026-12-02, issue 6): a click on a
+     *  term's box fills or clears its branch, a click on its "only" row
+     *  flips the term's own tick; the picks are then the fewest that say
+     *  it (filterModel.picksOf). */
+    const tickFilter = (col: string, node: TermNode, onlyRow: boolean, nodes: TermNode[]) => {
+      const cur = filterFor(col);
+      const picks = (cur?.nodes ?? []).map((n) => ({ id: n.id, only: cur!.only.has(n.id) }));
+      const next = picksOf(nodes, toggleTick(nodes, ticksOf(nodes, picks), node.id, onlyRow));
+      const byId = new Map<string, TermNode>();
+      for (const n of cur?.nodes ?? []) byId.set(n.id, n);
+      for (const n of nodes) byId.set(n.id, n);
+      const picked = next.map((p) => byId.get(p.id)).filter((n): n is TermNode => n !== undefined);
+      setPicks(col, picked, new Set(next.filter((p) => p.only).map((p) => p.id)), nodes);
     };
 
     /** F2: the viewer's mapped org branches — the configured per-site
@@ -3089,7 +3121,7 @@ export function mountDocs(
         ids.push(...subtree.map((n) => n.id));
         for (const n of [r, ...subtree]) labels.add(n.labels[n.labels.length - 1].toLowerCase());
       }
-      filters.push({ col: "", node: roots[0], nodes: roots, ids, labels, roots: roots.map((r) => r.id) });
+      filters.push({ col: "", node: roots[0], nodes: roots, ids, labels, roots: roots.map((r) => r.id), only: new Set() });
       paintTreeSelection();
       paintChips();
       void load(true);
@@ -3368,10 +3400,16 @@ export function mountDocs(
         // so a view's term waits for the whole walk and the default
         // for the viewer's own branch
         if (groupBy === "" && filterFor("") === null) {
-          const wantOrg = bootView?.orgTermId ?? "";
-          if (wantOrg !== "") {
-            const match = final ? nodes.find((x) => x.id === wantOrg) : undefined;
-            if (match) applyFilter("", match, nodes);
+          // EVERY organisation pick the view holds, each as it was
+          // saved — the branch, or the term alone (until 2026-12-06 a
+          // view brought back its first pick only)
+          const wantOrg = bootView !== null ? viewOrgPicks(bootView) : [];
+          if (wantOrg.length > 0) {
+            const found = final ? wantOrg.flatMap((w) => {
+              const node = nodes.find((x) => x.id === w.termId);
+              return node !== undefined ? [{ node, only: w.only === true }] : [];
+            }) : [];
+            if (found.length > 0) setPicks("", found.map((x) => x.node), new Set(found.filter((x) => x.only).map((x) => x.node.id)), nodes);
           } else if (orgProps.length > 0 && bootView === null && !favMode && ownBranchReady) {
             const roots = await viewerBranchRoots(nodes);
             if (!dead && roots.length > 0 && filterFor("") === null) {
@@ -3431,16 +3469,20 @@ export function mountDocs(
     // each needs its own set's walk for subtree ids
     // B1: a view may carry several terms per column — one walk per
     // column, every pick applied at once
-    const bootByCol = new Map<string, string[]>();
-    for (const f of bootView?.filters ?? []) bootByCol.set(f.col, [...(bootByCol.get(f.col) ?? []), f.termId]);
-    for (const [col, termIds] of bootByCol) {
+    const bootByCol = new Map<string, { termId: string; only: boolean }[]>();
+    for (const f of bootView?.filters ?? []) bootByCol.set(f.col, [...(bootByCol.get(f.col) ?? []), { termId: f.termId, only: f.only === true }]);
+    for (const [col, asked] of bootByCol) {
       const setId = setFor(col);
       if (setId === "" || filterFor(col) !== null) continue;
       void cachedTermPaths(app.siteUrl, setId, 6, 6000).then(({ nodes }) => {
         if (dead) return;
-        const picks = termIds.map((id) => nodes.find((n) => n.id === id)).filter((n): n is TermNode => n !== undefined);
+        const found = asked.flatMap((a) => {
+          const node = nodes.find((n) => n.id === a.termId);
+          return node !== undefined ? [{ node, only: a.only }] : [];
+        });
+        const picks = found.map((x) => x.node);
         if (picks.length > 0 && filterFor(col) === null) {
-          filters.push(filterFromPicks(col, picks, nodes));
+          filters.push(filterFromPicks(col, picks, nodes, new Set(found.filter((x) => x.only).map((x) => x.node.id))));
           paintTreeSelection();
           paintChips();
           void load(true, "view term filter");
@@ -3742,16 +3784,20 @@ export function mountDocs(
         // selects (Ben, 2026-10-12); flat sets keep the one select
         if (col === "" && nodes.some((n) => n.labels.length > 1)) {
           const picked = filterFor(col)?.nodes ?? [];
+          // a term picked as itself alone is not something a select can
+          // say: it is named beneath, as several picks are
+          const onlyPicked = filterFor(col)?.only ?? new Set<string>();
           const host = el("div", "app-docs-phonecascade");
           host.setAttribute("aria-label", colLabel(col));
           mountTermCascade(host, {
             nodes,
-            value: picked.length === 1 ? picked[0].id : "",
+            value: picked.length === 1 && onlyPicked.size === 0 ? picked[0].id : "",
             selectClass: "app-input app-docs-phonesel",
             placeholder: (depth) => (depth === 0 ? `Any ${colLabel(col).toLowerCase()}` : "— any —"),
             onChange: (node) => applyFilter(col, node ? (nodes.find((n) => n.id === node.id) ?? null) : null, nodes),
           });
           if (picked.length > 1) host.appendChild(el("div", "app-field-hint", `${picked.length} picked on the desktop — choose one here to replace them`));
+          else if (onlyPicked.size > 0) host.appendChild(el("div", "app-field-hint", `“${picked[0].labels[picked[0].labels.length - 1]} only” picked on the desktop — choose one here to replace it`));
           phoneFilters.appendChild(host);
           continue;
         }
@@ -3759,7 +3805,7 @@ export function mountDocs(
         sel.setAttribute("aria-label", colLabel(col));
         sel.title = `Filter by ${colLabel(col).toLowerCase()}`;
         const options = phoneOptions(nodes);
-        const state = phoneSelectState(filterFor(col)?.nodes ?? [], options);
+        const state = phoneSelectState(filterFor(col)?.nodes ?? [], options, filterFor(col)?.only);
         const anyLabel = `Any ${colLabel(col).toLowerCase()}`;
         sel.appendChild(new Option(anyLabel, ""));
         if (state.value === PHONE_SEVERAL) sel.appendChild(new Option(state.severalLabel, PHONE_SEVERAL));
@@ -3847,13 +3893,15 @@ export function mountDocs(
         // the organisation has no chip: the Folders pane is that filter,
         // shows the selection and clears it, so a chip said it twice
         // (Ben, 2026-08-03)
-        if (f.col === "") continue;
+        // …except when a pick is a term ITSELF ALONE: the pane can
+        // highlight Casthouse, it cannot say "Casthouse only" (Ben,
+        // 2026-12-06 — a narrow exception to the rule above)
+        if (f.col === "" && f.only.size === 0) continue;
         const chip = el("span", "app-docs-orgchip");
-        chip.appendChild(
-          document.createTextNode(
-            `${colLabel(f.col)}: ${f.nodes.length === 1 ? f.node.labels.join(" › ") : f.nodes.map((n) => n.labels[n.labels.length - 1]).join(", ")}`
-          )
-        );
+        // three names, then "+ n more"; the whole list on hover
+        const words = pickWords(f.nodes.map((n) => ({ labels: n.labels, only: f.only.has(n.id) })));
+        chip.appendChild(document.createTextNode(`${colLabel(f.col)}: ${words.text}`));
+        chip.title = words.full;
         const x = el("button", "app-docs-orgchip-x", "×") as HTMLButtonElement;
         x.title = `Clear the ${colLabel(f.col)} filter`;
         x.addEventListener("click", () => applyFilter(f.col, null, []));
@@ -4016,24 +4064,38 @@ export function mountDocs(
             const searched = isTags || nodes.length > CAP;
             // a DEEP vocabulary past the cap is a TREE (issue 8,
             // 2026-11-17): drill into a branch, tick at any level, several
-            // at once — a ticked parent matches everything under it. The
-            // pills above it are then only the quick picks: what is picked
-            // and what is featured.
+            // at once — a ticked parent matches everything under it, the
+            // terms under it stay live, and each parent has an "only" row
+            // (issue review 2026-12-02, issue 6). The pills above it are
+            // then only the quick picks: what is picked and what is
+            // featured.
             const asTree = !isTags && nodes.length > CAP && vocabularyDepth(nodes) >= TREE_FILTER_MIN_DEPTH;
             const treeBox = el("div", "app-docs-ftree");
             const open = asTree ? openBranches(nodes, myProfile, (filterFor(col)?.nodes ?? []).map((n) => n.id)) : new Set<string>();
+            // a term picked as itself alone opens, so its "only" row is in sight
+            for (const id of filterFor(col)?.only ?? []) open.add(id);
             const paintTree = () => {
+              // the tree is redrawn on every tick: the cursor goes back
+              // to the box that was pressed, so the keyboard keeps its place
+              const at = document.activeElement;
+              const held = at instanceof HTMLElement && treeBox.contains(at) ? (at.dataset.tick ?? "") : "";
               clear(treeBox);
               if (!asTree) return;
               const active = filterFor(col);
-              const picked = new Set((active?.nodes ?? []).map((n) => n.id));
-              const included = new Set(active?.ids ?? []);
-              const show = treeSearch(nodes, termQuery.get(col) ?? "");
+              // every term has a tick of its own; a parent's box reports
+              // the ticks under it — all, some or none (issue review
+              // 2026-12-02, issue 6: the terms under a ticked parent were
+              // drawn ticked and LOCKED)
+              const ticks = ticksOf(nodes, (active?.nodes ?? []).map((n) => ({ id: n.id, only: active!.only.has(n.id) })));
+              const states = tickStates(nodes, ticks);
+              const q = termQuery.get(col) ?? "";
+              const show = treeSearch(nodes, q);
               const walk = (list: TermTreeNode<TermNode>[], depth: number, host: HTMLElement) => {
                 for (const t of list) {
                   if (show !== null && !show.has(t.node.id)) continue;
                   const kids = show === null ? t.children : t.children.filter((c) => show.has(c.node.id));
                   const isOpen = show !== null || open.has(t.node.id);
+                  const name = t.node.labels[t.node.labels.length - 1];
                   const row = el("div", "app-docs-ftree-row");
                   row.style.paddingLeft = `${depth * 16}px`;
                   const caret = el("button", "app-docs-ftree-caret", kids.length === 0 ? "" : isOpen ? "▾" : "▸") as HTMLButtonElement;
@@ -4043,34 +4105,60 @@ export function mountDocs(
                     caret.setAttribute("aria-hidden", "true");
                   } else {
                     caret.setAttribute("aria-expanded", String(isOpen));
-                    caret.setAttribute("aria-label", `${isOpen ? "Close" : "Open"} ${t.node.labels[t.node.labels.length - 1]}`);
+                    caret.setAttribute("aria-label", `${isOpen ? "Close" : "Open"} ${name}`);
                     caret.addEventListener("click", () => {
                       if (open.has(t.node.id)) open.delete(t.node.id);
                       else open.add(t.node.id);
                       paintTree();
                     });
                   }
-                  const on = picked.has(t.node.id);
-                  // under a ticked parent: matched already — shown ticked, not its own pick
-                  const under = !on && included.has(t.node.id);
-                  const lab = el("label", "app-docs-ftree-item" + (on ? " app-docs-ftree-on" : "") + (under ? " app-docs-ftree-under" : ""));
+                  const state = states.get(t.node.id) ?? "off";
+                  const lab = el("label", "app-docs-ftree-item" + (state === "on" ? " app-docs-ftree-on" : ""));
                   const box = el("input") as HTMLInputElement;
                   box.type = "checkbox";
-                  box.checked = on || under;
-                  box.disabled = under;
+                  box.dataset.tick = t.node.id;
+                  box.checked = state === "on";
+                  // some under it ticked, not all: the browser's own dash
+                  box.indeterminate = state === "part";
+                  if (state === "part") box.setAttribute("aria-checked", "mixed");
                   box.addEventListener("change", () => {
-                    toggleFilter(col, t.node, nodes);
+                    tickFilter(col, t.node, false, nodes);
                     paintPills();
                   });
-                  lab.append(box, el("span", undefined, t.node.labels[t.node.labels.length - 1]));
-                  lab.title = `${t.node.description ? `${t.node.description}\n` : ""}${t.node.labels.join(" › ")}${under ? " — included by the level above" : kids.length > 0 ? " — ticking it matches everything under it" : ""}`;
+                  lab.append(box, el("span", undefined, name));
+                  lab.title = `${t.node.description ? `${t.node.description}\n` : ""}${t.node.labels.join(" › ")}${t.children.length > 0 ? (state === "part" ? " — part of it is ticked; ticking it matches everything under it" : " — ticking it matches everything under it") : ""}`;
                   row.append(caret, lab);
                   host.appendChild(row);
+                  // the parent's OWN tick: documents tagged at this level
+                  // and no deeper (Q8, Q9: under every parent, unasked)
+                  if (t.children.length > 0 && isOpen && onlyRowShows(name, q)) {
+                    const own = ticks.has(t.node.id);
+                    const orow = el("div", "app-docs-ftree-row");
+                    orow.style.paddingLeft = `${(depth + 1) * 16}px`;
+                    const gap = el("button", "app-docs-ftree-caret") as HTMLButtonElement;
+                    gap.type = "button";
+                    gap.disabled = true;
+                    gap.setAttribute("aria-hidden", "true");
+                    const olab = el("label", "app-docs-ftree-item app-docs-ftree-only" + (own ? " app-docs-ftree-on" : ""));
+                    const obox = el("input") as HTMLInputElement;
+                    obox.type = "checkbox";
+                    obox.dataset.tick = `${t.node.id}|only`;
+                    obox.checked = own;
+                    obox.addEventListener("change", () => {
+                      tickFilter(col, t.node, true, nodes);
+                      paintPills();
+                    });
+                    olab.append(obox, el("span", undefined, `${name} only`));
+                    olab.title = `Documents tagged ${name} itself, and no deeper`;
+                    orow.append(gap, olab);
+                    host.appendChild(orow);
+                  }
                   if (isOpen && kids.length > 0) walk(kids, depth + 1, host);
                 }
               };
               walk(termTree(nodes), 0, treeBox);
               if (treeBox.childElementCount === 0) treeBox.appendChild(el("span", "app-field-hint", "No term matches."));
+              if (held !== "") [...treeBox.querySelectorAll<HTMLInputElement>("input[data-tick]")].find((b) => b.dataset.tick === held)?.focus();
             };
             // ONLY this column's pills repaint on a keystroke or a pick —
             // the whole-popover repaint destroyed the search box under
@@ -4080,9 +4168,16 @@ export function mountDocs(
               const active = filterFor(col);
               const q = (termQuery.get(col) ?? "").trim().toLowerCase();
               const leadIds = new Set(lead.map((n) => n.id));
+              // a pick of a term ITSELF ALONE has a pill of its own, first:
+              // "Procedure only" (issue review 2026-12-02, issue 6)
+              const onlyPicks = (active?.nodes ?? []).filter((p) => active!.only.has(p.id));
+              const wholePicks = (active?.nodes ?? []).filter((p) => !active!.only.has(p.id));
               // picks that are not among the leading terms stay in sight, first
-              const offLead = (active?.nodes ?? []).filter((p) => !leadIds.has(p.id));
-              const pickedIds = new Set((active?.nodes ?? []).map((n) => n.id));
+              const offLead = wholePicks.filter((p) => !leadIds.has(p.id));
+              const pickedIds = new Set(wholePicks.map((n) => n.id));
+              // in a tree a pill reads as the term's box does: on when
+              // everything under it is ticked
+              const states = asTree ? tickStates(nodes, ticksOf(nodes, (active?.nodes ?? []).map((n) => ({ id: n.id, only: active!.only.has(n.id) })))) : null;
               const matches = (n: TermNode) => n.labels.some((l) => l.toLowerCase().includes(q));
               // a SHORT vocabulary has no search box and no tree, so the
               // terms that do not lead (the rest behind a featured list,
@@ -4094,15 +4189,26 @@ export function mountDocs(
                 ? // the tree carries the vocabulary: pills are the picks and the featured
                   [...offLead, ...(hasFeatured ? lead : lead.filter((n) => pickedIds.has(n.id)))]
                 : q !== ""
-                  ? [...(active?.nodes ?? []), ...nodes.filter((n) => !pickedIds.has(n.id) && matches(n))]
+                  ? [...wholePicks, ...nodes.filter((n) => !pickedIds.has(n.id) && matches(n))]
                   : showingAll
                     ? [...offLead, ...lead, ...rest]
                     : [...offLead, ...lead];
               // every term of a short vocabulary fits: the cap is for the searched ones
               const capped = !showingAll && shown.length > CAP;
               if (capped) shown = shown.slice(0, CAP);
+              for (const n of onlyPicks) {
+                const name = n.labels[n.labels.length - 1];
+                const pb = el("button", "app-docs-fpill app-docs-fpill-on app-docs-fpill-only", `${name} only`) as HTMLButtonElement;
+                pb.title = `${n.labels.join(" › ")} — documents tagged ${name} itself, and no deeper. Press to take it off`;
+                pb.setAttribute("aria-pressed", "true");
+                pb.addEventListener("click", () => {
+                  dropPick(col, n.id, nodes);
+                  paintPills();
+                });
+                pills.appendChild(pb);
+              }
               for (const n of shown) {
-                const on = (active?.nodes ?? []).some((p) => p.id === n.id);
+                const on = states !== null ? states.get(n.id) === "on" : wholePicks.some((p) => p.id === n.id);
                 const pb = el(
                   "button",
                   `app-docs-fpill${on ? " app-docs-fpill-on" : ""}`,
@@ -4111,8 +4217,10 @@ export function mountDocs(
                 pb.title = `${n.description ? `${n.description}\n` : ""}${n.labels.join(" › ")} — tick several to match any of them`;
                 pb.setAttribute("aria-pressed", String(on));
                 pb.addEventListener("click", () => {
-                  // B1: several per column, OR'd — a second pick adds
-                  toggleFilter(col, n, nodes);
+                  // B1: several per column, OR'd — a second pick adds;
+                  // in a tree the pill is the term's box
+                  if (asTree) tickFilter(col, n, false, nodes);
+                  else toggleFilter(col, n, nodes);
                   paintPills();
                 });
                 pills.appendChild(pb);
@@ -4128,7 +4236,7 @@ export function mountDocs(
                 });
                 pills.appendChild(all);
               }
-              pills.style.display = shown.length > 0 ? "" : "none";
+              pills.style.display = shown.length > 0 || onlyPicks.length > 0 ? "" : "none";
               paintTree();
             };
             if (searched) {
@@ -5922,7 +6030,7 @@ export function mountDocs(
           sort,
           approved: onlyApproved,
           cols: chosenColumns,
-          f: filters.map((f) => `${f.col}:${(f.roots ?? [f.node.id]).sort().join("+")}`).sort(),
+          f: filters.map((f) => `${f.col}:${(f.roots ?? [f.node.id]).map((id) => (f.only.has(id) ? `${id}!` : id)).sort().join("+")}`).sort(),
           pp: personFilters.map((p) => `${p.col}:${p.text}`).sort(),
           pr: [...presentCols].sort(),
         });
@@ -6225,12 +6333,12 @@ export function mountDocs(
         modifiedDays,
         modifiedFrom,
         modifiedTo,
-        // the organisation keeps its own slot so pre-3a links stay valid
-        orgTermId: org?.node.id ?? "",
-        orgPath: org?.node.labels ?? [],
+        // the organisation keeps its own slot so pre-3a links stay valid;
+        // every pick beyond one whole branch rides beside it
+        ...orgPicksToSave((org?.nodes ?? []).map((n) => ({ col: "", termId: n.id, path: n.labels, ...(org!.only.has(n.id) ? { only: true } : {}) }))),
         filters: filters
           .filter((f) => f.col !== "")
-          .flatMap((f) => f.nodes.map((n) => ({ col: f.col, termId: n.id, path: n.labels }))),
+          .flatMap((f) => f.nodes.map((n) => ({ col: f.col, termId: n.id, path: n.labels, ...(f.only.has(n.id) ? { only: true } : {}) }))),
         people: personFilters.map((p) => ({ ...p })),
         present: [...presentCols],
         name: activeViewName,

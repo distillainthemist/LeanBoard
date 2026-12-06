@@ -66,6 +66,10 @@ describe("phoneSelectState", () => {
     );
     expect(s).toEqual({ value: PHONE_SEVERAL, severalLabel: "Approved · Current" });
   });
+  it("names a term picked as itself alone — a select cannot say that (issue review 2026-12-02, issue 6)", () => {
+    expect(phoneSelectState([walk[2]], opts, new Set(["t-bb"]))).toEqual({ value: PHONE_SEVERAL, severalLabel: "Bell Bay only" });
+    expect(phoneSelectState([walk[2], walk[3]], opts, new Set(["t-bb"]))).toEqual({ value: PHONE_SEVERAL, severalLabel: "Bell Bay only · Rodding" });
+  });
   it("names a pick deeper than the options go", () => {
     expect(phoneSelectState([walk[5]], opts)).toEqual({ value: PHONE_SEVERAL, severalLabel: "Bay 2" });
   });
