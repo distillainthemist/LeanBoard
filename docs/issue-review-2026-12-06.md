@@ -432,6 +432,7 @@ person. Item 1 settles it.
 | # | Item | Decision |
 |---|---|---|
 | 1 | Where the popup learns that a request waits | **A fresh read when the document opens**, of the one request record, only for the people who could answer (the document's owners and document admins). The popup paints first; the request appears when the read lands. Not the tasks count's reading: that is taken when Documents opens and after a step, so a request raised mid-session would show nowhere |
+| 2 | How the request reads | **A card in the popup's amber decision area**, with what the Document tasks card carries less the document's name: a heading ("Edit access requested" / "A reviewer is waiting to be let in"), who asked and when, the whole reason, then "Approve…" and "Decline…" (or "Let them in" and "Decline…"). The same dialogs and steps as Document tasks. After an answer the card goes, the popup stays open, the tasks count follows, the requester is told as today. A library with no grant column shows the same explanation as Document tasks, with "Decline…" only |
 
 ## Close-out (completed in Phase 4)
 
