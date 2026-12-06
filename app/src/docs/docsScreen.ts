@@ -96,7 +96,7 @@ import {
 import { openDialog } from "../../../shared/ui/dialog";
 import { currentViewer } from "../runtime";
 import { viewerPerson } from "../store/people";
-import { defaultBranchRoots, featuredFor, firstVisitFolds, leadTerms, restAfterLead, openBranches, orderFilterColumns, termTree, TermTreeNode, TREE_FILTER_MIN_DEPTH, matchesTermFilters, treeSearch, vocabularyDepth } from "./filterModel";
+import { dateRangeToApply, modifiedRangeToApply, defaultBranchRoots, featuredFor, firstVisitFolds, leadTerms, restAfterLead, openBranches, orderFilterColumns, termTree, TermTreeNode, TREE_FILTER_MIN_DEPTH, matchesTermFilters, treeSearch, vocabularyDepth } from "./filterModel";
 import {
   docLinkUrl,
   docLinkUrlMobile,
@@ -4160,26 +4160,35 @@ export function mountDocs(
           to.type = "date";
           to.value = cur?.to ?? "";
           to.setAttribute("aria-label", `${dc.label} to`);
+          // Clear is always in the row and shown only while a range is
+          // set: a change must NOT redraw the pane — the redraw threw
+          // away the box being typed in, after the first digit of the
+          // year (issue review 2026-12-02, issue 3)
+          const clearBtn = el("button", "app-docs-fpill", "Clear") as HTMLButtonElement;
+          clearBtn.type = "button";
+          clearBtn.style.display = cur ? "" : "none";
+          const boxOf = (inp: HTMLInputElement) => ({ value: inp.value.trim(), partial: inp.validity.badInput });
           const push = () => {
-            setDateFilter(dc.internal, from.value.trim(), to.value.trim());
-            paintPop();
+            const next = dateRangeToApply(boxOf(from), boxOf(to), dateFor(dc.internal));
+            if (next === null) return; // mid-typing, or nothing changed: the last good filter holds
+            setDateFilter(dc.internal, next.from, next.to);
+            clearBtn.style.display = next.from !== "" || next.to !== "" ? "" : "none";
           };
           from.addEventListener("change", push);
           to.addEventListener("change", push);
+          clearBtn.addEventListener("click", () => {
+            from.value = "";
+            to.value = "";
+            setDateFilter(dc.internal, "", "");
+            clearBtn.style.display = "none";
+          });
           row.append(
             el("span", "app-field-hint", "from"),
             from,
             el("span", "app-field-hint", "to"),
-            to
+            to,
+            clearBtn
           );
-          if (cur) {
-            const clear = el("button", "app-docs-fpill", "Clear") as HTMLButtonElement;
-            clear.addEventListener("click", () => {
-              setDateFilter(dc.internal, "", "");
-              paintPop();
-            });
-            row.appendChild(clear);
-          }
           g.appendChild(row);
         }
 
@@ -4285,12 +4294,9 @@ export function mountDocs(
         to.setAttribute("aria-label", "Modified to");
         const apply = el("button", "app-btn", "Apply range") as HTMLButtonElement;
         apply.addEventListener("click", () => {
-          if (from.value === "" && to.value === "") return;
-          modifiedFrom = from.value;
-          modifiedTo = to.value;
-          modifiedDays = 0;
-          modifiedFrom = "";
-          modifiedTo = "";
+          const next = modifiedRangeToApply(from.value, to.value);
+          if (next === null) return;
+          ({ modifiedDays, modifiedFrom, modifiedTo } = next);
           paintChips();
           void load(true);
           paintPop();

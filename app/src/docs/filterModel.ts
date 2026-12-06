@@ -95,6 +95,51 @@ export function restAfterLead<T extends TermLike>(nodes: T[], shown: T[]): T[] {
   return nodes.filter((n) => !have.has(n.id.toLowerCase()));
 }
 
+// ---- date boxes (issue review 2026-12-02, issue 3) --------------------------------
+
+/** One end of a date range as its box holds it: the box's value, and
+ *  whether the person is part-way through typing (the browser's own
+ *  `validity.badInput` — a date box with some segments filled has an
+ *  EMPTY value, which is not the same as a box left empty). */
+export interface DateBox {
+  value: string;
+  partial: boolean;
+}
+
+/** Is this box ready to filter by? Empty is ready (that end is open).
+ *  A date is ready once its year has four digits: a browser reports
+ *  day, month and a year of "2" as the complete date 0002-01-01, and
+ *  filtering on that — then redrawing the pane — is what took the
+ *  cursor away after one digit (the report). */
+export function dateBoxReady(b: DateBox): boolean {
+  if (b.partial) return false;
+  return b.value === "" || /^[1-9]\d{3}-\d{2}-\d{2}$/.test(b.value);
+}
+
+/** The range to filter by after a change in either box, or `null` to
+ *  leave the filter as it is: a box is still being typed in (Ben,
+ *  2026-12-06: the last good filter holds until the new date is
+ *  complete), or nothing changed. */
+export function dateRangeToApply(
+  from: DateBox,
+  to: DateBox,
+  current: { from: string; to: string } | null
+): { from: string; to: string } | null {
+  if (!dateBoxReady(from) || !dateBoxReady(to)) return null;
+  if (from.value === (current?.from ?? "") && to.value === (current?.to ?? "")) return null;
+  return { from: from.value, to: to.value };
+}
+
+/** The Modified filter's custom range as "Apply range" sets it: the
+ *  two dates kept, the preset off. `null` = both boxes empty, nothing
+ *  to apply. (Until 2026-12-06 the screen stored the dates and blanked
+ *  them in the same click — the range had never applied since it was
+ *  added on 2026-10-26.) */
+export function modifiedRangeToApply(from: string, to: string): { modifiedDays: 0; modifiedFrom: string; modifiedTo: string } | null {
+  if (from === "" && to === "") return null;
+  return { modifiedDays: 0, modifiedFrom: from, modifiedTo: to };
+}
+
 // ---- the tree (issue 8) ----------------------------------------------------------
 
 /** How deep a vocabulary must go before its filter is a tree rather

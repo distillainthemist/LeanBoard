@@ -342,6 +342,17 @@ Walked 2026-12-06, one item and one decision at a time.
 | 2. Modified custom range (O1) | Whether to reopen the 2026-10-26 report that was answered as resolved | **No** — fix it, and say in the release notes that it did not work before |
 | 3. Popups (issue 2) | Placing only, or one shared menu for the whole app | **One shared menu** (choice 2, against the recommendation): every action menu is rebuilt on one builder that places, closes, and takes Escape and the arrow keys. Tranche 1 grows from 1.5 to about 3.5 days, and every menu is retested |
 
+| 4. What the shared menu is | One look for every menu, or keep the three looks | **One look everywhere** — the UI standard's ⋮ menu (`.app-cp-menu`) |
+| 5. The three menus with a control inside | A plain shell for them, or reshape them into plain menus | **A plain shell** — the Documents views menu and the initiative form's priority picker keep their insides and take the shared placing, closing, Escape and look, no arrow keys. The initiative board's clipboard fallback becomes the standard "Copy this link" dialog, so that menu is plain. The priority picker as a type-ahead goes to the backlog |
+
+Ben: "Choice 1, build it" (2026-12-06).
+
+**The sort, as read:** 18 plain action menus plus the 2 already placed
+correctly (and the board's ⋮ once its fallback is a dialog) go onto
+the shared menu; 2 take the shell; 5 are not menus and take the placing
+rule only (two filter panes, the Document tasks panel, a tooltip, the
+ingestion cell editor); the type-ahead list is untouched.
+
 **A correction to the brief's count:** 29 hand-placed popups; 25 never
 check the window, 1 half checks, 3 are right (the type-ahead list,
 `fieldUi/popMenu.ts`, the field page's own menu).

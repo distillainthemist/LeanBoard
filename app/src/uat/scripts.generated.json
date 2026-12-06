@@ -1,5 +1,5 @@
 {
- "generatedAt": "2026-12-01",
+ "generatedAt": "2026-12-06",
  "releases": [
   {
    "tag": "v0.102.1",
@@ -3383,6 +3383,27 @@
        "expected": "step 1 exactly the three are ticked each time — the fourth (the UAT library, for a person in UAT mode) stays unticked; step 2 the same three for you; the second person gets the ones of the three they can see; step 3 one library, and all libraries, as before; step 4 the old view still opens with every library ticked (it was stored as \"all\"); after Update it opens with the three; step 5 the title reads the view as edited, with Update offered; step 6 the card lists documents from those three libraries only; step 7 the line names the three libraries, not \"All libraries\"",
        "hash": "28ab8805",
        "changed": "2026-12-01"
+      },
+      {
+       "id": "UAT-DOC-136",
+       "title": "Type a date into a date filter",
+       "journey": "Journey — the field document interface (field-interface-plan-2026-11-29)",
+       "persona": "reader",
+       "modules": [
+        "docs/docsScreen.ts",
+        "docs/filterModel.ts"
+       ],
+       "preconditions": "a library with documents approved in different years; Filters open on a date column such as Approval date",
+       "steps": [
+        "Click the \"from\" box and type a whole date by keyboard, digit by digit: 01/01/2026. Watch the cursor and the list.",
+        "With that filter on, type a different date over it. Watch the list while the year is half typed.",
+        "Pick a \"to\" date from the calendar.",
+        "Delete the \"from\" date entirely. Then press Clear.",
+        "Filters → Modified → Custom range: set a from date and a to date → Apply range. Then leave \"from\" empty and apply again."
+       ],
+       "expected": "step 1 the cursor stays in the box for all eight digits and the list filters once, at the last digit — never for a year such as 0002; step 2 the list keeps the earlier filter until the new date is complete, then changes once; step 3 the list filters at once and Clear shows beside the boxes; step 4 the list opens at that end as soon as the box is empty; Clear empties both boxes and removes the filter; the pane is never redrawn under the cursor; step 5 the list shows only documents modified in the range, the chip reads \"Modified: <from> – <to>\" (an open end reads \"…\"), and the presets are off — before 2026-12-06 Apply range did nothing",
+       "hash": "ce13b3fd",
+       "changed": "2026-12-06"
       }
      ]
     }
