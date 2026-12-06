@@ -397,6 +397,9 @@ whether it lands checked out are compared with before in the test walk.
 | 7 | A links card: "Show contents" on a SharePoint folder link, and a sub-folder under it | **Pass** — the one address outside Documents |
 | 8 | The reported scenario: approve an edit request whose reason holds a `#` | **Skipped** — no second person on dev to raise the request. Its check-in is the call tests 2 and 4 and the probe proved with the same characters. Report 1 therefore closes as **Partially resolved** until the stuck request in production (MP SW 3101) is approved after the release |
 | 9 | Rename the document with a `#` in its name back to a plain name; read the history | **Pass** — the action that failed half-way in the first probe |
+| 10 | The probe once more, build v0.103.0-7 | **Pass** — the upload row tells the known limit with a tick, the summary lists nine roads each with a ✓, the folder recycled |
+
+**Tranche 1 test walk done, 2026-12-06: nine pass, one skipped (test 8).**
 
 **Finding A — a template copy's Created.** The two comparison rows:
 now "Created is its own; it lands checked in"; before "Created is the
