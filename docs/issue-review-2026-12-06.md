@@ -384,6 +384,27 @@ whether it lands checked out are compared with before in the test walk.
   Rename allows them.
 - UAT-DOC-141 (owner), UAT-DOC-142 (controller), UAT-SET-031 rewritten.
 
+#### Tranche 1 test walk (Ben, dev, from 2026-12-06)
+
+| # | Test | Result |
+|---|---|---|
+| 1 | "Test write access" on build v0.103.0-4: the awkward-text rows | **Pass for the rule**: create, rename, open, copy, folder, the folder again, the comment on the awkward name, the search word and the connector's identifier all arrived as typed. Two findings, below |
+
+**Finding A — a template copy's Created.** The two comparison rows:
+now "Created is its own; it lands checked in"; before "Created is the
+SOURCE's; it lands checked in". So until now a document made from a
+template carried the template's creation date (and, by the same
+switch, its author as Created by). The new road makes it the copier's
+and today's. The app reads neither column for any rule. **Ben to
+decide** which is wanted.
+
+**Finding B — upload changes "%2B" to "+".** The connector's own
+Create file decoded the name once more: "upload #2 100%2B …" arrived
+as "upload #2 100+ …". It is not an address, so the rule does not
+reach it. It cannot be met today: Add document removes `%` from a new
+name before the upload. **Ben to decide** how the probe and the
+backlog record it.
+
 ## Close-out (completed in Phase 4)
 
 | # | Final status | Release | Tested (Y/N, how) | Deviation from plan |
