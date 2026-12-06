@@ -512,6 +512,13 @@ organisation pick back); a doc card and the phone. UAT-DOC-138.
 - UAT-DOC-139 (reader), UAT-DOC-140 (author), UAT-SET-030. Issue 1
   keeps UAT-PRI-026 and 027.
 
+**Test walk (Ben, 2026-12-06, hosted on dev v0.102.1-10-ga0aeb3c):** six
+tests, all pass — the Settings section and its default; tick a type
+and save; download the file (the reported case, the first time the
+download ran hosted); the greyed item mid-revision and superseded;
+other types, a PDF and the other doors, the phone included; the filter
+tree again on the shared drawing.
+
 ## Close-out (completed in Phase 4)
 
 | # | Final status | Release | Tested (Y/N, how) | Deviation from plan |
