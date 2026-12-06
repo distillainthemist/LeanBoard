@@ -20,6 +20,7 @@ import {
   validateItemErrors,
 } from "./model";
 import type { SpResult } from "./sp";
+import { runAddressMeasure } from "./addressProbe";
 import { driveIdFor, renderListPage } from "./data";
 import { buildRenderViewXml } from "./rows";
 import {
@@ -511,6 +512,11 @@ export async function runWriteProbe(
         ? "a carriage that preserves bytes exists — native upload and an in-place replace are possible"
         : "no carriage preserves bytes — template copy and the guided replace stand"
     );
+
+    // The measuring step of the 2026-12-06 round: which way of making
+    // text safe in an address carries a name and a comment as typed.
+    // It works in a folder of its own and cleans up after itself.
+    await runAddressMeasure(site, root, stamp, step);
   } finally {
     // whatever happened above, leave the library as we found it
     let recycled = 0;

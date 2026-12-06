@@ -360,3 +360,14 @@ steps:
 6. Leave Settings, come back, and open the editor again.
 7. Edit…, untick everything, Done, Save.
 expected: step 1 the line says no document type may be downloaded as its source file and every download is the PDF version — the default on every install; step 2 the same tick tree as the Documents filter pane: carets, a search box for a long vocabulary, nothing ticked; step 3 every type under the parent ticks with it and none is locked; unticking one leaves a dash in the parent's box; the first row reads "<Type> only", in italics; step 4 nothing changed — the line still says no type; step 5 the line names the type ("One document type may be downloaded as the source file: Template.") and the settings bar shows unsaved changes until Save; step 6 the tick is still there and its branch is open; step 7 the line returns to "No document type…", and no viewer offers "Download file" (UAT-DOC-139 step 6)
+
+### UAT-SET-031 — Test write access measures awkward text in a name and a comment
+persona: superadmin
+modules: docs/settingsTab.ts docs/writeProbe.ts docs/addressProbe.ts docs/addressRules.ts
+preconditions: Settings → Documents with a working or revision library exposed; the library open in SharePoint in another tab, to look for anything left behind
+steps:
+1. Settings → Documents → Test write access. Wait until the button reads "Test write access" again. Read the rows that begin "Awkward".
+2. Read the row "Awkward text: summary" and the row "Awkward text: clean up".
+3. Press Copy results and paste into a note.
+4. Look at the library's root folder in SharePoint.
+expected: step 1 after the rows of the write test come rows that begin "Awkward name:" and "Awkward comment:", one for each road and each way of making the text safe; a row with a tick says the name or the comment arrived as typed, and a row with a warning says what SharePoint answered or what arrived instead; the rows marked "as today" carry a warning — they are the fault being measured; step 2 the summary is one line that lists every road with a ✓ or ✗ for each way tried; the clean-up row says the measure's folder was recycled; step 3 the button reads "Copied" and the note holds every row of the run, one to a line; step 4 no file or folder named "LeanBoard write probe…" remains

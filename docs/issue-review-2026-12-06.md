@@ -4,9 +4,9 @@
 `leanboard-issues-2026-12-06.pdf` and `.csv`, 2 reports filed against
 production on v0.102.1, one with a screenshot. Reviewed by
 `issue-review-prompt.md`, one report at a time. The decisions are
-Ben's, made on 2026-12-06. **Awaiting approval.** Each tranche is
-walked item by item before it is built; the walk decisions will be
-recorded under "The walks" below.
+Ben's, made on 2026-12-06. **APPROVED by Ben, 2026-12-06.** Each
+tranche is walked item by item before it is built; the walk decisions
+are recorded under "The walks" below.
 
 ## Summary
 
@@ -242,7 +242,56 @@ the body of a request is safe; a refusal of this kind reads as code.
 
 ## The walks
 
-*(recorded as each tranche is walked)*
+### Tranche 1 (issue 1), walked 2026-12-06
+
+Four items, one decision each, all Ben's.
+
+| # | Item | Decision |
+|---|---|---|
+| 1 | The measuring step | **It stays** in Settings → Documents → "Test write access". Once the rule is chosen it runs the chosen rule only, so production can run it after an install. Tranche 1 comes in **two pushes**: the measuring step alone, which Ben runs on dev and reads back; then the rule and the rest |
+| 2 | The order of the candidates | **Agreed now.** (1) every awkward character in the value converted to its code, after the apostrophes are doubled; (2) only the characters shown to break converted (`#`, `?`, `%`, and any other found); (3) comments in the body of the request. The first that carries every name and comment as typed is taken, Ben is told which, and the build goes on. It stops for a decision only if 1 and 2 both fail for names — the last resort there is to address a file by its id, which is a new decision |
+| 3 | Holding the rule | **A gate**, like the popup gate: a script in `app/tools/` reads the source of both apps and refuses any SharePoint address with text placed between quotes that does not go through the rule. It runs with the other gates and in CI; its message names the file, the line and the function to use |
+| 4 | The words of a refusal | **The app's own words for the two refusals seen, SharePoint's sentence for the rest.** Not found: "SharePoint could not find this document. It may have been renamed, moved or deleted. Refresh the list and try again." An expression that is not valid: "SharePoint could not read this request. That is a fault in the app, not something you did. Please report it." The sentence is read from the whole reply before anything is cut (both causes: text after the reply, and the cut at 1,500 characters); a reply that is an HTML page shows its title; the message wraps inside the dialog; the whole reply stays in the console |
+
+#### Push 1, as built: the measuring step (2026-12-06)
+
+`docs/addressRules.ts` holds the candidates and the awkward text;
+`docs/addressProbe.ts` sends the requests. It runs at the end of "Test
+write access", in a folder of its own that it recycles.
+
+- **The text.** A name holding `#`, `%`, `&`, `+`, an apostrophe, an
+  accent and a space (`#2 100%2B R&D + it's café`); a comment holding
+  the same and a `?`. The `%2B` is deliberate: anything that decodes an
+  address twice turns it into a `+`, and the read-back shows it.
+- **How each answer is judged.** The thing is done with one rule, then
+  the truth is read by a road that does not depend on the rule: the
+  folder's own listing for a name, the file by its id for a comment. A
+  request that is accepted proves nothing.
+- **What is measured.** Create a file by name, two calls: the one the
+  app uses (`Files/add`) and SharePoint's newer one (`Files/AddUsingPath`).
+  Rename in the body, as Rename does. Open a file by name. Copy to a
+  name, by `copyto` and in the body (`CopyFileByPath`). Create a folder,
+  two calls (`folders/add`, `Folders/AddUsingPath`). Check in with a
+  comment, in the address and in the body.
+- **The rules tried.** "as today" (the control: it must fail), 1, 1b
+  (candidate 1 with a path's slashes kept), 2. A body road has no rule.
+- **Why the newer calls are in the measure.** Microsoft's own page says
+  the older calls (`Files/add`, `copyto`, `folders/add`) do not support
+  `%` and `#` in a name at all, whatever is done to the address; the
+  calls ending "UsingPath" were made for them. So a rule may carry a
+  name to SharePoint and the older call still spoil it. The measure
+  tells the two apart. **If it shows that, the fix changes three calls
+  as well as the rule** — to be reported to Ben with the results, not
+  decided silently.
+- **The result.** One row per attempt, then "Awkward text: summary" —
+  one line listing every road with ✓ or ✗ per rule. A new button, "Copy
+  results", copies every row of the run as text.
+- **Not measured.** `Approve(comment=…)` — the same shape as
+  `CheckIn(comment=…)`, and it needs a library under content approval.
+  `sitegroups/getbyname`, `fields/getbyinternalnameortitle`,
+  `RestoreByLabel` — their values hold none of these characters in
+  practice, and the rule reaches them all the same.
+- UAT-SET-031 (super admin).
 
 ## Close-out (completed in Phase 4)
 

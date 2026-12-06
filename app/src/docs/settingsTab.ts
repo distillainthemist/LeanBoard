@@ -15,6 +15,7 @@ import { appPalettes } from "../store/config";
 import { settingsSection } from "../settingsSection";
 import * as levelsModel from "./docFlagsModel";
 import { el, clear } from "../../../shared/ui/dom";
+import { copyText } from "../../../shared/ui/clipboard";
 import { statusGlyph } from "../../../shared/ui/format";
 import { draggableRow } from "../../../shared/ui/dragList";
 import {
@@ -2673,6 +2674,7 @@ export async function renderDocsSettings(body: HTMLElement, ctx: Ctx): Promise<v
       clear(writeBox);
       const list = el("div", "app-dept-list");
       writeBox.appendChild(list);
+      const lines: string[] = [];
       // A term this column DEMONSTRABLY uses: a label already present in
       // its documents that also exists in its term set. Then a rejection
       // can only be about the format — the first runs tested a term that
@@ -2718,6 +2720,7 @@ export async function renderDocsSettings(body: HTMLElement, ctx: Ctx): Promise<v
                 },
         },
         (s) => {
+          lines.push(`${s.ok ? "✓" : "⚠"} ${s.name} — ${s.detail}`);
           const row = el("div", `app-docs-health app-docs-health-${s.ok ? "info" : "warn"}`);
           row.append(
             el("span", "app-docs-healthmark", s.ok ? "✓" : "⚠"),
@@ -2727,6 +2730,17 @@ export async function renderDocsSettings(body: HTMLElement, ctx: Ctx): Promise<v
           list.appendChild(row);
         }
       );
+      // the results as text, for whoever must send them on: a tenant's
+      // answers are the evidence a fix is chosen by (2026-12-06)
+      if (lines.length > 0) {
+        const copyBtn = el("button", "app-btn", "Copy results") as HTMLButtonElement;
+        copyBtn.addEventListener("click", () => {
+          void copyText(lines.join("\n")).then((ok) => {
+            copyBtn.textContent = ok ? "Copied" : "Could not copy";
+          });
+        });
+        writeBox.appendChild(copyBtn);
+      }
       writeBtn.disabled = false;
       writeBtn.textContent = "Test write access";
     })();
