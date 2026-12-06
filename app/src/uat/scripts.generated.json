@@ -3563,6 +3563,72 @@
        "expected": "step 1 the rename lands and the version that records it is written — before 2026-12-06 the rename landed and then \"Could not check out\" showed a page of code, because a # in the name ended every address that named the document; step 2 it opens and checks out; step 3 it checks in; step 4 the check-in comment reads exactly as typed, question mark and all, and the rename's entry names the old and the new name; step 5 the new document appears, Created is today and Created by is this person, not the template's author; step 6 it renames back; step 7 a refusal reads in words and wraps inside the dialog with no sideways scroll bar — never a block of code",
        "hash": "89869f06",
        "changed": "2026-12-06"
+      },
+      {
+       "id": "UAT-DOC-143",
+       "title": "An edit request is answered in the document's popup",
+       "journey": "Journey — the field document interface (field-interface-plan-2026-11-29)",
+       "persona": "owner",
+       "modules": [
+        "docs/docsScreen.ts",
+        "docs/viewer.ts",
+        "docs/requestCards.ts",
+        "docs/requestsModel.ts",
+        "docs/accessRequests.ts"
+       ],
+       "preconditions": "a published document this person owns; a second person has asked for edit access to it, and the owner has the Teams message that says so",
+       "steps": [
+        "Follow the link in the Teams message. Read the popup's right-hand pane.",
+        "Press \"Approve…\". Read the dialog, then press \"Approve & grant\".",
+        "Read the pane again, and the number on Document tasks.",
+        "Have a third person ask for edit access to the same document. Open the document and press \"Decline…\" on the card; give a reason.",
+        "Have two people ask at once. Open the document.",
+        "Repeat step 1 on a phone."
+       ],
+       "expected": "step 1 the document opens and, a moment after it paints, an amber card headed \"Edit access requested\" is at the top of the pane: who asked and when, the whole reason, then a solid \"Approve…\" and an outline \"Decline…\" — before 2026-12-06 the popup offered nothing and the request could be answered only from its row in Document tasks; step 2 the same dialog Document tasks opens; the access is granted; step 3 the card is gone, the popup is still open, the document shows the new editor, and the Document tasks number is one lower; the requester receives the same message as when answered from Document tasks; step 4 the card goes and the requester is told it was declined, with the reason; step 5 two cards, the older request first, each with its own person, reason and buttons; only the first \"Approve…\" is solid; step 6 the same cards at the top of the details pane, buttons the full width, nothing running off the side",
+       "hash": "0fab868a",
+       "changed": "2026-12-06"
+      },
+      {
+       "id": "UAT-DOC-144",
+       "title": "A reviewer waiting to be let in is let in from the document's popup",
+       "journey": "Journey — the field document interface (field-interface-plan-2026-11-29)",
+       "persona": "owner",
+       "modules": [
+        "docs/docsScreen.ts",
+        "docs/viewer.ts",
+        "docs/requestCards.ts",
+        "docs/requestsModel.ts",
+        "docs/reviewerSeats.ts"
+       ],
+       "preconditions": "a document this person owns, submitted for review by its author with a reviewer named who is outside the Owners & Approvers group, so that a request to let them in waits on the owner (UAT-DOC-106 step 5); on the same document the \"In review\" notes show for the owner",
+       "steps": [
+        "Open the document. Read the pane.",
+        "Press \"Let them in\". Read the line under the buttons.",
+        "Read the pane after a few seconds.",
+        "Name a second outside reviewer the same way, open the document, and press \"Decline…\"."
+       ],
+       "expected": "step 1 an amber card headed \"A reviewer is waiting to be let in\" sits ABOVE the \"In review\" card: who named them, why they wait, then a solid \"Let them in\" and an outline \"Decline…\"; no button in the card below is solid while the request waits; step 2 the button greys and the line says the reviewer can open the draft and is being told, then that they have been told; step 3 the card is gone and the popup is still open; the reviewer has the \"Review requested\" message; step 4 the card goes and the person who named the reviewer is told, with the reason",
+       "hash": "3660cb7b",
+       "changed": "2026-12-06"
+      },
+      {
+       "id": "UAT-DOC-145",
+       "title": "Nobody else is offered a request to answer",
+       "journey": "Journey — the field document interface (field-interface-plan-2026-11-29)",
+       "persona": "reader",
+       "modules": [
+        "docs/docsScreen.ts",
+        "docs/requestsModel.ts"
+       ],
+       "preconditions": "a published document with an edit request waiting on its owner; this person is neither its owner nor a document admin",
+       "steps": [
+        "Open the document. Read the pane.",
+        "Open it as the person who made the request."
+       ],
+       "expected": "step 1 no request card: the pane is as it was before 2026-12-06; step 2 no card to answer either — the requester sees \"Edit access requested…\" as before, their own request and nothing to decide",
+       "hash": "ed512470",
+       "changed": "2026-12-06"
       }
      ]
     }

@@ -1591,6 +1591,17 @@ conditional access all apply. The important roads:
   (`docs/addressProbe.ts`), which send a name and a comment holding
   `# % & + ?`, an apostrophe and an accent down every road and read
   them back by a road that does not depend on the one under test.
+- **A request is answered where it is met** (2026-12-06, issue review
+  2026-12-06): an edit request or a reviewer waiting to be let in is
+  answered from its row in Document tasks AND from a card in the
+  document's popup, where the message's link lands. Who may answer and
+  how a request reads is one pure rule (`docs/requestsModel.ts`); the
+  answers are one set of functions in `docsScreen.ts`
+  (`letReviewerIn`, `openApproveFor`, `openDeclineFor`); the cards are
+  `docs/requestCards.ts`. The popup reads the request record when a
+  document opens, for its owners and document admins only. A request
+  leads: its card sits above the decision card and holds the one solid
+  button until it is answered.
 - **A refusal in words** (2026-12-06): `spErrorText` reads SharePoint's
   sentence out of a reply that has text after it, gives the title of a
   reply that is an HTML page, and drops the connector's request ids.

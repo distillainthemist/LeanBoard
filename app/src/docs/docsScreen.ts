@@ -50,6 +50,8 @@ import { changeSharedViews } from "./sharedViewsStore";
 import { askSite } from "./siteChoice";
 import { openFailureWords, rowFieldsToOpen } from "./openWords";
 import { identityReady, isSelf } from "../identity";
+import type { AccessRequest } from "./accessRequests";
+import { GRANT_COLUMN_HINT, alreadyGranted, isPending, presidesOver, requestWords, requestsWaitingOn } from "./requestsModel";
 import { bareFavourite, favouriteRows } from "./favouriteRows";
 import {
   BasePermissions,
@@ -1183,6 +1185,117 @@ export function mountDocs(
       myRequests.set(reqKey(row), req);
       for (const rp of viewerRepaints) rp();
     };
+    // ---- a waiting request's answers (2026-12-06, issue 2) -----------
+    // ONE implementation, used by the row in Document tasks and by the
+    // card in the document's popup: a request is answered the same way
+    // wherever it is met.
+    type RequestUi = { note: (text: string) => void; busy: (on: boolean) => void };
+    /** A reviewer's seat: one press lets them in, and they are told at
+     *  once (R1 walk item 1, 2026-11-26). */
+    const letReviewerIn = async (req: AccessRequest, ui: RequestUi, done: () => void): Promise<void> => {
+      ui.busy(true);
+      ui.note("Letting them in…");
+      try {
+        const { seatFromRequest } = await import("./reviewerSeats");
+        const why = await seatFromRequest(req, currentViewer()?.name ?? "");
+        if (why !== "") {
+          ui.note(`Not let in: ${why}`);
+          ui.busy(false);
+          return;
+        }
+        ui.note(`✓ ${req.who.name} can open the draft. Telling them…`);
+        const { sendNotifyTeams } = await import("./notify");
+        const sent = await sendNotifyTeams(
+          [{ name: req.who.name, email: req.who.email }],
+          `Review requested — ${req.name}`,
+          `Hi — ${req.askedBy?.name || "A colleague"} has submitted “${req.name}” for review in LeanBoard. Please review it when you have a moment.`,
+          docLinkUrlWork(req.listId, req.itemId)
+        ).catch((err: unknown) => ({ error: err instanceof Error ? err.message : String(err), how: "" }));
+        ui.note(
+          sent.error === ""
+            ? `✓ ${req.who.name} can open the draft, and has been told.`
+            : `✓ ${req.who.name} can open the draft. The message did not go (${spErrorText(sent.error).slice(0, 160)}) — tell them yourself.`
+        );
+        window.setTimeout(done, sent.error === "" ? 900 : 4000);
+      } catch (err) {
+        ui.note(`Not let in: ${err instanceof Error ? err.message : String(err)}`);
+        ui.busy(false);
+      }
+    };
+    /** Approve an edit request: needs the live row (the check-out door)
+     *  and a mapped grant column — the caller offers it only then. */
+    const openApproveFor = (req: AccessRequest, liveRow: DocRow, done: () => void): void => {
+      void import("./accessRequests").then(({ openApproveRequest }) => {
+        openApproveRequest({
+          site: app.siteUrl,
+          request: req,
+          row: liveRow,
+          revEditorsInternal,
+          existingEditors: (liveRow.values[`${revEditorsInternal}#email`] ?? "")
+            .split(";")
+            .filter((s) => s !== ""),
+          actorName: currentViewer()?.name ?? "",
+          host: dialogHost,
+          onDone: done,
+          // N3: the requester hears the good news — the work link
+          // lands them on the overlay with Start revision live (the
+          // seat is instant)
+          notify:
+            accessRequestPlan({
+              kind: "granted",
+              docName: req.name,
+              actorName: currentViewer()?.name ?? "",
+              targets: [{ name: req.who.name, email: req.who.email }],
+              myEmail,
+              link: docLinkUrlWork(req.listId, req.itemId),
+            }) ?? undefined,
+        });
+      });
+    };
+    const openDeclineFor = (req: AccessRequest, done: () => void): void => {
+      const seat = req.kind === "reviewer";
+      void import("./accessRequests").then(({ openDeclineRequest }) => {
+        openDeclineRequest({
+          request: req,
+          actorName: currentViewer()?.name ?? "",
+          host: dialogHost,
+          onDone: done,
+          // N3: the outcome reaches the requester directly — the typed
+          // reason rides into the message
+          notify:
+            accessRequestPlan({
+              kind: "declined",
+              docName: req.name,
+              actorName: currentViewer()?.name ?? "",
+              // a reviewer's seat declined: whoever NAMED them hears
+              targets: seat && req.askedBy ? [{ name: req.askedBy.name, email: req.askedBy.email }] : [{ name: req.who.name, email: req.who.email }],
+              myEmail,
+              link: docLinkUrlWork(req.listId, req.itemId),
+            }) ?? undefined,
+        });
+      });
+    };
+    /** The requests on an open document that wait on THIS viewer — what
+     *  its popup offers to answer. Read when the document opens, for
+     *  the people who could answer only (walk item 1): its owners and
+     *  document admins. One small read of the one request record; the
+     *  popup paints first and the cards arrive with the read. */
+    const waitingRequests = new Map<string, AccessRequest[]>();
+    const mayAnswerRequests = (row: DocRow, lib: DocLibrary | null | undefined): boolean =>
+      lib?.libType === "standard" && row.uniqueId !== "" && (docAdmin() || lifecycleGatesFor(row).isOwner);
+    const refreshWaitingRequests = async (row: DocRow): Promise<void> => {
+      const { readLedger } = await import("./accessRequests");
+      const ledger = await readLedger().catch(() => [] as AccessRequest[]);
+      // the same people as Document tasks, by the same two rules: a
+      // controller scoped to a site presides over that site's
+      // documents (2026-11-23), and a requester already in the
+      // Revision editors column is not waiting (2026-10-26)
+      const { branch } = await controllerScope();
+      const adminHere = docAdmin() && (branch === null || rowSite(row, branch) !== "other");
+      waitingRequests.set(reqKey(row), requestsWaitingOn(ledger, row.uniqueId, adminHere, myEmail, grantEmails(row)));
+      for (const rp of viewerRepaints) rp();
+    };
+
     /** Revoke edit access (5G3): the owner's early exit from a grant —
      *  offered wherever a grant is live and the viewer may end it. */
     const canRevokeAccess = (row: DocRow, lib: DocLibrary | null | undefined): boolean => {
@@ -1980,11 +2093,8 @@ export function mountDocs(
           const { readLedger, repairGranted } = await import("./accessRequests");
           const ledger = (await readLedger()).filter((e) => !isUatHidden(e.listId));
           const outgoingEntries = ledger.filter((e) => e.kind !== "reviewer" && e.who.id === whoId);
-          const iPreside = (e: (typeof ledger)[number]) =>
-            docAdmin() || e.owners.some((o) => isSelf(o, myEmail));
-          const mine = ledger.filter(
-            (e) => e.declined === undefined && e.granted === undefined && iPreside(e)
-          );
+          const iPreside = (e: (typeof ledger)[number]) => presidesOver(e, docAdmin(), myEmail);
+          const mine = ledger.filter((e) => isPending(e) && iPreside(e));
           // live grants this user presides over — standing visibility
           // with one-click revoke (their own grants stay in `outgoing`)
           // (a reviewer's seat is not an edit grant: it ends with the
@@ -2037,9 +2147,9 @@ export function mountDocs(
           // the ledger says — it leaves the queue, and the ledger is
           // repaired in the background
           const stillMine = mine.filter(inMySite).filter((e) => {
-            if (e.kind === "reviewer") return true; // a seat: the column says nothing about it
             const r = rowFor.get(`${e.listId.toLowerCase()}:${e.itemId}`);
-            const granted = r !== undefined && grantEmails(r).some((m) => m.toLowerCase() === e.who.email.toLowerCase());
+            // a seat is never granted by the column: it says nothing about one
+            const granted = r !== undefined && alreadyGranted(e, grantEmails(r));
             if (granted) void repairGranted(e.id, "the Revision editors column").catch(() => undefined);
             return !granted;
           });
@@ -2253,22 +2363,12 @@ export function mountDocs(
               // the first time inside a decision dialog
               const rowEl = el("div", "app-docs-reqcard");
               const seat = rt.req.kind === "reviewer";
+              // the words come from the one rule the popup's card uses
+              const words = requestWords(rt.req, rt.req.when !== "" ? formatWhen(rt.req.when) : "", rt.libName);
               rowEl.append(
                 el("div", "app-docs-reqname", rt.req.name),
-                el(
-                  "div",
-                  "app-field-hint",
-                  seat
-                    ? `${rt.req.askedBy?.name || "Someone"} named ${rt.req.who.name} as a reviewer${rt.req.when !== "" ? ` · ${formatWhen(rt.req.when)}` : ""}${rt.libName !== "" ? ` · ${rt.libName}` : ""}`
-                    : `${rt.req.who.name} asked${rt.req.when !== "" ? ` · ${formatWhen(rt.req.when)}` : ""}${rt.libName !== "" ? ` · ${rt.libName}` : ""}`
-                ),
-                el(
-                  "div",
-                  "app-docs-reqreason",
-                  seat
-                    ? `${rt.req.who.name} is outside the Owners & Approvers group and cannot open the draft until let in. The access ends when the document is approved or the revision is cancelled.`
-                    : rt.req.reason !== "" ? rt.req.reason : "(no reason given)"
-                )
+                el("div", "app-field-hint", words.meta),
+                el("div", "app-docs-reqreason", words.reason)
               );
               const acts = el("div", "app-docs-reqacts");
               rowEl.appendChild(acts);
@@ -2286,41 +2386,11 @@ export function mountDocs(
                 reload();
               };
               if (seat) {
-                // a reviewer's seat: one press lets them in, and they
-                // are told at once (R1 walk item 1, 2026-11-26)
                 const note = el("div", "app-field-hint");
                 const letIn = el("button", "app-btn app-btn-primary app-docs-taskact", "Let them in") as HTMLButtonElement;
                 letIn.addEventListener("click", (e) => {
                   e.stopPropagation();
-                  letIn.disabled = true;
-                  note.textContent = "Letting them in…";
-                  void (async () => {
-                    try {
-                      const { seatFromRequest } = await import("./reviewerSeats");
-                      const why = await seatFromRequest(rt.req, currentViewer()?.name ?? "");
-                      if (why !== "") {
-                        note.textContent = `Not let in: ${why}`;
-                        letIn.disabled = false;
-                        return;
-                      }
-                      note.textContent = `✓ ${rt.req.who.name} can open the draft. Telling them…`;
-                      const { sendNotifyTeams } = await import("./notify");
-                      const sent = await sendNotifyTeams(
-                        [{ name: rt.req.who.name, email: rt.req.who.email }],
-                        `Review requested — ${rt.req.name}`,
-                        `Hi — ${rt.req.askedBy?.name || "A colleague"} has submitted “${rt.req.name}” for review in LeanBoard. Please review it when you have a moment.`,
-                        docLinkUrlWork(rt.req.listId, rt.req.itemId)
-                      ).catch((err: unknown) => ({ error: err instanceof Error ? err.message : String(err), how: "" }));
-                      note.textContent =
-                        sent.error === ""
-                          ? `✓ ${rt.req.who.name} can open the draft, and has been told.`
-                          : `✓ ${rt.req.who.name} can open the draft. The message did not go (${spErrorText(sent.error).slice(0, 160)}) — tell them yourself.`;
-                      window.setTimeout(decided, sent.error === "" ? 900 : 4000);
-                    } catch (err) {
-                      note.textContent = `Not let in: ${err instanceof Error ? err.message : String(err)}`;
-                      letIn.disabled = false;
-                    }
-                  })();
+                  void letReviewerIn(rt.req, { note: (t2) => (note.textContent = t2), busy: (on) => (letIn.disabled = on) }, decided);
                 });
                 acts.appendChild(letIn);
                 rowEl.appendChild(note);
@@ -2332,68 +2402,18 @@ export function mountDocs(
                 const app2 = el("button", "app-btn app-btn-primary app-docs-taskact", "Approve…") as HTMLButtonElement;
                 app2.addEventListener("click", (e) => {
                   e.stopPropagation();
-                  void import("./accessRequests").then(({ openApproveRequest }) => {
-                    openApproveRequest({
-                      site: app.siteUrl,
-                      request: rt.req,
-                      row: liveRow,
-                      revEditorsInternal,
-                      existingEditors: (liveRow.values[`${revEditorsInternal}#email`] ?? "")
-                        .split(";")
-                        .filter((s) => s !== ""),
-                      actorName: currentViewer()?.name ?? "",
-                      host: dialogHost,
-                      onDone: decided,
-                      // N3: the requester hears the good news — the work
-                      // link lands them on the overlay with Start
-                      // revision live (the seat is instant)
-                      notify:
-                        accessRequestPlan({
-                          kind: "granted",
-                          docName: rt.req.name,
-                          actorName: currentViewer()?.name ?? "",
-                          targets: [{ name: rt.req.who.name, email: rt.req.who.email }],
-                          myEmail,
-                          link: docLinkUrlWork(rt.req.listId, rt.req.itemId),
-                        }) ?? undefined,
-                    });
-                  });
+                  openApproveFor(rt.req, liveRow, decided);
                 });
                 acts.appendChild(app2);
               } else {
                 rowEl.appendChild(
-                  el(
-                    "div",
-                    "app-field-hint",
-                    rt.row === null
-                      ? "Document not found — decline to clear."
-                      : "To approve, this library needs a person column with the Revision editors role — a document controller adds the column to the library and maps the role under Settings → Documents → Columns."
-                  )
+                  el("div", "app-field-hint", rt.row === null ? "Document not found — decline to clear." : GRANT_COLUMN_HINT)
                 );
               }
               const dec = el("button", "app-btn app-docs-taskact", "Decline…") as HTMLButtonElement;
               dec.addEventListener("click", (e) => {
                 e.stopPropagation();
-                void import("./accessRequests").then(({ openDeclineRequest }) => {
-                  openDeclineRequest({
-                    request: rt.req,
-                    actorName: currentViewer()?.name ?? "",
-                    host: dialogHost,
-                    onDone: decided,
-                    // N3: the outcome reaches the requester directly —
-                    // the typed reason rides into the message
-                    notify:
-                      accessRequestPlan({
-                        kind: "declined",
-                        docName: rt.req.name,
-                        actorName: currentViewer()?.name ?? "",
-                        // a reviewer's seat declined: whoever NAMED them hears
-                        targets: seat && rt.req.askedBy ? [{ name: rt.req.askedBy.name, email: rt.req.askedBy.email }] : [{ name: rt.req.who.name, email: rt.req.who.email }],
-                        myEmail,
-                        link: docLinkUrlWork(rt.req.listId, rt.req.itemId),
-                      }) ?? undefined,
-                  });
-                });
+                openDeclineFor(rt.req, decided);
               });
               acts.appendChild(dec);
               bodyEl.appendChild(rowEl);
@@ -4996,6 +5016,28 @@ export function mountDocs(
                       : "";
                   },
                   notes: () => reviewNotes(row),
+                  // requests on this document that wait on the viewer
+                  // (2026-12-06, issue 2): answered here, where the
+                  // message's link lands, with the answers Document
+                  // tasks gives
+                  requests: () =>
+                    (waitingRequests.get(reqKey(row)) ?? []).map((req) => {
+                      const seat = req.kind === "reviewer";
+                      // the document follows (its grant changed), then
+                      // the cards and the tasks count
+                      const done = () => void refreshRow(row).then(() => refreshWaitingRequests(row));
+                      return {
+                        key: req.id,
+                        ...requestWords(req, req.when !== "" ? formatWhen(req.when) : ""),
+                        hint: !seat && revEditorsInternal === "" ? GRANT_COLUMN_HINT : "",
+                        answer: seat
+                          ? { label: "Let them in", run: (ui: RequestUi) => void letReviewerIn(req, ui, done) }
+                          : revEditorsInternal !== ""
+                            ? { label: "Approve…", run: () => openApproveFor(req, row, done) }
+                            : null,
+                        decline: () => openDeclineFor(req, done),
+                      };
+                    }),
                   // Word's own view of the document: where tracked
                   // changes can be seen (report 17) — view, never edit
                   wordUrl: () =>
@@ -5066,6 +5108,9 @@ export function mountDocs(
         // arm the request-access button with this user's live request
         // state — the repaint set was just cleared and re-registered
         if (canRequestAccess(row, lib)) void refreshRequestState(row);
+        // …and an owner's or admin's popup shows the requests waiting
+        // on them (walk item 1: a fresh read, never the tasks count's)
+        if (mayAnswerRequests(row, lib)) void refreshWaitingRequests(row);
         // standards: one arming read so gates see EVERY gate column —
         // the register feed deliberately carries only some of them (the
         // grant column would be lookup thirteen); no badge churn

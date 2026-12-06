@@ -437,6 +437,43 @@ person. Item 1 settles it.
 | 4 | Two or more requests on one document | **One card for each, stacked, oldest first.** Each has its own person, reason and buttons; only the top card's main button is solid. Each person gets their own answer, their own check-in and their own message. Answering several at once stays out of scope |
 | 5 | The phone | **The same cards**, at the top of the details pane with full-width buttons. Document tasks already answers requests on a phone with the same dialogs. A long reason or two requests push the properties down; the pane scrolls. Checked at phone width in the harness; a real phone is Ben's check or goes to UAT |
 
+#### Tranche 2, as built (2026-12-06)
+
+- **One rule for who and what.** `docs/requestsModel.ts` (pure):
+  `presidesOver`, `isPending`, `alreadyGranted`, `requestsWaitingOn`
+  (one document's waiting requests, oldest first) and `requestWords`
+  (heading, who and when, the reason). Document tasks now takes who
+  presides and the card's words from it; the popup takes the same.
+- **One set of answers.** `letReviewerIn`, `openApproveFor`,
+  `openDeclineFor` in `docsScreen.ts`, used by the Document tasks row
+  and by the popup's card. The 110 lines the row carried inline are
+  gone; nothing about an answer is written twice.
+- **The popup.** `docs/requestCards.ts` paints one amber card for each
+  request above the decision card (`lifecycle.requests` in
+  `viewer.ts`). While any waits, the lifecycle card's buttons are
+  outlines. The solid button goes to the first card that HAS an
+  answer — a card that can only be declined (a library with no grant
+  column) has none to give.
+- **The read.** When a document opens, for its owners and document
+  admins only (`mayAnswerRequests`), one read of the request record;
+  the popup paints first. After an answer the document is read again,
+  then the cards, and the tasks count follows.
+- **Two rules of Document tasks the plan did not name, found in the
+  code and kept the same in the popup:** a controller scoped to a site
+  answers that site's documents only (2026-11-23), and a requester who
+  already sits in the Revision editors column is not waiting
+  (2026-10-26).
+- **A known edge.** The read is made for the document's CURRENT owners
+  and for admins. A person named as owner on the request who has since
+  stopped being the document's owner still sees its row in Document
+  tasks, and not the card.
+- **Checked in the harness** (`harness/docrequest.html`) at desktop
+  and phone width: one card; three cards above a lifecycle card; a long
+  unbroken word wraps; no sideways overflow at 375 wide; "Let them in"
+  greys and writes its line. **Unseen running** — the real popup, a
+  real phone and a second person are Ben's checks or UAT's.
+- UAT-DOC-143 and 144 (owner), UAT-DOC-145 (reader).
+
 ## Close-out (completed in Phase 4)
 
 | # | Final status | Release | Tested (Y/N, how) | Deviation from plan |

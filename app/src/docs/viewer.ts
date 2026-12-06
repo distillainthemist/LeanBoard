@@ -15,6 +15,7 @@
 // Working documents ask before opening for edit (the draft's UX).
 
 import { el, clear } from "../../../shared/ui/dom";
+import { RequestCard, paintRequestCards } from "./requestCards";
 import { MenuEntry, openMenu } from "../menu";
 import { markDialog, trapFocus } from "../focusTrap";
 import { fileTypeChip, statusChip as tonePill } from "../../../shared/ui/format";
@@ -205,6 +206,13 @@ interface ViewerOpts {
      *  round stands ("✓ You completed your review on …", "Waiting on
      *  …"). Their presence alone makes the card show. */
     notes?: () => string[];
+    /** Requests on this document that wait on the viewer (issue review
+     *  2026-12-06, issue 2): each is a card ABOVE the decision card,
+     *  with the answers Document tasks gives. `hint` says why the main
+     *  answer cannot be offered ("" = it can); `answer` null = only a
+     *  decline. The card's own line and busy state are handed to the
+     *  answer, for one that works without a dialog. */
+    requests?: () => RequestCard[];
     run: (key: string) => void;
     register?: (repaint: () => void) => void;
     /** A reason the decision is withheld (issue 8: the named owner is
@@ -498,6 +506,8 @@ export function openDocViewer(opts: ViewerOpts): () => void {
   const ctl = opts.control ?? null;
   const lc = opts.lifecycle ?? null;
   const decision = el("div", "app-docs-decision");
+  // requests waiting on the viewer sit above it, one card each
+  const requestsBox = el("div", "app-docs-reqdecisions");
   const actions = el("div", "app-docs-detailactions");
   const held = el("span", "app-docs-heldby");
 
@@ -509,6 +519,13 @@ export function openDocViewer(opts: ViewerOpts): () => void {
     clear(decision);
     clear(actions);
     inCard = new Set();
+    // A request LEADS (walk item 3): a person is blocked until it is
+    // answered. Its card is first, the first card's answer is the one
+    // solid button, and the lifecycle step below gives the solid look
+    // up until the requests are answered.
+    const waiting = lc?.requests?.() ?? [];
+    paintRequestCards(requestsBox, waiting);
+    const solidFree = waiting.length === 0;
     const s = ctl?.state() ?? null;
     const canEdit = s !== null && s.canEdit !== false;
     const heldMine = s?.checkedOut === true && s.mine === true;
@@ -595,7 +612,7 @@ export function openDocViewer(opts: ViewerOpts): () => void {
       for (const [i, act] of primaryActs.entries()) {
         const go = el(
           "button",
-          i === 0 ? "app-btn app-btn-primary" : "app-btn",
+          i === 0 && solidFree ? "app-btn app-btn-primary" : "app-btn",
           act.key === "approve" ? `✓ ${act.label}` : act.label
         ) as HTMLButtonElement;
         go.addEventListener("click", () => lc?.run(act.key));
@@ -611,7 +628,7 @@ export function openDocViewer(opts: ViewerOpts): () => void {
       if (heldMine && ctl !== null) {
         const inBtn = el(
           "button",
-          `app-btn${primaryAct === undefined ? " app-btn-primary" : ""}`,
+          `app-btn${primaryAct === undefined && solidFree ? " app-btn-primary" : ""}`,
           "Check in…"
         ) as HTMLButtonElement;
         inBtn.addEventListener("click", () => ctl.checkIn());
@@ -756,7 +773,7 @@ export function openDocViewer(opts: ViewerOpts): () => void {
     reader.hidden = reader.children.length === 0;
   };
   paintReader();
-  aside.append(decision, actions, util, reader);
+  aside.append(requestsBox, decision, actions, util, reader);
 
   // PROPERTIES + VERSION HISTORY (the old properties dialog, folded in)
   const propsBox = el("div", "app-docs-detailprops");
