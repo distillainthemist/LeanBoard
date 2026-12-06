@@ -543,6 +543,35 @@ workflow (the asset is replaced) and import again.
   review's summary tiles and the task banner heading removed) is
   SOLUTION-CARRYING for the Utilities app only: prod imports the managed
   solution; the LeanBoard app is unchanged. No schema change.
+  v0.103.0 (2026-12-06, SCHEMA-CARRYING — one column,
+  `ben_shortdescription` on `ben_ltkpriority`; Utilities changed: the
+  2026-12-02 issue round — `docs/issue-review-2026-12-02.md`, closed
+  with `docs/issue-resolutions-2026-12-02.csv`. FOUR RULES: (1)
+  **never hand-place a popup or hand-build a menu** —
+  `shared/ui/placePopup.ts` places, `app/src/menu.ts` (`openMenu`,
+  `openPopover`) is THE menu, `tools/popup-gate.mjs` refuses the rest.
+  (2) **a tick tree is drawn once** — `docs/tickTree.ts`, over the
+  tick model in `docs/filterModel.ts` (`TermPick {id, only}`: a whole
+  pick is the branch, `only` the term itself); never a locked child,
+  never a second drawing. (3) **a date box's year stops at four
+  digits** — `capDateYears()` at each app's start; a date filter acts
+  only on a four-digit year and never rebuilds the box being typed
+  in. (4) **the source file is offered by ONE rule** —
+  `docs/sourceDownload.ts` `sourceDownloadVerdict`, for ticked
+  document types and the published copy only, read from the
+  document's own details at every door. Also: a priority's short
+  description is one paragraph (`oneParagraph`), shown whole on the
+  tile under the Description switch (on by default, the exception
+  stored per person per org); ONLY `customiseInto` copies a priority —
+  cascade, adopt, pull and "Extend to <year>" keep the row, so a new
+  priority field needs carrying in that one place. Prod: import the
+  solution FIRST (the build names the column on every priority save),
+  install both apps, "Lock every older build", then tick the template
+  types under Settings → Documents → Source file download. LESSON:
+  check a plan against the code before walking it — in this round
+  that found a view saving only its first Organisation pick, a plan
+  describing a tree that had been replaced, and three of four "carry
+  the field" roads that copy nothing.)
   v0.102.1 (2026-12-02, app-only, no schema: the 2026-11-30 issue
   round — `docs/issue-review-2026-11-30.md`, closed with
   `docs/issue-resolutions-2026-11-30.csv`. TWO RULES: (1) **never read

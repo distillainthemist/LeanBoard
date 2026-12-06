@@ -5,6 +5,18 @@ its decision date and enough context to pick it up cold. The phase plans
 (`leanboard-phase5-plan.md`, `leanboard-standard-documents-plan.md`)
 stay the design detail; this is the queue.
 
+## Released in v0.103.0 (2026-12-06)
+
+**The 2026-12-02 issue round** — six reports, not from this queue:
+`issue-review-2026-12-02.md`. One shared menu and one popup placing
+rule; a date filter that can be typed into; a standard tick tree with
+"<Parent> only"; the source file for ticked document types; a
+priority's short description. Three lines joined this list, under
+"Recent decisions of record": "<Parent> only" in a row of pills, the
+poster and the Objectives switch, a priority's description on a
+phone. Still owed: Ben's test of an Excel workbook's page layout
+(report 5), and the template download seen in production (report 4).
+
 ## Released in v0.102.1 (2026-12-02)
 
 **The 2026-11-30 issue round** — three reports, not from this queue:

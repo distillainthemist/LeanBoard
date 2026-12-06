@@ -9,6 +9,10 @@ Ben's, made between 2026-12-03 and 2026-12-06. **APPROVED by Ben on
 tranche is walked item by item before it is built; the walk decisions
 are recorded under "The walks" below.
 
+**RELEASED as v0.103.0 on 2026-12-06 and closed** — see "Close-out"
+at the foot: five built, one not software; report 4 stays Partially
+resolved until its download is seen in production.
+
 ## Summary
 
 **Received:** 6 issues — 2 from Ben O'Brien (Priorities), 4 from a BSL
@@ -65,12 +69,12 @@ the PDF's order.
 
 | # | ID | Title | Type | Decision | Option chosen | Reason | Release | Status |
 |---|---|---|---|---|---|---|---|---|
-| 1 | `dbe7000d-73ee-f111-84e9-70a8a5567eb6` | Priorities short description | Enhancement | Build | A: a new field, max 300 characters, with a Description toggle | A real field for a real need; Notes is the wrong field | v0.103.0 | Planned |
-| 2 | `4c3e09f0-f3ed-f111-84e9-7c1e528a7790` | Popups at bottom of screen cutoff | Defect (systemic) | Build | A: one placing rule used everywhere, with a build check | Fixes the cause once and stops it returning | v0.103.0 | Planned |
-| 3 | `1687aff4-40ed-f111-84e9-6045bdc4133d` | Can't type into year filter | Defect | Build | A: keep the box alive, wait for a four-digit year; plus O1 | Removes the cause, adds nothing | v0.103.0 | Planned |
-| 4 | `d2ebe5a9-3ced-f111-84e7-6045bdc41cd5` | How do I download the excel template not as a pdf? | Design gap | Build | A: the source file for ticked document types, published copy only | The filled-in form lives in another system, so a download is the need | v0.103.0 | Planned |
-| 5 | `605b883f-3bed-f111-84e7-6045bdc41cd5` | Excel doc preview cuts off the page | Not a software problem | Non-software | A: set the workbook's page layout | The workbook would print cut off too | none | Ben to test |
-| 6 | `47b34703-30e9-f111-84e9-7c1e528a7790` | Multiselect for filters isn't working correctly | Design gap | Build | A: a standard tick tree, with an "only" row | The tree refused what anyone would try | v0.103.0 | Planned |
+| 1 | `dbe7000d-73ee-f111-84e9-70a8a5567eb6` | Priorities short description | Enhancement | Build | A: a new field, max 300 characters, with a Description toggle | A real field for a real need; Notes is the wrong field | v0.103.0 | Resolved |
+| 2 | `4c3e09f0-f3ed-f111-84e9-7c1e528a7790` | Popups at bottom of screen cutoff | Defect (systemic) | Build | A: one placing rule used everywhere, with a build check | Fixes the cause once and stops it returning | v0.103.0 | Resolved |
+| 3 | `1687aff4-40ed-f111-84e9-6045bdc4133d` | Can't type into year filter | Defect | Build | A: keep the box alive, wait for a four-digit year; plus O1 | Removes the cause, adds nothing | v0.103.0 | Resolved |
+| 4 | `d2ebe5a9-3ced-f111-84e7-6045bdc41cd5` | How do I download the excel template not as a pdf? | Design gap | Build | A: the source file for ticked document types, published copy only | The filled-in form lives in another system, so a download is the need | v0.103.0 | Partially resolved |
+| 5 | `605b883f-3bed-f111-84e7-6045bdc41cd5` | Excel doc preview cuts off the page | Not a software problem | Non-software | A: set the workbook's page layout | The workbook would print cut off too | none | Not a software issue (Ben's test owed) |
+| 6 | `47b34703-30e9-f111-84e9-7c1e528a7790` | Multiselect for filters isn't working correctly | Design gap | Build | A: a standard tick tree, with an "only" row | The tree refused what anyone would try | v0.103.0 | Resolved |
 
 ## Ben's answers (the questions of phase 2)
 
@@ -577,13 +581,36 @@ tree again on the shared drawing.
   one of 300): tile, switch, box (Enter, paste, limit), save, overview.
 - UAT-PRI-026 (org owner), UAT-PRI-027 (viewer).
 
-## Close-out (completed in Phase 4)
+**Test walk (Ben, 2026-12-06, hosted on dev v0.102.1-12-g2232178):**
+seven tests, all pass — the box (count, Enter, a paste, the limit);
+the tile and the overview; the switch, remembered per organisation and
+after a restart; a copied link; the poster with the switch on and off;
+cascade and "Accept & customise"; and where it must not show (the
+executive summary, the board's card, the phone) with History's line.
+Ben was offered a skip on two steps and named neither as skipped: an
+older link (test 4 step 5) and the board's card (test 7 step 2).
+
+## Close-out (Phase 4, 2026-12-06)
+
+**Released as v0.103.0 on 2026-12-06** at Ben's word ("Pass, cut the
+release"), SCHEMA-CARRYING. The answers are in
+`issue-resolutions-2026-12-02.csv`, one row per report, read clean by
+the app's own import reader.
 
 | # | Final status | Release | Tested (Y/N, how) | Deviation from plan |
 |---|---|---|---|---|
-| 1 | | | | |
-| 2 | | | | |
-| 3 | | | | |
-| 4 | | | | |
-| 5 | | | | |
-| 6 | | | | |
+| 1 | Resolved | v0.103.0 | Y — Ben on dev, seven tests | The tile shows the whole description (three lines was recommended). The poster follows the Description switch. Extend and cascade needed no code: they keep the row |
+| 2 | Resolved | v0.103.0 | Y — Ben on dev, tranche 1 walk | Went further than planned: ONE shared menu for the whole app, not only one placing rule |
+| 3 | Resolved | v0.103.0 | Y — Ben on dev, tranche 1 walk | A four-digit limit on every date box's year was added in the walk. O1 (Modified custom range) fixed as planned |
+| 4 | Partially resolved | v0.103.0 | Y — Ben on dev, phone included | A Settings section of its own, not an icon on the type's row. The standard tick tree, drawn once. Partial until the reporter downloads her template in production |
+| 5 | Not a software issue | none | N — Ben's test of the page layout is owed | None |
+| 6 | Resolved | v0.103.0 | Y — Ben on dev, tranche 2 walk | A saved view now keeps every Organisation pick, found while checking the plan |
+
+**Exceptions:**
+
+| What | Why it matters | Who |
+|---|---|---|
+| Issue 4 is Partially resolved | Nobody has downloaded a template in production, and a site admin must tick the template's type there first | Ben, then the reporter |
+| Issue 5: the page-layout test (Q4) was due before the release and is not done | If SharePoint's PDF version ignores the layout, the answer sent to the reporter is wrong and option B comes back | Ben |
+| Two steps offered as skippable were not named either way | An older Priorities link and the board's Priorities card may be unseen hosted | Ben, or UAT-PRI-027 steps 5 and 7 |
+| The reporter messages | Four go to a person outside the dev tenant; read them before importing | Ben |

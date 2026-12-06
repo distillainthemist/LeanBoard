@@ -1515,6 +1515,54 @@ reschedule/cancel history with a reason picklist.
   **Unexplained and still open:** report 1's own fault (a 2027 view
   with no pillar row, not reproduced) and why Approve failed on the
   edit request of report 16.
+- **2026-12-06 — released as v0.103.0** (SCHEMA-CARRYING: one column,
+  `ben_shortdescription` on `ben_ltkpriority`; Utilities changed — the
+  four-digit year). **The 2026-12-02 issue round**, six reports filed
+  against production (`issue-review-2026-12-02.md`, four tranches,
+  each walked item by item and then tested by Ben on dev; closed with
+  `issue-resolutions-2026-12-02.csv`, read clean by the app's own
+  import reader). **Production:** import the managed solution FIRST —
+  the new build names the new column on every priority save, and a
+  save fails where the column does not exist; install both apps; then
+  "Lock every older build" (an older bundle drops a view's "only"
+  picks and its second and later Organisation picks when it saves the
+  view). Then, for report 4, a site admin ticks the template types
+  under Settings → Documents → Source file download.
+  **Tell the sites:** the Modified filter's "Custom range" was
+  answered as fixed in v0.77.0 and NEVER applied until this release —
+  it does now, on Apply.
+  **Issue 2 — menus cut off at the bottom of the window:** there was
+  no standard for placing a popup; 29 places did it by hand. Now ONE
+  placing rule (`shared/ui/placePopup.ts`: below, else above, else the
+  roomier side with a scroll) and ONE shared menu (`app/src/menu.ts`:
+  Escape, arrow keys, one open at a time), held by
+  `tools/popup-gate.mjs`. **Issue 3 — a year could not be typed into a
+  date filter:** the pane acted on the year 0002 and rebuilt the box;
+  it now keeps the box and waits for a four-digit year, and every date
+  box in both apps stops at four digits (`shared/ui/dateYear.ts`).
+  **Issue 6 — the filter tree:** a tick now belongs to its own term
+  (`filterModel.ts` `TermPick`, `ticksOf`, `picksOf`), a parent shows
+  part-ticked, and "<Parent> only" asks for that level and no deeper;
+  a saved view keeps these and every Organisation pick
+  (`DocView.orgPicks`). **Issue 4 — the source file:** for document
+  types an admin ticks, the viewer offers "Download file" for the
+  published copy (`docs/sourceDownload.ts`, one rule for all five
+  doors) — a recorded exception to "PDF version only" (2026-10-06,
+  FR-DI-006/007). **Issue 1 — a priority's short description:** one
+  paragraph of 300 characters, shown whole under the title on a tile;
+  a Description switch beside Objectives, on by default, kept per
+  person per organisation and carried by a copied link; the overview
+  always shows it; the poster follows the switch; the executive
+  summary does not show it. **Issue 5** (an Excel preview cut off):
+  not software — the workbook's own page layout.
+  **Tested on dev by Ben:** 26 walk tests across the four tranches,
+  all passed; one fault found in them and fixed (a six-digit year).
+  **Released with these unseen:** report 4's download in production
+  (Partially resolved until the reporter has her template); Ben's
+  test that SharePoint's PDF version honours a workbook's page layout
+  (report 5, due before the release, still owed); the phone and the
+  executive summary carry no description by decision — watch whether
+  short titles lose meaning there (backlog).
 - **2026-12-02 — released as v0.102.1** (app-only, no schema;
   Utilities unchanged). **The 2026-11-30 issue round**, three reports
   filed against v0.102.0 in production (`issue-review-2026-11-30.md`,
