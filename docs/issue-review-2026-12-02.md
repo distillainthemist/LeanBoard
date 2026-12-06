@@ -410,6 +410,14 @@ check the window, 1 half checks, 3 are right (the type-ahead list,
   hosted, so its menus, saved views and filter pane are Ben's check.
 - Backlog: the initiative form's priority picker as a type-ahead.
 
+**Test walk (Ben, 2026-12-06, hosted on dev):** seven tests, all pass —
+UAT-DOC-136 (typing a date; changing a filter that is on; the Modified
+custom range), UAT-PRI-025 (the last tile's menu, the reported fault;
+keyboard, a short window, the other menus), UAT-DOC-137 (Documents
+menus, saved views, the filter pane, the viewer; ingestion and the
+field page). One fix in the walk: the four-digit year, dev build
+v0.102.1-6-gfc7b150.
+
 
 ## Close-out (completed in Phase 4)
 
