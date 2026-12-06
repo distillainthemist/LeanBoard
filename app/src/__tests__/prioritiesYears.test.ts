@@ -34,6 +34,7 @@ const pillar = (id: string, over: Partial<Pillar> = {}): Pillar => ({ id, name: 
 const pr = (id: string, over: Partial<Priority> = {}): Priority => ({
   id,
   statement: id,
+  shortDescription: "",
   org: site,
   pillarId: "a",
   ownerId: "",

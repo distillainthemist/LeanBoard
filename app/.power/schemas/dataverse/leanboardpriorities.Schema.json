@@ -165,6 +165,14 @@
           "required": true,
           "maxLength": 40
         },
+        "ben_shortdescription": {
+          "type": "string",
+          "title": "Short description",
+          "x-ms-dataverse-attribute": "ben_shortdescription",
+          "x-ms-dataverse-type": "StringType",
+          "x-ms-schema-name": "ben_shortdescription",
+          "maxLength": 300
+        },
         "ben_site": {
           "type": "string",
           "title": "Site",

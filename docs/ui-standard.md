@@ -144,6 +144,14 @@ the same commit.
   vertical caption, the card-walk rail's look), not a toolbar button.
   What a team must see every visit lives on the band; reference
   detail lives in the pane.
+- **A limit on a text box is a count in its label line** (issue review
+  2026-12-02, issue 1): "Short description 42/300" — the box takes no
+  more at the limit; no sentence under the field says so
+  (`.app-cp-count`). A one-paragraph box takes no Enter, and pasted
+  line breaks arrive as spaces.
+- **A switch that changes what the tiles carry sits in the header, in
+  the tile's own order** — Description, then Objectives — each
+  remembered per person per organisation and carried by a copied link.
 - **A Priorities view travels as a link** (2026-10-07): the kebab's
   Share → "🔗 Copy link to this view" carries org, period, status,
   view, pillar filter, rule and toggles on the player URL (`prview=`);

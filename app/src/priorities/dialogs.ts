@@ -9,6 +9,9 @@ import {
   OrgRef,
   Pillar,
   Priority,
+  oneParagraph,
+  SHORT_DESCRIPTION_MAX,
+  shortDescriptionCount,
   orgKey,
   orgLevel,
   orgName,
@@ -619,6 +622,30 @@ export function priorityDialog(o: PriorityDialogOpts): Promise<PriorityDialogRes
     statement.value = p.statement;
     statement.spellcheck = true;
 
+    // the short description (issue review 2026-12-02, issue 1): one
+    // paragraph, 300 characters and no more, its count in the label line
+    // (lean dialogs: no sentence under the field)
+    const desc = el("textarea", "app-input app-cp-shortdesc") as HTMLTextAreaElement;
+    desc.rows = 2;
+    desc.maxLength = SHORT_DESCRIPTION_MAX;
+    desc.value = oneParagraph(p.shortDescription);
+    desc.spellcheck = true;
+    const descCount = el("span", "app-cp-count", shortDescriptionCount(desc.value));
+    // Enter makes no line (and must not be read as the dialog's own key)
+    desc.addEventListener("keydown", (e) => {
+      if (e.key === "Enter" && !e.isComposing) e.preventDefault();
+    });
+    desc.addEventListener("input", () => {
+      // a paste with line breaks: one paragraph, the cursor kept after it
+      const clean = oneParagraph(desc.value);
+      if (clean !== desc.value) {
+        const at = Math.max(0, Math.min(clean.length, desc.selectionStart - (desc.value.length - clean.length)));
+        desc.value = clean;
+        desc.setSelectionRange(at, at);
+      }
+      descCount.textContent = shortDescriptionCount(desc.value);
+    });
+
     // owner
     let owner: PersonRef | null = p.ownerId !== "" ? { whoId: p.ownerId, who: p.ownerName } : null;
     const ownerRow = el("div", "app-cp-ownerrow");
@@ -796,8 +823,11 @@ export function priorityDialog(o: PriorityDialogOpts): Promise<PriorityDialogRes
       if (lab && opts.title) lab.title = opts.title;
       return f;
     };
+    const descField = labelled("Short description", desc);
+    descField.querySelector(".app-field-label")?.appendChild(descCount);
     m.body.append(
       labelled("Statement", statement, { required: true }),
+      descField,
       labelled("Owner", ownerRow),
       labelled("Start period", period, { required: true }),
       labelled("Planned end", planned, { title: "Optional. Still open past it, the priority asks for a review — it never closes on its own." }),
@@ -831,6 +861,7 @@ export function priorityDialog(o: PriorityDialogOpts): Promise<PriorityDialogRes
       if (st === "" || !plan.complete) return;
       const home = placementsFromRows(ps, plan.rows);
       p.statement = st;
+      p.shortDescription = oneParagraph(desc.value).trim();
       p.pillarId = home.pillarId;
       p.placements = home.placements;
       p.ownerId = owner?.whoId ?? "";

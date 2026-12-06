@@ -53,7 +53,10 @@ export async function seed(): Promise<void> {
     all.push(p);
     return p;
   };
-  await pri("pr-w1", weipa, "Zero Harm - Critical Risk Management (CRM) Maturity Uplift", "S1");
+  await pri("pr-w1", weipa, "Zero Harm - Critical Risk Management (CRM) Maturity Uplift", "S1", {
+    // a short description (issue review 2026-12-02, issue 1)
+    shortDescription: "Every critical risk has a named owner and verified controls, checked in the field each week by its leaders.",
+  });
   // a metric of its own (2026-11-18), with a few weekly readings: the
   // last is short of plan, so the priority reads off track on it alone
   await pri("pr-w2", weipa, "Improve Everyday Respect for Our Teams", "S2", {
@@ -80,7 +83,10 @@ export async function seed(): Promise<void> {
     ownSeriesCard("pr-w3", "yield"),
     [25, 30, 35, 40, 45, 50, 55, 52, 53, 56, 51].map((v, i) => ({ key: `y${i}`, date: ["2026-07-06", "2026-07-13", "2026-07-20", "2026-07-27", "2026-08-03", "2026-08-10", "2026-08-17", "2026-08-24", "2026-08-31", "2026-09-07", "2026-09-14"][i], shift: "-", value: String(v) }))
   );
-  await pri("pr-w4", weipa, "Andoom: Optimise haulage and maintain yield", "S3");
+  await pri("pr-w4", weipa, "Andoom: Optimise haulage and maintain yield", "S3", {
+    // the full 300 characters
+    shortDescription: ("Shorten the average haul by re-sequencing the Andoom pits and resurfacing the two worst road sections, while holding washed yield at plan. Cycle time, tyre life and yield are reviewed weekly with the mine planners, and the haul fleet is rebalanced each month so no truck queues at the crusher at all.").slice(0, 300),
+  });
   // past its planned end from 2027: "Extend to 2027" asks for a
   // sub-pillar here (S4 ended with nothing following)
   await pri("pr-w5", weipa, "Fixed Cost Improvement Plan", "S4", { plannedEnd: "2026" });

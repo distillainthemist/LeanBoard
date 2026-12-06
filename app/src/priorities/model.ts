@@ -232,6 +232,11 @@ export interface Priority {
   rowId?: string;
   id: string;
   statement: string;
+  /** One paragraph under the title on a tile (issue review 2026-12-02,
+   *  issue 1): at most `SHORT_DESCRIPTION_MAX` characters, no line
+   *  breaks. "" = none, and the tile is as it was. Notes stays the long,
+   *  laid-out text of the overview. */
+  shortDescription: string;
   org: OrgRef;
   pillarId: string;
   ownerId: string;
@@ -268,6 +273,23 @@ export interface Priority {
   /** The sub-pillars it sat under in EARLIER years (issue 4, 2026-11-16);
    *  `pillarId` stays its current home. Oldest first. */
   placements: PriorityPlacement[];
+}
+
+/** A priority's short description holds this many characters and no
+ *  more (Ben, issue review 2026-12-02 Q10) — the column's own length. */
+export const SHORT_DESCRIPTION_MAX = 300;
+
+/** A short description is ONE paragraph (Ben's walk, 2026-12-06): every
+ *  run of line breaks becomes a single space, and the text is cut at the
+ *  limit. Not trimmed — it runs on each keystroke, and a trailing space
+ *  is the person mid-sentence; the save trims. */
+export function oneParagraph(raw: string, max = SHORT_DESCRIPTION_MAX): string {
+  return (raw ?? "").replace(/[ \t]*[\r\n\u2028\u2029]+[ \t]*/g, " ").slice(0, max);
+}
+
+/** The count in the box's label line: "42/300". */
+export function shortDescriptionCount(value: string, max = SHORT_DESCRIPTION_MAX): string {
+  return `${Math.min(value.length, max)}/${max}`;
 }
 
 /** One entry of a priority's measures: its own metric (by key), or a
@@ -1324,6 +1346,10 @@ export type ViewMode = "simple" | "dynamic";
 export interface PriorityPrefs {
   /** orgKey → view mode (absent = simple). */
   viewByOrg: Record<string, ViewMode>;
+  /** orgKey → the Description switch is OFF there (issue review
+   *  2026-12-02, issue 1). Absent = on, the default: only the exception
+   *  is stored, the way `viewByOrg` holds only "dynamic". */
+  descOffByOrg: Record<string, true>;
   /** Last org visited (orgKey), restored on next open. */
   lastOrg: string;
   /** Retired 2026-11-17 with the strict / ratio roll-up; still parsed so
@@ -1350,7 +1376,7 @@ export function healthChipStale(checkDate: string, todayIso: string): boolean {
 /** Reads the `priorities` key of the person's ben_preferences JSON (the
  *  hub's own keys ride at the top level and are ignored here). */
 export function parsePriorityPrefs(raw: string): PriorityPrefs {
-  const d: PriorityPrefs = { viewByOrg: {}, lastOrg: "", rule: "strict", showOther: false, groupByPillar: false, showHealth: false };
+  const d: PriorityPrefs = { viewByOrg: {}, descOffByOrg: {}, lastOrg: "", rule: "strict", showOther: false, groupByPillar: false, showHealth: false };
   try {
     const o = JSON.parse(raw || "{}") as { priorities?: unknown };
     const p = o && typeof o === "object" ? (o.priorities as Record<string, unknown> | undefined) : undefined;
@@ -1359,6 +1385,12 @@ export function parsePriorityPrefs(raw: string): PriorityPrefs {
     if (v && typeof v === "object" && !Array.isArray(v)) {
       for (const [k, m] of Object.entries(v as Record<string, unknown>)) {
         if (m === "simple" || m === "dynamic") d.viewByOrg[k] = m;
+      }
+    }
+    const off = p.descOffByOrg;
+    if (off && typeof off === "object" && !Array.isArray(off)) {
+      for (const [k, m] of Object.entries(off as Record<string, unknown>)) {
+        if (m === true) d.descOffByOrg[k] = true;
       }
     }
     if (typeof p.lastOrg === "string") d.lastOrg = p.lastOrg;

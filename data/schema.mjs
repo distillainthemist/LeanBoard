@@ -723,6 +723,9 @@ export const TABLES = [
     columns: {
       ben_priorityid: { ...text(40), display: "Priority Id", required: true },
       ben_statement: { ...memo(2000), display: "Statement" },
+      // one paragraph under the title on a tile (issue review 2026-12-02,
+      // issue 1): 300 characters, no line breaks — Notes stays the long one
+      ben_shortdescription: { ...text(300), display: "Short description" },
       ben_company: { ...text(100), display: "Company" },
       ben_site: { ...text(100), display: "Site" },
       ben_department: { ...text(100), display: "Department" },

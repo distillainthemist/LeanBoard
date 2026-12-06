@@ -377,6 +377,17 @@ Owed from it:
 
 Recent decisions of record:
 
+- **The poster and the Objectives switch** (issue review 2026-12-02,
+  issue 1; Ben's walk, 2026-12-06): the A3 poster follows the
+  Description switch and NOT the Objectives switch — objectives print
+  whatever the switch says, as they always have. Left as it is because
+  nobody reported it; the fix would be to have the poster follow both.
+- **A priority's description on a phone** (same walk): the phone shows
+  the executive summary, which carries no description (Q11), so a
+  phone reader sees it only after a tap on the title. If owners
+  shorten titles and lean on the description, the summary's cards
+  lose meaning on a phone — then show it under the title on the
+  summary card, on a phone only.
 - **"<Parent> only" in a row of pills** (issue review 2026-12-02,
   issue 6; Ben's walk, 2026-12-06 — left as planned): a filter column
   is a tick tree only past 14 terms and three levels deep

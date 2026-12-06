@@ -9,6 +9,7 @@ const S = DEFAULT_PRIORITY_SETTINGS.period;
 const pr = (id: string, over: Partial<Priority> = {}): Priority => ({
   id,
   statement: id,
+  shortDescription: "",
   org: orgRef("PacOps", "Weipa"),
   pillarId: "a",
   ownerId: "",

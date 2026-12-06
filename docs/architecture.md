@@ -367,10 +367,24 @@ model section) — the canvas/PCF sections there are historical.
   the Priorities screen's Objectives row (every starred metric:
   "Name: objective" over Plan / Actual with a traffic light). The
   primary leads the overlay's Initiatives tab in its own section.
+- **A priority's short description** (issue review 2026-12-02, issue
+  1; `ben_shortdescription`, text 300): ONE paragraph —
+  `oneParagraph` turns line breaks into spaces and cuts at
+  `SHORT_DESCRIPTION_MAX`; the dialog's box blocks Enter and counts in
+  its label line. A tile shows it WHOLE under the title when the
+  header's Description switch is on (`ScreenState.showDescription`:
+  on by default, stored per person per org as the exception
+  `PriorityPrefs.descOffByOrg`, never on an embedded board card). The
+  overview always shows it; the A3 poster follows the switch (one page
+  scaled to fit — the Objectives switch it still ignores); the
+  executive summary, and so the phone, does not show it. Only
+  `customiseInto` copies a priority, so that is the only place it is
+  carried; cascade, adopt, pull and "Extend to <year>" keep the row.
 - **A Priorities view travels as a link** (2026-10-07,
   `priorities/viewLink.ts`): the kebab's "Copy link to this view"
-  puts org, period, status, view mode, pillar filter / focus, rule and
-  the Show toggles on the player URL as `prview=`; `links.ts` reads
+  puts org, period, status, view mode, pillar filter / focus, rule,
+  the Show toggles and the Description switch (`d`) on the player URL
+  as `prview=`; `links.ts` reads
   it at launch, routes to `#/priorities`, the hub fronts the tab and
   the mount reads the pending view — which lives for a 20 s GRACE
   window, because the landing-route hub can front Priorities from the

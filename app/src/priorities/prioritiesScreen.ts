@@ -243,6 +243,10 @@ interface ScreenState {
   showHealth: boolean; // health-check score chips on the sub-pillar headers (kebab, default off)
   lastColumn: string; // the sub-pillar last interacted with (＋ Priority preselect)
   view: ViewMode; // Simple (default, TV) | Dynamic — persists per user per org
+  /** The Description switch (issue review 2026-12-02, issue 1): do the
+   *  tiles carry their short description? On by default, kept per person
+   *  per org like `view`; never on an embedded board card. */
+  showDescription: boolean;
 }
 
 /** The status of every initiative counted under a priority — its own
@@ -371,6 +375,7 @@ export function mountPriorities(parent: HTMLElement, opts: PrioritiesMountOpts =
       showHealth: prefs.showHealth,
       lastColumn: "",
       view: card?.view ?? (prefs.viewByOrg[orgKey(startOrg)] ?? "simple"),
+      showDescription: card === null && prefs.descOffByOrg[orgKey(startOrg)] !== true,
     };
     if (card?.periodDate) state.period = periodFor(settings.period, card.periodDate) || currentPeriod;
     if (linkView) {
@@ -381,6 +386,7 @@ export function mountPriorities(parent: HTMLElement, opts: PrioritiesMountOpts =
       if (linkView.focus.length > 0) state.focus = linkView.focus;
       if (linkView.showOther !== null) state.showOther = linkView.showOther;
       if (linkView.groupByPillar !== null) state.groupByPillar = linkView.groupByPillar;
+      if (linkView.showDescription !== null && card === null) state.showDescription = linkView.showDescription;
     }
     const persist = () => {
       if (card) return; // card mounts never touch the person's prefs
@@ -389,6 +395,8 @@ export function mountPriorities(parent: HTMLElement, opts: PrioritiesMountOpts =
       prefs.showHealth = state.showHealth;
       if (state.view === "dynamic") prefs.viewByOrg[orgKey(state.org)] = "dynamic";
       else delete prefs.viewByOrg[orgKey(state.org)];
+      if (state.showDescription) delete prefs.descOffByOrg[orgKey(state.org)];
+      else prefs.descOffByOrg[orgKey(state.org)] = true;
       savePriorityPrefs(viewer.whoId, prefs);
     };
 
@@ -911,6 +919,24 @@ export function mountPriorities(parent: HTMLElement, opts: PrioritiesMountOpts =
       // "Objectives": what the tiles carry, in view beside the button it
       // sits left of — a switch that changes what is on screen is never
       // hidden in a menu (it was the kebab's View choice)
+      // "Description": the same switch, left of Objectives so the two
+      // read in the tile's own order (issue review 2026-12-02, issue 1).
+      // Not on an embedded board card, whose tiles never carry one.
+      if (card === null) {
+        const descTog = el("label", "app-cp-objtoggle");
+        const descSw = el("button", "app-tw-toggle" + (state.showDescription ? " app-tw-toggle-on" : "")) as HTMLButtonElement;
+        descSw.type = "button";
+        descSw.setAttribute("role", "switch");
+        descSw.setAttribute("aria-checked", String(state.showDescription));
+        descSw.title = state.showDescription ? "Hide the short description on each priority" : "Show each priority's short description under its title";
+        descSw.appendChild(el("span", "app-tw-toggle-knob"));
+        descSw.addEventListener("click", () => {
+          state.showDescription = !state.showDescription;
+          render();
+        });
+        descTog.append(descSw, el("span", undefined, "Description"));
+        bar.appendChild(descTog);
+      }
       const objTog = el("label", "app-cp-objtoggle");
       const objSw = el("button", "app-tw-toggle" + (showObjectives() ? " app-tw-toggle-on" : "")) as HTMLButtonElement;
       objSw.type = "button";
@@ -1192,6 +1218,7 @@ export function mountPriorities(parent: HTMLElement, opts: PrioritiesMountOpts =
       state.org = o;
       state.lastColumn = "";
       state.view = prefs.viewByOrg[orgKey(o)] ?? "simple";
+      state.showDescription = card === null && prefs.descOffByOrg[orgKey(o)] !== true;
       if (companyChanged) await reload();
       else render();
     };
@@ -1248,6 +1275,10 @@ export function mountPriorities(parent: HTMLElement, opts: PrioritiesMountOpts =
             if (p.status !== "active") flags.push(p.status === "completed" ? "Completed" : p.status === "archived" ? "Archived" : "Retired");
             return {
               statement: p.statement,
+              // the poster follows the Description switch (Ben's walk,
+              // 2026-12-06): it is ONE page scaled to fit, so the length
+              // of every description is paid for in the size of the rest
+              description: state.showDescription ? p.shortDescription : "",
               owner: p.ownerName,
               color: stateHex(ps.state),
               // on track / flagged / off track — the screen's three counts
@@ -1341,6 +1372,7 @@ export function mountPriorities(parent: HTMLElement, opts: PrioritiesMountOpts =
                   rule: "",
                   showOther: state.showOther,
                   groupByPillar: state.groupByPillar,
+                  showDescription: state.showDescription,
                 })
               );
               navigator.clipboard.writeText(url).then(
@@ -1766,6 +1798,9 @@ export function mountPriorities(parent: HTMLElement, opts: PrioritiesMountOpts =
       const card = el("div", "app-cp-card");
       card.style.borderLeftColor = stateHex(ps.state);
       card.appendChild(el("div", "app-cp-statement", p.statement));
+      // its short description, WHOLE, in plain weight under the title
+      // (Ben's walk, 2026-12-06: no cut and no "…")
+      if (state.showDescription && p.shortDescription !== "") card.appendChild(el("div", "app-cp-desc", p.shortDescription));
       // on track / flagged / off track — the three counts every surface
       // carries (the status rule, 2026-11-17)
       const meta = el("div", "app-cp-tallies");

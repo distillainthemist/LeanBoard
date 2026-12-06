@@ -19,6 +19,7 @@ import {
 
 const prio = (n: number, statement = `Priority ${n}`): PosterPriority => ({
   statement,
+  description: "",
   owner: "Jane Smith",
   color: "#1f7a3f",
   tallies: [{ glyph: "✓", count: 2, color: "#1f7a3f" }, { glyph: "!", count: 1, color: "#b45309" }, { glyph: "✕", count: 0, color: "#b3261e" }],
@@ -95,6 +96,20 @@ describe("layoutPoster", () => {
 });
 
 describe("cardHeight", () => {
+  it("a description adds its wrapped lines; none adds nothing (issue review 2026-12-02, issue 1)", () => {
+    const bare = cardHeight(prio(1, "Short"), 200);
+    const one = cardHeight({ ...prio(1, "Short"), description: "One line." }, 200);
+    const full = cardHeight({ ...prio(1, "Short"), description: "word ".repeat(60).trim() }, 200);
+    expect(cardHeight({ ...prio(1, "Short"), description: "" }, 200)).toBe(bare);
+    // one line of 8.5pt at 1.3 leading, and the 2pt gap above it
+    expect(one - bare).toBeCloseTo(2 + 8.5 * 1.3, 5);
+    expect(full).toBeGreaterThan(one + 8.5 * 1.3 * 4);
+  });
+  it("prints the description on the page", () => {
+    const text = (d: string) => layoutPoster({ title: "T", subtitle: "", vision: "", footer: "", columns: [col("A", "P", [{ ...prio(1), description: d }])] })[0].ops.join("\n");
+    expect(text("Halve the changeover")).toContain("Halve");
+    expect(text("")).not.toContain("Halve");
+  });
   it("grows with a wrapping statement", () => {
     const short = cardHeight(prio(1, "Short"), 200);
     const long = cardHeight(prio(1, "A statement long enough to need three or four lines when the column is narrow"), 120);

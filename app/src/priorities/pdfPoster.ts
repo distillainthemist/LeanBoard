@@ -20,6 +20,9 @@ export interface PosterObjective {
 
 export interface PosterPriority {
   statement: string;
+  /** The short description, printed whole under the statement; "" = none
+   *  (or the screen's Description switch is off). */
+  description: string;
   owner: string;
   /** The roll-up colour (hex) — the card's left edge. */
   color: string;
@@ -157,11 +160,21 @@ const RAIL_W = 84;
 export function cardHeight(p: PosterPriority, colW: number): number {
   const innerW = colW - 2 * CARD_PAD - 4;
   const statement = wrapText(p.statement, "F2", 10, innerW).length * 13;
+  const description = descriptionHeight(p, innerW);
   const owner = 11;
   const tallies = 12;
   const flags = p.flags.length > 0 ? 10 : 0;
   const objectives = p.objectives.length === 0 ? 10 : p.objectives.reduce((h, o) => h + Math.min(2, wrapText(`${o.name}${o.objective ? `: ${o.objective}` : ""}`, "F1", 7.5, innerW - 12).length) * 9.5 + 9, 0);
-  return CARD_PAD + statement + 3 + owner + 2 + tallies + flags + 4 + objectives + CARD_PAD;
+  return CARD_PAD + statement + description + 3 + owner + 2 + tallies + flags + 4 + objectives + CARD_PAD;
+}
+
+/** The room a card's description takes: its wrapped lines and the gap
+ *  above them; none without one. */
+const DESC_SIZE = 8.5;
+/** `paragraph` leads a line at 1.3 of its size. */
+const DESC_LEAD = DESC_SIZE * 1.3;
+function descriptionHeight(p: PosterPriority, innerW: number): number {
+  return p.description === "" ? 0 : 2 + wrapText(p.description, "F1", DESC_SIZE, innerW).length * DESC_LEAD;
 }
 
 /** Draw one card with its top-left at (x, top); returns its height. */
@@ -173,6 +186,10 @@ function drawCard(s: Sheet, p: PosterPriority, x: number, top: number, colW: num
   const innerW = colW - 2 * CARD_PAD - 4;
   let y = top - CARD_PAD;
   y -= s.paragraph(innerX, y, innerW, p.statement, "F2", 10, INK);
+  if (p.description !== "") {
+    y -= 2;
+    y -= s.paragraph(innerX, y, innerW, p.description, "F1", DESC_SIZE, MUTED);
+  }
   y -= 3;
   s.text(innerX, y - 8, winAnsiBytes(p.owner !== "" ? p.owner : "No owner"), "F1", 8.5, p.owner !== "" ? INK : MUTED);
   y -= 11 + 2;

@@ -5898,6 +5898,61 @@
        "expected": "step 1 the menu opens ABOVE the button, whole, every item reachable — before 2026-12-06 it ran off the bottom of the window and its lower items could not be reached; step 2 the second press closes it (it does not flicker open again); Escape closes it and the cursor is back on the ⋮; a click elsewhere closes it; step 3 only one menu is ever open; step 4 the cursor lands on the first item, the arrows walk the items and wrap, Home and End jump, Enter runs the item, Tab closes the menu; step 5 the menu stays inside the window with its own scroll bar; step 6 the first Escape closes the menu only, the second closes the popup; step 7 the row menu opens above its button; the board menu stays open to say \"✓ Link copied\" — where the host refuses the clipboard a \"Copy this link\" dialog opens with the link in it. Every menu has one look: white, rounded, a hairline between groups, a destructive item in red",
        "hash": "b3b14836",
        "changed": "2026-12-06"
+      },
+      {
+       "id": "UAT-PRI-026",
+       "title": "A priority's short description",
+       "journey": "Journey 7 — Metrics on a priority (2026-11-18)",
+       "persona": "orgowner",
+       "modules": [
+        "priorities/dialogs.ts",
+        "priorities/model.ts",
+        "priorities/prioritiesScreen.ts",
+        "priorities/lifecycle.ts",
+        "store/priorities.ts"
+       ],
+       "preconditions": "an org the tester owns with two or more priorities, one beside another in the same row of tiles; a child org under it; a priority cascaded to the tester's org from above that carries a short description and still waits for an answer; some text of several lines on the clipboard",
+       "steps": [
+        "Edit a priority. Read the box under Statement and its label. Type one sentence and save. Read the tile.",
+        "Edit it again. In the box press Enter. Paste the text of several lines. Go on typing until the box takes no more. Read the count.",
+        "Save with the box full. Read the tile with Objectives on, then off. Read the tile beside it, which has no description.",
+        "Open the priority. Read under its title.",
+        "Cascade the priority to the child org. On the child's page accept it as it is. Read its tile there.",
+        "On the priority cascaded to your own org press \"Accept & customise…\". Read the Short description box. Change it and save. Read the new tile, then the parent's tile on the org above.",
+        "Edit the first priority, empty the box and save. Read the tile. Open the priority → History."
+       ],
+       "expected": "step 1 a box \"Short description\" sits under Statement, optional, with a count in its label line (\"0/300\") and no sentence under it; on the tile the description reads in plain weight under the bold title, smaller and greyer than it, above the status circles; step 2 Enter makes no new line and the dialog stays open; the pasted line breaks arrive as single spaces, one paragraph; at 300 the box takes no more and the count reads \"300/300\"; step 3 the tile shows ALL 300 characters, no cut and no \"…\", with objectives on and off; the tile with no description is exactly as before; step 4 the whole description sits under the title, above the line with the org, year and owner; step 5 the child's tile shows the same description (it is the same priority, not a copy); step 6 the box opens with the parent's description already in it; the saved copy shows the changed words and the parent's tile keeps its own; step 7 the tile is as it was before step 1; History reads \"properties changed\" for an edit that changed only the description",
+       "hash": "82429c43",
+       "changed": "2026-12-06"
+      },
+      {
+       "id": "UAT-PRI-027",
+       "title": "The Description switch, a copied link and the poster",
+       "journey": "Journey 7 — Metrics on a priority (2026-11-18)",
+       "persona": "viewer",
+       "modules": [
+        "priorities/prioritiesScreen.ts",
+        "priorities/viewLink.ts",
+        "priorities/model.ts",
+        "priorities/pdfPoster.ts",
+        "priorities/prefs.ts",
+        "priorities/walk.ts",
+        "priorities/prioritiesCard.ts"
+       ],
+       "preconditions": "an org with several priorities, some with a short description and some without; a second org the viewer can open; a ritual board with the Priorities card on it; a phone",
+       "steps": [
+        "Open Priorities for the first time on this build. Read the header and the tiles.",
+        "Turn Description off. Read the tiles. Turn Objectives off and on.",
+        "Go to the second org, then come back. Close the app, open it again and return to the first org.",
+        "With Description off, ⋮ → \"Copy link to this view\". Turn Description on. Open the copied link.",
+        "Open a link to a Priorities view that was copied before this release.",
+        "With Description on, ⋮ → \"Download PDF version\". Turn Description off and download again. Compare the two.",
+        "Open ▶ Executive summary. Open the ritual board's Priorities card.",
+        "On the phone open Priorities. Tap a priority's title."
+       ],
+       "expected": "step 1 a \"Description\" switch sits just left of \"Objectives\", ON; every priority that has a description shows it; step 2 no tile shows a description and each is back to its earlier height; the two switches work independently, all four combinations; step 3 the second org opens with its own setting (on, the first time); the first org is still off, after the restart too — the switch is remembered for each person at each org; step 4 the link opens with Description OFF, whatever the switch was when it was opened; step 5 an older link opens with the person's own setting; step 6 the first poster prints each description whole under its bold title, in the regular face; the second prints none and its text is larger wherever the first had to be scaled down to fit the page (objectives print on both, as before); step 7 the executive summary shows no description, and the board card's tiles show none and its header has no Description switch; step 8 the phone shows the executive summary with no description; the tap opens the priority with the whole description under its title",
+       "hash": "c722e9f9",
+       "changed": "2026-12-06"
       }
      ]
     }

@@ -36,6 +36,7 @@ function pr(id: string, org = site, over: Partial<Priority> = {}): Priority {
   return {
     id,
     statement: id,
+    shortDescription: "",
     org,
     pillarId: "p2",
     ownerId: "",
@@ -334,10 +335,13 @@ describe("priority prefs (P3)", () => {
   it("parses the priorities key inside ben_preferences and ignores the hub's keys", async () => {
     const { parsePriorityPrefs } = await import("../priorities/model");
     const raw = JSON.stringify({ scopeKind: "org", priorities: { viewByOrg: { "Pechey|Bendigo||": "dynamic", x: "nope" }, lastOrg: "Pechey|Bendigo||", rule: "ratio", showOther: true } });
-    expect(parsePriorityPrefs(raw)).toEqual({ viewByOrg: { "Pechey|Bendigo||": "dynamic" }, lastOrg: "Pechey|Bendigo||", rule: "ratio", showOther: true, groupByPillar: false, showHealth: false });
-    expect(parsePriorityPrefs("")).toEqual({ viewByOrg: {}, lastOrg: "", rule: "strict", showOther: false, groupByPillar: false, showHealth: false });
+    expect(parsePriorityPrefs(raw)).toEqual({ viewByOrg: { "Pechey|Bendigo||": "dynamic" }, descOffByOrg: {}, lastOrg: "Pechey|Bendigo||", rule: "ratio", showOther: true, groupByPillar: false, showHealth: false });
+    expect(parsePriorityPrefs("")).toEqual({ viewByOrg: {}, descOffByOrg: {}, lastOrg: "", rule: "strict", showOther: false, groupByPillar: false, showHealth: false });
     expect(parsePriorityPrefs("{bad")).toEqual(parsePriorityPrefs(""));
     expect(parsePriorityPrefs(JSON.stringify({ priorities: { showHealth: true } })).showHealth).toBe(true);
+    // the Description switch: only "off here" is stored (issue review 2026-12-02, issue 1)
+    expect(parsePriorityPrefs(JSON.stringify({ priorities: { descOffByOrg: { "Pechey|Bendigo||": true, x: false, y: "yes" } } })).descOffByOrg).toEqual({ "Pechey|Bendigo||": true });
+    expect(parsePriorityPrefs(JSON.stringify({ priorities: { descOffByOrg: ["a"] } })).descOffByOrg).toEqual({});
   });
   it("a health chip is stale after 90 days, never on rubbish dates", async () => {
     const { healthChipStale } = await import("../priorities/model");
@@ -512,5 +516,32 @@ describe("direct reports, the link rule and pulling (2026-11-06)", () => {
     ];
     const assignments = [asg("a1", "Adopted", dept, "accepted"), asg("a2", "Dropped", dept, "rejected")];
     expect(m.pullCandidates(dept, all, assignments).map((p) => p.id)).toEqual(["SiteP", "CoP", "Dropped"]);
+  });
+});
+
+describe("a priority's short description (issue review 2026-12-02, issue 1)", () => {
+  it("is one paragraph: line breaks become one space each run", async () => {
+    const { oneParagraph } = await import("../priorities/model");
+    expect(oneParagraph("Cut changeover time.\nOne line at a time.")).toBe("Cut changeover time. One line at a time.");
+    expect(oneParagraph("a\r\n\r\n  b")).toBe("a b");
+    expect(oneParagraph("a \n b")).toBe("a b");
+    expect(oneParagraph("a\u2028b")).toBe("a b");
+    // mid-sentence: the trailing space the person just typed stays
+    expect(oneParagraph("Cut changeover ")).toBe("Cut changeover ");
+    expect(oneParagraph("two  spaces")).toBe("two  spaces");
+  });
+  it("takes 300 characters and no more", async () => {
+    const { oneParagraph, SHORT_DESCRIPTION_MAX } = await import("../priorities/model");
+    expect(SHORT_DESCRIPTION_MAX).toBe(300);
+    expect(oneParagraph("x".repeat(301))).toHaveLength(300);
+    expect(oneParagraph("x".repeat(300))).toHaveLength(300);
+    // a paste whose breaks collapse is cut AFTER they are gone
+    expect(oneParagraph("x".repeat(299) + "\n\ny")).toBe("x".repeat(299) + " ");
+  });
+  it("counts in the label line", async () => {
+    const { shortDescriptionCount } = await import("../priorities/model");
+    expect(shortDescriptionCount("")).toBe("0/300");
+    expect(shortDescriptionCount("x".repeat(42))).toBe("42/300");
+    expect(shortDescriptionCount("x".repeat(400))).toBe("300/300");
   });
 });

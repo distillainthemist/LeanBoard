@@ -31,6 +31,7 @@ export interface Ben_ltkprioritiesBase {
   ben_plannedend?: string;
   ben_primaryinitiativeid?: string;
   ben_priorityid: string;
+  ben_shortdescription?: string;
   ben_site?: string;
   ben_statement?: string;
   ben_status?: string;

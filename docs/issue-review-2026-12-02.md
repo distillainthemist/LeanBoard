@@ -519,6 +519,64 @@ download ran hosted); the greyed item mid-revision and superseded;
 other types, a PDF and the other doors, the phone included; the filter
 tree again on the shared drawing.
 
+### Tranche 4 — issue 1
+
+**Found before the walk (code check, 2026-12-06):**
+
+- Only "Adopt & customise" makes a copy of a priority
+  (`customiseInto`). Cascade, a plain adopt, a pull and "Extend to
+  <year>" keep the same row, so the description is there with nothing
+  to carry. `yearChange.ts` is not touched.
+- On a phone the Priorities tab is the executive summary: there are no
+  tiles, and Q11 kept the description out of the summary.
+- The A3 poster is ONE page scaled to fit, and prints objectives
+  whatever the Objectives switch says.
+
+**The walk (Ben, 2026-12-06), five items:**
+
+1. **The box.** "Short description" under Statement, optional, two
+   rows, the count in the label line ("42/300"), no sentence under it.
+   *Decision:* one paragraph — Enter does nothing, pasted line breaks
+   become spaces; the column is plain text of 300.
+2. **The tile.** Plain weight under the bold title, one step smaller,
+   muted ink, above the status circles; never on the embedded board
+   card. *Decision:* **all of it shows** — no cut, no "…". (Three lines
+   was recommended; Ben chose the whole text, which also makes what is
+   typed what shows, so the 300 limit stands unqualified.)
+3. **The switch.** "Description", just left of Objectives; remembered
+   per person per organisation; carried by a copied link, and a link
+   made before this release opens with the person's own setting.
+   *Decision:* it starts ON.
+4. **The overview and the poster.** The overview shows the whole
+   description under the title, whatever the switch says.
+   *Decision:* the poster FOLLOWS the Description switch — the page is
+   scaled to fit, so description length is paid for in the size of
+   everything else, and the person printing holds that choice. The
+   Objectives switch stays unfollowed by the poster (backlog).
+5. **The phone.** *Decision:* Q11 stands — the description is in the
+   overview only, one tap on a title. The risk (short titles that lean
+   on a description the summary does not show) is watched in use
+   (backlog).
+
+**As built (2026-12-06):**
+
+- `data/schema.mjs`: `ben_shortdescription` (text, 300) on
+  `ben_ltkpriority`, deployed to dev with Ben's sign-in; the generated
+  service regenerated. **The release is schema-carrying.**
+- `priorities/model.ts`: `Priority.shortDescription`,
+  `SHORT_DESCRIPTION_MAX`, `oneParagraph`, `shortDescriptionCount`;
+  `PriorityPrefs.descOffByOrg` (only "off here" is stored).
+- `priorities/dialogs.ts`: the box. `priorities/lifecycle.ts`: the one
+  copy road carries it; the overview shows it.
+- `priorities/prioritiesScreen.ts`: the tile, the switch, the link and
+  the poster's feed. `priorities/viewLink.ts`: key `d`.
+  `priorities/pdfPoster.ts`: `PosterPriority.description`.
+- History reads "properties changed" for an edit that changed only the
+  description, as for any edit other than the statement.
+- Checked in the harness (`priorities.html`, two seeded descriptions,
+  one of 300): tile, switch, box (Enter, paste, limit), save, overview.
+- UAT-PRI-026 (org owner), UAT-PRI-027 (viewer).
+
 ## Close-out (completed in Phase 4)
 
 | # | Final status | Release | Tested (Y/N, how) | Deviation from plan |

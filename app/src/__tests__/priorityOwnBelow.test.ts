@@ -18,6 +18,7 @@ const WEIPA_MINE = orgRef("PacOps", "Weipa", "Mine");
 const pr = (id: string, org = CO, over: Partial<Priority> = {}): Priority => ({
   id,
   statement: id,
+  shortDescription: "",
   org,
   pillarId: "a",
   ownerId: "",

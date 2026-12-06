@@ -1,6 +1,6 @@
 // A Priorities view as a link (Ben, 2026-10-07): the org, period, status,
-// view mode, pillar filter / focus, roll-up rule and the two Show
-// toggles, carried as compact JSON on the player URL (`prview=`) the way
+// view mode, pillar filter / focus, roll-up rule, the two Show toggles
+// and the Description switch, carried as compact JSON on the player URL (`prview=`) the way
 // a Documents view travels. Tolerant decode: a mangled link opens the
 // plain Priorities tab.
 
@@ -15,10 +15,13 @@ export interface PrioritiesViewLink {
   rule: "strict" | "ratio" | "";
   showOther: boolean | null;
   groupByPillar: boolean | null;
+  /** The Description switch (issue review 2026-12-02, issue 1); null = a
+   *  link made before it, which opens with the person's own setting. */
+  showDescription: boolean | null;
 }
 
 export function emptyPrioritiesViewLink(): PrioritiesViewLink {
-  return { org: "", period: "", status: "", view: "", l1: "", focus: [], rule: "", showOther: null, groupByPillar: null };
+  return { org: "", period: "", status: "", view: "", l1: "", focus: [], rule: "", showOther: null, groupByPillar: null, showDescription: null };
 }
 
 export function encodePrioritiesView(v: PrioritiesViewLink): string {
@@ -32,6 +35,7 @@ export function encodePrioritiesView(v: PrioritiesViewLink): string {
   if (v.rule !== "") o.r = v.rule;
   if (v.showOther !== null) o.so = v.showOther ? 1 : 0;
   if (v.groupByPillar !== null) o.g = v.groupByPillar ? 1 : 0;
+  if (v.showDescription !== null) o.d = v.showDescription ? 1 : 0;
   return JSON.stringify(o);
 }
 
@@ -56,6 +60,7 @@ export function decodePrioritiesView(raw: string): PrioritiesViewLink {
     out.rule = r === "strict" || r === "ratio" ? r : "";
     out.showOther = o.so === 1 || o.so === true ? true : o.so === 0 || o.so === false ? false : null;
     out.groupByPillar = o.g === 1 || o.g === true ? true : o.g === 0 || o.g === false ? false : null;
+    out.showDescription = o.d === 1 || o.d === true ? true : o.d === 0 || o.d === false ? false : null;
     return out;
   } catch {
     return out;

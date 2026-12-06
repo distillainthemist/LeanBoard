@@ -667,6 +667,9 @@ export async function customiseInto(
   const data = ctx.data();
   const draft = newPriority(org, p.period);
   draft.statement = p.statement;
+  // the ONE road that copies a priority: the description comes with the
+  // statement, and the dialog lets the org change both (Q12, 2026-12-02)
+  draft.shortDescription = p.shortDescription;
   draft.pillarId = p.pillarId;
   draft.parentId = p.id;
   // the receiving org's owner by default, else whoever accepts
@@ -917,6 +920,9 @@ export function openPriorityOverlay(ctx: LifecycleCtx, p: Priority, onEdit: (p: 
     }
     headText.appendChild(chip);
     headText.appendChild(el("h2", "app-cp-ov-statement", live.statement));
+    // its short description, whole, whatever the wall's switch says —
+    // the overview is the priority's full record
+    if (live.shortDescription !== "") headText.appendChild(el("p", "app-cp-ov-desc", live.shortDescription));
     // waiting on the org in view: a cascade from above, or a pull one of
     // its people proposed (the answer was a separate pop-up list)
     const waiting = decideAt ? (reviewQueue(decideAt, data.assignments).find((a) => a.priorityId === live.id) ?? null) : null;

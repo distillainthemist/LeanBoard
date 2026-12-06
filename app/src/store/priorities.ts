@@ -144,6 +144,7 @@ function priorityFromRow(
     rowId: row.ben_ltkpriorityid,
     id: row.ben_priorityid,
     statement: row.ben_statement ?? row.ben_name ?? "",
+    shortDescription: row.ben_shortdescription ?? "",
     org: orgOf(row),
     pillarId: pillarGuidToId.get(row._ben_pillar_value ?? "") ?? "",
     ownerId: row.ben_ownerid ?? "",
@@ -227,6 +228,7 @@ export async function savePriority(p: Priority, data: CascadeData): Promise<stri
     ben_priorityid: p.id,
     ben_name: p.statement.slice(0, 400),
     ben_statement: p.statement,
+    ben_shortdescription: p.shortDescription,
     ...orgCols(p.org),
     ben_ownerid: p.ownerId,
     ben_ownername: p.ownerName,
@@ -317,6 +319,7 @@ export function newPriority(org: OrgRef, period: string): Priority {
   return {
     id: newId("pr"),
     statement: "",
+    shortDescription: "",
     org,
     pillarId: "",
     ownerId: "",
