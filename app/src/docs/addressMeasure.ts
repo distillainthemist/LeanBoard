@@ -30,6 +30,33 @@ export function summariseOutcomes(outcomes: AddressOutcome[]): string {
   return outcomes.map((o) => `${o.road}${o.ok ? "✓" : "✗"}`).join(" ");
 }
 
+/** A name as a road that decodes it once more would leave it:
+ *  "100%2B" becomes "100+". The connector's own Create file does this
+ *  (measured 2026-12-06) — a known limit, stepped around because Add
+ *  document removes `%` from a new name before an upload. */
+export function decodedOnceMore(name: string): string {
+  return name.replace(/%([0-9A-Fa-f]{2})/g, (_m, hex: string) => String.fromCharCode(parseInt(hex, 16)));
+}
+
+/** The upload's verdict: as typed, the known limit and nothing more,
+ *  or something else spoiled — only the last is a fault. */
+export function uploadVerdict(
+  wanted: string,
+  tag: string,
+  found: string[]
+): { ok: boolean; known: boolean; detail: string } {
+  if (found.includes(wanted)) return { ok: true, known: false, detail: "arrived as typed — the connector's limit is gone" };
+  if (found.includes(decodedOnceMore(wanted))) {
+    return {
+      ok: true,
+      known: true,
+      detail:
+        "a known limit of the connector: a % followed by two digits is changed (“100%2B” arrived as “100+”); the rest arrived as typed. Add document removes % from a new name, so no upload meets it",
+    };
+  }
+  return { ...nameVerdict(wanted, tag, found), known: false };
+}
+
 /** What to say about a name that was meant to exist. `found` is every
  *  name the folder really holds; `tag` is the word only this attempt's
  *  name starts with, so a name that arrived changed can still be

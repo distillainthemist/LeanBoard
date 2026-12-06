@@ -34,7 +34,7 @@ import {
 } from "./sp";
 import { spAddr } from "../../../shared/sp/address";
 import type { AddressOutcome } from "./addressMeasure";
-import { AWKWARD, AWKWARD_COMMENT, nameVerdict, summariseOutcomes } from "./addressMeasure";
+import { AWKWARD, AWKWARD_COMMENT, nameVerdict, summariseOutcomes, uploadVerdict } from "./addressMeasure";
 
 type Step = (name: string, ok: boolean, detail: string) => void;
 
@@ -286,8 +286,11 @@ export async function runAddressMeasure(
         new Uint8Array([0x4c, 0x42])
       );
       const after = (await listFiles()) ?? files;
-      const v = up.ok ? nameVerdict(upName, "upload", names(after)) : { ok: false, detail: words(up) };
-      record("upload", "Awkward name: upload a file by it", v.ok, v.detail);
+      const v = up.ok ? uploadVerdict(upName, "upload", names(after)) : { ok: false, known: false, detail: words(up) };
+      // the known limit is told, not counted: it is the connector's, it
+      // cannot be met, and a summary that always warns is read by nobody
+      if (v.known) step("Awkward name: upload a file by it", true, v.detail);
+      else record("upload", "Awkward name: upload a file by it", v.ok, v.detail);
     }
 
     step("Awkward text: summary", outcomes.every((o) => o.ok), summariseOutcomes(outcomes));

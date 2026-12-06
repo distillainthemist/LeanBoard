@@ -405,8 +405,10 @@ is rewritten.
 Create file decoded the name once more: "upload #2 100%2B …" arrived
 as "upload #2 100+ …". It is not an address, so the rule does not
 reach it. It cannot be met today: Add document removes `%` from a new
-name before the upload. **Ben to decide** how the probe and the
-backlog record it.
+name before the upload. **Ben's decision, 2026-12-06: record it.** The
+backlog line on Add document's names carries the limit; the probe's
+upload row reports it as a known limit, with a tick, and stays out of
+the summary — it still warns if an upload spoils anything else.
 
 ## Close-out (completed in Phase 4)
 

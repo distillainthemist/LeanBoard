@@ -820,9 +820,13 @@ are never removed by the sync (the manager does).
   name, silently; `renameProblem` refuses only what SharePoint refuses
   (`" * : < > ? / \ |`). Since v0.103.1 every road carries `# % &`
   as typed (`spAddr`, the newer calls), so nothing technical stands in
-  the way of one rule for both. **To decide:** whether Add document
-  should take the same names Rename does, and say what it removed when
-  it removes something.
+  the way of one rule for both — **except upload**: the connector's own
+  Create file decodes a name once more, so "100%2B" arrives as "100+"
+  (measured 2026-12-06; the probe's upload row reports it as a known
+  limit). A `%` must not reach an upload until that is dealt with —
+  pre-coding the `%` is the first thing to measure. **To decide:**
+  whether Add document should take the same names Rename does, and say
+  what it removed when it removes something.
 
 ## Document ingestion — open items (2026-10-09, released v0.69.0)
 

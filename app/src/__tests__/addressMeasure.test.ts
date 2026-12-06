@@ -3,7 +3,7 @@
 
 import { describe, expect, it } from "vitest";
 import { spAddr } from "../../../shared/sp/address";
-import { AWKWARD, AWKWARD_COMMENT, nameVerdict, summariseOutcomes } from "../docs/addressMeasure";
+import { AWKWARD, AWKWARD_COMMENT, decodedOnceMore, nameVerdict, summariseOutcomes, uploadVerdict } from "../docs/addressMeasure";
 import { buildBrowseUri } from "../docs/rows";
 
 describe("spAddr — text made safe in a SharePoint address", () => {
@@ -67,6 +67,34 @@ describe("judging a name", () => {
   it("does not credit one attempt with another's file", () => {
     const v = nameVerdict("copy #2.txt", "copy", ["copy-old #2.txt"]);
     expect(v).toEqual({ ok: false, detail: "accepted, but nothing by that name was made" });
+  });
+});
+
+describe("the upload's verdict", () => {
+  const wanted = `upload ${AWKWARD}.bin`;
+
+  it("a name decoded once more is what the connector left on 2026-12-06", () => {
+    expect(decodedOnceMore(wanted)).toBe("upload #2 100+ R&D + it's café.bin");
+    // a percent that is not followed by two hex digits is left alone
+    expect(decodedOnceMore("50% off")).toBe("50% off");
+  });
+
+  it("the known limit is told as one, and is not a fault", () => {
+    const v = uploadVerdict(wanted, "upload", ["upload #2 100+ R&D + it's café.bin"]);
+    expect(v.ok).toBe(true);
+    expect(v.known).toBe(true);
+    expect(v.detail).toContain("known limit");
+  });
+
+  it("a name that arrives whole says the limit is gone", () => {
+    expect(uploadVerdict(wanted, "upload", [wanted])).toMatchObject({ ok: true, known: false });
+  });
+
+  it("anything else spoiled is a fault", () => {
+    const v = uploadVerdict(wanted, "upload", ["upload .bin"]);
+    expect(v.ok).toBe(false);
+    expect(v.known).toBe(false);
+    expect(v.detail).toContain("upload .bin");
   });
 });
 
