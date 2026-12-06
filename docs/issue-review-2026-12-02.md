@@ -471,6 +471,46 @@ v0.102.1-6-gfc7b150.
 tests, all pass — sub-terms stay live; the "only" row; a part-ticked
 parent and search; the chip; a saved view and its link (every
 organisation pick back); a doc card and the phone. UAT-DOC-138.
+### Tranche 3 — issue 4
+
+**The walk (Ben, 2026-12-06), six items:**
+
+1. **Where the setting lives.** *Decision:* a section of its own in
+   Settings → Documents, "Source file download", after Lifecycle — not
+   an icon on the Document type row as the plan had it.
+2. **The tree it uses.** The plan described the old tree. *Decision:*
+   the standard tree of tranche 2, drawn ONCE (`docs/tickTree.ts`) for
+   the filter pane and Settings; tranche 2's tests 1 to 3 are repeated.
+3. **The button.** *Decision:* for a ticked type the header's one
+   download button reads "Download file"; the PDF stays in the ⋯ menu.
+4. **The published copy.** Major version, Approved-stage status, not
+   checked out to the person, access not view-only. *Decision:* where
+   the type is ticked and the rule is not met, the ⋯ menu lists
+   "Download file" greyed, the reason on hover.
+5. **How the file is fetched.** *Decision:* the PDF download's two
+   steps — fetch and save by name, else the signed address in a new
+   tab. The connector road is held back unless the phone app needs it.
+6. **Which doors.** *Decision:* all five — register, phone, field
+   page, doc card, scanned link — one rule, read from the document's
+   own details.
+
+**As built (2026-12-06):**
+
+- `docs/tickTree.ts` (the drawing), `docs/sourceDownload.ts` (the rule,
+  thirteen tests), `docs/sourceGate.ts` (the facts),
+  `docs/sourceTypesEditor.ts` (the Settings dialog); `SiteColumn.
+  sourceTypes` in `docs/model.ts`; the section in `docs/settingsTab.ts`;
+  the button, the greyed item and `downloadSource` in `docs/viewer.ts`;
+  `itemDetails` returns `termIds` and `version`.
+- The exception to FR-DI-006/007 is recorded in
+  `docs/bba-dms-gap-analysis.md`.
+- **Seen in the harness** (`harness/ticktree.html`): the editor and the
+  shared tree — tick a parent, untick a sub-type, the dash upward, the
+  click on a part-ticked parent, the reported case, the "only" row in a
+  search, Done and the section's line. **Unseen running:** the viewer's
+  button and the download itself, which need SharePoint.
+- UAT-DOC-139 (reader), UAT-DOC-140 (author), UAT-SET-030. Issue 1
+  keeps UAT-PRI-026 and 027.
 
 ## Close-out (completed in Phase 4)
 

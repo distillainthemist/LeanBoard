@@ -3462,6 +3462,52 @@
        "expected": "step 1 every sub-type shows ticked and NONE is greyed or locked — before 2026-12-06 they were ticked and locked; the first row under the parent reads \"Procedure only\", in italics, ticked; step 2 the parent shows part-ticked (a dash in its box) and so does the level above; the other sub-types and \"Procedure only\" stay ticked; the list drops only Current Best Practice documents; step 3 the parent reads fully ticked again and the chip names the parent alone; step 4 the list shows documents of the three sub-types and documents tagged Procedure itself, none of the other sub-types; the parent is part-ticked; a \"Procedure only\" pill shows above the tree and pressing it takes it off; step 5 the list shows documents tagged Procedure itself and none with a sub-type; the closed parent still shows part-ticked; step 6 the first press ticks the whole branch, the second clears it; step 7 a search by a sub-type's name shows the parent as the path, without its \"only\" row; a search by the parent's name shows \"Procedure only\"; the ticks are as they were; step 8 the chip names three and then \"+ n more\", on one line; hovering shows the whole list; a pick of a term alone reads \"… only\"; step 9 a chip \"Organisation: <Site> only, …\" shows (Organisation has no chip otherwise); the view reopens with the same ticks and the same list, and so does its link — before 2026-12-06 a view kept only the first organisation pick; a view saved before this release opens exactly as it did; step 10 the card lists the same documents as the register, not the whole branch; step 11 the list is the same; the select names the picks (\"<Site> only · …\") and choosing a term there replaces them",
        "hash": "da7a7c29",
        "changed": "2026-12-06"
+      },
+      {
+       "id": "UAT-DOC-139",
+       "title": "The source file of a ticked document type",
+       "journey": "Journey — the field document interface (field-interface-plan-2026-11-29)",
+       "persona": "reader",
+       "modules": [
+        "docs/sourceDownload.ts",
+        "docs/sourceGate.ts",
+        "docs/viewer.ts",
+        "docs/data.ts"
+       ],
+       "preconditions": "Settings → Documents → Source file download has one document type ticked (Template); a published, approved Excel or Word document of that type; a second document of that type with a revision in progress, in a library that hides drafts from readers; a document of an unticked type; a PDF of the ticked type; a superseded document of the ticked type",
+       "steps": [
+        "Open the published document of the ticked type. Read the header's download button, hover it, press it.",
+        "Open the saved file.",
+        "Press ⋯ in the viewer and read the menu. Press \"Download as PDF\".",
+        "Open the document that has a revision in progress.",
+        "Open a document of an unticked type.",
+        "Open the PDF of the ticked type.",
+        "Open the published document from a field interface page, from a Documents card on a board, and on a phone.",
+        "Open the superseded document of the ticked type; press ⋯ and hover \"Download file\"."
+       ],
+       "expected": "step 1 the button reads \"Download file\" and its hover names the file with its own extension; pressing it saves the file (or opens a new tab that saves it) under the document's own name — before 2026-12-06 only the PDF version could be saved; step 2 it is the workbook or Word file itself, with the approved content, and it can be edited; step 3 \"Download as PDF\" is in the menu and saves the PDF version as before; there is no greyed \"Download file\"; step 4 the reader still sees the last published version and is offered \"Download file\" — the published content, not the draft; step 5 only \"Download PDF\", and no \"Download file\" anywhere; step 6 the button reads \"Download\" and saves the PDF, as before; step 7 the same button and the same file from every door; step 8 the header reads \"Download PDF\"; \"Download file\" is in the menu greyed out and says the document is superseded",
+       "hash": "67bf1dde",
+       "changed": "2026-12-06"
+      },
+      {
+       "id": "UAT-DOC-140",
+       "title": "The source file is not offered while its author revises it",
+       "journey": "Journey — the field document interface (field-interface-plan-2026-11-29)",
+       "persona": "author",
+       "modules": [
+        "docs/sourceDownload.ts",
+        "docs/sourceGate.ts",
+        "docs/viewer.ts"
+       ],
+       "preconditions": "a document of a ticked type (UAT-SET-030) with a revision in progress that this person started",
+       "steps": [
+        "Open the document. Read the header's download button.",
+        "Press ⋯ and hover \"Download file\".",
+        "Publish the revision (or have it approved), then open the document again."
+       ],
+       "expected": "step 1 the button reads \"Download PDF\" — the draft's file is not offered; step 2 \"Download file\" is in the menu greyed out, and hovering says a revision is in progress (or that the document is checked out to you) and the file can be downloaded once it is published; \"Edit source ↗\" is there for the draft itself; step 3 the button reads \"Download file\" again and saves the newly published content",
+       "hash": "72648fa8",
+       "changed": "2026-12-06"
       }
      ]
     }
@@ -6523,6 +6569,32 @@
        "expected": "step 1 the run ends with \"Done.\"; under \"Signed in as\" a line says which other addresses the app knows this person by, or that it knows them by the sign-in name only; step 2 each question that does not answer within fifteen seconds is reported as \"FAIL — … no answer in 15 seconds\" by name, the run moves on, and it still ends with \"Done.\" — it never stops part-way with \"Running…\" above it",
        "hash": "97bfe6ce",
        "changed": "2026-11-30"
+      },
+      {
+       "id": "UAT-SET-030",
+       "title": "Source file download: the document types whose file may be downloaded",
+       "journey": "Journey 8 — Field interfaces (field-interface-plan-2026-11-29)",
+       "persona": "superadmin",
+       "modules": [
+        "docs/settingsTab.ts",
+        "docs/sourceTypesEditor.ts",
+        "docs/tickTree.ts",
+        "docs/sourceDownload.ts",
+        "docs/model.ts"
+       ],
+       "preconditions": "Settings → Documents with a managed-metadata column mapped to the Document type role; nothing saved under Source file download yet",
+       "steps": [
+        "Settings → Documents. Find the section \"Source file download\", after Lifecycle. Read its line.",
+        "Press Edit…. Read the tree.",
+        "Tick a type that has types under it. Untick one of those. Read the parent's box and the first row under it.",
+        "Press Cancel. Read the section's line.",
+        "Press Edit… again, tick one type, press Done. Read the line. Press Save in the settings bar.",
+        "Leave Settings, come back, and open the editor again.",
+        "Edit…, untick everything, Done, Save."
+       ],
+       "expected": "step 1 the line says no document type may be downloaded as its source file and every download is the PDF version — the default on every install; step 2 the same tick tree as the Documents filter pane: carets, a search box for a long vocabulary, nothing ticked; step 3 every type under the parent ticks with it and none is locked; unticking one leaves a dash in the parent's box; the first row reads \"<Type> only\", in italics; step 4 nothing changed — the line still says no type; step 5 the line names the type (\"One document type may be downloaded as the source file: Template.\") and the settings bar shows unsaved changes until Save; step 6 the tick is still there and its branch is open; step 7 the line returns to \"No document type…\", and no viewer offers \"Download file\" (UAT-DOC-139 step 6)",
+       "hash": "6a676ec9",
+       "changed": "2026-12-06"
       }
      ]
     }

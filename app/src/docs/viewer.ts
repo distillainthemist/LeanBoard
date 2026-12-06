@@ -36,6 +36,8 @@ import {
   viewerPageUrl,
 } from "./rows";
 import { itemDetails, itemVersions, pagePreviewUrl, presignedUrls } from "./data";
+import type { SourceVerdict } from "./sourceDownload";
+import { isMe } from "../identity";
 import {
   BasePermissions,
   DOC_LINK_GROUP,
@@ -333,6 +335,11 @@ export function openDocViewer(opts: ViewerOpts): () => void {
   const pdfUrl = pdfViewUrlFor(site, opts.driveId, row);
   /** View-only access: no download, so no PDF rendition and no fetch. */
   const viewOnly = opts.perms !== undefined && opts.perms !== null && !opts.perms.open;
+  // May this person download the document's SOURCE FILE (issue review
+  // 2026-12-02, issue 4)? Nothing until the details have loaded and the
+  // rule has answered (docs/sourceDownload.ts, through sourceGate.ts).
+  let sourceVerdict: SourceVerdict = { offer: false, why: "" };
+  const onSourceVerdict: (() => void)[] = [];
   const openUrl = viewOnly && row.ext !== "pdf" ? viewerPageUrl(site, row) : pdfUrl;
   const head = el("div", "app-docs-viewhead");
   if (opts.back !== undefined) {
@@ -372,8 +379,20 @@ export function openDocViewer(opts: ViewerOpts): () => void {
     // names a blob "pdf"; Ben moved it up here from the four-up row)
     if (!viewOnly) {
       const dlBtn = el("button", "app-btn", row.ext === "pdf" ? "Download" : "Download PDF") as HTMLButtonElement;
-      dlBtn.title = `Saves “${row.name.replace(/\.[^.]+$/, "")}.pdf” — the viewer's own save icon cannot name the file`;
-      dlBtn.addEventListener("click", () => void downloadNamed("pdf"));
+      // for a document type ticked in Settings → Documents → Source
+      // file download, the published copy's own FILE takes this button
+      // (issue review 2026-12-02, issue 4; Ben, 2026-12-06) — the PDF
+      // stays in the ⋯ menu. Decided once the details have loaded.
+      const paintDl = () => {
+        const file = sourceVerdict.offer;
+        dlBtn.textContent = file ? "Download file" : row.ext === "pdf" ? "Download" : "Download PDF";
+        dlBtn.title = file
+          ? `Saves “${row.name}” — the approved, published file. The PDF is under ⋯`
+          : `Saves “${row.name.replace(/\.[^.]+$/, "")}.pdf” — the viewer's own save icon cannot name the file`;
+      };
+      paintDl();
+      onSourceVerdict.push(paintDl);
+      dlBtn.addEventListener("click", () => void (sourceVerdict.offer ? downloadSource() : downloadNamed("pdf")));
       head.appendChild(dlBtn);
     }
     const openLink = linkBtn(viewOnly ? "Open in viewer ↗" : "Open in new tab ↗", openUrl, false);
@@ -703,6 +722,11 @@ export function openDocViewer(opts: ViewerOpts): () => void {
     // the PDF rendition only (Ben, 2026-10-06): nobody asked for the
     // editable source, and editors have Edit source and check-out
     if (!viewOnly) item(row.ext === "pdf" ? "Download PDF" : "Download as PDF", () => void downloadNamed("pdf"));
+    // a ticked type whose file is not on offer right now says why
+    // (Ben, 2026-12-06): greyed, the reason on hover
+    if (!sourceVerdict.offer && sourceVerdict.why !== "") {
+      entries.push({ label: "Download file", disabled: true, title: sourceVerdict.why, run: () => undefined });
+    }
     openMenu(moreBtn, entries.length > 0 ? entries : [{ heading: "No further actions" }], { align: "right" });
   });
   util.appendChild(moreBtn);
@@ -770,6 +794,26 @@ export function openDocViewer(opts: ViewerOpts): () => void {
     // O2: the identity line reads from these too, now that they exist
     lastValues = details.values;
     paintChips();
+    // the source file: decided from the document's OWN details, so every
+    // door into the viewer gives the same answer
+    void import("./sourceGate")
+      .then(({ sourceVerdictFor }) =>
+        sourceVerdictFor({
+          site,
+          ext: row.ext,
+          termIds: details.termIds,
+          values: details.values,
+          version: details.version !== "" ? details.version : (row.values[VERSION_FIELD] ?? ""),
+          heldByMe: (opts.control?.state().checkedOut === true && opts.control.state().mine === true) || ((row.checkoutEmail ?? "") !== "" && isMe(row.checkoutEmail)),
+          viewOnly,
+        })
+      )
+      .then((v) => {
+        if (gen !== detailsGen) return;
+        sourceVerdict = v;
+        for (const f of onSourceVerdict) f();
+      })
+      .catch(() => undefined); // the PDF download stands
     // R6: one date format app-wide — date columns re-render from the
     // raw ISO twin; a column whose ISO is absent keeps its display text
     // untouched (never guess at "5/10/2025")
@@ -1426,6 +1470,34 @@ export function openDocViewer(opts: ViewerOpts): () => void {
       const a = document.createElement("a");
       a.href = URL.createObjectURL(blob);
       a.download = name;
+      a.click();
+      setTimeout(() => URL.revokeObjectURL(a.href), 2000);
+    } catch {
+      window.open(url, "_blank", "noopener");
+    }
+  };
+
+  /** Save the document's SOURCE FILE — the same two steps as the PDF
+   *  (Ben, 2026-12-06): fetched and saved under its own name; where the
+   *  player refuses the fetch (measured hosted, 2026-11-26) the signed
+   *  address opens in a new tab and the browser saves it under the name
+   *  SharePoint gives it, which is the document's own. The address is
+   *  signed and short-lived: never shown, never logged. */
+  const downloadSource = async (): Promise<void> => {
+    const p = await presigned();
+    const url = p.downloadUrl;
+    if (url === "") {
+      const { promptChoice } = await import("../prompts");
+      await promptChoice({ title: "Download file", note: "SharePoint returned no download link for this file. Close the document, open it again and try once more.", choices: [{ key: "ok", label: "OK", primary: true }] });
+      return;
+    }
+    try {
+      const res = await fetch(url);
+      if (!res.ok) throw new Error(String(res.status));
+      const blob = await res.blob();
+      const a = document.createElement("a");
+      a.href = URL.createObjectURL(blob);
+      a.download = row.name;
       a.click();
       setTimeout(() => URL.revokeObjectURL(a.href), 2000);
     } catch {

@@ -19,6 +19,7 @@ import {
   parseRenderPage,
   presignedFromItem,
   rowLimitOf,
+  termIdsOf,
   rowsFromSearch,
 } from "./rows";
 
@@ -289,7 +290,18 @@ async function presignedThumb(site: string, row: DocRow): Promise<string> {
 export async function itemDetails(
   site: string,
   row: DocRow
-): Promise<{ id: number; values: Record<string, string>; iso: Record<string, string>; error: string }> {
+): Promise<{
+  id: number;
+  values: Record<string, string>;
+  iso: Record<string, string>;
+  /** internal → the term ids of a taxonomy value (issue review
+   *  2026-12-02, issue 4: the source-download rule reads the document's
+   *  type and status by ID, whichever door opened the viewer). */
+  termIds: Record<string, string[]>;
+  /** The version this person is shown ("3.0"); "" unknown. */
+  version: string;
+  error: string;
+}> {
   // the RAW item fields ride along (no $select): FieldValuesAsText
   // renders dates in the SITE's locale ("5/10/2025" — ambiguous to a
   // reader and unparseable without guessing), while the raw field
@@ -299,7 +311,7 @@ export async function itemDetails(
     "GET",
     `_api/web/GetFileById('${row.uniqueId}')/ListItemAllFields?$expand=FieldValuesAsText`
   );
-  if (!r.ok) return { id: 0, values: {}, iso: {}, error: r.status };
+  if (!r.ok) return { id: 0, values: {}, iso: {}, termIds: {}, version: "", error: r.status };
   const o = (r.data ?? {}) as Record<string, unknown>;
   const fv =
     o.FieldValuesAsText && typeof o.FieldValuesAsText === "object"
@@ -313,7 +325,17 @@ export async function itemDetails(
   for (const [k, v] of Object.entries(o)) {
     if (typeof v === "string" && /^\d{4}-\d{2}-\d{2}T\d{2}/.test(v)) iso[k] = v;
   }
-  return { id: typeof o.Id === "number" ? o.Id : 0, values, iso, error: "" };
+  // a taxonomy value arrives raw as { Label, TermGuid } — an array of
+  // them, or { results: [...] }, for a multi-value column
+  const termIds: Record<string, string[]> = {};
+  for (const [k, v] of Object.entries(o)) {
+    if (v === null || typeof v !== "object") continue;
+    const many = (v as { results?: unknown }).results;
+    const ids = termIdsOf(Array.isArray(many) ? many : v);
+    if (ids.length > 0) termIds[k] = ids;
+  }
+  const version = typeof o.OData__UIVersionString === "string" ? o.OData__UIVersionString : "";
+  return { id: typeof o.Id === "number" ? o.Id : 0, values, iso, termIds, version, error: "" };
 }
 
 export interface DocVersion {

@@ -347,3 +347,16 @@ steps:
 2. Run it again and drop the network as the roster line appears.
 expected: step 1 the run ends with "Done."; under "Signed in as" a line says which other addresses the app knows this person by, or that it knows them by the sign-in name only; step 2 each question that does not answer within fifteen seconds is reported as "FAIL — … no answer in 15 seconds" by name, the run moves on, and it still ends with "Done." — it never stops part-way with "Running…" above it
 
+### UAT-SET-030 — Source file download: the document types whose file may be downloaded
+persona: superadmin
+modules: docs/settingsTab.ts docs/sourceTypesEditor.ts docs/tickTree.ts docs/sourceDownload.ts docs/model.ts
+preconditions: Settings → Documents with a managed-metadata column mapped to the Document type role; nothing saved under Source file download yet
+steps:
+1. Settings → Documents. Find the section "Source file download", after Lifecycle. Read its line.
+2. Press Edit…. Read the tree.
+3. Tick a type that has types under it. Untick one of those. Read the parent's box and the first row under it.
+4. Press Cancel. Read the section's line.
+5. Press Edit… again, tick one type, press Done. Read the line. Press Save in the settings bar.
+6. Leave Settings, come back, and open the editor again.
+7. Edit…, untick everything, Done, Save.
+expected: step 1 the line says no document type may be downloaded as its source file and every download is the PDF version — the default on every install; step 2 the same tick tree as the Documents filter pane: carets, a search box for a long vocabulary, nothing ticked; step 3 every type under the parent ticks with it and none is locked; unticking one leaves a dash in the parent's box; the first row reads "<Type> only", in italics; step 4 nothing changed — the line still says no type; step 5 the line names the type ("One document type may be downloaded as the source file: Template.") and the settings bar shows unsaved changes until Save; step 6 the tick is still there and its branch is open; step 7 the line returns to "No document type…", and no viewer offers "Download file" (UAT-DOC-139 step 6)

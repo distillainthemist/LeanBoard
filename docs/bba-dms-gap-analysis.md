@@ -61,6 +61,15 @@ metadata (IN-005).
   (permissions prevent editing today, but readers still OPEN source).
 - FR-DI-007 MUST · OUT — no source download for readers; PDFs carry
   "Uncontrolled if printed" + extraction timestamp.
+- **Recorded exception to FR-DI-006/007 (Ben, 2026-12-06; issue review
+  2026-12-02, issue 4).** For the document types an admin ticks in
+  Settings → Documents → Source file download, a reader may download
+  the SOURCE file of the approved, published copy. None is ticked by
+  default. The reason: a template is a working file, filled in outside
+  LeanBoard, so a PDF of it is no use. It also reverses, for those
+  types only, the decision of 2026-10-06 that the viewer saves the PDF
+  version alone (commit `25780cc`). A draft, a superseded or obsolete
+  document and a working document are never offered.
 - FR-LC-003 MUST (raised in v1.4) · PART decision-flag — visible Draft
   marker; current approach is a template field bound to status (manual),
   after stored renditions were deliberately trimmed (2026-08-08).

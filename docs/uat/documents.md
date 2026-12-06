@@ -1485,3 +1485,26 @@ steps:
 10. Add a Documents card to a board from that view.
 11. Open the same view on a phone.
 expected: step 1 every sub-type shows ticked and NONE is greyed or locked — before 2026-12-06 they were ticked and locked; the first row under the parent reads "Procedure only", in italics, ticked; step 2 the parent shows part-ticked (a dash in its box) and so does the level above; the other sub-types and "Procedure only" stay ticked; the list drops only Current Best Practice documents; step 3 the parent reads fully ticked again and the chip names the parent alone; step 4 the list shows documents of the three sub-types and documents tagged Procedure itself, none of the other sub-types; the parent is part-ticked; a "Procedure only" pill shows above the tree and pressing it takes it off; step 5 the list shows documents tagged Procedure itself and none with a sub-type; the closed parent still shows part-ticked; step 6 the first press ticks the whole branch, the second clears it; step 7 a search by a sub-type's name shows the parent as the path, without its "only" row; a search by the parent's name shows "Procedure only"; the ticks are as they were; step 8 the chip names three and then "+ n more", on one line; hovering shows the whole list; a pick of a term alone reads "… only"; step 9 a chip "Organisation: <Site> only, …" shows (Organisation has no chip otherwise); the view reopens with the same ticks and the same list, and so does its link — before 2026-12-06 a view kept only the first organisation pick; a view saved before this release opens exactly as it did; step 10 the card lists the same documents as the register, not the whole branch; step 11 the list is the same; the select names the picks ("<Site> only · …") and choosing a term there replaces them
+### UAT-DOC-139 — The source file of a ticked document type
+persona: reader
+modules: docs/sourceDownload.ts docs/sourceGate.ts docs/viewer.ts docs/data.ts
+preconditions: Settings → Documents → Source file download has one document type ticked (Template); a published, approved Excel or Word document of that type; a second document of that type with a revision in progress, in a library that hides drafts from readers; a document of an unticked type; a PDF of the ticked type; a superseded document of the ticked type
+steps:
+1. Open the published document of the ticked type. Read the header's download button, hover it, press it.
+2. Open the saved file.
+3. Press ⋯ in the viewer and read the menu. Press "Download as PDF".
+4. Open the document that has a revision in progress.
+5. Open a document of an unticked type.
+6. Open the PDF of the ticked type.
+7. Open the published document from a field interface page, from a Documents card on a board, and on a phone.
+8. Open the superseded document of the ticked type; press ⋯ and hover "Download file".
+expected: step 1 the button reads "Download file" and its hover names the file with its own extension; pressing it saves the file (or opens a new tab that saves it) under the document's own name — before 2026-12-06 only the PDF version could be saved; step 2 it is the workbook or Word file itself, with the approved content, and it can be edited; step 3 "Download as PDF" is in the menu and saves the PDF version as before; there is no greyed "Download file"; step 4 the reader still sees the last published version and is offered "Download file" — the published content, not the draft; step 5 only "Download PDF", and no "Download file" anywhere; step 6 the button reads "Download" and saves the PDF, as before; step 7 the same button and the same file from every door; step 8 the header reads "Download PDF"; "Download file" is in the menu greyed out and says the document is superseded
+### UAT-DOC-140 — The source file is not offered while its author revises it
+persona: author
+modules: docs/sourceDownload.ts docs/sourceGate.ts docs/viewer.ts
+preconditions: a document of a ticked type (UAT-SET-030) with a revision in progress that this person started
+steps:
+1. Open the document. Read the header's download button.
+2. Press ⋯ and hover "Download file".
+3. Publish the revision (or have it approved), then open the document again.
+expected: step 1 the button reads "Download PDF" — the draft's file is not offered; step 2 "Download file" is in the menu greyed out, and hovering says a revision is in progress (or that the document is checked out to you) and the file can be downloaded once it is published; "Edit source ↗" is there for the draft itself; step 3 the button reads "Download file" again and saves the newly published content

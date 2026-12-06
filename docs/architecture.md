@@ -668,6 +668,21 @@ initiative health check (`healthQuestions`, `__health`) was removed.
   months. `CARD_VIEW_PARTS` lists what a card does with every part of
   a `DocView`, and a test fails when a part is added without a line
   there.
+- **The source file of a ticked document type** (2026-12-06; issue
+  review 2026-12-02, issue 4): the one exception to "the viewer saves
+  the PDF version only". The ticked types are picks on the Document
+  type column of the site dictionary (`SiteColumn.sourceTypes`, stored
+  as `source: [{ t, o? }]`; no schema). The rule is pure,
+  `docs/sourceDownload.ts` `sourceDownloadVerdict`: the type ticked
+  (itself or under a ticked parent), the copy this person sees a major
+  version, its status an Approved-stage one, not checked out to them,
+  access not view-only. `docs/sourceGate.ts` gathers those facts from
+  the document's OWN details (`itemDetails` now returns `termIds` and
+  `version`), so the register, a phone, a field page, a doc card and a
+  scanned link all get one answer — no door passes anything. The bytes
+  take the PDF download's road: fetch and save by name, else the signed
+  address in a new tab. The tick tree itself is drawn by
+  `docs/tickTree.ts` for the filter pane and for Settings.
 - **A pick is a branch or a term alone** (2026-12-06; issue review
   2026-12-02, issue 6). A term filter is a list of picks; each is the
   term and everything under it, or — `only` — the term itself. The

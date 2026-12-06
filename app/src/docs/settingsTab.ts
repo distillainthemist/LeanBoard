@@ -95,6 +95,7 @@ import { renderListPage, searchPage } from "./data";
 import { openDialog } from "../../../shared/ui/dialog";
 import { buildRenderViewXml, taxonomySearchProperty } from "./rows";
 import { defaultFilterRows } from "./filterModel";
+import { sourceTypesSummary } from "./sourceDownload";
 
 interface Ctx {
   markDirty: () => void;
@@ -735,6 +736,7 @@ export async function renderDocsSettings(body: HTMLElement, ctx: Ctx): Promise<v
     paintManager();
     paintPalettes();
     paintLifecycle();
+    paintSource();
     paintCadence();
     paintHealth();
     // repaints itself when it lands — nothing waits on it
@@ -1486,6 +1488,67 @@ export async function renderDocsSettings(body: HTMLElement, ctx: Ctx): Promise<v
 
   const lifeBox = el("div", "");
   body.appendChild(lifeBox);
+
+  // ---- source file download (issue review 2026-12-02, issue 4) ---------
+  // The recorded exception to "the viewer saves the PDF version only"
+  // (2026-10-06; FR-DI-006/007): for the document types ticked here the
+  // published copy's own file can be downloaded. None by default.
+  body.appendChild(section("Source file download"));
+  body.appendChild(
+    note(
+      "A download from the viewer is the document's PDF version. For the document " +
+        "types ticked here, the approved, published copy's own file can be downloaded " +
+        "as well — a template is a working file. None is ticked by default."
+    )
+  );
+  const sourceBox = el("div", "");
+  body.appendChild(sourceBox);
+  const paintSource = () => {
+    void (async () => {
+      clear(sourceBox);
+      const typeCol = dictionary().columns.find((c) => c.role === "docType" && c.termSetId !== "");
+      if (typeCol === undefined) {
+        sourceBox.appendChild(note("Map a managed-metadata column to the Document type role first — its terms are what is ticked."));
+        return;
+      }
+      const row = el("div", "app-docs-sourcerow");
+      const line = el("span", "app-docs-sourceline", "Reading the document types…");
+      const edit = el("button", "app-btn", "Edit…") as HTMLButtonElement;
+      edit.type = "button";
+      edit.disabled = true;
+      row.append(line, edit);
+      sourceBox.appendChild(row);
+      const walk = await fetchTermPaths(app.siteUrl, typeCol.termSetId);
+      if (!row.isConnected) return;
+      if (walk.error !== "" || walk.nodes.length === 0) {
+        line.textContent = `Could not read the document type term set: ${walk.error || "no terms"}`;
+        return;
+      }
+      const nameOf = (id: string): string => {
+        const n = walk.nodes.find((x) => x.id.toLowerCase() === id.toLowerCase());
+        return n !== undefined ? n.labels[n.labels.length - 1] : "a type no longer in the term set";
+      };
+      const say = () => (line.textContent = sourceTypesSummary(typeCol.sourceTypes ?? [], nameOf));
+      say();
+      edit.disabled = false;
+      edit.addEventListener("click", () => {
+        void import("./sourceTypesEditor").then(({ openSourceTypesEditor }) =>
+          openSourceTypesEditor({
+            columnLabel: typeCol.label !== "" ? typeCol.label : "Document type",
+            nodes: walk.nodes,
+            picks: typeCol.sourceTypes ?? [],
+            onDone: (next) => {
+              if (JSON.stringify(next) === JSON.stringify(typeCol.sourceTypes ?? [])) return;
+              if (next.length === 0) delete typeCol.sourceTypes;
+              else typeCol.sourceTypes = next;
+              ctx.markDirty();
+              say();
+            },
+          })
+        );
+      });
+    })();
+  };
 
   // ---- review cadence (the date model, Ben 2026-08-10) -----------------
   body.appendChild(section("Review cadence"));

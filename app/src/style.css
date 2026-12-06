@@ -5665,6 +5665,10 @@ button.app-docs-ftree-caret:disabled { cursor: default; }
 .app-docs-ftree-item:hover { background: #faf8f4; }
 .app-docs-ftree-item span { overflow-wrap: anywhere; }
 .app-docs-ftree-on { font-weight: 600; }
+/* Settings → Documents → Source file download (issue review 2026-12-02, issue 4) */
+.app-docs-sourcerow { display: flex; align-items: center; gap: 12px; flex-wrap: wrap; }
+.app-docs-sourceline { font-size: 13px; flex: 1 1 320px; min-width: 0; }
+.app-docs-sourcebody { display: flex; flex-direction: column; gap: 10px; }
 /* a parent's own tick, "Procedure only": italic, so it is never taken
    for a term of that name (issue review 2026-12-02, issue 6) */
 .app-docs-ftree-only span { font-style: italic; }

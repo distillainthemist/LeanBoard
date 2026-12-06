@@ -80,6 +80,7 @@ import {
 import { controllerLookupFailed, reviewerPeopleSource, viewerInPool, viewerIsController } from "./accessGates";
 import { docPeopleBox } from "./peopleField";
 import { modifiedBounds, termFiltersCarried } from "./viewFeed";
+import { tickTree } from "./tickTree";
 import {
   TermNode,
   TermWalk,
@@ -98,7 +99,7 @@ import {
 import { openDialog } from "../../../shared/ui/dialog";
 import { currentViewer } from "../runtime";
 import { viewerPerson } from "../store/people";
-import { dateRangeToApply, modifiedRangeToApply, defaultBranchRoots, featuredFor, firstVisitFolds, leadTerms, restAfterLead, onlyRowShows, openBranches, orderFilterColumns, picksOf, pickWords, termTree, TermTreeNode, tickStates, ticksOf, toggleTick, TREE_FILTER_MIN_DEPTH, matchesTermFilters, treeSearch, vocabularyDepth } from "./filterModel";
+import { dateRangeToApply, modifiedRangeToApply, defaultBranchRoots, featuredFor, firstVisitFolds, leadTerms, restAfterLead, openBranches, orderFilterColumns, picksOf, pickWords, tickStates, ticksOf, toggleTick, TREE_FILTER_MIN_DEPTH, matchesTermFilters, vocabularyDepth } from "./filterModel";
 import {
   docLinkUrl,
   docLinkUrlMobile,
@@ -4074,91 +4075,28 @@ export function mountDocs(
             const open = asTree ? openBranches(nodes, myProfile, (filterFor(col)?.nodes ?? []).map((n) => n.id)) : new Set<string>();
             // a term picked as itself alone opens, so its "only" row is in sight
             for (const id of filterFor(col)?.only ?? []) open.add(id);
+            // the standard tick tree, drawn by the one piece Settings
+            // draws with too (docs/tickTree.ts): every term has a tick of
+            // its own, a parent's box reports the ticks under it (issue
+            // review 2026-12-02, issue 6: the terms under a ticked parent
+            // were drawn ticked and LOCKED)
+            const tree = tickTree({
+              host: treeBox,
+              nodes,
+              picks: () => {
+                const active = filterFor(col);
+                return (active?.nodes ?? []).map((n) => ({ id: n.id, only: active!.only.has(n.id) }));
+              },
+              query: () => termQuery.get(col) ?? "",
+              open,
+              onTick: (node, onlyRow) => {
+                tickFilter(col, node, onlyRow, nodes);
+                paintPills();
+              },
+            });
             const paintTree = () => {
-              // the tree is redrawn on every tick: the cursor goes back
-              // to the box that was pressed, so the keyboard keeps its place
-              const at = document.activeElement;
-              const held = at instanceof HTMLElement && treeBox.contains(at) ? (at.dataset.tick ?? "") : "";
-              clear(treeBox);
-              if (!asTree) return;
-              const active = filterFor(col);
-              // every term has a tick of its own; a parent's box reports
-              // the ticks under it — all, some or none (issue review
-              // 2026-12-02, issue 6: the terms under a ticked parent were
-              // drawn ticked and LOCKED)
-              const ticks = ticksOf(nodes, (active?.nodes ?? []).map((n) => ({ id: n.id, only: active!.only.has(n.id) })));
-              const states = tickStates(nodes, ticks);
-              const q = termQuery.get(col) ?? "";
-              const show = treeSearch(nodes, q);
-              const walk = (list: TermTreeNode<TermNode>[], depth: number, host: HTMLElement) => {
-                for (const t of list) {
-                  if (show !== null && !show.has(t.node.id)) continue;
-                  const kids = show === null ? t.children : t.children.filter((c) => show.has(c.node.id));
-                  const isOpen = show !== null || open.has(t.node.id);
-                  const name = t.node.labels[t.node.labels.length - 1];
-                  const row = el("div", "app-docs-ftree-row");
-                  row.style.paddingLeft = `${depth * 16}px`;
-                  const caret = el("button", "app-docs-ftree-caret", kids.length === 0 ? "" : isOpen ? "▾" : "▸") as HTMLButtonElement;
-                  caret.type = "button";
-                  if (kids.length === 0) {
-                    caret.disabled = true;
-                    caret.setAttribute("aria-hidden", "true");
-                  } else {
-                    caret.setAttribute("aria-expanded", String(isOpen));
-                    caret.setAttribute("aria-label", `${isOpen ? "Close" : "Open"} ${name}`);
-                    caret.addEventListener("click", () => {
-                      if (open.has(t.node.id)) open.delete(t.node.id);
-                      else open.add(t.node.id);
-                      paintTree();
-                    });
-                  }
-                  const state = states.get(t.node.id) ?? "off";
-                  const lab = el("label", "app-docs-ftree-item" + (state === "on" ? " app-docs-ftree-on" : ""));
-                  const box = el("input") as HTMLInputElement;
-                  box.type = "checkbox";
-                  box.dataset.tick = t.node.id;
-                  box.checked = state === "on";
-                  // some under it ticked, not all: the browser's own dash
-                  box.indeterminate = state === "part";
-                  if (state === "part") box.setAttribute("aria-checked", "mixed");
-                  box.addEventListener("change", () => {
-                    tickFilter(col, t.node, false, nodes);
-                    paintPills();
-                  });
-                  lab.append(box, el("span", undefined, name));
-                  lab.title = `${t.node.description ? `${t.node.description}\n` : ""}${t.node.labels.join(" › ")}${t.children.length > 0 ? (state === "part" ? " — part of it is ticked; ticking it matches everything under it" : " — ticking it matches everything under it") : ""}`;
-                  row.append(caret, lab);
-                  host.appendChild(row);
-                  // the parent's OWN tick: documents tagged at this level
-                  // and no deeper (Q8, Q9: under every parent, unasked)
-                  if (t.children.length > 0 && isOpen && onlyRowShows(name, q)) {
-                    const own = ticks.has(t.node.id);
-                    const orow = el("div", "app-docs-ftree-row");
-                    orow.style.paddingLeft = `${(depth + 1) * 16}px`;
-                    const gap = el("button", "app-docs-ftree-caret") as HTMLButtonElement;
-                    gap.type = "button";
-                    gap.disabled = true;
-                    gap.setAttribute("aria-hidden", "true");
-                    const olab = el("label", "app-docs-ftree-item app-docs-ftree-only" + (own ? " app-docs-ftree-on" : ""));
-                    const obox = el("input") as HTMLInputElement;
-                    obox.type = "checkbox";
-                    obox.dataset.tick = `${t.node.id}|only`;
-                    obox.checked = own;
-                    obox.addEventListener("change", () => {
-                      tickFilter(col, t.node, true, nodes);
-                      paintPills();
-                    });
-                    olab.append(obox, el("span", undefined, `${name} only`));
-                    olab.title = `Documents tagged ${name} itself, and no deeper`;
-                    orow.append(gap, olab);
-                    host.appendChild(orow);
-                  }
-                  if (isOpen && kids.length > 0) walk(kids, depth + 1, host);
-                }
-              };
-              walk(termTree(nodes), 0, treeBox);
-              if (treeBox.childElementCount === 0) treeBox.appendChild(el("span", "app-field-hint", "No term matches."));
-              if (held !== "") [...treeBox.querySelectorAll<HTMLInputElement>("input[data-tick]")].find((b) => b.dataset.tick === held)?.focus();
+              if (asTree) tree.paint();
+              else clear(treeBox);
             };
             // ONLY this column's pills repaint on a keystroke or a pick —
             // the whole-popover repaint destroyed the search box under

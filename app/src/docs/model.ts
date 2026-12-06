@@ -7,7 +7,8 @@
 // Nothing here is authoritative about a document — SharePoint columns
 // are the record; this model only says how LeanBoard presents them.
 
-import { FeaturedMap, parseFeatured } from "./filterModel";
+import { FeaturedMap, parseFeatured, TermPick } from "./filterModel";
+import { parseSourceTypes, serializeSourceTypes } from "./sourceDownload";
 
 export type LibraryType = "standard" | "record" | "working" | "revision" | "template" | "ingestion";
 
@@ -188,6 +189,11 @@ export interface SiteColumn {
    *  (docs/filterModel.ts). Term ids, in the order they show; absent =
    *  the vocabulary's top two levels lead, as before. */
   featured?: FeaturedMap;
+  /** On the DOCUMENT TYPE column: the types whose SOURCE FILE may be
+   *  downloaded (issue review 2026-12-02, issue 4) — the recorded
+   *  exception to "the PDF version only". Absent = none, the default.
+   *  Picks as the tick tree holds them (docs/sourceDownload.ts). */
+  sourceTypes?: TermPick[];
 }
 
 /**
@@ -1241,6 +1247,7 @@ function parseSiteDictionary(o: Record<string, unknown>): SiteDictionary {
         group: asStr(col.group),
         ...(types !== undefined ? { types } : {}),
         ...(parseFeatured(col.featured) !== undefined ? { featured: parseFeatured(col.featured) } : {}),
+        ...(parseSourceTypes(col.source).length > 0 ? { sourceTypes: parseSourceTypes(col.source) } : {}),
       });
     }
   };
@@ -1319,6 +1326,7 @@ function serializeSiteDictionary(dict: SiteDictionary): Record<string, unknown> 
     if (c.types !== undefined && Object.keys(c.types).length > 0) col.types = c.types;
     const featured = parseFeatured(c.featured);
     if (featured !== undefined) col.featured = featured;
+    if (c.sourceTypes !== undefined && c.sourceTypes.length > 0) col.source = serializeSourceTypes(c.sourceTypes);
     return col;
   };
   const cols = dict.columns.map(columnOut);

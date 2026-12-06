@@ -70,6 +70,18 @@ the same commit.
   then "+ n more", with the whole list on hover. The rules are pure
   functions in `docs/filterModel.ts` — draw from them, never from the
   list of picks.
+- **The viewer's download — one button** (Ben, 2026-12-06; issue
+  review 2026-12-02, issue 4). The header carries ONE download button.
+  It saves the PDF version ("Download PDF"; "Download" for a PDF) —
+  except for a document type ticked in Settings → Documents → Source
+  file download, whose approved, published copy it saves as the file
+  itself ("Download file"), the PDF then one step away in the ⋯ menu.
+  Where the type is ticked and the file is not on offer (a revision in
+  progress, superseded, view-only access) the ⋯ menu lists "Download
+  file" greyed, the reason on hover. Never two download buttons in the
+  header.
+- **A tick tree is drawn by `docs/tickTree.ts`** — the filter pane and
+  Settings both use it. Never draw a second one.
 - **Date boxes — a four-digit year** (Ben, test walk 2026-12-06). A
   browser lets the year of a date box with no upper limit run to six
   digits. `shared/ui/dateYear.ts` gives every date box the limit
