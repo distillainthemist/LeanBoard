@@ -390,6 +390,7 @@ whether it lands checked out are compared with before in the test walk.
 |---|---|---|
 | 1 | "Test write access" on build v0.103.0-4: the awkward-text rows | **Pass for the rule**: create, rename, open, copy, folder, the folder again, the comment on the awkward name, the search word and the connector's identifier all arrived as typed. Two findings, below |
 | 2 | A document with a `#` in its name: open, check out, "Check in…" with the comment `Is this ok? #2, 50% & more + 'quoted'`, read the version history (build v0.103.0-7) | **Pass** |
+| 3 | Add a document from a template; read its history, and its Created and Created by in SharePoint | **Pass** — the first template copy by the newer call |
 
 **Finding A — a template copy's Created.** The two comparison rows:
 now "Created is its own; it lands checked in"; before "Created is the
