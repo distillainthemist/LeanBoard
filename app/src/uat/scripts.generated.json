@@ -3512,6 +3512,57 @@
        "expected": "step 1 the button reads \"Download PDF\" — the draft's file is not offered; step 2 \"Download file\" is in the menu greyed out, and hovering says a revision is in progress (or that the document is checked out to you) and the file can be downloaded once it is published; \"Edit source ↗\" is there for the draft itself; step 3 the button reads \"Download file\" again and saves the newly published content",
        "hash": "72648fa8",
        "changed": "2026-12-06"
+      },
+      {
+       "id": "UAT-DOC-141",
+       "title": "An edit request whose reason holds a # or a ? is approved",
+       "journey": "Journey — the field document interface (field-interface-plan-2026-11-29)",
+       "persona": "owner",
+       "modules": [
+        "docs/sp.ts",
+        "docs/accessRequests.ts",
+        "docs/docsScreen.ts",
+        "docs/model.ts",
+        "../../shared/sp/address.ts"
+       ],
+       "preconditions": "a published document this person owns; a second person who has asked for edit access to it with the reason \"Need to add material number for spring washers #21306853 — is that ok?\"",
+       "steps": [
+        "Open Document tasks. Find the request and press \"Approve…\".",
+        "Read the dialog, then press \"Approve & grant\".",
+        "Open the document's version history. Read the newest entry's comment.",
+        "Have the second person open the document."
+       ],
+       "expected": "step 1 the dialog opens with the requester and the reason, whole; step 2 access is granted and the request leaves the list — before 2026-12-06 this failed with a message in code (\"The expression … is not valid\"), because the reason is part of the check-in comment and a # ended the request's address; step 3 the comment reads \"Edit access granted to … by … — Need to add material number for spring washers #21306853 — is that ok?\", every character as typed; step 4 they can edit",
+       "hash": "9f7480b6",
+       "changed": "2026-12-06"
+      },
+      {
+       "id": "UAT-DOC-142",
+       "title": "A document whose name holds # % & and an apostrophe does everything a plain one does",
+       "journey": "Journey — the field document interface (field-interface-plan-2026-11-29)",
+       "persona": "controller",
+       "modules": [
+        "docs/sp.ts",
+        "docs/controllerCmds.ts",
+        "docs/lifecycleCmds.ts",
+        "docs/addDocument.ts",
+        "docs/viewer.ts",
+        "docs/model.ts",
+        "../../shared/sp/address.ts"
+       ],
+       "preconditions": "a working document this person may rename and revise; a template to add a document from",
+       "steps": [
+        "Rename… the document to \"Bag filter #2 100% R&D it's ok\" with a reason. Read the message.",
+        "Open the document. Check it out.",
+        "\"Check in…\" with the comment \"Is this ok? #2, 50% & more + 'quoted'\".",
+        "Open the version history. Read the two newest entries.",
+        "Add a document from the template. Read the new document's Created and Created by in the register.",
+        "Rename the first document back to a plain name.",
+        "Take the network away, press Check out on any document, and read the message. Bring the network back."
+       ],
+       "expected": "step 1 the rename lands and the version that records it is written — before 2026-12-06 the rename landed and then \"Could not check out\" showed a page of code, because a # in the name ended every address that named the document; step 2 it opens and checks out; step 3 it checks in; step 4 the check-in comment reads exactly as typed, question mark and all, and the rename's entry names the old and the new name; step 5 the new document appears, Created is today and Created by is this person, not the template's author; step 6 it renames back; step 7 a refusal reads in words and wraps inside the dialog with no sideways scroll bar — never a block of code",
+       "hash": "89869f06",
+       "changed": "2026-12-06"
       }
      ]
     }
@@ -6664,17 +6715,20 @@
         "docs/settingsTab.ts",
         "docs/writeProbe.ts",
         "docs/addressProbe.ts",
-        "docs/addressRules.ts"
+        "docs/addressMeasure.ts",
+        "docs/sp.ts",
+        "../../shared/sp/address.ts"
        ],
        "preconditions": "Settings → Documents with a working or revision library exposed; the library open in SharePoint in another tab, to look for anything left behind",
        "steps": [
         "Settings → Documents → Test write access. Wait until the button reads \"Test write access\" again. Read the rows that begin \"Awkward\".",
+        "Read the two rows that begin \"A template copy\".",
         "Read the row \"Awkward text: summary\" and the row \"Awkward text: clean up\".",
         "Press Copy results and paste into a note.",
         "Look at the library's root folder in SharePoint."
        ],
-       "expected": "step 1 after the rows of the write test come rows that begin \"Awkward name:\" and \"Awkward comment:\", one for each road and each way of making the text safe; a row with a tick says the name or the comment arrived as typed, and a row with a warning says what SharePoint answered or what arrived instead; the rows marked \"as today\" carry a warning — they are the fault being measured; step 2 the summary is one line that lists every road with a ✓ or ✗ for each way tried; the clean-up row says the measure's folder was recycled; step 3 the button reads \"Copied\" and the note holds every row of the run, one to a line; step 4 no file or folder named \"LeanBoard write probe…\" remains",
-       "hash": "66c01f05",
+       "expected": "step 1 after the rows of the write test come the rows of the measure: create a file, rename a file, open a file, copy to it, create a folder, create a folder that is already there, check in with a comment, find files by a word, reach a file by the connector's identifier, upload a file — each with a tick and \"arrived as typed\" or \"found\"; the name used holds # % & + an apostrophe, an accent and a space, and the comment a ? as well; step 2 the copy the app makes now says its Created is its own, and the row beside it says how the older copy behaved, for comparison; step 3 the summary is one line listing every road with a ✓, and carries a tick itself; the clean-up row says the measure's folder was recycled; step 4 the button reads \"Copied\" and the note holds every row of the run, one to a line; step 5 no file or folder named \"LeanBoard write probe…\" remains",
+       "hash": "b027b064",
        "changed": "2026-12-06"
       }
      ]

@@ -2783,7 +2783,9 @@ a.app-docs-mocref { color: var(--app-accent, #2563eb); }
 .app-docs-actionneeded-pending::after { content: ""; display: inline-block; width: 10px; height: 10px; margin-left: 6px; border-radius: 50%; border: 2px solid #c9c4bb; border-top-color: var(--app-accent); animation: app-spin 0.9s linear infinite; vertical-align: middle; }
 .app-docs-addfield .app-input { width: 100%; box-sizing: border-box; }
 .app-docs-addmeta { display: flex; flex-direction: column; gap: 10px; border-top: 1px solid #ddd9d1; padding-top: 10px; }
-.app-docs-addstatus { min-height: 18px; font-size: 12px; color: #57534a; }
+/* a refusal can be one long unbroken string (an address, a reply):
+   it wraps inside the dialog, never a sideways scroll bar (2026-12-06) */
+.app-docs-addstatus { min-height: 18px; font-size: 12px; color: #57534a; overflow-wrap: anywhere; min-width: 0; }
 .app-docs-addstatus-warn { color: #a4262c; }
 
 /* people picker (4C) — chips above, search below, hits inline */

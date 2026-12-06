@@ -6,14 +6,13 @@
 // the app's connectors reach.
 
 import { folderTarget, FolderItem } from "../../../controls/LinksCard/types";
-
-const spQuote = (s: string) => s.replace(/'/g, "''");
+import { spAddr } from "../../../shared/sp/address";
 
 export async function listSharePointFolder(url: string): Promise<FolderItem[]> {
   const target = folderTarget(url);
   if (target === null) throw new Error("This link does not carry a folder path.");
   const { spRequest } = await import("../docs/sp");
-  const base = `_api/web/GetFolderByServerRelativePath(decodedUrl='${spQuote(target.path)}')`;
+  const base = `_api/web/GetFolderByServerRelativePath(decodedUrl='${spAddr(target.path)}')`;
   const [folders, files] = await Promise.all([
     spRequest(target.site, "GET", `${base}/Folders?$select=Name,ServerRelativeUrl,TimeLastModified,ItemCount&$orderby=Name`),
     spRequest(target.site, "GET", `${base}/Files?$select=Name,ServerRelativeUrl,TimeLastModified&$orderby=Name`),

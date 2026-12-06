@@ -51,6 +51,8 @@ jobs:
         run: node tools/native-dialog-gate.mjs
       - name: Popup gate
         run: node tools/popup-gate.mjs
+      - name: Address gate
+        run: node tools/address-gate.mjs
       - name: Build
         run: npm run build
       - name: Chunk sizes

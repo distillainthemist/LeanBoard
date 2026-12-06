@@ -17,7 +17,8 @@ import { signInNameOf } from "../store/people";
 import { getClient } from "@microsoft/power-apps/data";
 import { dataSourcesInfo } from "../../.power/schemas/appschemas/dataSourcesInfo";
 import { termTreeOrder } from "./rows";
-import { bytesToBase64, spQuote } from "./model";
+import { bytesToBase64, compactReply } from "./model";
+import { spAddr } from "../../../shared/sp/address";
 import { kindOfUri, markTiming, now as tnow, TimingMark } from "./timing";
 
 // the import is for side effect typing only — the data source must exist
@@ -128,12 +129,15 @@ export async function spRequest(
   }
 }
 
+// The reply is read BEFORE it is cut (compactReply, 2026-12-06): a
+// refusal that is a whole HTML page used to be cut at 1,500 characters,
+// which left half a page nothing could read and the person saw as code.
 function summarizeError(err: unknown): string {
   if (err == null) return "request failed";
-  if (typeof err === "string") return err.slice(0, 1500);
+  if (typeof err === "string") return compactReply(err);
   const o = err as { message?: unknown; code?: unknown };
   const msg = typeof o.message === "string" ? o.message : JSON.stringify(err);
-  return `${typeof o.code === "string" ? `${o.code}: ` : ""}${msg}`.slice(0, 1500);
+  return compactReply(`${typeof o.code === "string" ? `${o.code}: ` : ""}${msg}`);
 }
 
 // ---- site groups (5G3b — instant-effect grant enforcement) -------------
@@ -148,7 +152,7 @@ export function fetchSiteGroupByName(site: string, name: string): Promise<SpResu
   return spRequest(
     site,
     "GET",
-    `_api/web/sitegroups/getbyname('${spQuote(name)}')?$select=Id,Title,OnlyAllowMembersViewMembership`
+    `_api/web/sitegroups/getbyname('${spAddr(name)}')?$select=Id,Title,OnlyAllowMembersViewMembership`
   );
 }
 
@@ -284,11 +288,19 @@ export function fetchTermSets(site: string, groupId: string): Promise<SpResult> 
 // Paths go through GetFileByServerRelativePath(decodedUrl='…') rather
 // than the older …ByServerRelativeUrl: it is the one that survives the
 // apostrophes, ampersands and accents real document names carry.
+//
+// And the path goes through spAddr (shared/sp/address.ts, 2026-12-06):
+// a `#` in a name used to end the address, so a document renamed to
+// "… #2.docx" could not be checked out. Text never goes between the
+// quotes of an address any other way — tools/address-gate.mjs.
 
 const filePath = (serverRelativeUrl: string) =>
-  `_api/web/GetFileByServerRelativePath(decodedUrl='${spQuote(serverRelativeUrl)}')`;
+  `_api/web/GetFileByServerRelativePath(decodedUrl='${spAddr(serverRelativeUrl)}')`;
 const folderPath = (serverRelativeUrl: string) =>
-  `_api/web/GetFolderByServerRelativePath(decodedUrl='${spQuote(serverRelativeUrl)}')`;
+  `_api/web/GetFolderByServerRelativePath(decodedUrl='${spAddr(serverRelativeUrl)}')`;
+
+/** A request whose parameters travel in its BODY. */
+const JSON_BODY = { "Content-Type": "application/json;odata=nometadata" };
 
 /** What the signed-in user may do in a library, as SharePoint sees it. */
 export function fetchListPermissions(site: string, listId: string): Promise<SpResult> {
@@ -316,18 +328,22 @@ export function checkOutFile(site: string, url: string): Promise<SpResult> {
 
 /** `major` writes a 1.0-style version; minor keeps it a draft. The
  *  comment is required by the UI, not by SharePoint — an entry an
- *  auditor reads is worth more than a keystroke saved (Ben). */
+ *  auditor reads is worth more than a keystroke saved (Ben).
+ *
+ *  The comment travels in the BODY (2026-12-06, issue 1): in the
+ *  address a `#` cut it short and a `?` is refused by SharePoint
+ *  however it is coded ("A potentially dangerous Request.Path value",
+ *  measured). An approval whose reason held "#21306853" failed here. */
 export function checkInFile(
   site: string,
   url: string,
   comment: string,
   major: boolean
 ): Promise<SpResult> {
-  return spRequest(
-    site,
-    "POST",
-    `${filePath(url)}/CheckIn(comment='${spQuote(comment)}',checkintype=${major ? 1 : 0})`
-  );
+  return spRequest(site, "POST", `${filePath(url)}/CheckIn`, {
+    headers: JSON_BODY,
+    body: JSON.stringify({ comment, checkInType: major ? 1 : 0 }),
+  });
 }
 
 /** SharePoint's own approve road for a file under content approval:
@@ -335,7 +351,11 @@ export function checkInFile(
  *  it — the forms-engine road (`_ModerationStatus = 0`) records a new
  *  major with no comment at all (2026-10-26, UAT DOC-031). */
 export function approveFile(site: string, url: string, comment: string): Promise<SpResult> {
-  return spRequest(site, "POST", `${filePath(url)}/Approve(comment='${spQuote(comment)}')`);
+  // the comment in the body, as checkInFile's is and for its reason
+  return spRequest(site, "POST", `${filePath(url)}/Approve`, {
+    headers: JSON_BODY,
+    body: JSON.stringify({ comment }),
+  });
 }
 
 /** Discards the check-out AND the edits made under it — SharePoint keeps
@@ -345,27 +365,27 @@ export function undoCheckOut(site: string, url: string): Promise<SpResult> {
 }
 
 /** Server-side copy: no bytes cross the wire, which is what makes the
- *  template route certain where upload is not. */
-/** Server-side copy — the ONLY content route (bytes cannot cross the
- *  connector). overwrite=false refuses name collisions cleanly (the add
- *  route); overwrite=true copies OVER an existing file — the REPLACE
- *  route (5H3), run inside the holder's check-out so the swap rides the
- *  normal check-in/discard discipline. */
+ *  template route certain where upload is not. overwrite=false refuses
+ *  a name collision cleanly (the add route).
+ *
+ *  It is SharePoint's modern copy, with both names in the BODY
+ *  (2026-12-06, Ben's choice in the walk): the older
+ *  `copyto(strnewurl=…)` decodes the new name a second time, so
+ *  "100%2B" arrived as "100+" (measured). The copy is a NEW document —
+ *  its Created and Created by are the copier's, not the template's. */
 export function copyFileTo(
   site: string,
   url: string,
   newUrl: string,
   overwrite = false
 ): Promise<SpResult> {
-  return spRequest(
-    site,
-    "POST",
-    `${filePath(url)}/copyto(strnewurl='${spQuote(newUrl)}',boverwrite=${overwrite ? "true" : "false"})`
-  );
+  const origin = new URL(site).origin;
+  return copyFileByPath(site, `${origin}${url}`, `${origin}${newUrl}`, overwrite, true);
 }
 
 /** Add a file from content the caller holds. Text is certain; bytes are
- *  what 4A's probe exists to settle. */
+ *  what 4A's probe exists to settle. `AddUsingPath`, not the older
+ *  `Files/add`: that one decodes the name a second time (2026-12-06). */
 export function addFile(
   site: string,
   folder: string,
@@ -375,7 +395,7 @@ export function addFile(
   return spRequest(
     site,
     "POST",
-    `${folderPath(folder)}/Files/add(url='${spQuote(name)}',overwrite=true)`,
+    `${folderPath(folder)}/Files/AddUsingPath(decodedurl='${spAddr(name)}',overwrite=true)`,
     { body }
   );
 }
@@ -390,7 +410,7 @@ export function addFileBytes(
   return spRequest(
     site,
     "POST",
-    `${folderPath(folder)}/Files/add(url='${spQuote(name)}',overwrite=true)`,
+    `${folderPath(folder)}/Files/AddUsingPath(decodedurl='${spAddr(name)}',overwrite=true)`,
     { bytes }
   );
 }
@@ -581,7 +601,7 @@ export function restoreFileVersion(site: string, url: string, label: string): Pr
   return spRequest(
     site,
     "POST",
-    `${filePath(url)}/Versions/RestoreByLabel(versionlabel='${spQuote(label)}')`
+    `${filePath(url)}/Versions/RestoreByLabel(versionlabel='${spAddr(label)}')`
   );
 }
 
@@ -605,7 +625,7 @@ export function moveFileByPath(
   destAbsoluteUrl: string
 ): Promise<SpResult> {
   return spRequest(site, "POST", "_api/SP.MoveCopyUtil.MoveFileByPath(overwrite=@a1)?@a1=false", {
-    headers: { "Content-Type": "application/json;odata=nometadata" },
+    headers: JSON_BODY,
     body: JSON.stringify({
       srcPath: { DecodedUrl: srcAbsoluteUrl },
       destPath: { DecodedUrl: destAbsoluteUrl },
@@ -623,14 +643,17 @@ export function copyFileByPath(
   site: string,
   srcAbsoluteUrl: string,
   destAbsoluteUrl: string,
-  overwrite = false
+  overwrite = false,
+  /** true = the copy is a new document of the copier's (a template
+   *  copy); false = it keeps who made the source and when (ingestion). */
+  resetAuthor = false
 ): Promise<SpResult> {
   return spRequest(site, "POST", `_api/SP.MoveCopyUtil.CopyFileByPath(overwrite=@a1)?@a1=${overwrite ? "true" : "false"}`, {
-    headers: { "Content-Type": "application/json;odata=nometadata" },
+    headers: JSON_BODY,
     body: JSON.stringify({
       srcPath: { DecodedUrl: srcAbsoluteUrl },
       destPath: { DecodedUrl: destAbsoluteUrl },
-      options: { KeepBoth: false, ResetAuthorAndCreatedOnCopy: false, ShouldBypassSharedLocks: true },
+      options: { KeepBoth: false, ResetAuthorAndCreatedOnCopy: resetAuthor, ShouldBypassSharedLocks: true },
     }),
   });
 }
@@ -656,9 +679,20 @@ export function fetchListRules(site: string, listId: string): Promise<SpResult> 
 }
 
 /** Create a folder by its server-relative path (an ingestion task's
- *  folder, 2026-10-08). Creating one that exists is a clean success. */
-export function createFolder(site: string, serverRelativePath: string): Promise<SpResult> {
-  return spRequest(site, "POST", `_api/web/folders/add('${spQuote(serverRelativePath)}')`);
+ *  folder, 2026-10-08). Creating one that exists is a clean success.
+ *
+ *  `AddUsingPath`, not the older `folders/add`: that one decodes the
+ *  name a second time (2026-12-06). The older call made "it is already
+ *  there" a success by itself and ingestion relies on that, so a
+ *  refusal is checked against the folder: if it exists, that is the
+ *  answer. */
+export async function createFolder(site: string, serverRelativePath: string): Promise<SpResult> {
+  const made = await spRequest(site, "POST", `_api/web/Folders/AddUsingPath(decodedurl='${spAddr(serverRelativePath)}')`);
+  if (made.ok) return made;
+  const there = await spRequest(site, "GET", `${folderPath(serverRelativePath)}?$select=Exists`);
+  return there.ok && ((there.data ?? {}) as { Exists?: unknown }).Exists === true
+    ? { ok: true, status: "", data: there.data }
+    : made;
 }
 
 export function recycleFolder(site: string, serverRelativePath: string): Promise<SpResult> {
@@ -751,7 +785,7 @@ export function fetchFieldSchema(
   return spRequest(
     site,
     "GET",
-    `_api/web/lists(guid'${listId}')/fields/getbyinternalnameortitle('${spQuote(internal)}')?$select=SchemaXml,InternalName`
+    `_api/web/lists(guid'${listId}')/fields/getbyinternalnameortitle('${spAddr(internal)}')?$select=SchemaXml,InternalName`
   );
 }
 

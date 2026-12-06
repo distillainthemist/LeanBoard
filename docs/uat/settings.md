@@ -363,11 +363,12 @@ expected: step 1 the line says no document type may be downloaded as its source 
 
 ### UAT-SET-031 — Test write access measures awkward text in a name and a comment
 persona: superadmin
-modules: docs/settingsTab.ts docs/writeProbe.ts docs/addressProbe.ts docs/addressRules.ts
+modules: docs/settingsTab.ts docs/writeProbe.ts docs/addressProbe.ts docs/addressMeasure.ts docs/sp.ts ../../shared/sp/address.ts
 preconditions: Settings → Documents with a working or revision library exposed; the library open in SharePoint in another tab, to look for anything left behind
 steps:
 1. Settings → Documents → Test write access. Wait until the button reads "Test write access" again. Read the rows that begin "Awkward".
-2. Read the row "Awkward text: summary" and the row "Awkward text: clean up".
-3. Press Copy results and paste into a note.
-4. Look at the library's root folder in SharePoint.
-expected: step 1 after the rows of the write test come rows that begin "Awkward name:" and "Awkward comment:", one for each road and each way of making the text safe; a row with a tick says the name or the comment arrived as typed, and a row with a warning says what SharePoint answered or what arrived instead; the rows marked "as today" carry a warning — they are the fault being measured; step 2 the summary is one line that lists every road with a ✓ or ✗ for each way tried; the clean-up row says the measure's folder was recycled; step 3 the button reads "Copied" and the note holds every row of the run, one to a line; step 4 no file or folder named "LeanBoard write probe…" remains
+2. Read the two rows that begin "A template copy".
+3. Read the row "Awkward text: summary" and the row "Awkward text: clean up".
+4. Press Copy results and paste into a note.
+5. Look at the library's root folder in SharePoint.
+expected: step 1 after the rows of the write test come the rows of the measure: create a file, rename a file, open a file, copy to it, create a folder, create a folder that is already there, check in with a comment, find files by a word, reach a file by the connector's identifier, upload a file — each with a tick and "arrived as typed" or "found"; the name used holds # % & + an apostrophe, an accent and a space, and the comment a ? as well; step 2 the copy the app makes now says its Created is its own, and the row beside it says how the older copy behaved, for comparison; step 3 the summary is one line listing every road with a ✓, and carries a tick itself; the clean-up row says the measure's folder was recycled; step 4 the button reads "Copied" and the note holds every row of the run, one to a line; step 5 no file or folder named "LeanBoard write probe…" remains

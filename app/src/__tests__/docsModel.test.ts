@@ -1354,10 +1354,66 @@ describe("what a write came back with (Phase 4A)", () => {
     expect(textFieldGuidFromSchema("")).toBe("");
   });
 
-  it("quotes the way SharePoint's OData does", async () => {
-    const { spQuote } = await import("../docs/model");
-    expect(spQuote("O'Brien's draft.docx")).toBe("O''Brien''s draft.docx");
-    expect(spQuote("plain.docx")).toBe("plain.docx");
+  // 2026-12-06, issue 1: the two refusals a person was shown as code
+  it("reads SharePoint's sentence out of a reply with text after it", async () => {
+    const { spErrorText } = await import("../docs/model");
+    // exactly what the probe showed: the reply, then the connector's ids
+    const raw =
+      '{"odata.error":{"code":"-2147024891, System.UnauthorizedAccessException","message":{"lang":"en-US","value":"Access denied. You do not have permission."}}}\r\n' +
+      "clientRequestId: c8b2f7a8-9d9f-436f-b4cf-64959f8325b8\r\nserviceRequestId: c3c955a2-60ac-5000-2911-ff7d8d3f7a4c";
+    expect(spErrorText(raw)).toBe("Access denied. You do not have permission.");
+    // a brace inside a quoted value does not end the reply early
+    expect(spErrorText('{"message":"a } in words"}\nclientRequestId: 1')).toBe("a } in words");
+  });
+
+  it("drops the connector's request ids from a plain sentence", async () => {
+    const { spErrorText } = await import("../docs/model");
+    expect(
+      spErrorText(
+        "A potentially dangerous Request.Path value was detected from the client (?).\r\nclientRequestId: e4b36b93\r\nserviceRequestId: c3c955a2"
+      )
+    ).toBe("A potentially dangerous Request.Path value was detected from the client (?).");
+  });
+
+  it("puts the app's own words on the two refusals seen", async () => {
+    const { spErrorText, SP_BAD_REQUEST_WORDS, SP_NOT_FOUND_WORDS } = await import("../docs/model");
+    const expression =
+      '{"odata.error":{"code":"-1, Microsoft.SharePoint.Client.InvalidClientQueryException","message":{"lang":"en-US","value":"The expression \\"web/GetFileById(\'372c\')/CheckIn(comment=\'Is this ok\\" is not valid."}}}\r\nclientRequestId: c8b2f7a8';
+    expect(spErrorText(expression)).toBe(SP_BAD_REQUEST_WORDS);
+    const page =
+      "<!DOCTYPE html>\r\n<html>\r\n    <head>\r\n        <title>The resource cannot be found.</title>\r\n        <style>body {font-family:Verdana}</style></head><body><h1>Server Error</h1></body></html>";
+    // whole, inside the connector's envelope
+    expect(spErrorText(JSON.stringify({ status: 401, message: page }))).toBe(SP_NOT_FOUND_WORDS);
+    // and cut short, the way a stored status was before the reply was
+    // read first: the angle brackets still written as codes
+    const cut = JSON.stringify({ status: 401, message: page }).replace(/</g, "\\u003C").replace(/>/g, "\\u003E").slice(0, 240);
+    expect(cut.endsWith("}")).toBe(false);
+    expect(spErrorText(cut)).toBe(SP_NOT_FOUND_WORDS);
+    // SharePoint's own "does not exist" keeps SharePoint's sentence
+    expect(spErrorText('{"odata.error":{"message":{"value":"The file /sites/Dev/Lib/a.docx does not exist."}}}')).toBe(
+      "The file /sites/Dev/Lib/a.docx does not exist."
+    );
+  });
+
+  it("gives another page's title as the sentence", async () => {
+    const { spErrorText, htmlTitle } = await import("../docs/model");
+    expect(spErrorText("<html><head><title>  Service\n Unavailable </title></head><body>…</body></html>")).toBe("Service Unavailable");
+    expect(htmlTitle("a < b and a title in words")).toBe("");
+    expect(htmlTitle("")).toBe("");
+  });
+
+  it("shortens a reply without cutting through its sentence", async () => {
+    const { compactReply, spErrorText, SP_NOT_FOUND_WORDS } = await import("../docs/model");
+    const page = `<!DOCTYPE html><html><head><title>The resource cannot be found.</title><style>${"x".repeat(4000)}</style></head></html>`;
+    const raw = JSON.stringify({ status: 401, message: page });
+    const short = compactReply(raw);
+    expect(short).toBe('{"status":401,"message":"The resource cannot be found."}');
+    expect(spErrorText(short)).toBe(SP_NOT_FOUND_WORDS);
+    // the readers that look for a status code still find it
+    expect(/\b40[134]\b/.test(short)).toBe(true);
+    // anything that is not a page is cut as before
+    expect(compactReply("y".repeat(2000))).toHaveLength(1500);
+    expect(compactReply("Access denied.")).toBe("Access denied.");
   });
 });
 

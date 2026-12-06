@@ -1508,3 +1508,28 @@ steps:
 2. Press ⋯ and hover "Download file".
 3. Publish the revision (or have it approved), then open the document again.
 expected: step 1 the button reads "Download PDF" — the draft's file is not offered; step 2 "Download file" is in the menu greyed out, and hovering says a revision is in progress (or that the document is checked out to you) and the file can be downloaded once it is published; "Edit source ↗" is there for the draft itself; step 3 the button reads "Download file" again and saves the newly published content
+
+### UAT-DOC-141 — An edit request whose reason holds a # or a ? is approved
+persona: owner
+modules: docs/sp.ts docs/accessRequests.ts docs/docsScreen.ts docs/model.ts ../../shared/sp/address.ts
+preconditions: a published document this person owns; a second person who has asked for edit access to it with the reason "Need to add material number for spring washers #21306853 — is that ok?"
+steps:
+1. Open Document tasks. Find the request and press "Approve…".
+2. Read the dialog, then press "Approve & grant".
+3. Open the document's version history. Read the newest entry's comment.
+4. Have the second person open the document.
+expected: step 1 the dialog opens with the requester and the reason, whole; step 2 access is granted and the request leaves the list — before 2026-12-06 this failed with a message in code ("The expression … is not valid"), because the reason is part of the check-in comment and a # ended the request's address; step 3 the comment reads "Edit access granted to … by … — Need to add material number for spring washers #21306853 — is that ok?", every character as typed; step 4 they can edit
+
+### UAT-DOC-142 — A document whose name holds # % & and an apostrophe does everything a plain one does
+persona: controller
+modules: docs/sp.ts docs/controllerCmds.ts docs/lifecycleCmds.ts docs/addDocument.ts docs/viewer.ts docs/model.ts ../../shared/sp/address.ts
+preconditions: a working document this person may rename and revise; a template to add a document from
+steps:
+1. Rename… the document to "Bag filter #2 100% R&D it's ok" with a reason. Read the message.
+2. Open the document. Check it out.
+3. "Check in…" with the comment "Is this ok? #2, 50% & more + 'quoted'".
+4. Open the version history. Read the two newest entries.
+5. Add a document from the template. Read the new document's Created and Created by in the register.
+6. Rename the first document back to a plain name.
+7. Take the network away, press Check out on any document, and read the message. Bring the network back.
+expected: step 1 the rename lands and the version that records it is written — before 2026-12-06 the rename landed and then "Could not check out" showed a page of code, because a # in the name ended every address that named the document; step 2 it opens and checks out; step 3 it checks in; step 4 the check-in comment reads exactly as typed, question mark and all, and the rename's entry names the old and the new name; step 5 the new document appears, Created is today and Created by is this person, not the template's author; step 6 it renames back; step 7 a refusal reads in words and wraps inside the dialog with no sideways scroll bar — never a block of code

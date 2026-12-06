@@ -112,6 +112,7 @@ export async function submitTagProposal(label: string, note: string, doc?: Propo
   const problems = tagLabelProblems(t);
   if (problems.length > 0) return `this tag cannot be minted: ${problems.join("; ")}`;
   const dupe = await Ben_ltktagproposalsService.getAll({
+    // address-gate: ok — a Dataverse filter, not a SharePoint address
     filter: `ben_name eq '${t.replace(/'/g, "''")}' and (ben_status eq 'pending' or ben_status eq 'approved')`,
     top: 1,
   });
@@ -137,6 +138,7 @@ export async function submitTagProposal(label: string, note: string, doc?: Propo
 
 export async function listProposals(status: string): Promise<TagProposal[]> {
   const r = await Ben_ltktagproposalsService.getAll({
+    // address-gate: ok — a Dataverse filter on a fixed status word
     ...(status !== "" ? { filter: `ben_status eq '${status}'` } : {}),
     top: 200,
   });

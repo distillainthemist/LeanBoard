@@ -5,6 +5,7 @@
 // postquery's verbose table shape. Both normalise to DocRow.
 
 import { asMine } from "../identity";
+import { spAddr } from "../../../shared/sp/address";
 import { isUatHidden } from "./uatLibraries";
 
 export interface DocRow {
@@ -79,9 +80,11 @@ export function buildBrowseUri(listId: string, top = 50, opts: BrowseOpts = {}):
     (opts.modifiedAfterIso ? ` and Modified ge datetime'${opts.modifiedAfterIso}'` : "") +
     (opts.modifiedBeforeIso ? ` and Modified le datetime'${opts.modifiedBeforeIso}'` : "");
   for (const raw of opts.nameWords ?? []) {
-    const w = raw.replace(/'/g, "''").trim();
-    if (w === "") continue;
-    filter += ` and (substringof('${w}',FileLeafRef) or substringof('${w}',Title))`;
+    if (raw.trim() === "") continue;
+    // a typed word in the address: a `#` or `&` in it would end the
+    // address or split its query (2026-12-06)
+    const w = raw.trim();
+    filter += ` and (substringof('${spAddr(w)}',FileLeafRef) or substringof('${spAddr(w)}',Title))`;
   }
   return (
     `_api/web/lists(guid'${listId}')/items` +

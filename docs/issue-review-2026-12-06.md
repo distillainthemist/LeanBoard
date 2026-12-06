@@ -293,6 +293,97 @@ write access", in a folder of its own that it recycles.
   practice, and the rule reaches them all the same.
 - UAT-SET-031 (super admin).
 
+#### The measure's results (Ben, dev, 2026-12-06, build v0.103.0-3)
+
+"✓" = the name or the comment arrived exactly as typed.
+
+| Road | as today | 1 | 1b | 2 | in the body |
+|---|---|---|---|---|---|
+| Open a file by name | ✗ | ✓ | ✓ | ✓ | |
+| Create a file, `Files/add` | ✗ | ✗ | | ✗ | |
+| Create a file, `Files/AddUsingPath` | ✗ | ✓ | | ✓ | |
+| Rename (the body road Rename uses) | | | | | ✓ |
+| Copy to a name, `copyto` | ✗ | ✗ | ✗ | ✗ | |
+| Copy to a name, `CopyFileByPath` | | | | | ✓ |
+| Create a folder, `folders/add` | ✗ | ✗ | ✗ | ✗ | |
+| Create a folder, `Folders/AddUsingPath` | ✗ | ✓ | ✓ | ✓ | |
+| Check in with a comment | ✗ | ✗ | ✗ (2) | | ✓ |
+
+**What they establish.**
+
+1. **Names: candidate 1.** It carries a name wherever the call itself
+   can take one.
+2. **Comments: the body, nothing else.** With the comment coded in the
+   address SharePoint answered "A potentially dangerous Request.Path
+   value was detected from the client (?)". A `?` cannot travel in an
+   address at all. So no single candidate carries both a name and a
+   comment: the rule is candidate 1 for names and candidate 3 for
+   comments.
+3. **The three older calls spoil a name whatever the address.** Under
+   every rule "100%2B" arrived as "100+": they decode a name a second
+   time. Everything else in the name arrived.
+4. The control failed on every road, so the measure measures.
+
+#### The three older calls — Ben's decision, 2026-12-06
+
+Found after the results: Add document and the ingestion task folder
+already remove `# % &` from a NEW name (`sanitizeFileName`) before the
+three calls see it, so nobody can reach fault 3 today. Rename allows
+those characters, and Rename passed.
+
+| Choice | |
+|---|---|
+| 1. Leave the three calls, add a guard that refuses a `%` there | Recommended: no reachable fault, no change to template copies |
+| **2. Move all three to the newer calls** | **Ben's choice** |
+| 3. Move two, leave the copy | |
+
+Ben chose 2, against the recommendation. Its cost, as put to him: the
+template copy changes road, so who a new document is created by and
+whether it lands checked out are compared with before in the test walk.
+
+#### Push 2, as built (2026-12-06)
+
+- **The rule.** `spAddr` in `shared/sp/address.ts`, used by every value
+  between quotes in an address: `filePath`, `folderPath`, the site
+  group by name, the field by name, the version label, the links
+  card's folder (`improvement/folderContents.ts`) and — a thirteenth
+  place the gate found — the typed words of the browse filter
+  (`buildBrowseUri`, `docs/rows.ts`; no screen calls it today).
+  `spQuote` is gone.
+- **Comments in the body.** `checkInFile` and `approveFile`.
+  **`approveFile` in the body is NOT measured** — the probe's libraries
+  are not under content approval. It has the same shape as the check-in
+  that passed; it is a test of the walk.
+- **The three calls.** `addFile`/`addFileBytes` use
+  `Files/AddUsingPath`; `createFolder` uses `Folders/AddUsingPath` and,
+  when that is refused, answers "yes" if the folder is there (the older
+  call made "already there" a success, and ingestion relies on it);
+  `copyFileTo` is `CopyFileByPath` with both names in the body and
+  `ResetAuthorAndCreatedOnCopy` on — a template copy is a new document
+  of the copier's. Whether the older copy did the same is not known;
+  the probe now says, side by side.
+- **The gate.** `app/tools/address-gate.mjs`, in `npm run gate` and in
+  CI. In any file that builds a SharePoint address it refuses: text
+  between quotes that is not `spAddr(…)`; `spQuote`; the three older
+  calls; a comment in an address. A list id, a date and a file's id
+  pass by their shape. `address-gate: ok — <why>` lets a line through
+  (two Dataverse filters, and the probe's one comparison call).
+- **The words of a refusal.** As decided in item 4, in `spErrorText`
+  itself, so every one of its callers has them. `compactReply`
+  shortens a reply before it is stored without cutting its sentence.
+  The dialog's message line wraps (`.app-docs-addstatus`).
+- **The probe, cut to the chosen roads.** It runs the app's own
+  functions: create, rename, open, copy, a folder and the same folder
+  again, a check-in with the awkward comment on the awkward name, a
+  typed word in a query. Two rows compare a template copy now and
+  before. **Two rows measure what the rule does not reach**: the
+  connector's own calls behind upload, download and replace, by a name
+  and by an identifier worked out from one. If either fails it is a
+  new finding, to be brought to Ben.
+- **A backlog line**: Add document drops `# % &` from a new name while
+  Rename allows them.
+- UAT-DOC-141 (owner), UAT-DOC-142 (controller), UAT-SET-031 rewritten.
+
 ## Close-out (completed in Phase 4)
 
 | # | Final status | Release | Tested (Y/N, how) | Deviation from plan |

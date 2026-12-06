@@ -1,51 +1,53 @@
-// The measuring step of the 2026-12-06 issue round (report 1): which
-// way of making text safe in a SharePoint address carries a name and a
-// comment through the connector exactly as typed.
+// The awkward-text measure of the Settings write probe (issue review
+// 2026-12-06, issue 1): does a name and a comment holding # % & + ? an
+// apostrophe and an accent travel every road the app uses, and arrive
+// exactly as typed?
 //
-// Run by the Settings write probe after its own steps. It works inside
-// a folder of its own, made for the run and recycled after it, so the
-// library is left as it was found and "what does the folder hold?" is
-// a read of a dozen files, never a search of the library.
+// Its first run tried four ways of making text safe and chose the rule
+// (`spAddr`, shared/sp/address.ts). Now it runs the app's OWN functions
+// with that rule, so a tenant — production after an install — can show
+// in one click that names and comments are safe there too.
 //
-// Every question is asked the same way: do the thing with one rule,
-// then read the truth back by a road that does not depend on the rule
-// (the folder's own listing, or the file by its id). A request that is
+// It works inside a folder of its own, made for the run and recycled
+// after it. Every question is asked the same way: do the thing, then
+// read the truth back by a road that does not depend on it (the
+// folder's own listing, or the file by its id). A request that is
 // accepted proves nothing — only the name or the comment that arrived
 // does.
 
 import { spErrorText } from "./model";
 import type { SpResult } from "./sp";
 import {
+  addFile,
   checkInFile,
-  copyFileByPath,
+  checkOutFile,
+  connectorCreateFileBinary,
+  connectorFileIdFor,
+  connectorGetFileMetadata,
+  copyFileTo,
   createFolder,
+  fetchFileInfo,
   moveFileByPath,
   recycleFolder,
+  siteRelativePath,
   spRequest,
 } from "./sp";
-import type { AddressOutcome } from "./addressRules";
-import {
-  AWKWARD,
-  AWKWARD_COMMENT,
-  nameVerdict,
-  ruleByKey,
-  summariseOutcomes,
-} from "./addressRules";
+import { spAddr } from "../../../shared/sp/address";
+import type { AddressOutcome } from "./addressMeasure";
+import { AWKWARD, AWKWARD_COMMENT, nameVerdict, summariseOutcomes } from "./addressMeasure";
 
 type Step = (name: string, ok: boolean, detail: string) => void;
 
 const words = (r: SpResult): string => spErrorText(r.status).slice(0, 300) || "refused";
-
-/** Today's rule, for the values this probe chooses itself (its folder,
- *  its plain file): they hold nothing awkward, so it is safe. */
-const plain = (s: string): string => s.replace(/'/g, "''");
-
-const JSON_BODY = { "Content-Type": "application/json;odata=nometadata" };
+const pause = (ms: number) => new Promise<void>((done) => setTimeout(done, ms));
 
 interface Held {
   name: string;
   id: string;
   url: string;
+  created: string;
+  /** 2 = not checked out. */
+  checkOut: number;
 }
 
 /**
@@ -60,30 +62,36 @@ export async function runAddressMeasure(
   step: Step
 ): Promise<void> {
   const outcomes: AddressOutcome[] = [];
-  const record = (road: string, rule: string, title: string, ok: boolean, detail: string) => {
-    outcomes.push({ road, rule, ok });
+  const record = (road: string, title: string, ok: boolean, detail: string) => {
+    outcomes.push({ road, ok });
     step(title, ok, detail);
   };
 
   const folderUrl = `${root}/LeanBoard write probe ${stamp} names`;
-  const folderAddr = `_api/web/GetFolderByServerRelativePath(decodedUrl='${plain(folderUrl)}')`;
+  const folderAddr = `_api/web/GetFolderByServerRelativePath(decodedUrl='${spAddr(folderUrl)}')`;
   const origin = new URL(site).origin;
   const abs = (url: string) => `${origin}${url}`;
   const byId = (id: string) => `_api/web/GetFileById('${id}')`;
-  const rules = (...keys: string[]) => keys.map(ruleByKey);
 
   /** What the probe folder really holds — the truth every name is
    *  judged against. */
   const listFiles = async (): Promise<Held[] | null> => {
-    const r = await spRequest(site, "GET", `${folderAddr}/Files?$select=Name,UniqueId,ServerRelativeUrl`);
+    const r = await spRequest(
+      site,
+      "GET",
+      `${folderAddr}/Files?$select=Name,UniqueId,ServerRelativeUrl,TimeCreated,CheckOutType`
+    );
     if (!r.ok) return null;
     const rows = ((r.data ?? {}) as { value?: unknown }).value;
     return (Array.isArray(rows) ? (rows as Record<string, unknown>[]) : []).map((f) => ({
       name: String(f.Name ?? ""),
       id: String(f.UniqueId ?? ""),
       url: String(f.ServerRelativeUrl ?? ""),
+      created: String(f.TimeCreated ?? ""),
+      checkOut: Number(f.CheckOutType ?? 2),
     }));
   };
+  const names = (files: Held[]) => files.map((f) => f.name);
 
   let made = false;
   try {
@@ -92,226 +100,204 @@ export async function runAddressMeasure(
     if (!mk.ok) return;
     made = true;
 
-    // ---- a name, created -------------------------------------------
-    // Two calls make a file by name: the one the app uses today
-    // (Files/add), and SharePoint's newer one, built for # and %
-    // (Files/AddUsingPath). Then the body road the app's Rename uses.
-    const attempts: { road: string; rule: string; tag: string; name: string; sent: SpResult }[] = [];
-    for (const [road, call] of [
-      ["add", (v: string) => `Files/add(url='${v}',overwrite=true)`],
-      ["addPath", (v: string) => `Files/AddUsingPath(decodedurl='${v}',overwrite=true)`],
-    ] as const) {
-      for (const rule of rules("today", "1", "2")) {
-        const tag = `${road}-${rule.key}`;
-        const name = `${tag} ${AWKWARD}.txt`;
-        const sent = await spRequest(site, "POST", `${folderAddr}/${call(rule.make(name))}`, {
-          body: "LeanBoard write probe",
-        });
-        attempts.push({ road, rule: rule.key, tag, name, sent });
-      }
+    // ---- the plain file: the source of the copies -------------------
+    const plainUrl = `${folderUrl}/plain.txt`;
+    const plainAdd = await addFile(site, folderUrl, "plain.txt", "LeanBoard write probe");
+    if (!plainAdd.ok) {
+      step("Awkward text: a plain file to work on", false, words(plainAdd));
+      return;
     }
-    // the plain file: the source of every copy and the bearer of every
-    // comment, and first the subject of the rename
-    const renameFrom = `${folderUrl}/rename plain.txt`;
-    const renameName = `rename-body ${AWKWARD}.txt`;
-    const seed = await spRequest(site, "POST", `${folderAddr}/Files/add(url='rename plain.txt',overwrite=true)`, {
-      body: "LeanBoard write probe",
-    });
+    // a library that requires check-out hands a new file back already
+    // held by its creator; a copy wants a checked-in source
+    const plainInfo = await fetchFileInfo(site, plainUrl);
+    if (Number(((plainInfo.data ?? {}) as { CheckOutType?: unknown }).CheckOutType ?? 2) !== 2) {
+      await checkInFile(site, plainUrl, "LeanBoard write probe", false);
+    }
+
+    // ---- a name, created and renamed --------------------------------
+    const createName = `create ${AWKWARD}.txt`;
+    const created = await addFile(site, folderUrl, createName, "LeanBoard write probe");
+
+    const renameName = `rename ${AWKWARD}.txt`;
+    const seed = await addFile(site, folderUrl, "to rename.txt", "LeanBoard write probe");
     const moved = seed.ok
-      ? await moveFileByPath(site, abs(renameFrom), abs(`${folderUrl}/${renameName}`))
+      ? await moveFileByPath(site, abs(`${folderUrl}/to rename.txt`), abs(`${folderUrl}/${renameName}`))
       : seed;
-    attempts.push({ road: "rename", rule: "body", tag: "rename-body", name: renameName, sent: moved });
 
     let files = await listFiles();
     if (files === null) {
       step("Awkward text: read the folder", false, "the folder could not be read — nothing below can be judged");
       return;
     }
-    const roadWords: Record<string, string> = {
-      add: "create a file (Files/add)",
-      addPath: "create a file (Files/AddUsingPath)",
-      rename: "rename a file (in the body, as Rename does)",
-    };
-    for (const a of attempts) {
-      const v = a.sent.ok
-        ? nameVerdict(a.name, a.tag, files.map((f) => f.name))
-        : { ok: false, detail: words(a.sent) };
-      const how = a.rule === "body" ? "" : ` — ${ruleByKey(a.rule).name}`;
-      record(a.road, a.rule, `Awkward name: ${roadWords[a.road]}${how}`, v.ok, v.detail);
-    }
-
-    // ---- a name, opened --------------------------------------------
-    // Any file that truly carries the awkward name will do: the
-    // question is whether an address can find it.
-    const target = files.find((f) => attempts.some((a) => a.name === f.name));
-    if (target === undefined) {
-      step(
-        "Awkward name: open a file",
-        false,
-        "not measured — no road made a file with the awkward name"
-      );
-    } else {
-      for (const rule of rules("today", "1", "1b", "2")) {
-        const r = await spRequest(
-          site,
-          "GET",
-          `_api/web/GetFileByServerRelativePath(decodedUrl='${rule.make(target.url)}')?$select=UniqueId`
-        );
-        const got = String(((r.data ?? {}) as { UniqueId?: unknown }).UniqueId ?? "");
-        const ok = r.ok && got.toLowerCase() === target.id.toLowerCase();
-        record(
-          "open",
-          rule.key,
-          `Awkward name: open a file — ${rule.name}`,
-          ok,
-          ok ? "found" : r.ok ? "a different file answered" : words(r)
-        );
-      }
-    }
-
-    // ---- the plain file, checked in so it can be copied -------------
-    const plainName = "plain.txt";
-    const plainUrl = `${folderUrl}/${plainName}`;
-    const plainAdd = await spRequest(site, "POST", `${folderAddr}/Files/add(url='${plainName}',overwrite=true)`, {
-      body: "LeanBoard write probe",
-    });
-    const plainId = String(((plainAdd.data ?? {}) as { UniqueId?: unknown }).UniqueId ?? "");
-    if (!plainAdd.ok || plainId === "") {
-      step("Awkward text: a plain file to work on", false, plainAdd.ok ? "no id came back" : words(plainAdd));
-      return;
-    }
-    /** 2 is "not checked out"; a library that requires check-out hands a
-     *  new file back already held by its creator. */
-    const heldNow = async (): Promise<boolean> => {
-      const r = await spRequest(site, "GET", `${byId(plainId)}?$select=CheckOutType`);
-      return r.ok && Number(((r.data ?? {}) as { CheckOutType?: unknown }).CheckOutType ?? 2) !== 2;
-    };
-    if (await heldNow()) await checkInFile(site, plainUrl, "LeanBoard write probe", false);
-
-    // ---- a name, copied to -----------------------------------------
-    const copies: { rule: string; tag: string; name: string; sent: SpResult }[] = [];
-    for (const rule of rules("today", "1", "1b", "2")) {
-      const tag = `copy-${rule.key}`;
-      const name = `${tag} ${AWKWARD}.txt`;
-      const sent = await spRequest(
-        site,
-        "POST",
-        `${byId(plainId)}/copyto(strnewurl='${rule.make(`${folderUrl}/${name}`)}',boverwrite=false)`
-      );
-      copies.push({ rule: rule.key, tag, name, sent });
+    {
+      const v = created.ok ? nameVerdict(createName, "create", names(files)) : { ok: false, detail: words(created) };
+      record("create", "Awkward name: create a file", v.ok, v.detail);
     }
     {
-      const name = `copy-body ${AWKWARD}.txt`;
-      const sent = await copyFileByPath(site, abs(plainUrl), abs(`${folderUrl}/${name}`));
-      copies.push({ rule: "body", tag: "copy-body", name, sent });
+      const v = moved.ok ? nameVerdict(renameName, "rename", names(files)) : { ok: false, detail: words(moved) };
+      record("rename", "Awkward name: rename a file", v.ok, v.detail);
     }
-    files = (await listFiles()) ?? files;
-    for (const c of copies) {
-      const v = c.sent.ok
-        ? nameVerdict(c.name, c.tag, files.map((f) => f.name))
-        : { ok: false, detail: words(c.sent) };
+
+    // ---- a name, opened ----------------------------------------------
+    const target = files.find((f) => f.name === createName || f.name === renameName);
+    if (target === undefined) {
+      record("open", "Awkward name: open a file", false, "not measured — no road made a file with the awkward name");
+    } else {
+      const r = await fetchFileInfo(site, target.url);
+      const got = String(((r.data ?? {}) as { Name?: unknown }).Name ?? "");
       record(
-        c.rule === "body" ? "copyBody" : "copy",
-        c.rule === "body" ? "body" : c.rule,
-        c.rule === "body"
-          ? "Awkward name: copy to it (in the body, CopyFileByPath)"
-          : `Awkward name: copy to it (copyto) — ${ruleByKey(c.rule).name}`,
-        v.ok,
-        v.detail
+        "open",
+        "Awkward name: open a file",
+        r.ok && got === target.name,
+        r.ok ? (got === target.name ? "found" : `a different file answered: “${got}”`) : words(r)
       );
     }
 
-    // ---- a folder, created -----------------------------------------
-    const folders: { road: string; rule: string; tag: string; name: string; sent: SpResult }[] = [];
-    for (const [road, call] of [
-      ["folder", (v: string) => `_api/web/folders/add('${v}')`],
-      ["folderPath", (v: string) => `_api/web/Folders/AddUsingPath(decodedurl='${v}')`],
-    ] as const) {
-      for (const rule of rules("today", "1", "1b", "2")) {
-        const tag = `${road}-${rule.key}`;
-        const name = `${tag} ${AWKWARD}`;
-        const sent = await spRequest(site, "POST", call(rule.make(`${folderUrl}/${name}`)));
-        folders.push({ road, rule: rule.key, tag, name, sent });
-      }
+    // ---- a name, copied to (the template road) ------------------------
+    // a second's gap, so "the copy's Created is its own" can be told
+    // from "it kept the source's"
+    await pause(1500);
+    const copyName = `copy ${AWKWARD}.txt`;
+    const copied = await copyFileTo(site, plainUrl, `${folderUrl}/${copyName}`);
+    // the older call, for comparison only: is a template copy the same
+    // kind of new document it was before 2026-12-06?
+    const oldCopy = await spRequest(
+      site,
+      "POST",
+      // address-gate: ok — the retired call, measured against the new road, with a plain name
+      `${byId(files.find((f) => f.name === "plain.txt")?.id ?? "")}/copyto(strnewurl='${spAddr(`${folderUrl}/copy-old.txt`)}',boverwrite=false)`
+    );
+    files = (await listFiles()) ?? files;
+    {
+      const v = copied.ok ? nameVerdict(copyName, "copy", names(files)) : { ok: false, detail: words(copied) };
+      record("copy", "Awkward name: copy to it (the template road)", v.ok, v.detail);
     }
-    const sub = await spRequest(site, "GET", `${folderAddr}/Folders?$select=Name`);
-    const subRows = ((sub.data ?? {}) as { value?: unknown }).value;
+    const source = files.find((f) => f.name === "plain.txt");
+    const describe = (f: Held | undefined): string =>
+      f === undefined || source === undefined
+        ? "not made"
+        : `Created is ${f.created === source.created ? "the SOURCE's" : "its own"}; it lands ${f.checkOut === 2 ? "checked in" : "checked out"}`;
+    const newCopy = files.find((f) => f.name === copyName);
+    const legacy = files.find((f) => f.name === "copy-old.txt");
+    step("A template copy, as the app makes it now", newCopy !== undefined, describe(newCopy));
+    step(
+      "A template copy, as the app made it before",
+      true,
+      oldCopy.ok ? describe(legacy) : `the older call was refused: ${words(oldCopy)}`
+    );
+
+    // ---- a folder, created — and created again -------------------------
+    const subName = `folder ${AWKWARD}`;
+    const subUrl = `${folderUrl}/${subName}`;
+    const sub = await createFolder(site, subUrl);
+    const subList = await spRequest(site, "GET", `${folderAddr}/Folders?$select=Name`);
+    const subRows = ((subList.data ?? {}) as { value?: unknown }).value;
     const subNames = (Array.isArray(subRows) ? (subRows as Record<string, unknown>[]) : []).map((f) =>
       String(f.Name ?? "")
     );
-    for (const f of folders) {
-      const v = !f.sent.ok
-        ? { ok: false, detail: words(f.sent) }
-        : sub.ok
-          ? nameVerdict(f.name, f.tag, subNames)
+    {
+      const v = !sub.ok
+        ? { ok: false, detail: words(sub) }
+        : subList.ok
+          ? nameVerdict(subName, "folder", subNames)
           : { ok: false, detail: "accepted, but the folder could not be read to check" };
-      record(
-        f.road,
-        f.rule,
-        `Awkward name: create a folder (${f.road === "folder" ? "folders/add" : "Folders/AddUsingPath"}) — ${ruleByKey(f.rule).name}`,
-        v.ok,
-        v.detail
-      );
+      record("folder", "Awkward name: create a folder", v.ok, v.detail);
     }
+    const again = await createFolder(site, subUrl);
+    record(
+      "folderAgain",
+      "Create a folder that is already there",
+      again.ok,
+      again.ok ? "a clean success, as ingestion relies on" : words(again)
+    );
 
-    // ---- a comment --------------------------------------------------
-    // The file is addressed by its id, so only the comment is under
-    // test. Each attempt writes its own comment: a comment left by the
-    // attempt before can never pass for this one.
-    const commentRuns: { key: string; title: string; send: (c: string) => Promise<SpResult> }[] = [
-      ...rules("today", "1", "2").map((rule) => ({
-        key: rule.key,
-        title: `Awkward comment: check in — ${rule.name}`,
-        send: (c: string) =>
-          spRequest(site, "POST", `${byId(plainId)}/CheckIn(comment='${rule.make(c)}',checkintype=0)`),
-      })),
-      {
-        key: "body",
-        title: "Awkward comment: check in — the comment in the body",
-        send: (c: string) =>
-          spRequest(site, "POST", `${byId(plainId)}/CheckIn`, {
-            headers: JSON_BODY,
-            body: JSON.stringify({ comment: c, checkInType: 0 }),
-          }),
-      },
-    ];
-    for (const run of commentRuns) {
-      const comment = `${AWKWARD_COMMENT} [${run.key}]`;
-      if (!(await heldNow())) {
-        const out = await spRequest(site, "POST", `${byId(plainId)}/CheckOut()`);
-        if (!out.ok) {
-          record("comment", run.key, run.title, false, `could not check out first: ${words(out)}`);
-          continue;
+    // ---- a comment, on the awkward name --------------------------------
+    // The whole reported fault in one step: a document with a # in its
+    // name, checked in with a comment holding a # and a ?.
+    const bearer = target ?? source;
+    if (bearer === undefined) {
+      record("comment", "Awkward comment: check in", false, "not measured — no file to check in");
+    } else {
+      const info = await spRequest(site, "GET", `${byId(bearer.id)}?$select=CheckOutType`);
+      const heldNow = info.ok && Number(((info.data ?? {}) as { CheckOutType?: unknown }).CheckOutType ?? 2) !== 2;
+      const out = heldNow ? null : await checkOutFile(site, bearer.url);
+      if (out !== null && !out.ok) {
+        record("comment", "Awkward comment: check in", false, `could not check out first: ${words(out)}`);
+      } else {
+        const cin = await checkInFile(site, bearer.url, AWKWARD_COMMENT, false);
+        if (!cin.ok) {
+          record("comment", "Awkward comment: check in", false, words(cin));
+        } else {
+          const back = await spRequest(site, "GET", `${byId(bearer.id)}?$select=CheckInComment`);
+          const got = String(((back.data ?? {}) as { CheckInComment?: unknown }).CheckInComment ?? "");
+          record(
+            "comment",
+            "Awkward comment: check in",
+            back.ok && got === AWKWARD_COMMENT,
+            !back.ok
+              ? `checked in, but the comment could not be read back: ${words(back)}`
+              : got === AWKWARD_COMMENT
+                ? "arrived as typed"
+                : `arrived changed, as “${got}”`
+          );
         }
       }
-      const cin = await run.send(comment);
-      if (!cin.ok) {
-        record("comment", run.key, run.title, false, words(cin));
-        continue;
-      }
-      const back = await spRequest(site, "GET", `${byId(plainId)}?$select=CheckInComment`);
-      const got = String(((back.data ?? {}) as { CheckInComment?: unknown }).CheckInComment ?? "");
+    }
+
+    // ---- a typed word in the query of an address -----------------------
+    {
+      const word = "#2 100%2B R&D";
+      const r = await spRequest(
+        site,
+        "GET",
+        `${folderAddr}/Files?$select=Name&$filter=substringof('${spAddr(word)}',Name)`
+      );
+      const rows = ((r.data ?? {}) as { value?: unknown }).value;
+      const hit = (Array.isArray(rows) ? (rows as Record<string, unknown>[]) : []).map((f) => String(f.Name ?? ""));
+      const ok = r.ok && hit.length > 0 && hit.every((n) => n.includes(word));
       record(
-        "comment",
-        run.key,
-        run.title,
-        back.ok && got === comment,
-        !back.ok
-          ? `checked in, but the comment could not be read back: ${words(back)}`
-          : got === comment
-            ? "arrived as typed"
-            : `arrived changed, as “${got}”`
+        "search",
+        "Awkward word: find files by it",
+        ok,
+        !r.ok ? words(r) : ok ? `${hit.length} file(s), each holding the word` : `${hit.length} file(s) answered — the word did not arrive as typed`
       );
     }
 
-    step("Awkward text: summary", true, summariseOutcomes(outcomes));
+    // ---- the connector's own file calls ---------------------------------
+    // Not addresses, so not the rule's to fix — but upload, download and
+    // replace reach a file through them, by a name or by an identifier
+    // worked out from one. Measured so a fault there is known, not met.
+    if (target !== undefined) {
+      const meta = await connectorGetFileMetadata(site, connectorFileIdFor(site, target.url));
+      const got = String(((meta.data ?? {}) as { Name?: unknown }).Name ?? "");
+      record(
+        "byIdentifier",
+        "Awkward name: reach it by the connector's identifier (download, replace)",
+        meta.ok && got === target.name,
+        meta.ok ? (got === target.name ? "found" : `a different file answered: “${got}”`) : words(meta)
+      );
+    }
+    {
+      const upName = `upload ${AWKWARD}.bin`;
+      const up = await connectorCreateFileBinary(
+        site,
+        siteRelativePath(site, folderUrl),
+        upName,
+        new Uint8Array([0x4c, 0x42])
+      );
+      const after = (await listFiles()) ?? files;
+      const v = up.ok ? nameVerdict(upName, "upload", names(after)) : { ok: false, detail: words(up) };
+      record("upload", "Awkward name: upload a file by it", v.ok, v.detail);
+    }
+
+    step("Awkward text: summary", outcomes.every((o) => o.ok), summariseOutcomes(outcomes));
   } catch (e) {
     step("Awkward text: the measure stopped", false, String(e).slice(0, 300));
-    if (outcomes.length > 0) step("Awkward text: summary so far", true, summariseOutcomes(outcomes));
+    if (outcomes.length > 0) step("Awkward text: summary so far", false, summariseOutcomes(outcomes));
   } finally {
     if (made) {
       // the folder takes everything in it; a file still checked out can
-      // refuse that, so release the plain file's hold and try once more
+      // refuse that, so release each file and try once more
       let gone = await recycleFolder(site, folderUrl);
       if (!gone.ok) {
         const left = (await listFiles()) ?? [];

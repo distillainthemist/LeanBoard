@@ -30,6 +30,7 @@ npx tsc --noEmit
 node tools/import-gate.mjs
 node tools/native-dialog-gate.mjs
 node tools/popup-gate.mjs
+node tools/address-gate.mjs
 npx vitest run
 npm run build
 node tools/chunk-report.mjs

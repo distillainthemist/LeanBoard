@@ -811,6 +811,19 @@ BUILT 2026-10-12. The plan is complete; open: a generic `syncedSets`
 list only if a third app-master set appears; synonyms the app pushed
 are never removed by the sync (the manager does).
 
+## Documents — open items (2026-12-06)
+
+- **Add document drops `# % &` from a new name; Rename allows them**
+  (found 2026-12-06, issue review 2026-12-06). `sanitizeFileName`
+  (`docs/model.ts`) removes `~ " # % & * : < > ? / \ { | }` from the
+  name typed into Add document and from an ingestion task's folder
+  name, silently; `renameProblem` refuses only what SharePoint refuses
+  (`" * : < > ? / \ |`). Since v0.103.1 every road carries `# % &`
+  as typed (`spAddr`, the newer calls), so nothing technical stands in
+  the way of one rule for both. **To decide:** whether Add document
+  should take the same names Rename does, and say what it removed when
+  it removes something.
+
 ## Document ingestion — open items (2026-10-09, released v0.69.0)
 
 - **Run hardening — RELEASED in v0.98.0 (2026-11-22), unseen running**

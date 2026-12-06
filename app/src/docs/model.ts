@@ -2782,6 +2782,65 @@ export function isThresholdRefusal(raw: string): boolean {
   return /list view threshold|exceeds the .*threshold/i.test(`${spErrorText(raw)} ${raw}`);
 }
 
+/** The app's own words for the two refusals a person was shown as
+ *  code (2026-12-06, issue 1, Ben's choice): every other refusal keeps
+ *  SharePoint's sentence. */
+export const SP_NOT_FOUND_WORDS =
+  "SharePoint could not find this document. It may have been renamed, moved or deleted. Refresh the list and try again.";
+export const SP_BAD_REQUEST_WORDS =
+  "SharePoint could not read this request. That is a fault in the app, not something you did. Please report it.";
+
+/** `\u003C` back to `<`: a reply inside a reply arrives with its angle
+ *  brackets written as codes. */
+const unescaped = (s: string): string =>
+  s.replace(/\\u([0-9a-fA-F]{4})/g, (_m, hex: string) => String.fromCharCode(parseInt(hex, 16)));
+
+/** The title of a reply that is a whole HTML page ("The resource cannot
+ *  be found."); "" when the text is not a page. Reads a page that was
+ *  cut short, too — the title is near its top. */
+export function htmlTitle(text: string): string {
+  const plain = unescaped(text);
+  if (!/<!doctype html|<html[\s>]/i.test(plain)) return "";
+  const m = /<title[^>]*>([^<]{1,200})<\/title>/i.exec(plain);
+  return m ? m[1].replace(/\s+/g, " ").trim() : "";
+}
+
+/** A refusal made short enough to carry about WITHOUT cutting through
+ *  its sentence: a reply that is an HTML page becomes its status and
+ *  its title, still in the shape the readers expect. Anything else is
+ *  cut at `max` as before. The whole reply stays in the console. */
+export function compactReply(text: string, max = 1500): string {
+  const title = htmlTitle(text);
+  if (title !== "") {
+    const status = /"status"\s*:\s*(\d{3})\b/.exec(text)?.[1];
+    return JSON.stringify(status !== undefined ? { status: Number(status), message: title } : { message: title });
+  }
+  return text.slice(0, max);
+}
+
+/** The JSON object a text STARTS with, when more text follows it
+ *  (SharePoint's reply, then "clientRequestId: …"). "" when there is
+ *  no whole object at the start. */
+function leadingJson(text: string): string {
+  let depth = 0;
+  let inString = false;
+  for (let i = 0; i < text.length; i++) {
+    const c = text[i];
+    if (inString) {
+      if (c === "\\") i++;
+      else if (c === '"') inString = false;
+      continue;
+    }
+    if (c === '"') inString = true;
+    else if (c === "{") depth++;
+    else if (c === "}") {
+      depth--;
+      if (depth === 0) return text.slice(0, i + 1);
+    }
+  }
+  return "";
+}
+
 export function spErrorText(raw: string): string {
   const deepest = (value: unknown, depth: number): string => {
     // a real refusal nests connector envelope → message string → JSON →
@@ -2793,6 +2852,17 @@ export function spErrorText(raw: string): string {
         try {
           return deepest(JSON.parse(trimmed), depth + 1) || trimmed;
         } catch {
+          // text after the reply ("clientRequestId: …") made the whole
+          // unreadable and the person was shown the raw reply
+          // (2026-12-06): read the object the text starts with
+          const head = leadingJson(trimmed);
+          if (head !== "" && head.length < trimmed.length) {
+            try {
+              return deepest(JSON.parse(head), depth + 1) || trimmed;
+            } catch {
+              return trimmed;
+            }
+          }
           return trimmed;
         }
       }
@@ -2810,8 +2880,16 @@ export function spErrorText(raw: string): string {
     }
     return "";
   };
-  const text = deepest(raw, 0);
-  return text === "" ? raw.slice(0, 300) : text.slice(0, 300);
+  let text = deepest(raw, 0) || raw;
+  // a reply that is a page: its title is the sentence
+  const title = htmlTitle(text);
+  if (title !== "") text = title;
+  // the request ids the connector appends are for the console, not for
+  // a person
+  text = text.replace(/\s*\b(clientRequestId|serviceRequestId):[\s\S]*$/, "").trim();
+  if (/^The resource cannot be found\.?$/i.test(text)) return SP_NOT_FOUND_WORDS;
+  if (/^The expression "[\s\S]*" is not valid\.?$/.test(text)) return SP_BAD_REQUEST_WORDS;
+  return text.slice(0, 300);
 }
 
 /**
@@ -2826,11 +2904,9 @@ export function textFieldGuidFromSchema(schemaXml: string): string {
   return m ? m[1].toLowerCase() : "";
 }
 
-/** A single-quoted OData string. SharePoint's own escape is doubling,
- *  and real document names carry apostrophes. Pure, so it lives here
- *  rather than in the transport — quoting is where injection would get
- *  in, and it is worth a test that runs without the SDK. */
-export const spQuote = (s: string): string => s.replace(/'/g, "''");
+// Text in a SharePoint address: `spAddr` in shared/sp/address.ts is the
+// one rule (2026-12-06). The apostrophe-only quoting that lived here is
+// gone — a `#` or `?` went straight through it.
 
 /**
  * Bytes as a string the JSON transport can carry: one character per

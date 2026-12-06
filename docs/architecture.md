@@ -1569,6 +1569,36 @@ conditional access all apply. The important roads:
   asks SharePoint by name and keeps the rows whose term id it picked
   (`matchesTermFilters`, `docs/filterModel.ts`).
   A refused step aborts before the check-in; nothing half-lands.
+- **Text in an address** (2026-12-06, issue review 2026-12-06):
+  `spAddr` (`shared/sp/address.ts`) is the ONE rule for a name, a path
+  or a search word placed between the quotes of a SharePoint address —
+  apostrophes doubled, then every character that means something in an
+  address converted to its code. Before it, a `#` ended the address and
+  a `?` started its query: a document named "… #2.docx" could not be
+  checked out. Three things the rule does not cover, each measured
+  through the connector the same day: **a comment travels in the body**
+  of the request (`checkInFile`, `approveFile` — SharePoint refuses a
+  `?` in an address however it is coded); **the older calls are not
+  used** (`Files/add`, `copyto`, `folders/add` decode a name a second
+  time, so "100%2B" arrived as "100+" — the app uses
+  `…/AddUsingPath` and `CopyFileByPath` in the body, and a template
+  copy is a new document of the copier's); and the connector's own
+  file operations take a name as a parameter, not an address.
+  `tools/address-gate.mjs` refuses text between quotes in an address
+  any other way, the retired `spQuote`, the three older calls and a
+  comment in an address. **The measure stays**: Settings → Documents →
+  "Test write access" ends with the awkward-text rows
+  (`docs/addressProbe.ts`), which send a name and a comment holding
+  `# % & + ?`, an apostrophe and an accent down every road and read
+  them back by a road that does not depend on the one under test.
+- **A refusal in words** (2026-12-06): `spErrorText` reads SharePoint's
+  sentence out of a reply that has text after it, gives the title of a
+  reply that is an HTML page, and drops the connector's request ids.
+  `compactReply` shortens a reply BEFORE it is stored without cutting
+  through its sentence (a page was cut at 1,500 characters and read as
+  code). Two refusals carry the app's own words —
+  `SP_NOT_FOUND_WORDS`, `SP_BAD_REQUEST_WORDS`; every other keeps
+  SharePoint's. The whole reply stays in the console.
 - **Previews**: presigned, cookie-free drive URLs (an iframe to SP is
   a third-party-cookie context that renders a blocked sign-in frame).
 - **Measured platform limits** the code respects: ≤12 lookup-type
