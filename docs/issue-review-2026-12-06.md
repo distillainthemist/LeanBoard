@@ -8,6 +8,10 @@ Ben's, made on 2026-12-06. **APPROVED by Ben, 2026-12-06.** Each
 tranche is walked item by item before it is built; the walk decisions
 are recorded under "The walks" below.
 
+**RELEASED as v0.103.1 on 2026-12-06 and closed** — see "Close-out"
+at the foot: both built; both stay Partially resolved until
+production shows them.
+
 ## Summary
 
 **Received:** 2 issues, both from Ben O'Brien, both in Documents.
@@ -474,9 +478,43 @@ person. Item 1 settles it.
   real phone and a second person are Ben's checks or UAT's.
 - UAT-DOC-143 and 144 (owner), UAT-DOC-145 (reader).
 
-## Close-out (completed in Phase 4)
+#### Tranche 2 test walk (Ben, dev, 2026-12-06)
+
+| # | Test | Result |
+|---|---|---|
+| 1 | Build v0.103.0-22: a document with no request waiting opens as before, and Document tasks lists as before | **Pass** |
+| 2 onward | A request raised by a second person, answered from the popup: approve, decline, let a reviewer in, two requests on one document, a library with no grant column, a reader who sees nothing, the phone | **Not run** — no second account on dev to raise a request. UAT-DOC-143, 144 and 145 hold the cases |
+
+**Tranche 2 test walk done, 2026-12-06: one pass, the rest not run.**
+The request card has been seen in the harness only. Report 2
+therefore closes as **Partially resolved** until an owner answers a
+request from the popup in production.
+
+## Close-out (Phase 4, 2026-12-06)
+
+**Released as v0.103.1 on 2026-12-06** at Ben's word ("Pass, no second
+account, cut the release"), app-only, no schema; Utilities unchanged.
+The answers are in `issue-resolutions-2026-12-06.csv`, one row per
+report, read clean by the app's own import reader.
 
 | # | Final status | Release | Tested (Y/N, how) | Deviation from plan |
 |---|---|---|---|---|
-| 1 | | | | |
-| 2 | | | | |
+| 1 | Partially resolved | v0.103.1 | Y in part — Ben on dev: the write probe twice, nine of ten walk tests. N for the reported scenario itself (test 8, no second account) | Comments go in the request body, not the address: SharePoint refuses a `?` in an address however it is coded (the probe). The three older calls were replaced by the newer ones, Ben's choice against the recommendation to leave them. A template copy now carries its own Created and Created by (finding A). An address gate was added |
+| 2 | Partially resolved | v0.103.1 | N — Ben on dev: the no-request case only. The card was checked in the harness at desktop and phone width | The plan's "no new read" was wrong for an owner: one read of the request record at document open, for owners and document admins. Document tasks was moved onto the same rule and the same answers |
+
+**Exceptions:**
+
+| What | Why it matters | Who |
+|---|---|---|
+| Report 1 is Partially resolved | Nobody has approved an edit request whose reason holds a `#` since the fix. The stuck request on MP SW 3101 is the test: approve it in production after the install | Ben |
+| Report 2 is Partially resolved | The request card has never been seen in the running app, on a desktop or a phone, and no answer has been given from it. Its answers are the ones Document tasks has always used, but the card's wiring is unseen | Ben, or UAT-DOC-143, 144 and 145 in production |
+| A refused approval still falls back to a publish with no comment | Found in test 4. The cause that made it bite (a `#` in the comment) is gone, but any other refusal of the approval call would still publish and drop the comment silently | Ben to decide; not on the backlog until he does |
+| A template copy's Created and Created by changed | Sites that sort or report on Created will see new documents carry the day they were added, and older ones the template's date | Ben, to the sites |
+| The interim rule can be lifted | "No `#` or `?` in a reason or comment" was given to the sites; it is not needed once v0.103.1 is installed | Ben, to the sites |
+| Report 16 of the 2026-11-25 round | Probably this cause; that request's reason is not on record, so it is not proven. It stays as answered then | none |
+
+**In production, in this order:** install the app; "Lock every older
+build" (an older bundle still breaks on a `#`); run Settings →
+Documents → "Test write access" once and keep the copied results;
+approve the request on MP SW 3101; have an owner answer one request
+from a document's popup, on a desktop and on a phone.

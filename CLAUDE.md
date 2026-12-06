@@ -544,6 +544,31 @@ workflow (the asset is replaced) and import again.
   review's summary tiles and the task banner heading removed) is
   SOLUTION-CARRYING for the Utilities app only: prod imports the managed
   solution; the LeanBoard app is unchanged. No schema change.
+  v0.103.1 (2026-12-06, app-only, no schema; Utilities unchanged: the
+  2026-12-06 issue round — `docs/issue-review-2026-12-06.md`, closed
+  with `docs/issue-resolutions-2026-12-06.csv`. THREE RULES: (1)
+  **text goes into a SharePoint address through `spAddr` and no other
+  way** — `shared/sp/address.ts`, for every name, path and search word
+  between quotes; `tools/address-gate.mjs` refuses the rest (its
+  escape is the comment `address-gate: ok — <why>`). (2) **a comment
+  never goes in an address** — SharePoint refuses a `?` there however
+  it is coded; `checkInFile` and `approveFile` send it in the request
+  BODY. (3) **the newer calls only** — `Files/AddUsingPath`,
+  `Folders/AddUsingPath`, `SP.MoveCopyUtil.CopyFileByPath`; the older
+  `Files/add`, `folders/add` and `copyto` decode a name twice. Also:
+  a request is answered where it is met — the popup's cards and the
+  Document tasks row take who presides and the card's words from
+  `docs/requestsModel.ts` and share ONE set of answers
+  (`letReviewerIn`, `openApproveFor`, `openDeclineFor` in
+  `docsScreen.ts`); never write an answer a second time. A refusal
+  reads in words (`spErrorText`, `compactReply`). A template copy
+  carries its own Created and Created by. Prod: install the app,
+  "Lock every older build", run "Test write access" once. BOTH
+  REPORTS ARE PARTIALLY RESOLVED: dev has no second account, so the
+  reported approval and the request card are unseen running. LESSON:
+  measure through the connector before choosing a coding — the first
+  probe refused both codings that looked right on paper, and showed
+  three calls spoiling names nobody had reported.)
   v0.103.0 (2026-12-06, SCHEMA-CARRYING — one column,
   `ben_shortdescription` on `ben_ltkpriority`; Utilities changed: the
   2026-12-02 issue round — `docs/issue-review-2026-12-02.md`, closed

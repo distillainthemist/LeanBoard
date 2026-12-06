@@ -5,6 +5,17 @@ its decision date and enough context to pick it up cold. The phase plans
 (`leanboard-phase5-plan.md`, `leanboard-standard-documents-plan.md`)
 stay the design detail; this is the queue.
 
+## Released in v0.103.1 (2026-12-06)
+
+**The 2026-12-06 issue round** — two reports, not from this queue:
+`issue-review-2026-12-06.md`. Text made safe in a SharePoint address
+by one rule; a request answered in the document's popup. One line
+joined this list, under "Documents — open items (2026-12-06)": Add
+document drops `# % &` from a new name while Rename allows them, with
+the upload limit. Both reports stay open until production shows them:
+the stuck request on MP SW 3101 approved, and a request answered from
+the popup on a desktop and a phone.
+
 ## Released in v0.103.0 (2026-12-06)
 
 **The 2026-12-02 issue round** — six reports, not from this queue:

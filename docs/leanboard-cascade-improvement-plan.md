@@ -1515,6 +1515,49 @@ reschedule/cancel history with a reason picklist.
   **Unexplained and still open:** report 1's own fault (a 2027 view
   with no pillar row, not reproduced) and why Approve failed on the
   edit request of report 16.
+- **2026-12-06 — released as v0.103.1** (app-only, no schema;
+  Utilities unchanged). **The 2026-12-06 issue round**, two reports
+  filed against v0.102.1 in production (`issue-review-2026-12-06.md`,
+  two tranches, each walked item by item; closed with
+  `issue-resolutions-2026-12-06.csv`, read clean by the app's own
+  import reader). **Production:** install the app, then "Lock every
+  older build" — an older bundle still fails on a `#` or a `?`. Then
+  run "Test write access" once, approve the stuck request on
+  MP SW 3101, and have an owner answer a request from a document's
+  popup on a desktop and a phone. **Tell the sites:** any character
+  can be typed in a reason or a comment again; a document made from a
+  template now carries its own Created and Created by (before, the
+  template's).
+  **Issue 1 — approving an edit request failed:** text was written
+  into the address of a request to SharePoint with only its
+  apostrophes made safe, so a `#` cut the address short and a `?`
+  began its query. Twelve places did it: every check-in and approval
+  comment, every file and folder name. Now ONE rule
+  (`shared/sp/address.ts` `spAddr`), held by `tools/address-gate.mjs`.
+  Measured through the connector before anything was chosen
+  (`docs/addressProbe.ts`, at the end of "Test write access"): a
+  comment cannot ride in an address at all, so it goes in the request
+  BODY; three older calls decode a name twice, so they were replaced
+  by `AddUsingPath` and `CopyFileByPath`. A refusal now reads in
+  words (`spErrorText`, `compactReply`). Found on the way: a refused
+  approval falls back to a publish that records no comment, so an
+  approval comment with a `#` had been published and lost silently.
+  **Issue 2 — a request answered in the document's popup:** the
+  message that announces a request links to the document, and the
+  document offered no way to answer it. A card for each waiting
+  request now sits in the popup's decision area, for the document's
+  owners and document admins, and leads while it waits. One rule for
+  who answers and what the card says (`docs/requestsModel.ts`), one
+  set of answers shared with Document tasks (`letReviewerIn`,
+  `openApproveFor`, `openDeclineFor`).
+  **Tested on dev by Ben:** the probe twice; tranche 1, nine of ten
+  walk tests; tranche 2, one test. **Released with these unseen:**
+  the reported scenario itself and everything about the request card
+  in the running app — dev has no second account to raise a request.
+  Both reports are Partially resolved until production shows them.
+  **Left open:** the publish fallback that drops a comment; Add
+  document still removes `# % &` from a new name, and an upload still
+  turns "%2B" into "+" (backlog).
 - **2026-12-06 — released as v0.103.0** (SCHEMA-CARRYING: one column,
   `ben_shortdescription` on `ben_ltkpriority`; Utilities changed — the
   four-digit year). **The 2026-12-02 issue round**, six reports filed
