@@ -362,6 +362,11 @@ check the window, 1 half checks, 3 are right (the type-ahead list,
 - Issue 3 and O1: `docs/filterModel.ts` (`dateBoxReady`,
   `dateRangeToApply`, `modifiedRangeToApply`), the date boxes no longer
   redraw the pane, a Clear button beside them. UAT-DOC-136.
+- Found in the test walk (2026-12-06): a date box let its year run to
+  six digits (01/01/202501), as a browser does for a date box with no
+  upper limit. `shared/ui/dateYear.ts` gives every date box in both
+  apps, cards included, the limit 9999-12-31 as it takes the cursor; a
+  box with a limit of its own keeps it. UAT-DOC-136 step 1.
 - The rule: `shared/ui/placePopup.ts` — `popupPlace` (pure, eight
   tests) and `placePopup`. Below if it fits; above if it fits there;
   else the roomier side with a height limit; a window too short for

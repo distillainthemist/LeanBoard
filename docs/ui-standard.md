@@ -58,6 +58,12 @@ the same commit.
   surfaces (settings dialogs, wizard shells) the same look is
   `.ltk-cs-seg` / `.ltk-cs-segbtn(-on)` — never a row of grey
   `ltk-check` chips for mutually exclusive modes (Ben, 2026-08-30).
+- **Date boxes — a four-digit year** (Ben, test walk 2026-12-06). A
+  browser lets the year of a date box with no upper limit run to six
+  digits. `shared/ui/dateYear.ts` gives every date box the limit
+  9999-12-31 as it takes the cursor, in both apps and in the cards. Do
+  not set that limit by hand; a box that needs a tighter one (no later
+  than today) sets its own `max` and keeps it.
 - **Menus — one menu for the whole app** (Ben, 2026-12-06; issue
   review 2026-12-02, issue 2). Every ⋮ menu, row menu and pick-one list
   under a button is `openMenu(button, entries)` from `app/src/menu.ts`:

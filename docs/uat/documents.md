@@ -1448,12 +1448,12 @@ persona: reader
 modules: docs/docsScreen.ts docs/filterModel.ts
 preconditions: a library with documents approved in different years; Filters open on a date column such as Approval date
 steps:
-1. Click the "from" box and type a whole date by keyboard, digit by digit: 01/01/2026. Watch the cursor and the list.
+1. Click the "from" box and type a whole date by keyboard, digit by digit: 01/01/2026. Watch the cursor and the list. Then type two more digits.
 2. With that filter on, type a different date over it. Watch the list while the year is half typed.
 3. Pick a "to" date from the calendar.
 4. Delete the "from" date entirely. Then press Clear.
 5. Filters → Modified → Custom range: set a from date and a to date → Apply range. Then leave "from" empty and apply again.
-expected: step 1 the cursor stays in the box for all eight digits and the list filters once, at the last digit — never for a year such as 0002; step 2 the list keeps the earlier filter until the new date is complete, then changes once; step 3 the list filters at once and Clear shows beside the boxes; step 4 the list opens at that end as soon as the box is empty; Clear empties both boxes and removes the filter; the pane is never redrawn under the cursor; step 5 the list shows only documents modified in the range, the chip reads "Modified: <from> – <to>" (an open end reads "…"), and the presets are off — before 2026-12-06 Apply range did nothing
+expected: step 1 the cursor stays in the box for all eight digits and the list filters once, at the last digit — never for a year such as 0002; the year never holds more than four digits (further digits type over it); step 2 the list keeps the earlier filter until the new date is complete, then changes once; step 3 the list filters at once and Clear shows beside the boxes; step 4 the list opens at that end as soon as the box is empty; Clear empties both boxes and removes the filter; the pane is never redrawn under the cursor; step 5 the list shows only documents modified in the range, the chip reads "Modified: <from> – <to>" (an open end reads "…"), and the presets are off — before 2026-12-06 Apply range did nothing
 ### UAT-DOC-137 — Documents menus and panes stay inside the window
 persona: controller
 modules: menu.ts docs/docsScreen.ts docs/viewer.ts docs/ingestionScreen.ts docs/fieldUi/page.ts docs/fieldUi/popMenu.ts

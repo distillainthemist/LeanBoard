@@ -5,6 +5,10 @@
 
 import "./style.css";
 import { el, clear } from "./dom";
+import { capDateYears } from "../../shared/ui/dateYear";
+
+// a date box takes a four-digit year, wherever it is
+capDateYears();
 
 const root = document.getElementById("app")!;
 

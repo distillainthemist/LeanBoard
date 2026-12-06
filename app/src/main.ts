@@ -5,10 +5,14 @@
 
 import { setActionAttachmentsProvider, setActionDirectoryProvider, setActionLinkProvider, setActionMessageProvider, setActionTeamProvider, setActionViewerProvider, setEndorsementLookup, setRescheduleProvider } from "../../shared/ui/actionLinkProvider";
 import { el, clear } from "../../shared/ui/dom";
+import { capDateYears } from "../../shared/ui/dateYear";
 import { boardOrigin, REOPEN_PRIORITY_KEY } from "./improvement/boardOrigin";
 import { getLeaveGuard, setLeaveGuard } from "./navGuard";
 import "./style.css";
 import { releaseFramesExcept } from "./embedFrames";
+
+// a date box takes a four-digit year, wherever it is
+capDateYears();
 
 // what an action may be linked to — every action dialog reads this one
 // provider (loaded on first use; the shell carries the registry only)
