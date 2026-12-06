@@ -421,6 +421,18 @@ backlog line on Add document's names carries the limit; the probe's
 upload row reports it as a known limit, with a tick, and stays out of
 the summary — it still warns if an upload spoils anything else.
 
+### Tranche 2 (issue 2), walked 2026-12-06
+
+**A correction to the plan, found before the walk.** The brief says
+"No new read: the popup already reads the request record". That is
+wrong for an owner: the popup reads the record only for a person who
+could ASK for access (`canRequestAccess`), and an owner is never that
+person. Item 1 settles it.
+
+| # | Item | Decision |
+|---|---|---|
+| 1 | Where the popup learns that a request waits | **A fresh read when the document opens**, of the one request record, only for the people who could answer (the document's owners and document admins). The popup paints first; the request appears when the read lands. Not the tasks count's reading: that is taken when Documents opens and after a step, so a request raised mid-session would show nowhere |
+
 ## Close-out (completed in Phase 4)
 
 | # | Final status | Release | Tested (Y/N, how) | Deviation from plan |
