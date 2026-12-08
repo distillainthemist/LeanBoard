@@ -946,6 +946,33 @@ brings back what was typed. Covers an initiative's metric and a
 priority's own measure, which share the form. Checked in the harness.
 UAT-IMP-021 step 1.
 
+**Test walk (dev, Ben, 2026-12-09; tests 1 to 3 on `v0.103.1-8-g094fa3a`, the rest on `v0.103.1-9-gc270c2f`).**
+
+| # | Test | Result |
+|---|---|---|
+| 1 | The five master colours have no ×, say why on hover, and keep a name when emptied | Pass |
+| 2 | A picklist option counts as something: the starter four, the refusal, older metrics untouched | Pass |
+| 3 | A reading that ends the metric stops the stale mark, and a later reading brings it back | Pass |
+| 4 | O2: the metric form shows the number fields only for a value against a target | Pass |
+| 5 | A value driver's picklist uses the same options editor | Pass |
+| 6 | A standalone KPI card leaves out an option until it counts as something; Quarterly is offered | Pass |
+| 7 | A long option label reads from its first letter in three places; the limit of 24 | Pass |
+| 8 | Metrics are named in the board overview | Pass |
+| 9 | No Date row for monthly; a quarterly metric named by its months, in the grid and on the chart | Pass |
+| 10 | The tile follows a change made on another tab, and from the popup | Pass |
+| 11 | The Initiatives tab says which key metrics are on the tile; "Add to measures" | Pass |
+| 12 | Starring a metric asks once, and the tile follows the answer | Pass |
+
+All twelve passed. Tranche 3 is built and tested on dev, unreleased.
+Test 10 was the part seen only simulated before: a real tab switch in
+the hub. **To UAT, unseen:** the restore of a removed At risk (dev's
+list has it; production shows it at the release), and a star on an
+initiative linked only to a priority the person does not manage (a
+super admin manages them all).
+
+**The first release is ready on Ben's word:** tranches 1 to 3, app
+only, no schema.
+
 ## Close-out (completed in Phase 4)
 
 | # | Final status | Release | Tested (Y/N, how) | Deviation from plan |
