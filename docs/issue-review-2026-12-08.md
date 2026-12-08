@@ -817,6 +817,34 @@ milder form of the same squeeze. UAT-RIT-025 step 6.
 - **Not measurable in the harness:** the gain. The harness answers in
   a tenth of a second. Dev and then production say what it is.
 
+**Test walk (dev `v0.103.1-6-g333143b`, Ben, 2026-12-09).**
+
+| # | Test | Result |
+|---|---|---|
+| 1 | The figure left of ⋮, its list, and the screen unchanged behind it | Pass |
+| 2 | Settings and straight back: a smaller figure, reads marked "remembered", Copy pastes as columns | Pass |
+| 3 | No SharePoint request starts until the first screen is drawn; Documents still opens promptly | Pass |
+| 4 | No figure on a board's Priorities card, in the executive summary, or under View as; back for a super admin | Pass |
+
+All four passed. Tranche 2 is built and tested on dev, unreleased.
+
+**The first real numbers (dev, Ben's two pastes, test 2).**
+
+| | Fresh open | Settings and back |
+|---|---|---|
+| To first paint | 2.0 s | 0.5 s |
+| Slowest read | Your manager, 1.6 s | Priorities' own readings, 0.3 s |
+| Every table read | 0.4 s or less | 0.0 s, remembered |
+
+On dev the fresh open waited on the directory's manager lookup, not on
+a table: 1.6 of the 2.0 seconds, and the screen waits for it before it
+draws. It is the first named candidate for step two. **Not acted on:**
+one measurement, on dev, where the tables are tiny (28 cascade rows,
+five initiatives). Production's list decides, as agreed. Seen in the
+pastes and left alone: a read served by a store's own memory
+(Initiatives on the fresh open, the manager on the return) shows 0.0
+with no "remembered" mark.
+
 ## Close-out (completed in Phase 4)
 
 | # | Final status | Release | Tested (Y/N, how) | Deviation from plan |
