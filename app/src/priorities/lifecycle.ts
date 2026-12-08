@@ -59,6 +59,7 @@ import {
   ragPaletteKey,
   MEASURE_CAP,
   reviewQueue,
+  pillarColour,
   sameOrg,
   senderFlags,
 } from "./model";
@@ -913,7 +914,8 @@ export function openPriorityOverlay(ctx: LifecycleCtx, p: Priority, onEdit: (p: 
     const head = el("div", "app-cp-ov-head");
     const headText = el("div", "app-cp-ov-headtext");
     const chip = el("span", "app-cp-ov-pillar", pillar ? `${parentL1 ? parentL1.name + " › " : ""}${pillar.name}` : "No sub-pillar");
-    const colour = pillar?.color || parentL1?.color || "";
+    // the PILLAR's colour (report 12, 2026-12-08: a sub-pillar's own is retired)
+    const colour = pillar ? pillarColour(data.pillars, pillar.id) : "";
     if (colour !== "") {
       chip.style.background = `color-mix(in srgb, ${colour} 14%, white)`;
       chip.style.color = `color-mix(in srgb, ${colour} 82%, black)`;

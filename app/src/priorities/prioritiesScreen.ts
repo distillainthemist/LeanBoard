@@ -24,6 +24,9 @@ import { changeStamp, changeVersion, onTabFronted, READINGS_TOPIC } from "../sto
 import { PRIORITIES_TOPIC } from "./topics";
 import { el, clear } from "../../../shared/ui/dom";
 import { paletteMap } from "../../../shared/palette";
+import { textOn } from "../../../shared/tokens";
+import { prioritiesSnapshotSvg } from "./snapshotSvg";
+export { prioritiesSnapshotSvg };
 import { todayIso } from "../../../shared/schema/id";
 import { openOwn } from "./actionsTabModel";
 import { showLoading } from "../loading";
@@ -132,6 +135,8 @@ import {
   waitingAt,
   periodFor,
   Pillar,
+  headerNames,
+  pillarColour,
   pillarSpans,
   Priority,
   prioritiesForOrg,
@@ -170,44 +175,7 @@ export interface PrioritiesMountOpts {
   };
 }
 
-const esc = (t: string): string => t.replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;");
 
-/** Tile snapshot (§8): vision band, objective headings and status edges
- *  only — no metric text, unreadable at tile size. Pure. */
-export function prioritiesSnapshotSvg(
-  title: string,
-  vision: string,
-  columns: { name: string; color: string; edges: string[] }[]
-): string {
-  const W = 480;
-  const H = 320;
-  const n = Math.max(1, Math.min(columns.length, 6));
-  const gap = 8;
-  const left = 16;
-  const colW = (W - left * 2 - gap * (n - 1)) / n;
-  const parts: string[] = [];
-  parts.push(`<rect width="${W}" height="${H}" fill="#ffffff"/>`);
-  parts.push(`<text x="16" y="30" font-size="18" font-weight="600" fill="#111" font-family="system-ui, sans-serif">${esc(title.slice(0, 44))}</text>`);
-  parts.push(`<rect x="16" y="44" width="${W - 32}" height="34" rx="6" fill="${vision !== "" ? "#26241f" : "#f4f1ea"}"/>`);
-  parts.push(
-    `<text x="${W / 2}" y="66" text-anchor="middle" font-size="13" font-weight="600" fill="${vision !== "" ? "#fff" : "#8b8478"}" font-family="system-ui, sans-serif">${esc((vision || "No vision statement set").slice(0, 70))}</text>`
-  );
-  columns.slice(0, 6).forEach((c, i) => {
-    const x = left + i * (colW + gap);
-    parts.push(`<rect x="${x}" y="92" width="${colW}" height="40" rx="5" fill="${esc(c.color || "#6d675c")}"/>`);
-    const words = c.name.split(/\s+/);
-    const l1 = words.slice(0, 2).join(" ");
-    const l2 = words.slice(2, 4).join(" ");
-    parts.push(`<text x="${x + 6}" y="${l2 ? 108 : 116}" font-size="11" font-weight="700" fill="#fff" font-family="system-ui, sans-serif">${esc(l1.slice(0, 16))}</text>`);
-    if (l2) parts.push(`<text x="${x + 6}" y="122" font-size="11" font-weight="700" fill="#fff" font-family="system-ui, sans-serif">${esc(l2.slice(0, 16))}</text>`);
-    c.edges.slice(0, 5).forEach((edge, j) => {
-      const y = 142 + j * 32;
-      parts.push(`<rect x="${x}" y="${y}" width="${colW}" height="26" rx="4" fill="#faf8f4" stroke="#e4dfd6"/>`);
-      parts.push(`<rect x="${x}" y="${y}" width="4" height="26" rx="2" fill="${esc(edge || "#9a948a")}"/>`);
-    });
-  });
-  return `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 ${W} ${H}">${parts.join("")}</svg>`;
-}
 
 /**
  * Short-lived memo for the screen's boot reads. The board grid re-renders
@@ -885,7 +853,8 @@ export function mountPriorities(parent: HTMLElement, opts: PrioritiesMountOpts =
             visions[orgKey(state.org)] ?? "",
             columns.map((c) => ({
               name: c.name,
-              color: c.color || data.pillars.find((x) => x.id === c.parentId)?.color || "",
+              color: pillarColour(data.pillars, c.id),
+              pillar: data.pillars.find((x) => x.id === c.parentId)?.name ?? "",
               edges: (byColumn.get(c.id) ?? []).map((p) => stateHex(pStatus(p).state)),
             }))
           )
@@ -1364,7 +1333,8 @@ export function mountPriorities(parent: HTMLElement, opts: PrioritiesMountOpts =
         const l1 = data.pillars.find((x) => x.id === col.parentId);
         return {
           name: col.name,
-          color: col.color || "",
+          // a sub-pillar's own colour is retired (report 12): the pillar's paints
+          color: "",
           pillarName: l1?.name ?? "",
           pillarColor: l1?.color ?? "",
           priorities: (byColumn.get(col.id) ?? []).map((p) => {
@@ -1649,7 +1619,6 @@ export function mountPriorities(parent: HTMLElement, opts: PrioritiesMountOpts =
       // Each pillar is a rectangle stretched over its own sub-pillar
       // columns (settings order); click filters to that pillar, ✕ clears.
       const rail1 = el("div", "app-cp-label", "Strategic pillars");
-      rail1.style.gridRow = "1 / span 2";
       grid.appendChild(rail1);
       const spans = columns.length > 0 ? pillarSpans(data.pillars, columns) : [];
       if (spans.length === 0) {
@@ -1657,69 +1626,103 @@ export function mountPriorities(parent: HTMLElement, opts: PrioritiesMountOpts =
         none.appendChild(el("span", "app-cp-muted", "No pillars yet — a super admin sets them in Settings → Priorities."));
         grid.appendChild(none);
       }
-      for (const sp of spans) {
+      // ONE header (report 12, issue review 2026-12-08): the coloured
+      // sub-pillar bar is gone. A pillar with several sub-pillars names
+      // them, small and faint, along its lower edge, one over each
+      // column; a pillar with one names none (it is the tooltip). The
+      // strip is the same block as the pillar's bar — same colour, no
+      // gap — placed in the grid so each name sits over its own column.
+      const { anyNamed, named } = headerNames(spans);
+      rail1.style.gridColumn = "1";
+      // (with no sub-pillars at all the "No sub-pillars" cell is row 2)
+      rail1.style.gridRow = anyNamed || columns.length === 0 ? "1 / span 2" : "1";
+      let at = 2; // the grid column of the span's first sub-pillar
+      let ci = 0; // …and that sub-pillar's place in `columns`
+      spans.forEach((sp, k) => {
         const l1 = sp.pillar;
+        const cols = columns.slice(ci, ci + sp.span);
+        const place = `${at} / span ${sp.span}`;
         const on = l1 !== null && state.l1 === l1.id;
-        const box = el(l1 ? "button" : "div", "app-cp-l1span" + (on ? " app-cp-l1span-on" : "") + (l1 ? "" : " app-cp-l1span-none"));
-        box.style.gridColumn = `span ${sp.span}`;
+        const box = el(l1 ? "button" : "div", "app-cp-l1span" + (on ? " app-cp-l1span-on" : "") + (l1 ? "" : " app-cp-l1span-none") + (named[k] ? " app-cp-l1span-top" : ""));
+        box.style.gridColumn = place;
+        box.style.gridRow = anyNamed && !named[k] ? "1 / span 2" : "1";
+        // the text reads on the pillar's own colour, light or dark
+        const fill = l1 && l1.color !== "" ? l1.color : "";
+        const ink = fill !== "" ? textOn(fill) : "";
+        const filter = () => {
+          if (!l1) return;
+          state.l1 = on ? null : l1.id;
+          render();
+        };
         if (l1) {
           const b = box as HTMLButtonElement;
           b.type = "button";
           b.textContent = on ? `${l1.name} ✕` : l1.name;
-          b.title = on ? "Clear the pillar filter" : `Show only ${l1.name}`;
-          if (l1.color !== "") {
-            b.style.background = l1.color;
-            b.style.borderColor = l1.color;
-            b.style.color = "#fff";
+          const lone = !named[k] && cols[0] ? `${cols[0].name}. ` : "";
+          b.title = lone + (on ? "Clear the pillar filter" : `Show only ${l1.name}`);
+          if (fill !== "") {
+            b.style.background = fill;
+            b.style.borderColor = fill;
+            b.style.color = ink;
           }
-          b.addEventListener("click", () => {
-            state.l1 = on ? null : l1.id;
-            render();
-          });
+          b.addEventListener("click", filter);
         } else {
           box.textContent = "—";
           box.title = "Sub-pillars whose pillar is retired";
         }
         grid.appendChild(box);
-      }
-      for (const col of columns) {
-        const head = el("div", "app-cp-colhead", col.name);
-        const parentL1 = data.pillars.find((p) => p.id === col.parentId);
-        const colour = col.color || parentL1?.color || "";
-        if (colour !== "") {
-          head.style.background = colour;
-          head.style.color = "#fff";
+        if (named[k]) {
+          const strip = el("div", "app-cp-substrip" + (l1 ? "" : " app-cp-substrip-none") + (on ? " app-cp-substrip-on" : ""));
+          strip.style.gridColumn = place;
+          strip.style.gridRow = "2";
+          strip.style.gridTemplateColumns = `repeat(${sp.span}, minmax(0, 1fr))`;
+          if (fill !== "") {
+            strip.style.background = fill;
+            strip.style.borderColor = fill;
+            strip.style.color = ink;
+          }
+          for (const col of cols) {
+            const name = el("span", "app-cp-subname", col.name);
+            name.title = col.name;
+            strip.appendChild(name);
+          }
+          // a click on a name filters to the pillar, like its bar
+          if (l1) strip.addEventListener("click", filter);
+          grid.appendChild(strip);
         }
-        head.addEventListener("click", () => {
-          state.lastColumn = col.id;
-        });
-        // the sub-pillar's latest health score (decision 9) — on request
+        // each sub-pillar's latest health score (decision 9) — on request
         // only (the kebab's "Health check scores", Ben 2026-11-01): the
-        // score alone, right-aligned, never wrapping; the date and the
-        // scale live in the tooltip; a check older than
-        // HEALTH_CHIP_STALE_DAYS reads hollow; the chip opens the check
+        // score alone, top right of its column inside the header; the
+        // date and the scale live in the tooltip; a check older than
+        // HEALTH_CHIP_STALE_DAYS reads hollow; the chip opens the check.
+        // Its own piece of the grid: a button cannot sit in the bar's.
         if (state.showHealth && state.org.site !== "") {
-          void import("../health/entry").then(async ({ healthEnabled, latestFor }) => {
-            if (!(await healthEnabled(state.org.site, "priorities")) || !head.isConnected) return;
-            const scope = { type: "priorities" as const, site: state.org.site, pillarId: col.id, org: { ...state.org }, label: `${col.name} — ${orgName(state.org)}` };
-            const { latest } = await latestFor(scope);
-            if (latest !== null && head.isConnected) {
+          cols.forEach((col, j) => {
+            const column = at + j;
+            void import("../health/entry").then(async ({ healthEnabled, latestFor }) => {
+              if (!(await healthEnabled(state.org.site, "priorities")) || !grid.isConnected) return;
+              const scope = { type: "priorities" as const, site: state.org.site, pillarId: col.id, org: { ...state.org }, label: `${col.name} — ${orgName(state.org)}` };
+              const { latest } = await latestFor(scope);
+              if (latest === null || !grid.isConnected) return;
               const stale = healthChipStale(latest.date, today);
-              const chip = el("button", "app-link app-cp-hcchip" + (stale ? " app-cp-hcchip-stale" : ""), latest.score.value === null ? "—" : latest.score.value.toFixed(1)) as HTMLButtonElement;
+              const chip = el("button", "app-link app-cp-hcchip app-cp-hcchip-head" + (stale ? " app-cp-hcchip-stale" : "") + (ink === "#ffffff" ? "" : " app-cp-hcchip-onlight"), latest.score.value === null ? "—" : latest.score.value.toFixed(1)) as HTMLButtonElement;
               chip.type = "button";
-              chip.title = `Health check ${latest.date}${stale ? " (more than 90 days ago)" : ""}: ${latest.score.value === null ? "no score" : `${latest.score.value.toFixed(1)} of 5`} — open`;
+              chip.style.gridColumn = String(column);
+              chip.style.gridRow = "1";
+              chip.title = `${col.name}. Health check ${latest.date}${stale ? " (more than 90 days ago)" : ""}: ${latest.score.value === null ? "no score" : `${latest.score.value.toFixed(1)} of 5`} — open it`;
               chip.addEventListener("click", (e) => {
                 e.stopPropagation();
                 void import("../health/checkDialog").then(({ openHealthCheck }) =>
                   openHealthCheck({ host: wrap, scope, mayRun: canManage(), isAdmin: viewer.role !== "user", onChanged: () => render() })
                 );
               });
-              head.appendChild(chip);
-            }
+              grid.appendChild(chip);
+            });
           });
         }
-        grid.appendChild(head);
-      }
+        at += sp.span;
+        ci += sp.span;
+      });
       if (columns.length === 0) {
         const none = el("div", "app-cp-colhead app-cp-colhead-empty", "No sub-pillars");
         grid.appendChild(none);

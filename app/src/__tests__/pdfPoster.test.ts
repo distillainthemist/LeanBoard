@@ -84,11 +84,19 @@ describe("layoutPoster", () => {
     expect(MIN_COLUMN_W).toBe(150);
     expect(/q (0\.\d+) 0 0 \1 /.test(pages[0].ops.join("\n"))).toBe(true);
   });
-  it("wraps a long head and never writes a page count", () => {
-    const pages = layoutPoster(doc([col("Continuous improvement - licence to operate and social value", "Strong sustainability & social licence", [prio(1)])]));
-    const ops = pages[0].ops.join("\n");
-    expect(ops).toContain("(Continuous improvement - licence to");
-    expect(ops).not.toContain("page 1 of");
+  it("names the sub-pillars of a pillar with several, wrapped, and not a lone one (report 12, 2026-12-08)", () => {
+    const long = "Continuous improvement - licence to operate and social value";
+    // one sub-pillar under its pillar: the pillar's name only
+    const lone = layoutPoster(doc([col(long, "Strong sustainability & social licence", [prio(1)])]))[0].ops.join("\n");
+    expect(lone).toContain("(Strong sustainability");
+    expect(lone).not.toContain("(Continuous improvement");
+    // two under one pillar: both named inside its header
+    const two = layoutPoster(doc([col(long, "Sustainability", [prio(1)]), col("Other work", "Sustainability", [prio(2)])]))[0].ops.join("\n");
+    expect(two).toContain("(Continuous improvement");
+    expect(two).toContain("(Other work)");
+    expect(two).toContain("(Sustainability)");
+    // …and never a page count
+    expect(two).not.toContain("page 1 of");
   });
   it("says so when no columns are visible", () => {
     expect(layoutPoster(doc([]))[0].ops.join("\n")).toContain("No sub-pillars are visible");

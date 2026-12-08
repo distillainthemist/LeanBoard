@@ -8,6 +8,7 @@
 // the doc and downloads the bytes.
 
 import { Page, pdfString, textWidth, winAnsiBytes, wrapText } from "../issues/pdf";
+import { textOn } from "../../../shared/tokens";
 
 export interface PosterObjective {
   name: string;
@@ -70,6 +71,16 @@ export function rgb(hex: string): string {
   if (!m) return "0.6 0.58 0.54";
   const v = parseInt(m[1], 16);
   return [16, 8, 0].map((s) => n2(((v >> s) & 0xff) / 255)).join(" ");
+}
+
+/** A sub-pillar's name inside its pillar's header: small, regular. */
+const SUB_NAME_PT = 7.5;
+const SUB_NAME_LEAD = 9;
+
+/** The text colour on a pillar's fill, as a PDF colour: white on a dark
+ *  one, near-black on a light one (the same rule as the screen). */
+export function posterInk(fill: string): string {
+  return textOn(fill) === "#ffffff" ? WHITE : rgb("#141414");
 }
 
 /** Consecutive columns of one pillar share a span: [{pillar, from, count}]. */
@@ -271,35 +282,43 @@ export function layoutPoster(doc: PosterDoc): Page[] {
   if (n > 0) {
     m.railLabel(0, my - 4, RAIL_W, "Strategic pillars");
     // pillar spans: wrapped names, the row as tall as the tallest
+    // ONE header a pillar (report 12, issue review 2026-12-08): the row
+    // of coloured sub-pillar heads is gone. A pillar with several
+    // sub-pillars names them in small regular type along its lower
+    // edge, one over each column; a pillar with one names none.
     const spans = pillarSpansOf(doc.columns).map((sp) => ({
       ...sp,
       x: contentX + sp.from * (colW + GAP),
       w: sp.count * colW + (sp.count - 1) * GAP,
       lines: headLines(sp.name !== "" ? sp.name : "—", 10, sp.count * colW + (sp.count - 1) * GAP - 12),
+      subs: sp.count > 1 ? doc.columns.slice(sp.from, sp.from + sp.count).map((c) => headLines(c.name, SUB_NAME_PT, colW - 8).slice(0, 2)) : [],
     }));
-    const spanH = Math.max(...spans.map((sp) => sp.lines.length)) * 12.5 + 9;
+    const nameH = Math.max(...spans.map((sp) => sp.lines.length)) * 12.5 + 9;
+    const subH = Math.max(0, ...spans.map((sp) => Math.max(0, ...sp.subs.map((l) => l.length)))) * SUB_NAME_LEAD;
+    const spanH = nameH + (subH > 0 ? subH + 4 : 0);
     for (const sp of spans) {
-      m.roundRect(sp.x, my - spanH, sp.w, spanH, 5, sp.color !== "" ? rgb(sp.color) : rgb("#9a948a"));
-      const top = my - (spanH - sp.lines.length * 12.5) / 2;
+      const fill = sp.color !== "" ? sp.color : "#9a948a";
+      const ink = posterInk(fill);
+      m.roundRect(sp.x, my - spanH, sp.w, spanH, 5, rgb(fill));
+      // the pillar's name: centred in the whole bar when it names no
+      // sub-pillar, in the part above the names when it does
+      const room = sp.subs.length > 0 ? nameH : spanH;
+      const top = my - (room - sp.lines.length * 12.5) / 2;
       sp.lines.forEach((b, i) => {
         const tw = textWidth(b, "F2", 10);
-        m.text(sp.x + Math.max(6, (sp.w - tw) / 2), top - (i + 1) * 12.5 + 3, b, "F2", 10, WHITE);
+        m.text(sp.x + Math.max(6, (sp.w - tw) / 2), top - (i + 1) * 12.5 + 3, b, "F2", 10, ink);
+      });
+      sp.subs.forEach((lines, k) => {
+        const cx = sp.x + k * (colW + GAP);
+        // bottom-aligned: a one-line name sits on the lower edge
+        const base = my - spanH + 5 + (lines.length - 1) * SUB_NAME_LEAD;
+        lines.forEach((b, i) => {
+          const tw = textWidth(b, "F1", SUB_NAME_PT);
+          m.text(cx + Math.max(4, (colW - tw) / 2), base - i * SUB_NAME_LEAD, b, "F1", SUB_NAME_PT, ink);
+        });
       });
     }
-    my -= spanH + 4;
-    // column heads: wrapped, one row height
-    const heads = doc.columns.map((c, i) => ({
-      x: contentX + i * (colW + GAP),
-      fill: c.color !== "" ? rgb(c.color) : c.pillarColor !== "" ? rgb(c.pillarColor) : rgb("#9a948a"),
-      lines: headLines(c.name, 9.5, colW - 12),
-    }));
-    const headH = Math.max(...heads.map((h) => h.lines.length)) * 12 + 11;
-    for (const h of heads) {
-      m.roundRect(h.x, my - headH, colW, headH, 5, h.fill);
-      const top = my - (headH - h.lines.length * 12) / 2;
-      h.lines.forEach((b, i) => m.text(h.x + 6, top - (i + 1) * 12 + 3, b, "F2", 9.5, WHITE));
-    }
-    my -= headH + GAP;
+    my -= spanH + GAP;
     m.railLabel(0, my - 2, RAIL_W, "Priorities");
     // cards, every column from the same top; the matrix is as tall as the
     // tallest column

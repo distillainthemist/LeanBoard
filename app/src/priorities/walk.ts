@@ -113,7 +113,8 @@ export function mountWalk(o: WalkOpts): () => void {
 
     // header strip
     const head = el("div", "app-cp-walk-head");
-    const colour = col?.color || l1?.color || "";
+    // the PILLAR's colour (report 12, 2026-12-08: a sub-pillar's own is retired)
+    const colour = l1?.color ?? "";
     if (colour !== "") head.style.background = colour;
     const titleBox = el("div", "app-cp-walk-titlebox");
     const over = el("div", "app-xs-over");

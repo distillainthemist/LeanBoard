@@ -3658,6 +3658,45 @@ a.app-cp-menu-item { text-decoration: none; box-sizing: border-box; display: blo
 .app-cp-l1span:hover { filter: brightness(0.96); }
 .app-cp-l1span-on { box-shadow: 0 0 0 2px #26241f; }
 .app-cp-l1span-none { cursor: default; background: #f4f1ea; color: #6d675c; border-style: dashed; font-weight: 500; }
+/* ONE header a pillar (report 12, issue review 2026-12-08): the
+   coloured sub-pillar bar is gone. A pillar with several sub-pillars
+   names them along its lower edge — a strip in the grid's second row
+   that reads as the same block as the bar above it: same colour, no
+   gap, the corners squared where they meet. */
+.app-cp-l1span.app-cp-l1span-top { border-bottom-left-radius: 0; border-bottom-right-radius: 0; border-bottom-width: 0; padding-bottom: 4px; }
+.app-cp-substrip {
+  display: grid;
+  column-gap: 6px;
+  align-items: end;
+  margin-top: -6px; /* the grid's row gap: the strip joins its bar */
+  padding: 0 0 5px;
+  border: 1.5px solid #ece8e0;
+  border-top-width: 0;
+  border-radius: 0 0 6px 6px;
+  background: #ece8e0;
+  color: #26241f;
+  cursor: pointer;
+}
+.app-cp-substrip-none { cursor: default; background: #f4f1ea; color: #6d675c; border-style: dashed; }
+/* the filter's outline runs round bar and strip as one block */
+.app-cp-l1span-on.app-cp-l1span-top { clip-path: inset(-3px -3px 0 -3px); }
+.app-cp-substrip-on { box-shadow: 0 0 0 2px #26241f; clip-path: inset(0 -3px -3px -3px); }
+/* small and faint, never cut at the front: two lines, then "…" */
+.app-cp-subname {
+  min-width: 0;
+  padding: 0 6px;
+  font-size: 11px;
+  font-weight: 500;
+  line-height: 1.2;
+  text-align: center;
+  opacity: 0.86;
+  overflow: hidden;
+  overflow-wrap: anywhere;
+  display: -webkit-box;
+  -webkit-box-orient: vertical;
+  -webkit-line-clamp: 2;
+  line-clamp: 2;
+}
 .app-cp-colhead {
   background: #6d675c;
   color: #fff;
@@ -3909,6 +3948,7 @@ button.app-cp-card-held { opacity: 0.72; }
 .app-cp-tv .app-cp-vision { font-size: 21px; padding: 16px 22px; }
 .app-cp-tv .app-cp-label { font-size: 13px; }
 .app-cp-tv .app-cp-l1span, .app-cp-tv .app-cp-colhead { font-size: 17px; min-height: 52px; }
+.app-cp-tv .app-cp-subname { font-size: 14px; }
 .app-cp-tv .app-cp-statement { font-size: 14px; font-weight: 600; }
 .app-cp-tv .app-cp-tallies { font-size: 13px; }
 .app-cp-tv .app-cp-lineage, .app-cp-tv .app-cp-flag { font-size: 15px; }
@@ -4004,6 +4044,8 @@ button.app-cp-card-held { opacity: 0.72; }
 .app-cp-cardmount-tile .app-cp-visionrow { grid-template-columns: 70px 1fr; }
 .app-cp-cardmount-tile .app-cp-label { font-size: 9px; padding-top: 4px; }
 .app-cp-cardmount-tile .app-cp-l1span, .app-cp-cardmount-tile .app-cp-colhead { font-size: 11px; min-height: 28px; padding: 4px 6px; }
+.app-cp-cardmount-tile .app-cp-subname { font-size: 9px; padding: 0 3px; }
+.app-cp-cardmount-tile .app-cp-substrip { padding-bottom: 3px; }
 .app-cp-cardmount-tile .app-cp-card { padding: 4px 6px; gap: 2px; }
 .app-cp-cardmount-tile .app-cp-statement { font-size: 11px; }
 .app-cp-cardmount-tile .app-cp-tallies, .app-cp-cardmount-tile .app-cp-lineage, .app-cp-cardmount-tile .app-cp-flag, .app-cp-cardmount-tile .app-cp-cell-obj, .app-cp-cardmount-tile .app-cp-other, .app-cp-cardmount-tile .app-cp-kebab { display: none; }
@@ -5359,6 +5401,12 @@ input.app-vg-in.app-vg-folded { background: #fff7e0; }
    check older than HEALTH_CHIP_STALE_DAYS; hidden at the tile density */
 button.app-cp-hcchip { margin-left: auto; flex: 0 0 auto; white-space: nowrap; font-size: 12px; font-weight: 700; line-height: 1.4; background: rgba(255,255,255,0.9); color: #26241f; border: 1px solid transparent; border-radius: 999px; padding: 0 8px; text-decoration: none; }
 button.app-cp-hcchip:hover { background: #fff; color: #26241f; }
+/* in the pillar's header, top right of its column (report 12): its own
+   piece of the grid, over the bar */
+button.app-cp-hcchip.app-cp-hcchip-head { align-self: start; justify-self: end; margin: 5px 6px 0 0; z-index: 1; }
+button.app-cp-hcchip.app-cp-hcchip-onlight { background: #fff; border-color: #d9d3c8; }
+button.app-cp-hcchip.app-cp-hcchip-onlight.app-cp-hcchip-stale { background: transparent; color: #57534a; border-color: #b5ad9f; }
+button.app-cp-hcchip.app-cp-hcchip-onlight.app-cp-hcchip-stale:hover { background: #fff; color: #26241f; }
 button.app-cp-hcchip.app-cp-hcchip-stale { background: transparent; color: rgba(255,255,255,0.85); border-color: rgba(255,255,255,0.6); }
 button.app-cp-hcchip.app-cp-hcchip-stale:hover { background: rgba(255,255,255,0.15); color: #fff; }
 .app-cp-cardmount-tile .app-cp-hcchip { display: none; }

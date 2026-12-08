@@ -6398,6 +6398,40 @@
        "changed": "2026-12-09"
       }
      ]
+    },
+    {
+     "title": "Journey 10 — The matrix header and the popup (issue review 2026-12-08, tranche 4)",
+     "cases": [
+      {
+       "id": "UAT-PRI-038",
+       "title": "One header a pillar, with its sub-pillars named inside it",
+       "journey": "Journey 10 — The matrix header and the popup (issue review 2026-12-08, tranche 4)",
+       "persona": "superadmin",
+       "modules": [
+        "priorities/prioritiesScreen.ts",
+        "priorities/model.ts",
+        "priorities/snapshotSvg.ts",
+        "priorities/pdfPoster.ts",
+        "priorities/walk.ts",
+        "priorities/lifecycle.ts",
+        "priorities/settingsTab.ts",
+        "style.css"
+       ],
+       "preconditions": "a company with a pillar that has three sub-pillars, one of them with a long name, and a pillar that has one sub-pillar; one sub-pillar was given a colour of its own before this release; one pillar has a light colour and one a dark colour; health checks are on for the site and one sub-pillar has a score",
+       "steps": [
+        "Open Priorities at the site. Read the header above the columns.",
+        "Hover the bar of the pillar that has one sub-pillar.",
+        "Click a sub-pillar's name inside the other pillar's header, then click it again.",
+        "From ⋮ turn on \"Health check scores\". Click a score.",
+        "Open a priority under the sub-pillar that had its own colour. Read the chip above its statement. Close it and open ▶ Executive summary at that sub-pillar.",
+        "From ⋮ download the poster and open it.",
+        "Open Settings → Priorities and read the rows of the pillars and sub-pillars."
+       ],
+       "expected": "step 1 there is ONE header row: each pillar is a single block across its columns, and there is no separate coloured bar for each sub-pillar; the pillar with three names them in small faint text along its lower edge, each over its own column; the long name wraps to a second line and is not cut at the front; the pillar with one sub-pillar names none; the text reads clearly on both the light and the dark pillar colour; step 2 the tooltip leads with that sub-pillar's name; step 3 the matrix filters to that pillar, with one outline round its whole block, and the second click clears it; step 4 each score sits at the top right of its column inside the header and opens that sub-pillar's health check; step 5 the chip and the summary's header strip are tinted with the PILLAR's colour, not the sub-pillar's old one; step 6 the poster has the same single header, with the sub-pillars named inside it; step 7 only pillars have a colour swatch; sub-pillar rows have none",
+       "hash": "6ff3d657",
+       "changed": "2026-12-09"
+      }
+     ]
     }
    ]
   },

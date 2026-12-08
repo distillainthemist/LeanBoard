@@ -429,6 +429,10 @@ async function renderPillars(body: HTMLElement, ctx: DirtyCtx, saves: (() => Pro
       p.color = swatch.value;
       touch();
     });
+    // only a PILLAR has a colour (report 12, 2026-12-08): a sub-pillar
+    // paints its pillar's everywhere, so its swatch would do nothing. A
+    // colour a sub-pillar was given earlier stays in the data.
+    const colourCell: HTMLElement[] = p.level === 2 ? [] : [swatch];
     const name = el("input", "app-input") as HTMLInputElement;
     name.type = "text";
     name.value = p.name;
@@ -547,11 +551,11 @@ async function renderPillars(body: HTMLElement, ctx: DirtyCtx, saves: (() => Pro
         for (const c of pillars) if (c.parentId === p.id) c.company = co.value;
         touch();
       });
-      row.append(arrows, swatch, name, co, from, to, active, x);
+      row.append(arrows, ...colourCell, name, co, from, to, active, x);
     } else if (under) {
-      row.append(arrows, swatch, name, under, from, to, active, x);
+      row.append(arrows, ...colourCell, name, under, from, to, active, x);
     } else {
-      row.append(arrows, swatch, name, from, to, active, x);
+      row.append(arrows, ...colourCell, name, from, to, active, x);
     }
     return row;
   };

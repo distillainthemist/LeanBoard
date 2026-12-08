@@ -215,6 +215,26 @@ export function pillarSpans(pillars: Pillar[], columns: Pillar[]): { pillar: Pil
   return out;
 }
 
+/** The colour a pillar OR sub-pillar paints with: the PILLAR's (report
+ *  12, issue review 2026-12-08). A sub-pillar's own colour is retired:
+ *  it stays in the data and paints nowhere, so the matrix, the popup's
+ *  chip, the executive summary, the poster and the picture agree.
+ *  "" = no colour set. */
+export function pillarColour(pillars: Pick<Pillar, "id" | "level" | "parentId" | "color">[], pillarId: string): string {
+  const p = pillars.find((x) => x.id === pillarId);
+  if (!p) return "";
+  if (p.level === 1) return p.color;
+  return pillars.find((x) => x.id === p.parentId && x.level === 1)?.color ?? "";
+}
+
+/** The matrix header (report 12): a pillar's sub-pillars are NAMED
+ *  inside its header only when it has more than one; a lone sub-pillar
+ *  is not named (its name is the header's tooltip). */
+export function headerNames(spans: { span: number }[]): { anyNamed: boolean; named: boolean[] } {
+  const named = spans.map((s) => s.span > 1);
+  return { anyNamed: named.some(Boolean), named };
+}
+
 export function strategyChips(pillars: Pillar[]): Pillar[] {
   return pillars
     .filter((p) => p.level === 1 && p.active)
