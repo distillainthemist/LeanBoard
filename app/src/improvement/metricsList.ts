@@ -11,7 +11,9 @@ import { listSpecSeries, putDriverSpec, seedDriverSpecIfEmpty } from "../store/d
 import { DEFAULT_ROWS_CARD, EMPTY_SPEC_SERIES, SpecRows, specFor, SpecSeries } from "../../../shared/schema/specSeries";
 import { bucketSpan } from "../../../shared/schema/buckets";
 import { todayIso } from "../../../shared/schema/id";
-import { directionOf, keyFor, MetricKind, MetricOption, normalizeMetrics, OWN_CADENCES, OwnCadence, TemplateMetric, Tracking } from "./templateModel";
+import { directionOf, keyFor, MetricKind, normalizeMetrics, OWN_CADENCES, OwnCadence, TemplateMetric, Tracking } from "./templateModel";
+import { renderOptionsEditor } from "./optionsEditor";
+import { EditOption, optionsUnset, savedOptions, starterOptions } from "./optionsModel";
 import { DriverNode, isLeaf, newNode, pathOf } from "./vdt/model";
 import { DriverLink, openDriverLinkPicker } from "./vdt/linkPicker";
 import { hasOwnReadings, leaveDriverWords, removeDriverMetricWords, removeMetricWords } from "./metricRemoval";
@@ -126,7 +128,10 @@ export function renderMetricsList(o: MetricsListOpts): { refresh: () => void } {
       // ★ starred (several may be): the starred set headlines the
       // priorities Objectives row; the first starred is the register's
       const star = btn(m.primary ? "★" : "☆", "app-im-metricstar" + (m.primary ? " app-im-metricstar-on" : ""));
-      star.title = m.primary ? "Starred — headlines the priority's Objectives (click to unstar)" : "Star — headline the priority's Objectives with this metric";
+      // the star marks a KEY metric; it no longer puts one on a
+      // priority's tile (the one list of measures, 2026-11-27), and the
+      // old words promised that it did (report 2, 2026-12-08)
+      star.title = m.primary ? "A key metric of this initiative (click to unstar)" : "Star: mark it a key metric of this initiative";
       star.addEventListener("click", () => {
         if (m.primary) delete m.primary;
         else m.primary = true;
@@ -386,45 +391,15 @@ export function renderMetricsList(o: MetricsListOpts): { refresh: () => void } {
     optField.append(el("span", "app-field-label", "Options"), optBox);
     optField.hidden = true;
     dlg.appendChild(optField);
-    const options: MetricOption[] = (existing?.options ?? []).map((x) => ({ ...x }));
-    const paintOptions = () => {
-      clear(optBox);
-      options.forEach((op, k) => {
-        const row = el("div", "app-im-optrow");
-        const lbl = el("input", "app-input") as HTMLInputElement;
-        lbl.value = op.label;
-        lbl.placeholder = "Option";
-        lbl.addEventListener("input", () => (op.label = lbl.value));
-        const st = el("select", "app-input app-im-optstate") as HTMLSelectElement;
-        for (const [v, l] of [["green", "On track"], ["amber", "At risk"], ["red", "Issue"]] as const) {
-          const o2 = el("option", "", l) as HTMLOptionElement;
-          o2.value = v;
-          if (v === op.state) o2.selected = true;
-          st.appendChild(o2);
-        }
-        st.addEventListener("change", () => (op.state = st.value as MetricOption["state"]));
-        const x = btn("×", "app-im-link-x");
-        x.addEventListener("click", () => {
-          options.splice(k, 1);
-          paintOptions();
-        });
-        row.append(lbl, st, x);
-        optBox.appendChild(row);
-      });
-      const add = btn("＋ Option", "app-link");
-      add.addEventListener("click", () => {
-        options.push({ label: "", state: options.length === 0 ? "green" : "red" });
-        paintOptions();
-        (optBox.querySelector(".app-im-optrow:last-of-type input") as HTMLInputElement | null)?.focus();
-      });
-      optBox.appendChild(add);
-    };
-    paintOptions();
+    // the one options editor (report 5, 2026-12-08): what each option
+    // counts as, and whether it ends the metric
+    const options: EditOption[] = (existing?.options ?? []).map((x) => ({ ...x }));
+    const optEditor = renderOptionsEditor(optBox, options);
     trk.addEventListener("change", () => {
       optField.hidden = trk.value !== "picklist";
       if (trk.value === "picklist" && options.length === 0) {
-        options.push({ label: "On track", state: "green" }, { label: "At risk", state: "amber" }, { label: "Off track", state: "red" });
-        paintOptions();
+        options.push(...starterOptions());
+        optEditor.refresh();
       }
     });
     const cad = el("select", "app-input") as HTMLSelectElement;
@@ -435,8 +410,8 @@ export function renderMetricsList(o: MetricsListOpts): { refresh: () => void } {
       cad.appendChild(op);
     }
     field("Cadence", cad);
-    if (lean) cad.title = "The period values are entered by: a column per day, week, month or year.";
-    else dlg.appendChild(el("div", "app-field-hint", "The period the KPI card's grid enters values by — a column per day, week, month or year."));
+    if (lean) cad.title = "The period values are entered by: a column per day, week, month, quarter or year.";
+    else dlg.appendChild(el("div", "app-field-hint", "The period the KPI card's grid enters values by — a column per day, week, month, quarter or year."));
     // editing: the form opens on the metric as it stands
     if (existing) {
       nameIn.value = existing.name;
@@ -463,6 +438,12 @@ export function renderMetricsList(o: MetricsListOpts): { refresh: () => void } {
         err.textContent = "A name is needed.";
         return;
       }
+      // every option counts as something before the metric is saved
+      if (trk.value === "picklist" && optionsUnset(options).length > 0) {
+        err.textContent = "Choose what each option counts as.";
+        optEditor.focusUnset();
+        return;
+      }
       const numOf = (inp: HTMLInputElement): number | null => {
         const n = Number(inp.value);
         return inp.value.trim() === "" || !Number.isFinite(n) ? null : n;
@@ -480,7 +461,7 @@ export function renderMetricsList(o: MetricsListOpts): { refresh: () => void } {
         rows: { ...rows },
         ...(lsl !== null ? { lsl } : {}),
         ...(usl !== null ? { usl } : {}),
-        ...(trk.value === "picklist" ? { options: options.filter((x) => x.label.trim() !== "").map((x) => ({ label: x.label.trim(), state: x.state })) } : {}),
+        ...(trk.value === "picklist" ? { options: savedOptions(options) } : {}),
       };
       if (existing) {
         // the key stays — the board's readings hang off it

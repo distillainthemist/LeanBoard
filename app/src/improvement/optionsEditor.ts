@@ -1,55 +1,103 @@
-// The picklist options editor (label + the state it means), shared by the
-// own-metric form and the value-driver rail (2026-09-09).
+// The picklist options editor: an option, what it counts as, and whether
+// it ends the metric. ONE editor for the metric form and the value
+// driver's settings (report 5, 2026-12-08 — the metric form held a hand
+// copy until then, and the two had drifted). The rules are in
+// optionsModel.ts.
 
 import { el, clear } from "../../../shared/ui/dom";
+import { EditOption, labelCap, MEANINGS, OptionMeaning } from "./optionsModel";
 
-export interface StateOption {
-  label: string;
-  state: "green" | "amber" | "red";
-}
-
-export const DEFAULT_PICKLIST: StateOption[] = [
-  { label: "On track", state: "green" },
-  { label: "At risk", state: "amber" },
-  { label: "Off track", state: "red" },
-];
-
-/** Renders into `host`; mutates `options` in place. */
-export function renderOptionsEditor(host: HTMLElement, options: StateOption[]): { refresh: () => void } {
+/** Renders into `host`; mutates `options` in place. `focusUnset` puts
+ *  the cursor on the first option that counts as nothing yet. */
+export function renderOptionsEditor(host: HTMLElement, options: EditOption[]): { refresh: () => void; focusUnset: () => void } {
+  // a label saved longer than the limit keeps its length, row by row
+  const caps = new Map<EditOption, number>();
+  const capOf = (op: EditOption): number => {
+    let c = caps.get(op);
+    if (c === undefined) {
+      c = labelCap(op.label);
+      caps.set(op, c);
+    }
+    return c;
+  };
   const paint = () => {
     clear(host);
+    if (options.length > 0) {
+      const head = el("div", "app-im-optrow app-im-opthead");
+      head.append(el("span", undefined, "Option"), el("span", undefined, "Counts as"), el("span", "app-im-optends", "Ends the metric"), el("span"));
+      host.appendChild(head);
+    }
     options.forEach((op, k) => {
       const row = el("div", "app-im-optrow");
+      const cap = capOf(op);
+      const cell = el("span", "app-im-optlabel");
       const lbl = el("input", "app-input") as HTMLInputElement;
       lbl.value = op.label;
       lbl.placeholder = "Option";
-      lbl.addEventListener("input", () => (op.label = lbl.value));
+      lbl.maxLength = cap;
+      lbl.setAttribute("aria-label", "Option");
+      const count = el("span", "app-im-optcount", `${op.label.length}/${cap}`);
+      lbl.addEventListener("input", () => {
+        op.label = lbl.value;
+        count.textContent = `${lbl.value.length}/${cap}`;
+      });
+      cell.append(lbl, count);
       const st = el("select", "app-input app-im-optstate") as HTMLSelectElement;
-      for (const [v, l] of [["green", "On track"], ["amber", "At risk"], ["red", "Issue"]] as const) {
+      st.setAttribute("aria-label", "Counts as");
+      const mark = () => st.classList.toggle("app-im-opt-unset", op.state === "");
+      if (op.state === "") {
+        const none = el("option", "", "Choose") as HTMLOptionElement;
+        none.value = "";
+        none.selected = true;
+        st.appendChild(none);
+      }
+      for (const [v, l] of MEANINGS) {
         const o2 = el("option", "", l) as HTMLOptionElement;
         o2.value = v;
         if (v === op.state) o2.selected = true;
         st.appendChild(o2);
       }
-      st.addEventListener("change", () => (op.state = st.value as StateOption["state"]));
+      mark();
+      st.addEventListener("change", () => {
+        op.state = st.value as OptionMeaning | "";
+        // once it counts as something, "Choose" is no longer on offer
+        if (op.state !== "") st.querySelector('option[value=""]')?.remove();
+        mark();
+      });
+      const endsCell = el("span", "app-im-optends");
+      const ends = el("input") as HTMLInputElement;
+      ends.type = "checkbox";
+      ends.checked = op.ends === true;
+      ends.setAttribute("aria-label", "Ends the metric");
+      ends.addEventListener("change", () => {
+        if (ends.checked) op.ends = true;
+        else delete op.ends;
+      });
+      endsCell.appendChild(ends);
       const x = el("button", "app-im-link-x", "×") as HTMLButtonElement;
       x.type = "button";
+      x.setAttribute("aria-label", "Remove option");
       x.addEventListener("click", () => {
         options.splice(k, 1);
         paint();
       });
-      row.append(lbl, st, x);
+      row.append(cell, st, endsCell, x);
       host.appendChild(row);
     });
     const add = el("button", "app-link", "＋ Option") as HTMLButtonElement;
     add.type = "button";
     add.addEventListener("click", () => {
-      options.push({ label: "", state: options.length === 0 ? "green" : "red" });
+      // a new option counts as nothing until someone says what
+      options.push({ label: "", state: "" });
       paint();
-      (host.querySelector(".app-im-optrow:last-of-type input") as HTMLInputElement | null)?.focus();
+      const rows = host.querySelectorAll<HTMLInputElement>(".app-im-optrow:not(.app-im-opthead) .app-im-optlabel input");
+      rows[rows.length - 1]?.focus();
     });
     host.appendChild(add);
   };
   paint();
-  return { refresh: paint };
+  return {
+    refresh: paint,
+    focusUnset: () => (host.querySelector(".app-im-opt-unset") as HTMLSelectElement | null)?.focus(),
+  };
 }

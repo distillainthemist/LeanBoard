@@ -53,6 +53,43 @@ export function defaultTitlePalette(): PaletteEntry[] {
  *  has a colour, the toolkit's own when a site's list lacks it. */
 export const PROTECTED_PALETTE_KEYS = ["good", "atrisk", "issue", "flagged", "neutral"] as const;
 
+export function isProtectedPaletteKey(key: string): boolean {
+  return (PROTECTED_PALETTE_KEYS as readonly string[]).includes(key);
+}
+
+/**
+ * A site's state list with every protected colour in it (report 6,
+ * 2026-12-08: production removed At risk, and every amber dot painted
+ * grey). One the list lacks comes back with the toolkit's name and
+ * colour, in its usual place: after the nearest colour that precedes it
+ * in the starter set, or first. The rest of the list is untouched, and a
+ * list that lacks none is returned as it is.
+ */
+export function withProtected(entries: PaletteEntry[]): PaletteEntry[] {
+  const have = new Set(entries.map((e) => e.key));
+  const starter = defaultPalette();
+  if (starter.every((d) => !isProtectedPaletteKey(d.key) || have.has(d.key))) return entries;
+  const out = entries.slice();
+  starter.forEach((d, k) => {
+    if (!isProtectedPaletteKey(d.key) || have.has(d.key)) return;
+    const before = new Set(starter.slice(0, k).map((x) => x.key));
+    let at = -1;
+    out.forEach((e, i) => {
+      if (before.has(e.key)) at = i;
+    });
+    out.splice(at + 1, 0, { ...d });
+    have.add(d.key);
+  });
+  return out;
+}
+
+/** A protected colour's name as saved: its own, or the toolkit's when
+ *  it was emptied (an emptied name used to drop the row on save). */
+export function protectedLabel(key: string, label: string): string {
+  if (label.trim() !== "") return label.trim();
+  return defaultPalette().find((e) => e.key === key)?.label ?? key;
+}
+
 /** What a selection paints when the NAME it stores is no longer in the
  *  site's list (a custom colour that was removed). */
 export const REMOVED_PALETTE_COLOR = "#9a948a";

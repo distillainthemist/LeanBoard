@@ -845,6 +845,93 @@ pastes and left alone: a read served by a store's own memory
 (Initiatives on the fresh open, the manager on the return) shows 0.0
 with no "remembered" mark.
 
+### Tranche 3 — issues 6, 5, 3, 4, 1, 2 (walked 2026-12-09, built the same day)
+
+| Item | Decision | Ben |
+|---|---|---|
+| 6: the five in the editor | No × on Good, At risk, Issue, Flagged, Neutral; hovering the row's key says why. Also from the code check: the restore sits at the one read in `store/config.ts`, in the colour's usual place; an emptied name on one of the five is saved under the toolkit's name; the × tooltip on other colours says cards paint grey and say "Colour removed" | Choice 1 |
+| 5: the standalone KPI card | Heading "Counts as", the four starter options as real rows, a new row blank and outlined and not offered for a reading until it has a meaning, NO "Ends the metric" tick (the card has no stale mark, and card settings cannot refuse a save). From the code check: three editors are three pieces of code, so the metric form moves onto the shared `renderOptionsEditor`; headings Option / Counts as / Ends the metric; existing metrics untouched, Complete joins new picklists only | Choice 1 |
+| 3: the values grid | Layout unchanged; hovering a picklist cell shows the whole label. From the code check: one chip draws in three places (initiative row, priority tile, executive summary) and all three get the two smaller lines and a hover with the whole label; short labels draw as today; the 24 limit has a count in the two in-app forms and none in the KPI card's settings; existing longer labels are kept | Choice 1 |
+| 4: where the caption sits | Its own line above each chart, in the overview tile only: the name, a star for a key metric, cut at the END with "…", the whole name on hover. Cadence and last reading stay in the opened card. The empty state in a tile reads "No metrics on this initiative yet" | Choice 1 |
+| 1: what a quarter is called | "Oct–Dec 26" in the grid, the year on the first quarter only on the chart axis. CHANGES the label agreed in phase 2 ("Q1 26"): a year starting in January, April, July or October has the same four quarter spans and only their numbers differ, and Q5 (a financial year) is still open. The Date row goes for monthly, quarterly and annual and stays for shift, daily and weekly. Quarterly is offered in the metric form, a value driver's settings and the KPI card's settings; it ranks between monthly and annual | Choice 1 |
+| 2: how far the mend goes | The popup path is mended, AND a Priorities tab fronted again after an initiative or a reading changed in this window re-reads its metrics in the background and repaints, no spinner. Another person's change still needs a reopen. Certain from the code: the tile's metric values are built once at open; a mounted tab is never told of a change elsewhere; a reading's write raises no signal. Unknown: which the reporter hit. Dev is converted, so the replay is in the harness, under both rules | Choice 1 |
+
+**As built.**
+
+- **Issue 6.** `withProtected` (`shared/palette.ts`) puts a missing
+  protected colour back in its usual place; the one reader
+  (`store/config.ts`) and the editor both go through it. The editor
+  draws no × on the five, with the reason on the key's hover; an
+  emptied name on one of them is saved under the toolkit's name
+  (`protectedLabel`). The × on other colours, and the note above the
+  list, now say what happens: grey, "Colour removed". UAT-SET-032.
+- **Issue 5.** The rules are `improvement/optionsModel.ts`; the ONE
+  editor is `optionsEditor.ts`, and the metric form's hand copy is
+  gone. `ends` travels on a metric's options, a driver's tracking and
+  a reading's display; `metricValueOf` and the Metrics card drop the
+  stale mark while the latest reading ends the metric. The KPI card:
+  `blank` and `maxLength` on a card-settings column, four
+  `defaultRows`, and `parseCardTracking` leaves out an option that
+  counts as nothing. UAT-IMP-021, UAT-IMP-022, UAT-RIT-026.
+- **Issue 3.** The chip's text sits in a span of its own: one line cut
+  at the END for a short label, two smaller lines for one over twelve
+  characters (`chipLabelLong`), the whole label on hover. The grid's
+  picklist cell carries the label as its hover. The limit is 24, with a
+  count while typing; a longer saved label keeps its own length.
+  UAT-IMP-023.
+- **Issue 4.** `.app-mc-cap`, drawn only inside `.ltk-tile`. The empty
+  state's second half is hidden there. Harness page
+  `metricstile.html`: one, four and eight metrics, and the opened card.
+  UAT-IMP-024.
+- **Issue 1.** `quarterly` in `shared/schema/buckets.ts` (span, step,
+  floor of eight, `quarterLabel`), in the driver and own-metric
+  cadences, the page size, the read window, the stale type, the KPI
+  card's settings and its reader. `hasDateRow` decides the Date row.
+  UAT-IMP-025, UAT-IMP-026.
+- **Issue 2.** `refreshMetrics` in `prioritiesScreen.ts` re-reads the
+  initiatives, boards, saved cards and readings and refills the same
+  maps; `reloadInitiatives` calls it. `store/changes.ts` gains
+  `onTabFronted` / `tabFronted` (the hub calls it), `changeStamp` and a
+  `readings` topic that every write of a reading bumps
+  (`store/series.ts`). The key metric line is `keyMetricMarks` drawn
+  under each row of the popup's Initiatives tab. The offer is
+  `priorities/tileOffer.ts`, asked from `editDetails.ts` for the
+  metrics an edit starred (`newlyStarred`, `tileOffers`); it bumps a
+  `priorities` topic so the Priorities screen re-reads its cascade.
+  UAT-PRI-029, UAT-PRI-030, UAT-PRI-031.
+
+**The replay of report 2 (harness, 2026-12-09).** The Priorities
+harness now seeds an initiative with two metrics under a priority on
+the older rule and one on the one list.
+
+| Steps | Old screen code | New |
+|---|---|---|
+| Popup → Initiatives → ⋮ → Edit details → star the second metric → Save | The tile still shows one chart. Reproduced | The tile shows both, no refresh |
+| The same save, answering "Add to measures" | not applicable | The converted priority's tile shows the metric |
+| A star written elsewhere, then the tab fronted | not applicable | Unchanged until fronted, then both charts |
+
+So the once-built values WERE a cause, proven. Whether the reporter
+hit that path or the other tab is still unknown; both are mended.
+
+**Deviations from the walk, and effects to know.**
+
+| # | What | Why |
+|---|---|---|
+| 1 | The caption in an overview tile has NO hover | Overview tiles are inert by a deliberate rule (nothing in one takes the pointer). A long name is cut at its end and reads whole in the opened card |
+| 2 | An existing standalone KPI card with no options of its own now offers Complete as a fourth option | Its rows and what the card draws must be the same four. Its readings are untouched |
+| 3 | The chart axis names every other quarter | A quarter's label is twice a month's width and eight collided |
+| 4 | The star's tooltip no longer says it headlines the priority's Objectives | Since v0.101.0 it does not. The old words promised what the reporter then waited for |
+| 5 | A fourth thing re-read on fronting: the cascade, when a measure was added through the offer | Without it the offer's result was not on the tile until a reopen |
+
+**Checked in the harness:** the options editor and its refusal; the
+KPI card's settings (`kpisettings.html`); the chip with a 25-character
+and a 60-character label; the captions; the quarterly and monthly
+grids; the replay above. **Not seen running:** the master colours
+editor (no harness page holds Settings), and a tab switch in the hub.
+
+Tests: 1,992 pass (34 new). Typecheck, root typecheck and the four
+gates clean. 311 UAT cases compile.
+
 ## Close-out (completed in Phase 4)
 
 | # | Final status | Release | Tested (Y/N, how) | Deviation from plan |

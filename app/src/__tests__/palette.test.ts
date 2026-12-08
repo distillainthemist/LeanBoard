@@ -9,6 +9,8 @@ import {
   mintPaletteKey,
   paletteMap,
   parsePalette,
+  protectedLabel,
+  withProtected,
   resolvePaletteColor,
   serializePalette,
   titleStripColor,
@@ -117,5 +119,43 @@ describe("title-strip palette (phase 7)", () => {
     expect(titleStripColor({ theme: { titlebar: "#123456" } }, pal)).toBe("#123456");
     expect(titleStripColor({}, pal)).toBe("");
     expect(titleStripColor({ theme: { titlebar: "retired" } }, pal)).toBe("");
+  });
+});
+
+describe("the colours the app paints with are always in the list (report 6, 2026-12-08)", () => {
+  const keys = (list: { key: string }[]) => list.map((e) => e.key);
+  it("the reported list: At risk removed comes back amber, after Issue", () => {
+    const stored = defaultPalette().filter((e) => e.key !== "atrisk");
+    const out = withProtected(stored);
+    expect(keys(out)).toEqual(["good", "issue", "atrisk", "flagged", "info", "neutral"]);
+    expect(out.find((e) => e.key === "atrisk")).toEqual(defaultPalette().find((e) => e.key === "atrisk"));
+  });
+  it("a list missing two gets both back, and custom colours keep their places", () => {
+    const stored = [
+      { key: "good", label: "Fine", color: "#00aa00" },
+      { key: "plum", label: "Plum", color: "#6d28d9" },
+      { key: "issue", label: "Issue", color: "#aa0000" },
+      { key: "flagged", label: "Flagged", color: "#7b3fa0" },
+    ];
+    const out = withProtected(stored);
+    expect(keys(out)).toEqual(["good", "plum", "issue", "atrisk", "flagged", "neutral"]);
+    // a renamed, recoloured one is left exactly as the site has it
+    expect(out[0]).toEqual({ key: "good", label: "Fine", color: "#00aa00" });
+  });
+  it("a list that lacks Good gets it first", () => {
+    const out = withProtected([{ key: "issue", label: "Issue", color: "#aa0000" }]);
+    expect(keys(out)).toEqual(["good", "issue", "atrisk", "flagged", "neutral"]);
+  });
+  it("Info and custom colours stay removable: nothing brings them back", () => {
+    const stored = defaultPalette().filter((e) => e.key !== "info");
+    expect(withProtected(stored)).toBe(stored);
+  });
+  it("a whole list is returned as it is, and the starter list is whole", () => {
+    const d = defaultPalette();
+    expect(withProtected(d)).toBe(d);
+  });
+  it("an emptied name on one of the five is saved under the toolkit's name", () => {
+    expect(protectedLabel("atrisk", "  ")).toBe("At risk");
+    expect(protectedLabel("atrisk", " Watch ")).toBe("Watch");
   });
 });

@@ -14,7 +14,7 @@
 
 import { Aggregate, aggregateSeries, bucketKey, Cadence, DriverTracking, SeriesPoint, stateOf } from "./model";
 import { isSpecSeriesKey, SPEC_SERIES_KEYS, specAtDate, specKindOfKey, SpecKind as SharedSpecKind, SpecRows } from "../../../../shared/schema/specSeries";
-import { addBuckets as addBucketsShared, bucketSpan as bucketSpanShared, isoDate, parseDay } from "../../../../shared/schema/buckets";
+import { addBuckets as addBucketsShared, bucketSpan as bucketSpanShared, isoDate, parseDay, quarterLabel } from "../../../../shared/schema/buckets";
 
 /** Series keys of the per-bucket spec (shared with the KPI card). */
 export const SPEC_KEYS = SPEC_SERIES_KEYS;
@@ -79,6 +79,7 @@ function labelFor(span: { from: string; to: string }, cadence: Cadence, shift: s
   if (cadence === "daily") return `${d.getDate()} ${MONTHS[d.getMonth()]}`;
   if (cadence === "weekly") return `Wk ${bucketKey({ date: span.from, shift: "-" }, "weekly").slice(6)}`;
   if (cadence === "monthly") return `${MONTHS[d.getMonth()]} ${String(d.getFullYear()).slice(2)}`;
+  if (cadence === "quarterly") return quarterLabel(span.from);
   return String(d.getFullYear());
 }
 
@@ -111,7 +112,15 @@ export function gridColumns(cadence: Cadence, from: string, to: string, shifts: 
 /** Buckets per page — the grid pages through time without bound (Ben,
  *  2026-09-08: a KPI is never bounded by a period). Shiftly pages by
  *  days (× the shifts). */
-export const PAGE_BUCKETS: Record<Cadence, number> = { shiftly: 7, daily: 7, weekly: 13, monthly: 12, annually: 10 };
+export const PAGE_BUCKETS: Record<Cadence, number> = { shiftly: 7, daily: 7, weekly: 13, monthly: 12, quarterly: 8, annually: 10 };
+
+/** Whether the grid draws a Date row under the Period row (report 1,
+ *  2026-12-08): only where the date says something the period does not —
+ *  the week's Monday, and the year for a day or a shift. A month, a
+ *  quarter and a year are named whole by their period. */
+export function hasDateRow(cadence: Cadence): boolean {
+  return cadence === "shiftly" || cadence === "daily" || cadence === "weekly";
+}
 
 /** The anchor `n` buckets on from a bucket anchor (shared helper). */
 export const addBuckets = (anchor: string, cadence: Cadence, n: number): string => addBucketsShared(anchor, cadence, n);
@@ -306,7 +315,7 @@ export interface PastedRow {
 function rowKindOf(label: string): GridRowKind | "skip" | null {
   const l = label.trim().toLowerCase();
   if (l === "") return null;
-  if (/^(period|date|wk|week|month|year|shift)/.test(l)) return "skip";
+  if (/^(period|date|wk|week|month|quarter|qtr|year|shift)/.test(l)) return "skip";
   if (/^(plan|target)/.test(l)) return "plan";
   if (/^forecast/.test(l)) return "forecast";
   if (/^(lower|lsl|min)/.test(l)) return "lsl";

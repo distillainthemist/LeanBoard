@@ -61,7 +61,7 @@ export function ledDriver<D extends { id: string }>(m: Pick<TemplateMetric, "dri
 }
 
 /** The register's display for a non-value metric's last reading. */
-export function trackingDisplay(m: Pick<TemplateMetric, "tracking" | "options">, raw: string): { label: string; rag: "green" | "amber" | "red" | null } {
+export function trackingDisplay(m: Pick<TemplateMetric, "tracking" | "options">, raw: string): { label: string; rag: "green" | "amber" | "red" | null; ends?: boolean } {
   if (m.tracking === "goodbad") {
     if (raw === "1") return { label: "Good", rag: "green" };
     if (raw === "0") return { label: "Bad", rag: "red" };
@@ -69,7 +69,7 @@ export function trackingDisplay(m: Pick<TemplateMetric, "tracking" | "options">,
   }
   if (m.tracking === "picklist") {
     const op = (m.options ?? []).find((o) => o.label === raw);
-    return op ? { label: op.label, rag: op.state } : { label: raw, rag: null };
+    return op ? { label: op.label, rag: op.state, ...(op.ends === true ? { ends: true } : {}) } : { label: raw, rag: null };
   }
   return { label: raw, rag: null };
 }

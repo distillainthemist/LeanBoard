@@ -57,3 +57,22 @@ renderValueGrid({
   ),
   ragColor,
 });
+
+// a quarterly and a monthly metric (report 1, issue review 2026-12-08):
+// quarters named by their months, eight to a page, and no Date row for
+// either — the period says it whole
+const addGrid = (title: string, boardId: string, cardId: string, cadence: "quarterly" | "monthly", cells: [string, string][]) => {
+  const h = document.createElement("h3");
+  h.style.cssText = "margin:24px 0 8px";
+  h.textContent = title;
+  const host = document.createElement("div");
+  document.querySelector("div[style*='max-width']")!.append(h, host);
+  seed(boardId, cardId, cells.map(([date, value], k) => ({ key: `r${k}`, date, shift: "-", value })));
+  renderValueGrid({
+    host,
+    source: cardGridSource(boardId, cardId, cadence, "last", { target: 400, lsl: null, usl: null }, false, { plan: true, forecast: false, lsl: false, usl: false }),
+    ragColor,
+  });
+};
+addGrid("Quarterly metric — a quarter is its months, no Date row", "b1", "kpi-q", "quarterly", [["2026-02-10", "372"], ["2026-05-12", "390"], ["2026-08-11", "405"], ["2026-11-10", "398"]]);
+addGrid("Monthly metric — no Date row", "b1", "kpi-m", "monthly", [["2026-09-10", "120"], ["2026-10-12", "131"], ["2026-11-11", "128"]]);

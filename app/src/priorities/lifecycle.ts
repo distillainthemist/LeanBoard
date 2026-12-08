@@ -31,7 +31,7 @@ import { openOwn } from "./actionsTabModel";
 import { relinkPillarPlan, relinkPillarWords } from "./relinkPillar";
 import { staleTag } from "../improvement/staleMark";
 import { partLine, partNone, partView } from "./orgPart";
-import { setMeasures, starredKeys } from "./measures";
+import { addReference, keyMetricMarks, roomFor, setMeasures, starredKeys } from "./measures";
 import { MenuEntry, openMenu } from "../menu";
 import {
   CLOSE_REASONS,
@@ -1441,7 +1441,43 @@ export function openPriorityOverlay(ctx: LifecycleCtx, p: Priority, onEdit: (p: 
       if (ordered.length > 0) {
         const list = el("div", "app-ir-list");
         list.appendChild(initiativeRowHead("popup", [], 2));
-        for (const { r } of ordered) list.appendChild(buildRow(r));
+        // which of an initiative's KEY metrics are on this priority's
+        // tile (report 2, 2026-12-08): the tile shows only the priority's
+        // list of measures, so a star on an initiative does not put a
+        // metric there — the row says so, and offers to add it while the
+        // list has room. Only where the priority keeps one list.
+        const mayMeasure = ctx.canManage(live.org) && sameOrg(live.org, ctx.viewOrg());
+        const keyLine = (r: (typeof ordered)[number]["r"]): HTMLElement | null => {
+          const held = live.measures;
+          if (held === undefined) return null;
+          const marks = keyMetricMarks(held, r.id, r.metrics);
+          if (marks.length === 0) return null;
+          const line = el("div", "app-cp-ov-keyline");
+          for (const m of marks) {
+            const item = el("span", "app-cp-ov-keyitem");
+            item.append(el("span", "app-cp-ov-star-on", "★"), el("span", m.onTile ? undefined : "app-cp-ov-keyoff", ` ${m.name}: ${m.onTile ? "on the tile" : "not on the tile"}`));
+            if (!m.onTile && mayMeasure && roomFor(held) > 0) {
+              const add = btn("Add to measures", "app-link");
+              add.addEventListener("click", () => {
+                void (async () => {
+                  add.disabled = true;
+                  setMeasures(live, addReference(live.measures ?? [], { initiativeId: r.id, metricKey: m.key }));
+                  await savePriority(live, ctx.data());
+                  await ctx.changed();
+                  if (scrim.isConnected) paint();
+                })();
+              });
+              item.appendChild(add);
+            }
+            line.appendChild(item);
+          }
+          return line;
+        };
+        for (const { r } of ordered) {
+          list.appendChild(buildRow(r));
+          const line = keyLine(r);
+          if (line) list.appendChild(line);
+        }
         body.appendChild(list);
       }
       const hidden = rows.length - shown.length;

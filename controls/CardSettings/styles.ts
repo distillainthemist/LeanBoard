@@ -265,6 +265,8 @@ export const CARDSETTINGS_CSS = `
 .ltk-cs-td-x { flex: 0 0 20px; text-align: center; }
 .ltk-cs-td-key { flex: 0 0 32%; }
 .ltk-cs-cell { width: 100%; box-sizing: border-box; font-size: 12px; padding: 4px 6px; }
+/* a select that holds nothing yet (a new picklist option's "Counts as") */
+.ltk-cs-cell.ltk-cs-cell-unset { border-color: #b3261e; box-shadow: 0 0 0 1px #b3261e; }
 .ltk-cs-add {
   align-self: flex-start;
   border: 1px dashed var(--ltk-hairline);

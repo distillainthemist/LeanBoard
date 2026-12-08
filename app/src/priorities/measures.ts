@@ -66,6 +66,57 @@ export function roomFor(list: Measure[]): number {
   return Math.max(0, MEASURE_CAP - list.length);
 }
 
+/** An initiative's KEY (★ starred) metrics and whether each is on the
+ *  priority's tile, which shows only its list of measures (report 2,
+ *  issue review 2026-12-08: a star on an initiative no longer puts a
+ *  metric on the tile, and nothing said so). */
+export interface KeyMetricMark {
+  key: string;
+  name: string;
+  onTile: boolean;
+}
+export function keyMetricMarks(list: Measure[], initiativeId: string, metrics: { key: string; name: string; starred: boolean }[]): KeyMetricMark[] {
+  return metrics.filter((m) => m.starred).map((m) => ({ key: m.key, name: m.name, onTile: hasMeasure(list, { initiativeId, metricKey: m.key }) }));
+}
+
+/** The list with a reference to an initiative's metric at its end —
+ *  unchanged when it is already there or the list is full. */
+export function addReference(list: Measure[], ref: PriorityObjective): Measure[] {
+  if (hasMeasure(list, ref) || roomFor(list) === 0) return list;
+  return [...list, { initiativeId: ref.initiativeId, metricKey: ref.metricKey }];
+}
+
+/** The metrics starred by an edit: starred now, and not before it. */
+export function newlyStarred<M extends { key: string; primary?: boolean }>(before: { key: string; primary?: boolean }[], after: M[]): M[] {
+  const was = new Set(before.filter((m) => m.primary === true).map((m) => m.key));
+  return after.filter((m) => m.primary === true && !was.has(m.key));
+}
+
+/** What starring offers (report 2): for each newly starred metric, each
+ *  priority the initiative is linked to that keeps ONE list of measures,
+ *  has room, does not hold the metric yet, and that the person may
+ *  change. Room is counted as the offers are taken up, so a priority
+ *  with one place is offered one metric. */
+export function tileOffers<P extends { id: string; measures?: Measure[] }, M extends { key: string }>(
+  initiativeId: string,
+  starred: M[],
+  linked: P[],
+  mayChange: (p: P) => boolean
+): { priority: P; metric: M }[] {
+  const out: { priority: P; metric: M }[] = [];
+  for (const p of linked) {
+    if (p.measures === undefined || !mayChange(p)) continue;
+    let room = roomFor(p.measures);
+    for (const m of starred) {
+      if (room === 0) break;
+      if (hasMeasure(p.measures, { initiativeId, metricKey: m.key })) continue;
+      out.push({ priority: p, metric: m });
+      room--;
+    }
+  }
+  return out;
+}
+
 /** Move the entry at `index` one place up (-1) or down (+1). */
 export function moveMeasure(list: Measure[], index: number, delta: -1 | 1): Measure[] {
   const to = index + delta;

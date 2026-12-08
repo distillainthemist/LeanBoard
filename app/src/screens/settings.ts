@@ -8,9 +8,12 @@
 import {
   defaultPalette,
   defaultTitlePalette,
+  isProtectedPaletteKey,
   mintPaletteKey,
   parsePalette,
+  protectedLabel,
   serializePalette,
+  withProtected,
 } from "../../../shared/palette";
 import { settingsSection } from "../settingsSection";
 import { mountSectionStrip } from "../settingsStrip";
@@ -3385,12 +3388,17 @@ async function renderBranding(body: HTMLElement, ctx: DirtyCtx): Promise<void> {
   // --- palettes (named colours cards select from; app-level: state colours
   // are semantics, title strips are brand association — both one truth) ---
   const HEX6 = /^#[0-9a-fA-F]{6}$/;
-  /** One editable palette list. Sparse: json() is "" until customised. */
+  /** One editable palette list. Sparse: json() is "" until customised.
+   *  `protect`: the state list — the colours the app itself paints with
+   *  are always in it and cannot be removed (report 6, 2026-12-08). */
   const paletteBlock = (
     initialJson: string,
-    defaults: () => ReturnType<typeof parsePalette>
+    defaults: () => ReturnType<typeof parsePalette>,
+    protect = false
   ) => {
-    let rows = parsePalette(initialJson, defaults);
+    const read = (json: string) => (protect ? withProtected(parsePalette(json, defaults)) : parsePalette(json, defaults));
+    const kept = (key: string): boolean => protect && isProtectedPaletteKey(key);
+    let rows = read(initialJson);
     let touched = initialJson.trim() !== "";
     const box = el("div", "app-dept-list");
     const draw = () => {
@@ -3415,16 +3423,23 @@ async function renderBranding(body: HTMLElement, ctx: DirtyCtx): Promise<void> {
           touched = true;
           ctx.markDirty();
         });
-        row.append(swatch, label, el("span", "app-field-hint", entry.key));
-        const x = el("button", "app-btn app-palette-x", "×") as HTMLButtonElement;
-        x.title = "Remove — cards using this colour fall back to their defaults";
-        x.addEventListener("click", () => {
-          rows = rows.filter((e) => e !== entry);
-          touched = true;
-          draw();
-          ctx.markDirty();
-        });
-        row.appendChild(x);
+        const keyHint = el("span", "app-field-hint", entry.key);
+        row.append(swatch, label, keyHint);
+        if (kept(entry.key)) {
+          // no remove control: the reason is one hover away
+          keyHint.title = "The app paints with this colour. It can be renamed and recoloured, not removed.";
+          keyHint.classList.add("app-palette-kept");
+        } else {
+          const x = el("button", "app-btn app-palette-x", "×") as HTMLButtonElement;
+          x.title = "Remove. Cards that use this colour paint grey and say \"Colour removed\".";
+          x.addEventListener("click", () => {
+            rows = rows.filter((e) => e !== entry);
+            touched = true;
+            draw();
+            ctx.markDirty();
+          });
+          row.appendChild(x);
+        }
         box.appendChild(row);
       }
       const actions = el("div", "app-palette-actions");
@@ -3446,7 +3461,7 @@ async function renderBranding(body: HTMLElement, ctx: DirtyCtx): Promise<void> {
       const reset = el("button", "app-btn", "Reset to defaults") as HTMLButtonElement;
       reset.title = "Back to the toolkit set; nothing custom is kept";
       reset.addEventListener("click", () => {
-        rows = parsePalette("", defaults);
+        rows = read("");
         touched = false;
         draw();
         ctx.markDirty();
@@ -3459,11 +3474,17 @@ async function renderBranding(body: HTMLElement, ctx: DirtyCtx): Promise<void> {
       box,
       json: () =>
         touched
-          ? serializePalette(rows.filter((e) => e.label.trim() !== "" && e.color !== ""))
+          ? // an emptied name removes a colour, except one the app paints
+            // with: that is saved under the toolkit's name
+            serializePalette(
+              rows
+                .map((e) => (kept(e.key) ? { ...e, label: protectedLabel(e.key, e.label) } : e))
+                .filter((e) => e.label.trim() !== "" && e.color !== "")
+            )
           : "",
     };
   };
-  const statePal = paletteBlock(paletteJson.states, defaultPalette);
+  const statePal = paletteBlock(paletteJson.states, defaultPalette, true);
   const titlePal = paletteBlock(paletteJson.titles, defaultTitlePalette);
 
   let logo = b.logo;
@@ -3529,7 +3550,7 @@ async function renderBranding(body: HTMLElement, ctx: DirtyCtx): Promise<void> {
       "app-settings-note",
       "Named colours for card states (status tiles, SQDPC codes, winning conditions). " +
         "Cards store the NAME, so recolouring here restyles every board. " +
-        "Removing a colour is safe — cards using it fall back to their defaults."
+        "A card that uses a removed colour paints grey and says \"Colour removed\"."
     ),
     statePal.box,
     sectionTitle("Title strip palette"),

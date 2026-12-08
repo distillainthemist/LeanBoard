@@ -19,6 +19,7 @@ import { appTheme, editorHost } from "../cardHost";
 import { boardHash, boardUrl, hasPendingDocView, hasPendingPrioritiesView, hasPendingWorkDoc } from "../links";
 import { currentViewer, detectHost } from "../runtime";
 import { readTaskCount } from "../taskBadge";
+import { tabFronted } from "../store/changes";
 import { actionsForViewer, openActions, openActionsInOrg, upsertActions } from "../store/actions";
 import { scopeToken } from "../actions/orgStamp";
 import { canViewBoard, listBoards } from "../store/boards";
@@ -264,6 +265,8 @@ export function mountHub(parent: HTMLElement): () => void {
       // hashchange, so the router never remounts the hub) — refresh
       // keeps the tab, and the Report dialog's area prefill reads it
       onTabChange: (key) => {
+        // a mounted tab hears it was fronted again (report 2, 2026-12-08)
+        tabFronted(key);
         const hash = key === "myday" ? "#/" : `#/${key}`;
         try {
           window.history.replaceState(null, "", `${window.location.pathname}${window.location.search}${hash}`);

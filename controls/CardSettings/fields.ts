@@ -590,16 +590,31 @@ function objectListEditor(spec: FieldSpec, get: Get, set: Set, host: FieldHost):
           const sel = el("select", "ltk-input ltk-cs-cell") as HTMLSelectElement;
           sel.setAttribute("aria-label", f.label);
           const options = f.options ?? [];
+          const held = options.some((o) => o.value === row[f.key]);
+          // a `blank` column: a row that holds none of them says so and
+          // is outlined until one is chosen, never given the first
+          const unset = f.blank === true && !held;
+          if (unset) {
+            const none = el("option", undefined, "Choose") as HTMLOptionElement;
+            none.value = "";
+            sel.appendChild(none);
+            sel.classList.add("ltk-cs-cell-unset");
+            row[f.key] = "";
+          }
           for (const o of options) {
             const op = el("option", undefined, o.label) as HTMLOptionElement;
             op.value = o.value;
             sel.appendChild(op);
           }
-          if (!options.some((o) => o.value === row[f.key]) && options.length > 0) row[f.key] = options[0].value;
+          if (!held && !unset && options.length > 0) row[f.key] = options[0].value;
           sel.value = row[f.key] ?? "";
           sel.disabled = host.readOnly;
           sel.addEventListener("change", () => {
             row[f.key] = sel.value;
+            if (sel.value !== "") {
+              sel.classList.remove("ltk-cs-cell-unset");
+              sel.querySelector('option[value=""]')?.remove();
+            }
             push();
           });
           td.appendChild(sel);
@@ -609,6 +624,7 @@ function objectListEditor(spec: FieldSpec, get: Get, set: Set, host: FieldHost):
           input.value = row[f.key] ?? "";
           input.setAttribute("aria-label", f.label);
           if (f.placeholder) input.placeholder = f.placeholder;
+          if (f.maxLength) input.maxLength = Math.max(f.maxLength, input.value.length);
           input.disabled = host.readOnly;
           input.addEventListener("input", () => {
             row[f.key] = input.value;

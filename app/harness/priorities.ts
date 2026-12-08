@@ -43,4 +43,23 @@ void (async () => {
   // the org and year in view are the session's: set them before the mount
   rememberShared(orgKey(q.get("org") === "PacOps" ? orgRef("PacOps") : orgRef("PacOps", "Weipa")), q.get("year") ?? "2026");
   mountPriorities(document.getElementById("host")!);
+  // the replay of report 2 (issue review 2026-12-08), for the console:
+  //   __star()     stars the initiative's second metric, as Edit details
+  //                would (an initiative write, nothing told to the screen)
+  //   __fronted()  the hub fronting the Priorities tab again
+  const w = window as unknown as Record<string, unknown>;
+  w.__star = async () => {
+    const { listInitiatives, saveInitiative } = await import("../src/store/initiatives");
+    const i = (await listInitiatives()).find((x) => x.id === "in-h1");
+    if (!i) return "no initiative";
+    const m = i.metrics.find((x) => x.key === "tyres");
+    if (m) m.primary = true;
+    await saveInitiative(i);
+    return "starred";
+  };
+  w.__fronted = async () => {
+    const { tabFronted } = await import("../src/store/changes");
+    tabFronted("priorities");
+    return "fronted";
+  };
 })();

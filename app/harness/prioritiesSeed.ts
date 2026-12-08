@@ -7,6 +7,10 @@ import { loadCascade, newPriority, saveAssignment, savePillar, savePriority } fr
 import { seed as seedSeries } from "./seriesStub";
 import { OWN_SERIES_BOARD, ownSeriesCard } from "../src/priorities/model";
 import { orgRef, Pillar, Priority } from "../src/priorities/model";
+import { saveInitiative } from "../src/store/initiatives";
+import type { Initiative } from "../src/improvement/initiativeModel";
+import type { TemplateMetric } from "../src/improvement/templateModel";
+import { Ben_ltkboardsService } from "../src/generated/services/Ben_ltkboardsService";
 
 const person = (whoId: string, who: string, site: string, role = "user") => ({ whoId, who, email: `${whoId}@example.test`, site, department: "", area: "", role, active: true });
 
@@ -94,6 +98,61 @@ export async function seed(): Promise<void> {
   await pri("pr-w7", weipa, "Reduce haul road dust", "S1", { plannedEnd: "2026" });
   await pri("pr-w6", weipa, "Conveyor reliability programme", "S5old");
   await pri("pr-wp", weipa, "Uplift and Sustain Quality in Leadership in Field Activities", "S1", { status: "proposed", ownerId: "u2", ownerName: "Smith, Jane" });
+  // an initiative with two metrics, one starred (report 2, issue review
+  // 2026-12-08): linked to pr-w3, which still reads by the OLD rule (its
+  // primary initiative's starred metrics show on the tile), and to pr-w4,
+  // which keeps the one list (a star adds nothing; the Initiatives tab
+  // says so and offers "Add to measures"). `?star=1` on priorities.html
+  // gives the page a way to star the second metric as Edit details would.
+  {
+    const boardId = "init-in-h1";
+    await Ben_ltkboardsService.create({
+      ben_boardid: boardId,
+      ben_name: "Haul cycle time",
+      ben_boardkind: "initiative",
+      ben_site: "Weipa",
+      ben_manifestjson: JSON.stringify({ grid: "2x2", columnTitles: [], slots: [{ cardId: "mc1", cardType: "MetricsCard", title: "Metrics", settings: {} }] }),
+    } as never);
+    const metric = (key: string, name: string, primary: boolean): TemplateMetric => ({ key, name, unit: "", target: 50, goodDirection: "up", tracking: "value", kind: "own", cadence: "weekly", ...(primary ? { primary: true } : {}) });
+    const i: Initiative = {
+      id: "in-h1",
+      title: "Haul cycle time",
+      templateId: "",
+      method: "A3",
+      description: "",
+      singleAction: false,
+      org: { company: "PacOps", site: "Weipa", department: "", area: "" },
+      stageId: "st1",
+      status: "active",
+      confidential: false,
+      flag: "none",
+      flagNote: "",
+      endorsement: false,
+      period: "2026",
+      toPeriod: "",
+      boardId,
+      snapshot: { stages: [{ id: "st1", name: "Plan", pdca: "plan", targetWeeks: null, gate: { enabled: false, approverRoles: [] } }], completeGate: { enabled: false, approverRoles: [] }, roleLabels: {}, metrics: [] },
+      roles: { owner: [{ whoId: "u1", who: "O'Brien, Ben" }] },
+      priorities: [
+        { priorityId: "pr-w3", primary: true },
+        { priorityId: "pr-w4", primary: false },
+      ],
+      fieldValues: {},
+      metrics: [metric("cycle", "Cycle time", true), metric("tyres", "Tyre life", false)],
+      gate: null,
+      stageTargets: {},
+    } as Initiative;
+    await saveInitiative(i);
+    const weeks = ["2026-11-09", "2026-11-16", "2026-11-23", "2026-11-30"];
+    seedSeries(boardId, "mc1/cycle", [44, 47, 52, 55].map((v, k) => ({ key: `c${k}`, date: weeks[k], shift: "-", value: String(v) })));
+    seedSeries(boardId, "mc1/tyres", [30, 34, 41, 46].map((v, k) => ({ key: `t${k}`, date: weeks[k], shift: "-", value: String(v) })));
+    // pr-w3 headlines it: the old rule's primary initiative
+    const w3 = all.find((x) => x.id === "pr-w3");
+    if (w3) {
+      w3.primaryInitiativeId = "in-h1";
+      await savePriority(w3, data);
+    }
+  }
   const c1 = await pri("pr-c1", company, "Contractor Safety Improvement Strategy", "S1", { ownerId: "u5", ownerName: "Vallance, Colin" });
   const c2 = await pri("pr-c2", company, "Increase local Aboriginal participation across all position levels", "S2", { ownerId: "u5", ownerName: "Vallance, Colin" });
   const c3 = await pri("pr-c3", company, "Absenteeism Improvement Focus", "S2", { ownerId: "u5", ownerName: "Vallance, Colin" });

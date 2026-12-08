@@ -19,7 +19,7 @@ import { bucketSpan, isoDate, parseDay } from "../../../shared/schema/buckets";
  *  is not 86 400 000 ms across a daylight-saving change). */
 const addDays = (d: Date, n: number): Date => new Date(d.getFullYear(), d.getMonth(), d.getDate() + n);
 
-export type StaleCadence = "shiftly" | "daily" | "weekly" | "monthly" | "annually";
+export type StaleCadence = "shiftly" | "daily" | "weekly" | "monthly" | "quarterly" | "annually";
 
 /** How many working days a reading may be late. */
 export const STALE_WORKING_DAYS = 5;

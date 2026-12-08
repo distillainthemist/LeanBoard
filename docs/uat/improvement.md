@@ -230,3 +230,72 @@ steps:
 2. Type a word from a priority above this org. Press ↓ and Enter.
 3. Open the menu again and press Escape.
 expected: step 1 the lit priority moves down and back up; step 2 the list narrows as you type and includes the priorities above; Enter links the lit one as a chip and closes the menu; the form stays open; step 3 Escape closes the menu only
+
+## Journey 3 — What a metric's options and periods mean (issue review 2026-12-08)
+
+### UAT-IMP-021 — A picklist option counts as something, and can end the metric
+persona: lead
+modules: improvement/optionsModel.ts improvement/optionsEditor.ts improvement/metricsList.ts improvement/metricValues.ts improvement/metricsCard.ts
+preconditions: an initiative you own under a priority, with room for another metric
+steps:
+1. Edit details → add an initiative-specific metric. Name it and set Tracking to Status picklist. Read the options.
+2. Press ＋ Option, name it "Support needed", and press Add metric without touching "Counts as".
+3. Choose At risk for it and press Add metric. Save details.
+4. Enter a reading of "Complete" for the metric, dated more than two periods ago, and no reading since.
+5. Enter a later reading of "On track", also more than two periods ago.
+expected: step 1 the columns are headed Option, Counts as and Ends the metric; the starter options are On track, At risk, Off track and Complete; Complete counts as On track and is ticked to end the metric; step 2 the new option's "Counts as" reads "Choose" with a red outline; the metric is not added, the form says "Choose what each option counts as." and the cursor is on that box; step 3 the metric is added; step 4 the metric shows Complete in green and carries NO stale mark, on the initiative row, the priority's tile and the Metrics card; step 5 the stale mark is back, because the latest reading no longer ends the metric
+
+### UAT-IMP-022 — A value driver's picklist uses the same options editor
+persona: siteadmin
+modules: improvement/vdt/settingsTab.ts improvement/optionsEditor.ts improvement/vdt/model.ts
+preconditions: a site with a value driver tree you can edit; a picklist driver saved before this release
+steps:
+1. Open the older picklist driver's settings and read its options. Press Save driver without changing anything.
+2. Set a numeric driver's "Measured as" to Status picklist. Read the options.
+3. Add an option, name it, and press Save driver.
+4. Choose what it counts as, tick "Ends the metric" on it, and save. Open the settings again.
+expected: step 1 every option shows with the meaning it had, none ticked; saving changes nothing; step 2 the same three columns and the same four starter options as an initiative's metric; step 3 the driver is not saved and the cursor is on the outlined "Counts as"; step 4 the option is saved with its meaning and its tick
+
+### UAT-IMP-023 — A long option label reads from its first letter
+persona: lead
+modules: improvement/initiativeRow.ts improvement/optionsEditor.ts improvement/vdt/grid.ts style.css
+preconditions: an initiative under a priority with a picklist metric that has an option "Support needed from group" (saved before this release), whose latest reading is that option
+steps:
+1. Read the metric's chip on the initiative's row in the Improvement list, on the priority's tile, and in ▶ Executive summary. Hover it.
+2. Edit the metric. Click into the long option's name. Try to type more letters, then delete some.
+3. Add an option and type a name longer than 24 characters.
+4. Open Update values for the metric and hover a cell that holds the long option.
+expected: step 1 the chip reads "Support needed from group" from its first letter, on two smaller lines; nothing is cut from the front; the hover shows the whole label; a short label such as "On track" looks as it did; step 2 the label is whole and unchanged; a count shows beside it while typing; it cannot grow but can be shortened; step 3 typing stops at 24 characters and the count reads 24/24; step 4 the hover shows the whole label
+
+### UAT-IMP-024 — Metrics are named in the board overview
+persona: lead
+modules: improvement/metricsCard.ts style.css
+preconditions: an initiative board whose Metrics card holds eight metrics, two of them starred, one with a long name; a second initiative board whose Metrics card holds none
+steps:
+1. Open the first board's overview (the tiles). Read the Metrics tile.
+2. Open the Metrics card from the tile.
+3. Open the second board's overview and read its Metrics tile.
+expected: step 1 every chart has its metric's name on a line above it; the two starred ones lead with a star; the long name is cut at its END with "…"; no name covers a chart and nothing overlaps; step 2 the opened card is as it was before this release, each chart under its own title strip; step 3 the tile reads "No metrics on this initiative yet" and nothing more
+
+### UAT-IMP-025 — Monthly, quarterly and annual values have one header row
+persona: lead
+modules: improvement/vdt/grid.ts improvement/vdt/gridModel.ts
+preconditions: an initiative with a weekly, a monthly and an annual metric, each with readings
+steps:
+1. Open Update values for the monthly metric. Read the header.
+2. Do the same for the annual metric.
+3. Do the same for the weekly metric.
+expected: step 1 one header row, Period, with a month and year in each column; there is no Date row; every reading is under the month it was in before this release; step 2 one header row of years; step 3 two header rows as before: the week numbers, and under them the date each week starts
+
+### UAT-IMP-026 — A quarterly metric
+persona: lead
+modules: shared/schema/buckets.ts improvement/vdt/model.ts improvement/vdt/gridModel.ts improvement/staleMetric.ts improvement/readWindow.ts improvement/templateModel.ts controls/CardSettings/registry.ts
+preconditions: an initiative you own; a monthly metric on it with a reading in each of the last six months
+steps:
+1. Add an initiative-specific metric and read the Cadence list. Choose Quarterly and save.
+2. Open Update values for it. Read the columns and the line above them.
+3. Enter a reading in the column for October to December this year. Close and read the metric's chart.
+4. Page back with ‹ until the columns cross a year change.
+5. Change the monthly metric's cadence to Quarterly and open its values.
+6. Leave a quarterly metric with no reading in the last finished quarter, and look at it more than five working days after that quarter ended.
+expected: step 1 Quarterly is offered between Monthly and Annually; step 2 eight columns, each a calendar quarter named by its months and year, for example "Oct–Dec 26"; none is called Q1 to Q4; there is no Date row; step 3 the reading is stored once and drawn once, at that quarter; the axis names every other quarter by its months, with the year on the first quarter of a year; step 4 "Oct–Dec" of one year is followed by "Jan–Mar" of the next; step 5 no reading is lost: each quarter's column shows the latest of its three months' readings; step 6 the metric carries the stale mark; a reading anywhere in that quarter clears it

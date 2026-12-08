@@ -358,7 +358,7 @@ export function mountValueDrivers(parent: HTMLElement): () => void {
       date.type = "date";
       const today = todayIso();
       date.value = today >= w.from && today <= w.to ? today : w.to;
-      field(n.cadence === "annually" ? "Date (any day in the year)" : n.cadence === "monthly" ? "Date (any day in the month)" : "Date", date);
+      field(n.cadence === "annually" ? "Date (any day in the year)" : n.cadence === "quarterly" ? "Date (any day in the quarter)" : n.cadence === "monthly" ? "Date (any day in the month)" : "Date", date);
       let shift: HTMLInputElement | null = null;
       if (n.cadence === "shiftly") {
         shift = el("input", "app-input") as HTMLInputElement;

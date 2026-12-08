@@ -4494,6 +4494,33 @@
        "changed": "2026-12-09"
       }
      ]
+    },
+    {
+     "title": "Journey 6 — A KPI card's picklist options (issue review 2026-12-08)",
+     "cases": [
+      {
+       "id": "UAT-RIT-026",
+       "title": "A standalone KPI card's options: what each counts as",
+       "journey": "Journey 6 — A KPI card's picklist options (issue review 2026-12-08)",
+       "persona": "owner",
+       "modules": [
+        "controls/CardSettings/registry.ts",
+        "controls/CardSettings/fields.ts",
+        "controls/KpiTrendCard/tracking.ts"
+       ],
+       "preconditions": "a ritual board you own with a KPI card that stands alone (not linked to a value driver), set to Status picklist with no options changed; a second KPI card whose picklist options were saved before this release",
+       "steps": [
+        "Open the first card's settings → Card specific. Read the picklist options.",
+        "Press ＋ Add row and name the option \"Paused\". Do not choose what it counts as. Close settings and open the card's values.",
+        "Go back to settings, choose At risk for \"Paused\", and open the card's values again.",
+        "Open the second card's settings and its values.",
+        "In either card's settings, read the Cadence list."
+       ],
+       "expected": "step 1 the column is headed \"Counts as\"; four options show as real rows: On track, At risk, Off track and Complete, with Complete counting as On track; there is no \"Ends the metric\" column; step 2 the new row's \"Counts as\" reads \"Choose\" with a red outline; \"Paused\" is NOT offered when a reading is entered; step 3 \"Paused\" is now offered and paints amber; step 4 its options and readings are exactly as they were; step 5 Quarterly is offered between Monthly and Annually",
+       "hash": "a01fad85",
+       "changed": "2026-12-09"
+      }
+     ]
     }
    ]
   },
@@ -5405,6 +5432,143 @@
        "changed": "2026-11-27"
       }
      ]
+    },
+    {
+     "title": "Journey 3 — What a metric's options and periods mean (issue review 2026-12-08)",
+     "cases": [
+      {
+       "id": "UAT-IMP-021",
+       "title": "A picklist option counts as something, and can end the metric",
+       "journey": "Journey 3 — What a metric's options and periods mean (issue review 2026-12-08)",
+       "persona": "lead",
+       "modules": [
+        "improvement/optionsModel.ts",
+        "improvement/optionsEditor.ts",
+        "improvement/metricsList.ts",
+        "improvement/metricValues.ts",
+        "improvement/metricsCard.ts"
+       ],
+       "preconditions": "an initiative you own under a priority, with room for another metric",
+       "steps": [
+        "Edit details → add an initiative-specific metric. Name it and set Tracking to Status picklist. Read the options.",
+        "Press ＋ Option, name it \"Support needed\", and press Add metric without touching \"Counts as\".",
+        "Choose At risk for it and press Add metric. Save details.",
+        "Enter a reading of \"Complete\" for the metric, dated more than two periods ago, and no reading since.",
+        "Enter a later reading of \"On track\", also more than two periods ago."
+       ],
+       "expected": "step 1 the columns are headed Option, Counts as and Ends the metric; the starter options are On track, At risk, Off track and Complete; Complete counts as On track and is ticked to end the metric; step 2 the new option's \"Counts as\" reads \"Choose\" with a red outline; the metric is not added, the form says \"Choose what each option counts as.\" and the cursor is on that box; step 3 the metric is added; step 4 the metric shows Complete in green and carries NO stale mark, on the initiative row, the priority's tile and the Metrics card; step 5 the stale mark is back, because the latest reading no longer ends the metric",
+       "hash": "250fefb3",
+       "changed": "2026-12-09"
+      },
+      {
+       "id": "UAT-IMP-022",
+       "title": "A value driver's picklist uses the same options editor",
+       "journey": "Journey 3 — What a metric's options and periods mean (issue review 2026-12-08)",
+       "persona": "siteadmin",
+       "modules": [
+        "improvement/vdt/settingsTab.ts",
+        "improvement/optionsEditor.ts",
+        "improvement/vdt/model.ts"
+       ],
+       "preconditions": "a site with a value driver tree you can edit; a picklist driver saved before this release",
+       "steps": [
+        "Open the older picklist driver's settings and read its options. Press Save driver without changing anything.",
+        "Set a numeric driver's \"Measured as\" to Status picklist. Read the options.",
+        "Add an option, name it, and press Save driver.",
+        "Choose what it counts as, tick \"Ends the metric\" on it, and save. Open the settings again."
+       ],
+       "expected": "step 1 every option shows with the meaning it had, none ticked; saving changes nothing; step 2 the same three columns and the same four starter options as an initiative's metric; step 3 the driver is not saved and the cursor is on the outlined \"Counts as\"; step 4 the option is saved with its meaning and its tick",
+       "hash": "7b73e530",
+       "changed": "2026-12-09"
+      },
+      {
+       "id": "UAT-IMP-023",
+       "title": "A long option label reads from its first letter",
+       "journey": "Journey 3 — What a metric's options and periods mean (issue review 2026-12-08)",
+       "persona": "lead",
+       "modules": [
+        "improvement/initiativeRow.ts",
+        "improvement/optionsEditor.ts",
+        "improvement/vdt/grid.ts",
+        "style.css"
+       ],
+       "preconditions": "an initiative under a priority with a picklist metric that has an option \"Support needed from group\" (saved before this release), whose latest reading is that option",
+       "steps": [
+        "Read the metric's chip on the initiative's row in the Improvement list, on the priority's tile, and in ▶ Executive summary. Hover it.",
+        "Edit the metric. Click into the long option's name. Try to type more letters, then delete some.",
+        "Add an option and type a name longer than 24 characters.",
+        "Open Update values for the metric and hover a cell that holds the long option."
+       ],
+       "expected": "step 1 the chip reads \"Support needed from group\" from its first letter, on two smaller lines; nothing is cut from the front; the hover shows the whole label; a short label such as \"On track\" looks as it did; step 2 the label is whole and unchanged; a count shows beside it while typing; it cannot grow but can be shortened; step 3 typing stops at 24 characters and the count reads 24/24; step 4 the hover shows the whole label",
+       "hash": "ea2f53a8",
+       "changed": "2026-12-09"
+      },
+      {
+       "id": "UAT-IMP-024",
+       "title": "Metrics are named in the board overview",
+       "journey": "Journey 3 — What a metric's options and periods mean (issue review 2026-12-08)",
+       "persona": "lead",
+       "modules": [
+        "improvement/metricsCard.ts",
+        "style.css"
+       ],
+       "preconditions": "an initiative board whose Metrics card holds eight metrics, two of them starred, one with a long name; a second initiative board whose Metrics card holds none",
+       "steps": [
+        "Open the first board's overview (the tiles). Read the Metrics tile.",
+        "Open the Metrics card from the tile.",
+        "Open the second board's overview and read its Metrics tile."
+       ],
+       "expected": "step 1 every chart has its metric's name on a line above it; the two starred ones lead with a star; the long name is cut at its END with \"…\"; no name covers a chart and nothing overlaps; step 2 the opened card is as it was before this release, each chart under its own title strip; step 3 the tile reads \"No metrics on this initiative yet\" and nothing more",
+       "hash": "186aefbf",
+       "changed": "2026-12-09"
+      },
+      {
+       "id": "UAT-IMP-025",
+       "title": "Monthly, quarterly and annual values have one header row",
+       "journey": "Journey 3 — What a metric's options and periods mean (issue review 2026-12-08)",
+       "persona": "lead",
+       "modules": [
+        "improvement/vdt/grid.ts",
+        "improvement/vdt/gridModel.ts"
+       ],
+       "preconditions": "an initiative with a weekly, a monthly and an annual metric, each with readings",
+       "steps": [
+        "Open Update values for the monthly metric. Read the header.",
+        "Do the same for the annual metric.",
+        "Do the same for the weekly metric."
+       ],
+       "expected": "step 1 one header row, Period, with a month and year in each column; there is no Date row; every reading is under the month it was in before this release; step 2 one header row of years; step 3 two header rows as before: the week numbers, and under them the date each week starts",
+       "hash": "633e795d",
+       "changed": "2026-12-09"
+      },
+      {
+       "id": "UAT-IMP-026",
+       "title": "A quarterly metric",
+       "journey": "Journey 3 — What a metric's options and periods mean (issue review 2026-12-08)",
+       "persona": "lead",
+       "modules": [
+        "shared/schema/buckets.ts",
+        "improvement/vdt/model.ts",
+        "improvement/vdt/gridModel.ts",
+        "improvement/staleMetric.ts",
+        "improvement/readWindow.ts",
+        "improvement/templateModel.ts",
+        "controls/CardSettings/registry.ts"
+       ],
+       "preconditions": "an initiative you own; a monthly metric on it with a reading in each of the last six months",
+       "steps": [
+        "Add an initiative-specific metric and read the Cadence list. Choose Quarterly and save.",
+        "Open Update values for it. Read the columns and the line above them.",
+        "Enter a reading in the column for October to December this year. Close and read the metric's chart.",
+        "Page back with ‹ until the columns cross a year change.",
+        "Change the monthly metric's cadence to Quarterly and open its values.",
+        "Leave a quarterly metric with no reading in the last finished quarter, and look at it more than five working days after that quarter ended."
+       ],
+       "expected": "step 1 Quarterly is offered between Monthly and Annually; step 2 eight columns, each a calendar quarter named by its months and year, for example \"Oct–Dec 26\"; none is called Q1 to Q4; there is no Date row; step 3 the reading is stored once and drawn once, at that quarter; the axis names every other quarter by its months, with the year on the first quarter of a year; step 4 \"Oct–Dec\" of one year is followed by \"Jan–Mar\" of the next; step 5 no reading is lost: each quarter's column shows the latest of its three months' readings; step 6 the metric carries the stale mark; a reading anywhere in that quarter clears it",
+       "hash": "682e39ad",
+       "changed": "2026-12-09"
+      }
+     ]
     }
    ]
   },
@@ -6163,6 +6327,77 @@
        "changed": "2026-12-09"
       }
      ]
+    },
+    {
+     "title": "Journey 9 — A key metric and the priority's tile (issue review 2026-12-08)",
+     "cases": [
+      {
+       "id": "UAT-PRI-029",
+       "title": "The tile follows a change with no browser refresh",
+       "journey": "Journey 9 — A key metric and the priority's tile (issue review 2026-12-08)",
+       "persona": "orgowner",
+       "modules": [
+        "priorities/prioritiesScreen.ts",
+        "store/changes.ts",
+        "store/series.ts",
+        "screens/hub.ts"
+       ],
+       "preconditions": "a priority you manage that keeps one list of measures, with an initiative under it; one of that initiative's metrics is on the priority's list and shows on its tile",
+       "steps": [
+        "Open Priorities and note the metric's chart on the tile.",
+        "Go to the Improvement tab. Open the initiative's Metrics and enter a new reading for that metric with Update values.",
+        "Click the Priorities tab. Do not refresh the browser or reopen the app.",
+        "Open the priority's popup → Initiatives → the initiative's ⋮ → Edit details. Add a metric, save, then add it on the Objectives tab's list of measures. Close the popup."
+       ],
+       "expected": "step 3 within a few seconds the tile's chart shows the new reading; no spinner shows and the screen stays usable while it catches up; step 4 the tile shows the new metric as soon as the popup closes",
+       "hash": "733d83aa",
+       "changed": "2026-12-09"
+      },
+      {
+       "id": "UAT-PRI-030",
+       "title": "The Initiatives tab says which key metrics are on the tile",
+       "journey": "Journey 9 — A key metric and the priority's tile (issue review 2026-12-08)",
+       "persona": "orgowner",
+       "modules": [
+        "priorities/lifecycle.ts",
+        "priorities/measures.ts"
+       ],
+       "preconditions": "a priority you manage that keeps one list of measures with room on it; an initiative under it with two starred metrics, one on the priority's list and one not",
+       "steps": [
+        "Open the priority's popup → Initiatives. Read the line under the initiative's row.",
+        "Press \"Add to measures\" beside the metric that is not on the tile.",
+        "Close the popup and read the tile.",
+        "Fill the priority's list to four measures and open the Initiatives tab again on an initiative with another starred metric."
+       ],
+       "expected": "step 1 each starred metric is listed with a star: one reads \"on the tile\", the other \"not on the tile\" with \"Add to measures\" beside it; a metric that is not starred is not listed; step 2 the line now reads \"on the tile\" for both; step 3 the tile shows the added metric's chart; step 4 the metric reads \"not on the tile\" and no \"Add to measures\" is offered, because the list is full",
+       "hash": "63706687",
+       "changed": "2026-12-09"
+      },
+      {
+       "id": "UAT-PRI-031",
+       "title": "Starring a metric offers to show it on the priority's tile",
+       "journey": "Journey 9 — A key metric and the priority's tile (issue review 2026-12-08)",
+       "persona": "orgowner",
+       "modules": [
+        "improvement/editDetails.ts",
+        "priorities/tileOffer.ts",
+        "priorities/measures.ts",
+        "improvement/metricsList.ts"
+       ],
+       "preconditions": "an initiative you own, linked to a priority that you manage, that keeps one list of measures and has room for two more; the initiative has three metrics, one starred and on the priority's list; a second initiative linked only to a priority you do not manage",
+       "steps": [
+        "Edit details. Hover the star beside a metric that is not starred.",
+        "Star it and press Save details.",
+        "Answer \"Add to measures\". Open Priorities.",
+        "Edit details again, unstar that metric and save. Star it again and save.",
+        "Star the third metric, save, and answer Cancel.",
+        "On the second initiative, star a metric and save."
+       ],
+       "expected": "step 1 the hover says the star marks a key metric of this initiative; it does not say the metric will headline a priority; step 2 the details are saved and one question follows: \"Show it on the priority's tile too?\", naming the metric and the priority; step 3 the priority's tile shows the metric; step 4 unstarring asks nothing; starring it again asks nothing either, because the metric is already on the priority's list; step 5 the question is asked once; after Cancel the star is kept and the priority's list is as it was; step 6 the star is saved and nothing is asked",
+       "hash": "e4b62ecb",
+       "changed": "2026-12-09"
+      }
+     ]
     }
    ]
   },
@@ -6883,6 +7118,34 @@
        "expected": "step 1 after the rows of the write test come the rows of the measure: create a file, rename a file, open a file, copy to it, create a folder, create a folder that is already there, check in with a comment, find files by a word, reach a file by the connector's identifier — each with a tick and \"arrived as typed\" or \"found\"; the row \"upload a file by it\" has a tick and says it is a known limit of the connector (a % followed by two digits is changed) that no upload meets; the name used holds # % & + an apostrophe, an accent and a space, and the comment a ? as well; step 2 the copy the app makes now says its Created is its own, and the row beside it says how the older copy behaved, for comparison; step 3 the summary is one line listing every road with a ✓, and carries a tick itself; the clean-up row says the measure's folder was recycled; step 4 the button reads \"Copied\" and the note holds every row of the run, one to a line; step 5 no file or folder named \"LeanBoard write probe…\" remains",
        "hash": "f24208d7",
        "changed": "2026-12-06"
+      }
+     ]
+    },
+    {
+     "title": "Journey 9 — Master colours the app paints with (issue review 2026-12-08)",
+     "cases": [
+      {
+       "id": "UAT-SET-032",
+       "title": "Good, At risk, Issue, Flagged and Neutral cannot be removed",
+       "journey": "Journey 9 — Master colours the app paints with (issue review 2026-12-08)",
+       "persona": "superadmin",
+       "modules": [
+        "shared/palette.ts",
+        "screens/settings.ts",
+        "store/config.ts"
+       ],
+       "preconditions": "a site whose saved master colours lack At risk (removed before this release), with a custom colour of its own; a priority or initiative with a metric short of its target",
+       "steps": [
+        "Without changing anything in Settings, open Priorities and find a metric or status that is short of target.",
+        "Open Settings and find \"State palette\", with the app's name and logo. Read the list.",
+        "Look for a × on Good, At risk, Issue, Flagged and Neutral. Hover the small key beside one of them.",
+        "Rename At risk to \"Watch\", pick another colour for it, and save.",
+        "Empty the name of Neutral and save. Open the list again.",
+        "Hover the × on Info or a custom colour, then remove a custom colour that a card uses and save."
+       ],
+       "expected": "step 1 the dot or chip is amber, not grey, with nothing done by hand; step 2 At risk is back in the list after Issue, named \"At risk\" in the toolkit's amber, and every other colour is where it was; step 3 none of the five has a ×; the hover says the app paints with this colour, so it can be renamed and recoloured but not removed; step 4 the new name and colour show wherever At risk painted; step 5 Neutral is still in the list, named \"Neutral\"; step 6 the × says cards that use the colour paint grey and say \"Colour removed\", and the card that used it does",
+       "hash": "2dbf3de0",
+       "changed": "2026-12-09"
       }
      ]
     }

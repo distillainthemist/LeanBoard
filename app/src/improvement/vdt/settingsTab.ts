@@ -29,8 +29,9 @@ import {
   formatValue,
   formulaChildren,
   newNode,
-  SERIES, TrackingOption } from "./model";
-import { DEFAULT_PICKLIST, renderOptionsEditor } from "../optionsEditor";
+  SERIES } from "./model";
+import { renderOptionsEditor } from "../optionsEditor";
+import { EditOption, optionsUnset, savedOptions, starterOptions } from "../optionsModel";
 import { checkFormula, computeTree } from "./formula";
 import { renderTree, TreeHandle } from "./tree";
 
@@ -243,11 +244,11 @@ export async function renderValueDriversSettings(body: HTMLElement): Promise<voi
       trkSel.appendChild(o);
     }
     field("Measured as", trkSel, "A good / bad or picklist driver has no number: it never enters a formula and rolls up by its state colour.");
-    const trkOptions: TrackingOption[] = draft.tracking.options.map((o) => ({ ...o }));
+    const trkOptions: EditOption[] = draft.tracking.options.map((o) => ({ ...o }));
     const optHost = el("div", "app-im-optlist");
     field("Options", optHost);
     const optField = rail.lastElementChild as HTMLElement;
-    renderOptionsEditor(optHost, trkOptions);
+    const optEditor = renderOptionsEditor(optHost, trkOptions);
     const unit = text(draft.unit, "$, kL, %, $/kL");
     field("Unit", unit);
     const unitField = rail.lastElementChild as HTMLElement;
@@ -314,8 +315,8 @@ export async function renderValueDriversSettings(body: HTMLElement): Promise<voi
       unitField.hidden = !numeric;
       rowsField.hidden = !numeric;
       if (trkSel.value === "picklist" && trkOptions.length === 0) {
-        trkOptions.push(...DEFAULT_PICKLIST.map((o) => ({ ...o })));
-        renderOptionsEditor(optHost, trkOptions);
+        trkOptions.push(...starterOptions());
+        optEditor.refresh();
       }
     };
     numericFields();
@@ -368,7 +369,7 @@ export async function renderValueDriversSettings(body: HTMLElement): Promise<voi
       d.definition = def.value.trim();
       if (kindSel) d.kind = kindSel.value === "leading" ? "leading" : "driver";
       d.unit = trkSel.value === "value" ? unit.value.trim() : "";
-      d.tracking = { kind: trkSel.value as DriverNode["tracking"]["kind"], options: trkSel.value === "picklist" ? trkOptions.filter((o) => o.label.trim() !== "").map((o) => ({ label: o.label.trim(), state: o.state })) : [] };
+      d.tracking = { kind: trkSel.value as DriverNode["tracking"]["kind"], options: trkSel.value === "picklist" ? savedOptions(trkOptions) : [] };
       d.source = source.value.trim();
       d.sourceUrl = sourceUrl.value.trim();
       d.processNodeId = procPicker.value();
@@ -421,6 +422,12 @@ export async function renderValueDriversSettings(body: HTMLElement): Promise<voi
     const save = btn("Save driver", "app-btn app-btn-primary");
     save.addEventListener("click", () => {
       void (async () => {
+        // every option counts as something before the driver is saved
+        // (report 5, 2026-12-08): the box that lacks one is outlined
+        if (trkSel.value === "picklist" && optionsUnset(trkOptions).length > 0) {
+          optEditor.focusUnset();
+          return;
+        }
         const d = readDraft();
         const c = checkFormula(d, nodes.map((x) => (x.id === d.id ? d : x)));
         if (!c.ok) {

@@ -34,9 +34,20 @@ describe("a card's tracking from its settings", () => {
     ]);
   });
 
-  it("starts a picklist with no usable option from the default three", () => {
+  it("starts a picklist with no usable option from the defaults, Complete among them", () => {
     expect(parseCardTracking("picklist", undefined)?.options).toEqual(DEFAULT_OPTIONS);
     expect(parseCardTracking("picklist", [{ state: "green" }])?.options).toEqual(DEFAULT_OPTIONS);
+    expect(DEFAULT_OPTIONS.map((o) => o.label)).toEqual(["On track", "At risk", "Off track", "Complete"]);
+    expect(DEFAULT_OPTIONS[3].state).toBe("green");
+  });
+
+  it("leaves out an option that counts as nothing yet (report 5, 2026-12-08)", () => {
+    const t = parseCardTracking("picklist", [
+      { label: "Running", state: "green" },
+      { label: "Paused" }, // a new row, "Counts as" still blank
+      { label: "Waiting", state: "" },
+    ]);
+    expect(t?.options).toEqual([{ label: "Running", state: "green" }]);
   });
 });
 

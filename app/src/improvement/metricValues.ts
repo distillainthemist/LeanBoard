@@ -31,7 +31,7 @@ export interface DriverLast {
   date: string;
   spec: SpecSeries;
   /** A good / bad or picklist DRIVER's reading as label + state. */
-  display?: { label: string; rag: "green" | "amber" | "red" | null };
+  display?: { label: string; rag: "green" | "amber" | "red" | null; ends?: boolean };
   /** The last few numeric readings, oldest first — the sparkline
    *  (2026-11-17). The read already carried every point. */
   tail?: number[];
@@ -95,7 +95,10 @@ export function metricValueOf(
   const key = def.key;
   // stale: judged from the newest reading's date at the cadence the
   // readings are kept at (an older in-card document carries no dates)
-  const stale = ml && ml.date !== "" ? staleWords(ml.date, ml.cadence ?? def.cadence ?? "weekly", today) : "";
+  // …unless its latest reading is an option that ENDS it (report 5,
+  // 2026-12-08): a finished metric is not asked for another reading
+  const ended = ml?.display ? ml.display.ends === true : def.tracking === "picklist" && trackingDisplay(def, ml?.raw ?? "").ends === true;
+  const stale = !ended && ml && ml.date !== "" ? staleWords(ml.date, ml.cadence ?? def.cadence ?? "weekly", today) : "";
   if (ml?.display) {
     return { key, name: def.name, unit: "", last: null, display: ml.display.label, target: null, rag: ml.display.rag, starred: def.primary === true, objective: def.objective ?? "", tail: [], usl: null, lsl: null, direction: directionOf(def), stale };
   }

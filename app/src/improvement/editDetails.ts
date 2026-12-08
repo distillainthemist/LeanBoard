@@ -13,6 +13,7 @@ import { paletteMap } from "../../../shared/palette";
 import { assigneePeople } from "../../../shared/schema/people";
 import { listPeople } from "../store/people";
 import { loadCascade } from "../store/priorities";
+import { newlyStarred } from "../priorities/measures";
 import { getTemplate } from "../store/templates";
 import { appendInitiativeEvent, ensureMetricCards, saveInitiative } from "../store/initiatives";
 import { Ben_ltkboardsService } from "../generated/services/Ben_ltkboardsService";
@@ -203,8 +204,16 @@ export function openEditDetails(o: EditDetailsOpts): void {
         const linksBefore = i.priorities.map((l) => l.priorityId);
         const { assertNewLinksAllowed } = await import("../store/linkRule");
         await assertNewLinksAllowed(linksBefore, next.priorities.map((l) => l.priorityId));
+        // the metrics starred by THIS edit (report 2, 2026-12-08)
+        const starredNow = newlyStarred(i.metrics, next.metrics);
         Object.assign(i, next);
         await saveInitiative(i);
+        // a star no longer puts a metric on a priority's tile: offer it,
+        // once, where the star was given
+        if (starredNow.length > 0 && i.priorities.length > 0) {
+          const { offerStarredOnTile } = await import("../priorities/tileOffer");
+          await offerStarredOnTile(i, starredNow);
+        }
         // endorsement switched off: what was waiting for an endorser closes
         if (endorsementWentOff) {
           try {

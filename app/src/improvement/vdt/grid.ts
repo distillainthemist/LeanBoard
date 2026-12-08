@@ -35,6 +35,7 @@ import {
   rowsFor,
   specCell,
   SpecKind,
+  hasDateRow,
 } from "./gridModel";
 
 export { loadGridCells };
@@ -290,7 +291,7 @@ export function renderValueGrid(o: GridOpts): GridHandle {
     const last = cells[cells.length - 1]?.column.label ?? "";
     const y0 = cells[0]?.column.anchor.slice(0, 4) ?? "";
     const y1 = cells[cells.length - 1]?.column.anchor.slice(0, 4) ?? "";
-    const lbl = el("span", "app-vg-pagelbl", src.cadence === "annually" ? `${first} – ${last}` : y0 === y1 ? `${first} – ${last} · ${y0}` : `${first} ${y0} – ${last} ${y1}`);
+    const lbl = el("span", "app-vg-pagelbl", src.cadence === "annually" ? `${first} – ${last}` : src.cadence === "quarterly" ? `${first} to ${last}` : y0 === y1 ? `${first} – ${last} · ${y0}` : `${first} ${y0} – ${last} ${y1}`);
     const onPage = cells.some((c) => today >= c.column.from && today <= c.column.to);
     const mid = el("span", "app-vg-stripmid");
     mid.appendChild(lbl);
@@ -322,10 +323,13 @@ export function renderValueGrid(o: GridOpts): GridHandle {
     hr.appendChild(rowLabel("Period"));
     for (const c of cells) hr.appendChild(el("th", "app-vg-col" + colClass(c), c.column.label));
     head.appendChild(hr);
-    const dr = el("tr", "app-vg-daterow");
-    dr.appendChild(rowLabel("Date"));
-    for (const c of cells) dr.appendChild(el("th", "app-vg-col app-vg-date" + colClass(c), c.column.dateLabel));
-    head.appendChild(dr);
+    // the Date row only where it adds to the Period row (report 1)
+    if (hasDateRow(src.cadence)) {
+      const dr = el("tr", "app-vg-daterow");
+      dr.appendChild(rowLabel("Date"));
+      for (const c of cells) dr.appendChild(el("th", "app-vg-col app-vg-date" + colClass(c), c.column.dateLabel));
+      head.appendChild(dr);
+    }
     table.appendChild(head);
     const body = el("tbody");
     // the configured rows, then Actual (a non-numeric driver: the state alone)
@@ -379,7 +383,12 @@ export function renderValueGrid(o: GridOpts): GridHandle {
             }
             sel.dataset.row = kind;
             sel.dataset.col = String(ci);
-            sel.addEventListener("change", () => enterState(c, sel.value === "" ? null : sel.value));
+            // the cell is narrow: the whole label is on hover (report 3)
+            sel.title = cur;
+            sel.addEventListener("change", () => {
+              sel.title = sel.value;
+              enterState(c, sel.value === "" ? null : sel.value);
+            });
             sel.addEventListener("paste", (e) => {
               const text = e.clipboardData?.getData("text/plain") ?? "";
               const labels = text.replace(/\r/g, "").split(/\t|\n|,/).map((x) => x.trim());

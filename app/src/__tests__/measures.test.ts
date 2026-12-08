@@ -1,7 +1,7 @@
 // One list of measures on a priority (R5 of the 2026-11-25 round, report 20).
 import { describe, expect, it } from "vitest";
 import { MEASURE_CAP, Measure, objectiveValues, objectivesJson, parseMeasures, parseObjectives, parseOwnMetrics } from "../priorities/model";
-import { GONE_WORDS, convertMeasures, convertWords, hasMeasure, measureRows, moveMeasure, roomFor, setMeasures, similarMetrics, starredKeys, syncOwn } from "../priorities/measures";
+import { GONE_WORDS, convertMeasures, convertWords, hasMeasure, measureRows, moveMeasure, roomFor, setMeasures, similarMetrics, starredKeys, syncOwn, addReference, keyMetricMarks, newlyStarred, tileOffers } from "../priorities/measures";
 import type { TemplateMetric } from "../improvement/templateModel";
 
 const own = (key: string, name = key): TemplateMetric => ({ key, name, unit: "", target: null, goodDirection: "up", tracking: "value", kind: "own" }) as TemplateMetric;
@@ -132,5 +132,48 @@ describe("a duplicate is a choice", () => {
   it("and nothing for a short or unlike name", () => {
     expect(similarMetrics("ch", choices)).toEqual([]);
     expect(similarMetrics("Yield", choices)).toEqual([]);
+  });
+});
+
+describe("a key metric and the tile (report 2, issue review 2026-12-08)", () => {
+  const metrics = [
+    { key: "yield", name: "First-pass yield", starred: true },
+    { key: "scrap", name: "Scrap", starred: true },
+    { key: "oee", name: "OEE", starred: false },
+  ];
+  it("says which of an initiative's key metrics are on the tile", () => {
+    const list = [{ own: "trifr" }, { initiativeId: "in-1", metricKey: "yield" }];
+    expect(keyMetricMarks(list, "in-1", metrics)).toEqual([
+      { key: "yield", name: "First-pass yield", onTile: true },
+      { key: "scrap", name: "Scrap", onTile: false },
+    ]);
+    // the same key on ANOTHER initiative is not this one's
+    expect(keyMetricMarks(list, "in-2", metrics).every((m) => !m.onTile)).toBe(true);
+    // a metric that is not starred is not a key metric: nothing is said
+    expect(keyMetricMarks(list, "in-1", [metrics[2]])).toEqual([]);
+  });
+  it("adds a reference at the end, once, and only while there is room", () => {
+    const list = [{ own: "trifr" }];
+    const more = addReference(list, { initiativeId: "in-1", metricKey: "scrap" });
+    expect(more).toEqual([{ own: "trifr" }, { initiativeId: "in-1", metricKey: "scrap" }]);
+    expect(addReference(more, { initiativeId: "in-1", metricKey: "scrap" })).toBe(more);
+    const full = [{ own: "a" }, { own: "b" }, { own: "c" }, { own: "d" }];
+    expect(addReference(full, { initiativeId: "in-1", metricKey: "scrap" })).toBe(full);
+  });
+  it("finds the metrics an edit starred: starred now and not before", () => {
+    const before = [{ key: "yield", primary: true }, { key: "scrap" }, { key: "oee" }];
+    const after = [{ key: "yield", primary: true }, { key: "scrap", primary: true }, { key: "oee" }, { key: "new", primary: true }];
+    expect(newlyStarred(before, after).map((m) => m.key)).toEqual(["scrap", "new"]);
+    // unstarring offers nothing
+    expect(newlyStarred(after, before)).toEqual([]);
+  });
+  it("offers a starred metric to each linked priority that keeps one list, has room and may be changed", () => {
+    const starred = [{ key: "scrap" }, { key: "yield" }];
+    const converted = { id: "pr-1", measures: [{ own: "a" }, { own: "b" }, { own: "c" }] }; // one place left
+    const old = { id: "pr-2" }; // not converted: the older rule shows a star by itself
+    const holds = { id: "pr-3", measures: [{ initiativeId: "in-1", metricKey: "scrap" }] };
+    const notMine = { id: "pr-4", measures: [] };
+    const offers = tileOffers("in-1", starred, [converted, old, holds, notMine], (p) => p.id !== "pr-4");
+    expect(offers.map((o) => `${o.priority.id}:${o.metric.key}`)).toEqual(["pr-1:scrap", "pr-3:yield"]);
   });
 });

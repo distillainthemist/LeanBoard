@@ -12,6 +12,7 @@ import {
   defaultTitlePalette,
   PaletteEntry,
   parsePalette,
+  withProtected,
 } from "../../../shared/palette";
 import { allWhere, eq, upsertWhere } from "./dv";
 import { orgTreeFromRows, protectedTimesForSite } from "./mappers";
@@ -595,7 +596,9 @@ async function appPalettesUncached(): Promise<{
   try {
     const raw = await appPalettesJson();
     return {
-      states: parsePalette(raw.states),
+      // the colours the app itself paints with are always in the list
+      // (report 6, 2026-12-08): one a site removed comes back on read
+      states: withProtected(parsePalette(raw.states)),
       titles: parsePalette(raw.titles, defaultTitlePalette),
     };
   } catch {

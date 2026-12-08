@@ -384,3 +384,40 @@ steps:
 5. Open the ritual board's Priorities card. Open ▶ Executive summary.
 6. In Settings → Users, use View as to see the app as a plain user, and open Priorities.
 expected: step 1 a small muted figure in seconds shows, for example "6.2 s"; every tile, tally and chart on the screen is as it was before this release; step 2 a list opens under it: "Opened in" and the same figure, then one line a read, slowest first, each with its seconds and, where it has them, its rows; the screen behind stays usable and nothing waits; step 3 "Copied" shows; the pasted text has a first line with the app's version, the date and time and the total, then one line a read in columns; step 4 the figure is much smaller, and most reads are marked "remembered"; step 5 neither the card nor the executive summary shows the figure; step 6 the plain user sees no figure
+
+## Journey 9 — A key metric and the priority's tile (issue review 2026-12-08)
+
+### UAT-PRI-029 — The tile follows a change with no browser refresh
+persona: orgowner
+modules: priorities/prioritiesScreen.ts store/changes.ts store/series.ts screens/hub.ts
+preconditions: a priority you manage that keeps one list of measures, with an initiative under it; one of that initiative's metrics is on the priority's list and shows on its tile
+steps:
+1. Open Priorities and note the metric's chart on the tile.
+2. Go to the Improvement tab. Open the initiative's Metrics and enter a new reading for that metric with Update values.
+3. Click the Priorities tab. Do not refresh the browser or reopen the app.
+4. Open the priority's popup → Initiatives → the initiative's ⋮ → Edit details. Add a metric, save, then add it on the Objectives tab's list of measures. Close the popup.
+expected: step 3 within a few seconds the tile's chart shows the new reading; no spinner shows and the screen stays usable while it catches up; step 4 the tile shows the new metric as soon as the popup closes
+
+### UAT-PRI-030 — The Initiatives tab says which key metrics are on the tile
+persona: orgowner
+modules: priorities/lifecycle.ts priorities/measures.ts
+preconditions: a priority you manage that keeps one list of measures with room on it; an initiative under it with two starred metrics, one on the priority's list and one not
+steps:
+1. Open the priority's popup → Initiatives. Read the line under the initiative's row.
+2. Press "Add to measures" beside the metric that is not on the tile.
+3. Close the popup and read the tile.
+4. Fill the priority's list to four measures and open the Initiatives tab again on an initiative with another starred metric.
+expected: step 1 each starred metric is listed with a star: one reads "on the tile", the other "not on the tile" with "Add to measures" beside it; a metric that is not starred is not listed; step 2 the line now reads "on the tile" for both; step 3 the tile shows the added metric's chart; step 4 the metric reads "not on the tile" and no "Add to measures" is offered, because the list is full
+
+### UAT-PRI-031 — Starring a metric offers to show it on the priority's tile
+persona: orgowner
+modules: improvement/editDetails.ts priorities/tileOffer.ts priorities/measures.ts improvement/metricsList.ts
+preconditions: an initiative you own, linked to a priority that you manage, that keeps one list of measures and has room for two more; the initiative has three metrics, one starred and on the priority's list; a second initiative linked only to a priority you do not manage
+steps:
+1. Edit details. Hover the star beside a metric that is not starred.
+2. Star it and press Save details.
+3. Answer "Add to measures". Open Priorities.
+4. Edit details again, unstar that metric and save. Star it again and save.
+5. Star the third metric, save, and answer Cancel.
+6. On the second initiative, star a metric and save.
+expected: step 1 the hover says the star marks a key metric of this initiative; it does not say the metric will headline a priority; step 2 the details are saved and one question follows: "Show it on the priority's tile too?", naming the metric and the priority; step 3 the priority's tile shows the metric; step 4 unstarring asks nothing; starring it again asks nothing either, because the metric is already on the priority's list; step 5 the question is asked once; after Cancel the star is kept and the priority's list is as it was; step 6 the star is saved and nothing is asked

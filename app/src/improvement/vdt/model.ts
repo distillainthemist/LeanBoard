@@ -7,17 +7,18 @@
 import { newId } from "../../../../shared/schema/id";
 import { DEFAULT_ROWS_DRIVER, parseSpecRows, SpecRows } from "../../../../shared/schema/specSeries";
 
-export type Cadence = "shiftly" | "daily" | "weekly" | "monthly" | "annually";
-export const CADENCES: Cadence[] = ["shiftly", "daily", "weekly", "monthly", "annually"];
+export type Cadence = "shiftly" | "daily" | "weekly" | "monthly" | "quarterly" | "annually";
+export const CADENCES: Cadence[] = ["shiftly", "daily", "weekly", "monthly", "quarterly", "annually"];
 export const CADENCE_LABELS: Record<Cadence, string> = {
   shiftly: "Shiftly",
   daily: "Daily",
   weekly: "Weekly",
   monthly: "Monthly",
+  quarterly: "Quarterly",
   annually: "Annually",
 };
 /** Coarseness rank — a node can never be FINER than a driver in its formula. */
-export const CADENCE_RANK: Record<Cadence, number> = { shiftly: 0, daily: 1, weekly: 2, monthly: 3, annually: 4 };
+export const CADENCE_RANK: Record<Cadence, number> = { shiftly: 0, daily: 1, weekly: 2, monthly: 3, quarterly: 4, annually: 5 };
 
 export type Aggregate = "sum" | "avg" | "last" | "min" | "max";
 export const AGGREGATES: Aggregate[] = ["sum", "avg", "last", "min", "max"];
@@ -47,6 +48,9 @@ export type TrackingKind = "value" | "goodbad" | "picklist";
 export interface TrackingOption {
   label: string;
   state: "green" | "amber" | "red";
+  /** While the latest reading is this option the metric is finished:
+   *  no stale mark (report 5, 2026-12-08). */
+  ends?: boolean;
 }
 export interface DriverTracking {
   kind: TrackingKind;
@@ -69,7 +73,7 @@ export function trackingOptions(t: DriverTracking): TrackingOption[] {
 
 /** A stored reading's label + state under a tracking. Good / bad also
  *  reads the initiative form ("1" / "0"). */
-export function stateOf(t: DriverTracking, raw: string): { label: string; rag: "green" | "amber" | "red" | null } {
+export function stateOf(t: DriverTracking, raw: string): { label: string; rag: "green" | "amber" | "red" | null; ends?: boolean } {
   if (raw === "") return { label: "", rag: null };
   if (t.kind === "goodbad") {
     if (raw === "1" || raw.toLowerCase() === "good") return { label: "Good", rag: "green" };
@@ -77,7 +81,7 @@ export function stateOf(t: DriverTracking, raw: string): { label: string; rag: "
     return { label: raw, rag: null };
   }
   const op = t.options.find((o) => o.label.toLowerCase() === raw.toLowerCase());
-  return op ? { label: op.label, rag: op.state } : { label: raw, rag: null };
+  return op ? { label: op.label, rag: op.state, ...(op.ends === true ? { ends: true } : {}) } : { label: raw, rag: null };
 }
 
 export interface NodeFormat {
@@ -279,6 +283,12 @@ export function bucketKey(p: { date: string; shift: string }, cadence: Cadence):
   if (cadence === "shiftly") return `${d}|${p.shift || "-"}`;
   if (cadence === "daily") return d;
   if (cadence === "monthly") return d.slice(0, 7);
+  // a calendar quarter. The key is internal and never shown: on screen
+  // a quarter is named by its months (shared/schema/buckets.ts)
+  if (cadence === "quarterly") {
+    const m = Number(d.slice(5, 7));
+    return Number.isFinite(m) && m >= 1 && m <= 12 ? `${d.slice(0, 4)}-Q${Math.ceil(m / 3)}` : d;
+  }
   if (cadence === "annually") return d.slice(0, 4);
   // ISO week
   const t = Date.parse(`${d}T00:00:00`);
@@ -348,7 +358,7 @@ export function parseTracking(raw: string): DriverTracking {
     const options: TrackingOption[] = Array.isArray(o.options)
       ? (o.options as unknown[])
           .map((x) => (x && typeof x === "object" ? (x as Record<string, unknown>) : {}))
-          .map((x) => ({ label: str(x.label), state: (x.state === "amber" || x.state === "red" ? x.state : "green") as TrackingOption["state"] }))
+          .map((x) => ({ label: str(x.label), state: (x.state === "amber" || x.state === "red" ? x.state : "green") as TrackingOption["state"], ...(x.ends === true ? { ends: true } : {}) }))
           .filter((x) => x.label !== "")
       : [];
     return { kind, options: kind === "picklist" ? options : [] };
@@ -514,5 +524,5 @@ export function driverDiffStatePoints(
 
 /** Window days a linked card shows, by the driver's cadence. */
 export function windowDaysForCadence(c: Cadence): number {
-  return c === "shiftly" || c === "daily" ? 28 : c === "weekly" ? 91 : c === "monthly" ? 365 : 1000;
+  return c === "shiftly" || c === "daily" ? 28 : c === "weekly" ? 91 : c === "monthly" ? 365 : c === "quarterly" ? 730 : 1000;
 }

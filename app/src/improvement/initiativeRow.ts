@@ -76,6 +76,13 @@ export const ROW_METRIC_CAP: Record<InitiativeRowLayout, number> = { popup: 2, r
 const PDCA_INDEX: Record<string, number> = { plan: 0, do: 1, check: 2, act: 3 };
 const PDCA_WORD: Record<string, string> = { plan: "Plan", do: "Do", check: "Check", act: "Act" };
 
+/** A state chip's label that will not fit one line at the chip's size:
+ *  it is drawn on two smaller lines (report 3, 2026-12-08). */
+export const CHIP_ONE_LINE = 12;
+export function chipLabelLong(label: string): boolean {
+  return label.trim().length > CHIP_ONE_LINE;
+}
+
 /** The header: the columns' names, the action captions over the circles. */
 export function initiativeRowHead(layout: InitiativeRowLayout, extra: string[] = [], tools = 0): HTMLElement {
   const h = el("div", `app-ir-head app-ir-${layout}`);
@@ -143,7 +150,12 @@ export function metricTile(mv: MetricValue, o: Pick<InitiativeRowOpts, "colour" 
   if (mv.tail.length > 0) {
     tile.appendChild(sparklineSvg(mv.tail, { target: mv.target, usl: mv.usl, lsl: mv.lsl, direction: mv.direction }, { good: o.colour("good"), bad: o.colour("bad"), line: "#26241f" }, 92, h, title));
   } else {
-    const chip = el("div", "app-ir-metric-state" + (mv.display === "" ? " app-ir-metric-none" : ""), mv.display !== "" ? mv.display : "No data");
+    // the label reads from its first letter (report 3, 2026-12-08: the
+    // chip centred one line and cut it at BOTH ends). A long one takes
+    // two smaller lines; the whole label is on hover either way.
+    const chip = el("div", "app-ir-metric-state" + (mv.display === "" ? " app-ir-metric-none" : "") + (chipLabelLong(mv.display) ? " app-ir-metric-state-long" : ""));
+    chip.appendChild(el("span", "app-ir-metric-state-text", mv.display !== "" ? mv.display : "No data"));
+    if (mv.display !== "") chip.title = mv.display;
     if (mv.rag) {
       chip.style.background = o.metricColour(mv.rag);
       chip.classList.add("app-ir-metric-state-on");

@@ -372,3 +372,18 @@ steps:
 4. Press Copy results and paste into a note.
 5. Look at the library's root folder in SharePoint.
 expected: step 1 after the rows of the write test come the rows of the measure: create a file, rename a file, open a file, copy to it, create a folder, create a folder that is already there, check in with a comment, find files by a word, reach a file by the connector's identifier — each with a tick and "arrived as typed" or "found"; the row "upload a file by it" has a tick and says it is a known limit of the connector (a % followed by two digits is changed) that no upload meets; the name used holds # % & + an apostrophe, an accent and a space, and the comment a ? as well; step 2 the copy the app makes now says its Created is its own, and the row beside it says how the older copy behaved, for comparison; step 3 the summary is one line listing every road with a ✓, and carries a tick itself; the clean-up row says the measure's folder was recycled; step 4 the button reads "Copied" and the note holds every row of the run, one to a line; step 5 no file or folder named "LeanBoard write probe…" remains
+
+## Journey 9 — Master colours the app paints with (issue review 2026-12-08)
+
+### UAT-SET-032 — Good, At risk, Issue, Flagged and Neutral cannot be removed
+persona: superadmin
+modules: shared/palette.ts screens/settings.ts store/config.ts
+preconditions: a site whose saved master colours lack At risk (removed before this release), with a custom colour of its own; a priority or initiative with a metric short of its target
+steps:
+1. Without changing anything in Settings, open Priorities and find a metric or status that is short of target.
+2. Open Settings and find "State palette", with the app's name and logo. Read the list.
+3. Look for a × on Good, At risk, Issue, Flagged and Neutral. Hover the small key beside one of them.
+4. Rename At risk to "Watch", pick another colour for it, and save.
+5. Empty the name of Neutral and save. Open the list again.
+6. Hover the × on Info or a custom colour, then remove a custom colour that a card uses and save.
+expected: step 1 the dot or chip is amber, not grey, with nothing done by hand; step 2 At risk is back in the list after Issue, named "At risk" in the toolkit's amber, and every other colour is where it was; step 3 none of the five has a ×; the hover says the app paints with this colour, so it can be renamed and recoloured but not removed; step 4 the new name and colour show wherever At risk painted; step 5 Neutral is still in the list, named "Neutral"; step 6 the × says cards that use the colour paint grey and say "Colour removed", and the card that used it does

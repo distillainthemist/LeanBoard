@@ -13,13 +13,17 @@ const mv = (name: string, tail: number[], target: number | null, direction: "up"
 const Y = mv("Yield", [20, 35, 44, 49, 51, 51], 50, "up", "green");
 const P = mv("Production", [3.6, 3.4, 3.8, 4], 5, "range", "amber", { lsl: 4.5, usl: 6 });
 const A = mv("Audit status", [], null, "up", "green", { display: "On track" });
+// a long option label (report 3, issue review 2026-12-08): it reads from
+// its first letter on two smaller lines, where it was cut at both ends
+const L = mv("Rollout", [], null, "up", "amber", { display: "Support needed from group" });
+const XL = mv("Handover", [], null, "up", "red", { display: "Waiting on the contractor's revised commissioning programme" });
 const st = (over: Partial<StatusInput>) => initiativeStatus({ flagged: false, createdAt: "2026-01-01T00:00:00Z", lastUpdateAt: "2026-11-10T00:00:00Z", actions: { total: 3, done: 1, future: 2, late: 0, support: 0 }, metrics: [], ...over }, DEFAULT_STATUS_SETTINGS, "2026-11-17");
 const c = (done: number, future: number, late: number, support = 0) => ({ total: done + future + late, done, future, late, support });
 const rows: (InitiativeRowData & { reg: [string, string, string] })[] = [
   { title: "LiF Plan on a Page", sub: "Ben Pechey · This org", status: st({ actions: c(0, 1, 0), metrics: [{ name: "Production", rag: "amber" }], lastUpdateAt: "2026-09-28T00:00:00Z" }), flagNote: "", primary: true, stageName: "Plan", stagePdca: "plan", counts: c(0, 1, 0), metrics: [Y, P, A], reg: ["Mine", "Owner", "A3"] },
   { title: "Fix this thing", sub: "Ben Pechey · This org", status: st({ flagged: true, actions: c(1, 5, 1, 1), lastUpdateAt: "2026-08-30T00:00:00Z" }), flagNote: "Two fitters for one shift", primary: false, stageName: "Define", stagePdca: "plan", counts: c(1, 5, 1, 1), metrics: [], reg: ["Mine", "Finance Lead, Owner", "Greenbelt · DMAIC"] },
   { title: "Test problem", sub: "Ben Pechey · This org", status: st({ actions: c(1, 1, 1), lastUpdateAt: "", createdAt: "2026-06-01T00:00:00Z" }), flagNote: "", primary: false, stageName: "Define", stagePdca: "plan", stageNote: { text: "awaiting Sponsor", tone: "muted" }, counts: c(1, 1, 1), metrics: [], reg: ["Mine", "Finance Lead, Owner", "Greenbelt · DMAIC"] },
-  { title: "Embed the bottling checks across every line and shift", sub: "Smith, Jane & Lee, Sam · ↓ Packaging", status: st({ actions: c(4, 2, 0), flagged: true }), flagNote: "", primary: false, stageName: "Confirm", stagePdca: "check", stageNote: { text: "12 Nov", tone: "late" }, counts: c(4, 2, 0), metrics: [A], reg: ["Packaging", "—", "A3"] },
+  { title: "Embed the bottling checks across every line and shift", sub: "Smith, Jane & Lee, Sam · ↓ Packaging", status: st({ actions: c(4, 2, 0), flagged: true }), flagNote: "", primary: false, stageName: "Confirm", stagePdca: "check", stageNote: { text: "12 Nov", tone: "late" }, counts: c(4, 2, 0), metrics: [L, XL], reg: ["Packaging", "—", "A3"] },
   { title: "Light curtain standard", sub: "Jukes, Emily · This org", status: st({ actions: c(2, 0, 0) }), flagNote: "", primary: false, stageName: "Embed", stagePdca: "act", counts: c(2, 0, 0), metrics: [Y], reg: ["Mine", "—", "A3"] },
   { title: "A single action", sub: "Hall, Tom · This org", status: st({ actions: c(0, 0, 0) }), flagNote: "", primary: false, stageName: "single action", stagePdca: "", counts: c(0, 0, 0), metrics: [], reg: ["Mine", "—", ""] },
 ];

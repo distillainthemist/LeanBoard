@@ -773,7 +773,7 @@ const REGISTRY: Record<string, CardMounter> = {
     // weekly); a linked card takes the driver's
     const ownCadence = (): Cadence => {
       const c = cfgStr(opts, "cadence");
-      return c === "daily" || c === "monthly" || c === "annually" ? c : "weekly";
+      return c === "daily" || c === "monthly" || c === "quarterly" || c === "annually" ? c : "weekly";
     };
     const level = () => ({ target: cfgNum(opts, "target") ?? env.data.target, usl: cfgNum(opts, "usl") ?? env.data.usl, lsl: cfgNum(opts, "lsl") ?? env.data.lsl });
     // an own card's grid rows (2026-09-09): settings booleans over the card default

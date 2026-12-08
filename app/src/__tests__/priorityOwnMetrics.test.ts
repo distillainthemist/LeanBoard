@@ -101,6 +101,18 @@ describe("a priority's own metrics as values", () => {
     expect(metricValueOf(mood, { last: null, raw: "0", date: "2026-09-01", spec: EMPTY_SPEC_SERIES }, null, "2026-11-30").stale).toBe("No reading for 12 weeks");
     expect(metricValueOf(trifr, null, null, "2026-11-30").stale).toBe("");
   });
+  it("a reading that ENDS the metric stops the stale mark (report 5, 2026-12-08)", () => {
+    const stage: TemplateMetric = { key: "stage", name: "Rollout", unit: "", target: null, goodDirection: "up", tracking: "picklist", kind: "own", cadence: "weekly", options: [{ label: "On track", state: "green" }, { label: "Complete", state: "green", ends: true }] };
+    const at = (raw: string): DriverLast => ({ last: null, raw, date: "2026-09-01", spec: EMPTY_SPEC_SERIES });
+    // twelve weeks without a reading: marked while it is still running…
+    expect(metricValueOf(stage, at("On track"), null, "2026-11-30").stale).toBe("No reading for 12 weeks");
+    // …and not once its latest reading is Complete. The light stays.
+    const done = metricValueOf(stage, at("Complete"), null, "2026-11-30");
+    expect([done.stale, done.display, done.rag]).toEqual(["", "Complete", "green"]);
+    // a driver's reading carries the tick on its display
+    expect(metricValueOf(stage, { ...at("Complete"), display: { label: "Complete", rag: "green", ends: true } }, null, "2026-11-30").stale).toBe("");
+    expect(metricValueOf(stage, { ...at("On track"), display: { label: "On track", rag: "green" } }, null, "2026-11-30").stale).toBe("No reading for 12 weeks");
+  });
   it("is keyed by priority: another priority's reading is not read", () => {
     const lasts = new Map<string, DriverLast>([["pr-2|trifr", last(5)]]);
     expect(ownMetricValues("pr-1", [trifr], lasts)[0].last).toBeNull();

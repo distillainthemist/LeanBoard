@@ -7,6 +7,7 @@
 
 import type { Ben_ltkcardserieses } from "../generated/models/Ben_ltkcardseriesesModel";
 import { trackRead } from "./reads";
+import { bumpChange, READINGS_TOPIC } from "./changes";
 import { Ben_ltkcardseriesesService } from "../generated/services/Ben_ltkcardseriesesService";
 import { currentViewer } from "../runtime";
 import { allWhere, eq, firstWhere, odata } from "./dv";
@@ -179,6 +180,7 @@ export async function deleteSeriesAt(boardId: string, cardId: string): Promise<n
   for (let i = 0; i < rows.length; i += CHUNK) {
     await Promise.all(rows.slice(i, i + CHUNK).map((r) => Ben_ltkcardseriesesService.delete(r.ben_ltkcardseriesid)));
   }
+  if (rows.length > 0) bumpChange(READINGS_TOPIC);
   return rows.length;
 }
 
@@ -232,7 +234,14 @@ export async function applySeries(
     ...put.map((c) => () => putCell(boardId, cardId, c)),
     ...del.map((c) => () => deleteCell(boardId, cardId, c)),
   ];
-  for (let i = 0; i < ops.length; i += CHUNK) {
-    await Promise.all(ops.slice(i, i + CHUNK).map((f) => f()));
+  try {
+    for (let i = 0; i < ops.length; i += CHUNK) {
+      await Promise.all(ops.slice(i, i + CHUNK).map((f) => f()));
+    }
+  } finally {
+    // a reading changed (even a write that failed part-way may have
+    // landed some): a mounted screen's charts are behind (report 2,
+    // 2026-12-08 — every reading in the app is written through here)
+    if (ops.length > 0) bumpChange(READINGS_TOPIC);
   }
 }

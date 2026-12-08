@@ -150,7 +150,7 @@ export function mountMetricsCard(opts: CardMount & { source?: MetricsCardSource 
       if (old) dates = [old.date];
     }
     const newest = dates.reduce((a, b) => (b > a ? b : a), "");
-    return { m, loc, driver: d, leads: ledDriver(m, drivers)?.name ?? "", source, cells, lastRaw, tracking, win: chartWindow(today, loc.cadence, dates, page), page, stale: staleWords(newest, loc.cadence, today) };
+    return { m, loc, driver: d, leads: ledDriver(m, drivers)?.name ?? "", source, cells, lastRaw, tracking, win: chartWindow(today, loc.cadence, dates, page), page, stale: tracking && stateOf(tracking, lastRaw).ends === true ? "" : staleWords(newest, loc.cadence, today) };
   };
 
   const load = async () => {
@@ -291,8 +291,15 @@ export function mountMetricsCard(opts: CardMount & { source?: MetricsCardSource 
     destroyEditors();
     clear(wrap);
     if (rows.length === 0) {
-      const note = opts.source ? opts.source.emptyNote : "No metrics on this initiative yet — add them in Edit details.";
-      if (note !== "") wrap.appendChild(el("div", "app-cp-muted app-mc-note", note));
+      if (opts.source) {
+        if (opts.source.emptyNote !== "") wrap.appendChild(el("div", "app-cp-muted app-mc-note", opts.source.emptyNote));
+        return;
+      }
+      // in a board overview tile nobody can follow the instruction, so
+      // its half is not drawn there (report 4, 2026-12-08)
+      const note = el("div", "app-cp-muted app-mc-note", "No metrics on this initiative yet");
+      note.appendChild(el("span", "app-mc-note-more", " — add them in Edit details."));
+      wrap.appendChild(note);
       return;
     }
     const cols = rows.length <= 1 ? 1 : rows.length <= 4 ? 2 : 3;
@@ -303,6 +310,14 @@ export function mountMetricsCard(opts: CardMount & { source?: MetricsCardSource 
     for (const r of rows) {
       const cell = el("div", "app-mc-chart" + (r.m.primary ? " app-mc-chart-primary" : ""));
       grid.appendChild(cell);
+      // a chart's name lives in its title strip, and a board overview
+      // tile hides every strip: there the name is a caption on its own
+      // line above the chart, starred for a key metric (report 4,
+      // 2026-12-08). Drawn only inside a tile (CSS).
+      const cap = el("div", "app-mc-cap");
+      if (r.m.primary) cap.appendChild(el("span", "app-mc-star", "★ "));
+      cap.appendChild(document.createTextNode(r.m.name));
+      cell.appendChild(cap);
       mountChart(cell, r);
       // a stale metric says so on its chart (a mark only — no status)
       if (r.stale !== "") cell.appendChild(staleTag(r.stale, "app-mc-stale"));

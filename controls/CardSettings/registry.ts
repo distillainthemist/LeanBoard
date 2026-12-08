@@ -41,6 +41,13 @@ export interface ObjectField {
   options?: { value: string; label: string }[];
   /** A column narrower than its share (an icon: one glyph). */
   narrow?: boolean;
+  /** enum: a new row holds NONE of the options until one is chosen — the
+   *  cell reads "Choose" and is outlined (report 5, 2026-12-08: a new
+   *  picklist option silently counted as On track). */
+  blank?: boolean;
+  /** text: the most characters the cell takes. A longer value stored
+   *  earlier is kept and may not grow. */
+  maxLength?: number;
 }
 
 export interface FieldSpec {
@@ -484,13 +491,22 @@ export const CARDS: CardSpec[] = [
         key: "trackingOptions",
         label: "Picklist options",
         kind: "objectList",
-        help: "For a status picklist: each option and the state it means. Empty = On track, At risk, Off track.",
+        help: "For a status picklist: each option and what it counts as.",
+        // nothing stored: the card's own four are what draws, so they
+        // are real rows (the same four as controls/KpiTrendCard/tracking.ts)
+        defaultRows: [
+          { label: "On track", state: "green" },
+          { label: "At risk", state: "amber" },
+          { label: "Off track", state: "red" },
+          { label: "Complete", state: "green" },
+        ],
         fields: [
-          { key: "label", label: "Option", kind: "text", placeholder: "On track" },
+          { key: "label", label: "Option", kind: "text", maxLength: 24 },
           {
             key: "state",
-            label: "Means",
+            label: "Counts as",
             kind: "enum",
+            blank: true,
             options: [
               { value: "green", label: "On track" },
               { value: "amber", label: "At risk" },
@@ -515,9 +531,10 @@ export const CARDS: CardSpec[] = [
           { value: "daily", label: "Daily" },
           { value: "weekly", label: "Weekly" },
           { value: "monthly", label: "Monthly" },
+          { value: "quarterly", label: "Quarterly" },
           { value: "annually", label: "Annually" },
         ],
-        help: "The period the grid's columns are — one column per day, week, month or year. A card linked to a value driver takes the driver's cadence instead. Default weekly.",
+        help: "The period the grid's columns are — one column per day, week, month, quarter or year. A card linked to a value driver takes the driver's cadence instead. Default weekly.",
       },
     ],
     appBound: ["instanceId"],

@@ -20,10 +20,12 @@ export const READ_FROM_START = "1900-01-01";
 
 /** The first date read for a metric at this cadence (Ben, 2026-11-22):
  *  shift or daily six months, weekly two years, monthly five years,
+ *  quarterly ten years,
  *  annually everything. By calendar fields, never milliseconds. */
 export function readFrom(today: string, cadence: BucketCadence): string {
   const d = parseDay(today);
   if (cadence === "annually") return READ_FROM_START;
+  if (cadence === "quarterly") return isoDate(new Date(d.getFullYear() - 10, d.getMonth(), d.getDate()));
   if (cadence === "monthly") return isoDate(new Date(d.getFullYear() - 5, d.getMonth(), d.getDate()));
   if (cadence === "weekly") return isoDate(new Date(d.getFullYear() - 2, d.getMonth(), d.getDate()));
   return isoDate(new Date(d.getFullYear(), d.getMonth() - 6, d.getDate()));

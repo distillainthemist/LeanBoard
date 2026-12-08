@@ -132,14 +132,17 @@ export type Tracking = "value" | "goodbad" | "picklist";
 export type MetricKind = "driver" | "own";
 /** An own metric's cadence — shiftly needs shift-keyed points the KPI
  *  card doesn't record, so it is a driver-only cadence. */
-export type OwnCadence = "daily" | "weekly" | "monthly" | "annually";
+export type OwnCadence = "daily" | "weekly" | "monthly" | "quarterly" | "annually";
 /** A picklist metric's options (Ben, 2026-09-08: configured per metric),
  *  each with the state it means. */
 export interface MetricOption {
   label: string;
   state: "green" | "amber" | "red";
+  /** While the latest reading is this option the metric is finished:
+   *  no stale mark (report 5, 2026-12-08). */
+  ends?: boolean;
 }
-export const OWN_CADENCES: OwnCadence[] = ["daily", "weekly", "monthly", "annually"];
+export const OWN_CADENCES: OwnCadence[] = ["daily", "weekly", "monthly", "quarterly", "annually"];
 export type MetricRule = "none" | "atLeastOne" | "fromTree";
 export const METRIC_RULE_LABELS: Record<MetricRule, string> = {
   none: "No rule — an initiative may have no metric",
@@ -494,7 +497,7 @@ export function parseFields(raw: string): TemplateField[] {
 export function parseMetricOptions(raw: unknown): MetricOption[] {
   return arr(raw)
     .map((o) => obj(o))
-    .map((o) => ({ label: str(o.label), state: (["green", "amber", "red"].includes(str(o.state)) ? str(o.state) : "green") as MetricOption["state"] }))
+    .map((o) => ({ label: str(o.label), state: (["green", "amber", "red"].includes(str(o.state)) ? str(o.state) : "green") as MetricOption["state"], ...(o.ends === true ? { ends: true } : {}) }))
     .filter((o) => o.label !== "");
 }
 

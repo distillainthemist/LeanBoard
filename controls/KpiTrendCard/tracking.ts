@@ -23,18 +23,24 @@ export const GOOD_BAD: TrackingOptionDef[] = [
   { label: "Bad", state: "red" },
 ];
 
-/** What a new picklist starts with. */
+/** What a new picklist starts with — and what a card with no options
+ *  stored draws. Complete joined on 2026-12-08 (report 5): it counts as
+ *  on track. The card has no stale mark, so nothing "ends" here. */
 export const DEFAULT_OPTIONS: TrackingOptionDef[] = [
   { label: "On track", state: "green" },
   { label: "At risk", state: "amber" },
   { label: "Off track", state: "red" },
+  { label: "Complete", state: "green" },
 ];
 
 const STATES: OptionState[] = ["green", "amber", "red"];
 
 /** The card's own tracking from its settings; null = a number card.
- *  A picklist with no usable option falls back to the default three, and
- *  two options of one name are one. */
+ *  A picklist with no usable option falls back to the defaults, and two
+ *  options of one name are one. An option that counts as NOTHING yet (a
+ *  new row whose "Counts as" is still blank) is not offered: card
+ *  settings save as they are typed and cannot refuse, so the card
+ *  leaves it out until it has a meaning (report 5, 2026-12-08). */
 export function parseCardTracking(kindRaw: unknown, optionsRaw: unknown): CardTracking | null {
   if (kindRaw === "goodbad") return { kind: "goodbad", options: GOOD_BAD.map((o) => ({ ...o })) };
   if (kindRaw !== "picklist") return null;
@@ -45,8 +51,12 @@ export function parseCardTracking(kindRaw: unknown, optionsRaw: unknown): CardTr
     const o = r as Record<string, unknown>;
     const label = typeof o.label === "string" ? o.label.trim() : "";
     if (label === "" || seen.has(label.toLowerCase())) continue;
+    // "" = no meaning chosen yet: left out. Anything else unknown reads
+    // as on track, as it always has.
+    const meant = typeof o.state === "string" ? o.state.trim() : "";
+    if (meant === "") continue;
     seen.add(label.toLowerCase());
-    options.push({ label, state: STATES.includes(o.state as OptionState) ? (o.state as OptionState) : "green" });
+    options.push({ label, state: STATES.includes(meant as OptionState) ? (meant as OptionState) : "green" });
   }
   return { kind: "picklist", options: options.length > 0 ? options : DEFAULT_OPTIONS.map((o) => ({ ...o })) };
 }

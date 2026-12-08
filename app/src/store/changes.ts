@@ -60,3 +60,49 @@ export function writing<T>(topic: string, p: Promise<T>): Promise<T> {
   p.then(done, done);
   return p;
 }
+
+
+// ---- a tab fronted again (report 2, issue review 2026-12-08) -----------
+// Hub tabs mount once and stay mounted, so a screen never heard that
+// something it shows had changed on another tab: a metric starred on
+// Improvement was missing from the Priorities tile until the app was
+// reopened. The hub says which tab was fronted; a screen that cares
+// compares the versions of the topics it shows (`changeStamp`) with the
+// ones it loaded at, and re-reads when they differ.
+
+const frontedListeners = new Map<string, Set<() => void>>();
+
+/** Hear `key`'s tab being fronted. Returns the unsubscribe. */
+export function onTabFronted(key: string, fn: () => void): () => void {
+  let set = frontedListeners.get(key);
+  if (!set) {
+    set = new Set();
+    frontedListeners.set(key, set);
+  }
+  set.add(fn);
+  return () => {
+    frontedListeners.get(key)?.delete(fn);
+  };
+}
+
+/** The hub: this tab was fronted. A listener that throws stops nothing. */
+export function tabFronted(key: string): void {
+  for (const fn of [...(frontedListeners.get(key) ?? [])]) {
+    try {
+      fn();
+    } catch (e) {
+      console.warn("tab-fronted listener failed", e);
+    }
+  }
+}
+
+/** The versions of several topics as one value: equal stamps mean none
+ *  of them has been written to in this window in between. */
+export function changeStamp(topics: string[]): string {
+  return topics.map((t) => `${t}:${changeVersion(t)}`).join("|");
+}
+
+/** The topic every write of a READING bumps (a metric's value, a
+ *  driver's point, a plan or limit). Nothing is cached under it: it
+ *  exists so a mounted screen can tell its charts are behind. */
+export const READINGS_TOPIC = "readings";

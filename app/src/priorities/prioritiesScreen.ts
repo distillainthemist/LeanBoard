@@ -20,7 +20,8 @@
 // walk mode + the embedded card.
 
 import { mountOrgCascade } from "./orgCascade";
-import { changeVersion } from "../store/changes";
+import { changeStamp, changeVersion, onTabFronted, READINGS_TOPIC } from "../store/changes";
+import { PRIORITIES_TOPIC } from "./topics";
 import { el, clear } from "../../../shared/ui/dom";
 import { paletteMap } from "../../../shared/palette";
 import { todayIso } from "../../../shared/schema/id";
@@ -309,6 +310,15 @@ export function mountPriorities(parent: HTMLElement, opts: PrioritiesMountOpts =
     // Every read marks itself for the load readout (loadTiming.ts): its
     // name, how long it took, its rows, and whether the memory served it.
     const loadStart = tnow();
+    // what the tiles' metrics are read from: an initiative (its metric
+    // list, its links), a board (its cards), a reading. The stamp is
+    // taken BEFORE the reads, so a write during the load counts as
+    // "behind" (report 2, 2026-12-08).
+    const METRIC_TOPICS = ["initiatives", "boards", READINGS_TOPIC];
+    let metricStamp = changeStamp(METRIC_TOPICS);
+    // …and a priority written from OUTSIDE this screen (a starred metric
+    // added to its measures from the initiative's own form)
+    let cascadeStamp = changeStamp([PRIORITIES_TOPIC]);
     const loadMarks: LoadMark[] = [];
     let loadTotalMs: number | null = null;
     const timed = <T>(name: string, memoKey: string | null, run: () => Promise<T>, rows: (v: T) => number | null = rowsOf): Promise<T> => {
@@ -510,16 +520,53 @@ export function mountPriorities(parent: HTMLElement, opts: PrioritiesMountOpts =
     /** Raise an action on `p` from its tile's ⋮. */
     const addActionTo = (p: Priority) => void import("./priorityActions").then((m) => m.raisePriorityAction(ctx, p));
     const stateHex = (st: PriorityState): string => statusColour(st, settings.status, palette);
-    /** An initiative write from the popup (issue 32): re-read the list
-     *  and refill the SAME map, so every closure over it sees the change. */
+    /** Re-read what the tiles' metrics are drawn from — the initiatives,
+     *  their boards and saved cards, the readings — and refill the SAME
+     *  maps, so every closure over them sees the change. Until report 2
+     *  (2026-12-08) only the initiative list was re-read: the metric
+     *  values were built once at open, so a metric starred or added from
+     *  the popup reached the tile only when the app was reopened. One
+     *  refresh at a time; a failed read leaves the screen as it was. */
+    let refreshing: Promise<void> | null = null;
+    const refreshMetrics = (): Promise<void> => {
+      if (refreshing) return refreshing;
+      const run = (async () => {
+        const stamp = changeStamp(METRIC_TOPICS);
+        const [inits, boards, rows] = await Promise.all([
+          import("../store/initiatives").then((m) => m.listInitiatives()),
+          import("../store/boards").then((m) => m.listBoards()),
+          import("../store/cards").then((m) => m.rowsForInitiativeBoards()),
+        ]);
+        const lasts = await loadMetricLasts(inits, boards).catch(() => new Map<string, DriverLast>());
+        if (dead) return;
+        initiativeList = inits;
+        initBoards = boards;
+        initRows = rows;
+        memoSet("initiatives", inits);
+        byPriority.clear();
+        for (const [k, v] of initiativesByPriority(inits)) byPriority.set(k, v);
+        const next = buildMetricState(inits, boards, rows, lasts);
+        metricState.clear();
+        for (const [k, v] of next) metricState.set(k, v);
+        metricStamp = stamp;
+      })()
+        .catch(() => undefined)
+        .finally(() => {
+          refreshing = null;
+        });
+      refreshing = run;
+      return run;
+    };
+    /** An initiative write from the popup (issue 32). The edit may also
+     *  have put a starred metric on a priority's list (the offer in
+     *  tileOffer.ts, saved outside this screen): then the cascade is
+     *  re-read too. */
     const reloadInitiatives = async () => {
-      const fresh = await import("../store/initiatives").then((m) => m.listInitiatives()).catch(() => null);
-      if (dead || fresh === null) return;
-      initiativeList = fresh;
-      memoSet("initiatives", fresh);
-      byPriority.clear();
-      for (const [k, v] of initiativesByPriority(fresh)) byPriority.set(k, v);
-      render();
+      await refreshMetrics();
+      if (changeStamp([PRIORITIES_TOPIC]) !== cascadeStamp) {
+        cascadeStamp = changeStamp([PRIORITIES_TOPIC]);
+        await reload(); // re-reads the cascade and repaints
+      } else if (!dead) render();
     };
     let data: CascadeData = await cascadeP;
     await timed("Priorities' own readings", null, () => loadOwnLasts(data.priorities), () => null);
@@ -2158,6 +2205,32 @@ export function mountPriorities(parent: HTMLElement, opts: PrioritiesMountOpts =
     render();
     loadTotalMs = tnow() - loadStart;
     wrap.querySelectorAll<HTMLElement>(".app-cp-loadtime").forEach((n) => (n.textContent = seconds(loadTotalMs ?? 0)));
+    // the tab fronted again (report 2, 2026-12-08): hub tabs stay
+    // mounted, so a metric starred or a reading entered on another tab
+    // was not on the tile until the app was reopened. When something the
+    // tiles' metrics are read from has been written in this window since
+    // they were read, re-read them behind the screen as it stands and
+    // repaint — no spinner. Another person's change still needs a reopen.
+    if (!card) {
+      cleanups.push(
+        onTabFronted("priorities", () => {
+          if (dead) return;
+          const metricsBehind = changeStamp(METRIC_TOPICS) !== metricStamp;
+          const cascadeBehind = changeStamp([PRIORITIES_TOPIC]) !== cascadeStamp;
+          if (!metricsBehind && !cascadeBehind) return;
+          void (async () => {
+            if (metricsBehind) {
+              await refreshMetrics();
+              await loadOwnLasts(data.priorities, true);
+            }
+            if (cascadeBehind) {
+              cascadeStamp = changeStamp([PRIORITIES_TOPIC]);
+              await reload(); // re-reads the cascade and repaints
+            } else if (!dead) render();
+          })();
+        })
+      );
+    }
     // returned from an initiative board's crumb: reopen the overlay it
     // was opened from (boardOrigin handoff; tab mode only)
     if (!card) {

@@ -1,9 +1,14 @@
 // Cadence buckets (grid entry, 2026-09-08) — shared so the KPI card
 // (controls/) and the app agree on what "this week" means: ISO weeks
-// Monday→Sunday, calendar months, calendar years; shiftly and daily are
-// single days.
+// Monday→Sunday, calendar months, calendar quarters, calendar years;
+// shiftly and daily are single days.
+//
+// Quarterly (report 1, issue review 2026-12-08): the three-month spans
+// from January, April, July and October. A financial year that starts on
+// any of those has the SAME four spans and only numbers them otherwise,
+// so a quarter is named by its months ("Oct–Dec 26"), never "Q4".
 
-export type BucketCadence = "shiftly" | "daily" | "weekly" | "monthly" | "annually";
+export type BucketCadence = "shiftly" | "daily" | "weekly" | "monthly" | "quarterly" | "annually";
 
 const pad = (n: number) => String(n).padStart(2, "0");
 /** `n` calendar days on from a local date — by calendar FIELDS, never
@@ -27,6 +32,10 @@ export function bucketSpan(date: string, cadence: BucketCadence): { from: string
   if (cadence === "monthly") {
     return { from: isoDate(new Date(d.getFullYear(), d.getMonth(), 1)), to: isoDate(new Date(d.getFullYear(), d.getMonth() + 1, 0)) };
   }
+  if (cadence === "quarterly") {
+    const first = d.getMonth() - (d.getMonth() % 3);
+    return { from: isoDate(new Date(d.getFullYear(), first, 1)), to: isoDate(new Date(d.getFullYear(), first + 3, 0)) };
+  }
   return { from: `${d.getFullYear()}-01-01`, to: `${d.getFullYear()}-12-31` };
 }
 
@@ -36,6 +45,7 @@ export function addBuckets(anchor: string, cadence: BucketCadence, n: number): s
   if (cadence === "shiftly" || cadence === "daily") return isoDate(addDays(d, n));
   if (cadence === "weekly") return isoDate(addDays(d, n * 7));
   if (cadence === "monthly") return isoDate(new Date(d.getFullYear(), d.getMonth() + n, 1));
+  if (cadence === "quarterly") return isoDate(new Date(d.getFullYear(), d.getMonth() + n * 3, 1));
   return `${d.getFullYear() + n}-01-01`;
 }
 
@@ -50,7 +60,7 @@ export function defaultReadingDate(today: string, cadence: BucketCadence, taken:
 /** The trend chart's floor per cadence (Ben, 2026-10-28): the window is
  *  never shorter than this many buckets — a monthly card shows twelve
  *  months with two readings on it; more history shows in full. */
-export const TREND_FLOOR: Record<BucketCadence, number> = { shiftly: 28, daily: 28, weekly: 13, monthly: 12, annually: 5 };
+export const TREND_FLOOR: Record<BucketCadence, number> = { shiftly: 28, daily: 28, weekly: 13, monthly: 12, quarterly: 8, annually: 5 };
 
 export interface TrendWindow {
   /** The first bucket's start. */
@@ -86,17 +96,28 @@ export function trendWindow(dates: string[], cadence: BucketCadence, today: stri
     buckets.push(cur);
     cur = addBuckets(cur, cadence, 1);
   }
-  const base = cadence === "shiftly" || cadence === "daily" ? 7 : cadence === "weekly" ? 2 : 1;
+  // a quarter's label is its months ("Jan–Mar 26"), twice a month's
+  // width: every other one is named
+  const base = cadence === "shiftly" || cadence === "daily" ? 7 : cadence === "weekly" || cadence === "quarterly" ? 2 : 1;
   const labelEvery = Math.max(base, Math.ceil(buckets.length / 13));
   return { from, to, buckets, labelEvery };
 }
 
 const MONTHS = ["Jan", "Feb", "Mar", "Apr", "May", "Jun", "Jul", "Aug", "Sep", "Oct", "Nov", "Dec"];
+/** A quarter by its months: "Oct–Dec", and "Oct–Dec 26" with the year. */
+export function quarterLabel(bucketStart: string, withYear = true): string {
+  const d = parseDay(bucketStart);
+  const first = d.getMonth() - (d.getMonth() % 3);
+  const months = `${MONTHS[first]}–${MONTHS[first + 2]}`;
+  return withYear ? `${months} ${String(d.getFullYear()).slice(2)}` : months;
+}
 /** An axis label for a bucket start: day-month for days and weeks, the
- *  month's name (with the year at January), the year for annual. */
+ *  month's name (with the year at January), a quarter's months (with the
+ *  year at the first quarter), the year for annual. */
 export function trendTickLabel(bucketStart: string, cadence: BucketCadence): string {
   const d = parseDay(bucketStart);
   if (cadence === "annually") return String(d.getFullYear());
+  if (cadence === "quarterly") return quarterLabel(bucketStart, d.getMonth() < 3);
   if (cadence === "monthly") return d.getMonth() === 0 ? `${MONTHS[0]} ${String(d.getFullYear()).slice(2)}` : MONTHS[d.getMonth()];
   return `${d.getDate()} ${MONTHS[d.getMonth()]}`;
 }

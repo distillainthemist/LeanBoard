@@ -13,8 +13,8 @@ describe("trendWindow", () => {
     expect(w.labelEvery).toBe(1);
   });
 
-  it("the floors: daily 28, weekly 13, monthly 12, annually 5", () => {
-    expect(TREND_FLOOR).toEqual({ shiftly: 28, daily: 28, weekly: 13, monthly: 12, annually: 5 });
+  it("the floors: daily 28, weekly 13, monthly 12, quarterly 8, annually 5", () => {
+    expect(TREND_FLOOR).toEqual({ shiftly: 28, daily: 28, weekly: 13, monthly: 12, quarterly: 8, annually: 5 });
     expect(trendWindow([], "daily", "2026-10-28").buckets).toHaveLength(28);
     expect(trendWindow([], "weekly", "2026-10-28").buckets).toHaveLength(13);
     expect(trendWindow([], "annually", "2026-10-28").buckets.map((b) => b.slice(0, 4))).toEqual(["2022", "2023", "2024", "2025", "2026"]);

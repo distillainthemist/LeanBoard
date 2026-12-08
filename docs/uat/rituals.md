@@ -285,3 +285,17 @@ steps:
 5. Save, and read the card.
 6. Give each status code a definition of two or three sentences. Save. Read the card in the board overview, then open it.
 expected: step 1 Dimensions shows S, Q, D, P and C as chosen chips with "+ safety cross" offered under them, and no grey hint text; Status codes lists Good and Issue as rows, with the colours Good and Issue selected; step 2 the cross is added last, Q moves to the offered chips, and E is added as a capital; step 3 the last dimension has no remove control; step 4 the definition box spans the row and shows three lines; the new row's Code and Icon are empty with no grey example in them, Label's hint reads "Same as code", and the colour list shows its longest name whole; the last row has no remove control; step 5 the panels draw in the order of the chips; step 6 in the board overview the cross fills its tile, with the legend as one line under it (colour, label and count) and no definitions; opened, the definitions show beside the cross
+
+## Journey 6 — A KPI card's picklist options (issue review 2026-12-08)
+
+### UAT-RIT-026 — A standalone KPI card's options: what each counts as
+persona: owner
+modules: controls/CardSettings/registry.ts controls/CardSettings/fields.ts controls/KpiTrendCard/tracking.ts
+preconditions: a ritual board you own with a KPI card that stands alone (not linked to a value driver), set to Status picklist with no options changed; a second KPI card whose picklist options were saved before this release
+steps:
+1. Open the first card's settings → Card specific. Read the picklist options.
+2. Press ＋ Add row and name the option "Paused". Do not choose what it counts as. Close settings and open the card's values.
+3. Go back to settings, choose At risk for "Paused", and open the card's values again.
+4. Open the second card's settings and its values.
+5. In either card's settings, read the Cadence list.
+expected: step 1 the column is headed "Counts as"; four options show as real rows: On track, At risk, Off track and Complete, with Complete counting as On track; there is no "Ends the metric" column; step 2 the new row's "Counts as" reads "Choose" with a red outline; "Paused" is NOT offered when a reading is entered; step 3 "Paused" is now offered and paints amber; step 4 its options and readings are exactly as they were; step 5 Quarterly is offered between Monthly and Annually
