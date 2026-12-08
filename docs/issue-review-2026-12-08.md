@@ -1,0 +1,727 @@
+# LeanBoard Issue Review — 2026-12-08
+
+**The plan document (phase 3), written 2026-12-09.** Source:
+`leanboard-issues-2026-12-08.pdf` and `.csv`, 17 reports filed against
+production on v0.103.1 (one on v0.102.1), with thirteen screenshots.
+Reviewed by `issue-review-prompt.md`, one cluster at a time. The
+decisions are Ben's, made on 2026-12-08 and 2026-12-09. **APPROVED by
+Ben on 2026-12-09** ("Approve, walk me through the plan as normal"),
+the two releases included. Each tranche is walked item by item before
+it is built; the walk decisions are recorded under "The walks" below.
+
+## Summary
+
+**Received:** 17 issues. 8 from Sue Vallance (metrics and the cascade),
+2 from Kat Stojakovic (a Gantt on a meeting board, three ideas for
+actions), 7 from Ben O'Brien.
+
+**Decided:**
+
+| Decision | Count | Issues |
+|---|---|---|
+| Build | 16 | 1 to 16 (16 in two steps, step two not yet decided) |
+| Build in part | 1 | 17: the comment tick is built, recurring actions declined, the checklist to the backlog |
+| Deferred inside a built issue | 1 | 1: a financial year per metric |
+
+**Causes found:**
+
+1. **A master colour's name is thrown away before the app can read
+   it.** The safety cross's reader keeps only a hex value, so a colour
+   picked by name is replaced by a fixed one (issue 13).
+2. **A card setting's layout rule is overridden by an older rule
+   further down the same file,** and unset lists show nothing although
+   defaults apply (issue 9).
+3. **A metric reaches a priority's tile only from the priority's own
+   list of measures,** a rule of v0.101.0. A star on an initiative's
+   metric no longer does it, and nothing on screen says so. Production
+   also runs the older rule beside it, because "Convert measures" was
+   never pressed (issue 2).
+4. **A picklist option's meaning is a column with no heading,** a new
+   option silently counts as an issue, and a finished metric is marked
+   stale for ever (issue 5). A site may remove a master colour the app
+   itself paints with (issue 6).
+5. **The board overview hides each metric's title** (issue 4), a long
+   option label is cut at both ends (issue 3), and the values grid
+   repeats the period as a date where the two say the same thing
+   (issue 1).
+6. **A priority is managed in three places:** a tile menu, an Edit
+   form and a popup, with overlap and gaps. Cascading has three doors
+   (issues 10, 11). Taking a cascade back has none (issue 8), and
+   "Pull priorities" hides a parent once a department has one child
+   under it (issue 15).
+7. **The Gantt honours grouping in one of its three scopes** (issue
+   14), and the Actions Gantt card takes initiatives by department
+   only (issue 7).
+8. **Priorities waits for six stages of reads, one after another,
+   before it paints,** and the Documents warm-up starts during that
+   load although it was written to wait for it (issue 16). Which read
+   is the slow one is not known: see "What was measured".
+
+**Reversals of earlier decisions, named so they are deliberate:**
+
+- Issue 8 reverses the rule of 2026-08-19 that a cascade sent and live
+  is ticked and locked. A sender may now take it back.
+- Issues 10 and 11 retire the Edit priority form and the "Cascade to…"
+  dialog. The fields move to a Details tab, cascading to the Cascade
+  tab.
+- Issue 11 moves the place of issue 8's take-back from the Edit form
+  (decided 2026-12-08) to the Cascade tab (decided 2026-12-09). The
+  rule did not change.
+- Issue 12 removes a sub-pillar's own colour from the matrix.
+- Issue 1 adds a cadence. D10 (2026-11-24, the calendar year is the
+  only period for priorities) stands: a financial year is deferred.
+- Issue 2 keeps the one list of measures of v0.101.0. The reporter
+  asked for the opposite. The gap is made visible instead.
+
+**Planned releases:** two, both app-only,
+**no schema change** in either.
+
+| Release | Tranches | Why split |
+|---|---|---|
+| First | T1 safety cross, T2 Priorities load step one, T3 metrics | Puts the timing readout in production early, so step two of issue 16 can be decided on numbers |
+| Second | T4 the priority popup, T5 the cascade, T6 the Gantt, T7 the comment tick, and step two of issue 16 if decided by then | The popup rebuild is the round's largest item |
+
+Production installs the app and locks older builds at each release.
+At the first release it also presses "Convert measures" once, AFTER
+the install (issue 2).
+
+**Size:** about 22 days in seven tranches.
+
+## Decision log
+
+| # | Title | Reporter | Type | Decision | Option chosen | Tranche | Status |
+|---|---|---|---|---|---|---|---|
+| 1 | Date range in metrics KPI cards | Sue | Design gap | Build | Drop the Date row for monthly and annual; add a quarterly cadence. Financial year deferred | T3 | Planned |
+| 2 | Metrics not showing through on main page | Sue | Defect and design gap | Build | Keep the one list; make the gap visible; find the stale path | T3 | Planned |
+| 3 | Key metrics display | Sue | Defect | Build | The chip wraps to two lines; new labels limited to 24 characters | T3 | Planned |
+| 4 | Metrics board | Sue | Design gap | Build | A caption names every metric in the board overview | T3 | Planned |
+| 5 | Status picklist options | Sue | Design gap | Build | "Counts as" heading, a meaning required, "Ends the metric", Complete in the starter list | T3 | Planned |
+| 6 | Status picklist metrics colour codes | Sue | Defect | Build | Five master colours cannot be removed and are restored | T3 | Planned |
+| 7 | Priorities Gantt | Kat | Enhancement | Build | Three settings on the Actions Gantt card | T6 | Planned |
+| 8 | Unable to edit who a priority is cascaded to | Sue | Design gap | Build | Take a cascade back: cut the link, remove nothing | T5 | Planned |
+| 9 | Safety cross card settings | Ben | Defect | Build | All six parts | T1 | Planned |
+| 10 | Objectives tab in priorities popup | Ben | Enhancement | Build | Charts only, and a measures panel | T4 | Planned |
+| 11 | Simplify the priorities interface | Ben | Enhancement | Build | The popup becomes the one place | T4 | Planned |
+| 12 | Simplification of pillars | Ben | Enhancement | Build | Sub-pillar names inside the pillar header | T4 | Planned |
+| 13 | Safety cross | Ben | Defect | Build | The reader keeps the colour's name | T1 | Planned |
+| 14 | Action card, Gantt grouping | Ben | Defect | Build | The initiative board Gantt honours grouping | T6 | Planned |
+| 15 | Not possible to have multiple child priorities | Ben | Defect | Build | Pull offers "Customise another"; the record is mended | T5 | Planned |
+| 16 | Slow load | Ben | Defect | Build, two steps | Step one: warm-up waits, timing readout, reads start together. Step two comes back with numbers | T2 | Planned |
+| 17 | Potential actions improvements | Kat | Enhancement | In part | 17a declined, 17b backlog, 17c built | T7 | Planned |
+
+## Ben's answers (the questions of phase 2)
+
+| Q | Issue | Question | Answer |
+|---|---|---|---|
+| Q1 | 13 | Tell anyone that existing crosses change colour at the release? | No. No active users yet |
+| Q2 | 2 | One window or two when the metric did not show? | One window. It showed only after a browser refresh |
+| Q3 | 2 | Has "Convert measures" been pressed in production? | No. Ben holds it until the release |
+| Q4 | 6 | Has production removed At risk from its master colours? | Yes, it is gone |
+| Q5 | 1 | A financial year per metric? | Ben will discuss it with the reporter. Deferred |
+| Q6 | 5 | Should a metric that reaches Complete stop asking for readings? | The middle road: a tick on an option, no fourth meaning |
+| Q7 | 15 | Which road refused a second child? | On retest: linking several works. Only "Pull priorities" refuses |
+| Q8 | 8 | What happens to what a department holds when a cascade is taken back? | Ben's own rule: the priority stays at the department as it is, unlinked |
+| Q9 | 15 | When does a department still show the parent as written? | While it has no priority of its own under it, or still has initiatives linked straight to it |
+| Q10 | 16 | When is Priorities slow? | On first open and on Settings and back. Not when switching tabs |
+| Q11 | 16 | Measure in production? | Done: see "What was measured" |
+| Q12 | 16 | The two-minute test? | Done |
+| Q13 | 16 | The Network list on a two-minute return? | Done |
+| Q14 | 11 | Where is cascading done? | On the Cascade tab only |
+| Q15 | 11 | The least a new priority needs? | The statement only, when added from a column |
+| Q16 | 11, 15 | A parent field on Add? | No. The four roads stay and read as two |
+| Q17 | 10 | Where are readings typed for a priority's own measure? | From its chart |
+| Q18 | 11 | What stays on the tile's menu? | Shortcuts only |
+| Q19 | 7 | What did Kat and Alicia want? | Both: grouped by priority, and one bar per initiative, as options on the existing card |
+
+Also from Ben: issue 12 does not keep the sub-pillar's colour. Issue
+16's readout is to be "subtle and copyable so I can still use the
+app". Issue 17a: "a recurring action is actually a standard task that
+would be better served by a different approach".
+
+## What was measured (issue 16, production, 2026-12-09)
+
+| Test | Result | What it shows |
+|---|---|---|
+| Fresh load | 6 to 12 s, about 350 requests in 10 s, more after | The wait is real |
+| Settings and straight back | About 1 s | The metric readings, which run in full on that return, are cheap |
+| Settings, two minutes, back | About 6 s, 195 requests | The reads remembered for 60 seconds cost about 5 s |
+| Slowest on a fresh load | SharePoint, for RTAL DMS | The Documents warm-up, running during the load |
+| Slowest on a two-minute return | Dataverse `$batch`, and the player's telemetry | The app's own reads. The address never names the table |
+
+**A correction kept on the record.** The readings were ranked first
+by reading the code, and the test overturned that. No cause is ranked
+by reading alone in this plan. The readout names the slow read.
+
+## Clusters and systemic causes
+
+| Cluster | Cause | Issues fixed by fixing it once |
+|---|---|---|
+| A, metrics | A picklist's meaning is unlabelled and unguarded; the tile's rule is invisible | 1, 2, 3, 4, 5, 6 |
+| B, the priority popup | No one place was ever made complete | 10, 11, and the home of 8 and 15 |
+| C, the cascade | One child per department on the record; no take-back | 8, 15 |
+| D, the safety cross | The reader discards a colour's name; a layout rule is overridden | 9, 13 |
+| E, the Gantt | Grouping lives in one scope; the card scopes by department only | 7, 14 |
+| Singles | | 12, 16, 17 |
+
+## Implementation briefs
+
+### Issue 13 — the safety cross ignores its master colours
+
+- **Root cause.** `parseStatusCodes` in `controls/SqdpcCard/types.ts`
+  keeps a colour only if `parseColor` reads it as a colour, else it
+  takes `CODE_FALLBACK_COLOURS[n]`. A master colour's KEY is not a
+  colour, so it is replaced before `app/src/cardRegistry.ts` (~495)
+  calls `resolvePaletteColor`. Broken since master colours arrived
+  (commit `9aa2ede`). The defaults Good and Issue look right by
+  accident. No test sends a key through the parser.
+- **Change.** The reader keeps the stored name as written. The app
+  resolves it against the site's master colours. An older fixed hex
+  stays as it is. A code whose master colour has been REMOVED paints
+  grey, and the card's settings say "colour removed" beside it.
+- **Out of scope.** The fallback list for codes with no colour at all.
+- **Acceptance criteria.**
+  - Given a status code set to the master colour Flagged, when the
+    cross is drawn, then the day paints in the site's Flagged colour.
+  - Given the site changes that master colour, when the board is
+    reopened, then the cross follows.
+  - Given a code saved with a fixed hex before this release, when the
+    cross is drawn, then it paints as before.
+  - Given a code whose custom master colour was removed, when the
+    cross is drawn, then the day is grey and settings say so.
+- **Affected components.** `controls/SqdpcCard/types.ts`,
+  `app/src/cardRegistry.ts`, `controls/CardSettings/` (the removed
+  mark), `app/src/__tests__/cardConfig.test.ts`.
+- **Data / schema impact.** None. Existing crosses that stored a key
+  change colour at the release, to the colour that was chosen (Q1).
+- **Test cases.** The reported scenario; a key through the parser
+  (unit); a hex through the parser (unit); a removed key. UAT-RIT-024.
+- **Risk & rollback.** Low. One commit.
+
+### Issue 9 — the safety cross's card settings
+
+- **Root cause.** `controls/CardSettings/styles.ts`: the rule of
+  2026-11-06 `.ltk-cs-td-long { flex: 1 0 100% }` (line ~219) is
+  overridden by `.ltk-cs-td { flex: 1 1 0 }` nine lines later.
+  `chipsEditor` in `fields.ts` keeps its hint after a chip is added.
+  `objectListEditor` shows no rows when unset, though `DEFAULT_CODES`
+  and `DEFAULT_DIMENSIONS` apply.
+- **Change, six parts.**
+  1. A status code's definition sits on its own full-width line, three
+     lines high.
+  2. Dimensions are six pick chips, S Q D P C and "+", with a box for
+     another letter.
+  3. The hint goes once a chip exists.
+  4. The default codes Good and Issue show as real rows.
+  5. Row hints no longer read as values: Label's hint is "Same as
+     code", the icon's hint is empty.
+  6. The colour select is wide enough for its longest name.
+- **Out of scope.** The six other cards that use the plain chips
+  field keep it. Only the hint fix (part 3) reaches them.
+- **Acceptance criteria.**
+  - Given a new safety cross, when its settings open, then Good and
+    Issue are listed as rows and S Q D P C can be picked by a click.
+  - Given a status code, when its definition is typed, then the box
+    spans the row and shows three lines.
+  - Given a row with no label, when it is read, then nothing in it
+    looks like a typed value.
+- **Affected components.** `controls/CardSettings/styles.ts`,
+  `fields.ts`, `registry.ts` (~565), the harness page for card
+  settings.
+- **Data / schema impact.** None.
+- **Test cases.** The reported screens at 1912 wide and at a phone's
+  width; the six other chip users unchanged. UAT-RIT-025.
+- **Risk & rollback.** Low. Part 3 touches a shared field.
+
+### Issue 16 — Priorities is slow to load (step one)
+
+- **Root cause.** Measured, not ranked: see "What was measured".
+  Known by code: `priorities/prioritiesScreen.ts` (~292 to ~476)
+  awaits six stages in sequence before it paints. `main.ts` (~445)
+  starts `warmDocsCaches` on `requestIdleCallback` with a four-second
+  limit; a browser is idle while it waits on the network, so the walk
+  starts during the first screen's load, against its own comment.
+- **Change, three parts.**
+  1. **The warm-up waits** for a signal that the first screen has
+     finished its own loading, then for idle. It still runs once a
+     session and still never raises an error.
+  2. **A timing readout** on Priorities, for super admins only. One
+     small muted figure at the end of the toolbar, for example
+     "6.2 s". A click opens a small list: each stage, its seconds and
+     its request count, with Copy. It never covers the screen or holds
+     up the load (Ben: subtle and copyable).
+  3. **The independent reads start together.** After the first stage,
+     the manager lookup, the whole-table reads and the cascade run
+     side by side; the readings follow the initiatives, the own
+     readings follow the cascade. What is read does not change.
+- **Out of scope, held for step two.** Asking for less on a named
+  read; painting before the tallies arrive; showing the last picture
+  on a return. Step two is brought to Ben as its own decision with
+  the readout's production numbers.
+- **Acceptance criteria.**
+  - Given a fresh start on Priorities, when the Network list is read,
+    then no SharePoint request starts before Priorities has painted.
+  - Given a super admin, when Priorities has loaded, then a figure in
+    seconds shows in the toolbar and its list can be copied.
+  - Given anyone else, then nothing of the readout shows.
+  - Given the same data, when Priorities loads, then every tile,
+    tally and chart is as before.
+- **Affected components.** `app/src/main.ts`,
+  `priorities/prioritiesScreen.ts`, a small timing module beside
+  `docs/timing.ts` (shared marks, no SDK), `style.css`.
+- **Data / schema impact.** None.
+- **Test cases.** The three production tests repeated after the
+  release, by Ben; the readout's totals agree with a stopwatch; a
+  failed read in one stage still paints the rest. Unit tests for the
+  stage summary. UAT-PRI-028.
+- **Risk & rollback.** Low to medium. Part 3 changes order: a read
+  that quietly relied on an earlier one would show as a blank. Each
+  part is its own commit.
+
+### Issue 6 — a removed master colour paints grey
+
+- **Root cause.** `ragPaletteKey` (`priorities/model.ts`) maps a
+  state to a master colour key, and painters fall back to grey when
+  the site's list lacks it. The editor (`paletteBlock`,
+  `screens/settings.ts`) lets every entry be removed. Production
+  removed At risk (Q4).
+- **Change.** Good, At risk, Issue, Flagged and Neutral cannot be
+  removed. They can be renamed and recoloured. A list that lacks one
+  gets it back at its default when read. Info and custom colours stay
+  removable.
+- **Out of scope.** A colour of its own for each picklist option. The
+  reporter's wish is met by choosing what each option counts as.
+- **Acceptance criteria.**
+  - Given production's list without At risk, when the release is
+    installed, then At risk dots paint amber with nothing done by
+    hand.
+  - Given the master colours editor, when Good is looked at, then it
+    has no remove control.
+- **Affected components.** `shared/palette.ts`,
+  `screens/settings.ts`, palette tests.
+- **Data / schema impact.** None. The missing entry is restored on
+  read and saved on the next edit.
+- **Test cases.** The reported grey dot; a list missing two keys;
+  "Reset to defaults". UAT-SET-032.
+- **Risk & rollback.** Low.
+
+### Issue 5 — what a picklist option means
+
+- **Root cause.** The option model is three-state (`OptionState`,
+  `controls/KpiTrendCard/tracking.ts`). Its column has no heading in
+  two of three editors and says "Means" in the third. A new option
+  defaults to red. Nothing ends a metric.
+- **Change.**
+  - The column is headed "Counts as" in all three places: an
+    initiative's metric, a priority's own metric, a standalone KPI
+    card. The word can change at the walk.
+  - A new option starts with no meaning. The metric cannot be saved
+    until every option has one.
+  - An option can be ticked "Ends the metric". While the latest
+    reading is that option, no stale mark shows.
+  - No fourth meaning.
+  - "Complete" joins the starter list: counts as On track, ticked to
+    end the metric.
+  - A standalone KPI card shows its starter options as real rows.
+- **Out of scope.** A colour per option; a Complete state of its own.
+- **Acceptance criteria.**
+  - Given a new option with no meaning, when Save is pressed, then it
+    is refused and the option is marked.
+  - Given a metric whose latest reading is an option ticked "Ends the
+    metric", when a period passes with no reading, then no stale mark
+    shows.
+  - Given a new picklist metric, when its options are read, then
+    Complete is among them.
+- **Affected components.** `controls/KpiTrendCard/tracking.ts`,
+  `app/src/improvement/optionsEditor.ts`, `metricsList.ts` (~426),
+  `staleMark.ts`, `controls/CardSettings/registry.ts`.
+- **Data / schema impact.** None. The tick is a new field in stored
+  JSON: an older build drops it on save, so older builds are locked.
+- **Test cases.** The reported confusion; an existing metric saved
+  before the release opens and saves unchanged. UAT-IMP-021,
+  UAT-IMP-022, UAT-RIT-026.
+- **Risk & rollback.** Low to medium: three editors must agree.
+
+### Issue 3 — a long option label is cut at both ends
+
+- **Root cause.** `.app-ir-metric-state` (`style.css` ~5513) centres
+  one line and hides the overflow on both sides.
+- **Change.** The chip wraps to two smaller lines, then ends in "…".
+  A new option label is limited to 24 characters, with a count.
+  Existing longer labels are kept.
+- **Take or leave, for the walk.** The values grid cuts long labels
+  too. Not reported.
+- **Acceptance criteria.** Given the label "Support needed from
+  group", when the initiative row is drawn, then it reads from its
+  first letter.
+- **Affected components.** `style.css`,
+  `improvement/initiativeRow.ts`, `optionsEditor.ts`.
+- **Data / schema impact.** None.
+- **Test cases.** The reported label; a 60-character label saved
+  earlier. UAT-IMP-023.
+- **Risk & rollback.** Low.
+
+### Issue 4 — metrics are unnamed in the board overview
+
+- **Root cause.** `shared/ui/baseCss.ts` (~633) hides every title
+  strip inside a tile, and each metric's name lives in its strip
+  (`improvement/metricsCard.ts` ~240).
+- **Change.** In the board overview each metric carries a small
+  caption with its name, and a star when it is a key metric. The
+  empty state there drops its second sentence.
+- **Acceptance criteria.** Given a Metrics card with eight metrics in
+  the overview, then each chart is named and none overlaps.
+- **Affected components.** `metricsCard.ts`, `baseCss.ts`,
+  `style.css`.
+- **Data / schema impact.** None.
+- **Test cases.** The reported board; one, four and eight metrics in
+  the harness. UAT-IMP-024.
+- **Risk & rollback.** Low.
+
+### Issue 1 — the date row, and a quarterly cadence
+
+- **Root cause.** The values grid (`improvement/vdt/grid.ts` ~325)
+  draws a Period row and a Date row for every cadence. For monthly
+  and annual the date adds nothing. There is no quarterly cadence
+  (`Cadence` in `vdt/model.ts`).
+- **Change.**
+  - The Date row goes for monthly and annual.
+  - A quarterly cadence: calendar quarters, shown as "Q1 26", eight
+    to a page. The stale mark fires five working days after a quarter
+    ends. The chart axis and the cadence selects in the three metric
+    forms follow.
+- **Out of scope, deferred.** A financial year per metric (Q5).
+  Quarters are calendar quarters only.
+- **Acceptance criteria.**
+  - Given a monthly metric, when its values are opened, then one
+    header row shows.
+  - Given a quarterly metric, when a reading is entered for Q4 26,
+    then it is stored against that quarter and charted once.
+- **Affected components.** `vdt/model.ts` (`bucketKey`),
+  `gridModel.ts` (`PAGE_BUCKETS`), `grid.ts`, `staleMark.ts`,
+  `readWindow.ts`, the chart axis, three metric forms. About a dozen
+  files handle a cadence.
+- **Data / schema impact.** None. An older build does not know the
+  cadence, so older builds are locked.
+- **Test cases.** The reported grid; a quarter across the year
+  change; date math by calendar fields. UAT-IMP-025, UAT-IMP-026.
+- **Risk & rollback.** Medium: a cadence touches many files. Unit
+  tests for every `bucketKey` branch.
+
+### Issue 2 — a starred metric does not reach the priority's tile
+
+- **Root cause.** Two things.
+  - By design since v0.101.0: a priority shows only its own list of
+    measures (`objectiveValues`, `measures.ts`). A star on an
+    initiative no longer adds one. Production runs the older rule
+    beside it for unconverted priorities (Q3).
+  - A defect, unproven: in one window the metric showed only after a
+    browser refresh (Q2). Known gap: `metricState` in
+    `prioritiesScreen.ts` (~317) is built once at open, and
+    `reloadInitiatives` does not rebuild it.
+- **Change.**
+  - The tranche STARTS by reproducing the refresh case on dev with
+    timed steps, and fixes what is found, the `metricState` gap
+    included. If the stale path proves large, it comes back to Ben
+    before it is built.
+  - The Initiatives tab of the popup marks which key metrics are on
+    the tile, and offers "Add to measures" while there is room.
+  - Starring a metric on an initiative under a priority offers once:
+    "Show it on the priority's tile too?"
+- **Out of scope.** Returning to the older rule.
+- **Acceptance criteria.**
+  - Given a metric added to a priority's measures, when the popup is
+    closed, then the tile shows it with no browser refresh.
+  - Given an initiative's key metric not on the tile, when the
+    Initiatives tab is read, then it says so and offers to add it.
+- **Affected components.** `prioritiesScreen.ts`, `lifecycle.ts`,
+  `measures.ts`, the initiative metric editor.
+- **Data / schema impact.** None.
+- **Non-software step.** Production presses "Convert measures" once,
+  after the first release is installed.
+- **Test cases.** The reporter's case: one starred KPI on an
+  initiative under a priority. UAT-PRI-029, UAT-PRI-030, UAT-PRI-031.
+- **Risk & rollback.** Medium: the cause of the refresh case is not
+  yet known.
+
+### Issue 11 — the popup becomes the one place
+
+- **Root cause.** Each feature was added where it was easiest. The
+  tile menu (`openCardMenu`, `prioritiesScreen.ts` ~1843) holds ten
+  entries. The popup's ⋮ (`lifecycle.ts` ~1133) holds seven, and its
+  Edit closes the popup. The Edit form (`priorityDialog`,
+  `dialogs.ts`) holds the fields and the cascade ticks. A separate
+  "Cascade to…" dialog does the same as the ticks.
+- **Change.**
+
+  | Part | What it becomes |
+  |---|---|
+  | Details tab, new | Statement, short description, owner, start year, planned end, sub-pillar by year, notes. Edited in place with one Save. Read-only for people who cannot manage the priority |
+  | Cascade tab | The only place to cascade, take a cascade back and link a parent |
+  | Add priority | The statement only, from a column. Sub-pillar, year and owner take defaults, shown as one muted line that can be changed. It saves and the popup opens on Details. From the toolbar the sub-pillar is a second required field |
+  | Customise | The same short form with the parent's statement filled in. One word, "Customise", on all three roads that start from the parent |
+  | Popup ⋮ | Complete, Archive, Move back to proposed, Delete, Customise, Drop, Extend to the year |
+  | Tile menu | Add action, Move up, Move down, and Extend to the year while the tile shows its review flag |
+  | Retired | The Edit form and the "Cascade to…" dialog |
+
+- **For the walk, not decided alone.** Where Details sits in the tab
+  order. What happens on leaving the tab with unsaved changes.
+- **Out of scope.** A parent field on Add (Q16). The Initiatives,
+  Actions, Commentary, Charter and History tabs.
+- **Acceptance criteria.**
+  - Given a manager with the popup open, when the statement is
+    changed on Details and saved, then the popup stays open and the
+    tile behind it follows.
+  - Given a column on the matrix, when Add is pressed and a statement
+    typed, then the priority is saved under that sub-pillar and its
+    popup opens on Details.
+  - Given someone who cannot manage the priority, when Details is
+    opened, then every field is read-only.
+  - Given a tile's menu, then it holds the shortcuts and no more.
+- **Affected components.** `priorities/lifecycle.ts`, `dialogs.ts`,
+  `prioritiesScreen.ts`, `style.css`, the phone layout of the popup.
+- **Data / schema impact.** None.
+- **Test cases.** Every field of today's Edit form changed from
+  Details; the sub-pillar by year across a year change; a proposal's
+  Accept and Decline unchanged. UAT-PRI-032 to UAT-PRI-035. Every
+  existing UAT case that names the Edit form or the "Cascade to…"
+  dialog is rewritten in the same commits (`docs/uat/priorities.md`
+  has six such lines; the count is confirmed at the walk).
+- **Risk & rollback.** Medium. The round's largest item. Built
+  before issues 8 and 15 so they are built once.
+
+### Issue 10 — the Objectives tab
+
+- **Root cause.** One tab does four jobs: the list of measures, Add
+  measure, the definition of own measures, and their readings
+  (`measuresTab.ts`, `ownMetricsTab.ts`). The charts come last.
+- **Change.**
+  - Objectives shows one chart per measure and nothing else.
+  - An own measure's chart keeps "Update values" in its title strip.
+    A referenced measure's chart shows "Open initiative" there.
+  - A "Measures" button at the top, for people who manage the
+    priority, opens a panel: the list and its order, Add measure, and
+    the definition of own measures. It closes back onto the charts.
+  - With none set: "No measure set" and the button.
+- **Carried over unchanged.** The limit of four measures. Issue 2's
+  "Add to measures" on the Initiatives tab.
+- **For the walk.** The older-rule version of the tab (`lifecycle.ts`
+  ~1484) is left alone this round and removed in a later release,
+  once production has pressed "Convert measures".
+- **Acceptance criteria.**
+  - Given a priority with three measures, when Objectives opens, then
+    three charts show and no list or form.
+  - Given a manager, when a measure is removed in the panel and the
+    panel closed, then the chart is gone at once.
+  - Given a reader, then no Measures button shows.
+- **Affected components.** `measuresTab.ts`, `ownMetricsTab.ts`,
+  `lifecycle.ts`.
+- **Data / schema impact.** None.
+- **Test cases.** UAT-PRI-036, UAT-PRI-037.
+- **Risk & rollback.** Low to medium.
+
+### Issue 12 — a subtler sub-pillar
+
+- **Root cause.** Every sub-pillar is drawn as a full coloured header
+  (`app-cp-colhead`, `prioritiesScreen.ts` ~1539), whether or not its
+  pillar has more than one.
+- **Change.** The sub-pillar bar goes. Each pillar's header carries
+  its sub-pillars' names in small faint text along its lower edge,
+  one over each column. No label where a pillar has one sub-pillar;
+  that name stays in the column's tooltip and in Settings. The health
+  check score moves to the top right of its column. The TV view and
+  the PDF poster follow. The sub-pillar's own colour is not kept.
+- **Acceptance criteria.**
+  - Given a pillar with two sub-pillars, then both names read inside
+    its header, over their columns.
+  - Given a pillar with one, then no name shows.
+  - Given the darkest pillar colour in use, then the faint text meets
+    the contrast the app's other text meets.
+- **Affected components.** `prioritiesScreen.ts`, `style.css`,
+  `pdfPoster.ts`.
+- **Data / schema impact.** None.
+- **Test cases.** The reported matrix; health scores on; the poster.
+  UAT-PRI-038.
+- **Risk & rollback.** Low.
+
+### Issue 15 — several child priorities under one parent
+
+- **Root cause.** `pullCandidates` (`priorities/model.ts`) hides a
+  parent once the department has a child. Linking several by the
+  Cascade tab works (Q7). The assignment row holds ONE
+  `childPriorityId`, and `relinkParent` (`store/priorities.ts` ~266)
+  overwrites it.
+- **Change.**
+  - "Pull priorities" still offers a parent already customised there,
+    marked "1 here already", with "Customise another". "Adopt as-is"
+    is offered only while the department has none.
+  - The parent's Cascade tab lists every child, read from the
+    children themselves.
+  - Unlinking one child keeps the rest.
+  - The assignment row keeps the department's status and no longer
+    stands for a single child.
+  - The tranche starts by reproducing the overwrite on dev.
+  - Q9: a department shows the parent as written while it has no
+    priority of its own under it, or still has initiatives linked
+    straight to it.
+- **Acceptance criteria.**
+  - Given a department with one child under a parent, when Pull is
+    opened, then the parent is offered with "Customise another".
+  - Given two children under a parent, when one is unlinked, then the
+    other stays listed on the parent's Cascade tab.
+- **Affected components.** `model.ts`, `store/priorities.ts`,
+  `lifecycle.ts` (the Cascade tab).
+- **Data / schema impact.** None.
+- **Test cases.** The reported case; roll-up counts with two
+  children. UAT-PRI-039, UAT-PRI-040.
+- **Risk & rollback.** Medium: the roll-up reads the same links.
+
+### Issue 8 — taking a cascade back
+
+- **Root cause.** By the rule of 2026-08-19 a cascade sent and live
+  is ticked and locked (`cascadeTargetList`, `dialogs.ts`). The
+  receiving side has three ways out. The sending side has none.
+- **Change. Taking a cascade back cuts the link and removes
+  nothing.** Done by unticking the department on the Cascade tab.
+
+  | The department's state | What follows |
+  |---|---|
+  | Waiting to answer | The request is withdrawn |
+  | Customised, one copy or several | Every copy stays as the department's own priority, with no parent |
+  | Adopted as written | The department gets its own copy: statement, short description, sub-pillar, years, and the department's owner. Its initiatives (the `inPart` rule) move to that copy. Not copied: the parent's measures, commentary, charter, history, actions |
+  | Completed | Stays locked |
+  | Declined or parked | Unchanged |
+
+  One confirmation on Save names each department and what follows. A
+  history entry is written. A message is offered, never sent by
+  itself. Whoever may cascade may take back. Write order: make the
+  copy, move the initiatives, cut the link.
+- **Out of scope.** Removing anything from a department.
+- **Acceptance criteria.**
+  - Given a department that adopted a priority as written and has two
+    initiatives under it, when it is unticked and confirmed, then the
+    department holds its own priority with those two initiatives, and
+    the parent no longer lists the department.
+  - Given a completed cascade, then its tick cannot be changed.
+  - Given a failure after the copy is made, then no initiative is
+    left pointing at a priority that is not there.
+- **Affected components.** `lifecycle.ts`, `store/priorities.ts`,
+  `orgPart.ts`, `stepMessage.ts`.
+- **Data / schema impact.** None.
+- **Test cases.** The reported case, every department under one site
+  ticked by mistake; each row of the table. UAT-PRI-041 to
+  UAT-PRI-043.
+- **Risk & rollback.** Medium. Several writes in order.
+
+### Issue 14 — the Gantt ignores grouping on an initiative board
+
+- **Root cause.** `controls/ActionBoard/editor.ts` offers the group
+  select on the Gantt and passes `groups`. An initiative board mounts
+  the Gantt in the "initiative" scope (`cardRegistry.ts` ~1465), and
+  `improvement/gantt.ts` (~550, ~806) honours `groups` only in the
+  "board" scope.
+- **Change.** The initiative board's Gantt honours grouping, with
+  folding group rows and counts, and keeps its Stages row. The group
+  select is hidden in the priority popup's Gantt, which does not
+  group.
+- **Acceptance criteria.** Given an initiative board grouped by
+  issue, when Gantt is chosen, then the bars sit under a row for each
+  group.
+- **Affected components.** `improvement/gantt.ts`,
+  `controls/ActionBoard/editor.ts`, `priorities/actionsTab.ts`.
+- **Data / schema impact.** None.
+- **Test cases.** The reported board; a unit test for grouped rows in
+  the initiative scope. UAT-IMP-027.
+- **Risk & rollback.** Low to medium.
+
+### Issue 7 — the Actions Gantt card follows the priorities
+
+- **Root cause.** The card (`improvement/ganttCard.ts`) takes every
+  active initiative of the board's site or department, and draws
+  actions under each. It cannot follow the priorities or draw an
+  initiative as one bar.
+- **Change.** Three settings, each defaulting to today's behaviour.
+
+  | Setting | Choices |
+  |---|---|
+  | Initiatives | All in the department, or only those under a priority |
+  | Group by priority | Off, or a heading row for each priority in the matrix's order |
+  | Rows | Actions under each initiative, or one bar per initiative across its stage target dates, with the stages as bands and its actions opening by the caret |
+
+- **For the walk.** An initiative linked to two priorities shows
+  under its primary only. The card's name, "Actions Gantt".
+- **Acceptance criteria.**
+  - Given a board whose card is set to follow the priorities, then
+    only initiatives under a priority of the board's department show,
+    under a row for each priority.
+  - Given "one bar per initiative", then each initiative is one bar
+    from its first stage to its last target date.
+  - Given a card whose settings were never changed, then it draws as
+    before.
+- **Affected components.** `ganttCard.ts`, `gantt.ts`,
+  `controls/CardSettings/registry.ts` (~1181).
+- **Data / schema impact.** None. Card settings only.
+- **Test cases.** UAT-RIT-027, UAT-RIT-028.
+- **Risk & rollback.** Medium: a second level of grouping in one
+  component. Built with issue 14.
+
+### Issue 17c — tell the assignees about a comment
+
+- **Root cause.** A comment on an action tells no one. "Message about
+  this action" (`actions/message.ts`) does, but is a separate step.
+- **Change.** Beside a new comment, a tick "Tell the assignees" sends
+  it by Teams through the existing sender.
+- **Out of scope.** Mentions; email; a chat thread per action.
+- **Acceptance criteria.** Given the tick on, when a comment is
+  saved, then each assignee other than the writer gets it in Teams
+  with a link to the action.
+- **Affected components.** The action dialog's comments,
+  `actions/message.ts`.
+- **Data / schema impact.** None.
+- **Test cases.** UAT-ACT-018.
+- **Risk & rollback.** Low. Sending needs a second account to see:
+  likely Partially resolved until seen in production.
+
+## Non-software actions
+
+| # | Action | Owner | Due |
+|---|---|---|---|
+| 2 | HOLD "Convert measures" in production until the first release is installed, then press it once | Ben | At the first release |
+| 1 | Ask the reporter which metric needs a financial year | Ben | Before the next round |
+| 7 | Tell Kat the Actions Gantt card exists today and can go on her board now | Ben | Now |
+| 16 | Repeat the three timing tests in production after the first release and copy the readout | Ben | After the first release |
+| 17 | Reply to Kat: comments and "Message about this action" exist; recurring work is being designed as its own feature | Ben | With the answers |
+| All | Lock older builds at each release | Ben | At each release |
+
+## Deferred and declined
+
+| # | What | Decision | Reason | Revisit trigger |
+|---|---|---|---|---|
+| 17a | Recurring actions | Declined | A recurring action is a standard task and needs its own design | A design for standard tasks. Backlog line: "Standard tasks: design the concept" |
+| 17b | A checklist inside an action | Backlog | Needs more work; to be designed beside standard tasks | The same design |
+| 1 | A financial year per metric | Deferred | Ben to discuss with the reporter | Her answer |
+| 16 | Step two: ask for less, or paint first | Not yet decided | The slow read is not named | The readout's production numbers |
+| 3 | Long labels cut in the values grid | Take or leave at the walk | Not reported | The walk of T3 |
+
+## Tranches (each walked before it is built)
+
+| Tranche | Issues | Size | Release |
+|---|---|---|---|
+| T1 | 13, then 9 | 1.5 days | First |
+| T2 | 16, step one | 1.5 days | First |
+| T3 | 6, 5, 3, 4, 1, then 2 | 5.5 days | First |
+| T4 | 11, 10, then 12 | 7 days | Second |
+| T5 | 15, then 8 | 3.5 days | Second |
+| T6 | 14, then 7 | 3 days | Second |
+| T7 | 17c | 0.5 day | Second |
+
+T4 comes before T5 so the cascade work is built once, on the Cascade
+tab. T6 and T7 depend on nothing and can move.
+
+## The walks
+
+(Recorded here as each tranche is walked.)
+
+## Close-out (completed in Phase 4)
+
+| # | Final status | Release | Tested (Y/N, how) | Deviation from plan |
+|---|---|---|---|---|
