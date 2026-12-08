@@ -761,6 +761,11 @@ get only the hint fix.
 |---|---|---|
 | 1 | A third code set to Flagged paints the site's Flagged colour | Pass |
 | 2 | Both crosses follow recoloured master colours | Pass |
+| 3 | O1: the cross fills its overview tile with a one-line legend; definitions show when opened (dev `v0.103.1-4-g0342af7`) | Pass |
+| 4 | Dimensions as chips: defaults shown, add, remove, a typed letter, the last one kept, drawing order | Pass |
+| 5 | Status codes: Good and Issue as rows, the definition on its own line, no example hints, colour names whole, the last row kept | Pass |
+
+All five passed. Tranche 1 is built and tested on dev, unreleased.
 
 **Observed item O1 (Ben, during test 2): definitions crowd the cross
 out of its board overview tile.** Not from this build: there since
