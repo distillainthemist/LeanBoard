@@ -21,8 +21,9 @@ import {
   newPriority,
   relinkParent,
 } from "../store/priorities";
-import { addModeToggle, modal, field, OrgTree, childOrgs, mountPriorityFields, PriorityFieldsHandle, priorityDetailRows, shortPriorityDialog, cascadeTargetList, CascadeTarget } from "./dialogs";
+import { addModeToggle, modal, field, OrgTree, childOrgs, mountPriorityFields, PriorityFieldsHandle, priorityDetailRows, shortPriorityDialog } from "./dialogs";
 import { getLeaveGuard, setLeaveGuard } from "../navGuard";
+import { CASCADE_STATUS_WORDS, CascadeGroup, cascadeRows, cascadeRowsToRead } from "./cascadeRows";
 import { rememberBoardOrigin } from "../improvement/boardOrigin";
 import { popupTabFor, rememberPopupTab } from "../sessionView";
 import { promptChoice, promptConfirm, promptUnsaved } from "../prompts";
@@ -1787,15 +1788,26 @@ export function openPriorityOverlay(ctx: LifecycleCtx, p: Priority, adoptedAt: O
         body.appendChild(details.box);
       }
     } else if (tab === "cascade") {
+      // TWO headed sections across the popup (Ben, 2026-12-09, observed
+      // item O7): where it was cascaded FROM, on the left, and the ONE
+      // list of where it is cascaded TO, on the right. The tab had a
+      // list of ticks AND a list of symbols naming the same orgs, two
+      // ways to re-send, and an unheaded parent line.
       const ln = el("div", "app-cp-ov-cascadebody");
+      const from = el("div", "app-cp-ov-cascadefrom");
+      const to = el("div", "app-cp-ov-cascadeto");
+      ln.append(from, to);
+      from.appendChild(el("div", "app-cp-ov-group", "Cascaded from"));
       const parent = live.parentId !== "" ? data.priorities.find((x) => x.id === live.parentId) : undefined;
       if (parent) {
-        const prow = btn(`↑ ${orgName(parent.org)} (customised from)`, "app-cp-ov-link");
-        prow.title = parent.statement;
+        // the parent in full: its org, and its statement as the way to it
+        from.appendChild(el("div", "app-cp-ov-fromorg", orgName(parent.org)));
+        const prow = btn(parent.statement, "app-cp-ov-link app-cp-ov-fromlink");
+        prow.title = "Open the priority this one was made from";
         prow.addEventListener("click", () => close(() => ctx.open(parent)));
-        ln.appendChild(prow);
+        from.appendChild(prow);
       } else {
-        ln.appendChild(el("div", "app-cp-muted", "Set here — not cascaded from above."));
+        from.appendChild(el("div", "app-cp-muted", "Set here, not cascaded from above."));
       }
       // re-parenting after the fact (2026-10-02): a junior org's own
       // priority that turns out to serve a senior or peer one
@@ -1864,82 +1876,106 @@ export function openPriorityOverlay(ctx: LifecycleCtx, p: Priority, adoptedAt: O
           });
           row.appendChild(un);
         }
-        ln.appendChild(row);
+        from.appendChild(row);
       }
       // CASCADING is done here, the one place (report 11, issue review
       // 2026-12-08: the Edit form's ticks and the "Cascade to…" dialog
-      // did the same): tick child and peer orgs, then Send.
-      if (can && live.status === "active") {
-        const kids = childOrgs(ctx.tree, live.org);
-        const above = orgParent(live.org);
-        const peers = above ? childOrgs(ctx.tree, above).filter((o) => !sameOrg(o, live.org)) : [];
-        const targets: CascadeTarget[] = [
+      // did the same). One row an org (cascadeRows.ts): a tick for
+      // whether it is with that org, and what the org made of it, in
+      // words. Ticking a row that is not, and Send, sends it — the one
+      // way to re-send to an org that declined or put it on hold.
+      to.appendChild(el("div", "app-cp-ov-group", "Cascaded to"));
+      const maySend = can && live.status === "active";
+      const kids = childOrgs(ctx.tree, live.org);
+      const above = orgParent(live.org);
+      const peers = above ? childOrgs(ctx.tree, above).filter((o) => !sameOrg(o, live.org)) : [];
+      const all = cascadeRows(
+        [
           ...kids.map((o) => ({ org: o, ownerName: ctx.ownerNameFor(o), kind: "child" as const })),
           ...peers.map((o) => ({ org: o, ownerName: ctx.ownerNameFor(o), kind: "peer" as const })),
-        ];
-        const already = new Map(data.assignments.filter((a) => a.priorityId === live.id).map((a) => [orgKey(a.org), { status: a.status, reason: a.reason }]));
-        const sec = el("div", "app-cp-ov-cascadeto");
-        const head = el("div", "app-cp-ov-group", "Cascade to");
-        head.title = "Children receive it to cascade down; peers receive it to share sideways. Each is a request to accept.";
+        ],
+        data.assignments.filter((a) => a.priorityId === live.id),
+        ctx.ownerNameFor
+      );
+      // someone who cannot send reads who holds it, never who was not sent it
+      const rows = maySend ? all : cascadeRowsToRead(all);
+      if (rows.length === 0) {
+        to.appendChild(el("div", "app-cp-muted", maySend ? "No child or peer orgs to cascade to from here." : "Not cascaded to any org."));
+      } else {
+        const picked = new Set<string>();
         const confirm = el("div", "app-cp-confirm", "");
         const send = btn("Send", "app-btn app-btn-primary");
         send.disabled = true;
-        const { box: list, picked } = cascadeTargetList(targets, already, live.org, (set) => {
-          confirm.textContent = set.size > 0 ? `This will send the priority to ${set.size} org${set.size === 1 ? "" : "s"} for acceptance.` : "";
-          send.disabled = set.size === 0;
-        });
-        send.addEventListener("click", () => {
-          const chosen = targets.map((t) => t.org).filter((o) => picked.has(orgKey(o)));
-          if (chosen.length === 0) return;
-          send.disabled = true;
-          void (async () => {
-            await sendCascade(ctx, live, chosen);
-            await ctx.changed();
-            events = null;
-            if (scrim.isConnected) paint();
-          })();
-        });
-        const foot = el("div", "app-cp-ov-cascadefoot");
-        foot.append(confirm, send);
-        sec.append(head, list);
-        if (targets.length > 0) sec.appendChild(foot);
-        ln.appendChild(sec);
-      }
-      const mine = data.assignments.filter((a) => a.priorityId === live.id);
-      if (mine.length > 0) {
-        const ul = el("div", "app-cp-ov-children");
-        for (const a of mine) {
-          const glyph = a.status === "accepted" || a.status === "completed" ? "✓" : a.status === "proposed" ? "⏳" : a.status === "onhold" ? "⏸" : "✕";
-          const child = a.childPriorityId !== "" ? data.priorities.find((x) => x.id === a.childPriorityId) : undefined;
-          const row = el("div", "app-cp-ov-child" + (a.status === "rejected" ? " app-cp-lineage-declined" : ""));
-          // the design's grammar: "↓ Org ✓" · "↓ Org ⏳ pending" · "↓ Org ✕ declined — “…”"
-          let text = `↓ ${orgName(a.org)} ${glyph}`;
-          if (a.status === "rejected") text = `↓ ${orgName(a.org)} ✕ declined${a.reason !== "" ? ` — “${a.reason}”` : ""}`;
-          else if (a.status === "onhold") text = `↓ ${orgName(a.org)} ⏸ parked${a.reason !== "" ? ` — “${a.reason}”` : ""}`;
-          else if (child) text = `↓ ${orgName(a.org)} ✓ customised`;
-          else if (a.status === "proposed") text = `↓ ${orgName(a.org)} ⏳ pending`;
-          row.textContent = text;
-          if (child) row.title = child.statement;
-          if (child) {
-            row.classList.add("app-cp-ov-link");
-            row.addEventListener("click", () => close(() => ctx.open(child)));
-          }
-          if (can && live.status === "active" && (a.status === "rejected" || a.status === "onhold")) {
-            const resend = btn("Re-send", "app-cp-ov-link app-cp-ov-resend");
-            resend.title = `Send this priority to ${orgName(a.org)} again for acceptance`;
-            resend.addEventListener("click", (e) => {
-              e.stopPropagation();
-              void sendCascade(ctx, live, [a.org]).then(async () => {
-                await ctx.changed();
-                events = null;
-                if (scrim.isConnected) paint();
+        const sync = () => {
+          confirm.textContent = picked.size > 0 ? `This will send the priority to ${picked.size} org${picked.size === 1 ? "" : "s"} for acceptance.` : "";
+          send.disabled = picked.size === 0;
+        };
+        const list = el("div", "app-cp-ov-cascadelist");
+        const heads: Record<CascadeGroup, string> = {
+          child: `Children of ${orgName(live.org)}`,
+          peer: `Peers of ${orgName(live.org)}`,
+          pulled: "Pulled from below",
+        };
+        for (const group of ["child", "peer", "pulled"] as const) {
+          const inGroup = rows.filter((r) => r.group === group);
+          if (inGroup.length === 0) continue;
+          list.appendChild(el("div", "app-cp-ov-cascadehead", heads[group]));
+          for (const r of inGroup) {
+            const row = el("label", "app-cp-ov-cascaderow app-cp-ov-cascade-" + r.status);
+            if (maySend) {
+              const cb = el("input") as HTMLInputElement;
+              cb.type = "checkbox";
+              cb.checked = r.sent;
+              // what is with an org stays with it here (taking a cascade
+              // back is report 8); what is not can be ticked to send
+              cb.disabled = !r.sendable;
+              cb.setAttribute("aria-label", `Cascade to ${orgName(r.org)}`);
+              cb.title = r.sendable ? (r.status === "none" ? "Tick to send it" : "Tick to send it again") : "";
+              cb.addEventListener("change", () => {
+                if (cb.checked) picked.add(orgKey(r.org));
+                else picked.delete(orgKey(r.org));
+                sync();
               });
-            });
-            row.appendChild(resend);
+              row.appendChild(cb);
+            }
+            const who = el("span", "app-cp-ov-cascadeorg");
+            who.append(el("span", "app-cp-ov-cascadename", orgName(r.org)), el("span", "app-cp-muted", r.ownerName !== "" ? r.ownerName : "no owner"));
+            row.appendChild(who);
+            const state = el("span", "app-cp-ov-cascadestate");
+            state.appendChild(el("span", "app-cp-ov-cascadechip", CASCADE_STATUS_WORDS[r.status]));
+            if (r.reason !== "") state.appendChild(el("span", "app-cp-ov-cascadewhy", `“${r.reason}”`));
+            if (r.by !== "") state.appendChild(el("span", "app-cp-ov-cascadewhy", `by ${r.by}`));
+            const child = r.childId !== "" ? data.priorities.find((x) => x.id === r.childId) : undefined;
+            if (child) {
+              const open = btn(child.statement, "app-cp-ov-link app-cp-ov-cascadechild");
+              open.title = `Open ${orgName(r.org)}'s own priority`;
+              open.addEventListener("click", (e) => {
+                e.preventDefault();
+                close(() => ctx.open(child));
+              });
+              state.appendChild(open);
+            }
+            row.appendChild(state);
+            list.appendChild(row);
           }
-          ul.appendChild(row);
         }
-        ln.appendChild(ul);
+        to.appendChild(list);
+        if (maySend && rows.some((r) => r.sendable)) {
+          send.addEventListener("click", () => {
+            const chosen = rows.filter((r) => picked.has(orgKey(r.org))).map((r) => r.org);
+            if (chosen.length === 0) return;
+            send.disabled = true;
+            void (async () => {
+              await sendCascade(ctx, live, chosen);
+              await ctx.changed();
+              events = null;
+              if (scrim.isConnected) paint();
+            })();
+          });
+          const foot = el("div", "app-cp-ov-cascadefoot");
+          foot.append(confirm, send);
+          to.appendChild(foot);
+        }
       }
 
       body.appendChild(ln);

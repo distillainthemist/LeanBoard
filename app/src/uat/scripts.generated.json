@@ -5663,8 +5663,8 @@
         "On the company, press ＋ Priority.",
         "Set the site's customisation floor so the department adopts as-is; open the department again."
        ],
-       "expected": "step 1 one Add priority dialog opens on Pull from above (a joined Pull from above | New priority segmented toggle at its head, the chosen side filled; New priority shows the short form (the statement and the sub-pillar) with the same toggle, Pull brings the list back, and the dialog keeps the same narrow width on both faces); Adopt as-is is the primary button; the list shows the site's and the company's active priorities nearest first, never a peer department's, and not the one already adopted; step 2 the priority shows on the department's matrix (adopted), the site priority's Cascade tab lists \"↓ <department> ✓\" and History reads \"<department> pulled it and adopted it as-is\"; step 3 the department has its own priority with the new wording, its Cascade tab reads \"↑ <site> (customised from)\" and the parent lists the department as customised; step 4 the toolbar shows \"Adopts priorities from above\" with a \"＋ Pull from above\" button whose dialog offers Adopt as-is only; step 5 the company's ＋ Priority opens the short new-priority form directly with no toggle",
-       "hash": "1b51602c",
+       "expected": "step 1 one Add priority dialog opens on Pull from above (a joined Pull from above | New priority segmented toggle at its head, the chosen side filled; New priority shows the short form (the statement and the sub-pillar) with the same toggle, Pull brings the list back, and the dialog keeps the same narrow width on both faces); Adopt as-is is the primary button; the list shows the site's and the company's active priorities nearest first, never a peer department's, and not the one already adopted; step 2 the priority shows on the department's matrix (adopted), the site priority's Cascade tab lists the department as \"Accepted\" and History reads \"<department> pulled it and adopted it as-is\"; step 3 the department has its own priority with the new wording, its Cascade tab reads \"↑ <site> (customised from)\" and the parent lists the department as customised; step 4 the toolbar shows \"Adopts priorities from above\" with a \"＋ Pull from above\" button whose dialog offers Adopt as-is only; step 5 the company's ＋ Priority opens the short new-priority form directly with no toggle",
+       "hash": "790d29ae",
        "changed": "2026-12-09"
       },
       {
@@ -5682,8 +5682,8 @@
         "Open the second adopted priority; ⋮ → Drop from <department>…; give a reason.",
         "As the site's owner, open the second priority."
        ],
-       "expected": "step 1 the department's matrix shows the department's own priority with the new wording in place of the adopted one; its popup opens on Details, where it can be renamed, and it is unlinked from the Cascade tab; step 2 the priority leaves the department's matrix; step 3 its sender flags and Cascade tab read \"↓ <department> ✕ declined — “<reason>”\" and History reads \"<department> dropped it — “<reason>”\"",
-       "hash": "e2a28cc5",
+       "expected": "step 1 the department's matrix shows the department's own priority with the new wording in place of the adopted one; its popup opens on Details, where it can be renamed, and it is unlinked from the Cascade tab; step 2 the priority leaves the department's matrix; step 3 its sender flags read declined and its Cascade tab lists the department as \"Declined\" with the reason, and History reads \"<department> dropped it — “<reason>”\"",
+       "hash": "72efe259",
        "changed": "2026-12-09"
       },
       {
@@ -6539,8 +6539,8 @@
         "On the popup that opens, go to Cascade. Tick a child org and a peer and press Send.",
         "Open the waiting priority and press Customise…. Read the form. Change the wording and press Customise."
        ],
-       "expected": "step 1 the form asks for Statement and Sub-pillar, both marked required, the sub-pillar not yet chosen, and one muted line gives the year and the owner; Add is greyed until both are filled; step 2 the form is the same, and its Sub-pillar already shows that column's, there to change; the priority is saved under the sub-pillar chosen and its popup opens on Details, where everything else about it can be changed; step 3 \"Cascade to\" lists the child orgs and the peers; Send is greyed until one is ticked; after Send both read pending and their ticks are locked; step 4 the form is titled \"Customise\" and holds the parent's statement only: the copy sits under its parent's sub-pillar, named in the muted line; after Customise the new priority's popup opens on Details, and its Short description holds the parent's, there to change",
-       "hash": "e093d561",
+       "expected": "step 1 the form asks for Statement and Sub-pillar, both marked required, the sub-pillar not yet chosen, and one muted line gives the year and the owner; Add is greyed until both are filled; step 2 the form is the same, and its Sub-pillar already shows that column's, there to change; the priority is saved under the sub-pillar chosen and its popup opens on Details, where everything else about it can be changed; step 3 the tab is two headed sections across the popup: \"Cascaded from\" on the left (the parent's org and statement as a link, or \"Set here, not cascaded from above\") and \"Cascaded to\" on the right, ONE list of the child orgs and the peers, each row a tick, the org, its owner and its status in words; Send, at the foot, is greyed until one is ticked; after Send both rows read \"Pending\" and their ticks are locked; step 4 the form is titled \"Customise\" and holds the parent's statement only: the copy sits under its parent's sub-pillar, named in the muted line; after Customise the new priority's popup opens on Details, and its Short description holds the parent's, there to change",
+       "hash": "7ea5c77b",
        "changed": "2026-12-09"
       },
       {
@@ -6558,8 +6558,30 @@
         "Read the Sub-pillar line.",
         "Open the Cascade tab."
        ],
-       "expected": "step 1 every field is shown as text, in the same two columns as for someone who can change them: Statement, Short description and Notes; Owner, Start period, Planned end and Sub-pillar; there is no box to type in and no Save; an empty one reads \"None\"; step 2 it gives the sub-pillar under its pillar, and the one it moves to \"from <year>\"; step 3 the orgs it was cascaded to are listed; there are no ticks and no Send",
-       "hash": "5de88051",
+       "expected": "step 1 every field is shown as text, in the same two columns as for someone who can change them: Statement, Short description and Notes; Owner, Start period, Planned end and Sub-pillar; there is no box to type in and no Save; an empty one reads \"None\"; step 2 it gives the sub-pillar under its pillar, and the one it moves to \"from <year>\"; step 3 under \"Cascaded to\" only the orgs that hold or answered it are listed, each with its status in words; there are no ticks and no Send",
+       "hash": "82cee0db",
+       "changed": "2026-12-09"
+      },
+      {
+       "id": "UAT-PRI-039",
+       "title": "The Cascade tab: one list, with what each org made of it",
+       "journey": "Journey 10 — The matrix header and the popup (issue review 2026-12-08, tranche 4)",
+       "persona": "orgowner",
+       "modules": [
+        "priorities/cascadeRows.ts",
+        "priorities/lifecycle.ts",
+        "style.css"
+       ],
+       "preconditions": "a priority you manage that was customised from one above, and that has been sent to four orgs below or beside it: one accepted it as written, one customised it, one put it on hold with a reason, one declined it with a reason; one more child org it was never sent to; a department further down that pulled it and waits for its owner",
+       "steps": [
+        "Open the priority → Cascade. Read the left section.",
+        "Read the right section, row by row.",
+        "Click the customised priority's statement in its row. Come back.",
+        "Tick the org that put it on hold and the org it was never sent to. Read the foot of the list and press Send.",
+        "Look for a second list of the same orgs, and for a \"Re-send\" link."
+       ],
+       "expected": "step 1 \"Cascaded from\" names the parent's org and gives the parent's statement in full as a link that opens it, with \"Change parent…\" and \"Unlink\" under it; step 2 \"Cascaded to\" has ONE row an org under \"Children of <org>\" and \"Peers of <org>\", and the department that pulled it under \"Pulled from below\"; each row has a tick, the org, its owner and its status in WORDS: Accepted, Customised (with the org's own statement as a link), On hold and Declined (each with its reason), Not sent, and Proposed with who pulled it; the orgs that hold it are ticked and locked; the others are unticked; step 3 the org's own priority opens; step 4 the foot reads \"This will send the priority to 2 orgs for acceptance.\"; after Send both rows read \"Pending\", ticked and locked; step 5 there is no second list and no \"Re-send\" link: ticking a row and pressing Send is the one way to send or re-send",
+       "hash": "f2ce213f",
        "changed": "2026-12-09"
       }
      ]

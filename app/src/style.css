@@ -3933,7 +3933,6 @@ button.app-cp-card-held { opacity: 0.72; }
 /* the short Add / Customise form: what else it will be saved with */
 .app-cp-defaults { font-size: 12.5px; }
 /* cascading is done on the Cascade tab */
-.app-cp-ov-cascadeto { margin-top: 14px; display: flex; flex-direction: column; gap: 6px; max-width: 640px; }
 .app-cp-ov-cascadefoot { display: flex; align-items: center; justify-content: flex-end; gap: 12px; }
 .app-cp-ov-cascadefoot .app-cp-confirm { margin-right: auto; }
 .app-cp-ov-body { padding: 16px 22px; overflow: auto; flex: 1; font-size: 13.5px; }
@@ -4420,7 +4419,34 @@ a.app-ib-folderbtn { text-decoration: none; white-space: nowrap; }
 .app-cp-ov-init-meta { font-size: 12px; color: #6d675c; }
 .app-cp-ov-actline { padding: 5px 0; }
 .app-cp-ov-body .ltk-mw-help { margin-top: 12px; }
-.app-cp-ov-cascadebody { display: flex; flex-direction: column; gap: 8px; align-items: flex-start; }
+/* the Cascade tab (observed item O7, 2026-12-09): two headed sections
+   across the popup — where it was cascaded FROM, and the ONE list of
+   where it is cascaded TO. One column on a narrow popup. */
+.app-cp-ov-cascadebody { display: grid; grid-template-columns: minmax(0, 2fr) minmax(0, 3fr); column-gap: 36px; align-items: start; }
+.app-cp-ov-cascadefrom, .app-cp-ov-cascadeto { display: flex; flex-direction: column; gap: 8px; min-width: 0; }
+.app-cp-ov-cascadefrom .app-cp-ov-group, .app-cp-ov-cascadeto .app-cp-ov-group { margin: 0 0 2px; }
+.app-cp-ov-fromorg { font-size: 12px; font-weight: 700; letter-spacing: 0.04em; text-transform: uppercase; color: #6d675c; }
+.app-cp-ov-link.app-cp-ov-fromlink { font-size: 14px; font-weight: 600; line-height: 1.35; overflow-wrap: anywhere; }
+.app-cp-ov-cascadelist { display: flex; flex-direction: column; border: 1px solid #ece8e0; border-radius: 8px; overflow: hidden; }
+.app-cp-ov-cascadehead { font-size: 11.5px; font-weight: 700; letter-spacing: 0.04em; text-transform: uppercase; color: #6d675c; background: #faf8f4; padding: 6px 12px; border-top: 1px solid #ece8e0; }
+.app-cp-ov-cascadehead:first-child { border-top: none; }
+.app-cp-ov-cascaderow { display: grid; grid-template-columns: auto minmax(120px, 1fr) minmax(0, 1.4fr); column-gap: 12px; align-items: center; padding: 8px 12px; border-top: 1px solid #f1efec; font-size: 13.5px; min-height: 40px; }
+.app-cp-ov-cascaderow:not(:has(input)) { grid-template-columns: minmax(120px, 1fr) minmax(0, 1.4fr); }
+.app-cp-ov-cascaderow input { width: 18px; height: 18px; margin: 0; }
+.app-cp-ov-cascadeorg { display: flex; flex-direction: column; min-width: 0; line-height: 1.25; }
+.app-cp-ov-cascadeorg .app-cp-muted { font-size: 12px; }
+.app-cp-ov-cascadename { font-weight: 600; overflow-wrap: anywhere; }
+.app-cp-ov-cascadestate { display: flex; flex-wrap: wrap; align-items: baseline; gap: 4px 10px; min-width: 0; }
+.app-cp-ov-cascadechip { flex: none; font-size: 12px; font-weight: 600; padding: 1px 9px; border-radius: 999px; background: #ece8e0; color: #57534a; white-space: nowrap; }
+.app-cp-ov-cascade-none .app-cp-ov-cascadechip { background: none; padding-left: 0; font-weight: 400; color: #8a8478; }
+.app-cp-ov-cascade-pending .app-cp-ov-cascadechip, .app-cp-ov-cascade-proposed .app-cp-ov-cascadechip { background: #fff3cf; color: #6b4a00; }
+.app-cp-ov-cascade-accepted .app-cp-ov-cascadechip, .app-cp-ov-cascade-customised .app-cp-ov-cascadechip, .app-cp-ov-cascade-completed .app-cp-ov-cascadechip { background: #dff1e1; color: #14532d; }
+.app-cp-ov-cascade-declined .app-cp-ov-cascadechip { background: #fbe1df; color: #8a1c14; }
+.app-cp-ov-cascadewhy { font-size: 12.5px; color: #57534a; overflow-wrap: anywhere; }
+.app-cp-ov-link.app-cp-ov-cascadechild { font-size: 13px; overflow-wrap: anywhere; }
+@media (max-width: 900px) {
+  .app-cp-ov-cascadebody { grid-template-columns: minmax(0, 1fr); row-gap: 18px; }
+}
 .app-fs-placeholder { display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 6px; height: 100%; min-height: 120px; color: #6d675c; font-size: 13px; }
 .app-fs-placeholder .app-link { cursor: pointer; border: none; background: none; }
 .app-im-tiles { display: grid; grid-template-columns: repeat(auto-fill, minmax(240px, 1fr)); gap: 10px; }

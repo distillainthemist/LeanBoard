@@ -1084,6 +1084,27 @@ takes its parent's (programme D9). `askSubPillar` on the fields.
 Deviation 1 above (no button in each column) no longer matters: the
 column is not how a sub-pillar is chosen.
 
+**Observed item O7 (Ben, tranche 4 test 9): the Cascade tab.** "Working
+OK", and a request for a critical review: use the full width, set the
+parent apart, and stop showing the same thing twice. Found: two lists
+of the same orgs (ticks, then symbols); two ways to re-send; locked
+ticks that said nothing; an unheaded parent whose statement was a
+tooltip; status as ✓ ⏸ ⏳ ✕ with no key; half the width unused. Also
+found: the symbol list held orgs the tick list never did (a pull from
+further down). Ben chose the first of three layouts: **two headed
+sections across the popup. Left: "Cascaded from", the parent's org and
+its statement in full as a link, then Change parent and Unlink. Right:
+"Cascaded to", ONE row an org under Children, Peers and Pulled from
+below — a tick, the org, its owner, its status in words, its reason,
+and the org's own customised priority as a link — with Send at the
+foot.** The Re-send link is gone: ticking a row on hold or declined
+and pressing Send is the one way. Someone who cannot send sees only
+the orgs that hold or answered it. The rule is
+`priorities/cascadeRows.ts` (six tests); `cascadeTargetList` is
+deleted. **Built for tranche 5:** unticking a sent row is where taking
+a cascade back goes (report 8), and several children at one org are
+several lines under its row (report 15). UAT-PRI-039.
+
 ## Close-out (completed in Phase 4)
 
 | # | Final status | Release | Tested (Y/N, how) | Deviation from plan |
