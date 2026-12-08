@@ -1105,6 +1105,13 @@ deleted. **Built for tranche 5:** unticking a sent row is where taking
 a cascade back goes (report 8), and several children at one org are
 several lines under its row (report 15). UAT-PRI-039.
 
+**O7, second pass (Ben, the same day): "the look and feel of the parent
+side aligned with the child side", and the parent's short
+description.** "Cascaded from" is now the same bordered card as the
+list: the parent's org as its head band, then one row with the
+statement as a link, the owner, and the short description. "Unlink"
+and "Change parent…" sit at the foot to the right, as Send does.
+
 ## Close-out (completed in Phase 4)
 
 | # | Final status | Release | Tested (Y/N, how) | Deviation from plan |

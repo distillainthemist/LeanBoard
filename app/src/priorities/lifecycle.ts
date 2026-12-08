@@ -1799,22 +1799,30 @@ export function openPriorityOverlay(ctx: LifecycleCtx, p: Priority, adoptedAt: O
       ln.append(from, to);
       from.appendChild(el("div", "app-cp-ov-group", "Cascaded from"));
       const parent = live.parentId !== "" ? data.priorities.find((x) => x.id === live.parentId) : undefined;
+      // the parent wears the list's own look (Ben, 2026-12-09): the same
+      // bordered card, its org as the head band, and one row — its
+      // statement as the way to it, its owner, and its short description
+      const fromCard = el("div", "app-cp-ov-cascadelist");
       if (parent) {
-        // the parent in full: its org, and its statement as the way to it
-        from.appendChild(el("div", "app-cp-ov-fromorg", orgName(parent.org)));
-        const prow = btn(parent.statement, "app-cp-ov-link app-cp-ov-fromlink");
-        prow.title = "Open the priority this one was made from";
-        prow.addEventListener("click", () => close(() => ctx.open(parent)));
-        from.appendChild(prow);
+        fromCard.appendChild(el("div", "app-cp-ov-cascadehead", orgName(parent.org)));
+        const prow = el("div", "app-cp-ov-cascaderow app-cp-ov-fromrow");
+        const open = btn(parent.statement, "app-cp-ov-link app-cp-ov-fromlink");
+        open.title = "Open the priority this one was made from";
+        open.addEventListener("click", () => close(() => ctx.open(parent)));
+        prow.append(open, el("span", "app-cp-muted app-cp-ov-fromowner", parent.ownerName !== "" ? parent.ownerName : "no owner"));
+        if (parent.shortDescription !== "") prow.appendChild(el("p", "app-cp-ov-fromdesc", parent.shortDescription));
+        fromCard.appendChild(prow);
       } else {
-        from.appendChild(el("div", "app-cp-muted", "Set here, not cascaded from above."));
+        fromCard.appendChild(el("div", "app-cp-ov-cascaderow app-cp-ov-fromrow app-cp-muted", "Set here, not cascaded from above."));
       }
+      from.appendChild(fromCard);
       // re-parenting after the fact (2026-10-02): a junior org's own
       // priority that turns out to serve a senior or peer one
       if (can && live.status === "active") {
         const cands = parentCandidates(live, data.priorities);
-        const row = el("div", "app-cp-ov-relink");
-        const pick = btn(parent ? "Change parent…" : "Link to a parent priority…", "app-cp-ov-link");
+        // the foot mirrors the list's: its button at the right
+        const row = el("div", "app-cp-ov-cascadefoot app-cp-ov-fromfoot");
+        const pick = btn(parent ? "Change parent…" : "Link to a parent priority…", "app-btn");
         pick.disabled = cands.length === 0;
         pick.title = cands.length === 0 ? "No active priority above or beside this org to link to" : "Make this priority part of one set above or beside this org";
         pick.addEventListener("click", () => {
@@ -1859,7 +1867,7 @@ export function openPriorityOverlay(ctx: LifecycleCtx, p: Priority, adoptedAt: O
         });
         row.appendChild(pick);
         if (parent) {
-          const un = btn("Unlink", "app-cp-ov-link");
+          const un = btn("Unlink", "app-link");
           un.title = `Stand alone again — no longer part of ${orgName(parent.org)}'s priority`;
           un.addEventListener("click", () => {
             void promptConfirm({

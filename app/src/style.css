@@ -4425,8 +4425,13 @@ a.app-ib-folderbtn { text-decoration: none; white-space: nowrap; }
 .app-cp-ov-cascadebody { display: grid; grid-template-columns: minmax(0, 2fr) minmax(0, 3fr); column-gap: 36px; align-items: start; }
 .app-cp-ov-cascadefrom, .app-cp-ov-cascadeto { display: flex; flex-direction: column; gap: 8px; min-width: 0; }
 .app-cp-ov-cascadefrom .app-cp-ov-group, .app-cp-ov-cascadeto .app-cp-ov-group { margin: 0 0 2px; }
-.app-cp-ov-fromorg { font-size: 12px; font-weight: 700; letter-spacing: 0.04em; text-transform: uppercase; color: #6d675c; }
-.app-cp-ov-link.app-cp-ov-fromlink { font-size: 14px; font-weight: 600; line-height: 1.35; overflow-wrap: anywhere; }
+/* the parent wears the list's look: the same card, head band and row */
+.app-cp-ov-cascaderow.app-cp-ov-fromrow { display: flex; flex-direction: column; align-items: flex-start; gap: 3px; padding: 10px 12px; }
+.app-cp-ov-link.app-cp-ov-fromlink { font-size: 13.5px; font-weight: 600; line-height: 1.3; overflow-wrap: anywhere; }
+.app-cp-ov-fromowner { font-size: 12px; }
+.app-cp-ov-fromdesc { margin: 4px 0 0; font-size: 12.5px; line-height: 1.4; color: #57534a; overflow-wrap: anywhere; }
+/* "Unlink" sits left of the button, which ends the foot like Send does */
+.app-cp-ov-fromfoot .app-link { order: -1; }
 .app-cp-ov-cascadelist { display: flex; flex-direction: column; border: 1px solid #ece8e0; border-radius: 8px; overflow: hidden; }
 .app-cp-ov-cascadehead { font-size: 11.5px; font-weight: 700; letter-spacing: 0.04em; text-transform: uppercase; color: #6d675c; background: #faf8f4; padding: 6px 12px; border-top: 1px solid #ece8e0; }
 .app-cp-ov-cascadehead:first-child { border-top: none; }
