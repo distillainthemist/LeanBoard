@@ -39,6 +39,8 @@ export interface ObjectField {
   kind: "text" | "color" | "paletteColor" | "longtext" | "enum";
   placeholder?: string;
   options?: { value: string; label: string }[];
+  /** A column narrower than its share (an icon: one glyph). */
+  narrow?: boolean;
 }
 
 export interface FieldSpec {
@@ -52,6 +54,16 @@ export interface FieldSpec {
   placeholder?: string;
   options?: { value: string; label: string }[]; // enum
   fields?: ObjectField[]; // objectList columns
+  /** csvChips: values offered as one-click chips while they are unused
+   *  (report 9, 2026-12-08). With these the typing box takes a value of
+   *  `otherMaxLength` characters at most, for one that is not offered. */
+  suggest?: { value: string; label?: string }[];
+  otherMaxLength?: number;
+  /** csvChips / objectList: what the card uses while nothing is stored,
+   *  SHOWN as chosen (an empty editor over working defaults reads as
+   *  "nothing is set"). The last one cannot be removed. */
+  defaultItems?: string[];
+  defaultRows?: Record<string, string>[];
 }
 
 /** A new-instance data policy a card can offer ("link" retired — LinkCard). */
@@ -584,8 +596,18 @@ export const CARDS: CardSpec[] = [
         key: "dimensions",
         label: "Dimensions",
         kind: "csvChips",
-        help: "One letter per panel. S, Q, D, P and C draw as their letter and + draws the safety cross; any other letter is a plain block with its subtitle as caption.",
-        placeholder: "S, Q, D, P, C",
+        help: "One letter per panel, drawn in the order shown. S, Q, D, P and C draw as their letter and + draws the safety cross; any other letter is a plain block with its subtitle as caption.",
+        // pick chips, never a typing hint that reads as a value (report 9)
+        suggest: [
+          { value: "S" },
+          { value: "Q" },
+          { value: "D" },
+          { value: "P" },
+          { value: "C" },
+          { value: "+", label: "+ safety cross" },
+        ],
+        otherMaxLength: 1,
+        defaultItems: ["S", "Q", "D", "P", "C"],
       },
       {
         key: "subtitles",
@@ -600,12 +622,20 @@ export const CARDS: CardSpec[] = [
         kind: "objectList",
         help:
           "Up to four tap-cycle states, each with a state-palette colour and glyph (older cards with fixed hex colours keep them).",
+        // no hint that reads as a typed value (report 9): the two codes a
+        // cross starts with are real rows, so an example is on the screen
         fields: [
-          { key: "code", label: "Code", kind: "text", placeholder: "good" },
-          { key: "label", label: "Label", kind: "text", placeholder: "Good" },
+          { key: "code", label: "Code", kind: "text" },
+          { key: "label", label: "Label", kind: "text", placeholder: "Same as code" },
           { key: "color", label: "Colour", kind: "paletteColor" },
-          { key: "icon", label: "Icon", kind: "text", placeholder: "✓" },
-          { key: "definition", label: "Definition", kind: "longtext", placeholder: "Definition — what this rating means, e.g. A recordable injury" },
+          { key: "icon", label: "Icon", kind: "text", narrow: true },
+          { key: "definition", label: "Definition", kind: "longtext", placeholder: "Definition: what this rating means" },
+        ],
+        // DEFAULT_CODES of controls/SqdpcCard/types.ts, as rows (a test
+        // holds the two together)
+        defaultRows: [
+          { code: "good", label: "Good", color: "good", icon: "✓" },
+          { code: "issue", label: "Issue", color: "issue", icon: "✕" },
         ],
       },
     ],

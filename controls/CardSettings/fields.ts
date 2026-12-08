@@ -6,7 +6,7 @@
 
 import { el } from "../../shared/ui/dom";
 import { checkItem } from "../../shared/ui/dialog";
-import { PaletteEntry, paletteMap, resolvePaletteColor } from "../../shared/palette";
+import { defaultPalette, paintPaletteColor, paletteColorRemoved, PaletteEntry, paletteMap, resolvePaletteColor } from "../../shared/palette";
 import { FieldSpec, ObjectField } from "./registry";
 import { captureColumnsEditor, captureRowsEditor } from "./captureColumns";
 import { canvasFieldsEditor } from "./canvasFields";
@@ -224,23 +224,46 @@ function booleanEditor(spec: FieldSpec, get: Get, set: Set, host: FieldHost): HT
 // ---- chips (string list → CSV) ----------------------------------------------
 
 function chipsEditor(spec: FieldSpec, get: Get, set: Set, host: FieldHost): HTMLElement {
-  const items = asItems(get());
+  // nothing stored: what the card uses by default is what draws, so it is
+  // SHOWN as chosen (report 9, 2026-12-08 — an empty box over five
+  // working panels read as "no dimensions set")
+  const stored = asItems(get());
+  const defaults = spec.defaultItems ?? [];
+  const items = stored.length > 0 ? stored : defaults.slice();
+  // with defaults there is always something to draw: the last one stays
+  const keepOne = defaults.length > 0;
+  const suggest = spec.suggest ?? [];
+  const picking = suggest.length > 0;
+  const hint = spec.placeholder ?? "Add…";
+
   const box = el("div", "ltk-cs-chips");
   const input = el("input", "ltk-cs-chipinput") as HTMLInputElement;
   input.type = "text";
-  input.placeholder = spec.placeholder ?? "Add…";
   input.disabled = host.readOnly;
+  // the offered values, one click each, and a small box for another
+  const offers = el("div", "ltk-cs-chipoffers");
+  if (picking) {
+    input.classList.add("ltk-cs-chipother");
+    input.setAttribute("aria-label", spec.otherMaxLength === 1 ? "Another letter" : "Another value");
+    if (spec.otherMaxLength) input.maxLength = spec.otherMaxLength;
+  }
 
   const push = () => {
     set(items.length > 0 ? items.join(",") : undefined);
     host.onChanged();
   };
+  const add = (value: string) => {
+    if (value === "" || items.includes(value)) return;
+    items.push(value);
+    sync();
+    push();
+  };
   const sync = () => {
     box.querySelectorAll(".ltk-cs-chip").forEach((c) => c.remove());
     items.forEach((item, i) => {
       const chip = el("span", "ltk-cs-chip");
-      chip.appendChild(el("span", undefined, item));
-      if (!host.readOnly) {
+      chip.appendChild(el("span", undefined, suggest.find((o) => o.value === item)?.label ?? item));
+      if (!host.readOnly && !(keepOne && items.length === 1)) {
         const x = el("button", "ltk-cs-chip-x", "×");
         x.type = "button";
         x.title = "Remove";
@@ -251,22 +274,43 @@ function chipsEditor(spec: FieldSpec, get: Get, set: Set, host: FieldHost): HTML
         });
         chip.appendChild(x);
       }
-      box.insertBefore(chip, input);
+      if (picking) box.appendChild(chip);
+      else box.insertBefore(chip, input);
     });
+    // a hint is for an EMPTY box: beside a chip it read as one more value
+    // (report 9)
+    if (!picking) input.placeholder = items.length === 0 ? hint : "";
+    if (picking) {
+      while (offers.firstChild) offers.removeChild(offers.firstChild);
+      offers.appendChild(el("span", "ltk-cs-chipoffers-label", "Add"));
+      for (const o of suggest) {
+        if (items.includes(o.value)) continue;
+        const b = el("button", "ltk-cs-chip-add", o.label ?? o.value) as HTMLButtonElement;
+        b.type = "button";
+        b.addEventListener("click", () => add(o.value));
+        offers.appendChild(b);
+      }
+      offers.appendChild(input);
+    }
   };
   const addFromInput = () => {
     const parts = input.value.split(",").map((s) => s.trim()).filter((s) => s !== "");
     if (parts.length === 0) return;
-    for (const p of parts) if (!items.includes(p)) items.push(p);
+    // one character is a panel's letter: capitals, as the offered ones are
+    for (const p of parts) {
+      const v = spec.otherMaxLength === 1 ? p.toUpperCase() : p;
+      if (!items.includes(v)) items.push(v);
+    }
     input.value = "";
     sync();
     push();
+    if (picking) input.focus();
   };
   input.addEventListener("keydown", (e) => {
     if (e.key === "Enter" || e.key === ",") {
       e.preventDefault();
       addFromInput();
-    } else if (e.key === "Backspace" && input.value === "" && items.length > 0) {
+    } else if (!picking && e.key === "Backspace" && input.value === "" && items.length > (keepOne ? 1 : 0)) {
       items.pop();
       sync();
       push();
@@ -274,9 +318,16 @@ function chipsEditor(spec: FieldSpec, get: Get, set: Set, host: FieldHost): HTML
   });
   input.addEventListener("blur", addFromInput);
 
-  box.appendChild(input);
+  if (!picking) {
+    box.appendChild(input);
+    sync();
+    return fieldWrap(spec, box, true);
+  }
   sync();
-  return fieldWrap(spec, box, true);
+  const wrap = el("div", "ltk-cs-chipwrap");
+  wrap.appendChild(box);
+  if (!host.readOnly) wrap.appendChild(offers);
+  return fieldWrap(spec, wrap, true);
 }
 
 // ---- colours -----------------------------------------------------------------
@@ -330,16 +381,25 @@ function paletteControl(
   initial: string,
   entries: PaletteEntry[],
   readOnly: boolean,
-  onSet: (v: string) => void
+  onSet: (v: string) => void,
+  /** A STATE colour: the swatch shows what a card paints for it — grey
+   *  for a name the site has removed (report 13, 2026-12-08). */
+  state = false
 ): HTMLElement {
   const wrap = el("span", "ltk-cs-palette");
   const sel = el("select", "ltk-input ltk-cs-cell") as HTMLSelectElement;
+  sel.setAttribute("aria-label", "Colour");
   const options = [
     { value: "", label: "Default" },
     ...entries.map((p) => ({ value: p.key, label: p.label })),
   ];
+  const map = paletteMap(entries);
   if (initial !== "" && !entries.some((p) => p.key === initial)) {
-    options.push({ value: initial, label: `${initial} (custom)` });
+    // a NAME the list no longer holds says so; one of the app's own state
+    // colours keeps its name; anything else is a colour written in full
+    const own = state ? defaultPalette().find((p) => p.key === initial) : undefined;
+    const gone = paletteColorRemoved(map, initial);
+    options.push({ value: initial, label: gone ? "Colour removed" : own ? own.label : `${initial} (custom)` });
   }
   for (const o of options) {
     const opt = el("option", "", o.label) as HTMLOptionElement;
@@ -350,7 +410,7 @@ function paletteControl(
   sel.disabled = readOnly;
   const swatch = el("span", "ltk-cs-palswatch");
   const paint = () => {
-    const color = resolvePaletteColor(paletteMap(entries), sel.value, "");
+    const color = state ? paintPaletteColor(map, sel.value, "") : resolvePaletteColor(map, sel.value, "");
     swatch.style.background = color === "" ? "transparent" : color;
     swatch.classList.toggle("ltk-cs-palswatch-unset", color === "");
   };
@@ -468,6 +528,19 @@ function objectListEditor(spec: FieldSpec, get: Get, set: Set, host: FieldHost):
           .filter((v) => v !== "")
           .map((v) => ({ [fields[0].key]: v }))
       : [];
+  // nothing stored: the card's own defaults are what draws, so they are
+  // real rows (report 9, 2026-12-08). The first edit stores them all.
+  const defaultRows = spec.defaultRows ?? [];
+  if (rows.length === 0 && defaultRows.length > 0) {
+    for (const d of defaultRows) {
+      const out: Record<string, string> = {};
+      for (const f of fields) out[f.key] = d[f.key] ?? "";
+      rows.push(out);
+    }
+  }
+  // with defaults the card always has a row: the last one stays
+  const minRows = defaultRows.length > 0 ? 1 : 0;
+  const tdClass = (f: ObjectField): string => "ltk-cs-td" + (f.narrow ? " ltk-cs-td-narrow" : f.kind === "paletteColor" ? " ltk-cs-td-pal" : "");
 
   const push = () => {
     const cleaned = cleanRows(rows, fields);
@@ -483,14 +556,14 @@ function objectListEditor(spec: FieldSpec, get: Get, set: Set, host: FieldHost):
     // the row, labelled by its placeholder (SQDPC definitions, 2026-11-06)
     const short = fields.filter((f) => f.kind !== "longtext");
     const long = fields.filter((f) => f.kind === "longtext");
-    for (const f of short) head.appendChild(el("span", "ltk-cs-td", f.label));
+    for (const f of short) head.appendChild(el("span", tdClass(f), f.label));
     head.appendChild(el("span", "ltk-cs-td ltk-cs-td-x", ""));
     table.appendChild(head);
 
     rows.forEach((row, i) => {
       const tr = el("div", "ltk-cs-tr");
       for (const f of short) {
-        const td = el("span", "ltk-cs-td");
+        const td = el("span", tdClass(f));
         if (f.kind === "color") {
           td.appendChild(
             colorControl(row[f.key] ?? "", host.readOnly, (v) => {
@@ -500,10 +573,16 @@ function objectListEditor(spec: FieldSpec, get: Get, set: Set, host: FieldHost):
           );
         } else if (f.kind === "paletteColor") {
           td.appendChild(
-            paletteControl(row[f.key] ?? "", host.palette, host.readOnly, (v) => {
-              row[f.key] = v;
-              push();
-            })
+            paletteControl(
+              row[f.key] ?? "",
+              host.palette,
+              host.readOnly,
+              (v) => {
+                row[f.key] = v;
+                push();
+              },
+              true
+            )
           );
         } else if (f.kind === "enum") {
           // a select over the column's options; a row that holds none of
@@ -528,6 +607,7 @@ function objectListEditor(spec: FieldSpec, get: Get, set: Set, host: FieldHost):
           const input = el("input", "ltk-input ltk-cs-cell") as HTMLInputElement;
           input.type = "text";
           input.value = row[f.key] ?? "";
+          input.setAttribute("aria-label", f.label);
           if (f.placeholder) input.placeholder = f.placeholder;
           input.disabled = host.readOnly;
           input.addEventListener("input", () => {
@@ -539,7 +619,7 @@ function objectListEditor(spec: FieldSpec, get: Get, set: Set, host: FieldHost):
         tr.appendChild(td);
       }
       const xtd = el("span", "ltk-cs-td ltk-cs-td-x");
-      if (!host.readOnly) {
+      if (!host.readOnly && rows.length > minRows) {
         const x = el("button", "ltk-cs-chip-x", "×");
         x.type = "button";
         x.title = "Remove row";
@@ -554,7 +634,7 @@ function objectListEditor(spec: FieldSpec, get: Get, set: Set, host: FieldHost):
       for (const f of long) {
         const td = el("span", "ltk-cs-td ltk-cs-td-long");
         const ta = el("textarea", "ltk-input ltk-cs-cell ltk-cs-cell-long") as HTMLTextAreaElement;
-        ta.rows = 2;
+        ta.rows = 3;
         ta.value = row[f.key] ?? "";
         ta.placeholder = f.placeholder ?? f.label;
         ta.setAttribute("aria-label", f.label);

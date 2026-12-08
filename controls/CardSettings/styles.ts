@@ -170,6 +170,33 @@ export const CARDSETTINGS_CSS = `
   padding: 0 2px;
 }
 .ltk-cs-chip-x:hover { color: #a02832; }
+/* pick chips (report 9, 2026-12-08): the chosen values in drawing order,
+   and under them the offered ones, one click each */
+.ltk-cs-chipwrap { display: flex; flex-direction: column; gap: 6px; }
+.ltk-cs-chipoffers { display: flex; flex-wrap: wrap; align-items: center; gap: 5px; }
+.ltk-cs-chipoffers-label { font-size: 11px; color: var(--ltk-muted); margin-right: 1px; }
+.ltk-cs-chip-add {
+  border: 1px dashed var(--ltk-hairline);
+  border-radius: 999px;
+  background: none;
+  color: var(--ltk-fg);
+  font: inherit;
+  font-size: 12px;
+  line-height: 1.3;
+  padding: 2px 9px;
+  cursor: pointer;
+  transition: border-color 120ms ease, color 120ms ease;
+}
+.ltk-cs-chip-add:hover { border-color: var(--ltk-accent); color: var(--ltk-accent); }
+.ltk-cs-chipinput.ltk-cs-chipother {
+  flex: 0 0 34px;
+  min-width: 0;
+  width: 34px;
+  text-align: center;
+  border: 1px solid var(--ltk-hairline);
+  border-radius: 6px;
+  padding: 2px 4px;
+}
 .ltk-cs-chipinput {
   flex: 1 1 90px;
   min-width: 80px;
@@ -215,8 +242,6 @@ export const CARDSETTINGS_CSS = `
 /* ---- small tables (objectList / kvList) ---- */
 .ltk-cs-table { display: flex; flex-direction: column; gap: 4px; }
 .ltk-cs-tr { display: flex; gap: 6px; align-items: center; flex-wrap: wrap; }
-/* a longtext column: its own full-width line under the row's cells */
-.ltk-cs-td-long { flex: 1 0 100%; margin-bottom: 4px; }
 .ltk-cs-cell-long { resize: vertical; line-height: 1.35; font: inherit; font-size: 12px; }
 .ltk-cs-th .ltk-cs-td {
   font-size: 10px;
@@ -226,6 +251,17 @@ export const CARDSETTINGS_CSS = `
   color: var(--ltk-muted);
 }
 .ltk-cs-td { flex: 1 1 0; min-width: 0; }
+/* a longtext column: its own full-width line under the row's cells. It
+   sits AFTER the rule above on purpose — written before it (2026-11-06)
+   the plain cell's flex won, and the box was squeezed into the row
+   (report 9, 2026-12-08) */
+.ltk-cs-td.ltk-cs-td-long { flex: 1 0 100%; margin-bottom: 4px; }
+/* the colour select holds names ("Colour removed"), a glyph column one
+   character */
+.ltk-cs-td.ltk-cs-td-pal { flex: 2.2 1 0; min-width: 152px; }
+.ltk-cs-td.ltk-cs-td-narrow { flex: 0 0 40px; }
+.ltk-cs-td-narrow .ltk-cs-cell { text-align: center; padding-left: 2px; padding-right: 2px; }
+.ltk-cs-td-pal .ltk-cs-palette { display: flex; }
 .ltk-cs-td-x { flex: 0 0 20px; text-align: center; }
 .ltk-cs-td-key { flex: 0 0 32%; }
 .ltk-cs-cell { width: 100%; box-sizing: border-box; font-size: 12px; padding: 4px 6px; }

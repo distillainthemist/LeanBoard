@@ -18,6 +18,7 @@ import { Person } from "../../shared/schema/people";
 import {
   currentMonth,
   DEFAULT_CODES,
+  resolveStatusCodes,
   DEFAULT_DIMENSIONS,
   Granularity,
   isLetterShaped,
@@ -62,7 +63,7 @@ export class SqdpcEditor {
   private granularity: Granularity = "day";
   private dimensions: string[] = DEFAULT_DIMENSIONS.slice();
   private subtitles: string[] = [];
-  private codes: StatusCode[] = DEFAULT_CODES.slice();
+  private codes: StatusCode[] = resolveStatusCodes(DEFAULT_CODES, {});
   private legendEl: HTMLElement | null = null;
   private bodyEl: HTMLElement | null = null;
   private readonly snapshots: SnapshotScheduler;

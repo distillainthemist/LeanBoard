@@ -48,6 +48,44 @@ export function defaultTitlePalette(): PaletteEntry[] {
   ];
 }
 
+/** The state colours the app itself paints with (issue review
+ *  2026-12-08, reports 6 and 13): a selection naming one of these always
+ *  has a colour, the toolkit's own when a site's list lacks it. */
+export const PROTECTED_PALETTE_KEYS = ["good", "atrisk", "issue", "flagged", "neutral"] as const;
+
+/** What a selection paints when the NAME it stores is no longer in the
+ *  site's list (a custom colour that was removed). */
+export const REMOVED_PALETTE_COLOR = "#9a948a";
+
+/**
+ * Whether a stored selection names a colour the site no longer holds:
+ * not "", not a colour in its own right, not in `palette`, and not one
+ * of the protected names. Card settings say so beside it.
+ */
+export function paletteColorRemoved(palette: Record<string, string>, value: string | null | undefined): boolean {
+  const v = (value ?? "").trim();
+  if (v === "" || palette[v] !== undefined || parseColor(v) !== null) return false;
+  return !(PROTECTED_PALETTE_KEYS as readonly string[]).includes(v);
+}
+
+/**
+ * A stored selection → the colour to PAINT, never a name: the site's
+ * colour for that name, a colour written out in full (older cards), the
+ * toolkit's own for a protected name, grey for a name that was removed,
+ * and `fallback` for "".
+ */
+export function paintPaletteColor(palette: Record<string, string>, value: string | null | undefined, fallback: string): string {
+  const v = (value ?? "").trim();
+  if (v === "") return fallback;
+  if (palette[v] !== undefined) return palette[v];
+  if (parseColor(v) !== null) return v;
+  if ((PROTECTED_PALETTE_KEYS as readonly string[]).includes(v)) {
+    const own = defaultPalette().find((e) => e.key === v);
+    if (own) return own.color;
+  }
+  return REMOVED_PALETTE_COLOR;
+}
+
 /** Parse a stored palette; "" or garbage → `defaults`. Never throws. */
 export function parsePalette(
   raw: string | null | undefined,

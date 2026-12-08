@@ -719,7 +719,41 @@ tab. T6 and T7 depend on nothing and can move.
 
 ## The walks
 
-(Recorded here as each tranche is walked.)
+### Tranche 1 — issue 13, then issue 9 (walked 2026-12-09, built the same day)
+
+| Item | Decision | Ben |
+|---|---|---|
+| 13 | The built-in codes Good and Issue point at the master colours Good and Issue by name, not at a fixed green and red. An untouched cross follows a site's recoloured master colours from the release | Choice 1 |
+| 9 | Dimensions: the chosen letters in a row in drawing order, the unused ones offered under them, one click each, and a box for another letter. Not six fixed switches, which would have taken the order away | Choice 1 |
+
+Settled at the walk without a question, none objected to: the "+"
+chip reads "+ safety cross"; dimensions never set show S Q D P C as
+chosen; the last dimension and the last status code have no remove
+control; four codes at most; the six other cards with a letters box
+get only the hint fix.
+
+**As built.**
+
+- `shared/palette.ts`: `PROTECTED_PALETTE_KEYS` (good, atrisk, issue,
+  flagged, neutral), `paintPaletteColor` (name to colour: the site's,
+  a colour written in full, the toolkit's own for a protected name,
+  grey for a removed name) and `paletteColorRemoved`. Issue 6 in T3
+  builds on the same list.
+- `controls/SqdpcCard/types.ts`: the reader keeps a colour as written;
+  `resolveStatusCodes(codes, palette)` is the one place a name becomes
+  a colour. `DEFAULT_CODES` name `good` and `issue`.
+- `controls/CardSettings`: `suggest`, `otherMaxLength`, `defaultItems`
+  and `defaultRows` on a field's spec; the colour select says "Colour
+  removed"; the definition rule moved below the rule that overrode it.
+- A typed letter is stored as a capital, as the offered ones are.
+- **One gap until T3.** A site list that lacks At risk (production)
+  paints a code named `atrisk` in the toolkit's amber, and the select
+  names it "At risk", but the list itself gets the entry back only
+  with issue 6. Same release, so no one sees the gap.
+- Harness page `app/harness/sqdpcsettings.html`: a cross with codes by
+  name, one removed, one in full, beside a cross with nothing set.
+- Tests: eight in `cardConfig.test.ts`; `mounterWiring.test.ts` follows
+  the new resolver. UAT-RIT-024, UAT-RIT-025.
 
 ## Close-out (completed in Phase 4)
 

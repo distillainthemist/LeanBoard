@@ -54,6 +54,7 @@ import {
   parseDimensions,
   parseSqdpc,
   parseStatusCodes,
+  resolveStatusCodes,
   parseSubtitles,
 } from "../../../controls/SqdpcCard/types";
 import { StatusTileEditor } from "../../../controls/StatusTile/editor";
@@ -111,7 +112,7 @@ const MOUNTERS: Record<string, Mounter> = {
       granularity: "day",
       dimensions: dims,
       subtitles: parseSubtitles("", dims),
-      codes: parseStatusCodes(""),
+      codes: resolveStatusCodes(parseStatusCodes(""), {}),
       disableActions: false,
     });
     ed.setEnvelope(parseSqdpc("").envelope, []);

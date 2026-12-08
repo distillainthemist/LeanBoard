@@ -124,8 +124,13 @@ describe("the state palette reaches every real mount", () => {
 
   it("the palette-consuming mounters resolve through it", () => {
     const bodies = mounterBodies();
-    for (const card of ["StatusTile", "SqdpcCard", "ConditionsCard"]) {
+    for (const card of ["StatusTile", "ConditionsCard"]) {
       expect(bodies[card], card).toContain("resolvePaletteColor(");
     }
+    // the safety cross resolves its codes in one step, with the site's
+    // master colours in hand (report 13, 2026-12-08: the reader no longer
+    // throws a colour's name away before this point)
+    expect(bodies.SqdpcCard, "SqdpcCard").toContain("resolveStatusCodes(");
+    expect(bodies.SqdpcCard, "SqdpcCard").toContain("pal(opts)");
   });
 });

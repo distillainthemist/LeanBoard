@@ -259,3 +259,28 @@ steps:
 5. Set the second card's Tracking back to "Value against target".
 6. Read the linked card.
 expected: step 1 the grid has one row, "Good / bad", and no Plan or limit rows; its note names no unit or target; step 2 the card draws two bands, Good and Bad, with a line through the three readings in the site's colours; step 3 the Means column is a drop-down of On track, At risk, Issue; step 4 the card shows three bands in the order entered and NONE of the old numbers; the picked state is drawn on its period; a picklist left with no options offers On track, At risk, Off track; step 5 the number readings are back, the chart as it was, and the states are not drawn; step 6 the linked card still takes its tracking from the driver, whatever its own Tracking setting says
+
+## Journey 5 — The safety cross and its settings (issue review 2026-12-08)
+
+### UAT-RIT-024 — A safety cross paints the site's master colours
+persona: siteadmin
+modules: controls/SqdpcCard/types.ts controls/SqdpcCard/editor.ts cardRegistry.ts shared/palette.ts controls/CardSettings/fields.ts
+preconditions: a ritual board with two SQDPC cards: one whose status codes were never set, and one to change; in Settings → Master colours the site has Flagged, and a custom colour "Teal" made for this test
+steps:
+1. Open the second card's settings, Card specific. Add a third status code "watch" and pick the colour Flagged. Add a fourth, "hold", and pick Teal. Save. Rate one day with each code.
+2. In Settings → Master colours change Flagged to another colour. Change Good to another colour. Reopen the board.
+3. In Settings → Master colours remove Teal. Reopen the board, then open the second card's settings.
+4. Read the first card, the one with no codes set.
+expected: step 1 the "watch" day paints the site's Flagged colour and the "hold" day paints Teal, though they are third and fourth in the list (before, they painted yellow and blue by position); step 2 the "watch" day has followed Flagged's new colour; step 3 the "hold" day is grey, and in settings its colour reads "Colour removed" with a grey swatch until another is picked; step 4 its Good days paint the site's NEW Good colour and its Issue days the site's Issue colour
+
+### UAT-RIT-025 — The safety cross's settings: pick chips, real rows, a full-width definition
+persona: owner
+modules: controls/CardSettings/fields.ts controls/CardSettings/registry.ts controls/CardSettings/styles.ts
+preconditions: a ritual board with an SQDPC card whose Dimensions and Status codes were never set
+steps:
+1. Open the card's settings, Card specific. Read Dimensions and Status codes.
+2. Under Dimensions press "+ safety cross". Remove Q. Type e in the small box and press Enter.
+3. Remove dimensions until one is left.
+4. In the Good row type a definition of two sentences. Press "Add row" and read the new row. Remove rows until one is left.
+5. Save, and read the card.
+expected: step 1 Dimensions shows S, Q, D, P and C as chosen chips with "+ safety cross" offered under them, and no grey hint text; Status codes lists Good and Issue as rows, with the colours Good and Issue selected; step 2 the cross is added last, Q moves to the offered chips, and E is added as a capital; step 3 the last dimension has no remove control; step 4 the definition box spans the row and shows three lines; the new row's Code and Icon are empty with no grey example in them, Label's hint reads "Same as code", and the colour list shows its longest name whole; the last row has no remove control; step 5 the panels draw in the order of the chips

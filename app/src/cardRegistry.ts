@@ -37,6 +37,7 @@ import {
   parseDimensions,
   parseSqdpc,
   parseStatusCodes,
+  resolveStatusCodes,
   parseSubtitles,
   serializeSqdpc,
 } from "../../controls/SqdpcCard/types";
@@ -483,8 +484,9 @@ const REGISTRY: Record<string, CardMounter> = {
     editor.setReadOnly(opts.readOnly);
     const sqGranRaw = cfgStr(opts, "granularity");
     const sqDims = parseDimensions(cfgRaw(opts, "dimensions"));
-    // status codes may store palette keys (or legacy freeform hex) —
-    // resolve to concrete colours; an unresolvable value keeps itself
+    // status codes store a master colour's NAME (or, on older cards, a
+    // colour in full): the reader keeps it and this is where it becomes
+    // a colour — a name the site has removed paints grey (report 13)
     const sqPal = pal(opts);
     editor.setOptions({
       granularity: (["day", "weekday", "shift2"] as const).includes(sqGranRaw as never)
@@ -492,10 +494,7 @@ const REGISTRY: Record<string, CardMounter> = {
         : "day",
       dimensions: sqDims,
       subtitles: parseSubtitles(cfgRaw(opts, "subtitles"), sqDims),
-      codes: parseStatusCodes(cfgRaw(opts, "statusCodes")).map((c) => ({
-        ...c,
-        color: resolvePaletteColor(sqPal, c.color, c.color),
-      })),
+      codes: resolveStatusCodes(parseStatusCodes(cfgRaw(opts, "statusCodes")), sqPal),
       disableActions: actionsOff(opts),
     });
     editor.setEnvelope(env, opts.actions);

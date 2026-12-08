@@ -9,8 +9,11 @@ import { parseDraft, serializeDraft } from "../../../controls/CardSettings/types
 import {
   parseStatusCodes,
   parseSubtitles,
+  resolveStatusCodes,
   DEFAULT_CODES,
 } from "../../../controls/SqdpcCard/types";
+import { cardSpec } from "../../../controls/CardSettings/registry";
+import { defaultPalette, paletteColorRemoved, paletteMap, REMOVED_PALETTE_COLOR } from "../../../shared/palette";
 import { parseConditionsInput } from "../../../controls/ConditionsCard/types";
 import { parseColumns as parseCaptureColumns } from "../../../controls/CaptureCard/types";
 
@@ -64,6 +67,70 @@ describe("SQDPC settings reach the card", () => {
     );
     expect(codes[0].definition).toBe("No incident");
     expect("definition" in codes[1]).toBe(false);
+  });
+
+  // report 13 (issue review 2026-12-08): a master colour picked by NAME
+  // was thrown away by the reader and the day painted its slot's colour
+  describe("a status code's colour", () => {
+    const site: Record<string, string> = { ...paletteMap(defaultPalette()), flagged: "#123456", plum: "#6d28d9" };
+    const read = (color: string | undefined, at = 0) => {
+      const rows = [
+        { code: "a", label: "A", color: "#000001" },
+        { code: "b", label: "B", color: "#000002" },
+        { code: "c", label: "C", color: "#000003" },
+      ].slice(0, at);
+      return parseStatusCodes(JSON.stringify([...rows, { code: "x", label: "X", ...(color === undefined ? {} : { color }) }]))[at];
+    };
+
+    it("a master colour's name comes through the reader as written", () => {
+      expect(read("flagged").color).toBe("flagged");
+      // third in the list: the slot's own colour is yellow, and it must not win
+      expect(read("flagged", 2).color).toBe("flagged");
+    });
+
+    it("the name paints the site's colour, wherever the code sits", () => {
+      expect(resolveStatusCodes([read("flagged", 2)], site)[0].color).toBe("#123456");
+      expect(resolveStatusCodes([read("plum")], site)[0].color).toBe("#6d28d9");
+    });
+
+    it("a colour written in full (an older card) paints as it did", () => {
+      expect(resolveStatusCodes([read("#18cdf2")], site)[0].color).toBe("#18cdf2");
+    });
+
+    it("a code with no colour takes its slot's own", () => {
+      expect(resolveStatusCodes([read(undefined)], site)[0].color).toBe("#107c10");
+      expect(resolveStatusCodes([read("  ", 1)], site)[0].color).toBe("#d13438");
+    });
+
+    it("a custom colour the site removed paints grey, and is known to be gone", () => {
+      const { plum: _gone, ...without } = site;
+      expect(resolveStatusCodes([read("plum")], without)[0].color).toBe(REMOVED_PALETTE_COLOR);
+      expect(paletteColorRemoved(without, "plum")).toBe(true);
+      expect(paletteColorRemoved(site, "plum")).toBe(false);
+      expect(paletteColorRemoved(site, "#18cdf2")).toBe(false);
+      expect(paletteColorRemoved(site, "")).toBe(false);
+    });
+
+    it("one of the app's own state colours keeps a colour when a site's list lacks it", () => {
+      const { atrisk: _gone, ...without } = site;
+      expect(resolveStatusCodes([read("atrisk")], without)[0].color).toBe(paletteMap(defaultPalette()).atrisk);
+      expect(paletteColorRemoved(without, "atrisk")).toBe(false);
+    });
+
+    it("a cross with no codes set follows the master colours Good and Issue", () => {
+      expect(DEFAULT_CODES.map((c) => c.color)).toEqual(["good", "issue"]);
+      const recoloured = { ...site, good: "#0a0a0a", issue: "#0b0b0b" };
+      expect(resolveStatusCodes(parseStatusCodes(""), recoloured).map((c) => c.color)).toEqual(["#0a0a0a", "#0b0b0b"]);
+      // no site list at all (a tile preview): the toolkit's own
+      expect(resolveStatusCodes(parseStatusCodes(""), {}).map((c) => c.color)).toEqual(["#107c10", "#d13438"]);
+    });
+
+    it("the settings show those two codes as rows, the same two", () => {
+      const spec = cardSpec("SqdpcCard")?.config.find((f) => f.key === "statusCodes");
+      expect(spec?.defaultRows).toEqual(DEFAULT_CODES.map((c) => ({ code: c.code, label: c.label, color: c.color, icon: c.icon })));
+      // and what the settings store once a row is touched reads back as them
+      expect(parseStatusCodes(JSON.stringify(spec?.defaultRows))).toEqual(DEFAULT_CODES);
+    });
   });
 
   it("subtitles are applied per dimension", () => {

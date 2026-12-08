@@ -7,7 +7,7 @@
 // Configuration (granularity, dimensions, status codes) comes from input
 // properties, not the document — the document is just month + ratings.
 
-import { parseColor } from "../../shared/tokens";
+import { paintPaletteColor } from "../../shared/palette";
 import {
   Envelope,
   ParsedEnvelope,
@@ -36,9 +36,13 @@ export interface StatusCode {
   definition?: string;
 }
 
+/** The codes of a cross with none set. Their colours are the master
+ *  colours Good and Issue BY NAME (Ben, 2026-12-09, report 13): an
+ *  untouched cross follows the site's colours like every other status.
+ *  A name is never painted as it stands — see `resolveStatusCodes`. */
 export const DEFAULT_CODES: StatusCode[] = [
-  { code: "good", label: "Good", color: "#107c10", icon: "✓" },
-  { code: "issue", label: "Issue", color: "#d13438", icon: "✕" },
+  { code: "good", label: "Good", color: "good", icon: "✓" },
+  { code: "issue", label: "Issue", color: "issue", icon: "✕" },
 ];
 
 const CODE_FALLBACK_COLOURS = ["#107c10", "#d13438", "#f2c811", "#2b88d8"];
@@ -100,8 +104,14 @@ export function parseDimensions(raw: string | null | undefined): string[] {
 
 /**
  * Parse the statusCodes input: a JSON array of up to four
- * {code?, label, color?, icon?, definition?} entries (or a CSV of labels). Colours are
- * validated; anything unparseable falls back to the palette slot.
+ * {code?, label, color?, icon?, definition?} entries (or a CSV of labels).
+ *
+ * A colour is kept AS WRITTEN: a master colour's name ("flagged") or a
+ * colour in full (older cards). It was validated here as a colour once,
+ * which threw every name away before the app could look it up (report
+ * 13, 2026-12-08) — only a code with no colour takes its slot's own.
+ * What is returned is therefore not yet paintable: `resolveStatusCodes`
+ * turns it into colours.
  */
 export function parseStatusCodes(raw: string | null | undefined): StatusCode[] {
   const t = (raw ?? "").trim();
@@ -139,8 +149,8 @@ export function parseStatusCodes(raw: string | null | undefined): StatusCode[] {
         : label.toLowerCase();
     if (code === "") continue;
     const colour =
-      typeof o.color === "string" && parseColor(o.color) !== null
-        ? o.color
+      typeof o.color === "string" && o.color.trim() !== ""
+        ? o.color.trim()
         : CODE_FALLBACK_COLOURS[out.length];
     const definition = typeof o.definition === "string" ? o.definition.trim() : "";
     out.push({
@@ -152,6 +162,16 @@ export function parseStatusCodes(raw: string | null | undefined): StatusCode[] {
     });
   }
   return out.length > 0 ? out : DEFAULT_CODES.slice();
+}
+
+/**
+ * Status codes as the cross paints them: every colour a real colour,
+ * looked up in the site's master colours (name → colour). A name the
+ * site no longer holds paints grey; the card's settings say "colour
+ * removed" beside it.
+ */
+export function resolveStatusCodes(codes: StatusCode[], palette: Record<string, string>): StatusCode[] {
+  return codes.map((c) => ({ ...c, color: paintPaletteColor(palette, c.color, CODE_FALLBACK_COLOURS[0]) }));
 }
 
 /** Days of the month as yyyy-mm-dd (weekdays only when asked). */
