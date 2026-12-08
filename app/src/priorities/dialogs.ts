@@ -585,6 +585,9 @@ export interface PriorityFieldsOpts {
 
 export interface PriorityFieldsHandle {
   nodes: HTMLElement[];
+  /** The full fields by name, for a host that lays them out itself (the
+   *  Details tab's two columns). Absent on the short form. */
+  parts?: { statement: HTMLElement; description: HTMLElement; owner: HTMLElement; period: HTMLElement; planned: HTMLElement; subs: HTMLElement; notes: HTMLElement };
   /** What is still needed before it can be saved ("Statement", "Sub-pillar"). */
   missing: () => string[];
   /** Differs from the priority as it was handed in. */
@@ -804,17 +807,11 @@ export function mountPriorityFields(o: PriorityFieldsOpts): PriorityFieldsHandle
   const descField = labelled("Short description", desc);
   descField.querySelector(".app-field-label")?.appendChild(descCount);
   const statementField = labelled("Statement", statement, { required: true });
-  const nodes: HTMLElement[] = short
-    ? [statementField, ...(askSub ? [subBox] : [])]
-    : [
-        statementField,
-        descField,
-        labelled("Owner", ownerRow),
-        labelled("Start period", period, { required: true }),
-        labelled("Planned end", planned, { title: "Optional. Still open past it, the priority asks for a review — it never closes on its own." }),
-        subBox,
-        labelled("Notes", notes),
-      ];
+  const ownerField = labelled("Owner", ownerRow);
+  const periodField = labelled("Start period", period, { required: true });
+  const plannedField = labelled("Planned end", planned, { title: "Optional. Still open past it, the priority asks for a review — it never closes on its own." });
+  const notesField = labelled("Notes", notes);
+  const nodes: HTMLElement[] = short ? [statementField, ...(askSub ? [subBox] : [])] : [statementField, descField, ownerField, periodField, plannedField, subBox, notesField];
 
   /** Everything the fields hold, as one comparable value. */
   const snapshot = (): string =>
@@ -824,6 +821,7 @@ export function mountPriorityFields(o: PriorityFieldsOpts): PriorityFieldsHandle
 
   return {
     nodes,
+    ...(short ? {} : { parts: { statement: statementField, description: descField, owner: ownerField, period: periodField, planned: plannedField, subs: subBox, notes: notesField } }),
     missing: () => [statement.value.trim() === "" ? "Statement" : "", planNow().complete ? "" : "Sub-pillar"].filter((x) => x !== ""),
     dirty: () => snapshot() !== was,
     apply: (target) => {

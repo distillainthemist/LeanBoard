@@ -1726,11 +1726,17 @@ export function openPriorityOverlay(ctx: LifecycleCtx, p: Priority, adoptedAt: O
     } else if (tab === "details") {
       if (!can) {
         // read-only for those who cannot manage the priority
+        // the same two columns as the fields: the words, then the properties
         const rows = el("div", "app-cp-ov-details app-cp-ov-details-read");
+        const cols = el("div", "app-cp-ov-details-cols");
+        const words = el("div", "app-cp-ov-details-col");
+        const props = el("div", "app-cp-ov-details-col");
         for (const [label, value] of priorityDetailRows(live, data.pillars, ctx.settings.period)) {
           const f = field(label, el("div", "app-cp-ov-detailvalue" + (value === "" ? " app-cp-muted" : ""), value !== "" ? value : "None"));
-          rows.appendChild(f);
+          (label === "Statement" || label === "Short description" || label === "Notes" ? words : props).appendChild(f);
         }
+        cols.append(words, props);
+        rows.appendChild(cols);
         body.appendChild(rows);
       } else {
         if (details === null) {
@@ -1758,7 +1764,23 @@ export function openPriorityOverlay(ctx: LifecycleCtx, p: Priority, adoptedAt: O
           const foot = el("div", "app-cp-ov-detailsfoot");
           save.addEventListener("click", () => void saveDetails());
           foot.appendChild(save);
-          dbox.append(...fields.nodes, foot);
+          // TWO columns (Ben, 2026-12-09: one narrow column left the
+          // right half of the popup empty): the words on the left —
+          // statement, short description, notes — and the properties on
+          // the right — owner, the two years side by side, the sub-pillar
+          // year by year. One column on a narrow popup (CSS).
+          const parts = fields.parts;
+          if (parts) {
+            const cols = el("div", "app-cp-ov-details-cols");
+            const words = el("div", "app-cp-ov-details-col");
+            const props = el("div", "app-cp-ov-details-col");
+            const years = el("div", "app-cp-ov-details-years");
+            years.append(parts.period, parts.planned);
+            words.append(parts.statement, parts.description, parts.notes);
+            props.append(parts.owner, years, parts.subs);
+            cols.append(words, props);
+            dbox.append(cols, foot);
+          } else dbox.append(...fields.nodes, foot);
           details = { fields, box: dbox, save };
           sync();
         }

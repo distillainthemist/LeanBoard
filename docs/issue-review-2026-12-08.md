@@ -1061,6 +1061,16 @@ unchanged: one row with "Measures", the count, "Add measure" and
 "Done". The popup hands the tab a slot (`toolsHost`,
 `.app-cp-ov-tabtools`). Sentence case, as the app's labels are.
 
+**Observed item O5 (Ben, tranche 4 test 5): Details left the right half
+of the popup empty.** From this build: the fields were one column,
+capped at 640 px. Of four layouts Ben chose the first: **two columns.
+Left, the wider: Statement, Short description, Notes. Right: Owner,
+Start period and Planned end side by side, then the Sub-pillar year by
+year. Save at the bottom right.** A full 300-character description now
+shows whole and Notes have four lines. One column under 900 px. The
+read-only view uses the same two columns. `mountPriorityFields` hands
+its fields out by name (`parts`) so the tab lays them out.
+
 ## Close-out (completed in Phase 4)
 
 | # | Final status | Release | Tested (Y/N, how) | Deviation from plan |

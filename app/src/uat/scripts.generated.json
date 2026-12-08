@@ -6495,8 +6495,8 @@
         "Close the popup and open the tile's ⋮. Then open the priority and its ⋮.",
         "Open the tile's ⋮ on the priority that is past its planned end, and that priority's popup ⋮."
        ],
-       "expected": "step 1 the tabs read Initiatives, Actions, Commentary, Objectives, Details, Cascade, Charter, History; the popup opens on the tab last used for this priority; step 2 Details holds Statement, Short description, Owner, Start period, Planned end, Sub-pillar and Notes, as the priority stands; Save is greyed until something is changed; step 3 the popup STAYS open on Details; its header shows the new statement, description and owner; the tile behind it follows; Save greys again; History has one \"edited\" line; step 4 the tile's menu holds Add action…, Move up and Move down, and no more; the popup's ⋮ holds Complete…, Archive…, Move back to proposed… and Delete…; there is no \"Edit…\" and no \"Cascade to…\" in either; step 5 both menus also hold \"Extend to <year>\"",
-       "hash": "4558fc9c",
+       "expected": "step 1 the tabs read Initiatives, Actions, Commentary, Objectives, Details, Cascade, Charter, History; the popup opens on the tab last used for this priority; step 2 Details is in two columns across the popup: the words on the left (Statement, Short description, Notes) and the properties on the right (Owner, Start period and Planned end side by side, then Sub-pillar), as the priority stands; a full short description shows whole; Save, at the bottom right, is greyed until something is changed; step 3 the popup STAYS open on Details; its header shows the new statement, description and owner; the tile behind it follows; Save greys again; History has one \"edited\" line; step 4 the tile's menu holds Add action…, Move up and Move down, and no more; the popup's ⋮ holds Complete…, Archive…, Move back to proposed… and Delete…; there is no \"Edit…\" and no \"Cascade to…\" in either; step 5 both menus also hold \"Extend to <year>\"",
+       "hash": "6bd3e5af",
        "changed": "2026-12-09"
       },
       {
@@ -6558,8 +6558,8 @@
         "Read the Sub-pillar line.",
         "Open the Cascade tab."
        ],
-       "expected": "step 1 every field is shown as text: Statement, Short description, Owner, Start period, Planned end, Sub-pillar, Notes; there is no box to type in and no Save; an empty one reads \"None\"; step 2 it gives the sub-pillar under its pillar, and the one it moves to \"from <year>\"; step 3 the orgs it was cascaded to are listed; there are no ticks and no Send",
-       "hash": "279bba22",
+       "expected": "step 1 every field is shown as text, in the same two columns as for someone who can change them: Statement, Short description and Notes; Owner, Start period, Planned end and Sub-pillar; there is no box to type in and no Save; an empty one reads \"None\"; step 2 it gives the sub-pillar under its pillar, and the one it moves to \"from <year>\"; step 3 the orgs it was cascaded to are listed; there are no ticks and no Send",
+       "hash": "5de88051",
        "changed": "2026-12-09"
       }
      ]

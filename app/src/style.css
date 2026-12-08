@@ -3913,7 +3913,18 @@ button.app-cp-card-held { opacity: 0.72; }
    fields in the popup, one Save; the tab carries a dot while it holds
    unsaved work */
 .app-cp-ov-tab-unsaved::after { content: ""; display: inline-block; width: 7px; height: 7px; margin-left: 6px; border-radius: 50%; background: var(--app-accent, #b8521c); vertical-align: 1px; }
-.app-cp-ov-details { display: flex; flex-direction: column; gap: 12px; max-width: 640px; padding: 4px 2px 8px; }
+.app-cp-ov-details { display: flex; flex-direction: column; gap: 12px; padding: 4px 2px 8px; }
+/* two columns (Ben, 2026-12-09): the words, then the properties */
+.app-cp-ov-details-cols { display: grid; grid-template-columns: minmax(0, 3fr) minmax(0, 2fr); column-gap: 32px; align-items: start; }
+.app-cp-ov-details-col { display: flex; flex-direction: column; gap: 12px; min-width: 0; }
+.app-cp-ov-details-years { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); gap: 12px; }
+/* there is room: a full short description shows whole, and notes get four lines */
+.app-cp-ov-details textarea.app-cp-shortdesc { min-height: 92px; }
+.app-cp-ov-details-col > .app-field > textarea.app-input:not(.app-cp-statement):not(.app-cp-shortdesc) { min-height: 84px; }
+.app-cp-ov-details-col .app-cp-subpillars { display: flex; flex-direction: column; gap: 12px; }
+@media (max-width: 900px) {
+  .app-cp-ov-details-cols { grid-template-columns: minmax(0, 1fr); row-gap: 12px; }
+}
 .app-cp-ov-details .app-input { width: 100%; box-sizing: border-box; }
 .app-cp-ov-details .app-field { max-width: none; }
 .app-cp-ov-detailsfoot { display: flex; justify-content: flex-end; }
