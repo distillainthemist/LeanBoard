@@ -973,6 +973,16 @@ super admin manages them all).
 **The first release is ready on Ben's word:** tranches 1 to 3, app
 only, no schema.
 
+### Tranche 4 — issues 11, 10, 12 (walked 2026-12-09)
+
+| Item | Decision | Ben |
+|---|---|---|
+| 11: where Details sits | Initiatives, Actions, Commentary, Objectives, **Details**, Cascade, Charter, History. The popup still opens on the tab last used; a priority just added opens on Details. From the code check: Reopen leaves the tile menu with the rest (the popup's header keeps its Reopen button); seven UAT lines name the Edit form or "Cascade to…", not six | Choice 1 |
+| 11: leaving Details with unsaved changes | Switching tabs keeps what was typed, and the Details tab carries a small mark while unsaved. Leaving the popup, or choosing an action from ⋮, asks once with the app's own Save / Discard / Cancel (`promptUnsaved`, and the leave guard that also holds back the release notice) | Choice 1 |
+| 10: the older-rule tab | Left exactly as it is; removed in a later release once production has pressed "Convert measures". From the code check: a referenced measure has NO chart on the tab today (a line of text and an Open link), so its chart is new work, about half a day not counted; the chart card's read-only rule is card-wide and becomes per chart; a measure whose metric or initiative has gone is not drawn and shows in the panel with its reason | Choice 1 |
+| 10: what the Measures panel is | In the tab's own space: "Measures" swaps the charts for the panel and "Done" swaps back, the button in the same place. No dialog on a dialog. The list already saves as it goes, so the panel has no Save | Choice 1 |
+| 12: how far "the colour is not kept" goes | Retired EVERYWHERE: the matrix bar goes, and the popup's chip, the executive summary's strip, the poster and the shared picture paint the PILLAR's colour. The swatch leaves sub-pillar rows in Settings. Stored colours stay in the data. Names: small and faint along the pillar header's lower edge, wrapping to two lines then "…"; none for a lone sub-pillar; the health score is its own piece top right of its column (a button cannot sit in a button); a click on a name filters to the pillar. The phone shows the walk and has no bar to change | Choice 1 |
+
 ## Close-out (completed in Phase 4)
 
 | # | Final status | Release | Tested (Y/N, how) | Deviation from plan |
