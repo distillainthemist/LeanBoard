@@ -19,6 +19,7 @@ import {
   currentMonth,
   DEFAULT_CODES,
   resolveStatusCodes,
+  legendRail,
   DEFAULT_DIMENSIONS,
   Granularity,
   isLetterShaped,
@@ -46,8 +47,6 @@ export interface SqdpcEditorCallbacks {
 
 /** The legend rail's width when definitions are shown (matches the CSS). */
 const RAIL_W = 200;
-/** Below this card width the rail would crush the letters: the legend stacks under them instead. */
-const RAIL_MIN_W = 560;
 
 export class SqdpcEditor {
   private readonly root: HTMLElement;
@@ -326,10 +325,10 @@ export class SqdpcEditor {
     // the legend rail (definitions written) takes width from the letters,
     // not height; the one-line legend takes height
     const defined = this.legendEl?.classList.contains("ltk-sq-legend-defs") === true;
-    const rail = defined && w >= RAIL_MIN_W; // a narrow box (a small tile) stacks the legend under the letters again
+    const tile0 = this.root.closest(".ltk-tile") !== null; // a tile hides the title bar — and the definitions (styles.ts)
+    const rail = legendRail(defined, tile0, w); // a narrow box, and any tile, stacks the legend instead
     this.bodyEl?.classList.toggle("ltk-sq-body-rail", rail);
     const availW = w - 24 - (rail ? RAIL_W + 16 : 0); // body horizontal padding (+ rail and its gap)
-    const tile0 = this.root.closest(".ltk-tile") !== null; // a tile hides the title bar
     const chromeH =
       (this.cardTitle.trim() !== "" && !tile0 ? 36 : 6) + // titlebar
       // the legend: nothing beside a rail, one line, or its real height once definitions stack

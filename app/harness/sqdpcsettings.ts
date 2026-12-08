@@ -19,9 +19,13 @@ const raw = (v: unknown): string => (typeof v === "string" ? v : v === undefined
 
 const host = document.getElementById("host")!;
 const theme = defaultTheme();
-const pair = (title: string, config: Record<string, unknown>) => {
+const pair = (title: string, config: Record<string, unknown>, tile = false) => {
   const left = document.createElement("div");
-  left.style.cssText = "height:430px;background:#fff;border:1px solid #e4dfd6;border-radius:10px;overflow:hidden;position:relative";
+  left.style.cssText = tile
+    ? "width:530px;height:284px;background:#fff;border:1px solid #e4dfd6;border-radius:10px;overflow:hidden;position:relative"
+    : "height:430px;background:#fff;border:1px solid #e4dfd6;border-radius:10px;overflow:hidden;position:relative";
+  // a board overview tile: the app marks it with this class
+  if (tile) left.className = "ltk-tile";
   const right = document.createElement("div");
   right.style.cssText = "background:#fff;border:1px solid #e4dfd6;border-radius:10px;padding:10px;min-height:430px";
   host.append(left, right);
@@ -55,3 +59,17 @@ pair("Codes by name", {
   ],
 });
 pair("Nothing set", {});
+// observed 2026-12-09: long definitions in a board overview tile
+const long = "Make sure it is amazing all the time. Make sure it is amazing all the time. Make sure it is amazing all the time.";
+pair(
+  "In a tile",
+  {
+    dimensions: "+",
+    statusCodes: [
+      { code: "ebi", label: "EBI", color: "flagged", definition: long },
+      { code: "good", label: "Good", color: "good", definition: long },
+      { code: "wazzup", label: "Wazzup", color: "atrisk", definition: long },
+    ],
+  },
+  true
+);

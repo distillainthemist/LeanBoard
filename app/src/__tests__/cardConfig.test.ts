@@ -10,6 +10,7 @@ import {
   parseStatusCodes,
   parseSubtitles,
   resolveStatusCodes,
+  legendRail,
   DEFAULT_CODES,
 } from "../../../controls/SqdpcCard/types";
 import { cardSpec } from "../../../controls/CardSettings/registry";
@@ -131,6 +132,17 @@ describe("SQDPC settings reach the card", () => {
       // and what the settings store once a row is touched reads back as them
       expect(parseStatusCodes(JSON.stringify(spec?.defaultRows))).toEqual(DEFAULT_CODES);
     });
+  });
+
+  // observed 2026-12-09: in a board overview tile three definitions took
+  // the height and the cross was a speck
+  it("the legend is a rail only with definitions, room, and outside a tile", () => {
+    expect(legendRail(true, false, 900)).toBe(true);
+    expect(legendRail(true, false, 559)).toBe(false);
+    expect(legendRail(false, false, 900)).toBe(false);
+    // a tile never rails, however wide: its legend is one line, no definitions
+    expect(legendRail(true, true, 530)).toBe(false);
+    expect(legendRail(true, true, 900)).toBe(false);
   });
 
   it("subtitles are applied per dimension", () => {

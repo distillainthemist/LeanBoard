@@ -133,4 +133,11 @@ export const SQDPC_CSS = `
 .ltk-sq-body-rail .ltk-sq-legend-entry { max-width: none; }
 .ltk-sq-legend-def { font-size: 12px; line-height: 1.35; color: var(--ltk-fg); padding-left: 16px; }
 .ltk-sq-body-rail .ltk-sq-legend-hint { margin-left: 0; margin-top: auto; padding-top: 6px; font-size: 11.5px; }
+/* a board overview tile: the legend is ONE line under the letters —
+   swatch, label, count — and the definitions are not drawn; they are for
+   the opened card (observed 2026-12-09: three definitions took a 530 px
+   tile's height and left the cross a speck) */
+.ltk-tile .ltk-sq-legend { order: 2; }
+.ltk-tile .ltk-sq-legend-def { display: none; }
+.ltk-tile .ltk-sq-legend-entry { max-width: none; }
 `;

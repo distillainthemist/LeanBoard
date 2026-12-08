@@ -4476,7 +4476,9 @@
        "modules": [
         "controls/CardSettings/fields.ts",
         "controls/CardSettings/registry.ts",
-        "controls/CardSettings/styles.ts"
+        "controls/CardSettings/styles.ts",
+        "controls/SqdpcCard/editor.ts",
+        "controls/SqdpcCard/styles.ts"
        ],
        "preconditions": "a ritual board with an SQDPC card whose Dimensions and Status codes were never set",
        "steps": [
@@ -4484,10 +4486,11 @@
         "Under Dimensions press \"+ safety cross\". Remove Q. Type e in the small box and press Enter.",
         "Remove dimensions until one is left.",
         "In the Good row type a definition of two sentences. Press \"Add row\" and read the new row. Remove rows until one is left.",
-        "Save, and read the card."
+        "Save, and read the card.",
+        "Give each status code a definition of two or three sentences. Save. Read the card in the board overview, then open it."
        ],
-       "expected": "step 1 Dimensions shows S, Q, D, P and C as chosen chips with \"+ safety cross\" offered under them, and no grey hint text; Status codes lists Good and Issue as rows, with the colours Good and Issue selected; step 2 the cross is added last, Q moves to the offered chips, and E is added as a capital; step 3 the last dimension has no remove control; step 4 the definition box spans the row and shows three lines; the new row's Code and Icon are empty with no grey example in them, Label's hint reads \"Same as code\", and the colour list shows its longest name whole; the last row has no remove control; step 5 the panels draw in the order of the chips",
-       "hash": "c25afadc",
+       "expected": "step 1 Dimensions shows S, Q, D, P and C as chosen chips with \"+ safety cross\" offered under them, and no grey hint text; Status codes lists Good and Issue as rows, with the colours Good and Issue selected; step 2 the cross is added last, Q moves to the offered chips, and E is added as a capital; step 3 the last dimension has no remove control; step 4 the definition box spans the row and shows three lines; the new row's Code and Icon are empty with no grey example in them, Label's hint reads \"Same as code\", and the colour list shows its longest name whole; the last row has no remove control; step 5 the panels draw in the order of the chips; step 6 in the board overview the cross fills its tile, with the legend as one line under it (colour, label and count) and no definitions; opened, the definitions show beside the cross",
+       "hash": "ff1b8ad1",
        "changed": "2026-12-09"
       }
      ]

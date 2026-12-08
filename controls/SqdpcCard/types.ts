@@ -174,6 +174,21 @@ export function resolveStatusCodes(codes: StatusCode[], palette: Record<string, 
   return codes.map((c) => ({ ...c, color: paintPaletteColor(palette, c.color, CODE_FALLBACK_COLOURS[0]) }));
 }
 
+/** Below this card width a legend rail would crush the letters. */
+export const RAIL_MIN_W = 560;
+
+/**
+ * Whether the legend is a RAIL down the left of the letters, its
+ * definitions under each entry. Only with definitions written, only in a
+ * box wide enough, and never in a board overview tile: there the legend
+ * is one line under the letters and the definitions wait for the card to
+ * be opened (observed 2026-12-09 — stacked in a 530 px tile, three
+ * definitions took the height and the cross was a speck).
+ */
+export function legendRail(hasDefinitions: boolean, inTile: boolean, width: number): boolean {
+  return hasDefinitions && !inTile && width >= RAIL_MIN_W;
+}
+
 /** Days of the month as yyyy-mm-dd (weekdays only when asked). */
 export function monthDays(month: string, weekdaysOnly: boolean): string[] {
   const [y, m] = month.split("-").map(Number);

@@ -755,6 +755,25 @@ get only the hint fix.
 - Tests: eight in `cardConfig.test.ts`; `mounterWiring.test.ts` follows
   the new resolver. UAT-RIT-024, UAT-RIT-025.
 
+**Test walk (dev, Ben, 2026-12-09).**
+
+| # | Test | Result |
+|---|---|---|
+| 1 | A third code set to Flagged paints the site's Flagged colour | Pass |
+| 2 | Both crosses follow recoloured master colours | Pass |
+
+**Observed item O1 (Ben, during test 2): definitions crowd the cross
+out of its board overview tile.** Not from this build: there since
+definitions arrived on 2026-11-06. Under 560 px the legend is stacked
+and its full height, every definition included, is taken from the
+letters, down to the 5 px a tile allows. Ben chose option A, added to
+this tranche: **in a board overview tile the legend is one line under
+the letters, swatch, label and count, and the definitions are not
+drawn; they show when the card is opened.** Built as `legendRail` in
+`controls/SqdpcCard/types.ts` (tested) and three rules in the card's
+styles. Left alone, not reported: an OPENED card in a narrow box has a
+milder form of the same squeeze. UAT-RIT-025 step 6.
+
 ## Close-out (completed in Phase 4)
 
 | # | Final status | Release | Tested (Y/N, how) | Deviation from plan |
