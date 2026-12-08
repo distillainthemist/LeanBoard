@@ -1332,6 +1332,10 @@ export function openPriorityOverlay(ctx: LifecycleCtx, p: Priority, adoptedAt: O
       });
       tabs.appendChild(t);
     }
+    // the right end of the strip: a fronted tab's own control (Objectives'
+    // "Edit objectives" — Ben, 2026-12-09: it had a blank row to itself)
+    const tabTools = el("div", "app-cp-ov-tabtools");
+    tabs.appendChild(tabTools);
     left.appendChild(tabs);
     const body = el("div", "app-cp-ov-body");
     left.appendChild(body);
@@ -1569,6 +1573,7 @@ export function openPriorityOverlay(ctx: LifecycleCtx, p: Priority, adoptedAt: O
         if (!host.isConnected) return;
         m.mountMeasures({
           host,
+          toolsHost: tabTools,
           priority: live,
           canManage: ctx.canManage(live.org) && sameOrg(live.org, ctx.viewOrg()),
           canEditOwn: ctx.ownMetrics.canEdit(live),

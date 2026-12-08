@@ -1050,6 +1050,17 @@ priority", because the shared kebab is placed for a tile's corner
 (there since v0.101.0). It now sits in the row, after where the
 measure comes from.
 
+**Observed item O4 (Ben, before tranche 4 test 5): the button's blank
+row over the charts.** From this build. Of four placements Ben chose
+the first, and named the button: **"Edit objectives" sits at the right
+end of the popup's tab strip, shown only while Objectives is fronted
+and only to those who can arrange the measures. The charts start
+straight under the tabs.** Under 900 px, where the tabs fill the
+strip, the tab's own slim row holds it instead. The panel is
+unchanged: one row with "Measures", the count, "Add measure" and
+"Done". The popup hands the tab a slot (`toolsHost`,
+`.app-cp-ov-tabtools`). Sentence case, as the app's labels are.
+
 ## Close-out (completed in Phase 4)
 
 | # | Final status | Release | Tested (Y/N, how) | Deviation from plan |

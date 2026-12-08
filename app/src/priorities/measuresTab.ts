@@ -8,8 +8,10 @@
 //           An own measure's chart carries "Update values"; a measure
 //           that is an initiative's is read-only and carries "Open
 //           initiative", where its readings are entered.
-//   panel   for those who manage the priority, behind a "Measures"
-//           button: the list and its order, Add measure, and the
+//   panel   for those who manage the priority, behind "Edit objectives"
+//           at the right end of the popup's tab strip (Ben, 2026-12-09:
+//           it was "Measures", in a blank row of its own): the list and
+//           its order, Add measure, and the
 //           definitions of the priority's own measures (ownMetricsTab.ts,
 //           without its charts). "Done", in the same place, goes back.
 // The list saves as it goes, so the panel has no Save.
@@ -36,6 +38,11 @@ export interface MeasureChoice {
 
 export interface MeasuresOpts {
   host: HTMLElement;
+  /** The right end of the popup's tab strip: "Edit objectives" sits
+   *  there, so the charts start straight under the tabs. On a narrow
+   *  popup, where the tabs fill the strip, the tab's own slim row holds
+   *  it instead (CSS picks one). */
+  toolsHost?: HTMLElement;
   /** The live priority; `measures` is defined. */
   priority: Priority;
   /** Manages the owning org: may change the list. */
@@ -103,7 +110,7 @@ export function mountMeasures(o: MeasuresOpts): void {
     });
     if (gone > 0) {
       chartsBox.appendChild(
-        el("div", "app-ms-gonenote", `${gone} measure${gone === 1 ? "" : "s"} cannot be drawn: ${gone === 1 ? "its" : "their"} metric or initiative has gone.${o.canManage ? " Open Measures to see which." : ""}`)
+        el("div", "app-ms-gonenote", `${gone} measure${gone === 1 ? "" : "s"} cannot be drawn: ${gone === 1 ? "its" : "their"} metric or initiative has gone.${o.canManage ? " Press Edit objectives to see which." : ""}`)
       );
     }
     if (drawn.length === 0) return;
@@ -192,14 +199,22 @@ export function mountMeasures(o: MeasuresOpts): void {
    *  bar to itself; in the panel it ends the panel's own head row,
    *  beside "Add measure" (Ben, 2026-12-09: the two were stacked). */
   const swapButton = (): HTMLButtonElement => {
-    const swap = btn(view === "charts" ? "Measures" : "Done", view === "charts" ? "app-btn" : "app-btn app-btn-primary");
-    swap.title = view === "charts" ? "The list and its order, Add measure, and this priority's own measures" : "Back to the charts";
+    const swap = btn(view === "charts" ? "Edit objectives" : "Done", view === "charts" ? "app-btn" : "app-btn app-btn-primary");
+    swap.title = view === "charts" ? "The measures and their order, Add measure, and this priority's own measures" : "Back to the charts";
     swap.addEventListener("click", () => show(view === "charts" ? "panel" : "charts"));
     return swap;
   };
+  if (o.toolsHost) bar.classList.add("app-ms-bar-narrow");
   const paintBar = () => {
     clear(bar);
-    if (mayArrange && view === "charts") bar.appendChild(swapButton());
+    if (o.toolsHost) clear(o.toolsHost);
+    if (!mayArrange || view !== "charts") return;
+    bar.appendChild(swapButton());
+    if (o.toolsHost) {
+      const tool = swapButton();
+      tool.classList.add("app-cp-ov-tabtool");
+      o.toolsHost.appendChild(tool);
+    }
   };
   const show = (next: "charts" | "panel") => {
     view = next;
