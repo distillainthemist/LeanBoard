@@ -574,11 +574,16 @@ export interface PriorityFieldsOpts {
   roster: RosterPerson[];
   /** The owner picker's suggested people and directory road. */
   ownerPicker?: OwnerPickerExtras;
-  /** The short form: the statement alone. The sub-pillar is asked only
-   *  when none is given, or the one given cannot carry through the
-   *  priority's years. Everything else takes the priority's values as
+  /** The short form: the statement, and the sub-pillar where it is to be
+   *  chosen (`askSubPillar`, or one that cannot carry through the
+   *  priority's years). Everything else takes the priority's values as
    *  they stand (its defaults) and is changed later on Details. */
   short?: boolean;
+  /** The short form: show the sub-pillar ALWAYS, with the given one
+   *  chosen (Ben, 2026-12-09: a new priority's sub-pillar came from the
+   *  column last clicked, which nobody could see — "too obscure"). Not
+   *  set for Customise, which takes its parent's sub-pillar. */
+  askSubPillar?: boolean;
   /** A field changed (the host repaints its Save and its unsaved mark). */
   onChange: () => void;
 }
@@ -702,9 +707,10 @@ export function mountPriorityFields(o: PriorityFieldsOpts): PriorityFieldsHandle
     return far === "" || comparePeriods(ps, far, period.value) < 0 ? period.value : far;
   };
   const planNow = () => subPillarPlan(ps, o.pillars, period.value, until(), picks);
-  // the short form asks the sub-pillar only when it must: none was
-  // given, or the one given cannot carry through the priority's years
-  const askSub = !short || !planNow().complete;
+  // the short form asks the sub-pillar when the host says so (a NEW
+  // priority: always), or when it must: none was given, or the one
+  // given cannot carry through the priority's years
+  const askSub = !short || o.askSubPillar === true || !planNow().complete;
   const subSelect = (row: SubPillarRow): HTMLSelectElement => {
     const sel = el("select", "app-input") as HTMLSelectElement;
     const none = el("option", "", "Choose a sub-pillar…") as HTMLOptionElement;
@@ -899,9 +905,10 @@ export interface ShortPriorityOpts extends Omit<PriorityFieldsOpts, "short" | "o
 
 /**
  * The short form that adds or customises a priority (report 11): the
- * statement, the sub-pillar when it has to be asked, and ONE muted line
- * saying what else it will be saved with — sub-pillar, year, owner. All
- * of that is changed on the popup's Details tab, which opens next.
+ * statement, the sub-pillar (always for a new priority; for a customised
+ * one only when its parent's cannot carry), and ONE muted line saying
+ * what else it will be saved with — year, owner. All of that is changed
+ * on the popup's Details tab, which opens next.
  * Resolves true when the fields were written onto `priority`.
  */
 export function shortPriorityDialog(o: ShortPriorityOpts): Promise<boolean> {

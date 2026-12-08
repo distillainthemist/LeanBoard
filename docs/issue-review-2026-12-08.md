@@ -1071,6 +1071,19 @@ shows whole and Notes have four lines. One column under 900 px. The
 read-only view uses the same two columns. `mountPriorityFields` hands
 its fields out by name (`parts`) so the tab lays them out.
 
+**Observed item O6 (Ben, tranche 4 test 7): "too obscure the clicking
+on a pillar then add priority … the pillar should always be
+selectable."** This REVISES Q15 of phase 2 (the least a new priority
+needs was "the statement only, when added from a column"). Built the
+same day: **a new priority's short form always shows the Sub-pillar,
+required. The column last clicked is offered as the choice when there
+is one; with none it is blank. The muted line gives the year and the
+owner.** Customise is unchanged: the copy sits under its parent's
+sub-pillar, named in the muted line, as a re-parented priority always
+takes its parent's (programme D9). `askSubPillar` on the fields.
+Deviation 1 above (no button in each column) no longer matters: the
+column is not how a sub-pillar is chosen.
+
 ## Close-out (completed in Phase 4)
 
 | # | Final status | Release | Tested (Y/N, how) | Deviation from plan |

@@ -2094,11 +2094,13 @@ export function mountPriorities(parent: HTMLElement, opts: PrioritiesMountOpts =
     };
 
     /** ＋ Priority → New (report 11, issue review 2026-12-08): the
-     *  STATEMENT only. Its sub-pillar is the column last clicked — asked
-     *  only when there is none, or it cannot carry — and its year and
-     *  owner take their defaults, said in one muted line. It saves, and
-     *  the popup opens on Details, where everything else about it is set.
-     *  Cascading is done on the popup's Cascade tab. */
+     *  STATEMENT and the SUB-PILLAR. The sub-pillar is always there to
+     *  choose (Ben, 2026-12-09: taking it from the column last clicked,
+     *  unseen, was "too obscure"); that column is offered as the choice
+     *  when there is one. Its year and owner take their defaults, said
+     *  in one muted line. It saves, and the popup opens on Details,
+     *  where everything else about it is set. Cascading is done on the
+     *  popup's Cascade tab. */
     const addPriority = async (withToggle = false) => {
       const draft = newPriority(state.org, state.period !== "" ? state.period : currentPeriod);
       // the org's owner by default; the person adding it when none is set
@@ -2119,6 +2121,7 @@ export function mountPriorities(parent: HTMLElement, opts: PrioritiesMountOpts =
         periodSettings: settings.period,
         viewYear: state.period,
         preselectPillarId: state.lastColumn,
+        askSubPillar: true,
         periods: periodsOnOffer(),
         roster,
         ownerPicker: ownerPickerFor(state.org),
