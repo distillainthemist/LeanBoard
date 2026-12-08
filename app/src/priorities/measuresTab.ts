@@ -188,13 +188,18 @@ export function mountMeasures(o: MeasuresOpts): void {
     });
   };
 
-  const paintBar = () => {
-    clear(bar);
-    if (!mayArrange) return;
+  /** The one button that swaps the views. Over the charts it has the
+   *  bar to itself; in the panel it ends the panel's own head row,
+   *  beside "Add measure" (Ben, 2026-12-09: the two were stacked). */
+  const swapButton = (): HTMLButtonElement => {
     const swap = btn(view === "charts" ? "Measures" : "Done", view === "charts" ? "app-btn" : "app-btn app-btn-primary");
     swap.title = view === "charts" ? "The list and its order, Add measure, and this priority's own measures" : "Back to the charts";
     swap.addEventListener("click", () => show(view === "charts" ? "panel" : "charts"));
-    bar.appendChild(swap);
+    return swap;
+  };
+  const paintBar = () => {
+    clear(bar);
+    if (mayArrange && view === "charts") bar.appendChild(swapButton());
   };
   const show = (next: "charts" | "panel") => {
     view = next;
@@ -254,6 +259,8 @@ export function mountMeasures(o: MeasuresOpts): void {
       });
       head.appendChild(add);
     }
+    // "Done" ends the row, where "Measures" was
+    head.appendChild(swapButton());
     // ---- the list ---------------------------------------------------------
     clear(rowsBox);
     if (measures.length === 0) rowsBox.appendChild(el("div", "app-cp-muted", "No measure set"));

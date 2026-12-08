@@ -1040,6 +1040,16 @@ popup on a phone, and a route change with unsaved Details.
 Tests: 2,008 pass. Typecheck, root typecheck and the four gates
 clean. 318 UAT cases compile.
 
+**Observed item O3 (Ben, during tranche 4 test 4): "Done" and "Add
+measure" were stacked.** From this build: the swap button had a row
+of its own above the panel's head. Fixed the same day: in the panel
+"Done" ends the head row, beside "Add measure"; over the charts
+"Measures" keeps its place at the top right. Seen in the same
+screenshot and fixed with it: a measure row's ⋮ lay over "This
+priority", because the shared kebab is placed for a tile's corner
+(there since v0.101.0). It now sits in the row, after where the
+measure comes from.
+
 ## Close-out (completed in Phase 4)
 
 | # | Final status | Release | Tested (Y/N, how) | Deviation from plan |
