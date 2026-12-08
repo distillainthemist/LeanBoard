@@ -779,6 +779,44 @@ drawn; they show when the card is opened.** Built as `legendRail` in
 styles. Left alone, not reported: an OPENED card in a narrow box has a
 milder form of the same squeeze. UAT-RIT-025 step 6.
 
+### Tranche 2 — issue 16, step one (walked 2026-12-09, built the same day)
+
+| Item | Decision | Ben |
+|---|---|---|
+| The warm-up waits | Its signal is the app's own: the first screen mounted, then no read travelling for a second and a half, then idle. Not a call from each screen, and not skipped for people who never open Documents | Choice 1 |
+| The readout | One line a READ, slowest first, with seconds, rows and a "remembered" mark. Not six stages, which the reordering mostly removes and which would name a stage, not a read | Choice 1 |
+| The reads start together | Built this round, not held for production's numbers | Choice 1 |
+
+**As built.**
+
+- `app/src/store/reads.ts`: reads counted in and out by `allWhere`
+  and `firstWhere` (store/dv.ts), and by hand in `latestSeriesCell`.
+  `quietVerdict` is the rule: at least one read back since asked, none
+  travelling for 1.5 s, with a ceiling of 30 s. `whenFirstScreenLoaded`
+  is what `main.ts` waits on before the warm-up, then idle. A screen
+  that fails to load holds nothing up. On an iPhone, which has no idle
+  call, the warm-up starts as soon as the reads are quiet.
+- `priorities/prioritiesScreen.ts`: the manager, the five tables and
+  the nine set-up reads start at once; the readings start when the
+  initiatives and boards are in; the priorities start when the company
+  in view is known. The code that works out the starting site moved
+  above the table reads. Nothing else moved.
+- `priorities/loadTiming.ts`: the marks, the order, the copy text.
+  The figure sits left of ⋮ in both toolbars, for super admins, never
+  on a card mount. Its list opens through the shared `openPopover`.
+- **A limit to know when reading it.** A read's seconds run from when
+  it was asked for to when it came back. With the reads started
+  together that includes time spent queued behind the others. "Rows"
+  is blank where a count means nothing. A read served by a store's
+  own memory, below the screen's, shows a tiny time and no mark.
+- Checked in the Priorities harness: the screen's text is identical,
+  character for character, before and after the reordering; the
+  figure and its list show for a super admin and not for a plain user.
+- Tests: ten in `loadTiming.test.ts` (the list, the copy text, the
+  quiet rule). UAT-PRI-028.
+- **Not measurable in the harness:** the gain. The harness answers in
+  a tenth of a second. Dev and then production say what it is.
+
 ## Close-out (completed in Phase 4)
 
 | # | Final status | Release | Tested (Y/N, how) | Deviation from plan |

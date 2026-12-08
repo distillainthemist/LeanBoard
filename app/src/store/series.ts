@@ -6,6 +6,7 @@
 // document-key conversions.
 
 import type { Ben_ltkcardserieses } from "../generated/models/Ben_ltkcardseriesesModel";
+import { trackRead } from "./reads";
 import { Ben_ltkcardseriesesService } from "../generated/services/Ben_ltkcardseriesesService";
 import { currentViewer } from "../runtime";
 import { allWhere, eq, firstWhere, odata } from "./dv";
@@ -127,7 +128,8 @@ export async function listSeriesByPrefix(boardId: string, cardId: string, prefix
  *  rows beside them may be dated later. */
 export async function latestSeriesCell(boardId: string, cardId: string, key = ""): Promise<SeriesCell | null> {
   const where = `${eq("ben_boardid", boardId)} and ${eq("ben_cardid", cardId)}${key !== "" ? ` and ${eq("ben_serieskey", key)}` : ""}`;
-  const r = await Ben_ltkcardseriesesService.getAll({ filter: where, orderBy: ["ben_date desc"], top: key !== "" ? 5 : 50 });
+  // a read off the common road: counted by hand (store/reads.ts)
+  const r = await trackRead(Ben_ltkcardseriesesService.getAll({ filter: where, orderBy: ["ben_date desc"], top: key !== "" ? 5 : 50 }));
   if (r.success === false) return null;
   const cells = ((r.data ?? []) as Ben_ltkcardserieses[]).map(fromRow);
   return latestReading(cells, key);

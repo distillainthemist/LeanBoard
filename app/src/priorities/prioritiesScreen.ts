@@ -85,7 +85,9 @@ import { REOPEN_PRIORITY_KEY } from "../improvement/boardOrigin";
 import { PDCA_TOKENS } from "../improvement/templateModel";
 import { buildMetricState, loadMetricLasts, loadOwnMetricLasts, ownMetricValues, statusMetricsOf } from "../improvement/metricValues";
 import type { DriverLast, MetricValue } from "../improvement/metricValues";
-import { MenuEntry, openMenu } from "../menu";
+import { MenuEntry, openMenu, openPopover } from "../menu";
+import { copyText } from "../../../shared/ui/clipboard";
+import { LoadMark, loadTimingText, markNote, now as tnow, rowsOf, seconds, slowestFirst } from "./loadTiming";
 import {
   canApproveAt,
   canCustomiseAt,
@@ -228,6 +230,14 @@ function memo<T>(key: string, load: () => Promise<T>): Promise<T> {
   value.catch(() => memoMap.delete(key));
   return value;
 }
+/** Whether `memo(key)` would be served from memory right now — the load
+ *  readout marks such a read "remembered" (report 16, 2026-12-08). */
+function memoFresh(key: string): boolean {
+  const topic = MEMO_TOPIC[key] ?? "";
+  const ver = topic !== "" ? changeVersion(topic) : 0;
+  const hit = memoMap.get(key);
+  return hit !== undefined && hit.ver === ver && Date.now() - hit.at < MEMO_TTL_MS;
+}
 function memoSet<T>(key: string, v: T): void {
   memoMap.set(key, { at: Date.now(), ver: 0, value: Promise.resolve(v) });
 }
@@ -289,32 +299,58 @@ export function mountPriorities(parent: HTMLElement, opts: PrioritiesMountOpts =
 
   void (async () => {
     const who = currentViewer();
-    const [rawTree, siteCo, roster, visions, settingsRaw, owners, palettes, prefs, siteCascade] = await Promise.all([
-      memo("org", orgJson),
-      memo("siteCo", siteCompanies),
-      memo("roster", () => listPeople()),
-      memo("visions", orgVisions),
-      memo("settings", prioritySettingsJson),
-      memo("owners", orgOwnersMap),
-      memo("palettes", appPalettes),
-      loadPriorityPrefs(who?.objectId ?? ""),
-      memo("siteCascade", allSitePrioritySettings),
-    ]);
-    // the viewer's directory manager: a direct report of an org's owner
+    // ---- the load (report 16, issue review 2026-12-08) ---------------------
+    // Until then six stages ran one after another before anything was
+    // drawn: the set-up reads, the manager, five whole tables, the
+    // readings, the priorities, their own readings. Each read now starts
+    // the moment what it NEEDS has arrived, so the wait is the longest
+    // chain, not the sum. What is read has not changed.
+    //
+    // Every read marks itself for the load readout (loadTiming.ts): its
+    // name, how long it took, its rows, and whether the memory served it.
+    const loadStart = tnow();
+    const loadMarks: LoadMark[] = [];
+    let loadTotalMs: number | null = null;
+    const timed = <T>(name: string, memoKey: string | null, run: () => Promise<T>, rows: (v: T) => number | null = rowsOf): Promise<T> => {
+      const remembered = memoKey !== null && memoFresh(memoKey);
+      const at = tnow();
+      const read = run();
+      // a handler on BOTH sides: a read that fails is marked, and is
+      // never an unhandled rejection while it waits to be collected
+      read.then(
+        (v) => loadMarks.push({ name, ms: tnow() - at, rows: rows(v), remembered }),
+        () => loadMarks.push({ name, ms: tnow() - at, rows: null, remembered, failed: true })
+      );
+      return read;
+    };
+    // started at once — none of these needs another.
+    // The viewer's directory manager: a direct report of an org's owner
     // manages that org (issue round 2026-11-06); a failed lookup = ""
-    const managerId = who?.objectId ? await managerOf(who.objectId).catch(() => "") : "";
+    const managerP = timed("Your manager", null, () => (who?.objectId ? managerOf(who.objectId) : Promise.resolve("")), () => null).catch(() => "");
     // initiatives + their actions + metric values (P6b/c): the tallies'
     // live inputs. A failure leaves the tallies grey, never blocks the matrix.
-    // eslint-disable-next-line prefer-const
-    let [initiativeList, initiativeActions, initBoards, initRows, priorityActions] = await Promise.all([
-      memo("initiatives", () => import("../store/initiatives").then((m) => m.listInitiatives())).catch(() => []),
-      memo("initActions", () => import("../store/actions").then((m) => m.actionsForInitiatives())).catch(() => []),
-      memo("initBoards", () => import("../store/boards").then((m) => m.listBoards())).catch(() => []),
-      memo("initRows", () => import("../store/cards").then((m) => m.rowsForInitiativeBoards())).catch(() => []),
-      // the actions raised directly on priorities (2026-11-18)
-      memo("priActions", () => import("../store/actions").then((m) => m.actionsForPriorities())).catch(() => [] as LtkAction[]),
+    const initiativesP = timed("Initiatives", "initiatives", () => memo("initiatives", () => import("../store/initiatives").then((m) => m.listInitiatives()))).catch(() => [] as Initiative[]);
+    const initActionsP = timed("Initiative actions", "initActions", () => memo("initActions", () => import("../store/actions").then((m) => m.actionsForInitiatives()))).catch(() => [] as LtkAction[]);
+    const initBoardsP = timed("Boards", "initBoards", () => memo("initBoards", () => import("../store/boards").then((m) => m.listBoards()))).catch(() => []);
+    const initRowsP = timed("Saved cards on initiative boards", "initRows", () => memo("initRows", () => import("../store/cards").then((m) => m.rowsForInitiativeBoards()))).catch(() => []);
+    // the actions raised directly on priorities (2026-11-18)
+    const priActionsP = timed("Priority actions", "priActions", () => memo("priActions", () => import("../store/actions").then((m) => m.actionsForPriorities()))).catch(() => [] as LtkAction[]);
+    // the readings need the initiatives and the boards, nothing more
+    const readingsP = Promise.all([initiativesP, initBoardsP])
+      .then(([list, boards]) => timed("Metric readings", null, () => loadMetricLasts(list, boards)))
+      .catch(() => new Map<string, DriverLast>());
+    const [rawTree, siteCo, roster, visions, settingsRaw, owners, palettes, prefs, siteCascade] = await Promise.all([
+      timed("Organisation", "org", () => memo("org", orgJson)),
+      timed("Site companies", "siteCo", () => memo("siteCo", siteCompanies), (v) => Object.keys(v).length),
+      timed("People", "roster", () => memo("roster", () => listPeople())),
+      timed("Visions", "visions", () => memo("visions", orgVisions), () => null),
+      timed("Priority settings", "settings", () => memo("settings", prioritySettingsJson)),
+      timed("Organisation owners", "owners", () => memo("owners", orgOwnersMap), () => null),
+      timed("Master colours", "palettes", () => memo("palettes", appPalettes), () => null),
+      timed("Your preferences", null, () => loadPriorityPrefs(who?.objectId ?? ""), () => null),
+      timed("Site priority settings", "siteCascade", () => memo("siteCascade", allSitePrioritySettings), () => null),
     ]);
-    const metricState = buildMetricState(initiativeList, initBoards, initRows, await loadMetricLasts(initiativeList, initBoards).catch(() => new Map()));
+    const managerId = await managerP;
     if (dead) return;
     const companyList = [...new Set(Object.values(siteCo).filter((c) => c !== ""))];
     const tree = buildTree(rawTree, siteCo, companyList);
@@ -400,6 +436,19 @@ export function mountPriorities(parent: HTMLElement, opts: PrioritiesMountOpts =
       savePriorityPrefs(viewer.whoId, prefs);
     };
 
+    // the priorities need only the company in view, known from here: they
+    // travel beside the tables instead of after them
+    const cascadeP = timed(
+      "Pillars, priorities and assignments",
+      `cascade|${state.org.company}`,
+      () => memo(`cascade|${state.org.company}`, () => loadCascade(state.org.company)),
+      (d) => d.pillars.length + d.priorities.length + d.assignments.length
+    );
+    // eslint-disable-next-line prefer-const
+    let [initiativeList, initiativeActions, initBoards, initRows, priorityActions] = await Promise.all([initiativesP, initActionsP, initBoardsP, initRowsP, priActionsP]);
+    const metricState = buildMetricState(initiativeList, initBoards, initRows, await readingsP);
+    if (dead) return;
+
     const byPriority = initiativesByPriority(initiativeList);
     // the status rule (2026-11-17): one initiative's status from its
     // flag, its actions, EVERY metric and its two clocks; a priority's
@@ -472,8 +521,8 @@ export function mountPriorities(parent: HTMLElement, opts: PrioritiesMountOpts =
       for (const [k, v] of initiativesByPriority(fresh)) byPriority.set(k, v);
       render();
     };
-    let data: CascadeData = await memo(`cascade|${state.org.company}`, () => loadCascade(state.org.company));
-    await loadOwnLasts(data.priorities);
+    let data: CascadeData = await cascadeP;
+    await timed("Priorities' own readings", null, () => loadOwnLasts(data.priorities), () => null);
     if (dead) return;
     stopLoading();
     if (cardL1) state.l1 = cardL1(data.pillars);
@@ -1006,6 +1055,8 @@ export function mountPriorities(parent: HTMLElement, opts: PrioritiesMountOpts =
           hcHost.appendChild(hb);
         });
       }
+      const took = loadChip();
+      if (took) bar.appendChild(took);
       const more = el("button", "app-btn app-cp-more app-cp-tvbtn", "⋮") as HTMLButtonElement;
       more.type = "button";
       more.title = "Status · view · roll-up rule · more";
@@ -1086,6 +1137,8 @@ export function mountPriorities(parent: HTMLElement, opts: PrioritiesMountOpts =
         // below the customisation floor a pull adopts as-is only
         acts.appendChild(pullButton("app-btn"));
       }
+      const took = loadChip();
+      if (took) acts.appendChild(took);
       const more = el("button", "app-btn app-cp-more", "⋮") as HTMLButtonElement;
       more.type = "button";
       more.title = "View · roll-up rule · share";
@@ -1318,6 +1371,53 @@ export function mountPriorities(parent: HTMLElement, opts: PrioritiesMountOpts =
       a.download = `priorities-${orgName(state.org).replace(/[^A-Za-z0-9]+/g, "-").toLowerCase()}-${state.period.replace(/[^A-Za-z0-9]+/g, "")}.pdf`;
       a.click();
       setTimeout(() => URL.revokeObjectURL(a.href), 2000);
+    };
+
+    /** The load readout (report 16, 2026-12-08): one small muted figure,
+     *  for super admins only, never on a card mount. A click lists every
+     *  read, slowest first, and copies it. It reads marks already made —
+     *  it never waits on anything, and holds nothing up. */
+    const loadChip = (): HTMLElement | null => {
+      if (card || viewer.role !== "superadmin" || loadTotalMs === null) return null;
+      const chip = el("button", "app-link app-cp-loadtime", seconds(loadTotalMs)) as HTMLButtonElement;
+      chip.type = "button";
+      chip.title = "How long Priorities took to open. Super admins only.";
+      chip.addEventListener("click", () => {
+        const total = loadTotalMs ?? 0;
+        const d = new Date();
+        const two = (n: number) => String(n).padStart(2, "0");
+        const when = `${d.getFullYear()}-${two(d.getMonth() + 1)}-${two(d.getDate())} ${two(d.getHours())}:${two(d.getMinutes())}`;
+        const m = openPopover(
+          chip,
+          (box) => {
+            box.appendChild(el("div", "app-cp-loadpop-head", `Opened in ${seconds(total)}`));
+            const grid = el("div", "app-cp-loadpop-grid");
+            for (const h of ["Read", "Seconds", "Rows", ""]) grid.appendChild(el("span", "app-cp-loadpop-th", h));
+            for (const mark of slowestFirst(loadMarks)) {
+              grid.append(
+                el("span", "app-cp-loadpop-name", mark.name),
+                el("span", "app-cp-loadpop-num", (Math.max(0, mark.ms) / 1000).toFixed(1)),
+                el("span", "app-cp-loadpop-num", mark.rows === null ? "" : mark.rows.toLocaleString()),
+                el("span", "app-cp-loadpop-note", markNote(mark))
+              );
+            }
+            box.appendChild(grid);
+            const foot = el("div", "app-cp-loadpop-foot");
+            const copy = el("button", "app-btn", "Copy") as HTMLButtonElement;
+            copy.type = "button";
+            const said = el("span", "app-cp-muted", "");
+            copy.addEventListener("click", () => {
+              const version = typeof __APP_VERSION__ === "string" ? __APP_VERSION__ : "unknown";
+              void copyText(loadTimingText({ version, when, totalMs: total }, loadMarks)).then((ok) => (said.textContent = ok ? "Copied" : "Could not copy"));
+            });
+            foot.append(copy, said);
+            box.appendChild(foot);
+          },
+          { align: "right", cls: "app-cp-loadpop" }
+        );
+        cleanups.push(() => m.close());
+      });
+      return chip;
     };
 
     const openViewOptions = (anchor: HTMLElement) => {
@@ -2051,7 +2151,13 @@ export function mountPriorities(parent: HTMLElement, opts: PrioritiesMountOpts =
       await sendCascade(ctx, p, targets.filter((o) => !isDescendant(p.org, o)));
     };
 
+    // to first paint: the figure in the toolbar is this, and is set before
+    // the screen draws so the first drawing carries it; the drawing's own
+    // few milliseconds are added after it
+    loadTotalMs = tnow() - loadStart;
     render();
+    loadTotalMs = tnow() - loadStart;
+    wrap.querySelectorAll<HTMLElement>(".app-cp-loadtime").forEach((n) => (n.textContent = seconds(loadTotalMs ?? 0)));
     // returned from an initiative board's crumb: reopen the overlay it
     // was opened from (boardOrigin handoff; tab mode only)
     if (!card) {

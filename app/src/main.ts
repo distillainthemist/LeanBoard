@@ -4,6 +4,7 @@
 // dev server.
 
 import { setActionAttachmentsProvider, setActionDirectoryProvider, setActionLinkProvider, setActionMessageProvider, setActionTeamProvider, setActionViewerProvider, setEndorsementLookup, setRescheduleProvider } from "../../shared/ui/actionLinkProvider";
+import { firstScreenMounted, whenFirstScreenLoaded } from "./store/reads";
 import { el, clear } from "../../shared/ui/dom";
 import { capDateYears } from "../../shared/ui/dateYear";
 import { boardOrigin, REOPEN_PRIORITY_KEY } from "./improvement/boardOrigin";
@@ -368,8 +369,11 @@ function route(): void {
       }
       if (token !== routeToken) return; // superseded — do not mount
       cleanup = mount();
+      // the Documents warm-up waits on this, then on the screen's reads
+      firstScreenMounted();
     } catch (err) {
       if (token !== routeToken) return;
+      firstScreenMounted(); // a screen that failed to load holds nothing up
       const box = el("pre", "app-missing");
       box.textContent = `Screen failed to load:\n${err instanceof Error ? (err.stack ?? err.message) : String(err)}`;
       screenRoot.appendChild(box);
@@ -449,18 +453,25 @@ document.addEventListener("visibilitychange", () => {
 // makes Documents open on already-loaded data, and opening the tab
 // mid-flight simply awaits the same promises.
 //
-// It must not compete with the app's own start: this waits for the
-// browser to be idle (or two seconds), imports DYNAMICALLY so the docs
-// modules stay off the startup bundle and the import gate holds, and
-// swallows everything — a warm-up is never worth an error.
+// It must not compete with the app's own start. Until 2026-12-09 that was
+// "when the browser is idle, or four seconds" — but a browser is idle
+// while it waits on the network, so the walk ran DURING the first
+// screen's load (report 16: the slowest requests of a fresh start were
+// these), and an iPhone, which has no idle call, started it a flat two
+// seconds in. It now waits for the app's own signal (store/reads.ts):
+// the first screen mounted and its reads gone quiet — then for idle.
+// It imports DYNAMICALLY so the docs modules stay off the startup bundle
+// and the import gate holds, and swallows everything — a warm-up is
+// never worth an error.
 {
   const warm = () => {
     void import("./docs/docsStore")
       .then((m) => m.warmDocsCaches())
       .catch(() => undefined);
   };
-  const idle = (window as { requestIdleCallback?: (cb: () => void, o?: object) => number })
-    .requestIdleCallback;
-  if (typeof idle === "function") idle(warm, { timeout: 4000 });
-  else setTimeout(warm, 2000);
+  void whenFirstScreenLoaded().then(() => {
+    const idle = (window as { requestIdleCallback?: (cb: () => void, o?: object) => number }).requestIdleCallback;
+    if (typeof idle === "function") idle(warm, { timeout: 4000 });
+    else setTimeout(warm, 0);
+  });
 }

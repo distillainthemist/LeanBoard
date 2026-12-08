@@ -4,6 +4,8 @@
 // alternate keys, so the store queries by the key column then creates or
 // updates).
 
+import { readEnded, readStarted } from "./reads";
+
 export interface ListResult<T> {
   /** The SDK's IOperationResult flag. A REFUSED call resolves with
    *  success:false — it does not reject. */
@@ -71,8 +73,15 @@ export async function firstWhere<T>(
   filter: string,
   select?: string[]
 ): Promise<T | null> {
-  const result = settle(await getAll({ filter, top: 1, select }), "read");
-  return result.data?.[0] ?? null;
+  // counted in and out (store/reads.ts): "the screen has finished its
+  // own loading" is read from here
+  readStarted();
+  try {
+    const result = settle(await getAll({ filter, top: 1, select }), "read");
+    return result.data?.[0] ?? null;
+  } finally {
+    readEnded();
+  }
 }
 
 /** EVERY matching row. The SDK's retrieveMultiple returns ONE page (500
@@ -87,13 +96,18 @@ export async function allWhere<T>(
 ): Promise<T[]> {
   const out: T[] = [];
   let skipToken: string | undefined;
-  for (;;) {
-    const result = settle(await getAll({ filter, select, orderBy, maxPageSize: READ_PAGE_SIZE, ...(skipToken ? { skipToken } : {}) }), "read");
-    const page = result.data ?? [];
-    out.push(...page);
-    const next = result.skipToken;
-    if (!next || page.length === 0 || out.length >= READ_ROWS_CAP) return out;
-    skipToken = next;
+  readStarted();
+  try {
+    for (;;) {
+      const result = settle(await getAll({ filter, select, orderBy, maxPageSize: READ_PAGE_SIZE, ...(skipToken ? { skipToken } : {}) }), "read");
+      const page = result.data ?? [];
+      out.push(...page);
+      const next = result.skipToken;
+      if (!next || page.length === 0 || out.length >= READ_ROWS_CAP) return out;
+      skipToken = next;
+    }
+  } finally {
+    readEnded();
   }
 }
 

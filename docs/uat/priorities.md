@@ -369,3 +369,18 @@ steps:
 7. Open ▶ Executive summary. Open the ritual board's Priorities card.
 8. On the phone open Priorities. Tap a priority's title.
 expected: step 1 a "Description" switch sits just left of "Objectives", ON; every priority that has a description shows it; step 2 no tile shows a description and each is back to its earlier height; the two switches work independently, all four combinations; step 3 the second org opens with its own setting (on, the first time); the first org is still off, after the restart too — the switch is remembered for each person at each org; step 4 the link opens with Description OFF, whatever the switch was when it was opened; step 5 an older link opens with the person's own setting; step 6 the first poster prints each description whole under its bold title, in the regular face; the second prints none and its text is larger wherever the first had to be scaled down to fit the page (objectives print on both, as before); step 7 the executive summary shows no description, and the board card's tiles show none and its header has no Description switch; step 8 the phone shows the executive summary with no description; the tap opens the priority with the whole description under its title
+
+## Journey 8 — Opening Priorities (issue review 2026-12-08)
+
+### UAT-PRI-028 — A super admin reads how long Priorities took to open, and copies it
+persona: superadmin
+modules: priorities/prioritiesScreen.ts priorities/loadTiming.ts store/reads.ts store/dv.ts main.ts
+preconditions: a site with pillars, priorities, initiatives with metrics and actions; a ritual board with the Priorities card on it
+steps:
+1. Close the app and open it again. Open Priorities and read the end of the toolbar, left of ⋮.
+2. Click the figure. Read the list.
+3. Press Copy. Paste into a message or a sheet.
+4. Close the list. Go into Settings and come straight back, within twenty seconds. Click the figure again.
+5. Open the ritual board's Priorities card. Open ▶ Executive summary.
+6. In Settings → Users, use View as to see the app as a plain user, and open Priorities.
+expected: step 1 a small muted figure in seconds shows, for example "6.2 s"; every tile, tally and chart on the screen is as it was before this release; step 2 a list opens under it: "Opened in" and the same figure, then one line a read, slowest first, each with its seconds and, where it has them, its rows; the screen behind stays usable and nothing waits; step 3 "Copied" shows; the pasted text has a first line with the app's version, the date and time and the total, then one line a read in columns; step 4 the figure is much smaller, and most reads are marked "remembered"; step 5 neither the card nor the executive summary shows the figure; step 6 the plain user sees no figure
