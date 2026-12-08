@@ -238,12 +238,12 @@ persona: lead
 modules: improvement/optionsModel.ts improvement/optionsEditor.ts improvement/metricsList.ts improvement/metricValues.ts improvement/metricsCard.ts
 preconditions: an initiative you own under a priority, with room for another metric
 steps:
-1. Edit details → add an initiative-specific metric. Name it and set Tracking to Status picklist. Read the options.
+1. Edit details → add an initiative-specific metric. Read the form from the top, type a unit and a plan, then set Tracking to Status picklist. Read the form and the options. Switch Tracking back to Value vs target, then to Status picklist again.
 2. Press ＋ Option, name it "Support needed", and press Add metric without touching "Counts as".
 3. Choose At risk for it and press Add metric. Save details.
 4. Enter a reading of "Complete" for the metric, dated more than two periods ago, and no reading since.
 5. Enter a later reading of "On track", also more than two periods ago.
-expected: step 1 the columns are headed Option, Counts as and Ends the metric; the starter options are On track, At risk, Off track and Complete; Complete counts as On track and is ticked to end the metric; step 2 the new option's "Counts as" reads "Choose" with a red outline; the metric is not added, the form says "Choose what each option counts as." and the cursor is on that box; step 3 the metric is added; step 4 the metric shows Complete in green and carries NO stale mark, on the initiative row, the priority's tile and the Metrics card; step 5 the stale mark is back, because the latest reading no longer ends the metric
+expected: step 1 Tracking is the second field, under Name; as a value the form shows Unit, Rows, Plan and the limits; as a picklist none of those show and Options sits straight under Tracking; switching back to a value brings back the unit and plan that were typed; the columns are headed Option, Counts as and Ends the metric; the starter options are On track, At risk, Off track and Complete; Complete counts as On track and is ticked to end the metric; step 2 the new option's "Counts as" reads "Choose" with a red outline; the metric is not added, the form says "Choose what each option counts as." and the cursor is on that box; step 3 the metric is added; step 4 the metric shows Complete in green and carries NO stale mark, on the initiative row, the priority's tile and the Metrics card; step 5 the stale mark is back, because the latest reading no longer ends the metric
 
 ### UAT-IMP-022 — A value driver's picklist uses the same options editor
 persona: siteadmin

@@ -11,7 +11,7 @@ import { listSpecSeries, putDriverSpec, seedDriverSpecIfEmpty } from "../store/d
 import { DEFAULT_ROWS_CARD, EMPTY_SPEC_SERIES, SpecRows, specFor, SpecSeries } from "../../../shared/schema/specSeries";
 import { bucketSpan } from "../../../shared/schema/buckets";
 import { todayIso } from "../../../shared/schema/id";
-import { directionOf, keyFor, MetricKind, normalizeMetrics, OWN_CADENCES, OwnCadence, TemplateMetric, Tracking } from "./templateModel";
+import { directionOf, keyFor, MetricKind, normalizeMetrics, numbersFor, OWN_CADENCES, OwnCadence, TemplateMetric, Tracking } from "./templateModel";
 import { renderOptionsEditor } from "./optionsEditor";
 import { EditOption, optionsUnset, savedOptions, starterOptions } from "./optionsModel";
 import { DriverNode, isLeaf, newNode, pathOf } from "./vdt/model";
@@ -376,8 +376,12 @@ export function renderMetricsList(o: MetricsListOpts): { refresh: () => void } {
     else rowsField.appendChild(el("div", "app-field-hint", "What the grid enters per period, besides Actual."));
     dlg.insertBefore(rowsField, rowInputs.plan as HTMLElement);
     const directionHint = "Direction follows the limits: a lower limit only means higher is better; an upper only, lower is better; both, within range.";
+    let directionLine: HTMLElement | null = null;
     if (lean) for (const f of [rowInputs.lsl, rowInputs.usl]) f?.querySelector(".app-field-label")?.setAttribute("title", directionHint);
-    else dlg.appendChild(el("div", "app-field-hint", directionHint));
+    else {
+      directionLine = el("div", "app-field-hint", directionHint);
+      dlg.appendChild(directionLine);
+    }
     const trk = el("select", "app-input") as HTMLSelectElement;
     for (const [v, l] of [["value", "Value vs target"], ["goodbad", "Good / bad"], ["picklist", "Status picklist"]] as const) {
       const op = el("option", "", l) as HTMLOptionElement;
@@ -422,10 +426,26 @@ export function renderMetricsList(o: MetricsListOpts): { refresh: () => void } {
       trk.value = existing.tracking;
       optField.hidden = existing.tracking !== "picklist";
     }
-    for (const k of Object.keys(rowInputs) as (keyof SpecRows)[]) {
-      const f = rowInputs[k];
-      if (f && !rows[k]) f.hidden = true;
-    }
+    // HOW it is tracked comes straight after its name (observed item O2,
+    // 2026-12-08: it sat under five fields that only a value has, and
+    // they stayed on screen for a picklist). Good / bad and a picklist
+    // show no unit, rows, plan or limits; what was typed there comes
+    // back if Tracking is switched back before saving.
+    const nameField = nameIn.closest(".app-field") as HTMLElement;
+    const unitField = unitIn.closest(".app-field") as HTMLElement;
+    nameField.after(trk.closest(".app-field") as HTMLElement, optField);
+    const applyTracking = () => {
+      const numeric = trk.value === "value";
+      unitField.hidden = !numeric;
+      rowsField.hidden = !numeric;
+      if (directionLine) directionLine.hidden = !numeric;
+      for (const k of Object.keys(rowInputs) as (keyof SpecRows)[]) {
+        const f = rowInputs[k];
+        if (f) f.hidden = !numeric || !rows[k];
+      }
+    };
+    applyTracking();
+    trk.addEventListener("change", applyTracking);
     const err = el("div", "app-cp-err", "");
     dlg.appendChild(err);
     const foot = el("div", "app-modal-footer");
@@ -448,12 +468,14 @@ export function renderMetricsList(o: MetricsListOpts): { refresh: () => void } {
         const n = Number(inp.value);
         return inp.value.trim() === "" || !Number.isFinite(n) ? null : n;
       };
-      const lsl = numOf(lslIn);
-      const usl = numOf(uslIn);
+      // a metric that is not a value keeps none of the numbers
+      const kept = numbersFor(trk.value as Tracking, { unit: unitIn.value.trim(), target: numOf(tgtIn), lsl: numOf(lslIn), usl: numOf(uslIn) });
+      const lsl = kept.lsl;
+      const usl = kept.usl;
       const fields: Omit<TemplateMetric, "key"> = {
         name: nm,
-        unit: unitIn.value.trim(),
-        target: numOf(tgtIn),
+        unit: kept.unit,
+        target: kept.target,
         goodDirection: directionOf({ usl, lsl, goodDirection: "up" }),
         tracking: trk.value as Tracking,
         kind: "own",

@@ -3,7 +3,7 @@
 
 import { describe, expect, it } from "vitest";
 import { labelCap, OPTION_LABEL_MAX, optionsUnset, savedOptions, starterOptions } from "../improvement/optionsModel";
-import { parseMetricOptions } from "../improvement/templateModel";
+import { numbersFor, parseMetricOptions } from "../improvement/templateModel";
 import { parseTracking, stateOf } from "../improvement/vdt/model";
 import { trackingDisplay } from "../improvement/metricLocation";
 
@@ -53,5 +53,17 @@ describe("the tick survives a save and a read", () => {
   });
   it("the reading that ends a metric says so", () => {
     expect(trackingDisplay({ tracking: "picklist", options: [{ label: "Complete", state: "green", ends: true }] }, "Complete").ends).toBe(true);
+  });
+});
+
+describe("the numbers a metric keeps (observed item O2)", () => {
+  const typed = { unit: "%", target: 80, lsl: 60, usl: null };
+  it("keeps its unit, plan and limits when it is a value against a target", () => {
+    expect(numbersFor("value", typed)).toEqual(typed);
+  });
+  it("keeps none of them as good / bad or a picklist: the form does not show them", () => {
+    const none = { unit: "", target: null, lsl: null, usl: null };
+    expect(numbersFor("picklist", typed)).toEqual(none);
+    expect(numbersFor("goodbad", typed)).toEqual(none);
   });
 });

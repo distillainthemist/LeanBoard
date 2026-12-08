@@ -143,6 +143,17 @@ export interface MetricOption {
   ends?: boolean;
 }
 export const OWN_CADENCES: OwnCadence[] = ["daily", "weekly", "monthly", "quarterly", "annually"];
+
+/** The numbers a metric keeps from its form (observed item O2, issue
+ *  review 2026-12-08): its unit, plan and limits when it is tracked as a
+ *  value against a target, and NONE of them when it is good / bad or a
+ *  picklist — the form does not show them there, and nothing reads them. */
+export function numbersFor(
+  tracking: "value" | "goodbad" | "picklist",
+  typed: { unit: string; target: number | null; lsl: number | null; usl: number | null }
+): { unit: string; target: number | null; lsl: number | null; usl: number | null } {
+  return tracking === "value" ? typed : { unit: "", target: null, lsl: null, usl: null };
+}
 export type MetricRule = "none" | "atLeastOne" | "fromTree";
 export const METRIC_RULE_LABELS: Record<MetricRule, string> = {
   none: "No rule — an initiative may have no metric",

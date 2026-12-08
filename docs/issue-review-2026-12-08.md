@@ -932,6 +932,20 @@ editor (no harness page holds Settings), and a tab switch in the hub.
 Tests: 1,992 pass (34 new). Typecheck, root typecheck and the four
 gates clean. 311 UAT cases compile.
 
+**Observed item O2 (Ben, during test 3): the metric form asks for
+numbers a picklist does not have.** Not from this build: the form ran
+Name, Unit, Rows, Plan, Lower limit, Upper limit, Tracking, and showed
+all of them whatever the tracking. The value driver's settings already
+hid Unit and the grid rows for a driver that is not a number. Ben chose
+choice 1, added to this tranche: **Tracking is the second field, under
+Name. For good / bad and a picklist the form shows no Unit, Rows, Plan,
+limits or direction line, and Options sits straight under Tracking.
+Such a metric is saved with no unit, plan or limits** (`numbersFor`,
+`templateModel.ts`, tested). Switching Tracking back before saving
+brings back what was typed. Covers an initiative's metric and a
+priority's own measure, which share the form. Checked in the harness.
+UAT-IMP-021 step 1.
+
 ## Close-out (completed in Phase 4)
 
 | # | Final status | Release | Tested (Y/N, how) | Deviation from plan |
