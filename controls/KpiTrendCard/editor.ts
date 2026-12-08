@@ -57,6 +57,10 @@ export interface KpiTrendEditorCallbacks {
   /** Grid entry (a column per period) — the host opens it; the button
    *  shows only when set. */
   onGrid?: () => void;
+  /** One more button in the title strip, whatever the read-only state
+   *  (report 10, 2026-12-08: a priority's chart of a measure that is its
+   *  initiative's says "Open initiative", where its readings are entered). */
+  titleAction?: { label: string; title?: string; run: () => void };
   /** Link / unlink a value driver (any board) — kebab items show only
    *  when set. */
   onLinkDriver?: () => void;
@@ -341,6 +345,20 @@ export class KpiTrendEditor {
         });
         slot.appendChild(g);
         headBtn = true;
+      }
+    }
+    if (bar && this.cb.titleAction) {
+      const slot = bar.querySelector(".ltk-titlebar-actions");
+      const act = this.cb.titleAction;
+      if (slot) {
+        const b = el("button", "ltk-titlebar-btn", act.label);
+        b.type = "button";
+        if (act.title) b.title = act.title;
+        b.addEventListener("click", (e) => {
+          e.stopPropagation();
+          act.run();
+        });
+        slot.appendChild(b);
       }
     }
     if (!this.readOnly) {

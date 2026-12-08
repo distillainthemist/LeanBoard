@@ -88,6 +88,18 @@ export interface MetricsCardSource {
   /** Whose readings these are, in the values grid's note ("this
    *  priority's readings"). */
   ownerWords?: string;
+  /** More sites whose value driver trees the metrics may read (report
+   *  10, 2026-12-08: a priority's measures come from initiatives at
+   *  several sites). */
+  sites?: string[];
+  /** Read-only for THIS metric, whatever the card is (a measure that is
+   *  an initiative's is read here and filled in there). */
+  readOnlyFor?: (m: TemplateMetric) => boolean;
+  /** Words after the cadence under this metric's name (the initiative
+   *  a referenced measure comes from). */
+  noteFor?: (m: TemplateMetric) => string;
+  /** A button in this metric's title strip ("Open initiative"). */
+  titleActionFor?: (m: TemplateMetric) => { label: string; title?: string; run: () => void } | null;
 }
 
 export function mountMetricsCard(opts: CardMount & { source?: MetricsCardSource }): () => void {
@@ -104,6 +116,12 @@ export function mountMetricsCard(opts: CardMount & { source?: MetricsCardSource 
   let drivers: DriverNode[] = [];
 
   const level = (m: TemplateMetric) => ({ target: m.target, lsl: m.lsl ?? null, usl: m.usl ?? null });
+  const sourceNote = (m: TemplateMetric): string => {
+    const words = opts.source?.noteFor?.(m) ?? "";
+    return words !== "" ? ` · ${words}` : "";
+  };
+  /** Read-only for this metric: the card's, or the host's word for it. */
+  const readOnlyOf = (m: TemplateMetric): boolean => opts.readOnly || opts.source?.readOnlyFor?.(m) === true;
 
   const sourceFor = (m: TemplateMetric, loc: MetricLocation, d: DriverNode | null): GridSource => ({
     tracking: trackingFor(m, d) ?? undefined,
@@ -117,7 +135,7 @@ export function mountMetricsCard(opts: CardMount & { source?: MetricsCardSource 
     rows: d ? d.format.rows : (m.rows ?? DEFAULT_ROWS_CARD),
     isActual: loc.isActual,
     newActual: (col) => (loc.actualKey !== "" ? { key: loc.actualKey, date: col.anchor, shift: col.shift } : { key: `k${Math.random().toString(36).slice(2, 10)}`, date: col.anchor, shift: "-" }),
-    readOnly: opts.readOnly,
+    readOnly: readOnlyOf(m),
   });
 
   const loadRow = async (m: TemplateMetric): Promise<Row> => {
@@ -164,7 +182,9 @@ export function mountMetricsCard(opts: CardMount & { source?: MetricsCardSource 
     ragColor = (rag) => stateColors[ragPaletteKey(rag)] ?? "#9a948a";
     if (opts.source) {
       // the host's metrics, as handed in: no initiative, no board slots
-      drivers = opts.source.site !== "" && opts.source.metrics.some((m) => m.driverId) ? await listDrivers(opts.source.site).catch(() => []) : [];
+      // the trees of every site the metrics come from
+      const sites = [...new Set([opts.source.site, ...(opts.source.sites ?? [])].filter((x) => x !== ""))];
+      drivers = opts.source.metrics.some((m) => m.driverId) ? (await Promise.all(sites.map((st) => listDrivers(st).catch(() => [])))).flat() : [];
       rows = await Promise.all(opts.source.metrics.map(loadRow));
       if (dead) return;
       paint();
@@ -212,6 +232,7 @@ export function mountMetricsCard(opts: CardMount & { source?: MetricsCardSource 
         lastPoints = next;
       },
       onActions: (actions) => opts.onActions(actions.map((a) => (a.instanceId === "" ? { ...a, instanceId: opts.instanceKey } : a))),
+      titleAction: opts.source?.titleActionFor?.(r.m) ?? undefined,
       onGrid: () => {
         void (async () => {
           const { openValueGridDialog } = await import("./vdt/gridDialog");
@@ -226,7 +247,7 @@ export function mountMetricsCard(opts: CardMount & { source?: MetricsCardSource 
             tracking: r.tracking ?? undefined,
             window: r.page,
             ownerWords: opts.source?.ownerWords,
-            readOnly: opts.readOnly,
+            readOnly: readOnlyOf(r.m),
             onClosed: (changed) => {
               if (changed) void reloadRow(r);
             },
@@ -237,9 +258,9 @@ export function mountMetricsCard(opts: CardMount & { source?: MetricsCardSource 
     editors.push(ed);
     ed.setTheme(opts.theme);
     const lastSeen = r.win.asOf !== "" ? ` · last reading ${parseDay(r.win.asOf).toLocaleDateString(undefined, { day: "numeric", month: "short", year: "numeric" })}` : "";
-    ed.setChrome(`${r.m.primary ? "★ " : ""}${r.m.name}${r.driver ? " · VDT" : ""}\n${r.loc.cadence}${r.driver ? ` · from value driver ${r.driver.name}` : r.leads !== "" ? ` · leads ${r.leads}` : ""}${lastSeen}`, "");
+    ed.setChrome(`${r.m.primary ? "★ " : ""}${r.m.name}${r.driver ? " · VDT" : ""}\n${r.loc.cadence}${r.driver ? ` · from value driver ${r.driver.name}` : r.leads !== "" ? ` · leads ${r.leads}` : ""}${sourceNote(r.m)}${lastSeen}`, "");
     ed.setTrendAsOf(r.win.asOf);
-    ed.setReadOnly(opts.readOnly);
+    ed.setReadOnly(readOnlyOf(r.m));
     ed.setPeople(opts.people);
     ed.setActions(opts.actions);
     // per-reading actions belong to an initiative board's card

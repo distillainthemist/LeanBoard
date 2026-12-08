@@ -1,21 +1,31 @@
 // The priority popup's Objectives tab for a priority that has its ONE
 // list of measures (2026-11-27, R5 of the 2026-11-25 round, report 20).
-// The rules are measures.ts (pure, tested); this file draws the list —
-// each measure, where it comes from, Move up / Move down / Remove —
-// and "Add measure". The priority's OWN measures are still defined,
-// filled in and charted by the editor that has done so since
-// 2026-11-18 (ownMetricsTab.ts), mounted beneath the list.
+// The rules are measures.ts (pure, tested).
+//
+// TWO VIEWS in the tab's own space (report 10, issue review 2026-12-08:
+// one tab did four jobs, and the charts came last):
+//   charts  one chart a measure, in the list's order, and nothing else.
+//           An own measure's chart carries "Update values"; a measure
+//           that is an initiative's is read-only and carries "Open
+//           initiative", where its readings are entered.
+//   panel   for those who manage the priority, behind a "Measures"
+//           button: the list and its order, Add measure, and the
+//           definitions of the priority's own measures (ownMetricsTab.ts,
+//           without its charts). "Done", in the same place, goes back.
+// The list saves as it goes, so the panel has no Save.
 //
 // A referenced measure is never a copy: its readings are its
-// initiative's, entered there. The row links to it.
+// initiative's, entered there.
 
 import { clear, el } from "../../../shared/ui/dom";
 import type { MetricValue } from "../improvement/metricValues";
 import type { Initiative } from "../improvement/initiativeModel";
 import { staleTag } from "../improvement/staleMark";
 import { promptChoice, promptConfirm } from "../prompts";
-import { GONE_WORDS, hasMeasure, measureRows, moveMeasure, roomFor, setMeasures, similarMetrics, syncOwn } from "./measures";
-import { MEASURE_CAP, Measure, Priority, isOwnMeasure, ragPaletteKey } from "./model";
+import { chartedMeasures, GONE_WORDS, hasMeasure, measureRows, moveMeasure, roomFor, setMeasures, similarMetrics, syncOwn } from "./measures";
+import { MEASURE_CAP, Measure, OWN_SERIES_BOARD, Priority, isOwnMeasure, ragPaletteKey } from "./model";
+import type { TemplateMetric } from "../improvement/templateModel";
+import { defaultTheme } from "../../../shared/tokens";
 
 export interface MeasureChoice {
   initiativeId: string;
@@ -62,9 +72,146 @@ export function mountMeasures(o: MeasuresOpts): void {
   const addBox = el("div", "app-ms-add");
   const ownHead = el("div", "app-cp-ov-group");
   const ownHost = el("div", "app-cp-ov-ownmetrics");
-  o.host.append(head, rowsBox, addBox, err, ownHead, ownHost);
+  // the two views: the bar holds the one button that swaps them
+  const bar = el("div", "app-ms-bar");
+  const chartsBox = el("div", "app-ms-charts");
+  const panel = el("div", "app-ms-panel");
+  panel.append(head, rowsBox, addBox, err, ownHead, ownHost);
+  o.host.append(bar, chartsBox, panel);
+  const mayArrange = o.canManage || o.canEditOwn;
+  let view: "charts" | "panel" = "charts";
   let adding = false;
   let busy = false;
+
+  // ---- the charts: one a measure --------------------------------------
+  let unmountCharts: () => void = () => undefined;
+  let chartRun = 0;
+  const mountCharts = async () => {
+    const run = ++chartRun;
+    unmountCharts();
+    unmountCharts = () => undefined;
+    clear(chartsBox);
+    const measures = list();
+    if (measures.length === 0) {
+      chartsBox.appendChild(el("div", "app-cp-muted app-ms-none", "No measure set"));
+      return;
+    }
+    const linked = o.linkedIds();
+    const { drawn, gone } = chartedMeasures<TemplateMetric>(measures, p.ownMetrics ?? [], (id) => {
+      const i = o.initiativeById(id);
+      return i === null ? null : { linked: linked.has(id), metrics: i.metrics };
+    });
+    if (gone > 0) {
+      chartsBox.appendChild(
+        el("div", "app-ms-gonenote", `${gone} measure${gone === 1 ? "" : "s"} cannot be drawn: ${gone === 1 ? "its" : "their"} metric or initiative has gone.${o.canManage ? " Open Measures to see which." : ""}`)
+      );
+    }
+    if (drawn.length === 0) return;
+    // a referenced measure's readings live on its initiative's board:
+    // which card holds them is in that board's manifest
+    const refs = drawn.filter((d): d is Extract<typeof d, { kind: "ref" }> => d.kind === "ref");
+    const boardIds = [...new Set(refs.map((r) => o.initiativeById(r.initiativeId)?.boardId ?? "").filter((x) => x !== ""))];
+    const [{ getBoard }, { parseManifest }, { metricLocation }, { ownMetricLocation }, { mountMetricsCard }] = await Promise.all([
+      import("../store/boards"),
+      import("../store/mappers"),
+      import("../improvement/metricLocation"),
+      import("../improvement/metricValues"),
+      import("../improvement/metricsCard"),
+    ]);
+    const boards = new Map<string, { slots: { cardType: string; cardId: string; settings: Record<string, unknown> }[]; metricsCardId: string }>();
+    await Promise.all(
+      boardIds.map(async (id) => {
+        const b = await getBoard(id).catch(() => null);
+        const slots = b ? parseManifest(b.manifestRaw).slots : [];
+        boards.set(id, { slots, metricsCardId: slots.find((sl) => sl.cardType === "MetricsCard")?.cardId ?? "" });
+      })
+    );
+    if (run !== chartRun || !chartsBox.isConnected || view !== "charts") return;
+    const byKey = new Map(drawn.map((d) => [d.key, d]));
+    const host = el("div", "app-cp-ov-chartercard-scroll app-cp-ov-owncharts");
+    chartsBox.appendChild(host);
+    unmountCharts = mountMetricsCard({
+      host,
+      title: "",
+      boardId: OWN_SERIES_BOARD,
+      cardId: p.id,
+      outputJson: "",
+      people: [],
+      theme: defaultTheme(),
+      readOnly: false,
+      settings: {},
+      instanceKey: "",
+      instanceWhen: "",
+      actions: [],
+      palette: o.palette,
+      sources: [],
+      viewer: { whoId: "", who: "" },
+      onSave: () => undefined,
+      onActions: () => undefined,
+      source: {
+        // a star is an initiative's word, not the priority's
+        metrics: drawn.map((d) => {
+          const { primary: _star, ...rest } = d.metric;
+          void _star;
+          return { ...rest, key: d.key };
+        }),
+        site: p.org.site,
+        sites: refs.map((r) => o.initiativeById(r.initiativeId)?.org.site ?? ""),
+        locate: (m, driver) => {
+          const d = byKey.get(m.key);
+          if (d && d.kind === "ref") {
+            const i = o.initiativeById(d.initiativeId);
+            const b = boards.get(i?.boardId ?? "");
+            return metricLocation(d.metric, i?.boardId ?? "", b?.metricsCardId ?? "", b?.slots ?? [], driver);
+          }
+          return ownMetricLocation(p.id, d ? d.metric : m, driver);
+        },
+        emptyNote: "",
+        ownerWords: "this priority's readings",
+        // its own measures are filled in here by whoever may; a measure
+        // that is an initiative's is read here and filled in there
+        readOnlyFor: (m) => byKey.get(m.key)?.kind === "ref" || !o.canEditOwn,
+        // which initiative a referenced measure is read from
+        noteFor: (m) => {
+          const d = byKey.get(m.key);
+          return d && d.kind === "ref" ? (o.initiativeById(d.initiativeId)?.title ?? "") : "";
+        },
+        titleActionFor: (m) => {
+          const d = byKey.get(m.key);
+          if (!d || d.kind !== "ref") return null;
+          const i = o.initiativeById(d.initiativeId);
+          if (!i || i.boardId === "") return null;
+          return { label: "Open initiative", title: `Its readings are entered on “${i.title}”.`, run: () => o.openInitiative(i.boardId) };
+        },
+        onValuesChanged: () => void o.refreshOwn(),
+      },
+    });
+  };
+
+  const paintBar = () => {
+    clear(bar);
+    if (!mayArrange) return;
+    const swap = btn(view === "charts" ? "Measures" : "Done", view === "charts" ? "app-btn" : "app-btn app-btn-primary");
+    swap.title = view === "charts" ? "The list and its order, Add measure, and this priority's own measures" : "Back to the charts";
+    swap.addEventListener("click", () => show(view === "charts" ? "panel" : "charts"));
+    bar.appendChild(swap);
+  };
+  const show = (next: "charts" | "panel") => {
+    view = next;
+    adding = false;
+    panel.hidden = view !== "panel";
+    chartsBox.hidden = view !== "charts";
+    paintBar();
+    if (view === "charts") void mountCharts();
+    else {
+      // the charts are out of sight while the measures are arranged
+      chartRun++;
+      unmountCharts();
+      unmountCharts = () => undefined;
+      clear(chartsBox);
+      paint();
+    }
+  };
 
   /** Put a new list on the priority and save it. */
   const commit = async (next: Measure[]) => {
@@ -90,6 +237,7 @@ export function mountMeasures(o: MeasuresOpts): void {
   });
 
   const paint = () => {
+    if (view !== "panel") return;
     const measures = list();
     const room = roomFor(measures);
     // ---- the head: the count and the one way to add --------------------
@@ -288,6 +436,8 @@ export function mountMeasures(o: MeasuresOpts): void {
         palette: o.palette,
         // an own measure counts toward the four with the references
         max: () => ownCount() + roomFor(list()),
+        // the charts are the tab's own view, not the panel's
+        charts: false,
         beforeAdd,
         // the definitions changed: the list follows before the save
         onDefinitions: () => setMeasures(p, syncOwn(list(), (p.ownMetrics ?? []).map((x) => x.key))),
@@ -303,5 +453,5 @@ export function mountMeasures(o: MeasuresOpts): void {
     });
   } else ownHead.remove();
 
-  paint();
+  show("charts");
 }

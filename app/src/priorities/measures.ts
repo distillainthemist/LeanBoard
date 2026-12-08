@@ -117,6 +117,41 @@ export function tileOffers<P extends { id: string; measures?: Measure[] }, M ext
   return out;
 }
 
+/** A measure as the Objectives tab charts it (report 10, issue review
+ *  2026-12-08): the tab is one chart a measure, in the list's order. */
+export type ChartedMeasure<M> =
+  | { kind: "own"; key: string; metric: M }
+  | { kind: "ref"; key: string; metric: M; initiativeId: string };
+
+/** The chart key of a referenced measure: two initiatives may each
+ *  have a metric keyed "yield", and a priority's own may be keyed so too. */
+export const refChartKey = (initiativeId: string, metricKey: string): string => `ref|${initiativeId}|${metricKey}`;
+
+/** The measures that can be drawn, in order, and how many cannot (their
+ *  metric or their initiative has gone — the Measures panel says which
+ *  and why). */
+export function chartedMeasures<M extends { key: string }>(
+  list: Measure[],
+  own: M[],
+  initiative: (id: string) => { linked: boolean; metrics: M[] } | null
+): { drawn: ChartedMeasure<M>[]; gone: number } {
+  const drawn: ChartedMeasure<M>[] = [];
+  let gone = 0;
+  for (const m of list) {
+    if (isOwnMeasure(m)) {
+      const def = own.find((x) => x.key === m.own);
+      if (def) drawn.push({ kind: "own", key: def.key, metric: def });
+      else gone++;
+      continue;
+    }
+    const i = initiative(m.initiativeId);
+    const def = i !== null && i.linked ? i.metrics.find((x) => x.key === m.metricKey) : undefined;
+    if (def) drawn.push({ kind: "ref", key: refChartKey(m.initiativeId, m.metricKey), metric: def, initiativeId: m.initiativeId });
+    else gone++;
+  }
+  return { drawn, gone };
+}
+
 /** Move the entry at `index` one place up (-1) or down (+1). */
 export function moveMeasure(list: Measure[], index: number, delta: -1 | 1): Measure[] {
   const to = index + delta;

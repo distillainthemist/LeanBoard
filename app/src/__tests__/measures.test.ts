@@ -1,7 +1,7 @@
 // One list of measures on a priority (R5 of the 2026-11-25 round, report 20).
 import { describe, expect, it } from "vitest";
 import { MEASURE_CAP, Measure, objectiveValues, objectivesJson, parseMeasures, parseObjectives, parseOwnMetrics } from "../priorities/model";
-import { GONE_WORDS, convertMeasures, convertWords, hasMeasure, measureRows, moveMeasure, roomFor, setMeasures, similarMetrics, starredKeys, syncOwn, addReference, keyMetricMarks, newlyStarred, tileOffers } from "../priorities/measures";
+import { GONE_WORDS, convertMeasures, convertWords, hasMeasure, measureRows, moveMeasure, roomFor, setMeasures, similarMetrics, starredKeys, syncOwn, addReference, keyMetricMarks, newlyStarred, tileOffers, chartedMeasures, refChartKey } from "../priorities/measures";
 import type { TemplateMetric } from "../improvement/templateModel";
 
 const own = (key: string, name = key): TemplateMetric => ({ key, name, unit: "", target: null, goodDirection: "up", tracking: "value", kind: "own" }) as TemplateMetric;
@@ -175,5 +175,32 @@ describe("a key metric and the tile (report 2, issue review 2026-12-08)", () => 
     const notMine = { id: "pr-4", measures: [] };
     const offers = tileOffers("in-1", starred, [converted, old, holds, notMine], (p) => p.id !== "pr-4");
     expect(offers.map((o) => `${o.priority.id}:${o.metric.key}`)).toEqual(["pr-1:scrap", "pr-3:yield"]);
+  });
+});
+
+describe("one chart a measure (report 10, issue review 2026-12-08)", () => {
+  const ownDefs = [{ key: "trifr" }, { key: "yield" }];
+  const inits: Record<string, { linked: boolean; metrics: { key: string }[] }> = {
+    "in-1": { linked: true, metrics: [{ key: "yield" }, { key: "scrap" }] },
+    "in-2": { linked: false, metrics: [{ key: "oee" }] },
+  };
+  const find = (id: string) => inits[id] ?? null;
+  it("draws own and referenced measures in the list's order", () => {
+    const { drawn, gone } = chartedMeasures([ref("in-1", "scrap"), { own: "trifr" }, ref("in-1", "yield")], ownDefs, find);
+    expect(gone).toBe(0);
+    expect(drawn.map((d) => `${d.kind}:${d.key}`)).toEqual(["ref:ref|in-1|scrap", "own:trifr", "ref:ref|in-1|yield"]);
+  });
+  it("keeps an own measure and a referenced one of the same name apart", () => {
+    const { drawn } = chartedMeasures([{ own: "yield" }, ref("in-1", "yield")], ownDefs, find);
+    expect(new Set(drawn.map((d) => d.key)).size).toBe(2);
+    expect(refChartKey("in-1", "yield")).not.toBe("yield");
+  });
+  it("does not draw a measure whose metric, initiative or link has gone, and counts it", () => {
+    const { drawn, gone } = chartedMeasures([{ own: "deleted" }, ref("in-1", "removed"), ref("in-2", "oee"), ref("in-9", "x"), { own: "trifr" }], ownDefs, find);
+    expect(drawn.map((d) => d.key)).toEqual(["trifr"]);
+    expect(gone).toBe(4);
+  });
+  it("draws nothing for an empty list", () => {
+    expect(chartedMeasures([], ownDefs, find)).toEqual({ drawn: [], gone: 0 });
   });
 });

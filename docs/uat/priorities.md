@@ -317,16 +317,16 @@ persona: orgowner
 modules: priorities/measures.ts priorities/measuresTab.ts priorities/model.ts priorities/lifecycle.ts priorities/ownMetricsTab.ts improvement/metricsList.ts improvement/initiativeRow.ts priorities/prioritiesScreen.ts store/priorities.ts
 preconditions: a priority made on this build (or converted) with no measure; two initiatives under it, each with two or more metrics, one of them named "Changeover minutes"; a third initiative under a CHILD priority with a metric; a person who can open Priorities but does not manage the org
 steps:
-1. Open the priority → Objectives. Read the page and its tile.
+1. Open the priority → Objectives. Read the page and its tile. Press "Measures".
 2. Press "Add measure". Under "From an initiative" pick a metric. Read the row and the tile.
 3. Add three more: one from the other initiative, one from the child priority's initiative, one more. Read "Add measure".
 4. On a row press ⋮ → Move up; on another ⋮ → Remove. Read the tile and the executive summary.
 5. Press "Add measure" → "＋ A measure of this priority's own". Name it "Average changeover time". Press Add metric.
-6. Choose "Create a new measure". Fill in its plan; enter two readings with "Update values".
-7. On the initiative behind a listed measure delete that metric. Unlink another listed initiative from the priority. Open Objectives again.
+6. Choose "Create a new measure". Fill in its plan. Press "Done" and enter two readings with "Update values" on its chart. Press "Measures" again.
+7. On the initiative behind a listed measure delete that metric. Unlink another listed initiative from the priority. Open Objectives again and press "Measures".
 8. With an EMPTY list, ★ an initiative on the Initiatives tab.
 9. As the person who does not manage the org, open Objectives.
-expected: step 1 the tab reads "Measures · 0 of 4", "No measure set", an "Add measure" button, and no paragraph explaining sources or ticks; the tile shows no chart; step 2 the measure is a row: its light, "Name: objective", plan and actual, and its initiative's title as a link that opens the initiative — its readings are entered THERE, one set, never a copy; the tile shows its chart; step 3 a child priority's initiative is offered "via <org>"; a metric already listed is greyed; at four the button is greyed: "A priority holds at most 4 measures. Remove one to add another."; step 4 the order changes and the tile and summary follow it; removing a reference takes it off the list and leaves the metric on its initiative; step 5 a question: "Is “Average changeover time” already measured?" offering "Use “Changeover minutes” from <initiative>" and "Create a new measure" — a duplicate is a choice; step 6 the own measure joins the list as "This priority", with its row, plan boxes and full chart under "This priority's own measures", as own metrics always had; removing it from the list asks with its number of readings and deletes them; step 7 the first row reads "No longer on its initiative", the second "Its initiative is no longer under this priority", each until removed; neither shows on the tile (before this they vanished without a word); step 8 after the usual confirmation a second question offers to add the initiative's key metrics as measures; "Not now" leaves the list empty; with a list that already has measures nothing is offered, and its stars change nothing on the priority; step 9 the rows, no ⋮ and no Add measure. A priority carried in with MORE than four shows the first four on the tile with "+n", greys the rows past four, and cannot be added to until trimmed
+expected: step 1 the tab reads "No measure set" with a "Measures" button at its top right; the tile shows no chart; the button opens the panel in the tab's own space: "Measures · 0 of 4", "No measure set", an "Add measure" button, and no paragraph explaining sources or ticks; the button now reads "Done"; step 2 the measure is a row: its light, "Name: objective", plan and actual, and its initiative's title as a link that opens the initiative — its readings are entered THERE, one set, never a copy; the tile shows its chart; step 3 a child priority's initiative is offered "via <org>"; a metric already listed is greyed; at four the button is greyed: "A priority holds at most 4 measures. Remove one to add another."; step 4 the order changes and the tile and summary follow it; removing a reference takes it off the list and leaves the metric on its initiative; step 5 a question: "Is “Average changeover time” already measured?" offering "Use “Changeover minutes” from <initiative>" and "Create a new measure" — a duplicate is a choice; step 6 the own measure joins the list as "This priority", with its row and plan boxes under "This priority's own measures"; its chart is on the tab's charts, where "Update values" enters its readings; removing it from the list asks with its number of readings and deletes them; step 7 the first row reads "No longer on its initiative", the second "Its initiative is no longer under this priority", each until removed; neither shows on the tile (before this they vanished without a word); step 8 after the usual confirmation a second question offers to add the initiative's key metrics as measures; "Not now" leaves the list empty; with a list that already has measures nothing is offered, and its stars change nothing on the priority; step 9 the charts only, with no "Measures" button. A priority carried in with MORE than four shows the first four on the tile with "+n", greys the rows past four, and cannot be added to until trimmed
 ### UAT-PRI-025 — A menu never opens off the window
 persona: orgowner
 modules: menu.ts priorities/prioritiesScreen.ts priorities/lifecycle.ts improvement/rowMenu.ts improvement/boardHeader.ts improvement/gantt.ts screens/board.ts
@@ -395,7 +395,7 @@ steps:
 1. Open Priorities and note the metric's chart on the tile.
 2. Go to the Improvement tab. Open the initiative's Metrics and enter a new reading for that metric with Update values.
 3. Click the Priorities tab. Do not refresh the browser or reopen the app.
-4. Open the priority's popup → Initiatives → the initiative's ⋮ → Edit details. Add a metric, save, then add it on the Objectives tab's list of measures. Close the popup.
+4. Open the priority's popup → Initiatives → the initiative's ⋮ → Edit details. Add a metric, save, then add it under Objectives → Measures → Add measure. Close the popup.
 expected: step 3 within a few seconds the tile's chart shows the new reading; no spinner shows and the screen stays usable while it catches up; step 4 the tile shows the new metric as soon as the popup closes
 
 ### UAT-PRI-030 — The Initiatives tab says which key metrics are on the tile
@@ -437,3 +437,27 @@ steps:
 6. From ⋮ download the poster and open it.
 7. Open Settings → Priorities and read the rows of the pillars and sub-pillars.
 expected: step 1 there is ONE header row: each pillar is a single block across its columns, and there is no separate coloured bar for each sub-pillar; the pillar with three names them in small faint text along its lower edge, each over its own column; the long name wraps to a second line and is not cut at the front; the pillar with one sub-pillar names none; the text reads clearly on both the light and the dark pillar colour; step 2 the tooltip leads with that sub-pillar's name; step 3 the matrix filters to that pillar, with one outline round its whole block, and the second click clears it; step 4 each score sits at the top right of its column inside the header and opens that sub-pillar's health check; step 5 the chip and the summary's header strip are tinted with the PILLAR's colour, not the sub-pillar's old one; step 6 the poster has the same single header, with the sub-pillars named inside it; step 7 only pillars have a colour swatch; sub-pillar rows have none
+
+### UAT-PRI-036 — Objectives shows one chart a measure, with the list behind "Measures"
+persona: orgowner
+modules: priorities/measuresTab.ts priorities/measures.ts priorities/ownMetricsTab.ts improvement/metricsCard.ts controls/KpiTrendCard/editor.ts
+preconditions: a priority you manage, viewed at its own org, that keeps one list of measures: one of its own with readings, and two that are metrics of initiatives under it, each with readings
+steps:
+1. Open the priority → Objectives. Read the tab.
+2. Read the title strip of the own measure's chart, then of a chart that comes from an initiative.
+3. Press "Update values" on the own measure's chart, enter a reading and close.
+4. Press "Measures". Read the tab and the button.
+5. Move a measure up with its ⋮, and remove another. Press "Done".
+6. Press "Open initiative" on a chart.
+7. On that initiative delete the metric. Come back to the priority's Objectives.
+expected: step 1 three charts and nothing else: no list, no form, no headings; they are in the list's order; step 2 the own measure's strip carries "Update values"; the initiative's carries "Open initiative" and no "Update values", and the line under its name ends with the initiative's title; step 3 the chart and the tile behind the popup show the new reading; step 4 the charts give way to the panel in the same space: the list with its count, "Add measure" and "This priority's own measures"; the button, in the same place, reads "Done"; there is no Save; step 5 the charts are back at once, in the new order, without the removed one; the tile follows; step 6 the popup closes and the initiative's board opens; step 7 a line above the charts says one measure cannot be drawn because its metric or initiative has gone, and to open Measures to see which; the other charts still show
+
+### UAT-PRI-037 — A reader sees the charts and no way to arrange them
+persona: viewer
+modules: priorities/measuresTab.ts priorities/lifecycle.ts
+preconditions: a priority at an org you can see and do not manage, with three measures: one its own, two from initiatives; a second priority with no measure
+steps:
+1. Open the first priority → Objectives.
+2. Read each chart's title strip.
+3. Open the second priority → Objectives.
+expected: step 1 three charts, and no "Measures" button; step 2 no chart carries "Update values"; the two from initiatives carry "Open initiative"; step 3 the tab reads "No measure set" and nothing else

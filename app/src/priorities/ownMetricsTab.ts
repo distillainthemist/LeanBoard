@@ -40,6 +40,9 @@ export interface OwnMetricsOpts {
   save: () => Promise<void>;
   /** Readings changed: read them again, repaint the screen. */
   valuesChanged: () => Promise<void>;
+  /** false = the definitions only, no charts (report 10, 2026-12-08:
+   *  the Measures panel — the charts are the tab's own view). */
+  charts?: boolean;
   /** How many own metrics at most (default: the old limit of eight). A
    *  priority with its one list of measures shares four with its
    *  references (report 20). */
@@ -113,7 +116,7 @@ export function mountOwnMetrics(o: OwnMetricsOpts): { refresh: () => void } {
   const mountCharts = () => {
     unmountCharts();
     unmountCharts = () => undefined;
-    if (!chartsHost.isConnected || metrics.length === 0) return;
+    if (o.charts === false || !chartsHost.isConnected || metrics.length === 0) return;
     unmountCharts = mountMetricsCard({
       host: chartsHost,
       title: "",
