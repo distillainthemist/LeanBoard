@@ -21,10 +21,11 @@ import {
   newPriority,
   relinkParent,
 } from "../store/priorities";
-import { addModeToggle, modal, field, OrgTree, childOrgs, priorityDialog, cascadeTargetList, CascadeTarget } from "./dialogs";
+import { addModeToggle, modal, field, OrgTree, childOrgs, mountPriorityFields, PriorityFieldsHandle, priorityDetailRows, shortPriorityDialog, cascadeTargetList, CascadeTarget } from "./dialogs";
+import { getLeaveGuard, setLeaveGuard } from "../navGuard";
 import { rememberBoardOrigin } from "../improvement/boardOrigin";
 import { popupTabFor, rememberPopupTab } from "../sessionView";
-import { promptChoice, promptConfirm } from "../prompts";
+import { promptChoice, promptConfirm, promptUnsaved } from "../prompts";
 import { initiativeRow, initiativeRowHead, rowRank } from "../improvement/initiativeRow";
 import { offerStepMessage } from "./stepMessage";
 import { openOwn } from "./actionsTabModel";
@@ -192,6 +193,10 @@ export interface LifecycleCtx {
   initiativesChanged: () => Promise<void>;
   /** Open the detail overlay for a priority (used by the review list). */
   open: (p: Priority) => void;
+  /** Past its planned end in the year in view: the tile shows its
+   *  review flag, and "Extend to <year>" is the flag's own answer. */
+  reviewDue: (p: Priority) => boolean;
+  extend: (p: Priority) => Promise<void>;
 }
 
 const btn = (label: string, cls = "app-btn"): HTMLButtonElement => {
@@ -577,38 +582,9 @@ export async function sendCascade(ctx: LifecycleCtx, p: Priority, targets: OrgRe
   }
 }
 
-/** Cascade-only dialog (overlay rail): tick child/peer orgs. */
-export function cascadeDialog(ctx: LifecycleCtx, p: Priority): void {
-  const data = ctx.data();
-  const kids = childOrgs(ctx.tree, p.org);
-  const parent = orgParent(p.org);
-  const peers = parent ? childOrgs(ctx.tree, parent).filter((o) => !sameOrg(o, p.org)) : [];
-  const targets: CascadeTarget[] = [
-    ...kids.map((o) => ({ org: o, ownerName: ctx.ownerNameFor(o), kind: "child" as const })),
-    ...peers.map((o) => ({ org: o, ownerName: ctx.ownerNameFor(o), kind: "peer" as const })),
-  ];
-  const already = new Map(data.assignments.filter((a) => a.priorityId === p.id).map((a) => [orgKey(a.org), { status: a.status, reason: a.reason }]));
-  const m = modal(ctx.host, "Cascade to…", "Children receive it to cascade down; peers receive it to share sideways. Each is a request to accept.");
-  const { box: list, picked } = cascadeTargetList(targets, already, p.org, (set) => {
-    confirm.textContent = set.size > 0 ? `This will send the priority to ${set.size} org${set.size === 1 ? "" : "s"} for acceptance.` : "";
-  });
-  m.body.appendChild(list);
-  const confirm = el("div", "app-cp-confirm", "");
-  m.body.appendChild(confirm);
-  const cancel = btn("Cancel", "app-link");
-  cancel.addEventListener("click", () => m.close());
-  const ok = btn("Send", "app-btn app-btn-primary");
-  ok.addEventListener("click", () => {
-    const chosen = targets.map((t) => t.org).filter((o) => picked.has(orgKey(o)));
-    m.close();
-    if (chosen.length === 0) return;
-    void (async () => {
-      await sendCascade(ctx, p, chosen);
-      await ctx.changed();
-    })();
-  });
-  m.footer.append(cancel, ok);
-}
+// The "Cascade to…" dialog is retired (report 11, issue review
+// 2026-12-08): cascading is done on the popup's Cascade tab, the one
+// place — the Edit form's ticks and this dialog were two more.
 
 // ---- cascade review list (§3) -------------------------------------------------------
 
@@ -678,21 +654,24 @@ export async function customiseInto(
   draft.ownerId = owner.whoId;
   draft.ownerName = owner.who;
   draft.order = data.priorities.filter((x) => orgKey(x.org) === orgKey(org) && x.pillarId === p.pillarId).length + 1;
-  const r = await priorityDialog({
+  // the SHORT form (report 11, issue review 2026-12-08): the parent's
+  // statement, there to reword. Its sub-pillar, year and owner take
+  // their defaults and are changed on Details, which opens next;
+  // cascading it on is done on its Cascade tab.
+  const ok = await shortPriorityDialog({
     host: ctx.host,
     title,
+    saveLabel: asProposal ? "Propose" : "Customise",
     priority: draft,
     pillars: data.pillars,
     periodSettings: ctx.settings.period,
     viewYear: ctx.currentPeriod,
     periods: ctx.periodsOnOffer(),
     roster: ctx.roster,
-    // a proposal is not cascaded: that waits for its acceptance
-    cascadeTargets: asProposal ? [] : childOrgs(ctx.tree, org).map((o) => ({ org: o, ownerName: ctx.ownerNameFor(o), kind: "child" as const })),
-    alreadyCascaded: [],
     ownerPicker: ctx.ownerPickerFor(org),
   });
-  if (!r) return false;
+  if (!ok) return false;
+  const r = { priority: draft };
   if (asProposal) r.priority.status = "proposed";
   r.priority.rowId = await savePriority(r.priority, data);
   data.priorities.push(r.priority);
@@ -706,18 +685,17 @@ export async function customiseInto(
     await recordAccepted(ctx, org, p, a, r.priority.id);
     await appendEvent(p, "customised", { org: orgName(org), child: r.priority.id, statement: r.priority.statement }, ctx.actor());
   }
-  for (const o of r.cascadeTo) {
-    await saveAssignment(
-      { id: "", priorityId: r.priority.id, org: o, status: "proposed", reason: "", decidedById: "", decidedByName: "", decidedAt: "", childPriorityId: "" },
-      data
-    );
-  }
-  if (r.cascadeTo.length > 0) await appendEvent(r.priority, "cascaded", { to: r.cascadeTo.map(orgName) }, ctx.actor());
   await ctx.changed();
   if (asProposal) {
     offerStepMessage({ step: "proposed", statement: r.priority.statement, org, to: [ctx.ownerFor(org)?.whoId ?? ""], linkOrg: org, period: ctx.currentPeriod }, ctx.actor(), ctx.roster);
   } else {
     offerStepMessage({ step: "customised", statement: p.statement, org, to: [p.ownerId], linkOrg: p.org, period: ctx.currentPeriod }, ctx.actor(), ctx.roster);
+  }
+  // the new priority's popup, on Details: everything else about it is set there
+  const made = ctx.data().priorities.find((x) => x.id === draft.id);
+  if (made) {
+    rememberPopupTab(made.id, "details");
+    ctx.open(made);
   }
   return true;
 }
@@ -777,7 +755,8 @@ export function pullFromAbove(ctx: LifecycleCtx, org: OrgRef, opts: { onNew?: ()
   m.body.append(search, list);
   // Adopt as-is is the primary (Ben, 2026-11-06)
   const adopt = btn(approves ? "Adopt as-is" : "Propose as-is", "app-btn app-btn-primary");
-  const custom = btn(approves ? "Adopt & customise…" : "Propose & customise…", "app-btn");
+  const custom = btn("Customise…", "app-btn");
+  custom.title = approves ? "Adopt it reworded for this org. It stays linked to its parent." : "Propose it reworded for this org. It stays linked to its parent.";
   if (!approves) m.body.appendChild(el("div", "app-cp-muted", `A pull you make is PROPOSED: it waits for ${orgName(org)}'s owner or an admin to accept.`));
   const draw = () => {
     clear(list);
@@ -836,7 +815,7 @@ export function pullFromAbove(ctx: LifecycleCtx, org: OrgRef, opts: { onNew?: ()
     const p = chosen;
     if (!p) return;
     m.close();
-    void customiseInto(ctx, org, p, null, `Adopt & customise — from ${orgName(p.org)}`, !approves);
+    void customiseInto(ctx, org, p, null, `Customise — from ${orgName(p.org)}`, !approves);
   });
   if (customise) m.footer.append(cancel, custom, adopt);
   else m.footer.append(cancel, adopt);
@@ -867,7 +846,7 @@ async function dropAdopted(ctx: LifecycleCtx, org: OrgRef, p: Priority): Promise
  *  as-is (the parent's row) — its managers get Customise and Drop.
  *  `decideAt`: the org this priority WAITS on (a cascade sent to it, or a
  *  pull one of its people proposed) — the answer is given here. */
-export function openPriorityOverlay(ctx: LifecycleCtx, p: Priority, onEdit: (p: Priority) => void, adoptedAt: OrgRef | null = null, decideAt: OrgRef | null = null): () => void {
+export function openPriorityOverlay(ctx: LifecycleCtx, p: Priority, adoptedAt: OrgRef | null = null, decideAt: OrgRef | null = null): () => void {
   const scrim = el("div", "app-cp-scrim");
   const box = el("div", "app-cp-overlay");
   scrim.appendChild(box);
@@ -878,14 +857,35 @@ export function openPriorityOverlay(ctx: LifecycleCtx, p: Priority, onEdit: (p: 
       close();
     }
   };
-  const close = () => {
+  // a route change while Details holds unsaved work asks first (the
+  // app's own leave guard, which also holds back the release notice)
+  const guardBefore = getLeaveGuard();
+  const ownGuard = async (): Promise<boolean> => (await leaveOk()) && (guardBefore ? await guardBefore() : true);
+  setLeaveGuard(ownGuard);
+  const closeNow = () => {
     scrim.remove();
     document.removeEventListener("keydown", onKey, true);
+    if (getLeaveGuard() === ownGuard) setLeaveGuard(guardBefore);
     // the matrix behind the popup shows tallies too
     if (actionsTouched) {
       actionsTouched = false;
       void ctx.changed();
     }
+  };
+  /** Close the popup — after asking, when Details holds unsaved work
+   *  (report 11, issue review 2026-12-08). `after` runs once it has
+   *  closed: what used to be the line after `close()`. */
+  const close = (after?: () => void) => {
+    if (!detailsDirty()) {
+      closeNow();
+      after?.();
+      return;
+    }
+    void leaveOk().then((ok) => {
+      if (!ok) return;
+      closeNow();
+      after?.();
+    });
   };
   document.addEventListener("keydown", onKey, true);
   scrim.addEventListener("pointerdown", (e) => {
@@ -894,10 +894,72 @@ export function openPriorityOverlay(ctx: LifecycleCtx, p: Priority, onEdit: (p: 
 
   // the tab it was left on, for the session — returning from a board
   // reopens the popup where the person was (issue 9, 2026-11-16)
-  let tab: "initiatives" | "actions" | "commentary" | "metrics" | "cascade" | "charter" | "history" = (popupTabFor(p.id) as "initiatives" | null) ?? "initiatives";
+  let tab: "initiatives" | "actions" | "commentary" | "metrics" | "details" | "cascade" | "charter" | "history" = (popupTabFor(p.id) as "initiatives" | null) ?? "initiatives";
   /** The Actions tab wrote something the screen's tallies have not seen. */
   let actionsTouched = false;
   let events: PriorityEvent[] | null = null;
+
+  // ---- Details (report 11, issue review 2026-12-08) ---------------------
+  // The priority's own fields, edited in place with ONE Save. What is
+  // typed is kept while other tabs are looked at (the tab carries a mark
+  // until it is saved); leaving the popup, or choosing an action from ⋮,
+  // asks once with the app's Save / Discard / Cancel.
+  let details: { fields: PriorityFieldsHandle; box: HTMLElement; save: HTMLButtonElement } | null = null;
+  const detailsDirty = (): boolean => details !== null && details.fields.dirty();
+  const markDetails = () => {
+    const t = box.querySelector<HTMLElement>('.app-cp-ov-tab[data-tab="details"]');
+    if (!t) return;
+    const dirty = detailsDirty();
+    t.classList.toggle("app-cp-ov-tab-unsaved", dirty);
+    t.title = dirty ? "Unsaved changes" : "";
+  };
+  /** Write Details. False when something required is still missing: the
+   *  tab is shown and nothing is saved. */
+  const saveDetails = async (): Promise<boolean> => {
+    const d = details;
+    if (d === null) return true;
+    if (d.fields.missing().length > 0) {
+      tab = "details";
+      paint();
+      return false;
+    }
+    const data = ctx.data();
+    const live = data.priorities.find((x) => x.id === p.id) ?? p;
+    const before = live.statement;
+    const copy: Priority = { ...live, org: { ...live.org }, placements: [...live.placements] };
+    d.fields.apply(copy);
+    d.save.disabled = true;
+    await savePriority(copy, data);
+    Object.assign(live, copy);
+    await appendEvent(live, "edited", before !== live.statement ? { from: before, to: live.statement } : { fields: "properties" }, ctx.actor());
+    details = null;
+    events = null;
+    await ctx.changed();
+    if (scrim.isConnected) paint();
+    return true;
+  };
+  /** May the popup be left? Asks when Details holds unsaved work. */
+  const leaveOk = async (): Promise<boolean> => {
+    if (!detailsDirty()) return true;
+    const r = await promptUnsaved();
+    if (r === "cancel") return false;
+    if (r === "discard") {
+      details = null;
+      if (scrim.isConnected) paint();
+      return true;
+    }
+    return saveDetails();
+  };
+  /** An action that leaves or changes the priority: after the same ask. */
+  const guarded = (run: () => void) => () => {
+    if (!detailsDirty()) {
+      run();
+      return;
+    }
+    void leaveOk().then((ok) => {
+      if (ok) run();
+    });
+  };
 
   const paint = () => {
     clear(box);
@@ -964,8 +1026,9 @@ export function openPriorityOverlay(ctx: LifecycleCtx, p: Priority, onEdit: (p: 
       } catch {
         /* fine */
       }
-      close();
-      window.location.hash = "#/improvement";
+      close(() => {
+        window.location.hash = "#/improvement";
+      });
     });
     // an action on the priority itself: outline, left of the one solid
     // button — for the people who manage the org it is raised at
@@ -1001,9 +1064,10 @@ export function openPriorityOverlay(ctx: LifecycleCtx, p: Priority, onEdit: (p: 
         hold.addEventListener("click", () => answer("onhold"));
         headBtns.append(decline, hold);
         if (ctx.canCustomise(at)) {
-          const customise = btn("Accept & customise…", "app-btn");
+          const customise = btn("Customise…", "app-btn");
+          customise.title = "Accept it reworded for this org. It stays linked to its parent.";
           customise.addEventListener("click", () => {
-            void customiseInto(ctx, at, live, w, `Accept & customise — from ${orgName(live.org)}`).then((ok) => {
+            void customiseInto(ctx, at, live, w, `Customise — from ${orgName(live.org)}`).then((ok) => {
               if (ok) close();
             });
           });
@@ -1027,8 +1091,8 @@ export function openPriorityOverlay(ctx: LifecycleCtx, p: Priority, onEdit: (p: 
     const adoptItems = (item: (label: string, run: () => void) => void) => {
       if (!adoptOrg) return;
       if (ctx.canCustomise(adoptOrg)) {
-        item(`Customise for ${orgName(adoptOrg)}…`, () => {
-          void customiseInto(ctx, adoptOrg, live, null, `Customise for ${orgName(adoptOrg)} — from ${orgName(live.org)}`).then((ok) => {
+        item("Customise…", () => {
+          void customiseInto(ctx, adoptOrg, live, null, `Customise — from ${orgName(live.org)}`).then((ok) => {
             if (ok) close();
           });
         });
@@ -1056,14 +1120,7 @@ export function openPriorityOverlay(ctx: LifecycleCtx, p: Priority, onEdit: (p: 
       // a proposal (issue 13, 2026-11-16): the org's owner or an admin
       // accepts or declines; whoever may add can still edit the wording
       const approves = ctx.canApprove(live.org);
-      if (can) {
-        const edit = btn("Edit…", "app-btn");
-        edit.addEventListener("click", () => {
-          close();
-          onEdit(live);
-        });
-        headBtns.appendChild(edit);
-      }
+      // (its wording is changed on Details, like any priority's)
       if (approves) {
         const decline = btn("Decline…", "app-btn");
         decline.addEventListener("click", () => {
@@ -1134,17 +1191,15 @@ export function openPriorityOverlay(ctx: LifecycleCtx, p: Priority, onEdit: (p: 
     }
     if (can && live.status === "active") {
       const more = btn("⋮", "app-btn app-cp-ov-morebtn");
-      more.title = "Cascade · Edit · Complete · Archive";
+      more.title = "Complete · Archive · Delete";
       more.addEventListener("click", () => {
         const entries: MenuEntry[] = [];
+        // every entry leaves or changes the priority: unsaved Details
+        // are asked about first
         const item = (label: string, run: () => void, danger = false) => {
-          entries.push({ label, run, danger });
+          entries.push({ label, run: guarded(run), danger });
         };
-        item("Cascade to…", () => cascadeDialog(ctx, live));
-        item("Edit…", () => {
-          close();
-          onEdit(live);
-        });
+        // (Edit is the Details tab and Cascade the Cascade tab — report 11)
         item("Complete…", () => void doClose(live, "complete"));
         item("Archive…", () => void doClose(live, "archive"));
         // the undo of Accept — for whoever may accept
@@ -1184,6 +1239,15 @@ export function openPriorityOverlay(ctx: LifecycleCtx, p: Priority, onEdit: (p: 
           })();
         }, true);
         adoptItems(item);
+        // past its planned end in the year in view: the flag's own answer
+        if (ctx.reviewDue(live)) {
+          item(`Extend to ${ctx.viewYear()}`, () => {
+            void ctx.extend(live).then(() => {
+              events = null;
+              if (scrim.isConnected) paint();
+            });
+          });
+        }
         openMenu(more, entries);
       });
       headBtns.appendChild(more);
@@ -1191,7 +1255,7 @@ export function openPriorityOverlay(ctx: LifecycleCtx, p: Priority, onEdit: (p: 
     // ✕ rides the same cluster as the actions — one row, one baseline
     const x = btn("✕", "app-btn app-cp-ov-close");
     x.title = "Close";
-    x.addEventListener("click", close);
+    x.addEventListener("click", () => close());
     headBtns.appendChild(x);
     head.appendChild(headBtns);
     box.appendChild(head);
@@ -1239,14 +1303,19 @@ export function openPriorityOverlay(ctx: LifecycleCtx, p: Priority, onEdit: (p: 
       // "Objectives", always (2026-11-18): the priority's own metrics
       // lead, its primary initiative's or the picked ones follow
       ["metrics", "Objectives"],
+      // the reference material leads with the priority's own fields,
+      // beside the tab that used to share their form (report 11)
+      ["details", "Details"],
       ["cascade", "Cascade"],
       ["charter", "Charter"],
       ["history", "History"],
     ];
     const tabDefs = allTabs.filter(([key]) => primary !== null || (key !== "commentary" && key !== "charter"));
     if (!tabDefs.some(([key]) => key === tab)) tab = "initiatives";
+    queueMicrotask(markDetails);
     for (const [key, label] of tabDefs) {
       const t = btn(label, "app-cp-ov-tab" + (tab === key ? " app-cp-ov-tab-on" : ""));
+      t.dataset.tab = key;
       t.addEventListener("click", () => {
         const leavingActions = tab === "actions" && key !== "actions";
         tab = key;
@@ -1280,9 +1349,10 @@ export function openPriorityOverlay(ctx: LifecycleCtx, p: Priority, onEdit: (p: 
       const buildRow = (r: (typeof shown)[number]): HTMLElement => {
         const isPrimary = primary?.id === r.id;
         const openBoard = () => {
-          rememberBoardOrigin("#/priorities", live.id);
-          close();
-          window.location.hash = `#/board/${r.boardId}`;
+          close(() => {
+            rememberBoardOrigin("#/priorities", live.id);
+            window.location.hash = `#/board/${r.boardId}`;
+          });
         };
         // ★ the priority's PRIMARY initiative (its charter + metrics on the
         // Charter tab) — a direct link only, set by whoever manages the
@@ -1513,9 +1583,10 @@ export function openPriorityOverlay(ctx: LifecycleCtx, p: Priority, onEdit: (p: 
           },
           refreshOwn: () => ctx.ownMetrics.refresh(live),
           openInitiative: (boardId) => {
-            rememberBoardOrigin("#/priorities", live.id);
-            close();
-            window.location.hash = `#/board/${boardId}`;
+            close(() => {
+              rememberBoardOrigin("#/priorities", live.id);
+              window.location.hash = `#/board/${boardId}`;
+            });
           },
         });
       });
@@ -1639,12 +1710,54 @@ export function openPriorityOverlay(ctx: LifecycleCtx, p: Priority, onEdit: (p: 
               actionsTouched = true;
             },
             onOpenBoard: (boardId) => {
-              rememberBoardOrigin("#/priorities", live.id);
-              close();
-              window.location.hash = `#/board/${boardId}`;
+              close(() => {
+                rememberBoardOrigin("#/priorities", live.id);
+                window.location.hash = `#/board/${boardId}`;
+              });
             },
           });
         });
+      }
+    } else if (tab === "details") {
+      if (!can) {
+        // read-only for those who cannot manage the priority
+        const rows = el("div", "app-cp-ov-details app-cp-ov-details-read");
+        for (const [label, value] of priorityDetailRows(live, data.pillars, ctx.settings.period)) {
+          const f = field(label, el("div", "app-cp-ov-detailvalue" + (value === "" ? " app-cp-muted" : ""), value !== "" ? value : "None"));
+          rows.appendChild(f);
+        }
+        body.appendChild(rows);
+      } else {
+        if (details === null) {
+          const dbox = el("div", "app-cp-ov-details");
+          const save = btn("Save", "app-btn app-btn-primary");
+          let fields: PriorityFieldsHandle | null = null;
+          const sync = () => {
+            if (!fields) return;
+            const missing = fields.missing();
+            save.disabled = missing.length > 0 || !fields.dirty();
+            save.title = missing.length > 0 ? `Still needed: ${missing.join(", ")}` : "";
+            markDetails();
+          };
+          fields = mountPriorityFields({
+            host: ctx.host,
+            priority: live,
+            pillars: data.pillars,
+            periodSettings: ctx.settings.period,
+            viewYear: ctx.viewYear(),
+            periods: ctx.periodsOnOffer(),
+            roster: ctx.roster,
+            ownerPicker: ctx.ownerPickerFor(live.org),
+            onChange: sync,
+          });
+          const foot = el("div", "app-cp-ov-detailsfoot");
+          save.addEventListener("click", () => void saveDetails());
+          foot.appendChild(save);
+          dbox.append(...fields.nodes, foot);
+          details = { fields, box: dbox, save };
+          sync();
+        }
+        body.appendChild(details.box);
       }
     } else if (tab === "cascade") {
       const ln = el("div", "app-cp-ov-cascadebody");
@@ -1652,10 +1765,7 @@ export function openPriorityOverlay(ctx: LifecycleCtx, p: Priority, onEdit: (p: 
       if (parent) {
         const prow = btn(`↑ ${orgName(parent.org)} (customised from)`, "app-cp-ov-link");
         prow.title = parent.statement;
-        prow.addEventListener("click", () => {
-          close();
-          ctx.open(parent);
-        });
+        prow.addEventListener("click", () => close(() => ctx.open(parent)));
         ln.appendChild(prow);
       } else {
         ln.appendChild(el("div", "app-cp-muted", "Set here — not cascaded from above."));
@@ -1729,6 +1839,45 @@ export function openPriorityOverlay(ctx: LifecycleCtx, p: Priority, onEdit: (p: 
         }
         ln.appendChild(row);
       }
+      // CASCADING is done here, the one place (report 11, issue review
+      // 2026-12-08: the Edit form's ticks and the "Cascade to…" dialog
+      // did the same): tick child and peer orgs, then Send.
+      if (can && live.status === "active") {
+        const kids = childOrgs(ctx.tree, live.org);
+        const above = orgParent(live.org);
+        const peers = above ? childOrgs(ctx.tree, above).filter((o) => !sameOrg(o, live.org)) : [];
+        const targets: CascadeTarget[] = [
+          ...kids.map((o) => ({ org: o, ownerName: ctx.ownerNameFor(o), kind: "child" as const })),
+          ...peers.map((o) => ({ org: o, ownerName: ctx.ownerNameFor(o), kind: "peer" as const })),
+        ];
+        const already = new Map(data.assignments.filter((a) => a.priorityId === live.id).map((a) => [orgKey(a.org), { status: a.status, reason: a.reason }]));
+        const sec = el("div", "app-cp-ov-cascadeto");
+        const head = el("div", "app-cp-ov-group", "Cascade to");
+        head.title = "Children receive it to cascade down; peers receive it to share sideways. Each is a request to accept.";
+        const confirm = el("div", "app-cp-confirm", "");
+        const send = btn("Send", "app-btn app-btn-primary");
+        send.disabled = true;
+        const { box: list, picked } = cascadeTargetList(targets, already, live.org, (set) => {
+          confirm.textContent = set.size > 0 ? `This will send the priority to ${set.size} org${set.size === 1 ? "" : "s"} for acceptance.` : "";
+          send.disabled = set.size === 0;
+        });
+        send.addEventListener("click", () => {
+          const chosen = targets.map((t) => t.org).filter((o) => picked.has(orgKey(o)));
+          if (chosen.length === 0) return;
+          send.disabled = true;
+          void (async () => {
+            await sendCascade(ctx, live, chosen);
+            await ctx.changed();
+            events = null;
+            if (scrim.isConnected) paint();
+          })();
+        });
+        const foot = el("div", "app-cp-ov-cascadefoot");
+        foot.append(confirm, send);
+        sec.append(head, list);
+        if (targets.length > 0) sec.appendChild(foot);
+        ln.appendChild(sec);
+      }
       const mine = data.assignments.filter((a) => a.priorityId === live.id);
       if (mine.length > 0) {
         const ul = el("div", "app-cp-ov-children");
@@ -1746,10 +1895,7 @@ export function openPriorityOverlay(ctx: LifecycleCtx, p: Priority, onEdit: (p: 
           if (child) row.title = child.statement;
           if (child) {
             row.classList.add("app-cp-ov-link");
-            row.addEventListener("click", () => {
-              close();
-              ctx.open(child);
-            });
+            row.addEventListener("click", () => close(() => ctx.open(child)));
           }
           if (can && live.status === "active" && (a.status === "rejected" || a.status === "onhold")) {
             const resend = btn("Re-send", "app-cp-ov-link app-cp-ov-resend");

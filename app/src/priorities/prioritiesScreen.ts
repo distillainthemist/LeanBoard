@@ -28,7 +28,6 @@ import { textOn } from "../../../shared/tokens";
 import { prioritiesSnapshotSvg } from "./snapshotSvg";
 export { prioritiesSnapshotSvg };
 import { todayIso } from "../../../shared/schema/id";
-import { openOwn } from "./actionsTabModel";
 import { showLoading } from "../loading";
 import { promptChoice, promptConfirm } from "../prompts";
 import { currentViewer } from "../runtime";
@@ -56,7 +55,6 @@ import {
 import { PHONE_WINDOW_QUERY, isPhoneWindow } from "../phone";
 import {
   buildTree,
-  CascadeTarget,
   childOrgs,
   orgSelectOptions,
   editVision,
@@ -65,17 +63,17 @@ import {
   requiredStar,
   OrgTree,
   pickOrg,
-  priorityDialog,
+  shortPriorityDialog,
   siblingOrgs,
   orgInTree,
 } from "./dialogs";
 import { loadPriorityPrefs, savePriorityPrefs, ViewMode } from "./prefs";
 import { prioritiesView, rememberPriorities, rememberShared, sharedView } from "../sessionView";
 import { mountWalk } from "./walk";
-import { rememberSummary, summaryView } from "../sessionView";
+import { rememberPopupTab, rememberSummary, summaryView } from "../sessionView";
 import { prioritiesViewUrl, takePendingPrioritiesView } from "../links";
 import { decodePrioritiesView, encodePrioritiesView } from "./viewLink";
-import { cascadeDialog, closeDialog, closePriority, LifecycleCtx, moveBackToProposed, openPriorityOverlay, pullFromAbove, reopenPriority, sendCascade } from "./lifecycle";
+import { LifecycleCtx, openPriorityOverlay, pullFromAbove } from "./lifecycle";
 import { Initiative, adminScopeFor, initiativesByPriority, orgsOf, ownersLabel, ownersTitle, statusOf } from "../improvement/initiativeModel";
 import { inPart } from "./orgPart";
 import { actionCounts, actionCountsFor, PriorityOwn, PriorityOwnAt, PriorityState, priorityStatus, PriorityStatus, statusColour, StatusResult } from "../improvement/status";
@@ -110,7 +108,6 @@ import {
   livePrimaryId,
   objectiveValues,
   stalePrimary,
-  isDescendant,
   objectiveColumns,
   periodsOnOffer as periodsOffered,
   pillarsLiveIn,
@@ -144,7 +141,6 @@ import {
   Rag,
   ragPaletteKey,
   healthChipStale,
-  isDeclined,
   sameOrg,
   strategyChips,
   Viewer,
@@ -767,6 +763,9 @@ export function mountPriorities(parent: HTMLElement, opts: PrioritiesMountOpts =
       viewerAdminScope: adminScopeFor(viewer.role, viewer.site),
       initiativesChanged: reloadInitiatives,
       open: (p) => openOverlay(p),
+      // past its planned end in the year in view, and the flag's answer
+      reviewDue: (p) => reviewDue(settings.period, p, state.period),
+      extend: (p) => extendPriority(p),
     };
     const openOverlay = (p: Priority) => {
       // shown ADOPTED at the viewed org: its managers get Customise / Drop
@@ -774,7 +773,7 @@ export function mountPriorities(parent: HTMLElement, opts: PrioritiesMountOpts =
       // …or it WAITS on this org (a cascade, a proposed pull): the answer
       // is given in the popup (2026-11-18 — it was a separate list)
       const waits = reviewQueue(state.org, data.assignments).some((a) => a.priorityId === p.id);
-      openPriorityOverlay(ctx, p, (live) => void editPriority(live), adopted ? state.org : null, waits ? state.org : null);
+      openPriorityOverlay(ctx, p, adopted ? state.org : null, waits ? state.org : null);
     };
 
     // ---- the render -------------------------------------------------------
@@ -2001,21 +2000,18 @@ export function mountPriorities(parent: HTMLElement, opts: PrioritiesMountOpts =
       }
       const siblings = visibleFor(state.org).filter((x) => colOf(x) === colOf(p) && orgKey(x.org) === orgKey(state.org));
       const i = siblings.indexOf(p);
+      // SHORTCUTS only (report 11, issue review 2026-12-08): the menu had
+      // grown to ten entries, most of them a second road to something
+      // the popup does. Edit, Cascade, Complete, Archive, Move back and
+      // Reopen are the popup's — its Details and Cascade tabs, its ⋮ and
+      // its header — and a click on the tile opens it.
       const m = openMenu(anchor, [
-        item("Edit…", () => void editPriority(p)),
-        // past its planned end in the year in view: the flag's own answer
-        // (report 23, 2026-11-25 — the form's Start period was changed
-        // instead, which blanked the sub-pillar and held Save)
-        reviewDue(settings.period, p, state.period) && item(`Extend to ${state.period}`, () => void extendPriority(p)),
         item("Add action…", () => addActionTo(p), !canRaiseOn(p)),
         item("Move up", () => void reorder(siblings, i, i - 1), i <= 0),
         item("Move down", () => void reorder(siblings, i, i + 1), i < 0 || i >= siblings.length - 1),
-        item("Cascade to…", () => cascadeDialog(ctx, p), p.status !== "active"),
-        item("Complete…", () => void closeFromCard(p, "complete"), p.status !== "active"),
-        item("Archive…", () => void closeFromCard(p, "archive"), p.status !== "active"),
-        // the undo of Accept, for whoever may accept (Ben, 2026-11-16)
-        canApprove(p.org) && item("Move back to proposed…", () => void moveBackToProposed(ctx, p), p.status !== "active"),
-        item("Reopen", () => void reopenPriority(ctx, p), p.status === "active" || p.status === "proposed" || (isDeclined(p) && !canApprove(p.org))),
+        // past its planned end in the year in view: the flag's own answer
+        // (report 23, 2026-11-25), while the tile shows the flag
+        reviewDue(settings.period, p, state.period) && item(`Extend to ${state.period}`, () => void extendPriority(p)),
       ]);
       cleanups.push(() => m.close());
     };
@@ -2051,11 +2047,6 @@ export function mountPriorities(parent: HTMLElement, opts: PrioritiesMountOpts =
       await placeUnder(data.priorities.find((x) => x.id === p.id) ?? p);
     };
 
-    const closeFromCard = async (p: Priority, mode: "complete" | "archive") => {
-      const r = await closeDialog(wrap, p, mode, openOwn(priorityActionsOf(p)));
-      if (r) await closePriority(ctx, p, mode, r);
-    };
-
     const reorder = async (siblings: Priority[], from: number, to: number) => {
       if (to < 0 || to >= siblings.length) return;
       const list = siblings.slice();
@@ -2082,22 +2073,6 @@ export function mountPriorities(parent: HTMLElement, opts: PrioritiesMountOpts =
 
     // ---- add / edit -----------------------------------------------------------
 
-    const cascadeTargetsFor = (p: Priority | null): CascadeTarget[] => {
-      const org = p ? p.org : state.org;
-      const kids = childOrgs(tree, org);
-      const parent = orgParent(org);
-      const peers = parent ? childOrgs(tree, parent).filter((o) => !sameOrg(o, org)) : [];
-      const named = (o: OrgRef) => {
-        // areas fall to their department's owner for the label
-        const govern = orgLevel(o) === "area" ? { ...o, area: "" } : o;
-        return owners[orgKey(govern)]?.[0]?.who ?? "";
-      };
-      return [
-        ...kids.map((o) => ({ org: o, ownerName: named(o), kind: "child" as const })),
-        ...peers.map((o) => ({ org: o, ownerName: named(o), kind: "peer" as const })),
-      ];
-    };
-
     const actor = () => ({ whoId: viewer.whoId, who: me?.who ?? who?.name ?? "" });
 
     /** ＋ Priority (Ben, 2026-11-06): ONE dialog with a Pull from above /
@@ -2118,6 +2093,12 @@ export function mountPriorities(parent: HTMLElement, opts: PrioritiesMountOpts =
       return b;
     };
 
+    /** ＋ Priority → New (report 11, issue review 2026-12-08): the
+     *  STATEMENT only. Its sub-pillar is the column last clicked — asked
+     *  only when there is none, or it cannot carry — and its year and
+     *  owner take their defaults, said in one muted line. It saves, and
+     *  the popup opens on Details, where everything else about it is set.
+     *  Cascading is done on the popup's Cascade tab. */
     const addPriority = async (withToggle = false) => {
       const draft = newPriority(state.org, state.period !== "" ? state.period : currentPeriod);
       // the org's owner by default; the person adding it when none is set
@@ -2126,14 +2107,13 @@ export function mountPriorities(parent: HTMLElement, opts: PrioritiesMountOpts =
         draft.ownerId = defaultOwner.whoId;
         draft.ownerName = defaultOwner.who;
       }
-      const inColumn = visibleFor(state.org).filter((x) => colOf(x) === (state.lastColumn || ""));
-      draft.order = inColumn.length + 1;
       // the org's owner or an admin adds; anyone else who may add
       // PROPOSES — it waits in the Proposed row (issue 13, 2026-11-16)
       const approves = canApprove(state.org);
-      const r = await priorityDialog({
+      const ok = await shortPriorityDialog({
         host: wrap,
         title: approves ? "Add priority" : "Propose a priority",
+        saveLabel: approves ? "Add" : "Propose",
         priority: draft,
         pillars: data.pillars,
         periodSettings: settings.period,
@@ -2141,64 +2121,27 @@ export function mountPriorities(parent: HTMLElement, opts: PrioritiesMountOpts =
         preselectPillarId: state.lastColumn,
         periods: periodsOnOffer(),
         roster,
-        // a proposal is not cascaded: that waits for its acceptance
-        cascadeTargets: approves ? cascadeTargetsFor(null) : [],
-        alreadyCascaded: [],
         ownerPicker: ownerPickerFor(state.org),
         onPull: withToggle ? () => openAddMenu() : undefined,
       });
-      if (!r) return;
-      if (!approves) r.priority.status = "proposed";
-      r.priority.rowId = await savePriority(r.priority, data);
-      data.priorities.push(r.priority);
-      await appendEvent(r.priority, approves ? "created" : "proposed", { statement: r.priority.statement }, actor());
-      if (approves) await cascade(r.priority, r.cascadeTo);
-      else {
+      if (!ok) return;
+      // last in the column it landed in
+      draft.order = visibleFor(state.org).filter((x) => colOf(x) === colOf(draft)).length + 1;
+      if (!approves) draft.status = "proposed";
+      draft.rowId = await savePriority(draft, data);
+      data.priorities.push(draft);
+      await appendEvent(draft, approves ? "created" : "proposed", { statement: draft.statement }, actor());
+      if (!approves) {
         zoneOpen.proposed = true; // show the person where it went
         // …and offer to tell the one who decides
-        offerStepMessage({ step: "proposed", statement: r.priority.statement, org: state.org, to: [ownerFor(state.org)?.whoId ?? ""], linkOrg: state.org, period: state.period }, actor(), roster);
+        offerStepMessage({ step: "proposed", statement: draft.statement, org: state.org, to: [ownerFor(state.org)?.whoId ?? ""], linkOrg: state.org, period: state.period }, actor(), roster);
       }
       await reload();
-    };
-
-    const editPriority = async (p: Priority) => {
-      // the form asks for the sub-pillar of every year that needs asking
-      // (2026-11-18): it is handed the priority as recorded and every
-      // pillar row, and returns the home and the earlier placements —
-      // the "from this year, or every year?" question after Save is gone
-      const copy: Priority = { ...p, org: { ...p.org }, placements: [...p.placements] };
-      const already = data.assignments.filter((a) => a.priorityId === p.id).map((a) => ({ org: a.org, status: a.status, reason: a.reason }));
-      const r = await priorityDialog({
-        host: wrap,
-        title: "Edit priority",
-        priority: copy,
-        pillars: data.pillars,
-        periodSettings: settings.period,
-        viewYear: state.period,
-        periods: periodsOnOffer(),
-        roster,
-        cascadeTargets: cascadeTargetsFor(p),
-        alreadyCascaded: already,
-        ownerPicker: ownerPickerFor(p.org),
-      });
-      if (!r) return;
-      const before = p.statement;
-      await savePriority(r.priority, data);
-      Object.assign(p, r.priority);
-      await appendEvent(
-        p,
-        "edited",
-        before !== p.statement ? { from: before, to: p.statement } : { fields: "properties" },
-        actor()
-      );
-      await cascade(p, r.cascadeTo);
-      await reload();
-    };
-
-    /** Create proposed assignments for the chosen orgs (skipping any that
-     *  already have one) and log the cascade event. */
-    const cascade = async (p: Priority, targets: OrgRef[]) => {
-      await sendCascade(ctx, p, targets.filter((o) => !isDescendant(p.org, o)));
+      const made = data.priorities.find((x) => x.id === draft.id);
+      if (made) {
+        rememberPopupTab(made.id, "details");
+        openOverlay(made);
+      }
     };
 
     // to first paint: the figure in the toolbar is this, and is set before

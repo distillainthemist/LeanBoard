@@ -973,7 +973,7 @@ super admin manages them all).
 **The first release is ready on Ben's word:** tranches 1 to 3, app
 only, no schema.
 
-### Tranche 4 — issues 11, 10, 12 (walked 2026-12-09)
+### Tranche 4 — issues 11, 10, 12 (walked 2026-12-09, built the same day)
 
 | Item | Decision | Ben |
 |---|---|---|
@@ -982,6 +982,63 @@ only, no schema.
 | 10: the older-rule tab | Left exactly as it is; removed in a later release once production has pressed "Convert measures". From the code check: a referenced measure has NO chart on the tab today (a line of text and an Open link), so its chart is new work, about half a day not counted; the chart card's read-only rule is card-wide and becomes per chart; a measure whose metric or initiative has gone is not drawn and shows in the panel with its reason | Choice 1 |
 | 10: what the Measures panel is | In the tab's own space: "Measures" swaps the charts for the panel and "Done" swaps back, the button in the same place. No dialog on a dialog. The list already saves as it goes, so the panel has no Save | Choice 1 |
 | 12: how far "the colour is not kept" goes | Retired EVERYWHERE: the matrix bar goes, and the popup's chip, the executive summary's strip, the poster and the shared picture paint the PILLAR's colour. The swatch leaves sub-pillar rows in Settings. Stored colours stay in the data. Names: small and faint along the pillar header's lower edge, wrapping to two lines then "…"; none for a lone sub-pillar; the health score is its own piece top right of its column (a button cannot sit in a button); a click on a name filters to the pillar. The phone shows the walk and has no bar to change | Choice 1 |
+
+**As built.**
+
+- **Issue 12** (commit `787b344`). `headerNames` and `pillarColour`
+  in `priorities/model.ts`. The matrix places the pillar's bar and,
+  for a pillar with several sub-pillars, a strip in the grid's second
+  row that reads as the same block; the health score is its own grid
+  item over its column. The picture moved to `snapshotSvg.ts` so it
+  can be tested. Text on a pillar's colour is `textOn` everywhere, the
+  poster included (`posterInk`), so a light pillar colour now reads
+  dark. The Settings swatch shows on pillars only. UAT-PRI-038.
+- **Issue 10** (commit `8fa2c4d`). `measuresTab.ts` has two views in
+  one space. `chartedMeasures` (`measures.ts`) decides what is drawn;
+  the charts are ONE Metrics card over own and referenced measures,
+  which gained `sites`, `readOnlyFor`, `noteFor` and `titleActionFor`,
+  and the chart a `titleAction`. A referenced measure's readings are
+  located through its initiative's board. `ownMetricsTab` takes
+  `charts: false` for the panel. UAT-PRI-024 rewritten, UAT-PRI-036,
+  UAT-PRI-037.
+- **Issue 11.** `mountPriorityFields` (`dialogs.ts`) is the one set of
+  fields, drawn whole on the Details tab and short in
+  `shortPriorityDialog` (Add, Customise). `priorityDialog` and
+  `cascadeDialog` are deleted. In the popup: `details` holds the
+  draft across tab switches, `leaveOk` asks with `promptUnsaved`,
+  `close(after)` and `guarded(run)` put every way out behind it, and
+  the app's leave guard is held while the popup is open. The Cascade
+  tab has the ticks and Send. The tile menu is Add action, Move up,
+  Move down, and Extend while flagged. The popup's ⋮ is Complete,
+  Archive, Move back to proposed, Delete, Customise, Drop, and Extend
+  while flagged. Twelve existing UAT cases reworded; UAT-PRI-032 to
+  UAT-PRI-035.
+
+**Deviations from the walk, and effects to know.**
+
+| # | What | Why |
+|---|---|---|
+| 1 | "Add from a column" is the toolbar's ＋ Priority after a column has been clicked, as today. No button was added to each column | An earlier decision keeps empty cells blank and the toolbar's button the one road. The short form asks for the sub-pillar when no column is in hand |
+| 2 | The muted defaults line is not editable in the form | The popup opens on Details the moment the form is saved, and everything on the line is changed there |
+| 3 | A customised copy's short description is changed on Details, not in the form | The short form holds the statement only. The description is still copied from the parent (Q12 of 2026-12-02) and is on screen, editable, straight after |
+| 4 | A proposal's header lost its "Edit…" button | Its wording is changed on Details, like any priority's |
+| 5 | The popup's tab strip scrolls sideways on a narrow popup | Eight tabs do not fit a phone's width. Seven already did not |
+| 6 | A chart from an initiative names that initiative under its title | Without it two measures of the same name from two initiatives could not be told apart |
+| 7 | The old "take a cascade back" is NOT in this tranche | It is issue 8, tranche 5. Today's Cascade tab still lists what was sent, with Re-send |
+
+**Checked in the harness:** the header at two and three sub-pillars,
+its filter and the Settings swatch; the Objectives tab with an own and
+a referenced measure, and the panel; Details (every field, one Save,
+the dot, the prompt on ✕, Cancel and Save); the short Add with and
+without a column; Customise from a waiting cascade; cascading from
+the tab; both menus, with Extend in a year past the planned end; the
+read-only Details as a plain user. **Not seen running:** a pillar
+with ONE sub-pillar (the seed has none), the health score in the
+header (the harness has no health checks), the poster as a PDF, the
+popup on a phone, and a route change with unsaved Details.
+
+Tests: 2,008 pass. Typecheck, root typecheck and the four gates
+clean. 318 UAT cases compile.
 
 ## Close-out (completed in Phase 4)
 

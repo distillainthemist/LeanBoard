@@ -3887,9 +3887,29 @@ button.app-cp-card-held { opacity: 0.72; }
 /* min-height 0: without it the column grows to its content and the
    popup clips the bottom instead of the body scrolling (issue 32) */
 .app-cp-ov-left { display: flex; flex-direction: column; min-width: 0; min-height: 0; }
-.app-cp-ov-tabs { display: flex; gap: 2px; padding: 8px 14px 0; border-bottom: 1px solid #ece8e0; }
+/* eight tabs since Details (report 11, 2026-12-08): on a narrow popup the
+   strip scrolls sideways rather than cut its last tabs off */
+.app-cp-ov-tabs { display: flex; gap: 2px; padding: 8px 14px 0; border-bottom: 1px solid #ece8e0; overflow-x: auto; scrollbar-width: none; }
+.app-cp-ov-tabs::-webkit-scrollbar { display: none; }
+.app-cp-ov-tabs .app-cp-ov-tab { flex: none; white-space: nowrap; }
 .app-cp-ov-tab { border: none; background: none; font: inherit; font-size: 13px; font-weight: 600; color: #6d675c; padding: 8px 12px; cursor: pointer; border-bottom: 2px solid transparent; min-height: 40px; }
 .app-cp-ov-tab-on { color: #26241f; border-bottom-color: #26241f; }
+/* Details (report 11, issue review 2026-12-08): the priority's own
+   fields in the popup, one Save; the tab carries a dot while it holds
+   unsaved work */
+.app-cp-ov-tab-unsaved::after { content: ""; display: inline-block; width: 7px; height: 7px; margin-left: 6px; border-radius: 50%; background: var(--app-accent, #b8521c); vertical-align: 1px; }
+.app-cp-ov-details { display: flex; flex-direction: column; gap: 12px; max-width: 640px; padding: 4px 2px 8px; }
+.app-cp-ov-details .app-input { width: 100%; box-sizing: border-box; }
+.app-cp-ov-details .app-field { max-width: none; }
+.app-cp-ov-detailsfoot { display: flex; justify-content: flex-end; }
+.app-cp-ov-detailvalue { font-size: 14px; line-height: 1.4; color: #26241f; white-space: pre-wrap; overflow-wrap: anywhere; }
+.app-cp-ov-detailvalue.app-cp-muted { color: #8a8478; }
+/* the short Add / Customise form: what else it will be saved with */
+.app-cp-defaults { font-size: 12.5px; }
+/* cascading is done on the Cascade tab */
+.app-cp-ov-cascadeto { margin-top: 14px; display: flex; flex-direction: column; gap: 6px; max-width: 640px; }
+.app-cp-ov-cascadefoot { display: flex; align-items: center; justify-content: flex-end; gap: 12px; }
+.app-cp-ov-cascadefoot .app-cp-confirm { margin-right: auto; }
 .app-cp-ov-body { padding: 16px 22px; overflow: auto; flex: 1; font-size: 13.5px; }
 /* Settings → Priorities → Strategic pillars: the year in view */
 .app-pr-lens { align-items: center; gap: 10px; flex-wrap: wrap; margin: 6px 0 10px; }

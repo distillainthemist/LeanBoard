@@ -547,34 +547,304 @@ export function cascadeTargetList(
   return { box, picked };
 }
 
-export interface PriorityDialogOpts {
+// ---- a priority's fields (issue review 2026-12-08, report 11) ------------------
+// ONE set of fields, drawn in two places: the popup's Details tab (every
+// field, edited in place with one Save) and the short form that adds or
+// customises a priority (the statement, and the sub-pillar only when it
+// has to be asked). The "Edit priority" form that held them, and its
+// cascade ticks, are retired: the popup is the one place, and cascading
+// is done on its Cascade tab.
+
+export interface PriorityFieldsOpts {
+  /** Where the owner picker opens. */
   host: HTMLElement;
-  title: string;
-  priority: Priority; // a copy the dialog mutates
-  /** EVERY pillar row of the company, every year's: the form asks for
+  /** Read, never written here: `apply` writes the priority handed to it. */
+  priority: Priority;
+  /** EVERY pillar row of the company, every year's: the fields ask for
    *  the sub-pillar of each year the priority runs through that needs
-   *  asking (2026-11-18) — it used to be handed one year's set. */
+   *  asking (2026-11-18). */
   pillars: Pillar[];
   /** The period rules the years are stepped and compared by. */
   periodSettings: PeriodSettings;
   /** The year in view: a move "from this year" is offered for it. */
   viewYear: string;
-  /** Pre-select this sub-pillar (the column last interacted with). */
+  /** Pre-select this sub-pillar (the column the priority is added in). */
   preselectPillarId?: string;
   periods: string[]; // current + neighbours, for the select
   roster: RosterPerson[];
-  /** Cascade targets on offer: children of the org + peers, each with its
-   *  owner's name for the row ("Warehouse · K. Lowe"). */
-  cascadeTargets: CascadeTarget[];
-  /** Existing assignments of this priority: live ones show ticked and
-   *  locked; declined / parked ones can be ticked again to re-send. */
-  alreadyCascaded: { org: OrgRef; status: string; reason: string }[];
   /** The owner picker's suggested people and directory road. */
   ownerPicker?: OwnerPickerExtras;
-  /** Add priority below the company (Ben, 2026-11-06): the dialog opens
-   *  with a Pull from above / New priority toggle; choosing Pull closes
-   *  this form (resolving null) and hands over. */
-  onPull?: () => void;
+  /** The short form: the statement alone. The sub-pillar is asked only
+   *  when none is given, or the one given cannot carry through the
+   *  priority's years. Everything else takes the priority's values as
+   *  they stand (its defaults) and is changed later on Details. */
+  short?: boolean;
+  /** A field changed (the host repaints its Save and its unsaved mark). */
+  onChange: () => void;
+}
+
+export interface PriorityFieldsHandle {
+  nodes: HTMLElement[];
+  /** What is still needed before it can be saved ("Statement", "Sub-pillar"). */
+  missing: () => string[];
+  /** Differs from the priority as it was handed in. */
+  dirty: () => boolean;
+  /** Write the fields onto `p`: its home and placements included. */
+  apply: (p: Priority) => void;
+  focus: () => void;
+  /** The short form's defaults in words: "<sub-pillar> · 2026 · owner X". */
+  defaultsLine: () => string;
+}
+
+export function mountPriorityFields(o: PriorityFieldsOpts): PriorityFieldsHandle {
+  const p = o.priority;
+  const short = o.short === true;
+
+  const statement = el("textarea", "app-input app-cp-statement") as HTMLTextAreaElement;
+  statement.rows = 3;
+  statement.placeholder = "What must this org achieve? One short statement.";
+  statement.value = p.statement;
+  statement.spellcheck = true;
+
+  // the short description (issue review 2026-12-02, issue 1): one
+  // paragraph, 300 characters and no more, its count in the label line
+  // (lean dialogs: no sentence under the field)
+  const desc = el("textarea", "app-input app-cp-shortdesc") as HTMLTextAreaElement;
+  desc.rows = 2;
+  desc.maxLength = SHORT_DESCRIPTION_MAX;
+  desc.value = oneParagraph(p.shortDescription);
+  desc.spellcheck = true;
+  const descCount = el("span", "app-cp-count", shortDescriptionCount(desc.value));
+  // Enter makes no line (and must not be read as a dialog's own key)
+  desc.addEventListener("keydown", (e) => {
+    if (e.key === "Enter" && !e.isComposing) e.preventDefault();
+  });
+  desc.addEventListener("input", () => {
+    // a paste with line breaks: one paragraph, the cursor kept after it
+    const clean = oneParagraph(desc.value);
+    if (clean !== desc.value) {
+      const at = Math.max(0, Math.min(clean.length, desc.selectionStart - (desc.value.length - clean.length)));
+      desc.value = clean;
+      desc.setSelectionRange(at, at);
+    }
+    descCount.textContent = shortDescriptionCount(desc.value);
+    o.onChange();
+  });
+
+  // owner
+  let owner: PersonRef | null = p.ownerId !== "" ? { whoId: p.ownerId, who: p.ownerName } : null;
+  const ownerRow = el("div", "app-cp-ownerrow");
+  const ownerName = el("span", "app-cp-ownername", "");
+  const ownerBtn = el("button", "app-btn", "Choose…") as HTMLButtonElement;
+  ownerBtn.type = "button";
+  const paintOwner = () => {
+    ownerName.textContent = owner ? owner.who : "No owner";
+    ownerName.classList.toggle("app-cp-muted", !owner);
+  };
+  ownerBtn.addEventListener("click", () => {
+    void pickOwner(o.host, o.roster, owner, "owner", o.ownerPicker).then((r) => {
+      if (r === null) return;
+      owner = r === "clear" ? null : r;
+      paintOwner();
+      o.onChange();
+    });
+  });
+  paintOwner();
+  ownerRow.append(ownerName, ownerBtn);
+
+  // the span (2026-10-02): a START period, an optional PLANNED end; the
+  // real end is stamped when the priority closes, never typed
+  const period = el("select", "app-input") as HTMLSelectElement;
+  const periods = o.periods.includes(p.period) || p.period === "" ? o.periods : [p.period, ...o.periods];
+  for (const per of periods) {
+    const opt = el("option", "", per) as HTMLOptionElement;
+    opt.value = per;
+    if (per === p.period) opt.selected = true;
+    period.appendChild(opt);
+  }
+  const planned = el("select", "app-input") as HTMLSelectElement;
+  const noPlanned = el("option", "", "No planned end") as HTMLOptionElement;
+  noPlanned.value = "";
+  planned.appendChild(noPlanned);
+  for (const per of periods.includes(p.plannedEnd) || p.plannedEnd === "" ? periods : [...periods, p.plannedEnd]) {
+    const opt = el("option", "", per) as HTMLOptionElement;
+    opt.value = per;
+    if (per === p.plannedEnd) opt.selected = true;
+    planned.appendChild(opt);
+  }
+
+  const notes = el("textarea", "app-input") as HTMLTextAreaElement;
+  notes.rows = 2;
+  notes.value = p.notes;
+  notes.placeholder = "Optional notes";
+  notes.addEventListener("input", () => o.onChange());
+
+  // ---- the sub-pillar, year by year (2026-11-18) -----------------------
+  // It sits AFTER the years, because it depends on them: one select for
+  // the start year, and another only for a later year in which that
+  // choice cannot carry (its sub-pillar ended and nothing follows it).
+  // `picks`: year → the sub-pillar chosen from that year on.
+  const ps = o.periodSettings;
+  let picks: Record<string, string> = picksOf(ps, p, o.pillars);
+  let startWas = period.value;
+  if (picks[startWas] === undefined && (o.preselectPillarId ?? "") !== "") picks[startWas] = o.preselectPillarId ?? "";
+  const subBox = el("div", "app-cp-subpillars");
+  /** How far ahead the fields look: the pillars' own last change — and
+   *  the year in view, where a move may be made — but never past the
+   *  planned end. */
+  const until = (): string => {
+    let far = lastSetUpYear(ps, o.pillars);
+    for (const y of [o.viewYear, ...Object.keys(picks)]) if (y !== "" && (far === "" || comparePeriods(ps, y, far) > 0)) far = y;
+    if (planned.value !== "" && (far === "" || comparePeriods(ps, planned.value, far) < 0)) far = planned.value;
+    return far === "" || comparePeriods(ps, far, period.value) < 0 ? period.value : far;
+  };
+  const planNow = () => subPillarPlan(ps, o.pillars, period.value, until(), picks);
+  // the short form asks the sub-pillar only when it must: none was
+  // given, or the one given cannot carry through the priority's years
+  const askSub = !short || !planNow().complete;
+  const subSelect = (row: SubPillarRow): HTMLSelectElement => {
+    const sel = el("select", "app-input") as HTMLSelectElement;
+    const none = el("option", "", "Choose a sub-pillar…") as HTMLOptionElement;
+    none.value = "";
+    sel.appendChild(none);
+    const live = pillarsLiveIn(ps, o.pillars, row.year);
+    for (const l1 of strategyChips(live)) {
+      const subs = row.options.filter((x) => x.parentId === l1.id);
+      if (subs.length === 0) continue;
+      const group = el("optgroup") as HTMLOptGroupElement;
+      group.label = l1.name;
+      for (const sub of subs) {
+        const opt = el("option", "", sub.name) as HTMLOptionElement;
+        opt.value = sub.id;
+        if (sub.id === row.pillarId) opt.selected = true;
+        group.appendChild(opt);
+      }
+      sel.appendChild(group);
+    }
+    sel.addEventListener("change", () => {
+      picks = { ...picks, [row.year]: sel.value };
+      paintSubs();
+    });
+    return sel;
+  };
+  const paintSubs = () => {
+    clear(subBox);
+    const plan = planNow();
+    plan.rows.forEach((row, n) => {
+      // a year with nothing to choose says so — never an empty
+      // required field that holds Save without a word (report 23)
+      if (row.options.length === 0) {
+        const f = field(n === 0 ? "Sub-pillar" : `Sub-pillar from ${row.year}`, el("div", "app-cp-nosubs", `No sub-pillars are set for ${row.year} yet. A super admin sets them in Settings → Priorities.`));
+        f.querySelector(".app-field-label")?.appendChild(requiredStar());
+        subBox.appendChild(f);
+        return;
+      }
+      const f = field(n === 0 ? "Sub-pillar" : `Sub-pillar from ${row.year}`, subSelect(row));
+      f.querySelector(".app-field-label")?.appendChild(requiredStar());
+      // a move the person chose to make can be taken back; one the
+      // years force cannot
+      if (n > 0 && !row.forced) {
+        const undo = el("button", "app-link app-cp-subundo", "Remove") as HTMLButtonElement;
+        undo.type = "button";
+        undo.title = `Keep the earlier sub-pillar from ${row.year} on`;
+        undo.addEventListener("click", () => {
+          const next = { ...picks };
+          delete next[row.year];
+          picks = next;
+          paintSubs();
+        });
+        f.appendChild(undo);
+      }
+      subBox.appendChild(f);
+    });
+    // a move from the year in view (it was a question after Save:
+    // "from 2027, or for every year?") — the full fields only
+    const view = o.viewYear;
+    if (!short && plan.complete && view !== "" && comparePeriods(ps, view, period.value) > 0 && (planned.value === "" || comparePeriods(ps, view, planned.value) <= 0) && !plan.rows.some((r) => r.year === view)) {
+      const move = el("button", "app-link app-cp-submove", `＋ Change from ${view}`) as HTMLButtonElement;
+      move.type = "button";
+      move.title = `Put it under a different sub-pillar from ${view} on; the earlier years stay as they are`;
+      move.addEventListener("click", () => {
+        // opens on the sub-pillar it would sit under that year anyway
+        const rows = planNow().rows;
+        const home = placementsFromRows(ps, rows);
+        picks = { ...picks, [view]: pillarIdIn(ps, { pillarId: home.pillarId, placements: home.placements }, view, o.pillars) };
+        paintSubs();
+      });
+      subBox.appendChild(move);
+    }
+    o.onChange();
+  };
+  // a changed start takes the first choice with it; later years' picks
+  // that fall before it go
+  period.addEventListener("change", () => {
+    const next: Record<string, string> = {};
+    // the VERSION of that sub-pillar in force in the new start year: a
+    // sub-pillar that was followed by another is still the choice
+    // (report 23, 2026-11-25 — the raw id was carried, was not in force
+    // that year, and the field went blank)
+    if (picks[startWas] !== undefined) next[period.value] = pillarIdIn(ps, { pillarId: picks[startWas], placements: [] }, period.value, o.pillars);
+    for (const [y, id] of Object.entries(picks)) if (comparePeriods(ps, y, period.value) > 0) next[y] = id;
+    picks = next;
+    startWas = period.value;
+    paintSubs();
+  });
+  planned.addEventListener("change", () => paintSubs());
+  statement.addEventListener("input", () => o.onChange());
+
+  const labelled = (label: string, control: HTMLElement, opts: { required?: boolean; title?: string } = {}): HTMLElement => {
+    const f = field(label, control);
+    const lab = f.querySelector<HTMLElement>(".app-field-label");
+    if (lab && opts.required) lab.appendChild(requiredStar());
+    // what a helper sentence used to say under the field is the label's
+    // tooltip (lean dialogs: no sentences under fields)
+    if (lab && opts.title) lab.title = opts.title;
+    return f;
+  };
+  const descField = labelled("Short description", desc);
+  descField.querySelector(".app-field-label")?.appendChild(descCount);
+  const statementField = labelled("Statement", statement, { required: true });
+  const nodes: HTMLElement[] = short
+    ? [statementField, ...(askSub ? [subBox] : [])]
+    : [
+        statementField,
+        descField,
+        labelled("Owner", ownerRow),
+        labelled("Start period", period, { required: true }),
+        labelled("Planned end", planned, { title: "Optional. Still open past it, the priority asks for a review — it never closes on its own." }),
+        subBox,
+        labelled("Notes", notes),
+      ];
+
+  /** Everything the fields hold, as one comparable value. */
+  const snapshot = (): string =>
+    JSON.stringify([statement.value.trim(), oneParagraph(desc.value).trim(), owner?.whoId ?? "", period.value, planned.value, notes.value.trim(), Object.entries(picks).sort(([x], [y]) => (x < y ? -1 : 1))]);
+  paintSubs();
+  const was = snapshot();
+
+  return {
+    nodes,
+    missing: () => [statement.value.trim() === "" ? "Statement" : "", planNow().complete ? "" : "Sub-pillar"].filter((x) => x !== ""),
+    dirty: () => snapshot() !== was,
+    apply: (target) => {
+      const home = placementsFromRows(ps, planNow().rows);
+      target.statement = statement.value.trim();
+      target.shortDescription = oneParagraph(desc.value).trim();
+      target.pillarId = home.pillarId;
+      target.placements = home.placements;
+      target.ownerId = owner?.whoId ?? "";
+      target.ownerName = owner?.who ?? "";
+      target.period = period.value;
+      target.plannedEnd = planned.value;
+      target.notes = notes.value.trim();
+    },
+    focus: () => statement.focus(),
+    defaultsLine: () => {
+      const home = placementsFromRows(ps, planNow().rows);
+      const sub = askSub ? "" : (o.pillars.find((x) => x.id === home.pillarId)?.name ?? "");
+      return [sub, period.value, owner ? `owner ${owner.who}` : "no owner"].filter((x) => x !== "").join(" · ");
+    },
+  };
 }
 
 /** The Pull / New toggle at the head of Add priority (both faces). */
@@ -596,12 +866,47 @@ export function addModeToggle(mode: "pull" | "new", onChange: (m: "pull" | "new"
   return row;
 }
 
-export interface PriorityDialogResult {
-  priority: Priority;
-  cascadeTo: OrgRef[];
+/** A priority's fields in words, for someone who may read and not change
+ *  them (the Details tab): [label, value]. A sub-pillar that changes
+ *  with the years is said year by year. */
+export function priorityDetailRows(p: Priority, pillars: Pillar[], ps: PeriodSettings): [string, string][] {
+  const name = (id: string): string => {
+    const sub = pillars.find((x) => x.id === id);
+    if (!sub) return "";
+    const top = pillars.find((x) => x.id === sub.parentId);
+    return top ? `${top.name} › ${sub.name}` : sub.name;
+  };
+  const picks = Object.entries(picksOf(ps, p, pillars)).sort(([x], [y]) => comparePeriods(ps, x, y));
+  const subs = picks.map(([year, id], n) => (n === 0 ? name(id) : `from ${year}: ${name(id)}`)).filter((x) => x !== "");
+  return [
+    ["Statement", p.statement],
+    ["Short description", p.shortDescription],
+    ["Owner", p.ownerName],
+    ["Start period", p.period],
+    ["Planned end", p.plannedEnd !== "" ? p.plannedEnd : "No planned end"],
+    ["Sub-pillar", subs.join("; ")],
+    ["Notes", p.notes],
+  ];
 }
 
-export function priorityDialog(o: PriorityDialogOpts): Promise<PriorityDialogResult | null> {
+export interface ShortPriorityOpts extends Omit<PriorityFieldsOpts, "short" | "onChange"> {
+  title: string;
+  /** The primary button: "Add", "Propose", "Customise". */
+  saveLabel: string;
+  /** Add priority below the company (Ben, 2026-11-06): the form opens
+   *  with a Pull from above / New priority toggle; choosing Pull closes
+   *  it (resolving false) and hands over. */
+  onPull?: () => void;
+}
+
+/**
+ * The short form that adds or customises a priority (report 11): the
+ * statement, the sub-pillar when it has to be asked, and ONE muted line
+ * saying what else it will be saved with — sub-pillar, year, owner. All
+ * of that is changed on the popup's Details tab, which opens next.
+ * Resolves true when the fields were written onto `priority`.
+ */
+export function shortPriorityDialog(o: ShortPriorityOpts): Promise<boolean> {
   return new Promise((resolve) => {
     const m = modal(o.host, o.title, undefined, false);
     if (o.onPull) {
@@ -609,273 +914,41 @@ export function priorityDialog(o: PriorityDialogOpts): Promise<PriorityDialogRes
       m.body.appendChild(
         addModeToggle("new", () => {
           m.close();
-          resolve(null);
+          resolve(false);
           onPull();
         })
       );
     }
-    const p = o.priority;
-
-    const statement = el("textarea", "app-input app-cp-statement") as HTMLTextAreaElement;
-    statement.rows = 3;
-    statement.placeholder = "What must this org achieve? One short statement.";
-    statement.value = p.statement;
-    statement.spellcheck = true;
-
-    // the short description (issue review 2026-12-02, issue 1): one
-    // paragraph, 300 characters and no more, its count in the label line
-    // (lean dialogs: no sentence under the field)
-    const desc = el("textarea", "app-input app-cp-shortdesc") as HTMLTextAreaElement;
-    desc.rows = 2;
-    desc.maxLength = SHORT_DESCRIPTION_MAX;
-    desc.value = oneParagraph(p.shortDescription);
-    desc.spellcheck = true;
-    const descCount = el("span", "app-cp-count", shortDescriptionCount(desc.value));
-    // Enter makes no line (and must not be read as the dialog's own key)
-    desc.addEventListener("keydown", (e) => {
-      if (e.key === "Enter" && !e.isComposing) e.preventDefault();
-    });
-    desc.addEventListener("input", () => {
-      // a paste with line breaks: one paragraph, the cursor kept after it
-      const clean = oneParagraph(desc.value);
-      if (clean !== desc.value) {
-        const at = Math.max(0, Math.min(clean.length, desc.selectionStart - (desc.value.length - clean.length)));
-        desc.value = clean;
-        desc.setSelectionRange(at, at);
-      }
-      descCount.textContent = shortDescriptionCount(desc.value);
-    });
-
-    // owner
-    let owner: PersonRef | null = p.ownerId !== "" ? { whoId: p.ownerId, who: p.ownerName } : null;
-    const ownerRow = el("div", "app-cp-ownerrow");
-    const ownerName = el("span", "app-cp-ownername", "");
-    const ownerBtn = el("button", "app-btn", "Choose…") as HTMLButtonElement;
-    ownerBtn.type = "button";
-    const paintOwner = () => {
-      ownerName.textContent = owner ? owner.who : "No owner";
-      ownerName.classList.toggle("app-cp-muted", !owner);
+    const save = el("button", "app-btn app-btn-primary", o.saveLabel) as HTMLButtonElement;
+    save.type = "button";
+    const line = el("div", "app-cp-muted app-cp-defaults", "");
+    line.title = "Changed on Details, which opens when this is saved.";
+    // Save waits for what is required (no message on a press — the
+    // button is simply not there to press)
+    let fields: PriorityFieldsHandle | null = null;
+    const sync = () => {
+      if (!fields) return;
+      const missing = fields.missing();
+      save.disabled = missing.length > 0;
+      save.title = missing.length > 0 ? `Still needed: ${missing.join(", ")}` : "";
+      line.textContent = fields.defaultsLine();
     };
-    ownerBtn.addEventListener("click", () => {
-      void pickOwner(o.host, o.roster, owner, "owner", o.ownerPicker).then((r) => {
-        if (r === null) return;
-        owner = r === "clear" ? null : r;
-        paintOwner();
-      });
-    });
-    paintOwner();
-    ownerRow.append(ownerName, ownerBtn);
-
-    // the span (2026-10-02): a START period, an optional PLANNED end; the
-    // real end is stamped when the priority closes, never typed
-    const period = el("select", "app-input") as HTMLSelectElement;
-    const periods = o.periods.includes(p.period) || p.period === "" ? o.periods : [p.period, ...o.periods];
-    for (const per of periods) {
-      const opt = el("option", "", per) as HTMLOptionElement;
-      opt.value = per;
-      if (per === p.period) opt.selected = true;
-      period.appendChild(opt);
-    }
-    const planned = el("select", "app-input") as HTMLSelectElement;
-    const noPlanned = el("option", "", "No planned end") as HTMLOptionElement;
-    noPlanned.value = "";
-    planned.appendChild(noPlanned);
-    for (const per of periods.includes(p.plannedEnd) || p.plannedEnd === "" ? periods : [...periods, p.plannedEnd]) {
-      const opt = el("option", "", per) as HTMLOptionElement;
-      opt.value = per;
-      if (per === p.plannedEnd) opt.selected = true;
-      planned.appendChild(opt);
-    }
-
-    // (no read-only "Primary initiative" line: it is set, shown and
-    // cleared on the priority's Initiatives tab — here it only took a row;
-    // Ben, 2026-11-16)
-
-    // cascade to — children and peers, clearly separated (Ben, 2026-08-19)
-    const already = new Map(o.alreadyCascaded.map((a) => [orgKey(a.org), { status: a.status, reason: a.reason }]));
-    const { box: cascadeBox, picked } = cascadeTargetList(o.cascadeTargets, already, p.org, () => paintConfirm());
-    const confirm = el("div", "app-cp-confirm", "");
-    const paintConfirm = () => {
-      const n = picked.size;
-      confirm.textContent = n > 0 ? `This will send the priority to ${n} org${n === 1 ? "" : "s"} for acceptance.` : "";
-    };
-
-    const notes = el("textarea", "app-input") as HTMLTextAreaElement;
-    notes.rows = 2;
-    notes.value = p.notes;
-    notes.placeholder = "Optional notes";
-
-    // ---- the sub-pillar, year by year (2026-11-18) -----------------------
-    // It sits AFTER the years, because it depends on them: one select for
-    // the start year, and another only for a later year in which that
-    // choice cannot carry (its sub-pillar ended and nothing follows it).
-    // `picks`: year → the sub-pillar chosen from that year on.
-    const ps = o.periodSettings;
-    let picks: Record<string, string> = picksOf(ps, p, o.pillars);
-    let startWas = period.value;
-    if (picks[startWas] === undefined && (o.preselectPillarId ?? "") !== "") picks[startWas] = o.preselectPillarId ?? "";
-    const subBox = el("div", "app-cp-subpillars");
-    /** How far ahead the form looks: the pillars' own last change — and
-     *  the year in view, where a move may be made — but never past the
-     *  planned end. */
-    const until = (): string => {
-      let far = lastSetUpYear(ps, o.pillars);
-      for (const y of [o.viewYear, ...Object.keys(picks)]) if (y !== "" && (far === "" || comparePeriods(ps, y, far) > 0)) far = y;
-      if (planned.value !== "" && (far === "" || comparePeriods(ps, planned.value, far) < 0)) far = planned.value;
-      return far === "" || comparePeriods(ps, far, period.value) < 0 ? period.value : far;
-    };
-    const planNow = () => subPillarPlan(ps, o.pillars, period.value, until(), picks);
-    const subSelect = (row: SubPillarRow): HTMLSelectElement => {
-      const sel = el("select", "app-input") as HTMLSelectElement;
-      const none = el("option", "", "Choose a sub-pillar…") as HTMLOptionElement;
-      none.value = "";
-      sel.appendChild(none);
-      const live = pillarsLiveIn(ps, o.pillars, row.year);
-      for (const l1 of strategyChips(live)) {
-        const subs = row.options.filter((x) => x.parentId === l1.id);
-        if (subs.length === 0) continue;
-        const group = el("optgroup") as HTMLOptGroupElement;
-        group.label = l1.name;
-        for (const sub of subs) {
-          const opt = el("option", "", sub.name) as HTMLOptionElement;
-          opt.value = sub.id;
-          if (sub.id === row.pillarId) opt.selected = true;
-          group.appendChild(opt);
-        }
-        sel.appendChild(group);
-      }
-      sel.addEventListener("change", () => {
-        picks = { ...picks, [row.year]: sel.value };
-        paintSubs();
-      });
-      return sel;
-    };
-    const paintSubs = () => {
-      clear(subBox);
-      const plan = planNow();
-      plan.rows.forEach((row, n) => {
-        // a year with nothing to choose says so — never an empty
-        // required field that holds Save without a word (report 23)
-        if (row.options.length === 0) {
-          const f = field(n === 0 ? "Sub-pillar" : `Sub-pillar from ${row.year}`, el("div", "app-cp-nosubs", `No sub-pillars are set for ${row.year} yet. A super admin sets them in Settings → Priorities.`));
-          f.querySelector(".app-field-label")?.appendChild(requiredStar());
-          subBox.appendChild(f);
-          return;
-        }
-        const f = field(n === 0 ? "Sub-pillar" : `Sub-pillar from ${row.year}`, subSelect(row));
-        f.querySelector(".app-field-label")?.appendChild(requiredStar());
-        // a move the person chose to make can be taken back; one the
-        // years force cannot
-        if (n > 0 && !row.forced) {
-          const undo = el("button", "app-link app-cp-subundo", "Remove") as HTMLButtonElement;
-          undo.type = "button";
-          undo.title = `Keep the earlier sub-pillar from ${row.year} on`;
-          undo.addEventListener("click", () => {
-            const next = { ...picks };
-            delete next[row.year];
-            picks = next;
-            paintSubs();
-          });
-          f.appendChild(undo);
-        }
-        subBox.appendChild(f);
-      });
-      // a move from the year in view (it was a question after Save:
-      // "from 2027, or for every year?")
-      const view = o.viewYear;
-      if (plan.complete && view !== "" && comparePeriods(ps, view, period.value) > 0 && (planned.value === "" || comparePeriods(ps, view, planned.value) <= 0) && !plan.rows.some((r) => r.year === view)) {
-        const move = el("button", "app-link app-cp-submove", `＋ Change from ${view}`) as HTMLButtonElement;
-        move.type = "button";
-        move.title = `Put it under a different sub-pillar from ${view} on; the earlier years stay as they are`;
-        move.addEventListener("click", () => {
-          // opens on the sub-pillar it would sit under that year anyway
-          const rows = planNow().rows;
-          const home = placementsFromRows(ps, rows);
-          picks = { ...picks, [view]: pillarIdIn(ps, { pillarId: home.pillarId, placements: home.placements }, view, o.pillars) };
-          paintSubs();
-        });
-        subBox.appendChild(move);
-      }
-      sync();
-    };
-    // a changed start takes the first choice with it; later years' picks
-    // that fall before it go
-    period.addEventListener("change", () => {
-      const next: Record<string, string> = {};
-      // the VERSION of that sub-pillar in force in the new start year: a
-      // sub-pillar that was followed by another is still the choice
-      // (report 23, 2026-11-25 — the raw id was carried, was not in force
-      // that year, and the field went blank)
-      if (picks[startWas] !== undefined) next[period.value] = pillarIdIn(ps, { pillarId: picks[startWas], placements: [] }, period.value, o.pillars);
-      for (const [y, id] of Object.entries(picks)) if (comparePeriods(ps, y, period.value) > 0) next[y] = id;
-      picks = next;
-      startWas = period.value;
-      paintSubs();
-    });
-    planned.addEventListener("change", () => paintSubs());
-
-    const labelled = (label: string, control: HTMLElement, opts: { required?: boolean; title?: string } = {}): HTMLElement => {
-      const f = field(label, control);
-      const lab = f.querySelector<HTMLElement>(".app-field-label");
-      if (lab && opts.required) lab.appendChild(requiredStar());
-      // what a helper sentence used to say under the field is the label's
-      // tooltip (lean dialogs: no sentences under fields)
-      if (lab && opts.title) lab.title = opts.title;
-      return f;
-    };
-    const descField = labelled("Short description", desc);
-    descField.querySelector(".app-field-label")?.appendChild(descCount);
-    m.body.append(
-      labelled("Statement", statement, { required: true }),
-      descField,
-      labelled("Owner", ownerRow),
-      labelled("Start period", period, { required: true }),
-      labelled("Planned end", planned, { title: "Optional. Still open past it, the priority asks for a review — it never closes on its own." }),
-      subBox,
-      labelled("Cascade to", cascadeBox, { title: "Child orgs and peers. Each receives it as a request to accept." }),
-      confirm,
-      labelled("Notes", notes)
-    );
-
-    const done = (r: PriorityDialogResult | null) => {
+    fields = mountPriorityFields({ ...o, short: true, onChange: sync });
+    m.body.append(...fields.nodes, line);
+    const done = (ok: boolean) => {
       m.close();
-      resolve(r);
+      resolve(ok);
     };
     const cancel = el("button", "app-link", "Cancel") as HTMLButtonElement;
     cancel.type = "button";
-    cancel.addEventListener("click", () => done(null));
-    const save = el("button", "app-btn app-btn-primary", "Save") as HTMLButtonElement;
-    save.type = "button";
-    // Save waits for what is required: the statement, and a sub-pillar
-    // for every year that asks for one (no message on a press — the
-    // button is simply not there to press)
-    function sync(): void {
-      const missing = [statement.value.trim() === "" ? "Statement" : "", planNow().complete ? "" : "Sub-pillar"].filter((x) => x !== "");
-      save.disabled = missing.length > 0;
-      save.title = missing.length > 0 ? `Still needed: ${missing.join(", ")}` : "";
-    }
-    statement.addEventListener("input", sync);
+    cancel.addEventListener("click", () => done(false));
     save.addEventListener("click", () => {
-      const st = statement.value.trim();
-      const plan = planNow();
-      if (st === "" || !plan.complete) return;
-      const home = placementsFromRows(ps, plan.rows);
-      p.statement = st;
-      p.shortDescription = oneParagraph(desc.value).trim();
-      p.pillarId = home.pillarId;
-      p.placements = home.placements;
-      p.ownerId = owner?.whoId ?? "";
-      p.ownerName = owner?.who ?? "";
-      p.period = period.value;
-      p.plannedEnd = planned.value;
-      p.notes = notes.value.trim();
-      done({
-        priority: p,
-        cascadeTo: o.cascadeTargets.map((t) => t.org).filter((org) => picked.has(orgKey(org))),
-      });
+      if (!fields || fields.missing().length > 0) return;
+      fields.apply(o.priority);
+      done(true);
     });
     m.footer.append(cancel, save);
-    paintSubs();
-    statement.focus();
+    sync();
+    fields.focus();
   });
 }
