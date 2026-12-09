@@ -1313,6 +1313,68 @@ than the view switch.
   differs from the harness. Step 4 of test 1 is re-issued on the new
   build to settle it.
 
+### Tranche 7 — issue 17c (walked and built 2026-12-10)
+
+Checked against the code first: not built; a comment is staged in the
+action dialog and saved with the action's own Save; the Teams sender
+and the link rule are the ones "Message about this action" uses.
+
+| # | Decision | Ben's choice |
+|---|---|---|
+| 1 | Who is told | Choice 1: the assignees AND the person who raised the action, never the writer. The tick reads "Tell the others". Wider than the plan, which said the assignees only: with those alone, the only assignee's progress update told nobody |
+| 2 | What the action shows afterwards | Choice 1: a faint line on the comment itself, "Told <names> in Teams". No second comment row |
+
+**As built.**
+
+- **The rule.** `commentAudience` in `shared/schema/actions.ts`: the
+  assignees, then the raiser (`createdBy`), never the writer, each
+  once. Supporters are not told.
+- **The tick.** In the action dialog's comment box
+  (`buildCommentField`, `shared/ui/actionUi.ts`): under Add, beside the
+  box, off each time, hidden when the rule names nobody. Its hover
+  names who will be told. A comment added with it on reads "the others
+  will be told" until Save. What is left in the box at Save goes by the
+  tick as it stands.
+- **The send.** After the dialog's commit, through a host hook
+  (`setActionCommentTeller`, as the message panel's):
+  `actions/commentTell.ts` sends ONE Teams message for the sitting's
+  ticked comments by `sendNotifyTeams`, with the same link rule as
+  "Message about this action".
+- **The mark.** `ActionComment.told` (`who`, `how`), saved inside the
+  comment: no schema change. Written through `upsertActions` after the
+  send. `mergeComments` keeps the mark whichever copy carries it, so
+  the dialog's own save landing second cannot drop it. An edit keeps
+  it and sends nothing.
+- **When it does not go.** The comment is saved first, always. A
+  notice then says so: "The comment is saved, but nobody was told"
+  with Teams' reason, or names anyone the app holds no address for.
+- UAT-ACT-018. 18 new tests (`commentTell.test.ts`).
+
+**Deviations from what was said in the walk.**
+
+| # | Said | Built | Why |
+|---|---|---|---|
+| 1 | "The dialog says who was not told" | A notice after the dialog has closed | The action is saved and the dialog closed before the send starts, so a slow Teams never holds the Save |
+| 2 | "On the same row as the Add button" | Under the Add button, beside the comment box | The comments sit in the dialog's narrow column; beside Add, the tick took a third of the box's width. It still has no row of its own |
+
+**Effects to know.**
+
+| # | What | Why |
+|---|---|---|
+| 1 | A NEW action being raised has no tick | Its row does not exist until the first save, so there is nothing to mark. "Message about this action" is held back the same way |
+| 2 | Several ticked comments in one sitting go as one message | One Save, one message |
+| 3 | Someone assigned by name only, with no account, cannot be told and is not counted | There is no address to send to |
+| 4 | Send back and Endorse send a ticked comment too | They save the comments as Save does |
+
+**Checked in the harness** (`actiondlg.html`, a stub sender): the
+tick's place and hover; a ticked and an unticked comment in one
+sitting, one sent; the mark on the comment after; a ticked comment
+left in the box; no tick with nobody to tell or on a new action.
+
+**Not seen running:** a real Teams message. It needs a second account
+on dev, so this goes to production as Partially resolved until an
+assignee or raiser there says it arrived.
+
 ## Close-out (completed in Phase 4)
 
 | # | Final status | Release | Tested (Y/N, how) | Deviation from plan |

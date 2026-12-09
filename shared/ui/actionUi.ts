@@ -7,9 +7,9 @@
 // action with a part each, 2026-11-17); actions are never hard-deleted (the danger button cancels); Done/Due/
 // Overdue are capitalised; circle colours are set inline (Safari rule).
 
-import { ActionComment, ActionPdca, ACTION_PDCA, alignPdca, reopenAction, assigneesLabel, signedOffWords, canEditComment, cleanSupporters, COMMENT_EDIT_HOURS, duplicateAction, editComment, holdOpenUntilAllParts, isOverdue, isShared, LtkAction, partsOutstanding, tickPart, MAX_ASSIGNEES, mergeAssignees, newAction, newComment, partsLabel, partsTitle, settleFromParts, Supporter, supportLabel, PDCA_LABELS, PDCA_QUARTERS, pdcaOf } from "../schema/actions";
+import { ActionComment, ActionPdca, ACTION_PDCA, alignPdca, commentAudience, toldLine, reopenAction, assigneesLabel, signedOffWords, canEditComment, cleanSupporters, COMMENT_EDIT_HOURS, duplicateAction, editComment, holdOpenUntilAllParts, isOverdue, isShared, LtkAction, partsOutstanding, tickPart, MAX_ASSIGNEES, mergeAssignees, newAction, newComment, partsLabel, partsTitle, settleFromParts, Supporter, supportLabel, PDCA_LABELS, PDCA_QUARTERS, pdcaOf } from "../schema/actions";
 import { ActionLink, applyLink, boardOnlyTarget, currentLink, isCardKeyed, linkChanges, linkLabel, LinkTarget, searchLinkTargets } from "../schema/actionLinks";
-import { ACTION_MOVED_EVENT, actionAttachments, actionDirectory, ActionDirectoryRoad, ActionLinkContext, actionLinkProvider, actionMessenger, actionTeam, ActionTeamRoad, actionViewer, endorsementFor } from "./actionLinkProvider";
+import { ACTION_MOVED_EVENT, actionAttachments, actionCommentTeller, actionDirectory, ActionDirectoryRoad, ActionLinkContext, actionLinkProvider, actionMessenger, actionTeam, ActionTeamRoad, actionViewer, endorsementFor } from "./actionLinkProvider";
 import { dueMove, dueMoves, isLaterMove, reasonChoices, recordDueMove, slipCount } from "../schema/reschedule";
 import { currentRescheduleSettings, rescheduleFields } from "./reschedulePrompt";
 import { applyEndorsementRule, awaitingEndorsement, endorse, sendBack } from "../schema/actionEndorsement";
@@ -1440,6 +1440,9 @@ interface CommentField {
   adopt: (c: ActionComment) => void;
   /** How many comments the dialog holds, saved and not yet saved. */
   count: () => number;
+  /** The action has been saved (`apply`, then the host's commit): send
+   *  the comments their writer ticked "Tell the others" on. */
+  announce: (action: LtkAction) => void;
 }
 
 /** Comments on an action (2026-09-30): everything said so far, newest
@@ -1458,6 +1461,13 @@ function buildCommentField(o: ActionDialogOptions): CommentField {
   let changed = false;
   const staged: ActionComment[] = [];
   let editing: ActionComment | null = null;
+  // "Tell the others" (report 17c, 2026-12-08): the comments written
+  // here that go to the people on the action once it is saved. Offered
+  // on an action that already exists (a new one has no row to mark),
+  // and only where there is somebody but the writer to tell.
+  const teller = o.isNew ? null : actionCommentTeller();
+  const tellSet = new Set<ActionComment>();
+  let toTell: ActionComment[] = [];
   const tool = (glyph: string, title: string, run: () => void): HTMLButtonElement => {
     const b = el("button", "ltk-cmt-tool", glyph) as HTMLButtonElement;
     b.type = "button";
@@ -1480,6 +1490,7 @@ function buildCommentField(o: ActionDialogOptions): CommentField {
         meta.appendChild(mark);
       }
       if (fresh || touched.has(c)) meta.appendChild(document.createTextNode(" · not saved yet"));
+      if (fresh && tellSet.has(c)) meta.appendChild(document.createTextNode(" · the others will be told"));
       head.appendChild(meta);
       // its author, for a day (a staged comment is simply still theirs)
       const mine = fresh || canEditComment(c, viewerId);
@@ -1542,12 +1553,15 @@ function buildCommentField(o: ActionDialogOptions): CommentField {
         continue;
       }
       row.appendChild(el("div", "ltk-cmt-text", c.text));
+      // who it was sent to, when it was (the mark stays through an edit)
+      if (c.told) row.appendChild(el("div", "ltk-cmt-told", toldLine(c.told)));
       list.appendChild(row);
     }
     if (editing === null) list.scrollTop = list.scrollHeight;
   };
   wrap.appendChild(list);
   let box: HTMLTextAreaElement | null = null;
+  let tellTicked: () => boolean = () => false;
   if (viewer !== null && viewer.whoId !== "") {
     const entry = el("div", "ltk-cmt-entry");
     box = el("textarea", "ltk-input ltk-textarea ltk-cmt-box") as HTMLTextAreaElement;
@@ -1557,10 +1571,33 @@ function buildCommentField(o: ActionDialogOptions): CommentField {
     const add = el("button", "ltk-btn ltk-btn-secondary ltk-cmt-add", "Add") as HTMLButtonElement;
     add.type = "button";
     add.title = "Add the comment to the list — it is saved with the action";
+    // the tick: off each time, hidden when there is nobody to tell
+    let tell: HTMLInputElement | null = null;
+    let tellLabel: HTMLElement | null = null;
+    if (teller !== null && commentAudience(o.action, viewer.whoId).length > 0) {
+      tellLabel = el("label", "ltk-cmt-tell");
+      tell = el("input") as HTMLInputElement;
+      tell.type = "checkbox";
+      tellLabel.append(tell, el("span", undefined, "Tell the others"));
+      const say = () => {
+        const names = teller.names(o.action, viewer.whoId);
+        tellLabel!.title = `Sends this comment by Teams, with a link to the action, when the action is saved${names.length > 0 ? ` — to ${names.join(", ")}` : ""}.`;
+      };
+      say();
+      // (the host may learn a name a moment after the dialog opens)
+      tellLabel.addEventListener("mouseenter", say);
+      tell.addEventListener("focus", say);
+    }
+    tellTicked = () => tell !== null && tell.checked;
     const push = () => {
       const text = box!.value.trim();
       if (text === "") return;
-      staged.push(newComment(viewer, text));
+      const c = newComment(viewer, text);
+      staged.push(c);
+      if (tell !== null && tell.checked) {
+        tellSet.add(c);
+        tell.checked = false;
+      }
       box!.value = "";
       paint();
       box!.focus();
@@ -1573,7 +1610,13 @@ function buildCommentField(o: ActionDialogOptions): CommentField {
         push();
       }
     });
-    entry.append(box, add);
+    if (tellLabel !== null) {
+      // beside the box, under Add: no row of its own
+      const side = el("div", "ltk-cmt-side");
+      side.append(add, tellLabel);
+      entry.classList.add("ltk-cmt-entry-tell");
+      entry.append(box, side);
+    } else entry.append(box, add);
     wrap.appendChild(entry);
   }
   paint();
@@ -1581,6 +1624,9 @@ function buildCommentField(o: ActionDialogOptions): CommentField {
     el: wrap,
     apply: (action) => {
       const typed = box !== null && viewer !== null && box.value.trim() !== "" ? [newComment(viewer, box.value)] : [];
+      // what is still in the box goes by the tick as it stands
+      if (typed.length > 0 && tellTicked()) tellSet.add(typed[0]);
+      toTell = [...staged, ...typed].filter((c) => tellSet.has(c));
       if (!changed && staged.length === 0 && typed.length === 0) return;
       action.comments = [...saved, ...staged, ...typed];
     },
@@ -1590,6 +1636,12 @@ function buildCommentField(o: ActionDialogOptions): CommentField {
       paint();
     },
     count: () => saved.length + staged.length,
+    announce: (action) => {
+      if (teller === null || toTell.length === 0) return;
+      const comments = toTell;
+      toTell = [];
+      teller.tell({ action, comments });
+    },
   };
 }
 
@@ -1994,6 +2046,7 @@ export function openActionDialog(o: ActionDialogOptions): void {
     }
     dlg.close();
     o.onCommit();
+    comments.announce(action);
     // an existing action that left its home: the list it left refreshes
     if (moves && !o.isNew) window.dispatchEvent(new CustomEvent(ACTION_MOVED_EVENT, { detail: { id: action.id } }));
   };
@@ -2216,6 +2269,7 @@ export function openActionDialog(o: ActionDialogOptions): void {
           comments.apply(action);
           dlg.close();
           o.onCommit();
+          comments.announce(action);
         })
       );
       const ok = el("button", "ltk-btn ltk-btn-primary", "Endorse") as HTMLButtonElement;
@@ -2225,6 +2279,7 @@ export function openActionDialog(o: ActionDialogOptions): void {
         comments.apply(action);
         dlg.close();
         o.onCommit();
+        comments.announce(action);
       });
       row.append(back, ok);
       wait.appendChild(row);

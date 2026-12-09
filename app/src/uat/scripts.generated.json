@@ -5008,6 +5008,33 @@
        "expected": "step 1 BOTH boards read To do · Doing · Done (the initiative board with Endorse between) — the meeting board no longer reads Open · In progress; old cards that were never moved are in To do and their disc reads PLAN (they read Do before: Do was every new action's default); the card set to Check has MOVED to Doing and still reads Check; step 2 the card set to Do is in Doing; Check keeps it in Doing; On hold moves the card to To do with its pause mark; step 3 a card dropped in To do reads Plan; dropped in Doing it reads Do; a card at Check or Act keeps its mark in Doing; out of Done it takes the state of the column it lands in; step 4 a new action starts at PLAN, in To do, wherever it is raised; raised from Doing's ＋ it starts at Do; step 5 a reopened action goes back into Do, in Doing; step 6 Plan · Do · Check · Act · Closed; an action on hold stands in Plan with its pause mark, one awaiting endorsement in Closed with its marker; a drop sets the state, and the status view shows the card in the matching column; a drop in Closed is a close like any other — refused for a shared action with parts outstanding, and waiting for an endorser where the initiative asks for one; the Gantt groups its rows by state, and the SAME select is on the Gantt view (it reads \"Not grouped\" where the kanban reads \"By status\": by status the Gantt is one flat list) — a grouping chosen on either view holds on the other; step 7 By status · By PDCA state · By issue · By person",
        "hash": "208a4c4d",
        "changed": "2026-11-27"
+      },
+      {
+       "id": "UAT-ACT-018",
+       "title": "Tell the others about a comment",
+       "journey": "Journey 4 — Shared actions, support, duplicate and message (2026-11-17)",
+       "persona": "assignee",
+       "modules": [
+        "shared/ui/actionUi.ts",
+        "shared/schema/actions.ts",
+        "shared/ui/actionLinkProvider.ts",
+        "actions/commentTell.ts",
+        "actions/commentTellModel.ts",
+        "main.ts"
+       ],
+       "preconditions": "an action on a board, assigned to the tester and one other person who has an email, raised by a third person who has an email; a second action the tester raised and holds alone; Teams available to the tester; the other two people able to say what reached them",
+       "steps": [
+        "Open the first action. Read the comment box. Hover \"Tell the others\".",
+        "Type a comment, tick \"Tell the others\", press Add. Read the new row and the tick. Type a second comment, leave the tick off, press Add.",
+        "Press Close, then \"Keep editing\". Press Save. Open the action again.",
+        "Ask the other assignee and the person who raised the action what reached them in Teams.",
+        "Edit the sent comment's wording (✎), Done, Save. Open the action again; ask the two people again.",
+        "Type a comment, tick \"Tell the others\", and press Save without pressing Add.",
+        "Open the second action, and then press ＋ Add action for a new one. Look for the tick in each."
+       ],
+       "expected": "step 1 \"Tell the others\" is a tick under the Add button, beside the comment box, with no row of its own, and it is off; its hover names the other assignee and the person who raised the action, and never the tester; step 2 the first row reads \"not saved yet · the others will be told\" and the tick is off again; the second row reads \"not saved yet\" alone; step 3 nothing is sent until Save; after it the first comment carries a faint line \"Told <the two names> in Teams\" and the second carries none; step 4 each got ONE Teams message naming the tester, the action and the first comment's words, with a link that opens the action's board; neither got the second comment; the tester got nothing; step 5 the comment reads \"edited\" and keeps its \"Told …\" line; nobody gets a second message; step 6 the comment left in the box is saved and sent, as the tick stood; step 7 neither has the tick: the tester is the only person on the second action, and a new action is not offered it",
+       "hash": "8e54d9e3",
+       "changed": "2026-12-09"
       }
      ]
     }

@@ -210,6 +210,17 @@ export interface ActionComment {
   at?: string;
   /** Set when its author changed the wording (ISO). */
   editedAt?: string;
+  /** Who was TOLD of this comment when it was saved, and how (report
+   *  17c, issue review 2026-12-08: the tick beside the comment box).
+   *  Absent: nobody was. It stays through a later edit, which is not
+   *  sent again. */
+  told?: CommentTold;
+}
+
+/** The people a comment was sent to, by name, and the road ("Teams"). */
+export interface CommentTold {
+  who: string[];
+  how: string;
 }
 
 /** Receiving-board sign-off on an escalated action (EscalationViewer). */
@@ -420,6 +431,7 @@ export function sanitizeAction(a: Partial<LtkAction>): LtkAction {
           text: typeof c.text === "string" ? c.text : "",
           ...(typeof c.id === "string" && c.id !== "" ? { id: c.id } : {}),
           ...(typeof c.at === "string" && c.at !== "" ? { at: c.at } : {}),
+          ...(cleanTold(c.told) ? { told: cleanTold(c.told)! } : {}),
           ...(typeof c.editedAt === "string" && c.editedAt !== "" ? { editedAt: c.editedAt } : {}),
         }))
         .filter((c) => c.text !== "")
@@ -545,6 +557,38 @@ export function editComment(c: ActionComment, text: string, nowIso = new Date().
 
 const commentKey = (c: ActionComment): string => c.id ?? `${c.whoId}|${c.when}|${c.text}`;
 
+function cleanTold(t: unknown): CommentTold | null {
+  if (!t || typeof t !== "object") return null;
+  const x = t as { who?: unknown; how?: unknown };
+  const who = Array.isArray(x.who) ? x.who.filter((n): n is string => typeof n === "string" && n !== "") : [];
+  if (who.length === 0) return null;
+  return { who, how: typeof x.how === "string" && x.how !== "" ? x.how : "Teams" };
+}
+
+/** Who a comment is sent to when its writer ticks "Tell the others"
+ *  (report 17c, 2026-12-08): the people assigned, and the person who
+ *  raised the action — never the writer, each once. An assignee's
+ *  update reaches whoever raised it; a leader's comment reaches the
+ *  people doing the work. Supporters are not told: the work is not
+ *  theirs to finish. whoIds, the assignees first. Pure. */
+export function commentAudience(a: Pick<LtkAction, "assignees" | "createdBy">, writerId: string): string[] {
+  const out: string[] = [];
+  const add = (id: string | undefined) => {
+    if (!id || id === "" || id === writerId || out.includes(id)) return;
+    out.push(id);
+  };
+  for (const x of a.assignees) add(x.whoId);
+  add(a.createdBy);
+  return out;
+}
+
+/** The mark under a comment that was sent: "Told Ann Able, Bo Baker in
+ *  Teams" — past three names, the count of the rest. Pure. */
+export function toldLine(t: CommentTold): string {
+  const names = t.who.length > 3 ? `${t.who.slice(0, 3).join(", ")} +${t.who.length - 3}` : t.who.join(", ");
+  return `Told ${names} in ${t.how}`;
+}
+
 /** The comments to WRITE: this screen's copy laid over what the row holds
  *  now. A save used to write its own array whole, so two people saving
  *  the same action lost one side's comments — and an edit made here must
@@ -564,7 +608,11 @@ export function mergeComments(stored: ActionComment[], mine: ActionComment[], vi
     const m = here.get(k);
     if (m) {
       matched.add(k);
-      out.push((s.editedAt ?? "") > (m.editedAt ?? "") ? s : m);
+      const keep = (s.editedAt ?? "") > (m.editedAt ?? "") ? s : m;
+      // who was told is a fact about the comment, set a moment after it
+      // was saved: whichever copy carries it, it is kept
+      const told = keep.told ?? s.told ?? m.told;
+      out.push(told && !keep.told ? { ...keep, told } : keep);
     } else if (!canEditComment(s, viewerId, nowMs, today)) {
       out.push(s);
     }

@@ -3,8 +3,9 @@
 // from the typed Dataverse store inside Power Apps, demo data on a bare
 // dev server.
 
-import { setActionAttachmentsProvider, setActionDirectoryProvider, setActionLinkProvider, setActionMessageProvider, setActionTeamProvider, setActionViewerProvider, setEndorsementLookup, setRescheduleProvider } from "../../shared/ui/actionLinkProvider";
+import { setActionAttachmentsProvider, setActionDirectoryProvider, setActionLinkProvider, setActionCommentTeller, setActionMessageProvider, setActionTeamProvider, setActionViewerProvider, setEndorsementLookup, setRescheduleProvider } from "../../shared/ui/actionLinkProvider";
 import { firstScreenMounted, whenFirstScreenLoaded } from "./store/reads";
+import { tellNames } from "./actions/commentTellModel";
 import { el, clear } from "../../shared/ui/dom";
 import { capDateYears } from "../../shared/ui/dateYear";
 import { boardOrigin, REOPEN_PRIORITY_KEY } from "./improvement/boardOrigin";
@@ -31,6 +32,19 @@ setActionDirectoryProvider(() =>
 // connectors — loaded on first use, never in the shell
 setActionTeamProvider(() => import("./actions/team").then((m) => m.teamRoad()));
 setActionMessageProvider((req) => void import("./actions/message").then((m) => m.openActionMessage(req)));
+// "Tell the others" beside the comment box (report 17c, 2026-12-08):
+// the names for the hover come from the small pure half, in the shell;
+// the roster and the sender load on first use
+let tellHalf: typeof import("./actions/commentTell") | null = null;
+const tellLoad = () => import("./actions/commentTell").then((m) => (tellHalf = m));
+setActionCommentTeller({
+  names: (action, writerId) => {
+    if (tellHalf) return tellHalf.tellNamesNow(action, writerId);
+    void tellLoad().then((m) => m.tellNamesNow(action, writerId));
+    return tellNames(action, writerId, []);
+  },
+  tell: (req) => void tellLoad().then((m) => m.tellOfComments(req)),
+});
 // endorsement: does closing this action wait for its endorser, and may
 // the viewer endorse? Answered from a cache the module keeps warm; the
 // module loads on first use (the shell carries the registry only)

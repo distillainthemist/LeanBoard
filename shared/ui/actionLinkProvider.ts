@@ -171,6 +171,29 @@ export function actionMessenger(): ((req: ActionMessageRequest) => void) | null 
   return messageProvider;
 }
 
+/** "Tell the others" beside the comment box (report 17c, issue review
+ *  2026-12-08): the host sends a comment, once it is saved, to the
+ *  people on the action. As with the message panel, the dialog must not
+ *  import the host's messaging code; it asks for this. null = no host:
+ *  no tick. */
+export interface CommentTeller {
+  /** The names a comment by this writer would reach — for the tick's
+   *  hover. Empty: nobody but the writer, and the tick is not offered. */
+  names: (action: LtkAction, writerId: string) => string[];
+  /** Send these comments — the action has just been saved with them.
+   *  The host marks each one with who was told and writes the action. */
+  tell: (req: { action: LtkAction; comments: ActionComment[] }) => void;
+}
+let commentTeller: CommentTeller | null = null;
+
+export function setActionCommentTeller(t: CommentTeller | null): void {
+  commentTeller = t;
+}
+
+export function actionCommentTeller(): CommentTeller | null {
+  return commentTeller;
+}
+
 /** An action's attachments & links (issue 5, 2026-11-17): the host
  *  mounts its list into `host` — the dialog only gives it room. Returns
  *  a teardown. null = no host. */
