@@ -1375,6 +1375,14 @@ left in the box; no tick with nobody to tell or on a new action.
 on dev, so this goes to production as Partially resolved until an
 assignee or raiser there says it arrived.
 
+**Tranche 7 test walk** (dev v0.103.1-33-gd59b9cd; build 32 went to dev
+over the shell chunk's size ceiling, by a static import in `main.ts`,
+and was replaced by 33 before any test).
+
+| # | Test | Result |
+|---|---|---|
+| 1 | The tick: its place, its hover, none with nobody to tell or on a new action | Pass 2026-12-10 |
+
 ## Close-out (completed in Phase 4)
 
 | # | Final status | Release | Tested (Y/N, how) | Deviation from plan |
