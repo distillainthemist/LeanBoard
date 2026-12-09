@@ -1218,6 +1218,15 @@ with two take-backs in one Save. Ben confirmed test 6's step: an
 org's hold on a parent goes with its last version and does not fall
 back to holding it as written.
 
+### Tranche 6 — issues 14, 7 (walked 2026-12-10)
+
+| Item | Decision | Ben |
+|---|---|---|
+| 14: the group select in the priority popup's Gantt | Hidden there: that Gantt already groups its rows by initiative. From the code check: the narrow list fallback is flat on an initiative board too, and is grouped with the chart; grouped by status draws no group rows, as now | Choice 1 |
+| 7: an initiative linked to two priorities | Under its primary only; if the primary is not on the board's org's matrix, under the first of its priorities that is. From the code check: the card draws a band only where there are rows, so an initiative with no open action is not drawn today; "a priority" is one on the board's own org's matrix this year, its own and those held as written; with Group by priority on and All chosen, initiatives under none come last under "Not under a priority" | Choice 1 |
+| 7: the card's name | RENAMED "Initiatives Gantt" (was "Actions Gantt"): it fits both modes, actions under initiatives or initiatives as bars. A card already on a board keeps the title its board gave it; the chooser, the settings heading, the description and the UAT case change. Ben to tell Kat the new name | Choice 2 |
+| 7: an initiative with no stage dates, in "one bar per initiative" | Its row is drawn with no bar, reading "No stage dates"; its actions still open by the caret. From the code check: a stage has a target END date only, so a bar starts at the initiative's creation date and each stage's band runs from the day after the stage before it | Choice 1 |
+
 ## Close-out (completed in Phase 4)
 
 | # | Final status | Release | Tested (Y/N, how) | Deviation from plan |
