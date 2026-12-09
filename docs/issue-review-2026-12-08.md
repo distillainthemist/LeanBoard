@@ -1218,7 +1218,7 @@ with two take-backs in one Save. Ben confirmed test 6's step: an
 org's hold on a parent goes with its last version and does not fall
 back to holding it as written.
 
-### Tranche 6 — issues 14, 7 (walked 2026-12-10)
+### Tranche 6 — issues 14, 7 (walked 2026-12-10, built the same day)
 
 | Item | Decision | Ben |
 |---|---|---|
@@ -1226,6 +1226,47 @@ back to holding it as written.
 | 7: an initiative linked to two priorities | Under its primary only; if the primary is not on the board's org's matrix, under the first of its priorities that is. From the code check: the card draws a band only where there are rows, so an initiative with no open action is not drawn today; "a priority" is one on the board's own org's matrix this year, its own and those held as written; with Group by priority on and All chosen, initiatives under none come last under "Not under a priority" | Choice 1 |
 | 7: the card's name | RENAMED "Initiatives Gantt" (was "Actions Gantt"): it fits both modes, actions under initiatives or initiatives as bars. A card already on a board keeps the title its board gave it; the chooser, the settings heading, the description and the UAT case change. Ben to tell Kat the new name | Choice 2 |
 | 7: an initiative with no stage dates, in "one bar per initiative" | Its row is drawn with no bar, reading "No stage dates"; its actions still open by the caret. From the code check: a stage has a target END date only, so a bar starts at the initiative's creation date and each stage's band runs from the day after the stage before it | Choice 1 |
+
+**As built.**
+
+- **Issue 14.** `groupedRows` and `drawGroups` in
+  `improvement/gantt.ts` draw the kanban's columns as group rows for
+  the board scope AND the initiative scope, which keeps its Stages row
+  above them; the narrow list is grouped the same way.
+  `setGanttGroups(false)` on the action board's editor, called by the
+  priority popup's Actions tab, hides the group select over a Gantt
+  that has rows of its own. UAT-IMP-027.
+- **Issue 7.** The rules are `improvement/ganttPriorities.ts`:
+  `priorityOf` (its primary, else its first link on the org's matrix),
+  `underAPriority`, `priorityGroups`, and `initiativeBar` (a segment a
+  stage, from the day the initiative was made). The Gantt takes
+  `priorityGroups` and `initiativeBars` in its org scope. The card
+  (`ganttCard.ts`) reads three settings, `gxInitiatives`, `gxGroup`
+  and `gxRows`, and works out the org's priorities in the matrix's
+  order only when one asks for them. The card is "Initiatives Gantt"
+  in the chooser. UAT-RIT-027, UAT-RIT-028.
+
+**Checked in the harness** (`ganttcard.html`, four panels): the card
+as it always drew; grouped by priority with "Not under a priority"
+last; one bar per initiative under the priorities, with an initiative
+that has no open action still drawn and one with no stage dates saying
+so; an initiative board's Gantt grouped by issue under its Stages row.
+
+**Effects to know.**
+
+| # | What | Why |
+|---|---|---|
+| 1 | In "one bar per initiative" an initiative with no open action is on the card | That is the point of the mode. In the other mode it is still left out, as before |
+| 2 | An initiative's bar starts on the day it was made | A stage has a target end date and no stored start |
+| 3 | A priority's heading counts initiatives; an initiative's row counts actions | Each counts what sits under it |
+| 4 | If the priorities cannot be read, the card draws every initiative ungrouped | A failed read never blanks the card |
+
+**Not seen running:** the card itself on a board, since the harness
+mounts the Gantt directly: the three settings in card settings, the
+matrix's order worked out from real pillars, and the rename in the
+chooser.
+
+Tests: 2,032 pass. 326 UAT cases.
 
 ## Close-out (completed in Phase 4)
 

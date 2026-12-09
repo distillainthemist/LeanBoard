@@ -108,7 +108,10 @@ export function mountPriorityActions(o: PriorityActionsOpts): () => void {
     lastView = v;
   });
   // the Gantt view is the app's one Gantt, in its org scope: a band per
-  // initiative with its rating, the name opening the board
+  // initiative with its rating, the name opening the board. Its rows are
+  // grouped by initiative already, so the kanban's group select is not
+  // offered over it (report 14, 2026-12-08)
+  editor.setGanttGroups(false);
   editor.setGanttRenderer((host, g) => {
     let dead = false;
     let teardown: () => void = () => undefined;

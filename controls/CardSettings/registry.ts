@@ -1229,11 +1229,41 @@ export const CARDS: CardSpec[] = [
     standardContent: "preview",
     standardContentNote:
       "This card charts live initiative actions — there is no standard content to author.",
-    label: "Actions Gantt",
+    // renamed from "Actions Gantt" (issue review 2026-12-08, report 7):
+    // it can also draw one bar an initiative. A card already on a board
+    // keeps the title its board gave it.
+    label: "Initiatives Gantt",
     group: "Reference",
     description:
-      "The org's initiative actions on a timeline — stage-aware bars, overdue and awaiting-verification states, switchable to a plain list.",
+      "The org's initiatives on a timeline: the actions under each, or one bar an initiative across its stages. It can follow the priorities, with a heading for each. Overdue and awaiting-verification states, switchable to a plain list.",
     config: [
+      {
+        key: "gxInitiatives",
+        label: "Initiatives",
+        kind: "enum",
+        options: [
+          { value: "all", label: "All in the department" },
+          { value: "priority", label: "Only those under a priority" },
+        ],
+      },
+      {
+        key: "gxGroup",
+        label: "Group by",
+        kind: "enum",
+        options: [
+          { value: "none", label: "Not grouped" },
+          { value: "priority", label: "Priority" },
+        ],
+      },
+      {
+        key: "gxRows",
+        label: "Rows",
+        kind: "enum",
+        options: [
+          { value: "actions", label: "Actions under each initiative" },
+          { value: "bars", label: "One bar per initiative" },
+        ],
+      },
       {
         key: "gxSite",
         label: "Site",

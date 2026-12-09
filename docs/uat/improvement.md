@@ -89,7 +89,7 @@ modules: improvement/improvementTab.ts improvement/ganttCard.ts improvement/stat
 preconditions: the four initiatives of UAT-PRI-012 in one department; a completed initiative; a ritual board with an Actions Gantt card scoped to that department
 steps:
 1. Improvement tab, list view: read each row's left edge and the chip beside its title; hover a chip. Switch to tiles, then to the Gantt.
-2. Open the ritual board's Actions Gantt card.
+2. Open the ritual board's Initiatives Gantt card (named Actions Gantt before the 2026-12-08 review).
 3. Open initiative D's board; read the status band.
 expected: step 1 the list is the SAME row and header as the Priorities popup and the executive summary — Initiative · Org · Your role(s) · Stage · Actions (Done, Future, Late over the three circles) · Key metrics: every active row's edge is its status colour, its status sits in small caps above the title ("⚑ SUPPORT NEEDED", "OFF TRACK", "ON TRACK") with a small i for the reasons (and what was asked for, on a flag), the grey line under the title reads owner · priority · template, the stage is its pill with a small disc and "awaiting …" or the next gate's date under it, and the metrics are sparkline tiles (two, then "+n"; "No metric set" where there are none); no pill sits beside the title; the completed initiative's edge is neutral and its tag reads "COMPLETED"; a narrower window drops Key metrics, then Org and Your role(s); tiles carry the colour on top, a ⚐ or ✕ glyph and the three circles; the Gantt's group rows carry the same edge; step 2 the card's group edges match the tab's; step 3 the band says "No update for n days" only once the recency window (Settings → Priorities → Status, 35 days unless changed) has passed — not at 14 days
 
@@ -299,3 +299,15 @@ steps:
 5. Change the monthly metric's cadence to Quarterly and open its values.
 6. Leave a quarterly metric with no reading in the last finished quarter, and look at it more than five working days after that quarter ended.
 expected: step 1 Quarterly is offered between Monthly and Annually; step 2 eight columns, each a calendar quarter named by its months and year, for example "Oct–Dec 26"; none is called Q1 to Q4; there is no Date row; step 3 the reading is stored once and drawn once, at that quarter; the axis names every other quarter by its months, with the year on the first quarter of a year; step 4 "Oct–Dec" of one year is followed by "Jan–Mar" of the next; step 5 no reading is lost: each quarter's column shows the latest of its three months' readings; step 6 the metric carries the stale mark; a reading anywhere in that quarter clears it
+
+### UAT-IMP-027 — An initiative board's Gantt follows the board's grouping
+persona: lead
+modules: improvement/gantt.ts controls/ActionBoard/editor.ts cardRegistry.ts priorities/actionsTab.ts
+preconditions: an initiative board whose Action plan card holds six open actions under three issues, one of them with a single action; the initiative has stage target dates; the initiative is under a priority
+steps:
+1. On the Action plan card choose Gantt, and "By issue" in the group select.
+2. Fold one group with its caret, then open it again.
+3. Choose "By person", then "Not grouped".
+4. Narrow the window until the Gantt becomes a list, grouped by issue.
+5. Open the priority the initiative is under → Actions → Gantt. Look for the group select.
+expected: step 1 the Stages row stays at the top, once; under it a row for each issue with its name and count, then that issue's actions; step 2 folded, the group shows one summary bar across its actions, coloured by the worst of them; step 3 by person the rows regroup under each person; not grouped, the actions are one flat list under the Stages row, as before this release; step 4 the list has a heading and count for each issue; step 5 that Gantt shows a band per initiative and offers no group select; the kanban view there still has it

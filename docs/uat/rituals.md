@@ -299,3 +299,29 @@ steps:
 4. Open the second card's settings and its values.
 5. In either card's settings, read the Cadence list.
 expected: step 1 the column is headed "Counts as"; four options show as real rows: On track, At risk, Off track and Complete, with Complete counting as On track; there is no "Ends the metric" column; step 2 the new row's "Counts as" reads "Choose" with a red outline; "Paused" is NOT offered when a reading is entered; step 3 "Paused" is now offered and paints amber; step 4 its options and readings are exactly as they were; step 5 Quarterly is offered between Monthly and Annually
+
+## Journey 7 — The Initiatives Gantt card (issue review 2026-12-08)
+
+### UAT-RIT-027 — The Initiatives Gantt card follows the priorities
+persona: owner
+modules: improvement/ganttCard.ts improvement/ganttPriorities.ts improvement/gantt.ts controls/CardSettings/registry.ts
+preconditions: a department's ritual board with the card on it, its settings never changed; the department has three priorities on its matrix this year; four active initiatives in the department: two under the first priority, one linked to the first AND the second with the second as its primary, one under no priority; a board that had the card before this release under the title "Actions Gantt"
+steps:
+1. Read the card as it stands. Open the card chooser and find it by name.
+2. In the card's settings set "Group by" to Priority. Read the card.
+3. Fold one priority's heading and open it again.
+4. Set "Initiatives" to "Only those under a priority". Read the card.
+5. Read the title of the card on the older board.
+expected: step 1 the card draws exactly as before this release: a band for each initiative that has an open action, its actions under it; in the chooser it is named "Initiatives Gantt"; step 2 a heading row for each priority that has an initiative, in the matrix's order, each with its count; the initiative linked to two priorities shows ONCE, under its primary; the initiative under no priority comes last, under "Not under a priority"; the third priority, with none, has no heading; step 3 the heading folds its initiatives away and brings them back; step 4 the last heading and its initiative are gone; step 5 it still reads "Actions Gantt", the title its board gave it
+
+### UAT-RIT-028 — One bar per initiative
+persona: owner
+modules: improvement/ganttCard.ts improvement/ganttPriorities.ts improvement/gantt.ts
+preconditions: the board of UAT-RIT-027; one of its initiatives has no open action; one has no stage target dates; one is in its second stage
+steps:
+1. In the card's settings set "Rows" to "One bar per initiative". Read the card.
+2. Hover a segment of a bar. Read the bar of the initiative in its second stage.
+3. Open an initiative by its caret.
+4. Find the initiative with no open action, and the one with no stage dates.
+5. Press "All" in the range controls.
+expected: step 1 each initiative is ONE bar, from the day it was made to its last stage target, split into its stages in their PDCA colours, with a stage's name where the segment is wide enough; step 2 the hover gives the stage and its two dates; the stage the initiative is in is outlined; step 3 its actions open as rows under its bar; step 4 the first is on the card with its bar and no caret, because it has nothing to open; the second has a row reading "No stage dates" where its bar would be, and its actions still open; step 5 the window stretches to hold every bar from its first day to its last target

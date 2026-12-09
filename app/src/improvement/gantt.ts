@@ -31,6 +31,7 @@ import { upsertActions } from "../store/actions";
 import { mergeUserPrefs, userPrefsJson } from "../store/config";
 import { modal, field } from "../priorities/dialogs";
 import { Initiative } from "./initiativeModel";
+import { GanttPriorityGroup, initiativeBar } from "./ganttPriorities";
 import { PDCA_TOKENS } from "./templateModel";
 import { MenuEntry, openMenu } from "../menu";
 import {
@@ -102,9 +103,20 @@ export interface GanttOpts {
   showCompleted?: boolean;
   /** Open an action for editing — a click on its name (2026-10-31). */
   onEdit?: (a: LtkAction) => void;
-  /** Board scope: group the rows the way the host's kanban does (its
-   *  columns when it groups by issue), in this order; open by default. */
+  /** Board and initiative scopes: group the rows the way the host's
+   *  kanban does (its columns when it groups by issue), in this order;
+   *  open by default. An initiative board keeps its Stages row above. */
   groups?: { key: string; label: string; items: LtkAction[] }[];
+  /** Org scope: a heading row for each priority, in this order, each
+   *  with its initiatives (report 7, issue review 2026-12-08 — the
+   *  Initiatives Gantt card following the priorities). An initiative
+   *  named in none is not drawn. Rule: ganttPriorities.ts. */
+  priorityGroups?: GanttPriorityGroup[];
+  /** Org scope: ONE BAR an initiative — its stages as bands from the day
+   *  it was made to its last target — in place of a summary of its
+   *  actions, which still open by the caret. Every initiative is drawn,
+   *  one with no open action too; one with no stage dates says so. */
+  initiativeBars?: boolean;
 }
 
 /** "Nov", or "Jan 2027" where the year turns (month-mode header). */
@@ -216,8 +228,19 @@ export function mountGantt(opts: GanttOpts): () => void {
     const out: OrgGroup[] = [];
     if (opts.extraGroup) out.push({ id: opts.extraGroup.id, title: opts.extraGroup.title, i: null, rows: order(opts.actions.filter((a) => inExtra(a) && visibleAction(a))) });
     for (const i of opts.initiatives) out.push({ id: i.id, title: i.title, i, rows: order(byInitiative(i).filter(visibleAction)) });
-    return out.filter((g) => g.rows.length > 0);
+    // one bar an initiative: it is on the card whether or not it has an
+    // open action (report 7 — work went out of sight with its last action)
+    return out.filter((g) => g.rows.length > 0 || (opts.initiativeBars === true && g.i !== null));
   };
+
+  /** The host's groups as rows: each group's visible actions that
+   *  `mine` owns, in order — a group with none is not drawn. */
+  const groupedRows = (
+    groups: { key: string; label: string; items: LtkAction[] }[],
+    mine: (a: LtkAction) => boolean,
+    order: (rows: LtkAction[]) => LtkAction[]
+  ): { g: { key: string; label: string }; rows: LtkAction[] }[] =>
+    groups.map((g) => ({ g, rows: order(g.items.filter((a) => visibleAction(a) && mine(a))) })).filter((x) => x.rows.length > 0);
 
   const visibleAction = (a: LtkAction): boolean => {
     // the state is on every bar and chip — the only filter is completed
@@ -239,6 +262,7 @@ export function mountGantt(opts: GanttOpts): () => void {
     const dates: string[] = [];
     for (const a of rows.filter(visibleAction)) dates.push(a.start, a.due);
     if (scope === "initiative" && opts.initiative) dates.push(...Object.values(opts.initiative.stageTargets));
+    if (scope === "org" && opts.initiativeBars) for (const i of opts.initiatives) for (const seg of initiativeBar(i)) dates.push(seg.from, seg.to);
     return spanOf(dates);
   };
 
@@ -559,16 +583,34 @@ export function mountGantt(opts: GanttOpts): () => void {
         if (rows.length === 0) listBox.appendChild(el("div", "app-gx-empty", "No open actions."));
         for (const a of rows) listBox.appendChild(listRow(a));
       } else if (scope === "initiative" && opts.initiative) {
-        const rows = sortRows(byInitiative(opts.initiative).filter(visibleAction));
+        const i = opts.initiative;
+        const rows = sortRows(byInitiative(i).filter(visibleAction));
         if (rows.length === 0) listBox.appendChild(el("div", "app-gx-empty", "No actions on this initiative yet. Add one from the Action plan card."));
-        for (const a of rows) listBox.appendChild(listRow(a));
+        // grouped the way the board's kanban is (report 14, 2026-12-08)
+        const groups = opts.groups ? groupedRows(opts.groups, (a) => owns(i, a), sortRows) : null;
+        if (groups) {
+          for (const { g, rows: inGroup } of groups) {
+            listBox.appendChild(el("div", "app-gx-listgroup", `${g.label} · ${inGroup.length}`));
+            for (const a of inGroup) listBox.appendChild(listRow(a));
+          }
+        } else for (const a of rows) listBox.appendChild(listRow(a));
       } else {
         const groups = orgGroups(sortRows);
         if (groups.length === 0) listBox.appendChild(el("div", "app-gx-empty", "No open actions."));
-        for (const g of groups) {
+        const listGroup = (g: OrgGroup) => {
           listBox.appendChild(el("div", "app-gx-listgroup", `${g.title} · ${g.rows.length}`));
           for (const a of g.rows) listBox.appendChild(listRow(a));
-        }
+        };
+        if (opts.priorityGroups) {
+          // a heading a priority, then its initiatives (report 7)
+          for (const g of groups.filter((x) => x.i === null)) listGroup(g);
+          for (const pg of opts.priorityGroups) {
+            const mine = pg.initiativeIds.map((id) => groups.find((g) => g.i?.id === id)).filter((g): g is OrgGroup => g !== undefined);
+            if (mine.length === 0) continue;
+            listBox.appendChild(el("div", "app-gx-listgroup app-gx-listpri", `${pg.title} · ${mine.length}`));
+            for (const g of mine) listGroup(g);
+          }
+        } else for (const g of groups) listGroup(g);
       }
       wrap.appendChild(listBox);
       return;
@@ -649,6 +691,33 @@ export function mountGantt(opts: GanttOpts): () => void {
         band.appendChild(lab);
         tl.appendChild(band);
       }
+    };
+
+    /** An initiative as ONE bar (report 7): a segment a stage, in its
+     *  PDCA colour, from the day it was made to its last target; with no
+     *  stage dates the row says so. Shape: ganttPriorities.ts. */
+    const initiativeBarInto = (tl: HTMLElement, i: Initiative) => {
+      const segs = initiativeBar(i);
+      if (segs.length === 0) {
+        tl.appendChild(el("span", "app-gx-nodates", "No stage dates"));
+        return;
+      }
+      segs.forEach((seg, k) => {
+        const x1 = xOf(seg.from);
+        const x2 = xOf(seg.to);
+        if (x1 === null || x2 === null || x2 < 0 || x1 > width) return;
+        const st = i.snapshot.stages.find((x) => x.id === seg.stageId);
+        const bar = el("div", "app-gx-ibar" + (k === 0 ? " app-gx-ibar-first" : "") + (k === segs.length - 1 ? " app-gx-ibar-last" : "") + (i.stageId === seg.stageId ? " app-gx-ibar-now" : ""));
+        const left = Math.max(-4, x1);
+        bar.style.left = `${left}px`;
+        bar.style.width = `${Math.max(2, Math.min(width + 4, x2 + dayW) - left)}px`;
+        const fg = st ? PDCA_TOKENS[st.pdca].fg : "#6d675c";
+        bar.style.background = `color-mix(in srgb, ${fg} 62%, white)`;
+        bar.title = `${seg.name}: ${dayLabel(seg.from)} to ${dayLabel(seg.to)}`;
+        // the stage's name, where the segment is wide enough to hold it
+        if (Math.min(width, x2 + dayW) - Math.max(0, x1) > 54) bar.appendChild(el("span", "app-gx-ibar-label", seg.name));
+        tl.appendChild(bar);
+      });
     };
 
     const actionRow = (a: LtkAction): HTMLElement => {
@@ -803,13 +872,14 @@ export function mountGantt(opts: GanttOpts): () => void {
     };
 
     // ---- body ----
-    if (scope === "board" && opts.groups) {
-      // the actions card with kanban columns: a group per column, open
-      // by default (the lanes are what the person sees on the board)
-      const groups = opts.groups
-        .map((g) => ({ g, rows: g.items.filter(visibleAction).sort((a, b) => ((a.due || "9999") < (b.due || "9999") ? -1 : 1)) }))
-        .filter((x) => x.rows.length > 0);
-      if (groups.length === 0) grid.appendChild(el("div", "app-gx-empty", "No open actions."));
+    const byDue = (rows: LtkAction[]) => rows.sort((a, b) => ((a.due || "9999") < (b.due || "9999") ? -1 : 1));
+    /** The kanban's columns as group rows: a row a group, open by
+     *  default (the lanes are what the person sees on the board), with
+     *  its count; folded, one summary bar across its actions. Drawn the
+     *  same on a ritual board's card and on an initiative board's
+     *  (report 14, issue review 2026-12-08: there the select was
+     *  offered and the grouping ignored). */
+    const drawGroups = (groups: { g: { key: string; label: string }; rows: LtkAction[] }[]) => {
       for (const { g, rows } of groups) {
         const key = `col:${g.key}`;
         const open = !collapsed.has(key);
@@ -830,6 +900,11 @@ export function mountGantt(opts: GanttOpts): () => void {
         grid.appendChild(gr);
         if (open) for (const a of rows) grid.appendChild(actionRow(a));
       }
+    };
+    if (scope === "board" && opts.groups) {
+      const groups = groupedRows(opts.groups, () => true, byDue);
+      if (groups.length === 0) grid.appendChild(el("div", "app-gx-empty", "No open actions."));
+      drawGroups(groups);
     } else if (scope === "board") {
       // the actions card: what it was given, flat — no groups, no bands
       const rows = opts.actions.filter(visibleAction).sort((a, b) => ((a.due || "9999") < (b.due || "9999") ? -1 : 1));
@@ -847,14 +922,18 @@ export function mountGantt(opts: GanttOpts): () => void {
       if (rows.length === 0) {
         grid.appendChild(el("div", "app-gx-empty", "No actions on this initiative yet. Add one from the Action plan card."));
       }
-      for (const a of rows) grid.appendChild(actionRow(a));
+      // the Stages row stays at the top, once; under it the board's own
+      // grouping, where it has one (report 14)
+      if (opts.groups) drawGroups(groupedRows(opts.groups, (a) => owns(i, a), byDue));
+      else for (const a of rows) grid.appendChild(actionRow(a));
     } else {
-      // org scope: a group per initiative
+      // org scope: a group per initiative — under a heading row for each
+      // priority when the host follows the priorities (report 7)
       const groups = orgGroups((rows) => rows.sort((a, b) => ((a.due || "9999") < (b.due || "9999") ? -1 : 1)));
       if (groups.length === 0) {
         grid.appendChild(el("div", "app-gx-empty", "No open actions."));
       }
-      for (const g of groups) {
+      const drawOrgGroup = (g: OrgGroup) => {
         const open = expanded.has(g.id);
         const gr = el("div", "app-gx-row app-gx-grouprow");
         const label = el("div", "app-gx-label app-gx-grouplabel");
@@ -869,16 +948,23 @@ export function mountGantt(opts: GanttOpts): () => void {
           chip.style.background = PDCA_TOKENS[st.pdca].bg;
           label.appendChild(chip);
         }
-        label.appendChild(el("span", "app-gx-group-count", `· ${g.rows.length}`));
-        label.style.cursor = "pointer";
+        // (an initiative drawn for its bar alone has no count to give)
+        if (g.rows.length > 0) label.appendChild(el("span", "app-gx-group-count", `· ${g.rows.length}`));
+        // with no action there is nothing to open
+        if (g.rows.length === 0) caret.style.visibility = "hidden";
+        else label.style.cursor = "pointer";
         label.addEventListener("click", () => {
+          if (g.rows.length === 0) return;
           if (open) expanded.delete(g.id);
           else expanded.add(g.id);
           render();
         });
         gr.appendChild(label);
         const tl = timelineCell();
-        if (!open) summaryBar(tl, g.rows);
+        // one bar an initiative: its stages, open or folded; else a
+        // summary of its actions while it is folded
+        if (opts.initiativeBars && g.i) initiativeBarInto(tl, g.i);
+        else if (!open) summaryBar(tl, g.rows);
         gr.appendChild(tl);
         grid.appendChild(gr);
         if (open) {
@@ -907,7 +993,31 @@ export function mountGantt(opts: GanttOpts): () => void {
             grid.appendChild(moreRow);
           }
         }
-      }
+      };
+      if (opts.priorityGroups) {
+        // what no initiative holds (the extra group) leads, as it always has
+        for (const g of groups.filter((x) => x.i === null)) drawOrgGroup(g);
+        for (const pg of opts.priorityGroups) {
+          const mine = pg.initiativeIds.map((id) => groups.find((g) => g.i?.id === id)).filter((g): g is OrgGroup => g !== undefined);
+          if (mine.length === 0) continue;
+          const key = `pri:${pg.id}`;
+          const open = !collapsed.has(key);
+          const hr = el("div", "app-gx-row app-gx-grouprow app-gx-prirow");
+          const label = el("div", "app-gx-label app-gx-grouplabel app-gx-prilabel");
+          label.append(el("span", "app-gx-caret", open ? "▾" : "▸"), el("span", "app-gx-group-name", pg.title), el("span", "app-gx-group-count", `· ${mine.length}`));
+          label.title = pg.title;
+          label.style.cursor = "pointer";
+          label.addEventListener("click", () => {
+            if (open) collapsed.add(key);
+            else collapsed.delete(key);
+            render();
+          });
+          hr.appendChild(label);
+          hr.appendChild(timelineCell());
+          grid.appendChild(hr);
+          if (open) for (const g of mine) drawOrgGroup(g);
+        }
+      } else for (const g of groups) drawOrgGroup(g);
     }
 
     // legend (§2.2)

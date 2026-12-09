@@ -216,6 +216,7 @@ export class ActionBoardEditor {
   private readOnly = false;
   private view: BoardView = "list";
   private groupBy: KanbanGroupBy = "status";
+  private ganttGroups = true;
   private verifyColumn = false;
   /** Where an action raised here lands unless the dialog says otherwise. */
   private defaultLink = "";
@@ -387,6 +388,16 @@ export class ActionBoardEditor {
   /** Hand the Gantt view to the host's own Gantt component. */
   setGanttRenderer(renderer: GanttRenderer | null): void {
     this.ganttRenderer = renderer;
+    if (this.currentView() === "gantt") this.render();
+  }
+
+  /** false: the host's Gantt has rows of its own (the priority popup's,
+   *  a band per initiative) and does not group them the kanban's way —
+   *  the group select is not offered over it (report 14, 2026-12-08: a
+   *  control that did nothing). The kanban keeps its select. */
+  setGanttGroups(on: boolean): void {
+    if (this.ganttGroups === on) return;
+    this.ganttGroups = on;
     if (this.currentView() === "gantt") this.render();
   }
 
@@ -699,7 +710,7 @@ export class ActionBoardEditor {
     // be chosen on the kanban before switching). By status the Gantt is
     // one flat list, so there the choice reads "Not grouped".
     const onGantt = view === "gantt" && this.ganttRenderer !== null && this.ganttRenderer !== undefined;
-    if (!this.narrow && (view === "kanban" || onGantt)) {
+    if (!this.narrow && (view === "kanban" || (onGantt && this.ganttGroups))) {
       const group = selectInput(this.grouping(), [
         { value: "status", label: onGantt ? "Not grouped" : "By status" },
         { value: "pdca", label: "By PDCA state" },
