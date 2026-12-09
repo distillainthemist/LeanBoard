@@ -1382,6 +1382,7 @@ and was replaced by 33 before any test).
 | # | Test | Result |
 |---|---|---|
 | 1 | The tick: its place, its hover, none with nobody to tell or on a new action | Pass 2026-12-10 |
+| 2 | A ticked and an unticked comment in one sitting; nothing sent before Save; the mark on the comment after | Pass 2026-12-10 (the first real send on dev) |
 
 ## Close-out (completed in Phase 4)
 
