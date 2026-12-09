@@ -1201,6 +1201,23 @@ once.
 
 Tests: 2,021 pass. 323 UAT cases.
 
+**Test walk (dev `v0.103.1-23-g37250c0`, Ben, 2026-12-10).**
+
+| # | Test | Result |
+|---|---|---|
+| 1 | Several of an org's priorities under one parent: Pull offers "Customise another", one row lists them, one survives the other's unlinking | Pass |
+| 2 | Take back from an org that holds it as written: its own copy, with its initiative and action moved | Pass |
+| 3 | A send and two take-backs in one Save, with one question: a request withdrawn, a version released | Pass |
+| 4 | Q9: an org shows the parent as written while an initiative is still linked straight to it | Pass |
+| 5 | What cannot be taken back, and who may | Pass |
+| 6 | The receiving org's side; adopt again; link the copy back; the last version deleted | Pass |
+
+All six passed. Tranche 5 is built and tested on dev, unreleased. Seen
+running for the first time in the walk: Q9 on the matrix, and a send
+with two take-backs in one Save. Ben confirmed test 6's step: an
+org's hold on a parent goes with its last version and does not fall
+back to holding it as written.
+
 ## Close-out (completed in Phase 4)
 
 | # | Final status | Release | Tested (Y/N, how) | Deviation from plan |
