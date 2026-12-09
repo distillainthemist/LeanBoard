@@ -385,14 +385,20 @@ export const ACTIONBOARD_CSS = `
 /* the Gantt's range controls, between Show completed and Add action
    (Ben, 2026-11-12: Add action had pushed them onto a row of their own).
    The slot takes what the row has left; on a card too narrow for one row
-   the controls drop under it and Add action keeps the top right. */
-.ltk-ab-tools-slot { container-type: inline-size; }
+   the controls drop under it and Add action keeps the top right. Which
+   of the two is MEASURED (fitToolsRow in editor.ts, 2026-12-10), never
+   guessed from a width: on one row the controls do not wrap inside the
+   slot; stacked, they may. */
 .ltk-ab-toolslot { flex: 1 1 0; min-width: min-content; display: flex; justify-content: flex-end; align-items: center; }
 .ltk-ab-toolslot + .ltk-ab-add { margin-left: 0; }
-@container (max-width: 960px) {
-  .ltk-ab-toolslot { order: 1; flex-basis: 100%; }
-  .ltk-ab-toolslot + .ltk-ab-add { margin-left: auto; }
-}
+.ltk-ab-tools:not(.ltk-ab-tools-stack) .ltk-ab-toolslot > * { flex-wrap: nowrap; }
+.ltk-ab-tools-stack .ltk-ab-toolslot { order: 1; flex-basis: 100%; }
+.ltk-ab-tools-stack .ltk-ab-toolslot + .ltk-ab-add { margin-left: auto; }
+/* the measuring pass: everything at its natural width, on one line */
+.ltk-ab-tools-measure { flex-wrap: nowrap; }
+.ltk-ab-tools-measure > * { flex: none; }
+.ltk-ab-tools-measure .ltk-ab-toolslot { width: max-content; min-width: 0; }
+.ltk-ab-tools-measure .ltk-ab-toolslot > * { flex: none; flex-wrap: nowrap; }
 /* an untitled card pins its kebab over this corner */
 .ltk-ab-tools-kebab { padding-right: 44px; }
 .ltk-ab-verify { color: var(--ltk-muted); font-style: italic; }

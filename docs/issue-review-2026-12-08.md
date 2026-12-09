@@ -1268,6 +1268,45 @@ chooser.
 
 Tests: 2,032 pass. 326 UAT cases.
 
+**Tranche 6 test walk.**
+
+| # | Test | Result |
+|---|---|---|
+| 1 | An initiative board's Gantt follows the board's grouping (issue 14) | Pass 2026-12-10, with observed item O8 |
+
+**Observed item O8 (Ben, tranche 6 test 1): the tools row over the
+priority popup's Gantt.** "In Gantt mode, the top bar is a little
+messed up." His picture: the Gantt's ⋮ under its range buttons, Add
+action alone on a third row at the left, the selects standing lower
+than the view switch.
+
+- **Cause.** Whether the Gantt's controls share the row with Add action
+  or take the row under it was GUESSED from two fixed widths (960 px in
+  the card's styles, 1,070 px in the app's when the Gantt carries its
+  own assignee select). The row's real need depends on what is in it:
+  the group select, the assignee select, the kebab's padding. In the
+  band between the guess and the need, nothing stacked: the slot shrank,
+  its controls wrapped INSIDE it, and Add action fell to a row below.
+  Not new in this round; any card in that band of widths showed it.
+- **Fix (a defect against the 2026-11-12 decision, so no new choice
+  was put to Ben).** `fitToolsRow` in `controls/ActionBoard/editor.ts`
+  MEASURES the row: everything at its natural width on one line, added
+  up, against the width the row has. It runs when the row's width
+  changes and when the Gantt redraws its controls. One row when it
+  fits; else the controls take the row below, right-aligned, and Add
+  action keeps the top right. On one row the controls never wrap inside
+  their slot. Both width rules are gone. UAT-RIT-012 step 6 rewritten.
+- **Checked in the harness** (`priorityactions.html`, the popup's
+  Actions tab): thirteen widths from 870 px to 1,330 px, down and back
+  up. One row from 1,045 px, two rows under it, the flip both ways, at
+  no width a wrapped control or a third row.
+- **One thing his picture shows that the build should not:** the group
+  select ("Not grouped") over the popup's Gantt. Build 26 hides it
+  there, and the harness on the same code shows none. Either his player
+  was still on the earlier build for that step, or the hosted app
+  differs from the harness. Step 4 of test 1 is re-issued on the new
+  build to settle it.
+
 ## Close-out (completed in Phase 4)
 
 | # | Final status | Release | Tested (Y/N, how) | Deviation from plan |

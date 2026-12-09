@@ -204,6 +204,43 @@ export function visibleActions(actions: LtkAction[], showAllCompleted: boolean, 
   return actions.filter((a) => a.status !== "cancelled" && (a.status !== "done" || showAllCompleted || recentlyDone(a, recentDays, today)));
 }
 
+/** The tools row with the Gantt's range controls in it: ONE row when
+ *  everything fits, else the controls take a row of their own under it
+ *  and Add action keeps the top right. The fit is MEASURED, on every
+ *  change of the row's width or of what the Gantt put in the slot
+ *  (2026-12-10: two width breakpoints had guessed it, and between them
+ *  the controls wrapped inside the slot and pushed Add action to a
+ *  third row). Returns the stop. */
+function fitToolsRow(tools: HTMLElement, slot: HTMLElement): () => void {
+  const fit = () => {
+    if (tools.clientWidth === 0) return; // not on screen yet
+    // lay everything out at its natural width, on one line, and add it up
+    // (the stacked rule gives the slot the whole row: off while measuring)
+    tools.classList.remove("ltk-ab-tools-stack");
+    tools.classList.add("ltk-ab-tools-measure");
+    const cs = getComputedStyle(tools);
+    const gap = parseFloat(cs.columnGap) || 0;
+    const widths = Array.from(tools.children)
+      .map((c) => c.getBoundingClientRect().width)
+      .filter((w) => w > 0);
+    const need = widths.reduce((n, w) => n + w, 0) + gap * Math.max(0, widths.length - 1);
+    const have = tools.clientWidth - (parseFloat(cs.paddingLeft) || 0) - (parseFloat(cs.paddingRight) || 0);
+    tools.classList.remove("ltk-ab-tools-measure");
+    tools.classList.toggle("ltk-ab-tools-stack", need > have + 0.5);
+  };
+  fit();
+  const ro = typeof ResizeObserver !== "undefined" ? new ResizeObserver(fit) : null;
+  ro?.observe(tools);
+  // the host's Gantt fills the slot after the row is drawn, and again
+  // whenever it redraws its controls
+  const mo = typeof MutationObserver !== "undefined" ? new MutationObserver(fit) : null;
+  mo?.observe(slot, { childList: true, subtree: true });
+  return () => {
+    ro?.disconnect();
+    mo?.disconnect();
+  };
+}
+
 export class ActionBoardEditor {
   private readonly root: HTMLElement;
   private actions: LtkAction[] = [];
@@ -264,6 +301,8 @@ export class ActionBoardEditor {
   /** Under ACTIONBOARD_GANTT_MIN of the card's own width (R4). */
   private tight = false;
   private resizeObserver: ResizeObserver | null = null;
+  /** Watching the tools row for the fit of the Gantt's controls. */
+  private toolsWatch: (() => void) | null = null;
 
   // gantt state (transient): zoom level and the scroll position to restore
   // after a zoom re-render
@@ -474,6 +513,8 @@ export class ActionBoardEditor {
 
   destroy(): void {
     this.resizeObserver?.disconnect();
+    this.toolsWatch?.();
+    this.toolsWatch = null;
     this.snapshots.cancel();
     this.ganttTeardown?.();
     this.ganttTeardown = null;
@@ -618,6 +659,8 @@ export class ActionBoardEditor {
     // the host's Gantt owns listeners of its own — let it go first
     this.ganttTeardown?.();
     this.ganttTeardown = null;
+    this.toolsWatch?.();
+    this.toolsWatch = null;
     clear(this.root);
     this.dropZones = [];
     applyThemeVars(this.root, this.theme);
@@ -734,12 +777,10 @@ export class ActionBoardEditor {
     // the host's Gantt puts its range controls in this slot, so they
     // share the row with Add action instead of sitting under it
     const ganttSlot = view === "gantt" && this.ganttRenderer ? el("div", "ltk-ab-toolslot") : null;
-    if (ganttSlot) {
-      tools.classList.add("ltk-ab-tools-slot");
-      tools.appendChild(ganttSlot);
-    }
+    if (ganttSlot) tools.appendChild(ganttSlot);
     if (this.canAdd()) tools.appendChild(this.addButton());
     body.appendChild(tools);
+    if (ganttSlot) this.toolsWatch = fitToolsRow(tools, ganttSlot);
     // something the card has to say (a drop it would not take)
     if (this.notice !== "") {
       const note = el("div", "ltk-ab-notice", this.notice);
