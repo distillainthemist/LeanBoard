@@ -5,6 +5,20 @@ its decision date and enough context to pick it up cold. The phase plans
 (`leanboard-phase5-plan.md`, `leanboard-standard-documents-plan.md`)
 stay the design detail; this is the queue.
 
+## Released in v0.104.0 (2026-12-09)
+
+**The 2026-12-08 issue round** — 17 reports, not from this queue:
+`issue-review-2026-12-08.md`, seven tranches, one release. The safety
+cross's settings and colours; Priorities' load, step one; six metric
+reports; the priority popup as the one place; taking a cascade back
+and a second child of one parent; the Gantt's grouping and the
+Initiatives Gantt card; "Tell the others" on a comment. Five reports
+stay open (1, 2, 6, 16, 17); the close-out says what each waits for.
+Lines that joined this list: "Standard tasks: design the concept" and
+the action checklist (under "Actions card"); a financial year for one
+metric and the older-rule Objectives tab (under "Metrics"); step two
+of the Priorities load (under "Priorities").
+
 ## Released in v0.103.1 (2026-12-06)
 
 **The 2026-12-06 issue round** — two reports, not from this queue:
@@ -754,6 +768,17 @@ when written):
 
 ## Actions card — open items (2026-09-30)
 
+- **Standard tasks: design the concept** (issue review 2026-12-08,
+  report 17a, DECLINED as asked). Recurring actions were asked for; a
+  recurring action is a standard task, and that needs its own design:
+  who owns the pattern, what a missed one means, where its record
+  lives. Nothing is built. Revisit when there is a design.
+- **A checklist inside an action** (report 17b, to the backlog
+  2026-12-09). Needs more work; to be designed beside standard tasks.
+- **"Tell the others" on a comment** (report 17c, built v0.104.0):
+  not offered while a NEW action is being raised (its row does not
+  exist yet), and delivery has not been confirmed by a second account.
+
 - The view a person chooses (List | Kanban | Gantt) is kept for the
   session only — LEFT AS IT IS (Ben, 2026-11-24, programme E5).
 - "Download PNG / SVG" from the card's menu draws the control's own
@@ -910,6 +935,14 @@ that keep the scroll (v0.88.1).
 
 ## Priorities — open items (2026-10-02)
 
+- **The load, step two** (issue review 2026-12-08, report 16; step one
+  released in v0.104.0). NOT DECIDED. On dev a fresh open took 2.0 s,
+  of which the directory's manager lookup, awaited before the first
+  paint, was 1.6 s; Settings and back took 0.5 s. That lookup is the
+  first candidate. Production's readout (three timing tests, copied
+  from the figure left of ⋮) decides; the question comes back to Ben
+  with those numbers.
+
 - **Forgotten open priorities: DECLINED** (Ben, 2026-11-24, programme
   D7; first "start without it" on 2026-10-02). A priority with no
   planned end never flags, and that is the rule.
@@ -928,6 +961,14 @@ that keep the scroll (v0.88.1).
   calendar year with no prefix.
 
 ## Metrics — open items (2026-11-19)
+
+- **A financial year for one metric** (issue review 2026-12-08, report
+  1, deferred 2026-12-09). Custom periods were removed on 2026-11-24,
+  so this would be per metric. Waits on the reporter naming the
+  metric.
+- **Remove the older-rule Objectives tab** in a later release, once
+  production has pressed "Convert measures" (report 10's walk: left
+  exactly as it is until then).
 
 Raised while Ben tested the priorities build on dev (a tile's sparkline
 did not look like the same metric's chart). Nothing here is built.

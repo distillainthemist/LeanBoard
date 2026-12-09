@@ -1610,6 +1610,54 @@ conditional access all apply. The important roads:
   code). Two refusals carry the app's own words —
   `SP_NOT_FOUND_WORDS`, `SP_BAD_REQUEST_WORDS`; every other keeps
   SharePoint's. The whole reply stays in the console.
+- **The priority popup is the one place** (2026-12-09, issue review
+  2026-12-08): `openPriorityOverlay` (`priorities/lifecycle.ts`) holds
+  Initiatives, Actions, Commentary, Objectives, Details, Cascade,
+  Charter and History. Details is every field with ONE Save
+  (`mountPriorityFields`, two columns), guarded on leaving. The short
+  Add form (`shortPriorityDialog`) always asks the sub-pillar. There
+  is no Edit form and no cascade dialog. The Objectives tab is charts,
+  with "Edit objectives" in the tab strip opening the measures panel
+  (`measuresTab.ts`).
+- **An org's own versions, and a cascade taken back** (2026-12-09):
+  what an org holds of a parent is read from the children
+  (`ownVersions`, `holdsAsWritten`, `versionsHere` in
+  `priorities/model.ts`), never from the assignment's
+  `childPriorityId`. The Cascade tab is one list
+  (`priorities/cascadeRows.ts`: child, peer, pulled; `takeBackOutcome`
+  withdraw, release or copy). `applyTakeBack` copies (`copyForOrg`),
+  moves initiatives and actions, releases the org's own versions, and
+  only then cuts the link.
+- **Metrics on a tile** (2026-12-09): a metric reaches a priority's
+  tile from the priority's own measures (`priorities/measures.ts`); a
+  star on an initiative's metric offers it (`tileOffer.ts`). Readings
+  and measures re-read when the hub tab is fronted (`onTabFronted`,
+  `READINGS_TOPIC`, `PRIORITIES_TOPIC`). A picklist metric's options
+  are one editor (`improvement/optionsEditor.ts`); quarterly is a
+  cadence (`shared/schema/buckets.ts`). Five master colours are
+  protected (`shared/palette.ts`).
+- **The Gantt's groupings** (2026-12-09): `improvement/gantt.ts` is
+  still the one Gantt. Board and initiative scopes take the kanban's
+  groups; the org scope takes `priorityGroups` (a heading a priority,
+  in the matrix's order) and `initiativeBars` (one bar an initiative,
+  a segment a stage). The rules are `improvement/ganttPriorities.ts`;
+  the card (`ganttCard.ts`, "Initiatives Gantt") reads `gxInitiatives`,
+  `gxGroup` and `gxRows`. The actions card's tools row over a Gantt is
+  MEASURED (`fitToolsRow`), not broken at a fixed width.
+- **Telling people of a comment** (2026-12-09): the action dialog is
+  shared and cannot send, so the host registers
+  `setActionCommentTeller`. `commentAudience` (`shared/schema/actions.ts`)
+  names the assignees and the raiser, never the writer.
+  `actions/commentTell.ts` sends one Teams message after the save and
+  marks each comment (`ActionComment.told`) through the one write
+  path; `mergeComments` keeps the mark from either copy. Its rules
+  load on first use: `main.ts` must not statically import anything
+  that reaches `shared/schema/actions` (the shell's size ceiling).
+- **The first screen, then the warm-up** (2026-12-09): reads are
+  counted in and out (`store/reads.ts`, `quietVerdict`); the Documents
+  warm-up waits for the first screen and a quiet second and a half.
+  Priorities starts its reads together and shows super admins the
+  load readout (`priorities/loadTiming.ts`).
 - **Previews**: presigned, cookie-free drive URLs (an iframe to SP is
   a third-party-cookie context that renders a blocked sign-in frame).
 - **Measured platform limits** the code respects: ≤12 lookup-type

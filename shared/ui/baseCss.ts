@@ -486,7 +486,7 @@ export const LTK_BASE_CSS = `
 .ltk-cmt-box { flex: 1; min-width: 0; min-height: 44px; }
 .ltk-cmt-add { flex: none; }
 /* "Tell the others" (report 17c, 2026-12-08): the box takes the whole
-   width, and the tick and Add share one row under it (Ben, 2026-12-10);
+   width, and the tick and Add share one row under it (Ben, 2026-12-09);
    and the mark a sent comment carries */
 .ltk-cmt-entry-tell { flex-direction: column; align-items: stretch; gap: 6px; }
 .ltk-cmt-entry-tell .ltk-cmt-box { flex: none; min-height: 64px; }

@@ -27,7 +27,7 @@ type Linked = { id: string; priorities: { priorityId: string; primary: boolean }
  * The ONE priority an initiative sits under on this card: its PRIMARY,
  * when that is one of the org's priorities; else the first of its links
  * that is. "" = under none of them. (An initiative linked to two shows
- * once — Ben, 2026-12-10: each heading's count stays true.)
+ * once — Ben, 2026-12-09: each heading's count stays true.)
  */
 export function priorityOf(i: Linked, orgPriorityIds: ReadonlySet<string>): string {
   const primary = i.priorities.find((l) => l.primary && orgPriorityIds.has(l.priorityId));

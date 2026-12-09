@@ -91,23 +91,23 @@ the install (issue 2).
 
 | # | Title | Reporter | Type | Decision | Option chosen | Tranche | Status |
 |---|---|---|---|---|---|---|---|
-| 1 | Date range in metrics KPI cards | Sue | Design gap | Build | Drop the Date row for monthly and annual; add a quarterly cadence. Financial year deferred | T3 | Planned |
-| 2 | Metrics not showing through on main page | Sue | Defect and design gap | Build | Keep the one list; make the gap visible; find the stale path | T3 | Planned |
-| 3 | Key metrics display | Sue | Defect | Build | The chip wraps to two lines; new labels limited to 24 characters | T3 | Planned |
-| 4 | Metrics board | Sue | Design gap | Build | A caption names every metric in the board overview | T3 | Planned |
-| 5 | Status picklist options | Sue | Design gap | Build | "Counts as" heading, a meaning required, "Ends the metric", Complete in the starter list | T3 | Planned |
-| 6 | Status picklist metrics colour codes | Sue | Defect | Build | Five master colours cannot be removed and are restored | T3 | Planned |
-| 7 | Priorities Gantt | Kat | Enhancement | Build | Three settings on the Actions Gantt card | T6 | Planned |
-| 8 | Unable to edit who a priority is cascaded to | Sue | Design gap | Build | Take a cascade back: cut the link, remove nothing | T5 | Planned |
-| 9 | Safety cross card settings | Ben | Defect | Build | All six parts | T1 | Planned |
-| 10 | Objectives tab in priorities popup | Ben | Enhancement | Build | Charts only, and a measures panel | T4 | Planned |
-| 11 | Simplify the priorities interface | Ben | Enhancement | Build | The popup becomes the one place | T4 | Planned |
-| 12 | Simplification of pillars | Ben | Enhancement | Build | Sub-pillar names inside the pillar header | T4 | Planned |
-| 13 | Safety cross | Ben | Defect | Build | The reader keeps the colour's name | T1 | Planned |
-| 14 | Action card, Gantt grouping | Ben | Defect | Build | The initiative board Gantt honours grouping | T6 | Planned |
-| 15 | Not possible to have multiple child priorities | Ben | Defect | Build | Pull offers "Customise another"; the record is mended | T5 | Planned |
-| 16 | Slow load | Ben | Defect | Build, two steps | Step one: warm-up waits, timing readout, reads start together. Step two comes back with numbers | T2 | Planned |
-| 17 | Potential actions improvements | Kat | Enhancement | In part | 17a declined, 17b backlog, 17c built | T7 | Planned |
+| 1 | Date range in metrics KPI cards | Sue | Design gap | Build | Drop the Date row for monthly and annual; add a quarterly cadence. Financial year deferred | T3 | Partially resolved, v0.104.0 |
+| 2 | Metrics not showing through on main page | Sue | Defect and design gap | Build | Keep the one list; make the gap visible; find the stale path | T3 | Partially resolved, v0.104.0 |
+| 3 | Key metrics display | Sue | Defect | Build | The chip wraps to two lines; new labels limited to 24 characters | T3 | Resolved, v0.104.0 |
+| 4 | Metrics board | Sue | Design gap | Build | A caption names every metric in the board overview | T3 | Resolved, v0.104.0 |
+| 5 | Status picklist options | Sue | Design gap | Build | "Counts as" heading, a meaning required, "Ends the metric", Complete in the starter list | T3 | Resolved, v0.104.0 |
+| 6 | Status picklist metrics colour codes | Sue | Defect | Build | Five master colours cannot be removed and are restored | T3 | Partially resolved, v0.104.0 |
+| 7 | Priorities Gantt | Kat | Enhancement | Build | Three settings on the Actions Gantt card | T6 | Resolved, v0.104.0 |
+| 8 | Unable to edit who a priority is cascaded to | Sue | Design gap | Build | Take a cascade back: cut the link, remove nothing | T5 | Resolved, v0.104.0 |
+| 9 | Safety cross card settings | Ben | Defect | Build | All six parts | T1 | Resolved, v0.104.0 |
+| 10 | Objectives tab in priorities popup | Ben | Enhancement | Build | Charts only, and a measures panel | T4 | Resolved, v0.104.0 |
+| 11 | Simplify the priorities interface | Ben | Enhancement | Build | The popup becomes the one place | T4 | Resolved, v0.104.0 |
+| 12 | Simplification of pillars | Ben | Enhancement | Build | Sub-pillar names inside the pillar header | T4 | Resolved, v0.104.0 |
+| 13 | Safety cross | Ben | Defect | Build | The reader keeps the colour's name | T1 | Resolved, v0.104.0 |
+| 14 | Action card, Gantt grouping | Ben | Defect | Build | The initiative board Gantt honours grouping | T6 | Resolved, v0.104.0 |
+| 15 | Not possible to have multiple child priorities | Ben | Defect | Build | Pull offers "Customise another"; the record is mended | T5 | Resolved, v0.104.0 |
+| 16 | Slow load | Ben | Defect | Build, two steps | Step one: warm-up waits, timing readout, reads start together. Step two comes back with numbers | T2 | Partially resolved, v0.104.0 |
+| 17 | Potential actions improvements | Kat | Enhancement | In part | 17a declined, 17b backlog, 17c built | T7 | Partially resolved, v0.104.0 |
 
 ## Ben's answers (the questions of phase 2)
 
@@ -1140,7 +1140,7 @@ health score in the header, the poster, the popup when narrow.
 all four, or the first release as planned, cut from the tranche 3
 commit `988dda5`.
 
-### Tranche 5 — issues 15, 8 (walked 2026-12-10, built the same day)
+### Tranche 5 — issues 15, 8 (walked 2026-12-09, built the same day)
 
 | Item | Decision | Ben |
 |---|---|---|
@@ -1172,7 +1172,7 @@ commit `988dda5`.
   `takenback` event on both sides and a `takenback` message, offered.
   UAT-PRI-041 to UAT-PRI-043.
 
-**The replays (harness, 2026-12-10).**
+**The replays (harness, 2026-12-09).**
 
 | Steps | Old code | New |
 |---|---|---|
@@ -1201,7 +1201,7 @@ once.
 
 Tests: 2,021 pass. 323 UAT cases.
 
-**Test walk (dev `v0.103.1-23-g37250c0`, Ben, 2026-12-10).**
+**Test walk (dev `v0.103.1-23-g37250c0`, Ben, 2026-12-09).**
 
 | # | Test | Result |
 |---|---|---|
@@ -1218,7 +1218,7 @@ with two take-backs in one Save. Ben confirmed test 6's step: an
 org's hold on a parent goes with its last version and does not fall
 back to holding it as written.
 
-### Tranche 6 — issues 14, 7 (walked 2026-12-10, built the same day)
+### Tranche 6 — issues 14, 7 (walked 2026-12-09, built the same day)
 
 | Item | Decision | Ben |
 |---|---|---|
@@ -1272,11 +1272,11 @@ Tests: 2,032 pass. 326 UAT cases.
 
 | # | Test | Result |
 |---|---|---|
-| 1 | An initiative board's Gantt follows the board's grouping (issue 14) | Pass 2026-12-10, with observed item O8 |
-| 1b | O8 re-test on dev v0.103.1-27-g0f71b44: the tools row clean at every width; no group select over the popup's Gantt | Pass 2026-12-10. The group select in his first picture was the earlier build |
-| 2 | The untouched card draws as before; "Initiatives Gantt" in the chooser; the three settings at their defaults (issue 7) | Pass 2026-12-10 |
-| 3 | Group by priority: headings in the matrix's order, each initiative once under its primary, "Not under a priority" last; only those under a priority (issue 7) | Pass 2026-12-10 |
-| 4 | One bar per initiative: stages in their colours, the current one outlined, actions by the caret, no open action still drawn, "No stage dates", All fits every bar (issue 7) | Pass 2026-12-10 |
+| 1 | An initiative board's Gantt follows the board's grouping (issue 14) | Pass 2026-12-09, with observed item O8 |
+| 1b | O8 re-test on dev v0.103.1-27-g0f71b44: the tools row clean at every width; no group select over the popup's Gantt | Pass 2026-12-09. The group select in his first picture was the earlier build |
+| 2 | The untouched card draws as before; "Initiatives Gantt" in the chooser; the three settings at their defaults (issue 7) | Pass 2026-12-09 |
+| 3 | Group by priority: headings in the matrix's order, each initiative once under its primary, "Not under a priority" last; only those under a priority (issue 7) | Pass 2026-12-09 |
+| 4 | One bar per initiative: stages in their colours, the current one outlined, actions by the caret, no open action still drawn, "No stage dates", All fits every bar (issue 7) | Pass 2026-12-09 |
 
 Four of four, with O8. Tranche 6 is tested on dev v0.103.1-27-g0f71b44.
 
@@ -1313,7 +1313,7 @@ than the view switch.
   differs from the harness. Step 4 of test 1 is re-issued on the new
   build to settle it.
 
-### Tranche 7 — issue 17c (walked and built 2026-12-10)
+### Tranche 7 — issue 17c (walked and built 2026-12-09)
 
 Checked against the code first: not built; a comment is staged in the
 action dialog and saved with the action's own Save; the Teams sender
@@ -1381,8 +1381,8 @@ and was replaced by 33 before any test).
 
 | # | Test | Result |
 |---|---|---|
-| 1 | The tick: its place, its hover, none with nobody to tell or on a new action | Pass 2026-12-10 |
-| 2 | A ticked and an unticked comment in one sitting; nothing sent before Save; the mark on the comment after | Pass 2026-12-10 (the first real send on dev) |
+| 1 | The tick: its place, its hover, none with nobody to tell or on a new action | Pass 2026-12-09 |
+| 2 | A ticked and an unticked comment in one sitting; nothing sent before Save; the mark on the comment after | Pass 2026-12-09 (the first real send on dev) |
 
 **Observed item O9 (Ben, tranche 7 test 3): the comment box.** "My only
 issue is the comments box is too small. Put the check box and add
@@ -1396,7 +1396,7 @@ harness. UAT-ACT-018 step 1 rewritten.
 
 | # | Test | Result |
 |---|---|---|
-| 3 | On dev v0.103.1-36-gbe53a8d: the box at full width with the tick and Add on one row under it (O9); an edit keeps the mark and sends nothing; a ticked comment left in the box is saved and sent | Pass 2026-12-10 |
+| 3 | On dev v0.103.1-36-gbe53a8d: the box at full width with the tick and Add on one row under it (O9); an edit keeps the mark and sends nothing; a ticked comment left in the box is saved and sent | Pass 2026-12-09 |
 
 Three of three, with O9. **Delivery:** Ben's pass did not say whether a
 message was seen to arrive on a second account, so it is recorded as
@@ -1406,7 +1406,52 @@ someone in production, says a message arrived.
 **All seven tranches are walked, built and tested on dev**
 (v0.103.1-36-gbe53a8d, app-only, no schema). Nothing is released.
 
-## Close-out (completed in Phase 4)
+## Close-out (Phase 4, 2026-12-09)
+
+**Released as v0.104.0 on 2026-12-09** at Ben's word ("Choice 1, cut
+the release"): ONE release of all seven tranches, app-only, no schema;
+Utilities unchanged. The plan had two releases; by the time the last
+tranche was tested everything stood on one build, so one release
+carries exactly what was tested. The answers are in
+`issue-resolutions-2026-12-08.csv`, one row per report.
 
 | # | Final status | Release | Tested (Y/N, how) | Deviation from plan |
 |---|---|---|---|---|
+| 1 | Partially resolved | v0.104.0 | Y, Ben on dev, T3 | The chart axis names every other quarter. A financial year per metric is deferred, as decided |
+| 2 | Partially resolved | v0.104.0 | Y on dev, T3 tests 10 to 12; replayed on the old code. N in production: Convert measures not yet pressed | A fourth re-read on fronting (the cascade); the star's tooltip no longer promises the Objectives tab |
+| 3 | Resolved | v0.104.0 | Y, Ben on dev, T3 | None |
+| 4 | Resolved | v0.104.0 | Y, Ben on dev, T3 | The caption has no hover in an overview tile |
+| 5 | Resolved | v0.104.0 | Y, Ben on dev, T3 | An existing standalone KPI card with no options of its own gains Complete. O2: Tracking moved under Name |
+| 6 | Partially resolved | v0.104.0 | Y for the protected five. N for the restore of a removed At risk (dev never lost it) | None |
+| 7 | Resolved | v0.104.0 | Y, Ben on dev on a real board, T6, four of four | The card is renamed "Initiatives Gantt" (Ben's choice in the walk) |
+| 8 | Resolved | v0.104.0 | Y, Ben on dev, T5, six of six | Unseen: a completed cascade's locked tick |
+| 9 | Resolved | v0.104.0 | Y, Ben on dev, T1, five of five | O1 added: a one-line legend in a board overview tile |
+| 10 | Resolved | v0.104.0 | Y, Ben on dev, T4 | O3, O4: "Edit objectives" in the tab strip; Done beside Add measure. The older-rule tab is left until production converts |
+| 11 | Resolved | v0.104.0 | Y, Ben on dev, T4, eleven of eleven | No Add button in each column. O5 two columns; O6 sub-pillar always chosen (revises Q15); O7 the Cascade tab rebuilt |
+| 12 | Resolved | v0.104.0 | Y, Ben on dev, T4 | None |
+| 13 | Resolved | v0.104.0 | Y, Ben on dev, T1 | None |
+| 14 | Resolved | v0.104.0 | Y, Ben on dev, T6 | O8: the tools row over a Gantt is measured, not guessed from a width |
+| 15 | Resolved | v0.104.0 | Y, Ben on dev, T5; replayed on the old code | None |
+| 16 | Partially resolved | v0.104.0 | Y for step one, Ben on dev, T2, four of four | Step two not decided: production's readout first |
+| 17 | Partially resolved | v0.104.0 | Y for 17c on dev, T7, three of three. N for delivery: no second account said a message arrived | Told: the assignees AND the raiser (wider than the plan). The failure notice shows after the dialog closes. O9: the box at full width |
+
+**Exceptions:**
+
+| What | Why it matters | Who |
+|---|---|---|
+| Report 2 is Partially resolved | Production still runs the older rule beside the new one until "Convert measures" is pressed. The reporter's metric shows only after that | Ben: press it ONCE, after the install and the lock |
+| Report 6 is Partially resolved | The restore of a removed At risk has never been seen: dev's list always had it | Ben, or the reporter, in production |
+| Report 16 is Partially resolved | Step one only. On dev the fresh open waited 1.6 of 2.0 seconds on the directory's manager lookup, on tiny tables. Production's numbers decide step two | Ben: the three timing tests in production, and the readout copied back |
+| Report 17 is Partially resolved | Nobody has said a "Tell the others" message arrived. 17a is declined and 17b is on the backlog | Ben, or UAT-ACT-018 in production |
+| Report 1 is Partially resolved | A financial year for one metric is deferred until the reporter names the metric | Ben to ask |
+| Unseen anywhere | A completed cascade's locked tick; a star on an initiative under a priority the person does not manage; a pillar with ONE sub-pillar; the poster as a PDF; the popup on a phone | UAT |
+| The card's name changed | "Actions Gantt" is "Initiatives Gantt" in the chooser. Kat was told the old name | Ben, to Kat |
+| Build 32 went to dev over the shell's size ceiling | I pushed before reading the chunk report. Replaced by build 33 before any test; never released | None: recorded |
+| Dates | The walks of tranches 5 to 7 were first written as 2026-12-10. Everything happened on 2026-12-09, and the record now says so | None: corrected |
+| Rows to read before import | Report 16's message says more work follows. Report 17's message declines recurring actions in a sentence. Reports 2 and 6 ask the reporter to confirm | Ben |
+
+**In production, in this order:** install the app; "Lock every older
+build"; press "Convert measures" ONCE (Settings → Priorities); open Priorities
+fresh, then Settings and straight back, then a third time, and copy
+the load readout each time; check At risk is back in the master
+colours; tell Kat the card is "Initiatives Gantt".

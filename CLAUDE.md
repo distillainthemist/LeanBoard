@@ -544,6 +544,50 @@ workflow (the asset is replaced) and import again.
   review's summary tiles and the task banner heading removed) is
   SOLUTION-CARRYING for the Utilities app only: prod imports the managed
   solution; the LeanBoard app is unchanged. No schema change.
+  v0.104.0 (2026-12-09, app-only, no schema; Utilities unchanged: the
+  2026-12-08 issue round, 17 reports in seven tranches —
+  `docs/issue-review-2026-12-08.md`, closed with
+  `docs/issue-resolutions-2026-12-08.csv`. RULES IT LEFT: (1) **the
+  priority popup is the one place** — Details holds every field with
+  one Save (`mountPriorityFields`); `priorityDialog`, `cascadeDialog`
+  and `cascadeTargetList` are DELETED: never bring back an Edit form
+  or a second cascade road. (2) **one rule for an org's own versions**
+  — `ownVersions`, `holdsAsWritten`, `versionsHere`,
+  `recordAfterUnlink` in `priorities/model.ts`; never test
+  `childPriorityId === ""` again (it is still written and decides
+  nothing). `copyForOrg` is the ONE function that copies a priority.
+  (3) **the Cascade tab is one list** — `priorities/cascadeRows.ts`;
+  a take-back copies, moves initiatives and actions, releases the
+  org's own versions, THEN cuts the link (`applyTakeBack`). (4) **five
+  master colours are protected** — `withProtected` in
+  `shared/palette.ts`; a name becomes a colour in one place
+  (`paintPaletteColor`, `resolveStatusCodes`). (5) **one options
+  editor** for a picklist metric (`improvement/optionsEditor.ts`,
+  `optionsModel.ts`; a label is 24 characters at most). (6) **a
+  metric reaches a tile from the priority's own measures** — a star
+  on an initiative's metric OFFERS it (`priorities/tileOffer.ts`);
+  never take it silently. (7) **the app's one Gantt** takes the
+  kanban's groups in the board AND initiative scopes, priority
+  headings and one bar an initiative in the org scope
+  (`improvement/ganttPriorities.ts`); the card is "Initiatives Gantt".
+  (8) **a toolbar's wrap is measured, never guessed from a width** —
+  `fitToolsRow` in `controls/ActionBoard/editor.ts`. (9) **a comment
+  can tell the others** — `commentAudience` (the assignees and the
+  raiser, never the writer), the mark `ActionComment.told`, the host
+  hook `setActionCommentTeller`; `mergeComments` keeps the mark from
+  either copy. (10) **the warm-up waits for the first screen**
+  (`store/reads.ts`), and Priorities shows super admins a load readout
+  (`priorities/loadTiming.ts`). Prod: install the app, "Lock every
+  older build", then press "Convert measures" ONCE, then repeat the
+  three timing tests and copy the readout. PARTIALLY RESOLVED: 1 (a
+  financial year per metric deferred), 2 (until production converts),
+  6 (the restore of At risk unseen), 16 (step two undecided — on dev
+  the directory's manager lookup was 1.6 of 2.0 s), 17 (delivery of a
+  Teams message unconfirmed; recurring actions declined). LESSONS:
+  read the chunk report before `npm run push` — build 32 went to dev
+  over the shell's ceiling because `main.ts` imported a module that
+  reaches `shared/schema/actions`; and check `date` before dating a
+  record.)
   v0.103.1 (2026-12-06, app-only, no schema; Utilities unchanged: the
   2026-12-06 issue round — `docs/issue-review-2026-12-06.md`, closed
   with `docs/issue-resolutions-2026-12-06.csv`. THREE RULES: (1)

@@ -1558,6 +1558,30 @@ reschedule/cancel history with a reason picklist.
   **Left open:** the publish fallback that drops a comment; Add
   document still removes `# % &` from a new name, and an upload still
   turns "%2B" into "+" (backlog).
+- **2026-12-09 — released as v0.104.0** (app-only, no schema;
+  Utilities unchanged). **The 2026-12-08 issue round**, 17 reports
+  filed against v0.103.1 in production (`issue-review-2026-12-08.md`,
+  seven tranches, each walked item by item and test-walked on dev:
+  five of five, four of four, twelve of twelve, eleven of eleven, six
+  of six, four of four, three of three; closed with
+  `issue-resolutions-2026-12-08.csv`, read clean by the app's own
+  import reader). Planned as two releases, cut as ONE at Ben's word:
+  by the last tranche everything stood on one tested build. Nine
+  observed items raised by Ben in the test walks were built with it
+  (O1 to O9). **Production:** install the app, "Lock every older
+  build", then press "Convert measures" ONCE (held until now), then
+  repeat the three timing tests and copy the load readout. **Tell the
+  sites:** the priority popup is the one place to change a priority
+  (no Edit form); a cascade can be taken back from the Cascade tab;
+  the Gantt card is named "Initiatives Gantt"; a comment on an action
+  can be sent with "Tell the others". **Partially resolved:** reports
+  1, 2, 6, 16 and 17 (the close-out names what each waits for).
+  **Unseen anywhere:** a "Tell the others" message arriving; a
+  completed cascade's locked tick; the restore of a removed At risk;
+  a star on an initiative under a priority the person does not
+  manage. **A slip, recorded:** build 32 went to dev over the shell's
+  size ceiling (pushed before the chunk report was read) and was
+  replaced by build 33 before any test.
 - **2026-12-06 — released as v0.103.0** (SCHEMA-CARRYING: one column,
   `ben_shortdescription` on `ben_ltkpriority`; Utilities changed — the
   four-digit year). **The 2026-12-02 issue round**, six reports filed

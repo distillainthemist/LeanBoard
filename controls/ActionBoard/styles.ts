@@ -386,7 +386,7 @@ export const ACTIONBOARD_CSS = `
    (Ben, 2026-11-12: Add action had pushed them onto a row of their own).
    The slot takes what the row has left; on a card too narrow for one row
    the controls drop under it and Add action keeps the top right. Which
-   of the two is MEASURED (fitToolsRow in editor.ts, 2026-12-10), never
+   of the two is MEASURED (fitToolsRow in editor.ts, 2026-12-09), never
    guessed from a width: on one row the controls do not wrap inside the
    slot; stacked, they may. */
 .ltk-ab-toolslot { flex: 1 1 0; min-width: min-content; display: flex; justify-content: flex-end; align-items: center; }

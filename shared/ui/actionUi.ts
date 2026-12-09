@@ -1612,7 +1612,7 @@ function buildCommentField(o: ActionDialogOptions): CommentField {
     });
     if (tellLabel !== null) {
       // under the box, on ONE row: the tick at the left, Add at the
-      // right (Ben, 2026-12-10: beside the box they left it too small
+      // right (Ben, 2026-12-09: beside the box they left it too small
       // to write in). The box takes the column's whole width.
       const side = el("div", "ltk-cmt-side");
       side.append(tellLabel, add);

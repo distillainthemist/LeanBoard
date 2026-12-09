@@ -208,7 +208,7 @@ export function visibleActions(actions: LtkAction[], showAllCompleted: boolean, 
  *  everything fits, else the controls take a row of their own under it
  *  and Add action keeps the top right. The fit is MEASURED, on every
  *  change of the row's width or of what the Gantt put in the slot
- *  (2026-12-10: two width breakpoints had guessed it, and between them
+ *  (2026-12-09: two width breakpoints had guessed it, and between them
  *  the controls wrapped inside the slot and pushed Add action to a
  *  third row). Returns the stop. */
 function fitToolsRow(tools: HTMLElement, slot: HTMLElement): () => void {
