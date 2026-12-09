@@ -1384,6 +1384,16 @@ and was replaced by 33 before any test).
 | 1 | The tick: its place, its hover, none with nobody to tell or on a new action | Pass 2026-12-10 |
 | 2 | A ticked and an unticked comment in one sitting; nothing sent before Save; the mark on the comment after | Pass 2026-12-10 (the first real send on dev) |
 
+**Observed item O9 (Ben, tranche 7 test 3): the comment box.** "My only
+issue is the comments box is too small. Put the check box and add
+button underneath." Built as asked, no choices: where the tick shows,
+the box takes the whole width of the comments column and is a line
+taller; the tick (left) and Add (right) share ONE row under it. Where
+there is no tick (a new action, nobody to tell), Add stays beside the
+box as it always was: a row for Add alone would break the rule of no
+row for a single control. This replaces deviation 2 above. Seen in the
+harness. UAT-ACT-018 step 1 rewritten.
+
 ## Close-out (completed in Phase 4)
 
 | # | Final status | Release | Tested (Y/N, how) | Deviation from plan |

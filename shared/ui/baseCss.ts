@@ -485,10 +485,12 @@ export const LTK_BASE_CSS = `
 .ltk-cmt-entry { display: flex; gap: 8px; align-items: flex-end; }
 .ltk-cmt-box { flex: 1; min-width: 0; min-height: 44px; }
 .ltk-cmt-add { flex: none; }
-/* "Tell the others" (report 17c, 2026-12-08): beside the box, under
-   Add — never a row of its own; and the mark a sent comment carries */
-.ltk-cmt-entry-tell { align-items: stretch; }
-.ltk-cmt-side { flex: none; display: flex; flex-direction: column; align-items: stretch; gap: 4px; }
+/* "Tell the others" (report 17c, 2026-12-08): the box takes the whole
+   width, and the tick and Add share one row under it (Ben, 2026-12-10);
+   and the mark a sent comment carries */
+.ltk-cmt-entry-tell { flex-direction: column; align-items: stretch; gap: 6px; }
+.ltk-cmt-entry-tell .ltk-cmt-box { flex: none; min-height: 64px; }
+.ltk-cmt-side { flex: none; display: flex; align-items: center; justify-content: space-between; gap: 10px; }
 .ltk-cmt-tell { display: inline-flex; align-items: center; gap: 5px; font-size: 11.5px; color: var(--ltk-muted); white-space: nowrap; cursor: pointer; }
 .ltk-cmt-tell input { margin: 0; flex: none; }
 .ltk-cmt-told { margin-top: 3px; font-size: 11.5px; color: var(--ltk-muted); }
