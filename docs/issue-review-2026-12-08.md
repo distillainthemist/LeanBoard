@@ -1394,6 +1394,18 @@ box as it always was: a row for Add alone would break the rule of no
 row for a single control. This replaces deviation 2 above. Seen in the
 harness. UAT-ACT-018 step 1 rewritten.
 
+| # | Test | Result |
+|---|---|---|
+| 3 | On dev v0.103.1-36-gbe53a8d: the box at full width with the tick and Add on one row under it (O9); an edit keeps the mark and sends nothing; a ticked comment left in the box is saved and sent | Pass 2026-12-10 |
+
+Three of three, with O9. **Delivery:** Ben's pass did not say whether a
+message was seen to arrive on a second account, so it is recorded as
+NOT CONFIRMED. Report 17c stays Partially resolved until he, or
+someone in production, says a message arrived.
+
+**All seven tranches are walked, built and tested on dev**
+(v0.103.1-36-gbe53a8d, app-only, no schema). Nothing is released.
+
 ## Close-out (completed in Phase 4)
 
 | # | Final status | Release | Tested (Y/N, how) | Deviation from plan |
