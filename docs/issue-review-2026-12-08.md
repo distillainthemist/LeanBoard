@@ -1275,6 +1275,7 @@ Tests: 2,032 pass. 326 UAT cases.
 | 1 | An initiative board's Gantt follows the board's grouping (issue 14) | Pass 2026-12-10, with observed item O8 |
 | 1b | O8 re-test on dev v0.103.1-27-g0f71b44: the tools row clean at every width; no group select over the popup's Gantt | Pass 2026-12-10. The group select in his first picture was the earlier build |
 | 2 | The untouched card draws as before; "Initiatives Gantt" in the chooser; the three settings at their defaults (issue 7) | Pass 2026-12-10 |
+| 3 | Group by priority: headings in the matrix's order, each initiative once under its primary, "Not under a priority" last; only those under a priority (issue 7) | Pass 2026-12-10 |
 
 **Observed item O8 (Ben, tranche 6 test 1): the tools row over the
 priority popup's Gantt.** "In Gantt mode, the top bar is a little
