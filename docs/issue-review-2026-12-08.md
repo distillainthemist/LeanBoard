@@ -1112,6 +1112,34 @@ list: the parent's org as its head band, then one row with the
 statement as a link, the owner, and the short description. "Unlink"
 and "Change parent…" sit at the foot to the right, as Send does.
 
+**Test walk (dev, Ben, 2026-12-09 to 10; builds `v0.103.1-14-g2412aa2` to `v0.103.1-20-g6fcf6f4`).**
+
+| # | Test | Result |
+|---|---|---|
+| 1 | One header a pillar: names inside it, the wrap, the filter | Pass |
+| 2 | The health score in the header, the pillar's colour in the popup and summary, the poster, no swatch on sub-pillars | Pass |
+| 3 | Objectives shows one chart a measure; Update values and Open initiative | Pass |
+| 4 | The Measures panel; a measure that cannot be drawn; a reader | Pass, with O3 |
+| 5 | Details: every field, one Save, the popup stays, the tile follows | Pass, after O4 and O5 |
+| 6 | Leaving Details with unsaved changes | Pass |
+| 7 | Add asks for the statement and the sub-pillar | Pass, after O6 |
+| 8 | Customise is one word on three roads, and lands on Details | Pass |
+| 9 | Cascading on the Cascade tab | Pass, after O7 (two passes) |
+| 10 | The tile menu and the popup's ⋮; Extend while flagged; Reopen in the header | Pass |
+| 11 | Read-only Details, Objectives and Cascade; the popup when narrow | Pass |
+
+All eleven passed. Tranche 4 is built and tested on dev, unreleased.
+Five observed items came out of the walk and were built in it: O3
+(Done beside Add measure), O4 ("Edit objectives" in the tab strip), O5
+(Details in two columns), O6 (the sub-pillar always there to choose
+when adding, which revises Q15), O7 (the Cascade tab as two matching
+cards with one list). Seen running for the first time in the walk: the
+health score in the header, the poster, the popup when narrow.
+
+**Open with Ben:** dev holds tranches 1 to 4. Either one release of
+all four, or the first release as planned, cut from the tranche 3
+commit `988dda5`.
+
 ## Close-out (completed in Phase 4)
 
 | # | Final status | Release | Tested (Y/N, how) | Deviation from plan |
