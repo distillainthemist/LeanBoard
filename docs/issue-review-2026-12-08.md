@@ -1140,6 +1140,13 @@ health score in the header, the poster, the popup when narrow.
 all four, or the first release as planned, cut from the tranche 3
 commit `988dda5`.
 
+### Tranche 5 — issues 15, 8 (walked 2026-12-10)
+
+| Item | Decision | Ben |
+|---|---|---|
+| 15: an org with several children in "Cascaded to" | One row for the org, reading Customised, with each of its own priorities as a link on its own line; an org that holds the parent as written and also has its own reads Accepted with them listed the same way. From the code check: unlinking the child the org's record points at DELETES the whole record even when another child remains (worse than the overwrite the plan named); "adopted as written" is read in five places as "accepted and no child named", which is wrong with several children, so whether an org has its own version is read from the children themselves | Choice 1 |
+| 8: the department's own actions on an adopted priority | They MOVE to the department's copy, with its initiatives. Not in the plan, which said the parent's actions are not copied: these are the department's, filed under the parent and that department, and after a take-back they would show on no priority. Also from the code check: the copy goes through the same function Customise uses (the standing rule that one road copies a priority); nothing moves an initiative between priorities today; the foot's button reads "Send" for sends alone and "Save" once a take-back is in play, with one confirmation naming each department | Choice 1 |
+
 ## Close-out (completed in Phase 4)
 
 | # | Final status | Release | Tested (Y/N, how) | Deviation from plan |
