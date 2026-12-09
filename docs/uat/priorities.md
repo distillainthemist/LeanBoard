@@ -496,7 +496,7 @@ steps:
 2. Click a tile in one column, close its popup, and press ＋ Priority → New priority again. Read the form. Type a statement and press Add.
 3. On the popup that opens, go to Cascade. Tick a child org and a peer and press Send.
 4. Open the waiting priority and press Customise…. Read the form. Change the wording and press Customise.
-expected: step 1 the form asks for Statement and Sub-pillar, both marked required, the sub-pillar not yet chosen, and one muted line gives the year and the owner; Add is greyed until both are filled; step 2 the form is the same, and its Sub-pillar already shows that column's, there to change; the priority is saved under the sub-pillar chosen and its popup opens on Details, where everything else about it can be changed; step 3 the tab is two headed sections across the popup: "Cascaded from" on the left (a card with the parent's org, its statement as a link, its owner and its short description, or "Set here, not cascaded from above") and "Cascaded to" on the right, ONE list of the child orgs and the peers, each row a tick, the org, its owner and its status in words; Send, at the foot, is greyed until one is ticked; after Send both rows read "Pending" and their ticks are locked; step 4 the form is titled "Customise" and holds the parent's statement only: the copy sits under its parent's sub-pillar, named in the muted line; after Customise the new priority's popup opens on Details, and its Short description holds the parent's, there to change
+expected: step 1 the form asks for Statement and Sub-pillar, both marked required, the sub-pillar not yet chosen, and one muted line gives the year and the owner; Add is greyed until both are filled; step 2 the form is the same, and its Sub-pillar already shows that column's, there to change; the priority is saved under the sub-pillar chosen and its popup opens on Details, where everything else about it can be changed; step 3 the tab is two headed sections across the popup: "Cascaded from" on the left (a card with the parent's org, its statement as a link, its owner and its short description, or "Set here, not cascaded from above") and "Cascaded to" on the right, ONE list of the child orgs and the peers, each row a tick, the org, its owner and its status in words; Send, at the foot, is greyed until one is ticked; after Send both rows read "Pending", ticked; step 4 the form is titled "Customise" and holds the parent's statement only: the copy sits under its parent's sub-pillar, named in the muted line; after Customise the new priority's popup opens on Details, and its Short description holds the parent's, there to change
 
 ### UAT-PRI-035 — Someone who cannot manage a priority reads its Details
 persona: viewer
@@ -518,4 +518,52 @@ steps:
 3. Click the customised priority's statement in its row. Come back.
 4. Tick the org that put it on hold and the org it was never sent to. Read the foot of the list and press Send.
 5. Look for a second list of the same orgs, and for a "Re-send" link.
-expected: step 1 "Cascaded from" is a card that looks like the list beside it: the parent's org as its head band, then the parent's statement in full as a link that opens it, its owner, and its short description; "Unlink" and "Change parent…" sit at the foot, to the right; step 2 "Cascaded to" has ONE row an org under "Children of <org>" and "Peers of <org>", and the department that pulled it under "Pulled from below"; each row has a tick, the org, its owner and its status in WORDS: Accepted, Customised (with the org's own statement as a link), On hold and Declined (each with its reason), Not sent, and Proposed with who pulled it; the orgs that hold it are ticked and locked; the others are unticked; step 3 the org's own priority opens; step 4 the foot reads "This will send the priority to 2 orgs for acceptance."; after Send both rows read "Pending", ticked and locked; step 5 there is no second list and no "Re-send" link: ticking a row and pressing Send is the one way to send or re-send
+expected: step 1 "Cascaded from" is a card that looks like the list beside it: the parent's org as its head band, then the parent's statement in full as a link that opens it, its owner, and its short description; "Unlink" and "Change parent…" sit at the foot, to the right; step 2 "Cascaded to" has ONE row an org under "Children of <org>" and "Peers of <org>", and the department that pulled it under "Pulled from below"; each row has a tick, the org, its owner and its status in WORDS: Accepted, Customised (with the org's own statement as a link), On hold and Declined (each with its reason), Not sent, and Proposed with who pulled it; the orgs that hold it are ticked (one that completed it is ticked and locked); the others are unticked; step 3 the org's own priority opens; step 4 the foot reads "This will send the priority to 2 orgs for acceptance."; after Send both rows read "Pending", ticked; step 5 there is no second list and no "Re-send" link: ticking a row and pressing Send is the one way to send or re-send
+
+### UAT-PRI-040 — An org may have several priorities of its own under one parent
+persona: orgowner
+modules: priorities/model.ts priorities/cascadeRows.ts priorities/lifecycle.ts store/priorities.ts
+preconditions: a department you own under a site; a site priority the department has already customised once; a second priority of the department's own with no parent; a third site priority the department holds as written
+steps:
+1. On the department press ＋ Priority. Read the Pull list.
+2. Pick the priority marked "1 here already". Read the buttons. Press "Customise another…", change the wording and press Customise.
+3. Open the department's other priority → Cascade → "Link to a parent priority…" and link it under the same site priority.
+4. Open the site priority → Cascade. Read the department's row.
+5. Open one of the three and press Unlink on its Cascade tab. Open the site priority's Cascade tab again.
+6. Unlink the other two the same way. Read the site priority's Cascade tab.
+expected: step 1 the priority the department already customised is still offered, marked "1 here already"; the one it holds as written is not offered; step 2 "Adopt as-is" is greyed, and the other button reads "Customise another…"; the department now has two of its own under it; step 3 the link is made; step 4 ONE row for the department, reading Customised, with all three of its priorities as links, each on its own line; step 5 the department's row still reads Customised and lists the two that remain; step 6 with the last one unlinked the department's row reads "Not sent"
+
+### UAT-PRI-041 — Taking a cascade back from an org that holds it as written
+persona: orgowner
+modules: priorities/lifecycle.ts priorities/cascadeRows.ts priorities/orgPart.ts store/priorities.ts
+preconditions: a priority you manage that a department below holds as written; that department has two initiatives under it and has raised one action on it; the priority has measures, commentary and history of its own
+steps:
+1. Open the priority → Cascade. Hover the department's tick, then untick it. Read the row and the foot of the list.
+2. Press Save. Read the question. Press "Take back".
+3. Read the department's row, then the priority's History.
+4. Open the department's page. Find its new priority and open it: read Details, Initiatives, Actions, Objectives and History.
+5. Open the two initiatives.
+expected: step 1 the hover says unticking takes it back and removes nothing; the row is marked and its status struck through; the foot reads "Take back from 1 org." and the button reads "Save"; step 2 ONE question names the department and what follows: it gets a priority of its own with the same wording, and its 2 initiatives and 1 action move to it; it ends "Nothing is removed from any org."; step 3 the row reads "Not sent", unticked; History has a "taken back from <department>" line; a message to the department's owner is offered, never sent by itself; step 4 the department has its own priority with the same statement, short description, sub-pillar and years, owned by the department's owner, with NO parent; its Initiatives tab lists the two initiatives and its Actions tab the action; it has no measures, commentary or charter of the parent's, and its History starts at its creation; step 5 each initiative is linked to the department's priority and no longer to the one above
+
+### UAT-PRI-042 — Taking a cascade back: a request not yet answered, and an org with its own version
+persona: orgowner
+modules: priorities/lifecycle.ts priorities/cascadeRows.ts store/priorities.ts
+preconditions: a priority you manage, sent to three orgs: one has not answered, one customised it (two priorities of its own), one completed it; a fourth org it was never sent to
+steps:
+1. Open the priority → Cascade. Try to untick the org that completed it.
+2. Untick the org that has not answered and the org that customised it. Tick the org it was never sent to. Read the foot.
+3. Press Save. Read the question. Press Cancel.
+4. Press Save again and "Take back".
+5. Open the customising org's two priorities, one after the other.
+expected: step 1 its tick cannot be changed; step 2 the foot reads "Send to 1 org for acceptance. Take back from 2 orgs." and the button reads "Save"; step 3 the question names both orgs: for the first "the request is withdrawn", for the second "its 2 own priorities stay, with no parent"; Cancel changes nothing and both rows are still marked; step 4 both rows read "Not sent"; the fourth org reads "Pending"; step 5 each still exists with its wording, initiatives and actions, and its Cascade tab reads "Set here, not cascaded from above"; its History says it was taken back
+
+### UAT-PRI-043 — A taken-back cascade as the receiving org sees it
+persona: orgowner
+modules: priorities/lifecycle.ts priorities/model.ts priorities/prioritiesScreen.ts
+preconditions: a department you own that held a site priority as written, with an initiative of yours under it; the site's owner has just taken the cascade back
+steps:
+1. Open the department's Priorities page.
+2. Open the priority that replaced it. Read Details and its Cascade tab.
+3. Open your initiative's board and read which priority it is under.
+4. Press ＋ Priority and read the Pull list.
+expected: step 1 the site's priority is no longer on the page as written; in its place the department has a priority of its own with the same wording; nothing the department had is missing; step 2 you can change every field on Details; the Cascade tab reads "Set here, not cascaded from above"; step 3 the initiative is under the department's own priority; step 4 the site's priority is offered again, to adopt or customise

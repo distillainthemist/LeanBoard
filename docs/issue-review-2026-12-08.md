@@ -1140,12 +1140,66 @@ health score in the header, the poster, the popup when narrow.
 all four, or the first release as planned, cut from the tranche 3
 commit `988dda5`.
 
-### Tranche 5 — issues 15, 8 (walked 2026-12-10)
+### Tranche 5 — issues 15, 8 (walked 2026-12-10, built the same day)
 
 | Item | Decision | Ben |
 |---|---|---|
 | 15: an org with several children in "Cascaded to" | One row for the org, reading Customised, with each of its own priorities as a link on its own line; an org that holds the parent as written and also has its own reads Accepted with them listed the same way. From the code check: unlinking the child the org's record points at DELETES the whole record even when another child remains (worse than the overwrite the plan named); "adopted as written" is read in five places as "accepted and no child named", which is wrong with several children, so whether an org has its own version is read from the children themselves | Choice 1 |
 | 8: the department's own actions on an adopted priority | They MOVE to the department's copy, with its initiatives. Not in the plan, which said the parent's actions are not copied: these are the department's, filed under the parent and that department, and after a take-back they would show on no priority. Also from the code check: the copy goes through the same function Customise uses (the standing rule that one road copies a priority); nothing moves an initiative between priorities today; the foot's button reads "Send" for sends alone and "Save" once a take-back is in play, with one confirmation naming each department | Choice 1 |
+
+**As built.**
+
+- **Issue 15.** `ownVersions` and `holdsAsWritten`
+  (`priorities/model.ts`) are the ONE rule for whether an org has its
+  own version of a priority or holds it as written, read from the
+  children themselves. Five readers moved onto it: `prioritiesForOrg`
+  (which also takes Q9's "work still linked straight to it"),
+  `spreadOf`, `canLinkInitiative`, `ownBelow`'s adopters, and the
+  Cascade tab's list. `childPriorityId` is still written and decides
+  nothing. `recordAfterUnlink` keeps the org's record while another
+  version remains; `relinkParent` and `deletePriority`
+  (`store/priorities.ts`) go through it. `pullCandidates` offers a
+  parent the org already customised; the list marks it "N here
+  already" and the button reads "Customise another…". The list's row
+  carries every child. UAT-PRI-040.
+- **Issue 8.** A sent row can be unticked (`takeable`), except a
+  completed one. `takeBackOutcome` and `takeBackWords`
+  (`cascadeRows.ts`) say what follows at each org; `planTakeBack` reads
+  the org's initiatives (the `inPart` rule) and its actions on the
+  priority; `applyTakeBack` writes in order: the copy, the moves, the
+  org's own versions released, then the link cut. `copyForOrg` is the
+  one function that copies a priority, used by Customise too. A
+  `takenback` event on both sides and a `takenback` message, offered.
+  UAT-PRI-041 to UAT-PRI-043.
+
+**The replays (harness, 2026-12-10).**
+
+| Steps | Old code | New |
+|---|---|---|
+| Two of an org's priorities linked under one parent | The parent lists ONE, the second. Reproduced | Both listed, one row |
+| The second unlinked | The org reads "Not sent" while the first is still under the parent. Reproduced | Still Customised, with the first |
+| Pull at an org that customised a parent | not offered | Offered, "1 here already", "Customise another…", Adopt greyed |
+| Take back from an org that holds it as written, with 1 initiative and 1 action on it | no way to do it | The org has its own priority with no parent; the initiative's link and the action are on it; the parent reads "Not sent"; history written |
+| Take back from an org with its own version | no way | The version stands alone; its history says so |
+| Take back a request not yet answered (a proposed pull) | no way | Withdrawn |
+
+**Effects to know.**
+
+| # | What | Why |
+|---|---|---|
+| 1 | The message is not offered when the only person to tell is the sender | The existing rule for every step message. As a super admin who also owns the org below, you will not see it on dev |
+| 2 | A copy made by a take-back, and one made by Customise, now carries the parent's year-by-year sub-pillar moves | One copy function. Before, a customised copy took only the parent's sub-pillar, and the form asked again for a later year |
+| 3 | An org that has its own version and no record of the parent is listed under "Pulled from below" | The old fault deleted such records. The list reads the children, so they show |
+| 4 | A take-back that fails part-way at an org says so and leaves the cascade in place there | Nothing is cut until everything else is written. A retry may then make a second copy at that org, which would need deleting by hand |
+| 5 | A confirmation's note now keeps its line breaks, app-wide | The take-back's one question lists an org per line. No other note has line breaks |
+
+**Checked in the harness:** everything in the table above. **Not seen
+running:** Q9's rule on the matrix (an org with its own version AND an
+initiative still linked straight to the parent shows both), a
+completed cascade's locked tick, and a take-back from several orgs at
+once.
+
+Tests: 2,021 pass. 323 UAT cases.
 
 ## Close-out (completed in Phase 4)
 

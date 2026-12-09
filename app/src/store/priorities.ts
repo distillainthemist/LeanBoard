@@ -27,6 +27,7 @@ import {
   PriorityEvent,
   PriorityEventKind,
   orgKey,
+  recordAfterUnlink,
   orgName,
   parsePrioritySettings,
   periodFor,
@@ -270,10 +271,12 @@ export async function relinkParent(
   actor: { whoId: string; who: string }
 ): Promise<void> {
   const from = child.parentId !== "" ? data.priorities.find((x) => x.id === child.parentId) : undefined;
-  for (const a of data.assignments.filter((x) => x.childPriorityId === child.id)) {
-    if (a.id !== "") await deleteAssignment(a.id);
-    data.assignments.splice(data.assignments.indexOf(a), 1);
-  }
+  // the org's record of the OLD parent (report 15, issue review
+  // 2026-12-08): it stays while the org has another version of its own
+  // under that parent, and goes only with the last one. It used to go
+  // whenever the child it named was unlinked — the parent then read the
+  // org as never sent while a child of it still sat there.
+  await releaseRecord(child, data);
   child.parentId = parent?.id ?? "";
   await savePriority(child, data);
   if (parent) {
@@ -390,6 +393,30 @@ export async function deleteAssignment(rowId: string): Promise<void> {
   await Ben_ltkpriorityassignmentsService.delete(rowId);
 }
 
+/** `child` is leaving its parent (unlinked, re-parented or deleted): the
+ *  org's record of that parent is kept, re-pointed at another of the
+ *  org's own versions, or — with none left — removed. The rule is
+ *  `recordAfterUnlink` (priorities/model.ts). `data` is kept in step. */
+async function releaseRecord(child: Priority, data: CascadeData): Promise<void> {
+  if (child.parentId === "") return;
+  const key = orgKey(child.org);
+  const after = recordAfterUnlink(child, data.priorities);
+  for (const a of data.assignments.filter((x) => x.priorityId === child.parentId && orgKey(x.org) === key)) {
+    if (after.keep) {
+      if (a.childPriorityId === child.id) {
+        a.childPriorityId = after.pointAt;
+        a.id = await saveAssignment(a, data);
+      }
+      continue;
+    }
+    // …only a record that stands for a version of its own: one the org
+    // holds for another reason (a cascade still waiting) is not this child's
+    if (a.status !== "accepted") continue;
+    if (a.id !== "") await deleteAssignment(a.id);
+    data.assignments.splice(data.assignments.indexOf(a), 1);
+  }
+}
+
 /** Delete a priority outright (Ben, 2026-08-29): its cascade records go
  *  in BOTH directions (sent by it, and the one that created it as a
  *  child), customised children stand alone (parentId cleared), and the
@@ -397,9 +424,12 @@ export async function deleteAssignment(rowId: string): Promise<void> {
  *  improvement store owns that shape). Events stay — history is
  *  history. */
 export async function deletePriority(p: Priority, data: CascadeData): Promise<void> {
-  for (const a of data.assignments.filter((x) => x.priorityId === p.id || x.childPriorityId === p.id)) {
+  // what it SENT goes; the record that it was made under a parent goes
+  // only when the org has no other version of its own there (report 15)
+  for (const a of data.assignments.filter((x) => x.priorityId === p.id)) {
     if (a.id !== "") await deleteAssignment(a.id);
   }
+  await releaseRecord(p, data);
   for (const child of data.priorities.filter((x) => x.parentId === p.id && x.id !== p.id)) {
     child.parentId = "";
     await savePriority(child, data);

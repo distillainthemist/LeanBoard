@@ -57,6 +57,41 @@ void (async () => {
     await saveInitiative(i);
     return "starred";
   };
+  // the replay of report 8 (taking a cascade back from an org that held
+  // the priority as written): give that org an initiative and an action
+  // on it, then read back where they ended up
+  //   __link("pr-c4")            links the seeded initiative to a priority
+  //   __act("pr-c4", "<orgKey>") raises an action on it at that org
+  //   __where("pr-c4")           the initiative's links, the actions' keys
+  w.__link = async (priorityId: string) => {
+    const { listInitiatives, saveInitiative } = await import("../src/store/initiatives");
+    const i = (await listInitiatives()).find((x) => x.id === "in-h1");
+    if (!i) return "no initiative";
+    i.priorities.push({ priorityId, primary: false });
+    await saveInitiative(i);
+    return "linked";
+  };
+  w.__act = async (priorityId: string, org: string) => {
+    const [{ upsertActions }, { newAction }, { priorityKey }] = await Promise.all([import("../src/store/actions"), import("../../shared/schema/actions"), import("../../shared/schema/actionLinks")]);
+    const a = newAction({} as never);
+    a.instanceId = priorityKey(priorityId, org);
+    a.description = "Brief the crews";
+    await upsertActions([a]);
+    return a.id;
+  };
+  w.__where = async () => {
+    const [{ listInitiatives }, { actionsForPriorities }, { loadCascade }, { priorityOfKey }] = await Promise.all([import("../src/store/initiatives"), import("../src/store/actions"), import("../src/store/priorities"), import("../../shared/schema/actionLinks")]);
+    const i = (await listInitiatives()).find((x) => x.id === "in-h1");
+    const data = await loadCascade("");
+    const name = (id: string) => {
+      const p = data.priorities.find((x) => x.id === id);
+      return p ? `${p.statement} @ ${p.org.site || p.org.company}${p.parentId !== "" ? " (has a parent)" : ""}` : `MISSING ${id}`;
+    };
+    return {
+      initiativeLinks: (i?.priorities ?? []).map((l) => name(l.priorityId)),
+      actions: (await actionsForPriorities()).map((a) => `${a.description}: ${name(priorityOfKey(a.instanceId))}`),
+    };
+  };
   w.__fronted = async () => {
     const { tabFronted } = await import("../src/store/changes");
     tabFronted("priorities");

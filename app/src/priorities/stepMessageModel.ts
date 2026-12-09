@@ -21,7 +21,9 @@ export type PriorityStep =
   | "proposal-held"
   | "proposal-declined"
   /** a priority linked under a parent after the fact (programme D9) */
-  | "linked";
+  | "linked"
+  /** a cascade taken back from one or more orgs (report 8, 2026-12-08) */
+  | "takenback";
 
 export interface StepFacts {
   statement: string;
@@ -66,6 +68,14 @@ export function stepDraft(step: PriorityStep, f: StepFacts): { title: string; su
       return { title: "Let them know", subject: `On hold for ${f.org}: ${short(f.statement)}`, body: `${f.by} has put the proposed priority ${what} on hold for ${f.org}.${why}` };
     case "proposal-declined":
       return { title: "Let them know", subject: `Declined for ${f.org}: ${short(f.statement)}`, body: `${f.by} has declined the proposed priority ${what} for ${f.org}.${why}` };
+    case "takenback": {
+      const from = (f.toOrgs ?? []).join(", ");
+      return {
+        title: "Let them know",
+        subject: `Cascade taken back: ${short(f.statement)}`,
+        body: `${f.by} has taken the priority ${what} back from ${from !== "" ? from : "your org"}. It is no longer cascaded from ${f.org}.\nNothing was removed: what your org had under it is now your org's own priority, with no parent.`,
+      };
+    }
     case "linked": {
       const moved = f.moved && f.moved.trim() !== "" ? `\n${f.moved.trim()}` : "";
       return {

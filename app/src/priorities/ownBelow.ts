@@ -19,7 +19,7 @@
 import type { LtkAction } from "../../../shared/schema/actions";
 import { priorityKey, priorityOfKey } from "../../../shared/schema/actionLinks";
 import { ActionCounts, actionCounts, PriorityOwnAt, StatusMetric } from "../improvement/status";
-import { countedDescendants, isDescendant, orgKey, orgName, OrgRef, Priority, PriorityAssignment } from "./model";
+import { countedDescendants, holdsAsWritten, isDescendant, orgKey, orgName, OrgRef, Priority, PriorityAssignment } from "./model";
 
 export interface OwnBelowInput {
   p: Priority;
@@ -27,7 +27,7 @@ export interface OwnBelowInput {
    *  the org in view when `p` shows there adopted, else `p.org`. */
   view: OrgRef;
   all: Priority[];
-  assignments: Pick<PriorityAssignment, "priorityId" | "org" | "status" | "childPriorityId">[];
+  assignments: Pick<PriorityAssignment, "priorityId" | "org" | "status">[];
   /** Every action raised on a priority. */
   actions: LtkAction[];
   /** A priority's own metrics with their lights. */
@@ -36,8 +36,9 @@ export interface OwnBelowInput {
 }
 
 /** The orgs that took `id` as-is. */
-function adopters(id: string, assignments: OwnBelowInput["assignments"]): OrgRef[] {
-  return assignments.filter((a) => a.priorityId === id && a.status === "accepted" && a.childPriorityId === "").map((a) => a.org);
+function adopters(id: string, assignments: OwnBelowInput["assignments"], all: Priority[]): OrgRef[] {
+  // read from the org's own versions, not from the record's one named child (report 15)
+  return assignments.filter((a) => a.priorityId === id && holdsAsWritten(a, all)).map((a) => a.org);
 }
 
 export function ownBelow(o: OwnBelowInput): PriorityOwnAt[] {
@@ -66,14 +67,14 @@ export function ownBelow(o: OwnBelowInput): PriorityOwnAt[] {
     if (list && list.length > 0) at(org).actions.push(...list);
   };
   // the same row, adopted at an org below the one in view
-  for (const org of adopters(o.p.id, o.assignments)) {
+  for (const org of adopters(o.p.id, o.assignments, o.all)) {
     if (isDescendant(org, o.view)) addActions(o.p.id, org);
   }
   // every counted child row: its own actions where it sits and where it
   // was adopted, and its own metrics
   for (const k of kids) {
     addActions(k.id, k.org);
-    for (const org of adopters(k.id, o.assignments)) {
+    for (const org of adopters(k.id, o.assignments, o.all)) {
       if (orgKey(org) !== orgKey(k.org)) addActions(k.id, org);
     }
     const metrics = o.metricsOf(k);

@@ -596,7 +596,9 @@ export type PriorityEventKind =
   | "dropped"
   | "proposed"
   | "approved"
-  | "declined";
+  | "declined"
+  /** a cascade taken back from an org by its sender (report 8, 2026-12-08) */
+  | "takenback";
 
 export interface PriorityEvent {
   /** Row GUID ("" when new). */
@@ -619,22 +621,54 @@ export function isAssignmentStatus(v: unknown): v is AssignmentStatus {
   );
 }
 
+// ---- an org's own versions of a priority from above (report 15) ---------------
+// Until the issue review of 2026-12-08 the record of a priority at an org
+// (the assignment) named ONE customised child, and "adopted as written"
+// was read everywhere as "accepted, and no child named". An org may have
+// SEVERAL priorities of its own under one parent: linking a second
+// overwrote the name, and unlinking the named one deleted the org's whole
+// record while another child still sat there. Whether an org has its own
+// version is now read from the children themselves, and these two
+// functions are the ONE rule every reader asks. `childPriorityId` is
+// still written (the latest), and decides nothing.
+
+type VersionLike = Pick<Priority, "org" | "parentId" | "status" | "statusReason">;
+
+/** The org's own priorities made from `parentId`: taken on, so never a
+ *  proposal that is still waiting, nor one that was declined. */
+export function ownVersions<P extends VersionLike>(parentId: string, org: OrgRef, all: P[]): P[] {
+  if (parentId === "") return [];
+  const key = orgKey(org);
+  return all.filter((x) => x.parentId === parentId && orgKey(x.org) === key && x.status !== "proposed" && !isDeclined(x));
+}
+
+/** Does the org hold the priority AS WRITTEN — the parent's own row on
+ *  its matrix? It accepted it and has no version of its own; or (Ben,
+ *  Q9) it still has work linked straight to the parent (`straight`). */
+export function holdsAsWritten(a: Pick<PriorityAssignment, "priorityId" | "org" | "status">, all: VersionLike[], straight = false): boolean {
+  return a.status === "accepted" && (straight || ownVersions(a.priorityId, a.org, all).length === 0);
+}
+
 /**
  * What an org's matrix shows in a column: its OWN priorities plus the
- * parent-org priorities it has ADOPTED as-is (accepted assignment, no
- * child) — decision 2. Customised ones are the org's own child rows and
- * come through the first set. Sorted by order then statement.
+ * parent-org priorities it holds AS WRITTEN (`holdsAsWritten`) —
+ * decision 2. Customised ones are the org's own child rows and come
+ * through the first set. Sorted by order then statement.
+ * `straight`: does the org still have initiatives linked straight to
+ * that parent? (Q9: then the parent shows as written beside the org's
+ * own version.)
  */
 export function prioritiesForOrg(
   org: OrgRef,
   all: Priority[],
-  assignments: PriorityAssignment[]
+  assignments: PriorityAssignment[],
+  straight?: (parentId: string, org: OrgRef) => boolean
 ): { own: Priority[]; adopted: Priority[] } {
   const key = orgKey(org);
   const own = all.filter((p) => orgKey(p.org) === key);
   const adoptedIds = new Set(
     assignments
-      .filter((a) => orgKey(a.org) === key && a.status === "accepted" && a.childPriorityId === "")
+      .filter((a) => orgKey(a.org) === key && holdsAsWritten(a, all, straight ? straight(a.priorityId, org) : false))
       .map((a) => a.priorityId)
   );
   const adopted = all.filter((p) => adoptedIds.has(p.id));
@@ -983,10 +1017,14 @@ export function isPulledProposal(a: Pick<PriorityAssignment, "status" | "decided
  *  adopted it as-is (it leaves their boards while proposed), the
  *  customised copies made from it (they stay — each is that org's own),
  *  and the cascades still waiting on an org's decision. */
-export function spreadOf(p: Pick<Priority, "id">, priorities: Pick<Priority, "parentId">[], assignments: Pick<PriorityAssignment, "priorityId" | "status" | "childPriorityId">[]): { adopted: number; customised: number; waiting: number } {
+export function spreadOf(
+  p: Pick<Priority, "id">,
+  priorities: Pick<Priority, "org" | "parentId" | "status" | "statusReason">[],
+  assignments: Pick<PriorityAssignment, "priorityId" | "org" | "status">[]
+): { adopted: number; customised: number; waiting: number } {
   const mine = assignments.filter((a) => a.priorityId === p.id);
   return {
-    adopted: mine.filter((a) => a.status === "accepted" && a.childPriorityId === "").length,
+    adopted: mine.filter((a) => holdsAsWritten(a, priorities)).length,
     customised: priorities.filter((x) => x.parentId === p.id).length,
     waiting: mine.filter((a) => a.status === "proposed" || a.status === "onhold").length,
   };
@@ -1010,12 +1048,13 @@ export function canLinkInitiative(
   viewer: Viewer,
   p: { id: string; org: OrgRef },
   owners: OrgOwnersMap,
-  assignments: PriorityAssignment[]
+  assignments: PriorityAssignment[],
+  /** Every priority: whether an org holds `p` as written is read from
+   *  its own versions of it (report 15, 2026-12-08). */
+  all: Pick<Priority, "org" | "parentId" | "status" | "statusReason">[] = []
 ): boolean {
   if (canManageOrg(viewer, p.org, owners)) return true;
-  return assignments.some(
-    (a) => a.priorityId === p.id && a.status === "accepted" && a.childPriorityId === "" && canManageOrg(viewer, a.org, owners)
-  );
+  return assignments.some((a) => a.priorityId === p.id && holdsAsWritten(a, all) && canManageOrg(viewer, a.org, owners));
 }
 
 /** The links an edit ADDS that the rule refuses — links already on the
@@ -1028,21 +1067,45 @@ export function refusedNewLinks(before: string[], after: string[], may: (priorit
 
 /**
  * What an org may PULL from above (issue round 2026-11-06, #2): active
- * priorities at an org strictly above it (not peers), not already its
- * own child row or an accepted / pending assignment here. Ordered by
- * nearest org first.
+ * priorities at an org strictly above it (not peers), nearest org first.
+ * Left out: one it already holds AS WRITTEN, one that is waiting on it
+ * or that it put on hold, and one it completed. A priority it has
+ * ALREADY customised stays on offer (report 15, issue review 2026-12-08:
+ * a second version of its own could not be made by this road) —
+ * `versionsHere` says how many it has.
  */
 export function pullCandidates(org: OrgRef, all: Priority[], assignments: PriorityAssignment[]): Priority[] {
   const key = orgKey(org);
   const have = new Set<string>();
-  for (const p of all) if (orgKey(p.org) === key && p.parentId !== "") have.add(p.parentId);
   for (const a of assignments) {
-    if (orgKey(a.org) === key && (a.status === "accepted" || a.status === "proposed" || a.status === "onhold" || a.status === "completed")) have.add(a.priorityId);
+    if (orgKey(a.org) !== key) continue;
+    if (a.status === "proposed" || a.status === "onhold" || a.status === "completed" || holdsAsWritten(a, all)) have.add(a.priorityId);
   }
   const depth = (o: OrgRef) => LEVEL_DEPTH[orgLevel(o)];
   return all
     .filter((p) => p.status === "active" && isDescendant(org, p.org) && !have.has(p.id))
     .sort((a, b) => depth(b.org) - depth(a.org) || a.order - b.order || a.statement.localeCompare(b.statement));
+}
+
+/** How many versions of its own the org already has under `p` — the
+ *  pull list marks such a parent "1 here already". */
+export function versionsHere(p: Pick<Priority, "id">, org: OrgRef, all: VersionLike[]): number {
+  return ownVersions(p.id, org, all).length;
+}
+
+/**
+ * Unlinking `child` from its parent (or deleting it): what becomes of
+ * the org's record of that parent? While the org has ANOTHER version of
+ * its own under it the record stays, pointing at one of them; with none
+ * left it goes, as it always did. (Report 15: it used to go whenever the
+ * child it named was unlinked, whatever else the org had.)
+ */
+export function recordAfterUnlink(
+  child: Pick<Priority, "id" | "org" | "parentId">,
+  all: (VersionLike & Pick<Priority, "id">)[]
+): { keep: false } | { keep: true; pointAt: string } {
+  const rest = ownVersions(child.parentId, child.org, all).filter((x) => x.id !== child.id);
+  return rest.length > 0 ? { keep: true, pointAt: rest[0].id } : { keep: false };
 }
 
 export function canEditPillars(viewer: Viewer): boolean {

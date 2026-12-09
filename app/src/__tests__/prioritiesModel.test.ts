@@ -122,12 +122,20 @@ describe("matrix membership (decision 2)", () => {
   ];
 
   it("own rows + adopted parents; customised rows come through own", () => {
+    // adopted as written: accepted, and the org has no version of its own
+    const asWritten = prioritiesForOrg(dept, [parent, own], assignments);
+    expect(asWritten.own.map((p) => p.id)).toEqual(["D1"]);
+    expect(asWritten.adopted.map((p) => p.id)).toEqual(["P1"]);
+    // once it has its own version the parent's row leaves: the child is
+    // the org's. Read from the CHILD (report 15, 2026-12-08), whatever
+    // the record names — it named one child, and an org may have several
     const { own: o, adopted } = prioritiesForOrg(dept, all, assignments);
     expect(o.map((p) => p.id)).toEqual(["C1", "D1"]);
-    expect(adopted.map((p) => p.id)).toEqual(["P1"]);
-    // an accepted assignment WITH a child is not adopted (the child is)
-    const withChild = [asg("a1", "P1", dept, "accepted", "C1")];
-    expect(prioritiesForOrg(dept, all, withChild).adopted).toEqual([]);
+    expect(adopted).toEqual([]);
+    expect(prioritiesForOrg(dept, all, [asg("a1", "P1", dept, "accepted", "C1")]).adopted).toEqual([]);
+    // …unless it still has work linked straight to the parent (Q9)
+    expect(prioritiesForOrg(dept, all, assignments, () => true).adopted.map((p) => p.id)).toEqual(["P1"]);
+    expect(prioritiesForOrg(dept, all, assignments, () => false).adopted).toEqual([]);
   });
 
   it("pending cascades count per org; lineage summarises assignments", () => {
@@ -489,7 +497,9 @@ describe("direct reports, the link rule and pulling (2026-11-06)", () => {
     expect(m.canLinkInitiative(viewer, coP, owners, [asg("a1", "CoP", dept, "accepted")])).toBe(true);
     // still pending, or customised into a child row: the parent is not linkable
     expect(m.canLinkInitiative(viewer, coP, owners, [asg("a1", "CoP", dept, "proposed")])).toBe(false);
-    expect(m.canLinkInitiative(viewer, coP, owners, [asg("a1", "CoP", dept, "accepted", "Child")])).toBe(false);
+    expect(m.canLinkInitiative(viewer, coP, owners, [asg("a1", "CoP", dept, "accepted", "Child")], [pr("Child", dept, { parentId: "CoP" })])).toBe(false);
+    // read from the child itself: the record need not name it (report 15)
+    expect(m.canLinkInitiative(viewer, coP, owners, [asg("a1", "CoP", dept, "accepted")], [pr("Child", dept, { parentId: "CoP" })])).toBe(false);
   });
 
   it("an edit keeps the links it had and refuses only the new ones", async () => {
@@ -500,7 +510,7 @@ describe("direct reports, the link rule and pulling (2026-11-06)", () => {
     expect(m.refusedNewLinks(["up"], [], may)).toEqual([]);
   });
 
-  it("pull candidates: active priorities above, nearest first, not peers, not already here", async () => {
+  it("pull candidates: active priorities above, nearest first, not peers, not held as written; one already customised stays on offer", async () => {
     const m = await import("../priorities/model");
     const otherDept = orgRef("Pechey", "Bendigo", "Warehouse");
     const all = [
@@ -514,8 +524,38 @@ describe("direct reports, the link rule and pulling (2026-11-06)", () => {
       pr("Kid", dept, { parentId: "Customised" }),
       pr("Dropped", co),
     ];
-    const assignments = [asg("a1", "Adopted", dept, "accepted"), asg("a2", "Dropped", dept, "rejected")];
-    expect(m.pullCandidates(dept, all, assignments).map((p) => p.id)).toEqual(["SiteP", "CoP", "Dropped"]);
+    const assignments = [asg("a1", "Adopted", dept, "accepted"), asg("a2", "Dropped", dept, "rejected"), asg("a3", "Customised", dept, "accepted", "Kid")];
+    // "Customised" is offered again (report 15, 2026-12-08: a second
+    // version of its own could not be made by this road), and says how
+    // many the department has
+    expect(m.pullCandidates(dept, all, assignments).map((p) => p.id)).toEqual(["Customised", "SiteP", "CoP", "Dropped"]);
+    expect(m.versionsHere({ id: "Customised" }, dept, all)).toBe(1);
+    expect(m.versionsHere({ id: "SiteP" }, dept, all)).toBe(0);
+    // waiting on the department, or put on hold by it: not offered
+    expect(m.pullCandidates(dept, all, [asg("a4", "SiteP", dept, "proposed"), asg("a5", "CoP", dept, "onhold")]).map((p) => p.id)).toEqual(["Adopted", "Customised", "Dropped"]);
+  });
+
+  it("an org's own versions are read from the children, and the record outlives all but the last (report 15)", async () => {
+    const m = await import("../priorities/model");
+    const k1 = pr("K1", dept, { parentId: "Top" });
+    const k2 = pr("K2", dept, { parentId: "Top" });
+    const waiting = pr("K3", dept, { parentId: "Top", status: "proposed" });
+    const declined = pr("K4", dept, { parentId: "Top", status: "archived", statusReason: `${m.DECLINED_PREFIX}no` });
+    const elsewhere = pr("K5", orgRef("Pechey", "Bendigo", "Warehouse"), { parentId: "Top" });
+    const all = [pr("Top", site), k1, k2, waiting, declined, elsewhere];
+    // taken on, at that org: a waiting or declined proposal is not a version
+    expect(m.ownVersions("Top", dept, all).map((p) => p.id)).toEqual(["K1", "K2"]);
+    expect(m.ownVersions("", dept, all)).toEqual([]);
+    // two versions: not held as written, whichever one the record names
+    expect(m.holdsAsWritten(asg("a1", "Top", dept, "accepted", "K2"), all)).toBe(false);
+    expect(m.holdsAsWritten(asg("a1", "Top", dept, "accepted"), all)).toBe(false);
+    expect(m.holdsAsWritten(asg("a1", "Top", dept, "accepted"), all, true)).toBe(true);
+    expect(m.holdsAsWritten(asg("a1", "Top", dept, "proposed"), [pr("Top", site)])).toBe(false);
+    // unlinking the one the record names: the record stays, on the other
+    expect(m.recordAfterUnlink(k2, all)).toEqual({ keep: true, pointAt: "K1" });
+    expect(m.recordAfterUnlink(k1, all)).toEqual({ keep: true, pointAt: "K2" });
+    // …and goes with the last
+    expect(m.recordAfterUnlink(k1, [pr("Top", site), k1, waiting])).toEqual({ keep: false });
   });
 });
 

@@ -115,8 +115,11 @@ describe("what counts from below a priority", () => {
   it("a proposed child, a declined adoption and a customised one do not count", () => {
     const proposed = pr("prop", WEIPA, { parentId: "top", status: "proposed" });
     const actions = [act("a1", "prop", WEIPA, late), act("a2", "top", BSL, late), act("a3", "top", WEIPA, late)];
+    // Weipa has its own version of it (read from that version — report
+    // 15, 2026-12-08), so it does not hold "top" as written
+    const own = pr("other", WEIPA, { parentId: "top" });
     const assignments = [adopt("top", BSL, { status: "declined" as PriorityAssignment["status"] }), adopt("top", WEIPA, { childPriorityId: "other" })];
-    expect(ownBelow({ p: top, view: CO, all: [top, proposed], assignments, actions, metricsOf: noMetrics, today })).toEqual([]);
+    expect(ownBelow({ p: top, view: CO, all: [top, proposed, own], assignments, actions, metricsOf: noMetrics, today })).toEqual([]);
   });
 
   it("on-time work below is on track, and makes a bare priority count", () => {

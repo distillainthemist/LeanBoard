@@ -201,9 +201,12 @@ describe("proposed priorities", () => {
 
   it("counts what an accepted priority has spread to, for the question before it goes back", () => {
     const p = pr("top");
-    const all = [p, pr("copy1", { parentId: "top" }), pr("copy2", { parentId: "top" }), pr("other", { parentId: "elsewhere" })];
-    const a = (status: string, childPriorityId = "", priorityId = "top") => ({ priorityId, status: status as never, childPriorityId });
-    expect(spreadOf(p, all, [a("accepted"), a("accepted"), a("accepted", "copy1"), a("proposed"), a("onhold"), a("rejected"), a("accepted", "", "other")])).toEqual({ adopted: 2, customised: 2, waiting: 2 });
+    // seven orgs below: two hold it as written, one has its own copy
+    // (read from the copy itself — report 15, 2026-12-08), two wait
+    const at = (n: number) => orgRef("Co", `Site ${n}`);
+    const all = [p, pr("copy1", { parentId: "top", org: at(3) }), pr("copy2", { parentId: "top", org: at(8) }), pr("other", { parentId: "elsewhere", org: at(7) })];
+    const a = (status: string, n: number, priorityId = "top") => ({ priorityId, status: status as never, org: at(n) });
+    expect(spreadOf(p, all, [a("accepted", 1), a("accepted", 2), a("accepted", 3), a("proposed", 4), a("onhold", 5), a("rejected", 6), a("accepted", 7, "other")])).toEqual({ adopted: 2, customised: 2, waiting: 2 });
     expect(spreadOf(p, [p], [])).toEqual({ adopted: 0, customised: 0, waiting: 0 });
   });
 

@@ -15,6 +15,7 @@ import {
   appendEvent,
   CascadeData,
   decideAssignment,
+  deleteAssignment,
   listEvents,
   saveAssignment,
   savePriority,
@@ -23,7 +24,11 @@ import {
 } from "../store/priorities";
 import { addModeToggle, modal, field, OrgTree, childOrgs, mountPriorityFields, PriorityFieldsHandle, priorityDetailRows, shortPriorityDialog } from "./dialogs";
 import { getLeaveGuard, setLeaveGuard } from "../navGuard";
-import { CASCADE_STATUS_WORDS, CascadeGroup, cascadeRows, cascadeRowsToRead } from "./cascadeRows";
+import { CASCADE_STATUS_WORDS, CascadeGroup, CascadeRow, cascadeRows, cascadeRowsToRead, takeBackOutcome, takeBackWords } from "./cascadeRows";
+import { priorityKey } from "../../../shared/schema/actionLinks";
+import type { LtkAction } from "../../../shared/schema/actions";
+import { orgsOf } from "../improvement/initiativeModel";
+import type { Initiative } from "../improvement/initiativeModel";
 import { rememberBoardOrigin } from "../improvement/boardOrigin";
 import { popupTabFor, rememberPopupTab } from "../sessionView";
 import { promptChoice, promptConfirm, promptUnsaved } from "../prompts";
@@ -32,7 +37,7 @@ import { offerStepMessage } from "./stepMessage";
 import { openOwn } from "./actionsTabModel";
 import { relinkPillarPlan, relinkPillarWords } from "./relinkPillar";
 import { staleTag } from "../improvement/staleMark";
-import { partLine, partNone, partView } from "./orgPart";
+import { inPart, partLine, partNone, partView } from "./orgPart";
 import { addReference, keyMetricMarks, roomFor, setMeasures, starredKeys } from "./measures";
 import { MenuEntry, openMenu } from "../menu";
 import {
@@ -64,6 +69,9 @@ import {
   pillarColour,
   sameOrg,
   senderFlags,
+  versionsHere,
+  ownVersions,
+  holdsAsWritten,
 } from "./model";
 
 /** What the screen hands the lifecycle UI — its live state and callbacks. */
@@ -198,6 +206,9 @@ export interface LifecycleCtx {
    *  review flag, and "Extend to <year>" is the flag's own answer. */
   reviewDue: (p: Priority) => boolean;
   extend: (p: Priority) => Promise<void>;
+  /** Does `org` still have live initiatives linked STRAIGHT to the
+   *  priority from above (Q9)? It then holds it as written. */
+  straightAt: (parentId: string, org: OrgRef) => boolean;
 }
 
 const btn = (label: string, cls = "app-btn"): HTMLButtonElement => {
@@ -628,6 +639,118 @@ export async function decideCascade(ctx: LifecycleCtx, org: OrgRef, a: PriorityA
 
 // ---- customise / pull / drop (issue round 2026-11-06, #2) -------------------------
 
+/**
+ * `p` as a priority of `org`'s own: the ONE place a priority is copied
+ * (Q12, 2026-12-02 — the description comes with the statement). Two
+ * roads use it: Customise, which then links the copy under `p`, and a
+ * cascade taken back from an org that held `p` as written (report 8,
+ * 2026-12-08), which leaves it standing alone. What comes: the
+ * statement, the short description, the sub-pillar with its year-by-year
+ * moves, the start year, and the org's owner. Never the parent's
+ * measures, commentary, charter, history or actions.
+ */
+function copyForOrg(ctx: LifecycleCtx, org: OrgRef, p: Priority): Priority {
+  const data = ctx.data();
+  const draft = newPriority(org, p.period);
+  draft.statement = p.statement;
+  draft.shortDescription = p.shortDescription;
+  draft.pillarId = p.pillarId;
+  draft.placements = p.placements.map((x) => ({ ...x }));
+  // the receiving org's owner by default, else whoever acts
+  const owner = ctx.ownerFor(org) ?? ctx.actor();
+  draft.ownerId = owner.whoId;
+  draft.ownerName = owner.who;
+  draft.order = data.priorities.filter((x) => orgKey(x.org) === orgKey(org) && x.pillarId === p.pillarId).length + 1;
+  return draft;
+}
+
+// ---- taking a cascade back (report 8, issue review 2026-12-08) --------------------
+// The sending side had no way out: a cascade sent and live was ticked
+// and locked. Taking one back CUTS THE LINK AND REMOVES NOTHING — what an
+// org had under the priority stays, as that org's own.
+
+export interface TakeBackStep {
+  row: CascadeRow;
+  /** A "copy" org's initiatives under the priority: they move to its copy. */
+  initiatives: Initiative[];
+  /** …and the actions it raised on the priority. */
+  actions: LtkAction[];
+}
+
+/** What taking `p` back from each of `rows` will do — read before the
+ *  one confirmation, which names every org and what follows there. */
+export async function planTakeBack(p: Priority, rows: CascadeRow[]): Promise<TakeBackStep[]> {
+  const copies = rows.filter((r) => takeBackOutcome(r) === "copy");
+  if (copies.length === 0) return rows.map((row) => ({ row, initiatives: [], actions: [] }));
+  const [{ listInitiatives }, { actionsForPriorities }] = await Promise.all([import("../store/initiatives"), import("../store/actions")]);
+  const [inits, acts] = await Promise.all([listInitiatives(), actionsForPriorities()]);
+  const linked = inits.filter((i) => i.priorities.some((l) => l.priorityId === p.id));
+  return rows.map((row) => {
+    if (takeBackOutcome(row) !== "copy") return { row, initiatives: [], actions: [] };
+    return {
+      row,
+      // the org's part of the priority (the inPart rule): what is filed
+      // under it or shown in it
+      initiatives: linked.filter((i) => inPart(orgsOf(i), row.org, p.org)),
+      actions: acts.filter((a) => a.instanceId === priorityKey(p.id, orgKey(row.org))),
+    };
+  });
+}
+
+/**
+ * Take `p` back from the orgs of `plan`. For each org, in this order, so
+ * that a failure part-way leaves nothing pointing at a priority that is
+ * not there: make the copy (an org that held it as written), move that
+ * org's initiatives and actions to it, let the org's own versions stand
+ * alone — and only then cut the link. Returns the orgs it could not
+ * finish at.
+ */
+export async function applyTakeBack(ctx: LifecycleCtx, p: Priority, plan: TakeBackStep[]): Promise<OrgRef[]> {
+  const data = ctx.data();
+  const failed: OrgRef[] = [];
+  const [{ saveInitiative }, { upsertActions }] = await Promise.all([import("../store/initiatives"), import("../store/actions")]);
+  for (const step of plan) {
+    const org = step.row.org;
+    const outcome = takeBackOutcome(step.row);
+    try {
+      let copyId = "";
+      if (outcome === "copy") {
+        const copy = copyForOrg(ctx, org, p);
+        copy.plannedEnd = p.plannedEnd;
+        copy.rowId = await savePriority(copy, data);
+        data.priorities.push(copy);
+        copyId = copy.id;
+        await appendEvent(copy, "created", { statement: copy.statement, takenBackFrom: p.id }, ctx.actor());
+        for (const i of step.initiatives) {
+          i.priorities = i.priorities.map((l) => (l.priorityId === p.id ? { ...l, priorityId: copy.id } : l));
+          await saveInitiative(i);
+        }
+        const moved = step.actions.map((a) => ({ ...a, instanceId: priorityKey(copy.id, orgKey(org)) }));
+        if (moved.length > 0) await upsertActions(moved);
+      }
+      // the org's own versions stand alone
+      for (const c of step.row.children) {
+        const child = data.priorities.find((x) => x.id === c.id);
+        if (!child) continue;
+        child.parentId = "";
+        await savePriority(child, data);
+        await appendEvent(child, "takenback", { from: orgName(p.org), parent: p.id }, ctx.actor());
+      }
+      // …and only now the link is cut
+      const key = orgKey(org);
+      for (const a of data.assignments.filter((x) => x.priorityId === p.id && orgKey(x.org) === key)) {
+        if (a.id !== "") await deleteAssignment(a.id);
+        data.assignments.splice(data.assignments.indexOf(a), 1);
+      }
+      await appendEvent(p, "takenback", { org: orgName(org), outcome, copy: copyId }, ctx.actor());
+    } catch (e) {
+      console.warn("take back failed at", orgName(org), e);
+      failed.push(org);
+    }
+  }
+  return failed;
+}
+
 /** The org's own customised child of `p`: the priority dialog prefilled
  *  from it, then the assignment (p × org) recorded as accepted with the
  *  child — the existing one when there is one, a new one otherwise (a
@@ -643,18 +766,8 @@ export async function customiseInto(
   asProposal = false
 ): Promise<boolean> {
   const data = ctx.data();
-  const draft = newPriority(org, p.period);
-  draft.statement = p.statement;
-  // the ONE road that copies a priority: the description comes with the
-  // statement, and the dialog lets the org change both (Q12, 2026-12-02)
-  draft.shortDescription = p.shortDescription;
-  draft.pillarId = p.pillarId;
+  const draft = copyForOrg(ctx, org, p);
   draft.parentId = p.id;
-  // the receiving org's owner by default, else whoever accepts
-  const owner = ctx.ownerFor(org) ?? ctx.actor();
-  draft.ownerId = owner.whoId;
-  draft.ownerName = owner.who;
-  draft.order = data.priorities.filter((x) => orgKey(x.org) === orgKey(org) && x.pillarId === p.pillarId).length + 1;
   // the SHORT form (report 11, issue review 2026-12-08): the parent's
   // statement, there to reword. Its sub-pillar, year and owner take
   // their defaults and are changed on Details, which opens next;
@@ -775,14 +888,23 @@ export function pullFromAbove(ctx: LifecycleCtx, org: OrgRef, opts: { onNew?: ()
       const pillar = data.pillars.find((x) => x.id === p.pillarId);
       const b = btn(`${p.statement.slice(0, 110)}${pillar ? ` · ${pillar.name}` : ""}`, "app-cp-reason app-cp-parentopt" + (chosen?.id === p.id ? " app-cp-reason-on" : ""));
       b.title = p.statement;
+      // already customised here: still on offer, for another version of
+      // the org's own (report 15, issue review 2026-12-08)
+      const here = versionsHere(p, org, data.priorities);
+      if (here > 0) b.appendChild(el("span", "app-cp-herealready", `${here} here already`));
       b.addEventListener("click", () => {
         chosen = p;
         draw();
       });
       list.appendChild(b);
     }
-    adopt.disabled = chosen === null;
+    // with a version of its own the org cannot ALSO hold it as written
+    // by this road: the one thing left to do is make another
+    const hereNow = chosen ? versionsHere(chosen, org, data.priorities) : 0;
+    adopt.disabled = chosen === null || hereNow > 0;
+    adopt.title = hereNow > 0 ? `${orgName(org)} already has its own version of this priority` : "";
     custom.disabled = chosen === null;
+    custom.textContent = hereNow > 0 ? "Customise another…" : "Customise…";
   };
   search.addEventListener("input", draw);
   draw();
@@ -1903,20 +2025,30 @@ export function openPriorityOverlay(ctx: LifecycleCtx, p: Priority, adoptedAt: O
           ...peers.map((o) => ({ org: o, ownerName: ctx.ownerNameFor(o), kind: "peer" as const })),
         ],
         data.assignments.filter((a) => a.priorityId === live.id),
-        ctx.ownerNameFor
+        ctx.ownerNameFor,
+        live.id,
+        data.priorities,
+        (org) => ctx.straightAt(live.id, org)
       );
       // someone who cannot send reads who holds it, never who was not sent it
       const rows = maySend ? all : cascadeRowsToRead(all);
       if (rows.length === 0) {
         to.appendChild(el("div", "app-cp-muted", maySend ? "No child or peer orgs to cascade to from here." : "Not cascaded to any org."));
       } else {
+        // ticked that was not: send. Unticked that was: take back (report
+        // 8, issue review 2026-12-08 — the sender had no way out of a
+        // cascade once sent).
         const picked = new Set<string>();
+        const back = new Set<string>();
         const confirm = el("div", "app-cp-confirm", "");
         const send = btn("Send", "app-btn app-btn-primary");
         send.disabled = true;
+        const orgs = (n: number) => `${n} org${n === 1 ? "" : "s"}`;
         const sync = () => {
-          confirm.textContent = picked.size > 0 ? `This will send the priority to ${picked.size} org${picked.size === 1 ? "" : "s"} for acceptance.` : "";
-          send.disabled = picked.size === 0;
+          const parts = [picked.size > 0 ? `Send to ${orgs(picked.size)} for acceptance.` : "", back.size > 0 ? `Take back from ${orgs(back.size)}.` : ""].filter((x) => x !== "");
+          confirm.textContent = parts.join(" ");
+          send.textContent = back.size > 0 ? "Save" : "Send";
+          send.disabled = picked.size + back.size === 0;
         };
         const list = el("div", "app-cp-ov-cascadelist");
         const heads: Record<CascadeGroup, string> = {
@@ -1934,14 +2066,19 @@ export function openPriorityOverlay(ctx: LifecycleCtx, p: Priority, adoptedAt: O
               const cb = el("input") as HTMLInputElement;
               cb.type = "checkbox";
               cb.checked = r.sent;
-              // what is with an org stays with it here (taking a cascade
-              // back is report 8); what is not can be ticked to send
-              cb.disabled = !r.sendable;
+              // what is with an org may be taken back, unless the org
+              // completed it; what is not may be sent
+              cb.disabled = !r.sendable && !r.takeable;
               cb.setAttribute("aria-label", `Cascade to ${orgName(r.org)}`);
-              cb.title = r.sendable ? (r.status === "none" ? "Tick to send it" : "Tick to send it again") : "";
+              cb.title = r.sendable ? (r.status === "none" ? "Tick to send it" : "Tick to send it again") : r.takeable ? "Untick to take it back. Nothing is removed from the org." : r.status === "completed" ? "Completed by the org" : "";
               cb.addEventListener("change", () => {
-                if (cb.checked) picked.add(orgKey(r.org));
-                else picked.delete(orgKey(r.org));
+                const k = orgKey(r.org);
+                if (r.sendable) {
+                  if (cb.checked) picked.add(k);
+                  else picked.delete(k);
+                } else if (cb.checked) back.delete(k);
+                else back.add(k);
+                row.classList.toggle("app-cp-ov-cascade-back", back.has(k));
                 sync();
               });
               row.appendChild(cb);
@@ -1953,28 +2090,67 @@ export function openPriorityOverlay(ctx: LifecycleCtx, p: Priority, adoptedAt: O
             state.appendChild(el("span", "app-cp-ov-cascadechip", CASCADE_STATUS_WORDS[r.status]));
             if (r.reason !== "") state.appendChild(el("span", "app-cp-ov-cascadewhy", `“${r.reason}”`));
             if (r.by !== "") state.appendChild(el("span", "app-cp-ov-cascadewhy", `by ${r.by}`));
-            const child = r.childId !== "" ? data.priorities.find((x) => x.id === r.childId) : undefined;
-            if (child) {
-              const open = btn(child.statement, "app-cp-ov-link app-cp-ov-cascadechild");
-              open.title = `Open ${orgName(r.org)}'s own priority`;
-              open.addEventListener("click", (e) => {
-                e.preventDefault();
-                close(() => ctx.open(child));
-              });
-              state.appendChild(open);
+            // the org's OWN priorities made from it, each on its own line
+            // (report 15: an org may have several)
+            if (r.children.length > 0) {
+              const kidsBox = el("span", "app-cp-ov-cascadekids");
+              for (const c of r.children) {
+                const child = data.priorities.find((x) => x.id === c.id);
+                const open = btn(c.statement, "app-cp-ov-link app-cp-ov-cascadechild");
+                open.title = `Open ${orgName(r.org)}'s own priority`;
+                open.addEventListener("click", (e) => {
+                  e.preventDefault();
+                  if (child) close(() => ctx.open(child));
+                });
+                kidsBox.appendChild(open);
+              }
+              state.appendChild(kidsBox);
             }
             row.appendChild(state);
             list.appendChild(row);
           }
         }
         to.appendChild(list);
-        if (maySend && rows.some((r) => r.sendable)) {
+        if (maySend && rows.some((r) => r.sendable || r.takeable)) {
           send.addEventListener("click", () => {
-            const chosen = rows.filter((r) => picked.has(orgKey(r.org))).map((r) => r.org);
-            if (chosen.length === 0) return;
+            const sendTo = rows.filter((r) => picked.has(orgKey(r.org)));
+            const takeFrom = rows.filter((r) => back.has(orgKey(r.org)));
+            if (sendTo.length + takeFrom.length === 0) return;
             send.disabled = true;
             void (async () => {
-              await sendCascade(ctx, live, chosen);
+              if (takeFrom.length > 0) {
+                // ONE confirmation: each org, and what follows there
+                const plan = await planTakeBack(live, takeFrom);
+                const yes = await promptConfirm({
+                  title: takeFrom.length === 1 ? `Take this priority back from ${orgName(takeFrom[0].org)}?` : `Take this priority back from ${orgs(takeFrom.length)}?`,
+                  note: [...plan.map((st) => takeBackWords(orgName(st.row.org), st.row, { initiatives: st.initiatives.length, actions: st.actions.length })), "Nothing is removed from any org."].join("\n"),
+                  confirmLabel: "Take back",
+                });
+                if (!yes) {
+                  sync();
+                  return;
+                }
+                const failed = await applyTakeBack(ctx, live, plan);
+                const done = takeFrom.filter((r) => !failed.some((o) => sameOrg(o, r.org)));
+                if (failed.length > 0) {
+                  await promptConfirm({
+                    title: "Not taken back everywhere",
+                    note: `It could not be finished at ${failed.map(orgName).join(", ")}. Nothing there was cut loose: the priority is still cascaded to ${failed.length === 1 ? "it" : "them"}. Check the connection and try again.`,
+                    confirmLabel: "OK",
+                    hideCancel: true,
+                  });
+                }
+                if (done.length > 0) {
+                  offerStepMessage(
+                    { step: "takenback", statement: live.statement, org: live.org, toOrgs: done.map((r) => r.org), to: done.map((r) => ctx.ownerFor(r.org)?.whoId ?? ""), linkOrg: done[0].org, period: ctx.viewYear() },
+                    ctx.actor(),
+                    ctx.roster
+                  );
+                }
+              }
+              if (sendTo.length > 0) await sendCascade(ctx, live, sendTo.map((r) => r.org));
+              // initiatives and actions may have moved with a take-back
+              if (takeFrom.length > 0) await ctx.initiativesChanged();
               await ctx.changed();
               events = null;
               if (scrim.isConnected) paint();
@@ -2137,6 +2313,10 @@ function eventWords(e: PriorityEvent): string {
       return `${str("org")} pulled it and adopted it as-is`;
     case "dropped":
       return `${str("org")} dropped it — “${str("reason")}”`;
+    case "takenback":
+      return str("from") !== ""
+        ? `taken back by ${str("from")}: it stands alone, with no parent`
+        : `taken back from ${str("org")}${str("outcome") === "copy" ? " — it has a priority of its own now" : str("outcome") === "release" ? " — its own priorities stand alone" : " — the request was withdrawn"}`;
     case "proposed":
       return str("pulled") !== "" ? `proposed for ${str("org")} (a pull, waiting to be accepted)` : str("back") !== "" ? "moved back to proposed" : str("again") !== "" ? "proposed again" : str("customisedFrom") !== "" ? "proposed as a customised copy" : "proposed";
     case "approved":

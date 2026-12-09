@@ -37,7 +37,8 @@ async function ruleInputs() {
     loadCascade("").catch(() => null),
   ]);
   const assignments = cascade?.assignments ?? [];
-  const rule: LinkRule = (p) => canLinkInitiative(viewer, p, owners, assignments);
+  const all = cascade?.priorities ?? [];
+  const rule: LinkRule = (p) => canLinkInitiative(viewer, p, owners, assignments, all);
   return { rule, priorities: cascade?.priorities ?? [] };
 }
 

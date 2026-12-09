@@ -424,6 +424,17 @@ export function mountPriorities(parent: HTMLElement, opts: PrioritiesMountOpts =
     if (dead) return;
 
     const byPriority = initiativesByPriority(initiativeList);
+    /** Does `org` still have live initiatives linked STRAIGHT to the
+     *  priority from above (Ben, Q9 of the 2026-12-08 review)? Then that
+     *  priority shows there as written, beside the org's own version. */
+    const straightAt = (parentId: string, org: OrgRef): boolean => {
+      const parent = data.priorities.find((x) => x.id === parentId);
+      if (!parent || sameOrg(parent.org, org)) return false;
+      return (byPriority.get(parentId) ?? []).some((i) => i.status === "active" && inPart(orgsOf(i), org, parent.org));
+    };
+    /** What an org's matrix holds: its own priorities, and the ones from
+     *  above it holds as written (the ONE call — report 15). */
+    const forOrg = (org: OrgRef) => prioritiesForOrg(org, data.priorities, data.assignments, straightAt);
     // the status rule (2026-11-17): one initiative's status from its
     // flag, its actions, EVERY metric and its two clocks; a priority's
     // from its initiatives. Every painter below asks these two.
@@ -435,7 +446,7 @@ export function mountPriorities(parent: HTMLElement, opts: PrioritiesMountOpts =
     /** Where an action on `p` is raised from this board: the org in view
      *  when it shows here ADOPTED, its own org otherwise. */
     const actionOrgOf = (p: Priority): OrgRef =>
-      !sameOrg(p.org, state.org) && prioritiesForOrg(state.org, data.priorities, data.assignments).adopted.some((x) => x.id === p.id) ? state.org : p.org;
+      !sameOrg(p.org, state.org) && forOrg(state.org).adopted.some((x) => x.id === p.id) ? state.org : p.org;
     const priorityActionKey = (p: Priority): string => priorityKey(p.id, orgKey(actionOrgOf(p)));
     const priorityActionsOf = (p: Priority): LtkAction[] => {
       const key = priorityActionKey(p);
@@ -638,7 +649,7 @@ export function mountPriorities(parent: HTMLElement, opts: PrioritiesMountOpts =
       actor: actorRef,
       canManage: (o) => canManageOrg(viewer, o, owners),
       canApprove,
-      canLink: (p) => canLinkInitiative(viewer, p, owners, data.assignments),
+      canLink: (p) => canLinkInitiative(viewer, p, owners, data.assignments, data.priorities),
       canCustomise: (o) => canCustomiseAt(o, parseSiteCascadeSettings(siteCascade[o.site] ?? "").customiseLevel),
       ownerNameFor,
       ownerFor,
@@ -766,10 +777,11 @@ export function mountPriorities(parent: HTMLElement, opts: PrioritiesMountOpts =
       // past its planned end in the year in view, and the flag's answer
       reviewDue: (p) => reviewDue(settings.period, p, state.period),
       extend: (p) => extendPriority(p),
+      straightAt,
     };
     const openOverlay = (p: Priority) => {
       // shown ADOPTED at the viewed org: its managers get Customise / Drop
-      const adopted = !sameOrg(p.org, state.org) && prioritiesForOrg(state.org, data.priorities, data.assignments).adopted.some((x) => x.id === p.id);
+      const adopted = !sameOrg(p.org, state.org) && forOrg(state.org).adopted.some((x) => x.id === p.id);
       // …or it WAITS on this org (a cascade, a proposed pull): the answer
       // is given in the popup (2026-11-18 — it was a separate list)
       const waits = reviewQueue(state.org, data.assignments).some((a) => a.priorityId === p.id);
@@ -1164,7 +1176,7 @@ export function mountPriorities(parent: HTMLElement, opts: PrioritiesMountOpts =
       const columns = objectiveColumns(livePillars(), focusNow());
       const visible = visibleFor(state.org);
       const { byColumn } = groupByColumn(columns, visible, colOf);
-      const adoptedIds = new Set(prioritiesForOrg(state.org, data.priorities, data.assignments).adopted.map((p) => p.id));
+      const adoptedIds = new Set(forOrg(state.org).adopted.map((p) => p.id));
       closeWalk?.();
       closeWalk = mountWalk({
         host: wrap,
@@ -1210,7 +1222,7 @@ export function mountPriorities(parent: HTMLElement, opts: PrioritiesMountOpts =
       const columns = objectiveColumns(livePillars(), focusNow());
       const visible = visibleFor(state.org);
       const { byColumn } = groupByColumn(columns, visible, colOf);
-      const adoptedIds = new Set(prioritiesForOrg(state.org, data.priorities, data.assignments).adopted.map((p) => p.id));
+      const adoptedIds = new Set(forOrg(state.org).adopted.map((p) => p.id));
       closeWalk?.();
       closeWalk = mountWalk({
         host: wrap,
@@ -1526,7 +1538,7 @@ export function mountPriorities(parent: HTMLElement, opts: PrioritiesMountOpts =
     // ---- the matrix -------------------------------------------------------
 
     const visibleFor = (org: OrgRef): Priority[] => {
-      const { own, adopted } = prioritiesForOrg(org, data.priorities, data.assignments);
+      const { own, adopted } = forOrg(org);
       return [...own, ...adopted].filter(
         (p) =>
           // a proposal is not on the board yet, under ANY status filter —
@@ -1542,7 +1554,7 @@ export function mountPriorities(parent: HTMLElement, opts: PrioritiesMountOpts =
     };
     /** The org's own proposals, live in the viewed year. */
     const proposedFor = (org: OrgRef): Priority[] =>
-      prioritiesForOrg(org, data.priorities, data.assignments).own.filter((p) => p.status === "proposed" && priorityLiveIn(settings.period, p, state.period));
+      forOrg(org).own.filter((p) => p.status === "proposed" && priorityLiveIn(settings.period, p, state.period));
 
     /** The cascades and pulls waiting on the org in view. */
     const waitingHere = () => waitingAt(state.org, data.assignments);
@@ -1592,7 +1604,7 @@ export function mountPriorities(parent: HTMLElement, opts: PrioritiesMountOpts =
       const box = el("div", `app-cp-matrix app-cp-${density}` + (phone ? " app-cp-phone" : ""));
       const visible = visibleFor(state.org);
       const { byColumn, unplaced } = groupByColumn(columns, visible, colOf);
-      const adoptedIds = new Set(prioritiesForOrg(state.org, data.priorities, data.assignments).adopted.map((p) => p.id));
+      const adoptedIds = new Set(forOrg(state.org).adopted.map((p) => p.id));
 
       // ONE tile (2026-11-18): the "Priority only view" and its own card
       // are retired — the Objectives switch decides what a tile carries
@@ -1853,7 +1865,7 @@ export function mountPriorities(parent: HTMLElement, opts: PrioritiesMountOpts =
       const visible = visibleFor(state.org);
       const lost = orphansOf(visible, colOf, livePillars());
       if (lost.length === 0) return null;
-      const adoptedIds = new Set(prioritiesForOrg(state.org, data.priorities, data.assignments).adopted.map((p) => p.id));
+      const adoptedIds = new Set(forOrg(state.org).adopted.map((p) => p.id));
       const box = el("div", "app-cp-unplacedband");
       const open = zoneOpen.unplaced;
       const label = el("button", "app-cp-label app-cp-proposedlabel", `${open ? "▾" : "▸"} Unplaced`) as HTMLButtonElement;

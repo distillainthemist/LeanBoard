@@ -593,7 +593,7 @@ input[type="color"].app-cat-swatch {
 .app-rp-n { background: #312e81; color: #fff; }
 .app-rp-o { background: #f6f5f2; color: #c8c3b8; }
 .app-roster-preview .app-rp-today { box-shadow: inset 0 0 0 2px var(--app-accent); }
-.app-modal-note { font-size: 12.5px; color: #6d675c; line-height: 1.5; }
+.app-modal-note { font-size: 12.5px; color: #6d675c; line-height: 1.5; white-space: pre-line; }
 .app-modal-footer {
   display: flex;
   align-items: center;
@@ -3909,6 +3909,8 @@ button.app-cp-card-held { opacity: 0.72; }
 .app-cp-ov-tabs .app-cp-ov-tab { flex: none; white-space: nowrap; }
 .app-cp-ov-tab { border: none; background: none; font: inherit; font-size: 13px; font-weight: 600; color: #6d675c; padding: 8px 12px; cursor: pointer; border-bottom: 2px solid transparent; min-height: 40px; }
 .app-cp-ov-tab-on { color: #26241f; border-bottom-color: #26241f; }
+/* the pull list: a parent the org has already customised (report 15) */
+.app-cp-herealready { margin-left: 8px; font-size: 11.5px; font-weight: 600; padding: 1px 8px; border-radius: 999px; background: #ece8e0; color: #57534a; white-space: nowrap; }
 /* Details (report 11, issue review 2026-12-08): the priority's own
    fields in the popup, one Save; the tab carries a dot while it holds
    unsaved work */
@@ -4449,6 +4451,11 @@ a.app-ib-folderbtn { text-decoration: none; white-space: nowrap; }
 .app-cp-ov-cascade-declined .app-cp-ov-cascadechip { background: #fbe1df; color: #8a1c14; }
 .app-cp-ov-cascadewhy { font-size: 12.5px; color: #57534a; overflow-wrap: anywhere; }
 .app-cp-ov-link.app-cp-ov-cascadechild { font-size: 13px; overflow-wrap: anywhere; }
+/* an org's own priorities made from it: a line each (report 15) */
+.app-cp-ov-cascadekids { flex: 1 0 100%; display: flex; flex-direction: column; align-items: flex-start; gap: 2px; }
+/* a row unticked to take the cascade back (report 8): marked until saved */
+.app-cp-ov-cascade-back { background: #fff7e0; }
+.app-cp-ov-cascade-back .app-cp-ov-cascadechip { text-decoration: line-through; }
 @media (max-width: 900px) {
   .app-cp-ov-cascadebody { grid-template-columns: minmax(0, 1fr); row-gap: 18px; }
 }
