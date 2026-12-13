@@ -4,9 +4,10 @@
 `leanboard-issues-2026-12-13.pdf` and `.csv`, 10 reports filed against
 production on v0.104.0, with thirteen screenshots. Reviewed by
 `issue-review-prompt.md`, one cluster at a time. The decisions are
-Ben's, made on 2026-12-14. **NOT YET APPROVED.** Each tranche is walked
-item by item before it is built; nothing is built until this plan is
-approved.
+Ben's, made on 2026-12-14. **APPROVED by Ben on 2026-12-14**
+("Approve, commit the audit changes, walk me through tranche 1"). Each
+tranche is walked item by item before it is built; the walk decisions
+are recorded under "The walks" below.
 
 ## Summary
 
