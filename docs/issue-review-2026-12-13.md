@@ -1,0 +1,522 @@
+# LeanBoard Issue Review — 2026-12-13
+
+**The plan document (phase 3), written 2026-12-14.** Source:
+`leanboard-issues-2026-12-13.pdf` and `.csv`, 10 reports filed against
+production on v0.104.0, with thirteen screenshots. Reviewed by
+`issue-review-prompt.md`, one cluster at a time. The decisions are
+Ben's, made on 2026-12-14. **NOT YET APPROVED.** Each tranche is walked
+item by item before it is built; nothing is built until this plan is
+approved.
+
+## Summary
+
+**Received:** 10 issues. 4 from Sue Vallance (the charter, the year
+change, closing a shared action, supporting documents), 6 from Ben
+O'Brien.
+
+**Decided:**
+
+| Decision | Count | Issues |
+|---|---|---|
+| Build | 9 | 1, 2, 3, 4, 5, 6, 7, 8, 9 |
+| No build, answers an earlier report | 1 | 10: production's readout for report 16 of the 2026-12-08 round, which closes on it |
+
+**Causes found:**
+
+1. **A card's picture is an SVG file with its style text placed in it
+   raw.** A style comment added on 2026-10-30 holds a `<`, which makes
+   every card's Download SVG invalid and every Download PNG do nothing.
+   Broken since v0.85.0 on every card (issue 9). Replayed.
+2. **The overview and the focus view each decide which cards get the
+   initiative's binding, in two places.** Since v0.96.0 the focus view
+   gives it to the charter card only, so an opened links card has no
+   working folder (issue 8).
+3. **The charter can be edited, and nothing says how.** The popup's
+   Charter tab is read-only by decision; the board's Charter card takes
+   a click on a field, with no sign that it does (issue 2). Confirmed
+   by Ben in production: the box opens and the text stays.
+4. **A year that has not begun is treated like one that has.** A
+   priority still open is shown in every later year, and is called
+   "past its planned end" as seen from next year although that end has
+   not come (issue 3). One rule offers no year beyond next year, and a
+   later year can only appear once something already runs to it, which
+   nothing can (issue 7).
+5. **A priority follows its sub-pillar's history only when that
+   sub-pillar's own years have ended.** One never ended, under a pillar
+   that was, is treated as in force although it is no column (found
+   while reviewing issue 3; not what the reporter hit, which was data).
+6. **A shared action refuses Closed while parts are outstanding, and
+   says why only in a hover.** A person ticked onto a finished action
+   arrives with their part not done (issue 5).
+7. **The Priorities screen has never read an initiative's other
+   organisations** (issue 4), and a priority is the one thing of the
+   three that takes no attachment (issue 1).
+
+**Amendments to earlier decisions, named so they are deliberate:**
+
+| Earlier decision | Amended by | How |
+|---|---|---|
+| 2026-11-17: Closed is off on a shared action while parts are outstanding | Issue 5 | Closed asks, and completes every part on a yes. The rule itself stands: never closed over an outstanding part |
+| 2026-08-19: the org menu is one column, Switch then Descend | Issue 6 | Two columns, Descend first, at Ben's request |
+| 2026-10-02: a priority still open past its planned end stays on the matrix and asks for a review | Issue 3 | Stands for the current year and past years. In a year not yet begun, such a priority sits in a band and not in the columns |
+| "Also shown in" as a fold (rarely touched) | Issue 4 | Always in view, renamed |
+
+**Not reversed:** 2026-10-19, the charter is edited on the board and
+the popup shows it read-only (issue 2, choice 2 declined).
+
+**Size and release.** About seven working days in six tranches. No
+schema change, app-only. Utilities is rebuilt only if a shared file it
+uses changes, checked at the release. Recommended: one release,
+v0.105.0, on Ben's word. If the downloads and the working folder are
+wanted in production sooner, tranche 1 can go first as v0.104.1; that
+is Ben's call at "Cut the release".
+
+## Decision log
+
+| # | ID | Title | Type | Sev | Value | Decision | Option chosen | Tranche | Status |
+|---|---|---|---|---|---|---|---|---|---|
+| 1 | ddb8fb04-22f5-f111-84eb-6045bdc4133d | Ability to add supporting documentation | Enhancement | 4 | L to M | Build | Attachments on a priority; the initiative's 📎 chip always shown | T5 | Planned |
+| 2 | 47ad1f05-fdf4-f111-84eb-6045bdc4133d | Edit functionality of Charter within the Priority Card | Design gap | 3 | H | Build | Signpost the road: "Edit charter ↗", "Click to add", a message for a failed save | T1 | Planned |
+| 3 | dd2afd60-65f4-f111-84eb-7ced8da2c4f3 | Year on year priorities period setting faulty | Design gap, and data | 3 | H | Build | 3a: a future year holds only what is planned into it. 3b: close the hole in the sub-pillar rule | T2 | Planned |
+| 4 | 2a56d4fc-18f4-f111-84eb-6045bdc4133d | Priorities interface | Enhancement, and new | 4 | M | Build | 4a, 4b: re-lay the Organisation card. 4c: raise the primary priority as a proposal at the other organisation | T6 | Planned |
+| 5 | b183c894-18f4-f111-84eb-6045bdc4133d | Edit Action PDCA State reverting back from Closed | Design gap | 3 | M | Build | Closed asks; people ticked while Closed is chosen arrive done | T3 | Planned |
+| 6 | 3a4bd307-18f4-f111-84eb-6045bdc4133d | Cascaded Priorities Org Drilldown | Enhancement | 4 | M | Build | Two columns in the shared menu, Descend left, Switch right | T4 | Planned |
+| 7 | 7d33ed68-14f4-f111-84eb-70a8a5567eb6 | Year Management | Design gap | 3 | H | Build | Ten years ahead, fixed, in the one rule | T2 | Planned |
+| 8 | 55711c3f-0cf4-f111-84eb-7c1e528a7790 | Documents card - working folder not visible | Defect, since v0.96.0 | 3 | M | Build | The opened links card gets the binding; one shared rule | T1 | Planned |
+| 9 | 6280a2aa-0bf4-f111-84eb-7ced8da2c4f3 | Download PNG / SVG not working | Defect, since v0.85.0 | 3 | M | Build | Make the style text safe where the file is built, with a test | T1 | Planned |
+| 10 | 997359c9-09f4-f111-84eb-7c1e528a7790 | Speed test Results | Data for an earlier report | 4 | n/a | No build | Stop: 6 to 12 s became 1.2 s | none | Planned |
+
+**Carried in from the 2026-12-08 round.** Report 16 there, "Slow load"
+(`914d3e18-a4f1-f111-84eb-7c1e528a7790`), was Partially resolved
+pending these numbers. By Ben's choice of 2026-12-14 it becomes
+Resolved. Its row is added to this round's answers CSV at phase 4 so
+the import records it.
+
+## Clarifying answers (Ben, 2026-12-14)
+
+| Q | Issue | Answer |
+|---|---|---|
+| In production, does a charter field open on a click and keep its text after a reload? | 2 | Yes to both |
+| What did "Change for 2027…" say for the Safety priorities' 2026 sub-pillar? | 3b | "Ends". Ben has corrected it; the three tiles are placed |
+| How many years ahead do you plan? | 7 | Up to ten |
+| Is the other organisation below or beside the one that holds the priority? | 4c | Either, usually beside |
+| If the other organisation declines, does the initiative stay listed there? | 4c | Yes, it stays listed |
+| Several linked priorities: which is proposed? | 4c | The primary only |
+
+## Clusters and systemic causes
+
+| Cluster | Cause | Issues fixed by fixing it once |
+|---|---|---|
+| A, it works and nothing shows the way | A capability with no signpost | 2, and the initiative half of 1 |
+| A, regressions never caught | No test builds a card's picture; two places decide one thing | 9, 8 |
+| B, the year not yet begun | The year in view is compared with itself, never with today; the list of years stops at next year | 3, 7 |
+| C, the load | Measured: no single read is slow any more | 10 |
+| Singles | | 5, 6, 4, 1 |
+
+## Tranches and order
+
+| Order | Tranche | Issues | Size | Why here |
+|---|---|---|---|---|
+| 1 | T1, defects | 9, 8, 2 | About 1 day | Broken for everyone; small |
+| 2 | T2, years | 3a, 3b, 7 | About 2 days | The year change is weeks away |
+| 3 | T3, closing a shared action | 5 | About half a day | |
+| 4 | T4, the org menu | 6 | About half a day | |
+| 5 | T5, attachments on a priority | 1 | About half a day | |
+| 6 | T6, other organisations | 4a, 4b, 4c | About 2.5 days | The largest, and part of it cannot be seen on dev |
+
+## Implementation briefs
+
+### [6280a2aa-0bf4-f111-84eb-6045bdc4133d] Download PNG / SVG not working
+
+- **Root cause.** `snapshot()` in `shared/export/png.ts` writes
+  `<style>${css}</style>` into the SVG with the CSS raw. A comment in
+  `LTK_BASE_CSS` (`shared/ui/baseCss.ts:585`, commit `c554433`,
+  2026-10-30) reads "phone (< 480)". The file is not XML. Replayed in
+  the harness: "error on line 580 at column 35: Qualified name is
+  invalid", the reporter's own message; an `Image` refuses it, which is
+  why the PNG does nothing. With the style text escaped it parses and
+  loads.
+- **Change.** The style text is made safe (`&`, then `<`) in the one
+  place the file is built. Nothing else about a picture changes.
+- **A correction to what was said in the review.** I said the test
+  would build each card's picture and check that it parses. vitest has
+  no DOM, so it cannot. The test instead takes every control's CSS
+  through the escape and checks the result holds no raw `<` and no bare
+  `&`. The real parse is checked in a harness page that draws each card
+  type and the Gantt's picture and runs the browser's own parser, and
+  in the test walk by downloading real files.
+- **Out of scope.** Rewording the comment as the fix. Redrawing stored
+  tile pictures, which never broke.
+- **Acceptance criteria.**
+  - Given any card, when Download SVG is pressed, then the file opens
+    as the card's picture in a browser.
+  - Given any card, when Download PNG is pressed, then a PNG downloads.
+  - Given a style that holds `<` or `&`, when the tests run, then the
+    escaped text is valid and the build passes; given the escape is
+    removed, a test fails.
+- **Affected components.** `shared/export/png.ts`; a new test; a
+  harness page.
+- **Data / schema impact.** None.
+- **Test cases.** The reporter's: a card on board `init-in3chhpd71`,
+  SVG then PNG. The Gantt view of an Action card, SVG and PNG, with
+  every row. Two other card types. A board tile still draws.
+- **Risk and rollback.** Low. One function; revert the commit.
+- **Unexplained, kept on the record.** The Gantt picture test of
+  2026-11-26 passed after this broke. The best guess is that the stored
+  tile was what was looked at. Not established.
+
+### [55711c3f-0cf4-f111-84eb-7c1e528a7790] Documents card - working folder not visible
+
+- **Root cause.** `screens/cardEditor.ts:317` builds the initiative's
+  binding only when the slot is a `CanvasCard`; `screens/board.ts:375`
+  passes it to `CanvasCard` and `LinksCard`. Commit `122406c`
+  (2026-11-18, v0.96.0) narrowed the focus view to save reads.
+- **Change.** One shared rule says which card types take the
+  initiative's binding. Both views call it. The opened links card shows
+  the pinned working folder and can set or change it.
+- **Out of scope.** A second road for the links card to read the
+  folder. The header's "Working folder" button, unchanged.
+- **Acceptance criteria.**
+  - Given an initiative with a working folder, when its links card is
+    opened in the focus view, then the folder is pinned there as in the
+    overview.
+  - Given the opened links card, when the folder is changed there, then
+    the overview and the header show the new one.
+  - Given any other card type, when it is opened, then no binding is
+    built for it (the v0.96.0 saving stands).
+- **Affected components.** `app/src/screens/cardEditor.ts`,
+  `app/src/screens/board.ts`, `app/src/improvement/binding.ts`; a test
+  of the shared rule.
+- **Data / schema impact.** None.
+- **Test cases.** The reporter's: folder set, overview shows it, focus
+  view shows it. A ritual board's links card, which has no initiative,
+  is unchanged.
+- **Risk and rollback.** Low. One extra read when a links card is
+  opened on an initiative board.
+
+### [47ad1f05-fdf4-f111-84eb-6045bdc4133d] Edit functionality of Charter within the Priority Card
+
+- **Root cause.** Not a fault. The popup's Charter tab is read-only by
+  the decision of 2026-10-19. On the board's Charter card a bound text
+  field opens on a click (`controls/CanvasCard/editor.ts:533-548`), and
+  the only sign is a pointer cursor. An empty one shows a dash.
+- **Change, three parts.**
+  1. On the popup's Charter tab, "Open board ↗" becomes "Edit
+     charter ↗" and opens the board at its Charter card (the card
+     route exists, `main.ts:352`).
+  2. An empty field that can be edited reads "Click to add". Walk
+     decision: what a field with a hint of its own shows.
+  3. A charter field's save that is refused says so. Today
+     `void b.set(...).then(...)` has no failure handling, and the text
+     would vanish silently.
+- **Out of scope.** Editing in the popup (declined: it reverses
+  2026-10-19). A Charter tab on a proposed priority, which has none
+  until an initiative is starred, by design. If Sue expected to write a
+  charter on a proposal, that is a new request.
+- **Acceptance criteria.**
+  - Given a priority with a primary initiative, when "Edit charter ↗"
+    is pressed, then the initiative's Charter card opens ready to edit.
+  - Given an empty editable charter field, then it reads "Click to
+    add"; given a closed or read-only charter, it does not.
+  - Given a save that fails, then a message says the text was not
+    saved, and the field shows what is stored.
+- **Affected components.** `app/src/priorities/lifecycle.ts` (the
+  Charter tab's head), `controls/CanvasCard/editor.ts`,
+  `app/src/improvement/binding.ts`.
+- **Data / schema impact.** None.
+- **Test cases.** The reporter's: from the priority popup, reach the
+  charter and change Context. A completed initiative's charter stays
+  read-only. A single-action initiative, which has no board, offers no
+  button.
+- **Risk and rollback.** Low.
+
+### [dd2afd60-65f4-f111-84eb-7ced8da2c4f3] Year on year priorities period setting faulty
+
+**Part 3a, a future year holds only what is planned into it.**
+
+- **Root cause.** `priorityLiveIn` shows an open priority in every
+  later year; `reviewDue` compares the planned end with the year in
+  view, not with today. Replayed: a 2026 end is "past" as seen from
+  2027, in December 2026.
+- **Change.** In a year that has not begun, a priority whose planned
+  end is before that year leaves the columns for one folded band at the
+  foot, "Planned to end before <year>", with a count and "Extend to
+  <year>" on each. A priority with no planned end stays in the columns.
+  The current year and past years are unchanged: still open past its
+  end, a priority stays in its column with the review flag. When a year
+  begins, anything in its band and still open returns to the columns
+  with that flag.
+- **Walk decisions.** Whether the executive summary and the poster
+  follow the same rule for a future year. Whether the band offers
+  "Extend" for several at once.
+- **Out of scope.** The planned end closing a priority (declined: it
+  reverses 2026-10-02 and open work would vanish on 1 January). A bulk
+  Complete.
+- **Acceptance criteria.**
+  - Given December 2026 and a priority planned to end in 2026, when
+    2027 is viewed, then it is in the band and not in a column, and no
+    tile reads "past its planned end".
+  - Given "Extend to 2027" is pressed on it, then it moves to its
+    column in 2027.
+  - Given the date is in 2027 and it is still open and not extended,
+    then it is in its column with "Past its planned end (2026)".
+  - Given 2026 is viewed in December 2026, then nothing has changed.
+- **Affected components.** `app/src/priorities/model.ts` (the rule
+  takes today), `app/src/priorities/prioritiesScreen.ts` (the band),
+  `app/src/priorities/lifecycle.ts` (the context's `reviewDue`).
+- **Data / schema impact.** None. Nothing stored changes.
+- **Test cases.** The reporter's: every 2026 priority set 2026 to
+  2026, then 2027 viewed. The rule with today injected on both sides of
+  1 January. A priority with no planned end.
+- **Risk and rollback.** Medium: the matrix changes on 1 January with
+  no release. Covered by tests with the date injected; it cannot be
+  seen running before then.
+
+**Part 3b, the hole in the sub-pillar rule.**
+
+- **Root cause.** `pillarIdIn` looks for a follower only when the
+  sub-pillar's own span has ended. Columns come from `pillarsLiveIn`,
+  which also drops a sub-pillar whose pillar is not in force. Replayed
+  on three setups: sub-pillar ended and followed, placed; not ended but
+  its pillar ended, and followed, Unplaced; ended and not followed,
+  Unplaced (correct: that is data, and what the reporter had).
+- **Change.** A priority follows the links whenever its sub-pillar is
+  not a column in the year in view.
+- **Out of scope.** Ending a pillar by hand also ending its
+  sub-pillars (not read closely enough to size; left).
+- **Acceptance criteria.** The three replayed setups as tests: the
+  second now places the priority under the follower; the first and
+  third are unchanged.
+- **Affected components.** `app/src/priorities/model.ts`;
+  `yearChange.ts` uses the same rule for its warning and follows it.
+- **Data / schema impact.** None.
+- **Risk and rollback.** Low.
+
+### [7d33ed68-14f4-f111-84eb-70a8a5567eb6] Year Management
+
+- **Root cause.** `periodsOnOffer` offers from the earliest year in the
+  data to the later of next year and the latest year the data holds.
+  Start period and Planned end draw on the same list, so nothing can be
+  the first to reach a later year. Replayed: 2025, 2026, 2027 only.
+- **Change.** The rule offers through ten years past the current one.
+  The matrix picker and its steps, a priority's Start period and
+  Planned end, the pillars' year in view in Settings and the
+  initiatives' period filter all follow, being fed by the one rule.
+- **Out of scope.** A setting for the number. Open-ended years.
+  "Change for…" moving more than one year at a time.
+- **Acceptance criteria.**
+  - Given 2026, when any of the four lists is opened, then it runs
+    through 2036.
+  - Given a priority, when Planned end is set to 2031 and saved, then
+    it shows in 2027 to 2031 and, with 3a, in the band for 2032 on.
+  - Given 2034 is viewed, then the matrix has its columns from pillars
+    with no end year.
+- **Affected components.** `app/src/priorities/model.ts`;
+  `app/src/priorities/settingsTab.ts` only if its own list needs it.
+- **Data / schema impact.** None.
+- **Test cases.** The reporter's: a priority planned across several
+  future years. Ben filed this from Settings; the pillars' year in view
+  is assumed to be the control that stopped him.
+- **Risk and rollback.** Low. Depends on 3a: without it, every far year
+  would flag older priorities as overdue. Built in the same tranche.
+
+### [b183c894-18f4-f111-84eb-6045bdc4133d] Edit Action PDCA State reverting back from Closed
+
+- **Root cause.** `gateClosed` (`shared/ui/actionUi.ts:1944`): with
+  parts outstanding, Closed is disabled and a chosen Closed becomes Do.
+  The reason is a hover only. A person ticked onto an open, existing
+  action arrives with their part not done.
+- **Change.** Closed stays live on a shared action. Pressed with parts
+  outstanding it asks, naming the count, and on a yes marks every part
+  done and chooses Closed. A person ticked while Closed is chosen
+  arrives with their part done. The sign-off record names who did it,
+  as it does for a circle ticked today. Nothing is saved until Save.
+- **Walk decision.** What happens to parts completed by the question
+  if Do is then pressed again.
+- **Out of scope.** Closing over an outstanding part. The rule in
+  `settleFromParts` is unchanged.
+- **Acceptance criteria.**
+  - Given an open action with nobody on it, when Closed is chosen and
+    four people are then ticked, then Closed stays chosen and the count
+    reads 4 / 4 (the reporter's sequence).
+  - Given a shared action with parts outstanding, when Closed is
+    pressed, then a question names how many, and No leaves everything
+    as it was.
+  - Given Yes and Save, then the action is closed, every part is done,
+    and each part records who signed it off.
+- **Affected components.** `shared/ui/actionUi.ts`; UAT in
+  `docs/uat/actions.md`.
+- **Data / schema impact.** None.
+- **Risk and rollback.** Medium: a leader closes a team's action in one
+  press. They can in four today, and the record names them.
+
+### [3a4bd307-18f4-f111-84eb-6045bdc4133d] Cascaded Priorities Org Drilldown
+
+- **Root cause.** Design of 2026-08-19: one column, Switch, Descend,
+  "Browse all…" (`openOrgMenu`, `priorities/prioritiesScreen.ts:1264`).
+  At a site with many siblings Descend is below the fold.
+- **Change.** The shared menu (`app/src/menu.ts`) gains a column
+  layout. The org menu uses it: Descend on the left, Switch on the
+  right, each scrolling on its own, "Browse all…" across the foot. One
+  column when only one list exists. On a narrow screen, one column with
+  Descend first. Arrow keys move within and across columns.
+- **Out of scope.** Any other menu moving to columns. A hand-built
+  popup (the popup gate forbids it).
+- **Acceptance criteria.**
+  - Given Weipa, when the menu opens, then Descend's first rows and
+    Switch's first rows are both in view with no scroll.
+  - Given a company, which has no siblings, or an area, which has no
+    children, then the menu is one column.
+  - Given a phone width, then one column, Descend first.
+  - Given the keyboard, then every row is reachable and Escape closes.
+- **Affected components.** `app/src/menu.ts`,
+  `shared/ui/placePopup.ts` if the wider box needs it,
+  `app/src/priorities/prioritiesScreen.ts`, `app/src/style.css`.
+- **Data / schema impact.** None.
+- **Risk and rollback.** Low. Every other menu must look and behave as
+  before; checked in the test walk on three of them.
+
+### [ddb8fb04-22f5-f111-84eb-6045bdc4133d] Ability to add supporting documentation
+
+- **Root cause.** An attachment's parent is an initiative, an action or
+  a document approval (`attachments/model.ts:11`). A priority has none.
+  The initiative's list is in its board's details pane, and its 📎
+  chip shows only once something is attached.
+- **Change, two parts.**
+  1. A priority takes attachments and links, through the same list
+     component. The parent kind is free text (`text(20)`), so no schema
+     change. Whoever may edit the priority adds; whoever sees it opens.
+  2. The 📎 chip on an initiative's board shows at zero.
+- **Walk decision.** Where it sits in the popup. First thought: the
+  Details tab, under Sub-pillar.
+- **Out of scope.** Copying attachments to a customised copy (the copy
+  rule takes no evidence). Attachments on the tile.
+- **Acceptance criteria.**
+  - Given a priority I may edit, when a file is dropped or a link
+    added, then it is listed with its caption, who and when, at once.
+  - Given a priority I may only see, then I can open and not add.
+  - Given an organisation holding the priority as written, then it
+    sees the same attachments; given a customised copy, none.
+  - Given an initiative with nothing attached, then its board shows the
+    chip, and the chip opens the list.
+- **Affected components.** `app/src/attachments/model.ts`,
+  `app/src/store/attachments.ts`, `app/src/attachments/list.ts`, the
+  priority popup, `app/src/improvement/boardHeader.ts`.
+- **Data / schema impact.** No schema. Rows with a new parent kind,
+  "priority"; an older build never asks for that kind.
+- **Risk and rollback.** Low.
+
+### [2a56d4fc-18f4-f111-84eb-6045bdc4133d] Priorities interface
+
+**Parts 4a and 4b, the Organisation card.**
+
+- **Change.** The fold goes. Under the primary organisation: "Other
+  organisations", each added one a chip with its ×, then Site,
+  Department and "＋ Add other organisation" on one row. The card's own
+  line becomes "Where it is owned. It is also shown in each other
+  organisation you add." Process moves to a card of its own, last in
+  the form, still following the site chosen.
+- **Affected components.** `app/src/improvement/initiativeForm.ts`.
+- **Acceptance criteria.** Given Edit details or New initiative, then
+  the row is in view without a click, and Process is the last card.
+
+**Part 4c, a proposal at the other organisation.**
+
+- **Root cause.** Nothing under `priorities/` reads `alsoOrgs`. An
+  initiative shown in a second organisation reaches that
+  organisation's matrix only if it already holds a version of a
+  priority the initiative is linked to.
+- **What it builds on.** The proposed assignment: a priority waiting at
+  an organisation, naming who raised it, for the owner to accept,
+  customise, hold or decline (`saveAssignment`, `isPulledProposal`,
+  the decision zone). The Cascade tab already lists peers beside
+  children, so "beside" is the same record as "below".
+- **Change.**
+  1. Saving an initiative with a newly added organisation that holds no
+     version of its primary priority raises that priority as a proposal
+     there. The save asks first, naming the organisation, the priority
+     and who decides. If the person saving may approve there, it is
+     accepted at once, as a pull is.
+  2. In the decision zone the proposal reads as driven by the
+     initiative, by name. This is derived from the initiative's own
+     record; nothing new is stored.
+  3. Accepted, the initiative shows under the priority on that matrix.
+     Customised, it is linked to the organisation's version too.
+  4. Declined, the initiative stays listed there and is counted on the
+     "Other" strip, which becomes a real count in place of the fixed
+     "0" it has shown since before initiatives existed.
+  5. Taking the organisation off the initiative withdraws a proposal
+     still waiting. One accepted stays.
+- **To trace before the walk, as promised.** Which initiatives a peer
+  sees under a priority it holds as written: only the shared one, or
+  all of the owning organisation's. And how the customised version
+  gets its link.
+- **Out of scope.** Proposing any linked priority but the primary.
+  Offering the other organisation's own priorities in the link picker.
+  A decline editing the initiative.
+- **Acceptance criteria.**
+  - Given a Weipa initiative under a Weipa priority, when Gove is added
+    and saved, then Gove's decision zone holds that priority, marked
+    with the initiative's name and who raised it.
+  - Given Gove accepts, then the initiative shows under that priority
+    on Gove's matrix.
+  - Given Gove declines, then the initiative is still in Gove's
+    Improvement tab, and Gove's "Other" strip counts it.
+  - Given Gove already holds a version, then nothing is proposed.
+  - Given Gove is removed while the proposal waits, then it is
+    withdrawn.
+- **Affected components.** `app/src/improvement/editDetails.ts`,
+  `app/src/improvement/initiativeForm.ts`, the priorities store,
+  `app/src/priorities/lifecycle.ts`, `cascadeRows.ts`,
+  `prioritiesScreen.ts`; UAT in `priorities.md` and `improvement.md`.
+- **Data / schema impact.** No schema. New assignment rows of an
+  existing kind.
+- **Risk and rollback.** Medium. A proposal is raised by editing an
+  initiative, at an organisation its editor may not manage; it only
+  waits there. The full path needs two people, so part of it is likely
+  to go out unseen and stay Partially resolved until someone in
+  production accepts one.
+
+### [997359c9-09f4-f111-84eb-7c1e528a7790] Speed test Results
+
+- **What it is.** Production's readout for report 16 of the 2026-12-08
+  round: 1.2 s to first paint on a fresh open, against 6 to 12 s before
+  step one. Three reads tie at 0.7 to 0.8 s (the manager lookup, the
+  saved cards on initiative boards, the initiatives and then their
+  readings), so trimming one gains nothing visible.
+- **Decision.** Stop. No step two. Report 16 becomes Resolved.
+- **Found, to the backlog.** `rowsForInitiativeBoards`
+  (`store/cards.ts:42`) fetches every column of every live card on
+  every initiative board, stored picture included, and the tallies read
+  `outputJson` alone. Asking for the two columns used is small; its
+  gain is not measured.
+- **Not seen.** The two-minute return. Sue's pictures show 2.9 s once
+  and 0.8 s once, with no breakdown.
+
+## Non-software actions
+
+| Issue | Action | Owner | Due |
+|---|---|---|---|
+| 3b | The 2026 Safety sub-pillar's "Ends" corrected in production | Ben | Done 2026-12-14 |
+| 2 | Until the release: tell Sue the charter is edited on the board's Charter card by clicking a field, or in Edit details under Details | Ben | With the reply |
+| 1 | Tell Sue an action and an initiative already take attachments, and where | Ben | With the reply |
+| 3a | Until the release: the 2026 priorities that are finished are completed; the rest are extended | Sue | Before the year change |
+| 10 | None. Sue's readout, only if she finds Priorities slow in daily use | Ben | If raised |
+
+## Deferred and declined
+
+| Issue | What | Decision | Revisit trigger |
+|---|---|---|---|
+| 10 | "Ask for less" on the saved-cards read | Backlog | A readout that names that read as the slowest |
+| 10 | Paint the matrix before the tallies and the manager arrive | Declined | First paint over about 2 s in production |
+| 10 | Remember the manager between sessions | Declined | With "paint first", never alone |
+| 2 | Edit the charter in the popup | Declined | Ben reverses 2026-10-19 |
+| 3a | The planned end closes a priority | Declined | Never, without a way to see open work |
+| 3b | Ending a pillar by hand also ends its sub-pillars | Left | An Unplaced priority traced to a hand edit |
+| 7 | A setting for the years ahead; open-ended years | Left | A company that plans differently |
+| 4c | The other organisation's own priorities in the link picker | Left | Asked for |
+
+## Close-out (completed in Phase 4)
+
+| # | Final status | Release | Tested (Y/N, how) | Deviation from plan |
+|---|---|---|---|---|

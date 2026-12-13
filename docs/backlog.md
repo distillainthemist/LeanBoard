@@ -935,13 +935,19 @@ that keep the scroll (v0.88.1).
 
 ## Priorities — open items (2026-10-02)
 
-- **The load, step two** (issue review 2026-12-08, report 16; step one
-  released in v0.104.0). NOT DECIDED. On dev a fresh open took 2.0 s,
-  of which the directory's manager lookup, awaited before the first
-  paint, was 1.6 s; Settings and back took 0.5 s. That lookup is the
-  first candidate. Production's readout (three timing tests, copied
-  from the figure left of ⋮) decides; the question comes back to Ben
-  with those numbers.
+- **The load, step two: NOT BUILT** (Ben, 2026-12-14, issue review
+  2026-12-13, report 10). Production's readout on v0.104.0: 1.2 s to
+  first paint on a fresh open, against 6 to 12 s before step one. Three
+  reads tie at 0.7 to 0.8 s (the manager lookup, the saved cards on
+  initiative boards, the initiatives and then their readings), so
+  trimming one gains nothing visible. "Paint first" declined unless
+  first paint passes about 2 s in production.
+- **Ask for less on the saved-cards read** (found 2026-12-14, same
+  report). `rowsForInitiativeBoards` (`store/cards.ts`) fetches every
+  column of every live card on every initiative board, the stored
+  picture included; the tallies read `outputJson` alone
+  (`improvement/metricValues.ts`). Small. Its gain is NOT measured:
+  build it when a readout names that read as the slowest.
 
 - **Forgotten open priorities: DECLINED** (Ben, 2026-11-24, programme
   D7; first "start without it" on 2026-10-02). A priority with no
