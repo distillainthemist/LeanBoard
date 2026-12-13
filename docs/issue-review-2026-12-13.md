@@ -502,6 +502,7 @@ the import records it.
 |---|---|---|
 | 9, pictures already stored | **Found in the walk: the fault reaches stored pictures.** A closed meeting's board, a gate snapshot and the card chooser read a stored picture strictly (`sanitizeSvg`, `controls/BoardGrid/types.ts:321`); replayed, a picture stored by the current build fails that read, so the tile shows the card's type name and the thumbnail is blank, for any picture stored since v0.85.0. NOT seen on the whole grid, and unreported; Ben to look at a meeting closed since 1 November. The review's "stored tiles never broke" was wrong. Decision: REPAIR ON READ — the sanitiser, on a picture that fails, makes its style text safe and reads again; nothing stored is rewritten (replayed: it parses with its content whole) | Choice 1 |
 | 9, a PNG that cannot be drawn | Says so, in place of doing nothing | With choice 1 |
+| 8, the opened links card | As planned: one shared rule for which card types take the initiative's binding and which fields (charter card its bound fields, links card the working folder), called by both views; the opened card shows the folder and, for someone who may edit the initiative, sets or changes it. Correction to the review: the overview only SHOWS the folder (tiles are display only); it is set on the opened card or from the header. No extra request: the focus view already holds the initiative's details | Yes |
 
 ## Non-software actions
 
