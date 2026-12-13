@@ -232,13 +232,13 @@ Ask only questions whose answer would **change the recommendation**. Offer choic
 - **Duplicate:** that it's being handled with a related report, and the outcome of that report
 - **Not a software issue:** the practical fix (who to contact, how to do it) without implying user error
 
-**Example**
+**Example** (illustrative: the rows are made up; the shape is what matters)
 
 ```csv
 IssueID,Status,ResolutionType,ReporterMessage,ReleaseVersion,ResolvedDate,DuplicateOfID,InternalNote
-FB-0042,Resolved,Bug fix,"Thanks for reporting this. Saved views now keep your column filters after you refresh. No action needed - just reopen your view.",1.8.2,2026-12-03,,Filter state not persisted to view config
-FB-0047,Duplicate,Bug fix,"Thanks - this was the same problem as another report and is now fixed. Saved views keep their filters after refresh.",1.8.2,2026-12-03,FB-0042,
-FB-0051,Deferred,Enhancement,"Thanks for the idea. We've logged it for a future release and will look at it again once more teams are using bulk approvals.",,,,Revisit when >3 sites request
+3f2a6c10-0000-4000-8000-000000000042,Resolved,Bug fix,"Thanks for reporting this. Saved views now keep your column filters after you refresh. No action needed - just reopen your view.",v0.104.0,2026-12-03,,Filter state not persisted to view config
+3f2a6c10-0000-4000-8000-000000000047,Duplicate,Bug fix,"Thanks - this was the same problem as another report and is now fixed. Saved views keep their filters after refresh.",v0.104.0,2026-12-03,3f2a6c10-0000-4000-8000-000000000042,
+3f2a6c10-0000-4000-8000-000000000051,Deferred,Enhancement,"Thanks for the idea. We've logged it for a future release and will look at it again once more teams are using bulk approvals.",,,,Revisit when >3 sites request
 ```
 
 ---

@@ -134,13 +134,14 @@ the hosted dev app. Rules learned the hard way:
 - Dialogs opened by app code need an `.app-dlghost` (toolkit CSS vars);
   inside `.app-editor-host` it must be `flex:0; height:0` or it takes
   half the card.
-- Browser-platform behaviour that post-dates my knowledge (Chromium
-  Local Network Access shipped 142, Oct 2025; the client is on 151):
-  WEB-VERIFY before sending Ben down a diagnostic path. The 2026-08-17
-  Power BI embed saga cost a day of DNS/VPN/proxy tests that Chrome's own
-  design post ruled out in one paragraph; the real cause (Windows
-  work-account SSO broker × LNA in a nested frame the player does not
-  delegate to) is in the deployment cookbook.
+- Browser-platform behaviour changes with every Chromium release, and
+  the client's browser is usually newer than what you know: web-verify
+  how the platform behaves today before sending Ben down a diagnostic
+  path. The 2026-08-17 Power BI embed saga cost a day of DNS/VPN/proxy
+  tests that Chrome's own design post ruled out in one paragraph; the
+  real cause (Windows work-account SSO broker × Local Network Access in
+  a nested frame the player does not delegate to) is in the deployment
+  cookbook.
 
 ## Verification split
 
@@ -215,7 +216,7 @@ solution whose app is not stamped with the tag. To repair a release
 already cut: push the tag's build to Dev, then re-run its Release
 workflow (the asset is replaced) and import again.
 
-## Lessons ledger (September 2026)
+## Lessons ledger
 
 - **Never truncate a deploy log with `head`/`tail` in a pipe** — SIGPIPE
   can cut `deploy-schema.mjs` off BEFORE the role grants. Write to a
@@ -433,514 +434,156 @@ workflow (the asset is replaced) and import again.
 - **A template's board layout is sacred**: seeding, reset and
   add-card keep each card's `pos`/`nav`; never renumber
   (`improvement/boardLayout.ts`, 2026-09-17).
-- **Solution-carrying releases** since v0.50: v0.51 (value drivers,
-  scenarios, sourceurl, tracking, pdca), v0.53 (confidential action
-  columns), v0.54 (alsoorgs). Everything from v0.55.0 to v0.61.0 was
-  app-only; v0.62 (2026-10-02) carries the priority / pillar /
-  initiative span columns; v0.63, v0.64 (2026-10-06), v0.65,
-  v0.65.1 and v0.66.0 (2026-10-07: the phone register, mobile M1–M5,
-  the settings strip) and v0.67.0 (2026-10-08: settings section cards
-  and strip tools, the Users add flow, Cascade customisation under
-  Organisation, the priorities A3 poster) and v0.68.0 (2026-10-08:
-  working folder, links card, the initiative walk, the grouped header
-  form) are app-only; v0.69.0 (2026-10-09) CARRIES `ben_ltkingestiontask`
-  (document ingestion) — prod imports the managed solution first, then
-  creates and exposes the bulk-drop library; v0.70.0 (2026-10-12)
-  CARRIES the process model (`ben_ltkprocessnode`, `ben_processtype`,
-  `ben_processnodeid` × 3; dev-deployed with a token refreshed by
-  `exchange-token.mjs` against the SAME resource — no second sign-in)
-  — prod imports the managed solution first, then the SharePoint
-  steps for the Process area term set and column; v0.71.0 (2026-10-12:
-  cascading selects, the ingestion Teams card, the Documents timing
-  readout for super admins, pinned dialog footers) and v0.72.0
-  (2026-10-12: the Documents open fix — no paging before the first
-  load, cached status vocabulary — the term-set cutover tools and
-  write-through) and v0.72.1 / v0.72.2 / v0.72.3 (2026-10-13: term-sync hardening,
-  the shape guard either way round, the config-row merge) and v0.73.0
-  (2026-10-13: company-aware Organisation sync — each company a
-  top-level term) and v0.73.1 / v0.73.2 (2026-10-13: the term store's fullwidth
-  ampersand read and written; dashes and spaces normalised in label
-  matching) are app-only. v0.74.0 (2026-10-19: the 2026-10-18 issue
-  round, 36 items across five tranches — `docs/issues-plan-2026-10-19.md`)
-  is SOLUTION-CARRYING: the `ben_ltkdocflag` table and four document
-  columns on `ben_ltktagproposal`. v0.75.0 (2026-10-19: UAT in the app —
-  `docs/uat-proposal-2026-10.md`) is SOLUTION-CARRYING: `ben_ltkuatrun`
-  and `ben_ltkuatresult`. v0.75.1 (2026-10-20: the residual round —
-  Download in the header, Cancel revision's check-out bracket, review
-  dates read in the site's locale) is app-only. v0.76.0 (2026-10-21:
-  health checks — `docs/health-checks-proposal-2026-10.md`) is
-  SOLUTION-CARRYING: `ben_ltkhealthcheck` and `ben_healthchecks` on
-  `ben_ltksitesettings`; the app ships with EMPTY standard criteria.
-  v0.77.0 (2026-10-26: the 2026-10-26 issue round —
-  `docs/issues-plan-2026-10-26.md`; progressive folders walk, custom
-  Modified range, required-column pre-flight, duplicate document id,
-  view fallback, Withdraw a report) is app-only. v0.78.0 (2026-10-26:
-  the second export — `docs/issues-plan-2026-10-26b.md`; Required tags
-  + content-type required flag via `docs/libraryFields.ts`, date-model
-  hints, term paths, MoC rows, Back trail, links column guard, message
-  dialog, counting spinner) is app-only. v0.79.0 (2026-10-26: the third
-  export — `docs/issues-plan-2026-10-26c.md`; status out of the forms,
-  `docs/publish.ts` Approve(comment) road, versioning warnings,
-  access requests derived from the column, chat topic sanitised,
-  notify panel Add a person, role-based approved-only default) is
-  app-only. v0.80.0 (2026-10-27: the fourth export —
-  `docs/issues-plan-2026-10-26d.md`; BYTES CROSS THE CONNECTOR with the
-  body declared `format: "binary"` — `docs/replace-content-review-2026-10-27.md`;
-  native upload, in-place Replace content via the connector's Update
-  file, the drop-zone file picker `docs/filePicker.ts`, Supersede's
-  successor link, the full UAT report, end-to-end UAT cases) is
-  app-only. STANDING RULE: an SDK bump re-runs the write probe; its
-  binary steps must stay green. v0.81.0 (2026-10-27: site admins add
-  people from the directory into their own site) is app-only. v0.82.0
-  (2026-10-29: the 2026-10-28 issue round —
-  `docs/issues-plan-2026-10-28.md`; ingestion status editors back with
-  import-gate rule D, End task, request cards, the trend chart's time
-  axis with cadence floors in `shared/schema/buckets.ts`, group
-  membership managed in the app via `docs/groupMembers.ts` — Settings →
-  Access control Members…, the register kebab, the Users register's
-  Document roles column) is app-only. v0.83.0 (2026-10-29:
-  `docs/features-plan-2026-10-29.md` — the ingestion spreadsheet round
-  trip with the hand-rolled `docs/xlsx.ts` and the CLEAR write, and
-  site-owned process hierarchies with the central link: `ben_site` +
-  `ben_centralnodeid` on `ben_ltkprocessnode`, `processes/migrate.ts`
-  clones a site's tree from its retired type, Settings → Processes
-  rewritten, the Process area set site-rooted) is SOLUTION-CARRYING —
-  prod imports the managed solution, then each site clones or starts
-  its tree, then the process drift report is applied. v0.84.0
-  (2026-10-29: an ingestion task constrained to one site — `ben_site`
-  on `ben_ltkingestiontask`; the organisation and process editors, the
-  sheet and the run's pre-flight follow the site) is SOLUTION-CARRYING.
-  v0.85.0 (2026-11-01: the release gate — `ben_releasepolicy` on
-  `ben_ltksitesettings`, `ben_lastbuild` on `ben_ltkpeople`; team
-  import; card responsiveness R0–R4; action-link fixes; Action card
-  views; the priority picker; the sub-pillar health chip behind the
-  kebab's "Health check scores") is SOLUTION-CARRYING — nothing to do
-  after the import; the first clean boot records itself as current.
-  v0.86.0 (2026-11-01: ingestion tasks walk their sub-folders — a
-  recursive feed, read-only paths, folder group rows that select,
-  same-name hold, flat landing; the sheet's locked Folder and Open
-  columns via xlsx `lockedCols` and link cells) is app-only. v0.87.0
-  (2026-11-01: the focused-card cap scoped to the focused card — the
-  hub fills the window again; the Users register paged at 50; the
-  team-import cap 3000) is app-only. v0.88.0 (2026-11-01: `allWhere`
-  follows the skip token — the SDK pages at 500; admin over an
-  initiative is one scoped rule; the Documents open paints controller
-  standing from the last visit and the gates share the register's
-  config read; the membership probe kept the listing) is app-only.
-  v0.88.1 (2026-11-02: the FIRST release whose stamp is clean —
-  `tools/build-stamp.mjs` ignores the generated UAT file, so the
-  release gate can at last record a build as current; ingestion grid
-  ticks keep the scroll) is app-only.
-  v0.89.0 (2026-11-03: LeanBoard Utilities — the SECOND code app,
-  `utility/`, first tool Cadence Current State; the .xlsx writer moved
-  to `shared/export/xlsx.ts`) is SOLUTION-CARRYING: the managed solution
-  carries the new app — prod imports it, then shares LeanBoard
-  Utilities with its Entra security group. No schema change.
-  v0.90.0 (2026-11-05: Cadence tweaks — no Office 365 Users (the
-  Utilities app asks for the Outlook connection only), the result EMAILED
-  with the JSON and Excel attached (`SendEmailV2`; Teams considered and
-  dropped), task links `utool`/`umonths` or `ufrom`+`uto`/`usendto`/`unote`
-  that open straight into a scan and offer Send after the review; the
-  review's summary tiles and the task banner heading removed) is
-  SOLUTION-CARRYING for the Utilities app only: prod imports the managed
-  solution; the LeanBoard app is unchanged. No schema change.
-  v0.104.0 (2026-12-09, app-only, no schema; Utilities unchanged: the
-  2026-12-08 issue round, 17 reports in seven tranches —
-  `docs/issue-review-2026-12-08.md`, closed with
-  `docs/issue-resolutions-2026-12-08.csv`. RULES IT LEFT: (1) **the
-  priority popup is the one place** — Details holds every field with
-  one Save (`mountPriorityFields`); `priorityDialog`, `cascadeDialog`
-  and `cascadeTargetList` are DELETED: never bring back an Edit form
-  or a second cascade road. (2) **one rule for an org's own versions**
-  — `ownVersions`, `holdsAsWritten`, `versionsHere`,
-  `recordAfterUnlink` in `priorities/model.ts`; never test
-  `childPriorityId === ""` again (it is still written and decides
-  nothing). `copyForOrg` is the ONE function that copies a priority.
-  (3) **the Cascade tab is one list** — `priorities/cascadeRows.ts`;
-  a take-back copies, moves initiatives and actions, releases the
-  org's own versions, THEN cuts the link (`applyTakeBack`). (4) **five
-  master colours are protected** — `withProtected` in
-  `shared/palette.ts`; a name becomes a colour in one place
-  (`paintPaletteColor`, `resolveStatusCodes`). (5) **one options
-  editor** for a picklist metric (`improvement/optionsEditor.ts`,
-  `optionsModel.ts`; a label is 24 characters at most). (6) **a
-  metric reaches a tile from the priority's own measures** — a star
-  on an initiative's metric OFFERS it (`priorities/tileOffer.ts`);
-  never take it silently. (7) **the app's one Gantt** takes the
-  kanban's groups in the board AND initiative scopes, priority
-  headings and one bar an initiative in the org scope
-  (`improvement/ganttPriorities.ts`); the card is "Initiatives Gantt".
-  (8) **a toolbar's wrap is measured, never guessed from a width** —
-  `fitToolsRow` in `controls/ActionBoard/editor.ts`. (9) **a comment
-  can tell the others** — `commentAudience` (the assignees and the
-  raiser, never the writer), the mark `ActionComment.told`, the host
-  hook `setActionCommentTeller`; `mergeComments` keeps the mark from
-  either copy. (10) **the warm-up waits for the first screen**
-  (`store/reads.ts`), and Priorities shows super admins a load readout
-  (`priorities/loadTiming.ts`). Prod: install the app, "Lock every
-  older build", then press "Convert measures" ONCE, then repeat the
-  three timing tests and copy the readout. PARTIALLY RESOLVED: 1 (a
-  financial year per metric deferred), 2 (until production converts),
-  6 (the restore of At risk unseen), 16 (step two undecided — on dev
-  the directory's manager lookup was 1.6 of 2.0 s), 17 (delivery of a
-  Teams message unconfirmed; recurring actions declined). LESSONS:
-  read the chunk report before `npm run push` — build 32 went to dev
-  over the shell's ceiling because `main.ts` imported a module that
-  reaches `shared/schema/actions`; and check `date` before dating a
-  record.)
-  v0.103.1 (2026-12-06, app-only, no schema; Utilities unchanged: the
-  2026-12-06 issue round — `docs/issue-review-2026-12-06.md`, closed
-  with `docs/issue-resolutions-2026-12-06.csv`. THREE RULES: (1)
-  **text goes into a SharePoint address through `spAddr` and no other
-  way** — `shared/sp/address.ts`, for every name, path and search word
-  between quotes; `tools/address-gate.mjs` refuses the rest (its
-  escape is the comment `address-gate: ok — <why>`). (2) **a comment
-  never goes in an address** — SharePoint refuses a `?` there however
-  it is coded; `checkInFile` and `approveFile` send it in the request
-  BODY. (3) **the newer calls only** — `Files/AddUsingPath`,
-  `Folders/AddUsingPath`, `SP.MoveCopyUtil.CopyFileByPath`; the older
-  `Files/add`, `folders/add` and `copyto` decode a name twice. Also:
-  a request is answered where it is met — the popup's cards and the
-  Document tasks row take who presides and the card's words from
-  `docs/requestsModel.ts` and share ONE set of answers
-  (`letReviewerIn`, `openApproveFor`, `openDeclineFor` in
-  `docsScreen.ts`); never write an answer a second time. A refusal
-  reads in words (`spErrorText`, `compactReply`). A template copy
-  carries its own Created and Created by. Prod: install the app,
-  "Lock every older build", run "Test write access" once. BOTH
-  REPORTS ARE PARTIALLY RESOLVED: dev has no second account, so the
-  reported approval and the request card are unseen running. LESSON:
-  measure through the connector before choosing a coding — the first
-  probe refused both codings that looked right on paper, and showed
-  three calls spoiling names nobody had reported.)
-  v0.103.0 (2026-12-06, SCHEMA-CARRYING — one column,
-  `ben_shortdescription` on `ben_ltkpriority`; Utilities changed: the
-  2026-12-02 issue round — `docs/issue-review-2026-12-02.md`, closed
-  with `docs/issue-resolutions-2026-12-02.csv`. FOUR RULES: (1)
-  **never hand-place a popup or hand-build a menu** —
-  `shared/ui/placePopup.ts` places, `app/src/menu.ts` (`openMenu`,
-  `openPopover`) is THE menu, `tools/popup-gate.mjs` refuses the rest.
-  (2) **a tick tree is drawn once** — `docs/tickTree.ts`, over the
-  tick model in `docs/filterModel.ts` (`TermPick {id, only}`: a whole
-  pick is the branch, `only` the term itself); never a locked child,
-  never a second drawing. (3) **a date box's year stops at four
-  digits** — `capDateYears()` at each app's start; a date filter acts
-  only on a four-digit year and never rebuilds the box being typed
-  in. (4) **the source file is offered by ONE rule** —
-  `docs/sourceDownload.ts` `sourceDownloadVerdict`, for ticked
-  document types and the published copy only, read from the
-  document's own details at every door. Also: a priority's short
-  description is one paragraph (`oneParagraph`), shown whole on the
-  tile under the Description switch (on by default, the exception
-  stored per person per org); ONLY `customiseInto` copies a priority —
-  cascade, adopt, pull and "Extend to <year>" keep the row, so a new
-  priority field needs carrying in that one place. Prod: import the
-  solution FIRST (the build names the column on every priority save),
-  install both apps, "Lock every older build", then tick the template
-  types under Settings → Documents → Source file download. LESSON:
-  check a plan against the code before walking it — in this round
-  that found a view saving only its first Organisation pick, a plan
-  describing a tree that had been replaced, and three of four "carry
-  the field" roads that copy nothing.)
-  v0.102.1 (2026-12-02, app-only, no schema: the 2026-11-30 issue
-  round — `docs/issue-review-2026-11-30.md`, closed with
-  `docs/issue-resolutions-2026-11-30.csv`. TWO RULES: (1) **never read
-  "every available column" to open one document** — the field
-  interface did, before every open, on the wrong belief that the
-  viewer needed it (the viewer reads its properties itself,
-  `itemDetails`); in production it was slow and failed with a gateway
-  error. A document opens with the row in hand, as `onRowOpen` does;
-  where a row must be read (a message's link, a scanned code), ask for
-  what `docs/openWords.ts` `rowFieldsToOpen` gives or for nothing.
-  (2) **a view's libraries are one, a SET, or all** — `views.ts`
-  `DocView.libs`, `libsToSave`, `libsToOpen`; the set is stored only
-  when it is some but not all, so old views read as before. A failed
-  open reads in words (`openFailureWords`). Prod: install the app,
-  "Lock every older build" (an older bundle drops a view's set).
-  LESSON: before adding a read "so the next screen has what it needs",
-  check that the next screen does not already fetch it — and remember
-  dev's libraries are small: a request that is cheap there can be the
-  one that fails in production.)
-  v0.102.0 (2026-11-30, SCHEMA-CARRYING — the table
-  `ben_ltkdocinterface`: the field document interface, all seven
-  stages — `docs/field-interface-plan-2026-11-29.md` — and the
-  2026-11-29 issue round — `docs/issue-review-2026-11-29.md`, closed
-  with `docs/issue-resolutions-2026-11-29.csv`. The field interface is
-  `app/src/docs/fieldUi/`: `model.ts` (pure: a self-contained
-  definition saved per interface, so the page reads ONE row and no
-  term store before its list), `page.ts` over a `FieldSource` (the
-  harness and the builder's preview run the same page), the builder
-  (`builderModel.ts` pure, `builderUi.ts` over a `BuilderHost`,
-  Settings → Document interfaces, site admins and super admins ONLY),
-  `scan.ts`. Route `#/find/<id>/<pick>…`, launch parameter `ltkfind`.
-  Shared Documents views carry a site (`docs/sharedViews.ts`; company
-  views are super admins' alone). **LeanBoard's first third-party
-  code** is `app/src/vendor/qr` (`qr` 0.7.2, MIT, a COPY in the repo,
-  checked against npm's checksum; its README says how to update it) —
-  never add a dependency to `package.json` for it. **A QR code carries
-  the Power Apps MOBILE link** (`links.ts` `mobileLink`: `ms-apps:`
-  with the environment id Microsoft requires since December 2025 and
-  `restartApp=true`); "Copy link" stays the web link.
-  THREE RULES from the issue round, each one function: (1) **never
-  compare an address with the viewer's by `===`** — the host names the
-  signed-in person by SIGN-IN name, SharePoint and the directory name
-  people by MAIL address, and for some people they differ:
-  `app/src/identity.ts` (`asMine` where an address is read from a row,
-  `isSelf` where a stored one is compared); (2) **people are written
-  into SharePoint by sign-in name** — `docs/sp.ts` `signInClaims`
-  rewrites every claims login in the three calls such writes pass
-  through (`app/src/logins.ts`); Teams likewise (`notify.ts` retries a
-  refused chat by sign-in name); (3) **a launch link's payload is held
-  by `links.ts` `launchHolder`** for 20 seconds and read by every
-  mount — the hub mounts a tab's screen twice during a launch, and a
-  one-shot read lost the payload three times (priorities view,
-  Documents view, the document link in every message).
-  Prod: import the solution FIRST, install the app, "Lock every older
-  build" (an older bundle drops a shared view's site). RELEASED PARTLY
-  UNSEEN — the ledger lists it; issue-round cluster A cannot be seen
-  on dev at all (no account there has a mail address different from
-  its sign-in name), so issues 2, 3 and 4 are Partially resolved.
-  LESSONS: a harness's made-up data must have the LIVE feed's shape —
-  the field list showed raw timestamps because the fake carried an ISO
-  twin SharePoint does not send; `repeat(0, …)` is invalid CSS and
-  takes the whole declaration with it; look at the PHONE layout before
-  saying "everyone sees it" (the phone register hides the ⋮ menu); and
-  before building a parallel thing, look for the precedent — document
-  QR codes already carried the mobile link, and the field codes were
-  built without it.)
-  v0.101.0 (2026-11-28, app-only, no schema: R4, R5 and R6 of the
-  2026-11-25 issue round — `docs/issue-review-2026-11-25.md`, closed
-  with `docs/issue-resolutions-2026-11-25.csv` — and tranches 5, 6
-  and 7 of the backlog programme, which CLOSED that day —
-  `docs/backlog-programme-2026-11-22.md`. R4, Documents: bulk change
-  of properties (`docs/bulkChange.ts`, `bulkChangeModel.ts` — it
-  offers only the columns the form shows, `offeredFor`), Rename and
-  Correct effective date (`controllerCmds.ts`), approving on behalf
-  with evidence (`onBehalfModel.ts`), Document tasks with quick
-  actions. R5: `alignPdca` (`shared/schema/actions.ts`) is the ONE
-  rule levelling an action's status with its PDCA state, and the
-  kanban column follows it; a department's part of a shared priority
-  (`priorities/orgPart.ts`); a priority's ONE list of measures behind
-  `{list:1}` in the objectives column (`priorities/measures.ts`,
-  `MEASURE_CAP` 4, `INITIATIVE_METRIC_CAP` 8, "Convert measures" in
-  Settings → Priorities). R6: a person's saved Documents columns
-  (`DocUiPrefs.columns`, `columnsToShow`). Tranche 5:
-  `shared/ui/typeAhead.ts` `buildTypeAhead` is THE search-picker —
-  never hand-copy the pattern again; `docs/peopleField.ts` over it;
-  organisation owners through `pickOwner` + `directoryRoad`. Tranche
-  6: `docs/viewFeed.ts` is what a Documents view asks of one library,
-  shared by the register and the doc cards (`CARD_VIEW_PARTS` + its
-  test force a decision when `DocView` grows); the board stamps the
-  size tier ON a tile's own host, so a tile rule is written
-  `[data-ltk-tier="phone"].ltk-tile …` as well as the descendant form;
-  a capture card's row is added in the table
-  (`controls/CaptureCard/addRow.ts`). Tranche 7: a standalone KPI card
-  as good / bad or picklist (`controls/KpiTrendCard/tracking.ts`).
-  Prod: install the app, "Convert measures" once, then "Lock every
-  older build" — an older bundle drops a priority's measures list and
-  a person's saved columns when it saves. RELEASED PARTLY UNSEEN: six
-  checks go to UAT untested on dev (the ledger lists them).
-  LESSON (the programme's): a backlog line is checked against the code
-  and `git log` BEFORE it is sized or walked — three of tranche 6's
-  four entries had shipped months earlier.)
-  v0.100.0 (2026-11-26, SOLUTION-CARRYING — `ben_assigneeorgs`,
-  `ben_raisedorg` on `ben_ltkaction`, `ben_succeedsjson` on
-  `ben_ltkpillar`: the backlog programme's tranches 2, 3 and 4 —
-  `docs/backlog-programme-2026-11-22.md` — and R1, R2 and R3 of the
-  2026-11-25 issue round — `docs/issue-review-2026-11-25.md`, the
-  first round run by `docs/issue-review-prompt.md`. Programme: the
-  priority roll-up, the sign-off record, the calendar year as the only
-  period, snapshots marked; the stale metric mark, Link / Promote a
-  priority's own metric, the decision zone on a phone; the org on the
-  action row (server-filtered organisation scope, "Re-stamp actions"
-  in Settings → Organisation), attachment captions and the image
-  viewer, the Gantt picture, the due-date moves panel. R1, Documents:
-  a refused step gives back its check-out (`docs/bracket.ts`,
-  `docs/refusal.ts`); reviewer seats (`docs/reviewerSeats.ts`);
-  hand-overs that never send to yourself (`withoutSelf`); terms by id
-  (`savedTerms`, `matchesTermFilters`); a PDF's bytes through the
-  connector (`docs/connectorBytes.ts`) — needs `blob:` in the
-  environment's code-app `frame-src`. R2: the year-change panel
-  (`priorities/yearChange.ts` pure, `yearChangePanel.ts`) is the ONE
-  place a pillar's follow link is set; `followsOf` / `withFollows`
-  read and write it; "Extend to <year>". R3: `issues/status.ts` is the
-  one status list (`partial`, `deferred`, `notsoftware`; `done` reads
-  "Resolved"); `issues/answersCsv.ts` and `answersApply.ts` are the
-  CSV round trip, `importAnswers.ts` its preview. Prod: import the
-  solution FIRST, install the app, "Re-stamp actions" once, `blob:` in
-  frame-src, then "Lock every older build". RELEASED PARTLY UNSEEN:
-  reviewer seats and one Teams card per person go to UAT untested on
-  dev.)
-  v0.99.0 (2026-11-23, app-only, no schema: tranche 1 of the backlog
-  programme — `docs/backlog-programme-2026-11-22.md` — and tranche 1A,
-  the 2026-11-23 issue export — `docs/issues-plan-2026-11-23.md`.
-  Tranche 1: "Endorse" and "Support needed"; a dialog relays Escape to
-  the focused field (`ESCAPE_RELAY`, `onEscape` in `shared/ui/dom.ts`);
-  the flag colour from the status settings (`app/src/flagColour.ts`);
-  entry dialogs that hold their primary button (`holdEntryDialog`);
-  required fields on the Documents forms — red asterisk, Add / Save
-  held (`requiredMark`, `stillNeeded`); the throttle retry on every
-  SharePoint call of an ingestion run (`retryThrottled`); a term
-  column's ids kept as `<col>#termid`; metric read windows
-  (`improvement/readWindow.ts`) and the stale chart's span. Tranche 1A,
-  all Documents: the chat topic's colon; an Office file's landed size
-  judged within 10% or 256 KB (`docs/landedCheck.ts`); a finished
-  reviewer's card (`reviewProgress`); Cancel revision's words and
-  "cancelled" drafts in the history (`fillVersionComments`,
-  `headReading`); "Checked out to <name>"; HEIC refused by name
-  (`app/src/imagePick.ts`); ONE document type-ahead for Link a document
-  and Superseded by (`docs/docSearch.ts` — it wears the app's own
-  `app-ta-*` classes, because the shared `ltk-who-*` styles are not
-  reliably injected in Documents); a "UAT only" tick per library
-  (`docs/uatLibraries.ts`, applied once in `docsConfig()`); a
-  controller's site scope (`docs/siteScope.ts`); each lifecycle command
-  asks its own reason question (`reasonPrompt`). UAT-only and site
-  scope are APP-LEVEL — SharePoint's permissions are unchanged; say so
-  when asked. RELEASED PARTLY UNSEEN: C4 and the throttle retry from
-  tranche 1; Review complete, the held check-out, UAT-only libraries
-  and site scope from 1A go to UAT untested on dev. After it reaches
-  an environment, "Lock every older build": an older bundle shows a
-  UAT-only library to everyone and drops the tick when it saves a
-  library's settings.
-  v0.98.0 (2026-11-22, app-only, no schema: ingestion run hardening —
-  `docs/ingestion-run-hardening-plan-2026-11-22.md`; a run claims its
-  task with a `started` mark in the log and stands down if another
-  claim landed after its own; every outcome saved as it happens by ONE
-  saver, status and log only (`docs/ingestionRun.ts` `runSaver`,
-  `saveIngestionRun`, `trimLog`); the saver's 30-second heartbeat makes
-  the row's `modifiedon` the sign of life — Running and unwritten for
-  3 minutes is INTERRUPTED (`runState`, `readsRunning`); a second
-  controller's sheet is read-only during a live run; nothing is added
-  or changed during any run — the controls are `inert`; a step that
-  throws refuses its own file and the run always returns to Open; the
-  confirmation names files that already have a copy in the
-  destination). RELEASED UNSEEN: the harness cannot reach SharePoint
-  and the dev checks UAT-DOC-095/096/097 had not been run — a release
-  that touches the ingestion run is checked on a TEST task first.
-  After it reaches an environment, "Lock every older build": an older
-  bundle's run writes no heartbeat and reads as interrupted.
-  v0.97.0 (2026-11-19, app-only, no schema: the priorities proposal —
-  `docs/priorities-proposal-2026-11-18.md`, Ben's fifteen decisions and
-  his test walk; objectives as charts INSIDE each priority tile behind
-  an "Objectives" switch, no number beside any sparkline, the
-  "Priority only view" retired; the decision zone under the priorities
-  — Proposed, Cascaded to you, Unplaced — answered in the priority's
-  popup, one "N awaiting a decision" chip, a message offered after
-  each step (`priorities/stepMessage.ts`); the priority form asks for
-  the sub-pillar year by year only where it cannot carry
-  (`subPillarPlan`) and a sub-pillar can FOLLOW one that ended; actions
-  raised ON a priority, keyed `priority:<id>@<org mark>`
-  (`shared/schema/actionLinks.ts`), shown only at the org that raised
-  them, a late one makes the priority off track, nothing added to the
-  tile for them; metrics defined ON a priority, `{ own }` entries in
-  `ben_objectivesjson`, readings in `ben_ltkcardseries` at board
-  `"priority"`, the Objectives tab leading with "This priority" — rows
-  and each metric's full trend through `mountMetricsCard`'s `source` —
-  and one off plan makes the priority off track; one metric value rule
-  `metricValueOf`; driver readings read in date order
-  (`store/seriesMap.ts` `sortPoints`); `.app-field[hidden]` hides; the
-  harness runs the real Priorities page on an in-memory Dataverse
-  (`harness/priorities.html`). After it reaches an environment, "Lock
-  every older build": an older bundle misreads a priority action's key
-  and drops a priority's own metrics when it saves the priority.
-  v0.96.0 (2026-11-18, app-only, no schema: the review of the full
-  2026-11-17 issues export and its build — `docs/issues-plan-2026-11-18.md`;
-  canvas rows sized by their own content, a tile's scale floored at
-  0.75 (`CanvasCard/fit.ts`), wrapped labels; an initiative card switch
-  that reads once and beside the card (`initiativeContext`,
-  `priorityStatement`); owner / role pickers that keep one height;
-  action tiles with "+N more" (`ActionBoard/tileFit.ts`); the kanban
-  "By person" (`ActionBoard/personGroup.ts`, a setting and a
-  per-person select, drag reassigns a one-person action); ONE people
-  search for Who and Support (`peopleSearchBox`); cascades of two
-  levels at most, their people as grid boxes; a new action needs
-  Action, Who and Due — a red asterisk on the label and Raise / Save
-  disabled until then, the standing way to mark a required field in a
-  card dialog; a Person column in capture cards kept with identity as
-  "<whoId>|<name>" strings; the duplicate document-id check that stops
-  when it cannot be made; the Default filters tick tree; "Show all n"
-  on short filter vocabularies; the Documents register loading past
-  its first 20; Settings → Issues newest first). After it reaches an
-  environment, "Lock every older build": an older bundle spoils a
-  person cell it edits.
-  v0.95.0 (2026-11-17: the executive summary scope and the 2026-11-17
-  issue export — `docs/issues-plan-2026-11-17.md`; the status rule
-  `improvement/status.ts` — on track / off track / "⚑ Support needed" —
-  in place of the RAG ratio rule; the executive summary; ONE initiative
-  row `improvement/initiativeRow.ts` for the summary, the register and
-  the popup; shared actions with a part per person that close only when
-  every part is done, Cascade to team, Duplicate, a message from the
-  dialog, recently completed; attachments and links; document filter
-  order, featured terms and the tree) is SOLUTION-CARRYING: the
-  `ben_ltkattachment` table, `ben_doneat` and a widened
-  `ben_assigneesjson` on `ben_ltkaction`, `ben_lastupdateat` on
-  `ben_ltkinitiative`. Prod imports the managed solution FIRST, then —
-  once the new build is running — "Lock every older build": an older
-  bundle saves an action's people without the parts merge and can close
-  a shared action early.
-  v0.94.0 (2026-11-16: the 2026-11-16 issue tranche —
-  `docs/issues-plan-2026-11-16.md`; due-date moves under one rule with
-  an organisation-wide reasons list; initiative boards always live;
-  comment edits for a day; supporters on an action; the action card in
-  the priority popup; the primary initiative that counts and picked
-  objectives without one; a session's site and year; proposed
-  priorities; pillars per year; one admin-only directory road; the
-  action dialog rebuilt in two columns with type-ahead search pickers —
-  the standing pattern, `docs/ui-standard.md` §2.x) is
-  SOLUTION-CARRYING: `ben_supportersjson` on `ben_ltkaction`,
-  `ben_objectivesjson` + `ben_placementsjson` on `ben_ltkpriority`,
-  `ben_succeedsid` on `ben_ltkpillar`. Prod imports the managed
-  solution FIRST, then — once the new build is running — Settings →
-  the release policy → "Lock every older build": an older bundle reads
-  the priority status "proposed" as "active".
-  v0.93.0 (2026-11-12, app-only, no schema): a re-exposed document
-  library keeps its columns — `refreshLibraryColumns` levels each
-  exposed library's stored columns with SharePoint at every Save and
-  every open of Settings → Documents, a failed field read wipes and
-  prunes nothing, unused mappings are shelved (`dormant`, "Kept for
-  later") and restored (UAT-DOC-092); the action board's tile kanban
-  no longer compresses its cards and "＋ Add action" sits at the right
-  of the tools row on every view; the Gantt's range controls share
-  that row through a toolbar slot (`GanttRenderer` ctx `toolbar`/
-  `window`/`onWindow`), with 26w, 52w and All, ‹ › paging by half a
-  window and Today — the window arithmetic is the pure module
-  `app/src/improvement/ganttWindow.ts` in UTC day numbers
-  (UAT-RIT-012). The Utilities app and the solution are unchanged.
-  v0.92.0 (2026-11-09, Utilities only, no schema): notice given —
-  the Cadence scan selects `createdDateTime`/`lastModifiedDateTime` and
-  reads `createdDateTime,start` off series masters; `noticeHours` +
-  `shortNotice` (under 24 h) on meetings (one-off: from the invite;
-  moved occurrence: from the move; ordinary occurrence: null) and
-  series (creation → first meeting ever); badges, a Short notice chip
-  and a count line on the review; the fields in both exports and the
-  email summary (plan doc Tweaks 2026-11-09, UAT-CAD-011). SOLUTION-
-  CARRYING for the Utilities app only: prod imports the managed
-  solution; the LeanBoard app is unchanged.
-  v0.91.0 (2026-11-06: the 2026-11-06 issue round —
-  `docs/issues-plan-2026-11-06.md`; managing an org = its owner or the
-  owner's direct reports, initiatives link only to priorities at an org the
-  person manages, Pull from above with adopt / customise / drop, the Add
-  priority dialog's Pull | New toggle; the walk's title and tabs capped
-  with the card; HSE rating definitions with the legend as a left rail; a
-  ritual every N weeks; boot asks the host three times and never shows
-  demo data in the player; Settings tabs render into their own pane;
-  bucket date arithmetic by calendar fields) is app-only. No schema change.
-  Prod imports the managed solution FIRST. LESSON
-  (2026-10-13, production's first sync): a sync must
-  never run from a walk it cannot trust (budget-cut OR any failed
-  children request), and the Organisation set's company-level offset
-  must be CHECKED against the set's top level before planning — run
-  the wrong way it creates the sites beside the company. LESSON
-  (2026-10-13): the documents config is one JSON row with several
-  in-memory copies — a save from an editor's copy must adopt the
-  SYNC-owned fields (bindings, retired, owed, journal, the
-  company-level box) from the row first (`saveAppDocsConfigKeepingSync`
-  / `patchAppDocsConfig`), or it silently undoes a background write.
-  LESSON (2026-10-13): the term store's v2.1 API REFUSES "&" in a
-  label (400 "Unexpected response") and the store writes fullwidth ＆
-  for it — every label the app sends goes through `storeLabel` (& → ＆)
-  and every comparison through `labelKey` (＆ → &); "term-store
-  rights" is not the usual cause of a 400 on a create.
+- **Releases — the record is `docs/release-record.md`,** not this
+  file: what each release carried, its schema, what production had to
+  do and what went out unseen (also `docs/backlog.md`, "Released in
+  …", and the ledger in `docs/leanboard-cascade-improvement-plan.md`).
+  Read it before answering "what shipped in vX" or "what must
+  production do for vX", and add each new release THERE. Three things
+  hold for every release. A schema change makes it SOLUTION-CARRYING:
+  production imports the managed solution FIRST, then installs the
+  app. Once the new build runs in an environment, Settings → the
+  release policy → "Lock every older build": an older bundle saves a
+  row without the newer fields and drops them. Dev has no second
+  account, so what needs two people goes out unseen and is recorded as
+  unseen, never as tested.
+- **Standing rules, by area.** Each names its one function or file;
+  the record says which release made it and why. Never write a second
+  copy of any of them.
+  - **Priorities.** The priority popup is the one place a priority is
+    changed: Details holds every field with one Save
+    (`mountPriorityFields`); there is no Edit form and no second
+    cascade road (`priorityDialog`, `cascadeDialog` and
+    `cascadeTargetList` are deleted). What an org holds of a parent is
+    read from the children — `ownVersions`, `holdsAsWritten`,
+    `versionsHere`, `recordAfterUnlink` in `priorities/model.ts` —
+    never from `childPriorityId === ""` (still written, decides
+    nothing). A priority is copied in ONE place, `copyForOrg`
+    (`priorities/lifecycle.ts`), used by Customise (`customiseInto`)
+    and by a cascade taken back; cascade, adopt, pull and "Extend to
+    <year>" keep the row, so a new priority field is carried there.
+    The Cascade tab is one list (`priorities/cascadeRows.ts`); a
+    take-back copies, moves initiatives and actions, releases the
+    org's own versions, THEN cuts the link (`applyTakeBack`). Cascades
+    run two levels at most. A metric reaches a tile from the
+    priority's own measures (`priorities/measures.ts`: `MEASURE_CAP`
+    4, `INITIATIVE_METRIC_CAP` 8); a star on an initiative's metric
+    OFFERS it (`priorities/tileOffer.ts`), never takes it silently. A
+    pillar's follow link is set in one place, the year-change panel
+    (`priorities/yearChange.ts`; `followsOf` / `withFollows`). A short
+    description is one paragraph (`oneParagraph`). A department's part
+    of a shared priority is `priorities/orgPart.ts`. An action raised
+    ON a priority is keyed `priority:<id>@<org mark>`
+    (`shared/schema/actionLinks.ts`) and shows only at the org that
+    raised it. The status rule is `improvement/status.ts`; a metric's
+    value is `metricValueOf`; an initiative's row is
+    `improvement/initiativeRow.ts`, wherever it is drawn.
+  - **Actions.** `alignPdca` (`shared/schema/actions.ts`) is the ONE
+    rule levelling an action's status with its PDCA state; the kanban
+    column follows it. A new action needs Action, Who and Due: a red
+    asterisk on the label and Raise / Save disabled until then — the
+    standing way to mark a required field in a card dialog. A comment
+    can tell the others: `commentAudience` (the assignees and the
+    raiser, never the writer), the mark `ActionComment.told`, the host
+    hook `setActionCommentTeller`; `mergeComments` keeps the mark from
+    either copy.
+  - **Documents and SharePoint.** Text goes into a SharePoint address
+    through `spAddr` (`shared/sp/address.ts`) and no other way;
+    `tools/address-gate.mjs` refuses the rest (its escape is the
+    comment `address-gate: ok — <why>`). A comment never goes in an
+    address: `checkInFile` and `approveFile` send it in the request
+    BODY. The newer calls only — `Files/AddUsingPath`,
+    `Folders/AddUsingPath`, `SP.MoveCopyUtil.CopyFileByPath`; the
+    older ones decode a name twice. Bytes cross the connector with
+    the body declared `format: "binary"`; an SDK bump re-runs the
+    write probe and its binary steps must stay green. Never compare
+    an address with the viewer's by `===`: the host names a person by
+    SIGN-IN name, SharePoint and the directory by MAIL address
+    (`app/src/identity.ts`: `asMine`, `isSelf`); people are written
+    into SharePoint by sign-in name (`docs/sp.ts` `signInClaims`,
+    `app/src/logins.ts`), and Teams retries a refused chat that way
+    (`notify.ts`). A request is answered where it is met: who
+    presides and the card's words come from `docs/requestsModel.ts`,
+    and ONE set of answers serves the popup and Document tasks
+    (`letReviewerIn`, `openApproveFor`, `openDeclineFor` in
+    `docsScreen.ts`). A refusal reads in words (`spErrorText`,
+    `compactReply`, `openFailureWords`). Never read "every available
+    column" to open one document: open with the row in hand
+    (`onRowOpen`), or ask for what `docs/openWords.ts`
+    `rowFieldsToOpen` gives. A view's libraries are one, a SET, or
+    all (`views.ts`: `DocView.libs`, `libsToSave`, `libsToOpen`);
+    what a view asks of one library is `docs/viewFeed.ts`
+    (`CARD_VIEW_PARTS` and its test force a decision when `DocView`
+    grows). A tick tree is drawn once (`docs/tickTree.ts` over
+    `docs/filterModel.ts`, `TermPick {id, only}`). The source file is
+    offered by one rule (`docs/sourceDownload.ts`
+    `sourceDownloadVerdict`). A term is its id (`savedTerms`,
+    `matchesTermFilters`); every label sent to the term store goes
+    through `storeLabel` (& → ＆) and every comparison through
+    `labelKey`. The documents config is one JSON row with several
+    in-memory copies: save through `saveAppDocsConfigKeepingSync` /
+    `patchAppDocsConfig`, or a save undoes a background write. A sync
+    never runs from a walk it cannot trust, and the Organisation set's
+    company-level offset is CHECKED against the set's top level before
+    planning. An ingestion run saves every outcome through ONE saver
+    (`docs/ingestionRun.ts` `runSaver`), whose heartbeat is the sign
+    of life; a release that touches the run is checked on a TEST task
+    first. UAT-only libraries (`docs/uatLibraries.ts`) and a
+    controller's site scope (`docs/siteScope.ts`) are APP-LEVEL —
+    SharePoint's permissions are unchanged; say so when asked.
+  - **The field interface and links.** `app/src/docs/fieldUi/`:
+    `model.ts` is pure and a definition is self-contained, so the page
+    reads ONE row before its list; `page.ts` runs over a `FieldSource`
+    (the harness and the builder's preview run the same page). Route
+    `#/find/<id>/<pick>…`, launch parameter `ltkfind`. A launch link's
+    payload is held by `links.ts` `launchHolder` for 20 seconds and
+    read by every mount — the hub mounts a tab's screen twice during a
+    launch. A QR code carries the Power Apps MOBILE link (`links.ts`
+    `mobileLink`); "Copy link" stays the web link. The only
+    third-party code is `app/src/vendor/qr`, a COPY in the repo —
+    never add a dependency to `package.json` for it.
+  - **Shared UI.** `shared/ui/typeAhead.ts` `buildTypeAhead` is THE
+    search-picker (`docs/peopleField.ts` sits over it,
+    `docs/docSearch.ts` wears its `app-ta-*` classes, organisation
+    owners go through `pickOwner` + `directoryRoad`); never hand-copy
+    the pattern. A date box's year stops at four digits
+    (`capDateYears()` at each app's start), and a date filter acts
+    only on a four-digit year. A dialog relays Escape to the focused
+    field (`ESCAPE_RELAY`, `onEscape` in `shared/ui/dom.ts`); an entry
+    dialog holds its primary button (`holdEntryDialog`); a required
+    Documents field is `requiredMark` / `stillNeeded`. A tile rule is
+    written `[data-ltk-tier="phone"].ltk-tile …` as well as the
+    descendant form, because the board stamps the tier on the tile's
+    own host. Five master colours are protected (`withProtected` in
+    `shared/palette.ts`), and a name becomes a colour in one place
+    (`paintPaletteColor`, `resolveStatusCodes`). A picklist metric has
+    one options editor (`improvement/optionsEditor.ts`,
+    `optionsModel.ts`; a label is 24 characters at most). The app has
+    one Gantt: it takes the kanban's groups in the board and
+    initiative scopes, priority headings and one bar an initiative in
+    the org scope (`improvement/ganttPriorities.ts`), its window
+    arithmetic is `improvement/ganttWindow.ts`, and its card is
+    "Initiatives Gantt". A toolbar's wrap is MEASURED, never guessed
+    from a width (`fitToolsRow` in `controls/ActionBoard/editor.ts`).
+  - **Issues, load and the second app.** `issues/status.ts` is the
+    one status list; `issues/answersCsv.ts`, `answersApply.ts` and
+    `importAnswers.ts` are the CSV round trip. The warm-up waits for
+    the first screen (`store/reads.ts`), and Priorities shows super
+    admins a load readout (`priorities/loadTiming.ts`). LeanBoard
+    Utilities asks for the Outlook connection only.
+- **Lessons the rounds left about HOW to work.** Check a plan, and a
+  backlog line, against the code and `git log` BEFORE sizing or
+  walking it: plans have described trees already replaced and work
+  already shipped. Measure through the connector before choosing a
+  coding; dev's libraries are small, so a request that is cheap there
+  can be the one that fails in production. Before adding a read "so
+  the next screen has what it needs", check the next screen does not
+  already fetch it. A harness's made-up data must have the LIVE feed's
+  shape. Look at the PHONE layout before saying "everyone sees it".
+  Before building a parallel thing, look for the precedent.
+  `repeat(0, …)` is invalid CSS and takes the whole declaration with
+  it. Read the chunk report before `npm run push`. Check `date` before
+  dating a record.
 - **One rule, applied everywhere it matters.** A rule that must hold
   for every action or every card lives in ONE pure function and is
   applied at the screen for an honest picture AND at the store's
