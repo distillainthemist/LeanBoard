@@ -494,6 +494,15 @@ the import records it.
 - **Not seen.** The two-minute return. Sue's pictures show 2.9 s once
   and 0.8 s once, with no breakdown.
 
+## The walks
+
+### Tranche 1 — issues 9, 8, 2 (walked 2026-12-14)
+
+| Item | Decision | Ben |
+|---|---|---|
+| 9, pictures already stored | **Found in the walk: the fault reaches stored pictures.** A closed meeting's board, a gate snapshot and the card chooser read a stored picture strictly (`sanitizeSvg`, `controls/BoardGrid/types.ts:321`); replayed, a picture stored by the current build fails that read, so the tile shows the card's type name and the thumbnail is blank, for any picture stored since v0.85.0. NOT seen on the whole grid, and unreported; Ben to look at a meeting closed since 1 November. The review's "stored tiles never broke" was wrong. Decision: REPAIR ON READ — the sanitiser, on a picture that fails, makes its style text safe and reads again; nothing stored is rewritten (replayed: it parses with its content whole) | Choice 1 |
+| 9, a PNG that cannot be drawn | Says so, in place of doing nothing | With choice 1 |
+
 ## Non-software actions
 
 | Issue | Action | Owner | Due |
