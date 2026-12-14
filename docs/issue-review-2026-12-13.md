@@ -636,6 +636,34 @@ exists. Built and pushed to dev 2026-12-14; not test-walked on its own.
 | 5, Closed asks | The question uses the dialog's OWN inline bar (as "why is this moving?" does), never a pop-up over a pop-up: "<n> people have not completed their part. Complete all <n> and close?" — Cancel changes nothing; yes ticks every outstanding circle and chooses Closed. A person ticked WHILE Closed is chosen arrives done (the reporter's sequence: no question at all). A new action, or one opened already closed, is unchanged. Each part the question completes records who signed it off, as a circle ticked for someone does | As described |
 | 5, Do pressed after Closed | LEAVING CLOSED UNDOES WHAT CLOSING DID: the circles the question (or a tick made while Closed was chosen) completed go back to how they were; a circle ticked by hand stays. Found in the walk: with every part done at Save the action closes by itself whatever state is chosen (`settleFromParts`), so leaving the circles ticked would overrule the person who chose Do | Choice 1 |
 
+**Built 2026-12-14, on dev `v0.104.0-29-g7720ad4`, unreleased.**
+
+- `shared/ui/closingParts.ts` (new, pure): `closeParts`,
+  `leaveClosing`, `handPressed`, `closeAllQuestion`. The dialog
+  (`shared/ui/actionUi.ts`) asks through its own `confirmBar`; the form
+  gains `closing(on)` and `fresh()`. Closed is never disabled.
+  `settleFromParts` and `holdOpenUntilAllParts` are unchanged: at Save,
+  Closed makes every part done and records who signed each off
+  (`mergeAssignees`, as it always did for a new action).
+- **Not covered by the walk, built and told to Ben.** A circle
+  un-ticked BY HAND while Closed is chosen sends the state to Do and
+  leaves the other circles as closing ticked them (the press is a
+  statement about that one part; pressing Do is the change of mind).
+- **A correction to the walk.** A NEW action with two or more people
+  could not be raised as Closed at all (the button was greyed); I had
+  called it unchanged. It now asks: "This raises the action as closed
+  for all <n> people. Close it for everyone?"
+- Harness (`actiondlg.html`, two new cases): the question, Cancel, yes,
+  Do after Closed, a hand un-tick, and the reporter's sequence all
+  behave as described. UAT-ACT-008 step 4 reworded; new UAT-ACT-019.
+  2,104 tests.
+- **Not seen running.** A real save: the sign-off record on each part.
+
+#### Ben's test walk of tranche 3 on dev
+
+| # | Check | Result |
+|---|---|---|
+
 ## Non-software actions
 
 | Issue | Action | Owner | Due |
