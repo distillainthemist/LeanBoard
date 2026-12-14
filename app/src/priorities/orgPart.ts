@@ -4,7 +4,8 @@
 // listed every initiative under it whatever page it was opened from.
 // On a page that is not the owner's it now lists the initiatives that
 // are THAT org's: filed under it or within it, or naming it (or
-// something within it) in "Also shown in" — the Improvement tab's own
+// something within it) under "Other organisations" ("Also shown in"
+// until 2026-12-13) — the Improvement tab's own
 // rule (`orgsOf(i).some(inScope)`), settled with Ben in phase 2 in
 // place of any rule by owner, sponsor or team.
 //
@@ -37,7 +38,7 @@ export function partLine(mine: number, total: number, org: string): string {
 
 /** What an empty part says: why, and how an initiative comes to show. */
 export function partNone(total: number, org: string): string {
-  return `None of this priority’s ${total} initiative${total === 1 ? " is" : "s are"} ${org}’s. An initiative shows here when it is filed under ${org}, or names it in “Also shown in”.`;
+  return `None of this priority’s ${total} initiative${total === 1 ? " is" : "s are"} ${org}’s. An initiative shows here when it is filed under ${org}, or names it under “Other organisations”.`;
 }
 
 /** "Show all" is the person's for the session — one switch for the

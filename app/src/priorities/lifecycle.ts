@@ -38,6 +38,7 @@ import { openOwn } from "./actionsTabModel";
 import { relinkPillarPlan, relinkPillarWords } from "./relinkPillar";
 import { staleTag } from "../improvement/staleMark";
 import { inPart, partLine, partNone, partView } from "./orgPart";
+import { drivenWords } from "./initiativeProposals";
 import { addReference, keyMetricMarks, roomFor, setMeasures, starredKeys } from "./measures";
 import { MenuEntry, openMenu } from "../menu";
 import {
@@ -158,6 +159,10 @@ export interface LifecycleCtx {
   /** The org whose PART of a priority the page shows: its name when the
    *  page is not the priority's owner's, "" on the owner's own page. */
   partOrgFor: (p: Priority) => string;
+  /** The initiatives that DRIVE `p` at `org`: it is their primary
+   *  priority and they name `org` among their other organisations
+   *  (initiativeProposals.ts, report 4 of 2026-12-13). */
+  drivers: (p: Priority, org: OrgRef) => Initiative[];
   /** The org whose page this is. */
   viewOrg: () => OrgRef;
   /** The raw initiatives + actions behind a priority — the Actions tab's
@@ -814,6 +819,24 @@ export async function customiseInto(
     await recordAccepted(ctx, org, p, a, r.priority.id);
     await appendEvent(p, "customised", { org: orgName(org), child: r.priority.id, statement: r.priority.statement }, ctx.actor());
   }
+  // The initiative that brought the priority here comes with the org's
+  // OWN version (Ben, 2026-12-14, report 4): it is linked to the
+  // original, so under the version alone it would not show — the very
+  // work the org just agreed to. A second, non-primary link; its primary
+  // link stays. Only the initiatives that drive it HERE.
+  const drivers = ctx.drivers(p, org).filter((i) => !i.priorities.some((l) => l.priorityId === r.priority.id));
+  if (drivers.length > 0) {
+    const { saveInitiative, appendInitiativeEvent } = await import("../store/initiatives");
+    for (const i of drivers) {
+      try {
+        i.priorities = [...i.priorities, { priorityId: r.priority.id, primary: false }];
+        await saveInitiative(i);
+        await appendInitiativeEvent(i, "edited", { fields: "linked priorities", linked: r.priority.statement, org: orgName(org) }, ctx.actor());
+      } catch {
+        /* the version is made; the link can be added from the initiative */
+      }
+    }
+  }
   await ctx.changed();
   if (asProposal) {
     offerStepMessage({ step: "proposed", statement: r.priority.statement, org, to: [ctx.ownerFor(org)?.whoId ?? ""], linkOrg: org, period: ctx.currentPeriod }, ctx.actor(), ctx.roster);
@@ -1155,8 +1178,10 @@ export function openPriorityOverlay(ctx: LifecycleCtx, p: Priority, adoptedAt: O
     const waitingPulled = waiting !== null && isPulledProposal(waiting);
     const mayDecide = waiting !== null && decideAt !== null && (waitingPulled ? ctx.canApprove(decideAt) : ctx.canManage(decideAt));
     if (waiting !== null && decideAt !== null) {
+      // raised because an initiative is shown here: say which (report 4)
+      const driven = waitingPulled ? drivenWords(ctx.drivers(live, decideAt), "") : "";
       const what = waitingPulled
-        ? `Proposed for ${orgName(decideAt)}${waiting.decidedByName !== "" ? ` by ${waiting.decidedByName}` : ""}`
+        ? `Proposed for ${orgName(decideAt)}${waiting.decidedByName !== "" ? ` by ${waiting.decidedByName}` : ""}${driven !== "" ? `, ${driven}` : ""}`
         : `Cascaded to ${orgName(decideAt)}`;
       const held = waiting.status === "onhold" ? ` — on hold${waiting.reason !== "" ? `: “${waiting.reason}”` : ""}` : "";
       const whose = mayDecide ? " — yours to accept or decline" : waitingPulled ? " — waiting for the org's owner or an admin" : " — waiting for someone who manages the org";
@@ -2370,7 +2395,7 @@ function eventWords(e: PriorityEvent): string {
     case "reordered":
       return `moved to position ${String(d.to ?? "")}`;
     case "pulled":
-      return `${str("org")} pulled it and adopted it as-is`;
+      return str("initiative") !== "" ? `${str("org")} adopted it as-is, for the initiative “${str("initiative")}”` : `${str("org")} pulled it and adopted it as-is`;
     case "dropped":
       return `${str("org")} dropped it — “${str("reason")}”`;
     case "takenback":
@@ -2378,7 +2403,7 @@ function eventWords(e: PriorityEvent): string {
         ? `taken back by ${str("from")}: it stands alone, with no parent`
         : `taken back from ${str("org")}${str("outcome") === "copy" ? " — it has a priority of its own now" : str("outcome") === "release" ? " — its own priorities stand alone" : " — the request was withdrawn"}`;
     case "proposed":
-      return str("pulled") !== "" ? `proposed for ${str("org")} (a pull, waiting to be accepted)` : str("back") !== "" ? "moved back to proposed" : str("again") !== "" ? "proposed again" : str("customisedFrom") !== "" ? "proposed as a customised copy" : "proposed";
+      return str("initiative") !== "" ? `proposed for ${str("org")}, for the initiative “${str("initiative")}” (waiting to be accepted)` : str("pulled") !== "" ? `proposed for ${str("org")} (a pull, waiting to be accepted)` : str("back") !== "" ? "moved back to proposed" : str("again") !== "" ? "proposed again" : str("customisedFrom") !== "" ? "proposed as a customised copy" : "proposed";
     case "approved":
       return "accepted";
     case "declined":

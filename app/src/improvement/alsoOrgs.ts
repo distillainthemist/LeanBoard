@@ -1,8 +1,10 @@
-// "Also shown in" on an initiative (Ben's field feedback, 2026-09-17): an
-// initiative that spans departments keeps ONE primary organisation (its
-// owner org) and lists further orgs it should appear under — the
-// register's scope crumb, the team grouping, the Gantt card. Shared by the
-// create form and Edit details.
+// An initiative's OTHER ORGANISATIONS (Ben's field feedback, 2026-09-17;
+// "Also shown in" until 2026-12-13): an initiative that spans
+// departments keeps ONE primary organisation (its owner org) and lists
+// further orgs it is shown in — the register's scope crumb, the team
+// grouping, the Gantt card, and that org's part of a priority. Shared by
+// the create form and Edit details. Always in view: the chips of those
+// added, then Site, Department and the add button on one row.
 
 import { el, clear } from "../../../shared/ui/dom";
 
@@ -29,7 +31,6 @@ export function renderAlsoOrgs(o: {
   const paint = () => {
     clear(box);
     const chips = el("div", "app-im-links");
-    if (o.list.length === 0) chips.appendChild(el("span", "app-cp-muted", "Only its own organisation."));
     o.list.forEach((org, k) => {
       const chip = el("span", "app-im-link");
       chip.appendChild(el("span", undefined, orgLabelOf(org)));
@@ -43,7 +44,8 @@ export function renderAlsoOrgs(o: {
       chip.appendChild(x);
       chips.appendChild(chip);
     });
-    box.appendChild(chips);
+    // no chips row while there are none: no line that only says "none"
+    if (o.list.length > 0) box.appendChild(chips);
     const row = el("div", "app-im-orgrow");
     const sel = (value: string, options: [string, string][], on: (v: string) => void) => {
       const s = el("select", "app-input") as HTMLSelectElement;
@@ -74,7 +76,8 @@ export function renderAlsoOrgs(o: {
       })
     );
     if (dept && dept.areas.length > 0) row.appendChild(sel(draft.area, [["", "Whole department"], ...dept.areas.map((a) => [a, a] as [string, string])], (v) => (draft.area = v)));
-    const add = el("button", "app-btn", "＋ Add") as HTMLButtonElement;
+    const add = el("button", "app-btn", "＋ Add other organisation") as HTMLButtonElement;
+    add.title = "Also show this initiative in the organisation chosen. Its primary priority is proposed there if that organisation does not hold it.";
     add.type = "button";
     add.disabled = draft.site === "";
     add.addEventListener("click", () => {

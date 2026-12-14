@@ -76,6 +76,8 @@ import { decodePrioritiesView, encodePrioritiesView } from "./viewLink";
 import { LifecycleCtx, openPriorityOverlay, pullFromAbove } from "./lifecycle";
 import { Initiative, adminScopeFor, initiativesByPriority, orgsOf, ownersLabel, ownersTitle, statusOf } from "../improvement/initiativeModel";
 import { inPart } from "./orgPart";
+import { drivenWords, driversOf, otherInitiatives } from "./initiativeProposals";
+import { rememberBoardOrigin } from "../improvement/boardOrigin";
 import { actionCounts, actionCountsFor, PriorityOwn, PriorityOwnAt, PriorityState, priorityStatus, PriorityStatus, statusColour, StatusResult } from "../improvement/status";
 import { ownBelow } from "./ownBelow";
 import { priorityKey } from "../../../shared/schema/actionLinks";
@@ -771,6 +773,7 @@ export function mountPriorities(parent: HTMLElement, opts: PrioritiesMountOpts =
         return out;
       },
       partOrgFor: (p) => (sameOrg(p.org, state.org) ? "" : orgName(state.org)),
+      drivers: (p, org) => driversOf(p.id, org, initiativeList),
       viewOrg: () => state.org,
       changed: reload,
       initiativeById: (id) => initiativeList.find((i) => i.id === id) ?? null,
@@ -1899,6 +1902,9 @@ export function mountPriorities(parent: HTMLElement, opts: PrioritiesMountOpts =
     const waitingCard = (a: PriorityAssignment, p: Priority): HTMLElement => {
       const pulled = isPulledProposal(a);
       const held = a.status === "onhold";
+      // raised because an initiative is shown here: the card says which,
+      // in place of "pulled from …" (report 4, 2026-12-13)
+      const driven = pulled && !held ? drivenWords(driversOf(p.id, state.org, initiativeList), a.decidedByName) : "";
       const card = el("button", "app-cp-card app-cp-card-proposed" + (held ? " app-cp-card-held" : "")) as HTMLButtonElement;
       card.type = "button";
       card.appendChild(el("div", "app-cp-statement", p.statement));
@@ -1906,7 +1912,7 @@ export function mountPriorities(parent: HTMLElement, opts: PrioritiesMountOpts =
         el(
           "div",
           "app-cp-proposedmeta",
-          pulled ? `Proposed · pulled from ${orgName(p.org)}${a.decidedByName !== "" ? ` by ${a.decidedByName}` : ""}` : held ? `On hold · from ${orgName(p.org)}` : `From ${orgName(p.org)}${p.ownerName !== "" ? ` · ${p.ownerName}` : ""}`
+          pulled && driven !== "" ? `Proposed · ${driven}` : pulled ? `Proposed · pulled from ${orgName(p.org)}${a.decidedByName !== "" ? ` by ${a.decidedByName}` : ""}` : held ? `On hold · from ${orgName(p.org)}` : `From ${orgName(p.org)}${p.ownerName !== "" ? ` · ${p.ownerName}` : ""}`
         )
       );
       const decides = pulled ? canApprove(state.org) : canManage();
@@ -2137,9 +2143,42 @@ export function mountPriorities(parent: HTMLElement, opts: PrioritiesMountOpts =
         strip.style.display = "none";
         return strip;
       }
-      // initiatives arrive with P5 — until then the strip states the fact
-      strip.appendChild(el("span", undefined, "Other — 0 initiatives not linked to an open priority"));
-      strip.appendChild(el("span", "app-cp-muted", " · initiatives arrive with a later update"));
+      // A REAL count, with the list behind it (issue review 2026-12-13,
+      // report 4). It read "0 … initiatives arrive with a later update"
+      // from before initiatives existed until now. What it counts: active
+      // initiatives listed at this org — filed here, or naming it among
+      // their other organisations — under NO priority this page shows. An
+      // initiative whose priority this org declined lands here.
+      const shown = new Set<string>();
+      for (const p of visibleFor(state.org)) {
+        shown.add(p.id);
+        for (const d of countedDescendants(p, data.priorities)) shown.add(d.id);
+      }
+      // a confidential one is neither counted nor named here
+      const others = otherInitiatives(state.org, initiativeList, shown).filter((i) => !i.confidential);
+      const n = others.length;
+      strip.appendChild(el("span", undefined, `Other — ${n} initiative${n === 1 ? "" : "s"} not under a priority on this page`));
+      if (n > 0) {
+        const list = el("button", "app-link app-cp-otherlist", "Show") as HTMLButtonElement;
+        list.type = "button";
+        list.title = "List them; each opens its board";
+        list.addEventListener("click", () => {
+          const m = openMenu(
+            list,
+            others.map((i) => ({
+              label: i.title,
+              disabled: i.boardId === "",
+              title: i.boardId === "" ? "A single-action initiative has no board" : `Open ${i.title}`,
+              run: () => {
+                rememberBoardOrigin("#/priorities");
+                window.location.hash = `#/board/${i.boardId}`;
+              },
+            }))
+          );
+          cleanups.push(() => m.close());
+        });
+        strip.appendChild(list);
+      }
       return strip;
     };
 

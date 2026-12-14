@@ -302,15 +302,15 @@ expected: step 1 the Sub-pillar field shows the sub-pillar that FOLLOWS, already
 ### UAT-PRI-023 — A department sees its own part of a shared priority
 persona: orgowner
 modules: priorities/orgPart.ts priorities/prioritiesScreen.ts priorities/lifecycle.ts priorities/walk.ts improvement/initiativeModel.ts
-preconditions: a SITE priority with five initiatives, shown on a department's page (the department adopted it, or it is cascaded there): one initiative filed under that department, one filed under the site that names the department in "Also shown in", three that do neither; a second department with none
+preconditions: a SITE priority with five initiatives, shown on a department's page (the department adopted it, or it is cascaded there): one initiative filed under that department, one filed under the site that names the department in "Other organisations", three that do neither; a second department with none
 steps:
 1. On the SITE's page open the priority → Initiatives.
 2. On the DEPARTMENT's page read the priority's tile, then open it → Initiatives.
 3. Tick "Show all". Close the popup, open ▶ Executive summary and expand the same priority.
 4. On the second department's page open the priority → Initiatives.
-5. Edit one of the other three initiatives' details and add the department under "Also shown in". Return to the department's page.
+5. Edit one of the other three initiatives' details and add the department under "Other organisations". Return to the department's page.
 6. On the page of an AREA inside the department open the priority.
-expected: step 1 all five, as always — the owner's own page is not scoped; step 2 the tile still counts five initiatives (the tile is the whole priority's); the list shows TWO, under a line "2 of 5 are <department>’s" with a "Show all" box; each row names the org its initiative is filed under, never "This org"; step 3 all five show; the executive summary's expanded card has the same line and the same box, already ticked (one switch for the session); step 4 "0 of 5", and a sentence says why: an initiative shows here when it is filed under the department or names it in "Also shown in"; step 5 three of five; step 6 an initiative that names only the DEPARTMENT does not show on its area's page — the mapping names the level or below, as on the Improvement tab
+expected: step 1 all five, as always — the owner's own page is not scoped; step 2 the tile still counts five initiatives (the tile is the whole priority's); the list shows TWO, under a line "2 of 5 are <department>’s" with a "Show all" box; each row names the org its initiative is filed under, never "This org"; step 3 all five show; the executive summary's expanded card has the same line and the same box, already ticked (one switch for the session); step 4 "0 of 5", and a sentence says why: an initiative shows here when it is filed under the department or names it in "Other organisations"; step 5 three of five; step 6 an initiative that names only the DEPARTMENT does not show on its area's page — the mapping names the level or below, as on the Improvement tab
 
 ### UAT-PRI-024 — One list of measures on a priority
 persona: orgowner
@@ -631,3 +631,28 @@ steps:
 6. As the owner of the department that holds it as written: open it → Details. As the owner of the department with its own version: open that version → Details.
 7. As yourself: add a file to the test priority, then delete the priority from its ⋮.
 expected: step 1 a chip reads "📎 0" beside the owner line; step 2 the Details tab opens with "Attachments & links" in the right column under Sub-pillar; each is listed at once with its caption, who added it and when, and the chip counts them; step 3 the attachments are saved already — they do not wait for Save, and Save still reads only the typing; step 4 the chip reads 3 and the list holds all three; the typing is gone; step 5 the list is there to open and download; there is no Add, and no remove; step 6 the department holding it as written sees the same three and cannot add; the department's own version shows "📎 0" and an empty list; step 7 the priority is deleted, and its file with it
+
+### UAT-PRI-049 — An initiative shown in another organisation proposes its priority there
+persona: orgowner
+modules: priorities/initiativeProposals.ts store/initiativeProposals.ts improvement/editDetails.ts improvement/improvementTab.ts priorities/prioritiesScreen.ts priorities/lifecycle.ts
+preconditions: TWO accounts. A owns site One and its priority P, with an active initiative N whose primary priority is P. B owns site Two, which holds no version of P. A does not manage site Two.
+steps:
+1. As A: Edit N's details, change only its title, and save.
+2. As A: Edit details again, add site Two under "Other organisations", and press Save. Read the question, press Cancel, then Save again and confirm.
+3. As B: open Priorities at site Two. Read the Proposed row and the "awaiting a decision" chip. Open the card.
+4. As B: accept it as written. Open the priority and read its Initiatives tab.
+5. As A: open P → Cascade and History.
+6. As A: Edit N's details again and save without changing "Other organisations".
+expected: step 1 it saves with no question: nothing was added; step 2 a question names site Two, the priority and B as the one who decides; Cancel leaves the form open with nothing saved; confirmed, the details save and a Teams message to B is offered; step 3 a dashed card in the Proposed row carries P's statement and "Proposed · for the initiative “N” · by A"; the chip counts it; the popup's header reads "Proposed for Two by A, for the initiative “N” — yours to accept or decline"; step 4 P is on site Two's matrix; its Initiatives tab lists N with "1 of n are Two's" and a "Show all" switch; step 5 the Cascade tab shows site Two as accepted; History reads "proposed for Two, for the initiative “N”" and then the acceptance; step 6 it saves with no question
+
+### UAT-PRI-050 — Customise, decline and withdraw, for a proposal raised by an initiative
+persona: orgowner
+modules: priorities/initiativeProposals.ts store/initiativeProposals.ts priorities/lifecycle.ts priorities/prioritiesScreen.ts
+preconditions: as UAT-PRI-049, with three more sites Three, Four and Five that hold no version of P, each with its own owner; A has added all three to N and each has P waiting
+steps:
+1. As the owner of Three: open the waiting card and choose Customise; reword it and save. Open the new priority's Initiatives tab. Then open N's Edit details as A and read its linked priorities.
+2. As the owner of Four: decline it with a reason. Open the page's ⋮, switch on "Other (unlinked initiatives)", and read the strip at the foot. Press Show.
+3. As A: Edit N's details and save, changing nothing. Then read P's Cascade tab.
+4. As A: take Five off N's "Other organisations" and save. As the owner of Five, read the Proposed row.
+5. As A: add site Two (which accepted in UAT-PRI-049) to a SECOND initiative whose primary is P, and save.
+expected: step 1 Three has its own version under P; N is listed on that version's Initiatives tab; in N's details the version is a second linked priority, not the primary, and N's history records it; step 2 the card leaves Four's Proposed row; N is still in Four's Improvement tab; the strip reads "Other — 1 initiative not under a priority on this page" and Show lists N, which opens its board (until 2026-12-13 the strip always read 0); step 3 no question and nothing is proposed again: a decline is asked again only by taking the site off and adding it back; the Cascade tab shows Four as declined, with the reason; step 4 the proposal at Five is gone; step 5 no question: Two already holds P

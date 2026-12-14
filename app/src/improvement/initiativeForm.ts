@@ -33,7 +33,7 @@ import type { RosterPerson } from "../store/mappers";
 
 export { alsoSummary, groupFor, isShortKind, pairFields } from "./initiativeFormModel";
 export type { FormGroup } from "./initiativeFormModel";
-import { alsoSummary, FormGroup, groupFor, pairFields } from "./initiativeFormModel";
+import { FormGroup, groupFor, pairFields } from "./initiativeFormModel";
 import { MenuHandle, openPopover } from "../menu";
 
 // ---- the form -------------------------------------------------------------------
@@ -187,7 +187,7 @@ export function renderInitiativeForm(o: InitiativeFormOpts): InitiativeFormHandl
   }
 
   // ---- Organisation -------------------------------------------------------------
-  const orgCard = group("Organisation", "Where it is owned. Other departments it belongs to list it too.");
+  const orgCard = group("Organisation", "Where it is owned. It is also shown in each other organisation you add.");
   const siteSel = el("select", "app-input") as HTMLSelectElement;
   for (const s of o.sites) {
     const opt = el("option", "", s.site) as HTMLOptionElement;
@@ -231,11 +231,15 @@ export function renderInitiativeForm(o: InitiativeFormOpts): InitiativeFormHandl
   const orgRow = el("div", "app-im-orgrow");
   orgRow.append(siteSel, deptSel, areaSel);
   orgCard.appendChild(row(field("Site · department · area", orgRow)));
-  // the process the initiative improves — optional, under the site's type
+  // the process the initiative improves — optional, under the site's
+  // type. Built here, where the site select is; SHOWN in a card of its
+  // own at the foot of the form (Ben, 2026-12-13, report 4): it sat
+  // between the primary organisation and the other organisations.
   let processValue = o.initial.processNodeId ?? "";
   let procPicker: ProcessPicker | null = null;
+  let procHost: HTMLElement | null = null;
   if (o.processes) {
-    const procHost = el("div", "app-im-procpick");
+    procHost = el("div", "app-im-procpick");
     procPicker = mountProcessPicker(procHost, {
       tree: o.processes.tree,
       siteRoots: o.processes.siteRoots,
@@ -245,28 +249,16 @@ export function renderInitiativeForm(o: InitiativeFormOpts): InitiativeFormHandl
       onChange: (v) => (processValue = v),
     });
     siteSel.addEventListener("change", () => procPicker?.setSite(siteSel.value));
-    orgCard.appendChild(row(field("Process", procHost, "Optional — the process this work improves; a parent level is a valid choice.")));
   }
   const primaryOrg = (): InitOrg => ({ company: o.siteCo[siteSel.value] ?? "", site: siteSel.value, department: deptSel.value, area: areaSel.value });
-  // the fold: rarely touched, with an honest one-line summary; open by
-  // default whenever it holds entries, so nothing set is ever hidden
-  const fold = el("div", "app-if-fold");
-  let foldOpen = d.alsoOrgs.length > 0;
-  const foldBtn = btn("", "app-link app-if-foldbtn");
-  const foldBody = el("div", "app-if-foldbody");
-  const paintFold = () => {
-    foldBtn.textContent = `${foldOpen ? "▾" : "▸"} Also shown in: ${alsoSummary(d.alsoOrgs)}`;
-    foldBody.hidden = !foldOpen;
-  };
-  foldBtn.addEventListener("click", () => {
-    foldOpen = !foldOpen;
-    paintFold();
-  });
-  renderAlsoOrgs({ host: foldBody, sites: o.sites, siteCo: o.siteCo, list: d.alsoOrgs, primary: primaryOrg });
-  new MutationObserver(() => paintFold()).observe(foldBody, { childList: true, subtree: true });
-  paintFold();
-  fold.append(foldBtn, foldBody);
-  orgCard.appendChild(fold);
+  // OTHER ORGANISATIONS, directly under the primary one and always in
+  // view (Ben, 2026-12-13, report 4). It was a fold, "Also shown in: only
+  // its own organisation", under the Process row: too subtle to find.
+  // Adding one lists the initiative there — and proposes its primary
+  // priority to that organisation (store/initiativeProposals.ts).
+  const others = el("div", "app-if-others");
+  renderAlsoOrgs({ host: others, sites: o.sites, siteCo: o.siteCo, list: d.alsoOrgs, primary: primaryOrg });
+  orgCard.appendChild(row(field("Other organisations", others)));
 
   // ---- Priorities & people ------------------------------------------------------
   const ppCard = group(
@@ -502,6 +494,11 @@ export function renderInitiativeForm(o: InitiativeFormOpts): InitiativeFormHandl
   const endorseCb = rule("Endorsement", d.endorsement, "An action closed by anyone else waits until the owner, the sponsor or an admin endorses it. Switching this off closes whatever is waiting.");
 
   const err = el("div", "app-cp-err", "");
+  // ---- Process: a card of its own, last (report 4, 2026-12-13) -------------
+  if (procHost) {
+    const proc = group("Process", "Optional. The process this work improves; a parent level is a valid choice.");
+    proc.appendChild(row(procHost));
+  }
   body.appendChild(err);
 
   const read = (): InitiativeDraft => ({

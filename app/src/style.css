@@ -3807,6 +3807,7 @@ textarea.app-cp-shortdesc { resize: vertical; }
 .app-cp-unplaceditem > .app-link { align-self: flex-start; font-size: 12.5px; cursor: pointer; border: none; background: none; padding: 0 2px; }
 .app-cp-unplaceditem > .app-cp-muted { font-size: 12px; padding: 0 2px; }
 .app-cp-other { font-size: 13px; padding: 8px 12px; border-top: 1px dashed #d9d3c8; }
+.app-cp-otherlist { margin-left: 10px; font-size: 13px; cursor: pointer; border: none; background: none; padding: 0; }
 /* phone stacking */
 .app-cp-phone { display: flex; flex-direction: column; gap: 6px; }
 .app-cp-ph-h { font-weight: 700; font-size: 13px; padding: 8px 10px; background: #6d675c; color: #fff; border-radius: 6px; margin-top: 6px; }

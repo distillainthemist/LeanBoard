@@ -219,8 +219,30 @@ export function openEditDetails(o: EditDetailsOpts): void {
         await assertNewLinksAllowed(linksBefore, next.priorities.map((l) => l.priorityId));
         // the metrics starred by THIS edit (report 2, 2026-12-08)
         const starredNow = newlyStarred(i.metrics, next.metrics);
+        // an organisation NEWLY added to "Other organisations": the
+        // primary priority is proposed there if it does not hold it
+        // (report 4, 2026-12-13) — asked BEFORE anything is written
+        const was = { id: i.id, title: i.title, org: { ...i.org }, alsoOrgs: (i.alsoOrgs ?? []).map((x) => ({ ...x })), priorities: i.priorities.map((l) => ({ ...l })) };
+        const proposals = was.alsoOrgs.length > 0 || (next.alsoOrgs ?? []).length > 0 ? await import("../store/initiativeProposals") : null;
+        const plans = proposals ? await proposals.planProposals(was.alsoOrgs, { alsoOrgs: next.alsoOrgs, priorities: next.priorities }) : [];
+        if (proposals && plans.length > 0 && !(await promptConfirm(proposals.proposalQuestion(plans)))) {
+          save.disabled = false;
+          return;
+        }
         Object.assign(i, next);
         await saveInitiative(i);
+        if (proposals) {
+          const waiting = plans.length > 0 ? await proposals.raiseProposals(plans, i.title, o.actor).catch(() => []) : [];
+          // an organisation taken off, or a changed primary: a proposal
+          // still waiting, with nothing else driving it, is withdrawn
+          const { listInitiatives } = await import("../store/initiatives");
+          const others = (await listInitiatives().catch(() => [])).filter((x) => x.id !== i.id);
+          await proposals.withdrawProposals(was, i, others, o.actor);
+          if (waiting.length === 1 && waiting[0].deciderId !== "") {
+            const [{ offerStepMessage }, { periodFor: yearOf }] = await Promise.all([import("../priorities/stepMessage"), import("../priorities/model")]);
+            offerStepMessage({ step: "proposed", statement: waiting[0].priority.statement, org: waiting[0].org, to: [waiting[0].deciderId], linkOrg: waiting[0].org, period: yearOf(periodSettings, todayIso()) }, o.actor, roster);
+          }
+        }
         // a star no longer puts a metric on a priority's tile: offer it,
         // once, where the star was given
         if (starredNow.length > 0 && i.priorities.length > 0) {

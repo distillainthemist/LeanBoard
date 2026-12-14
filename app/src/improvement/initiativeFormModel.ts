@@ -29,7 +29,7 @@ export function alsoSummary(list: { site: string; department: string; area: stri
   return list.map((o) => o.area || o.department || o.site).filter((s) => s !== "").join(", ");
 }
 
-export type FormGroup = "About" | "Organisation" | "Priorities & people" | "Details" | "Metrics" | "Rules";
+export type FormGroup = "About" | "Organisation" | "Priorities & people" | "Details" | "Metrics" | "Rules" | "Process";
 
 /** The group a model validation message belongs to, so the error line
  *  can say where to look. */

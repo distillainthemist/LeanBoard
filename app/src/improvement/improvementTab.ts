@@ -965,8 +965,22 @@ export function mountImprovement(parent: HTMLElement, _opts: ImprovementMountOpt
               fieldValues: v.fieldValues,
               metrics: v.metrics,
             };
+            // other organisations named as it is made: its primary priority
+            // is proposed to each that does not hold it (report 4,
+            // 2026-12-13) — asked BEFORE anything is written
+            const proposals = draft.alsoOrgs.length > 0 ? await import("../store/initiativeProposals") : null;
+            const plans = proposals ? await proposals.planProposals([], { alsoOrgs: draft.alsoOrgs, priorities: draft.priorities }) : [];
+            if (proposals && plans.length > 0 && !(await promptConfirm(proposals.proposalQuestion(plans)))) return;
             create.disabled = true;
             const made = await createInitiative(t, draft, actor());
+            if (proposals && plans.length > 0) {
+              const waiting = await proposals.raiseProposals(plans, made.title, actor()).catch(() => []);
+              // one organisation now waits on its owner: offer to tell them
+              if (waiting.length === 1 && waiting[0].deciderId !== "") {
+                const { offerStepMessage } = await import("../priorities/stepMessage");
+                offerStepMessage({ step: "proposed", statement: waiting[0].priority.statement, org: waiting[0].org, to: [waiting[0].deciderId], linkOrg: waiting[0].org, period: currentPeriod }, actor(), roster);
+              }
+            }
             if (t.singleAction) {
               // the lightweight variant writes ONE action linked to the header
               const a = newAction({ source: "initiative", sourceId: made.id });

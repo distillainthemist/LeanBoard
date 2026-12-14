@@ -368,3 +368,14 @@ steps:
 2. Press the 📎 chip. Add a link.
 3. Remove the link.
 expected: step 1 a chip reads "📎 0" (until 2026-12-13 it was hidden until something was attached, and nothing pointed at the list); step 2 the details pane opens at "Attachments & links"; the link is listed and the chip reads "📎 1"; step 3 the chip reads "📎 0" and stays in view
+
+### UAT-IMP-033 — Other organisations are in view, and Process has a card of its own
+persona: lead
+modules: improvement/initiativeForm.ts improvement/alsoOrgs.ts
+preconditions: an active initiative you lead, at a site with a process hierarchy; a second site in the same company
+steps:
+1. Open the initiative → Edit details. Read the Organisation card.
+2. Under "Other organisations" choose the second site and press "＋ Add other organisation". Then remove it with its ×.
+3. Scroll to the foot of the form.
+4. Press ＋ New and choose a template. Read the same two places.
+expected: step 1 the card's line reads "Where it is owned. It is also shown in each other organisation you add."; under Site · department · area a row labelled "Other organisations" holds Site, Department and "＋ Add other organisation" on one line, in view with no click — there is no "Also shown in" fold, and no line saying "Only its own organisation"; Process is not in this card; step 2 the site appears as a chip above the row and goes again; step 3 "Process" is the last card, after Rules, and follows the site chosen at the top; step 4 the same layout on a new initiative
