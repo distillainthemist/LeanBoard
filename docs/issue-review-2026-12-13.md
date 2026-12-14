@@ -664,6 +664,9 @@ exists. Built and pushed to dev 2026-12-14; not test-walked on its own.
 | # | Check | Result |
 |---|---|---|
 | 1 | Closed asks; yes ticks every part; Do puts them back; a hand un-tick keeps the others and goes to Do; saved, each part records who signed it off (issue 5) | Pass 2026-12-14. The hand un-tick behaviour, which the walk had not covered, stands |
+| 2 | The reporter's sequence: Closed on an action with nobody on it, then three people ticked — Closed stays and the action saves closed; a new shared action raised as Closed after its own question (issue 5) | Pass 2026-12-14 |
+
+**Both passed. Tranche 3 is built and tested on dev, unreleased.**
 
 ## Non-software actions
 
