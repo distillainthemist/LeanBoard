@@ -736,6 +736,28 @@ exists. Built and pushed to dev 2026-12-14; not test-walked on its own.
 
 **Both passed. Tranche 5 is built and tested on dev, unreleased.**
 
+### Tranche 6 — issue 4 (walked 2026-12-14)
+
+**The trace owed before this walk, and a correction to the review.** I
+said nothing under `priorities/` reads an initiative's other
+organisations. Wrong: the search was for `alsoOrgs`, and the rule reads
+it through `orgsOf`. "A department's part of a priority"
+(`priorities/orgPart.ts`, 2026-11-27, report 22 of that round) already
+does most of the receiving side: on a page that is not the priority's
+owner's, the popup lists the initiatives that are THAT org's — filed
+under it, or naming it in "Also shown in" — with "1 of 5 are Gove's"
+and a "Show all" switch. The tile's tallies are the whole priority's
+(that round's decision). So a peer that accepts as written sees the
+shared initiative under the priority with no new code. The one gap: a
+peer that makes its OWN version — the initiative is linked to the
+original, not the version.
+
+| Item | Decision | Ben |
+|---|---|---|
+| 4a, 4b, the Organisation card | As settled in the review: no fold, "Other organisations" under the primary org with its chips and the add row in view, Process in a card of its own at the foot | Settled |
+| 4c, when a proposal is raised | On saving an initiative with an org NEWLY ADDED to "Other organisations": its PRIMARY priority is proposed there. Nothing is raised when the org holds it as written, has its own version, already has it waiting, is the priority's own org, or sits above it. The save asks first, naming the org, the priority and who decides. If the person saving may approve there it is accepted at once, as written (as a pull is). The record is the one a pull makes, naming who raised it | As described |
+| 4c, initiatives that already name other orgs | NEWLY ADDED ONLY: existing ones raise nothing; take the org off and add it again to raise one. (Any save catching up would ask someone fixing a title about links made months ago) | Choice 1 |
+
 ## Non-software actions
 
 | Issue | Action | Owner | Due |
