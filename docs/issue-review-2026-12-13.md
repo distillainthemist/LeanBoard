@@ -795,6 +795,7 @@ original, not the version.
 
 | # | Check | Result |
 |---|---|---|
+| 1 | "Other organisations" in view under the primary org, no fold; Process in a card of its own at the foot; the same on a new initiative (issues 4a, 4b) | Pass 2026-12-14. The Process card first seen running here |
 
 ## Non-software actions
 
