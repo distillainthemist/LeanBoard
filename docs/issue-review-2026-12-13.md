@@ -612,6 +612,7 @@ stack.
 | # | Check | Result |
 |---|---|---|
 | 1, again | The row under Proposed and Cascaded to you: counts when folded, simplified cards with "Extend to 2027" on them, a card opens the priority (O2), on dev `v0.104.0-21-gf1b3c39` | Pass 2026-12-14 |
+| 2 | The executive summary and the poster for 2027 hold what its columns hold, nothing from the waiting row; 2026 unchanged (issue 3a) | Pass 2026-12-14 |
 
 ## Non-software actions
 
