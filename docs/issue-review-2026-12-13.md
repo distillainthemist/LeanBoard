@@ -731,6 +731,7 @@ exists. Built and pushed to dev 2026-12-14; not test-walked on its own.
 
 | # | Check | Result |
 |---|---|---|
+| 1 | A priority takes a link and a file from the Details tab; the chip counts them; they save at once, apart from the Details Save; open and remove work (issue 1) | Pass 2026-12-14. The views of an org holding it as written, and of one with its own version, were not reported on: unseen |
 
 ## Non-software actions
 
