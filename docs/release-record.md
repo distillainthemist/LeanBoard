@@ -116,6 +116,44 @@ text stood in `CLAUDE.md` until 2026-12-10 and is unchanged from it.
   review's summary tiles and the task banner heading removed) is
   SOLUTION-CARRYING for the Utilities app only: prod imports the managed
   solution; the LeanBoard app is unchanged. No schema change.
+  v0.105.0 (2026-12-14, app-only, no schema; Utilities unchanged — it
+  reaches none of the shared files that changed: the 2026-12-13 issue
+  round, 10 reports in six tranches —
+  `docs/issue-review-2026-12-13.md`, closed with
+  `docs/issue-resolutions-2026-12-13.csv`. WHAT IT CARRIED: (1) **a
+  card's picture is an SVG file** — its CSS went in raw and one `<` in
+  a style comment had broken every Download SVG and Download PNG since
+  v0.85.0; `styleTextForXml` is now the only road, a stored picture is
+  repaired on read, and a PNG that cannot be drawn says so. (2) **one
+  rule for which cards take the initiative's binding**
+  (`initiativeBinds`) — the opened links card had lost its working
+  folder in v0.96.0. (3) **the way to the charter** — "Edit charter ↗"
+  opens the board at its Charter card; an editable field carries a
+  pencil, kept out of pictures (`SCREEN_ONLY`); a refused save says so.
+  (4) **a year not yet begun holds only what is planned into it** —
+  priorities planned to end before it wait in a row of the decision
+  zone, one click each to extend; the planned end still never closes a
+  priority. (5) **the sub-pillar rule asks "is it a column"**. (6)
+  **years from last year to ten ahead** in every chooser; an
+  initiative's start year chosen and changeable; the Improvement tab
+  opens on all years, its year its own. (7) **Closed asks on a shared
+  action** and does the parts (`closingParts.ts`). (8) **the org menu
+  in two columns**, one builder for Priorities and Improvement. (9)
+  **attachments on a priority**, with a chip in its popup; an
+  initiative's chip shows at zero. (10) **other organisations in view;
+  an initiative newly shown in an organisation proposes its primary
+  priority there**; the "Other" strip is a real count. Step two of the
+  Priorities load: NOT BUILT (production: 1.2 s to first paint).
+  PRODUCTION: install the app, "Lock every older build". No setting to
+  change, nothing to convert. WENT OUT UNSEEN: a meeting closed under
+  v0.85.0 to v0.104.0 showing its pictures again in production (the
+  repair is replayed and passed on dev; whether production ever showed
+  the fault was never established); a priority returning to its column
+  on 1 January (tests, the date set either side); a second PERSON
+  receiving a proposal and deciding it (seen from one account through
+  "View as"); the views of an org holding a priority's attachments as
+  written; the org menu stacked on a narrow screen; a save the server
+  refuses on the charter.)
   v0.104.0 (2026-12-09, app-only, no schema; Utilities unchanged: the
   2026-12-08 issue round, 17 reports in seven tranches —
   `docs/issue-review-2026-12-08.md`, closed with

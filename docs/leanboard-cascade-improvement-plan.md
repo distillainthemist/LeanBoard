@@ -1558,6 +1558,29 @@ reschedule/cancel history with a reason picklist.
   **Left open:** the publish fallback that drops a comment; Add
   document still removes `# % &` from a new name, and an upload still
   turns "%2B" into "+" (backlog).
+- **2026-12-14 — released as v0.105.0** (app-only, no schema;
+  Utilities unchanged). **The 2026-12-13 issue round**, 10 reports
+  filed against v0.104.0 in production (`issue-review-2026-12-13.md`,
+  six tranches, each walked item by item and test-walked on dev: four
+  of four, five of five, two of two, one of one, two of two, four of
+  four; closed with `issue-resolutions-2026-12-13.csv`). Reviewed,
+  planned, built and released in one day. Three observed items raised
+  by Ben were built with it (O1 the Improvement tab on all years, O2
+  the waiting priorities as a row of the decision zone, O3 the
+  previous year in every chooser), and three things were found in the
+  walks and decided there: stored pictures repaired on read, an
+  initiative's start year, the Improvement tab's copy of the org
+  menu. Two of the nine built reports were older regressions found by
+  replay, not v0.104.0's: downloads since v0.85.0, the links card's
+  working folder since v0.96.0. **Production:** install the app,
+  "Lock every older build". **Tell the sites:** a charter is edited
+  on the board's Charter card ("Edit charter" from the priority);
+  next year's matrix shows only what is planned into it, and "Extend
+  to <year>" brings a priority across; years run from last year to
+  ten ahead; Closed on a shared action asks and completes every part;
+  a priority takes attachments; adding another organisation to an
+  initiative proposes its priority there. **Report 16 of the
+  2026-12-08 round is closed**: step two of the load is not built.
 - **2026-12-09 — released as v0.104.0** (app-only, no schema;
   Utilities unchanged). **The 2026-12-08 issue round**, 17 reports
   filed against v0.103.1 in production (`issue-review-2026-12-08.md`,

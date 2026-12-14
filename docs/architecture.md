@@ -1653,6 +1653,31 @@ conditional access all apply. The important roads:
   path; `mergeComments` keeps the mark from either copy. Its rules
   load on first use: `main.ts` must not statically import anything
   that reaches `shared/schema/actions` (the shell's size ceiling).
+- **A card's picture** (2026-12-14, issue review 2026-12-13):
+  `shared/export/png.ts` `snapshot()` wraps the card's HTML in an SVG
+  `<foreignObject>` and carries its CSS in a `<style>`. The CSS goes in
+  as XML text, through `shared/export/styleText.ts`
+  (`styleTextForXml`) and no other way. The same markup is the tile
+  the board STORES; a closed meeting, a gate snapshot and the card
+  chooser read it strictly (`sanitizeSvg`, `controls/BoardGrid/types.ts`),
+  and a picture stored before the fix is repaired there on the way in
+  (`repairPictureMarkup`). `SCREEN_ONLY` / `PICTURE_ONLY` mark what
+  belongs to one and not the other. A PNG that cannot be drawn
+  dispatches `ltk-picture-failed`; `main.ts` answers (an event, so the
+  shell does not carry the module).
+- **A year not yet begun** (2026-12-14): the year in view is compared
+  with TODAY's (`yearBegun`). `plannedOut` priorities are left out of
+  `visibleFor`, the one list the matrix, tallies, walk and poster
+  read, and are drawn as a row of the decision zone. Lists of years
+  come from `periodsOnOffer` (`YEARS_AHEAD`, `YEARS_BACK`).
+- **A priority proposed for an initiative** (2026-12-14):
+  `priorities/initiativeProposals.ts` decides (pure);
+  `store/initiativeProposals.ts` plans before the initiative is saved,
+  raises after, and withdraws what an edit leaves undriven. The record
+  is the pull's own waiting assignment; the receiving side is the
+  existing decision zone plus `priorities/orgPart.ts`, which already
+  showed an org its part of a shared priority. `customiseInto` links
+  the driving initiative to the org's version.
 - **The first screen, then the warm-up** (2026-12-09): reads are
   counted in and out (`store/reads.ts`, `quietVerdict`); the Documents
   warm-up waits for the first screen and a quiet second and a half.

@@ -65,7 +65,9 @@ O'Brien.
 **Not reversed:** 2026-10-19, the charter is edited on the board and
 the popup shows it read-only (issue 2, choice 2 declined).
 
-**Size and release.** About seven working days in six tranches. No
+**RELEASED as v0.105.0 on 2026-12-14**, one release, at Ben's word
+("Pass, cut the release"). Sized at about seven working days in six
+tranches; reviewed, planned, built and tested in one. No
 schema change, app-only. Utilities is rebuilt only if a shared file it
 uses changes, checked at the release. Recommended: one release,
 v0.105.0, on Ben's word. If the downloads and the working folder are
@@ -76,16 +78,16 @@ is Ben's call at "Cut the release".
 
 | # | ID | Title | Type | Sev | Value | Decision | Option chosen | Tranche | Status |
 |---|---|---|---|---|---|---|---|---|---|
-| 1 | ddb8fb04-22f5-f111-84eb-6045bdc4133d | Ability to add supporting documentation | Enhancement | 4 | L to M | Build | Attachments on a priority; the initiative's 📎 chip always shown | T5 | Planned |
-| 2 | 47ad1f05-fdf4-f111-84eb-6045bdc4133d | Edit functionality of Charter within the Priority Card | Design gap | 3 | H | Build | Signpost the road: "Edit charter ↗", "Click to add", a message for a failed save | T1 | Planned |
-| 3 | dd2afd60-65f4-f111-84eb-7ced8da2c4f3 | Year on year priorities period setting faulty | Design gap, and data | 3 | H | Build | 3a: a future year holds only what is planned into it. 3b: close the hole in the sub-pillar rule | T2 | Planned |
-| 4 | 2a56d4fc-18f4-f111-84eb-6045bdc4133d | Priorities interface | Enhancement, and new | 4 | M | Build | 4a, 4b: re-lay the Organisation card. 4c: raise the primary priority as a proposal at the other organisation | T6 | Planned |
-| 5 | b183c894-18f4-f111-84eb-6045bdc4133d | Edit Action PDCA State reverting back from Closed | Design gap | 3 | M | Build | Closed asks; people ticked while Closed is chosen arrive done | T3 | Planned |
-| 6 | 3a4bd307-18f4-f111-84eb-6045bdc4133d | Cascaded Priorities Org Drilldown | Enhancement | 4 | M | Build | Two columns in the shared menu, Descend left, Switch right | T4 | Planned |
-| 7 | 7d33ed68-14f4-f111-84eb-70a8a5567eb6 | Year Management | Design gap | 3 | H | Build | Ten years ahead, fixed, in the one rule | T2 | Planned |
-| 8 | 55711c3f-0cf4-f111-84eb-7c1e528a7790 | Documents card - working folder not visible | Defect, since v0.96.0 | 3 | M | Build | The opened links card gets the binding; one shared rule | T1 | Planned |
-| 9 | 6280a2aa-0bf4-f111-84eb-7ced8da2c4f3 | Download PNG / SVG not working | Defect, since v0.85.0 | 3 | M | Build | Make the style text safe where the file is built, with a test | T1 | Planned |
-| 10 | 997359c9-09f4-f111-84eb-7c1e528a7790 | Speed test Results | Data for an earlier report | 4 | n/a | No build | Stop: 6 to 12 s became 1.2 s | none | Planned |
+| 1 | ddb8fb04-22f5-f111-84eb-6045bdc4133d | Ability to add supporting documentation | Enhancement | 4 | L to M | Build | Attachments on a priority; the initiative's 📎 chip always shown | T5 | Released, v0.105.0 |
+| 2 | 47ad1f05-fdf4-f111-84eb-6045bdc4133d | Edit functionality of Charter within the Priority Card | Design gap | 3 | H | Build | Signpost the road: "Edit charter ↗", "Click to add", a message for a failed save | T1 | Released, v0.105.0 |
+| 3 | dd2afd60-65f4-f111-84eb-7ced8da2c4f3 | Year on year priorities period setting faulty | Design gap, and data | 3 | H | Build | 3a: a future year holds only what is planned into it. 3b: close the hole in the sub-pillar rule | T2 | Released, v0.105.0 |
+| 4 | 2a56d4fc-18f4-f111-84eb-6045bdc4133d | Priorities interface | Enhancement, and new | 4 | M | Build | 4a, 4b: re-lay the Organisation card. 4c: raise the primary priority as a proposal at the other organisation | T6 | Released, v0.105.0 |
+| 5 | b183c894-18f4-f111-84eb-6045bdc4133d | Edit Action PDCA State reverting back from Closed | Design gap | 3 | M | Build | Closed asks; people ticked while Closed is chosen arrive done | T3 | Released, v0.105.0 |
+| 6 | 3a4bd307-18f4-f111-84eb-6045bdc4133d | Cascaded Priorities Org Drilldown | Enhancement | 4 | M | Build | Two columns in the shared menu, Descend left, Switch right | T4 | Released, v0.105.0 |
+| 7 | 7d33ed68-14f4-f111-84eb-70a8a5567eb6 | Year Management | Design gap | 3 | H | Build | Ten years ahead, fixed, in the one rule | T2 | Released, v0.105.0 |
+| 8 | 55711c3f-0cf4-f111-84eb-7c1e528a7790 | Documents card - working folder not visible | Defect, since v0.96.0 | 3 | M | Build | The opened links card gets the binding; one shared rule | T1 | Released, v0.105.0 |
+| 9 | 6280a2aa-0bf4-f111-84eb-7ced8da2c4f3 | Download PNG / SVG not working | Defect, since v0.85.0 | 3 | M | Build | Make the style text safe where the file is built, with a test | T1 | Released, v0.105.0 |
+| 10 | 997359c9-09f4-f111-84eb-7c1e528a7790 | Speed test Results | Data for an earlier report | 4 | n/a | No build | Stop: 6 to 12 s became 1.2 s | none | Closed |
 
 **Carried in from the 2026-12-08 round.** Report 16 there, "Slow load"
 (`914d3e18-a4f1-f111-84eb-7c1e528a7790`), was Partially resolved
@@ -825,7 +827,37 @@ original, not the version.
 | 7 | A setting for the years ahead; open-ended years | Left | A company that plans differently |
 | 4c | The other organisation's own priorities in the link picker | Left | Asked for |
 
-## Close-out (completed in Phase 4)
+## Close-out (phase 4, written 2026-12-14 with the release)
+
+Written with the release, as the last two rounds were, and not as a
+separate step after Ben's word: every tranche had passed its test walk
+when he said "cut the release". `issue-resolutions-2026-12-13.csv`
+holds one row for each of the ten reports and an eleventh for report
+16 of the 2026-12-08 round, which this round closes. It is read clean
+by the app's own import reader (`readAnswers`: no error, 11 rows).
 
 | # | Final status | Release | Tested (Y/N, how) | Deviation from plan |
 |---|---|---|---|---|
+| 1 | Resolved | v0.105.0 | Y, Ben on dev, T5, two of two | None. The chip is in the popup's header as well as the Details tab (walk, choice 1) |
+| 2 | Resolved | v0.105.0 | Y, Ben on dev, T1, test 4 | The pencil is on every canvas card's editable fields, not the charter's alone. "Edit charter ↗" only while the primary initiative is active |
+| 3 | Resolved | v0.105.0 | Y, Ben on dev, T2, tests 1 and 2 | O2: the waiting priorities are a ROW OF THE DECISION ZONE with simplified cards, not a band at the foot of the matrix. 3b went out on its unit tests: no case exists to look at |
+| 4 | Resolved | v0.105.0 | Y, Ben on dev, T6, four of four (the waiting road through "View as") | Smaller than sized: the receiving side was already built (`orgPart.ts`). Same company only. One message offer per save |
+| 5 | Resolved | v0.105.0 | Y, Ben on dev, T3, two of two | A hand un-tick while Closed is chosen keeps the others and goes to Do (not walked; told). A NEW shared action can now be raised as Closed, after its own question (the walk had called it unchanged) |
+| 6 | Resolved | v0.105.0 | Y, Ben on dev, T4, one of one | The Improvement tab's copy of the menu changed too, from one builder (walk, choice 1) |
+| 7 | Resolved | v0.105.0 | Y, Ben on dev, T2, tests 3 to 5 | The Improvement Period filter is NOT stretched to ten years (stated in the walk). Added: an initiative's start year; O1 the Improvement tab on all years; O3 the previous year in every chooser |
+| 8 | Resolved | v0.105.0 | Y, Ben on dev, T1, test 3 | None |
+| 9 | Resolved | v0.105.0 | Y, Ben on dev, T1, tests 1 and 2 | Added in the walk: stored pictures repaired on read; a PNG that cannot be drawn says so. The unit test checks the style TEXT (no DOM in vitest); the browser's parser runs in `app/harness/pictures.html` |
+| 10 | Resolved, no change | v0.104.0 | n/a: it is a measurement | None. Step two of the load is not built |
+| 2026-12-08 round, report 16 | Resolved (was Partially resolved) | v0.104.0 | Production's readout, 1.2 s | Closed by report 10 |
+
+### Exceptions
+
+| What | Why it matters | Who |
+|---|---|---|
+| Stored pictures in PRODUCTION were never seen broken, or seen repaired | The repair is replayed and passed on dev. Whether a closed meeting in production showed card-type names from v0.85.0 to v0.104.0 was never established: Ben did not say what production showed | Ben: one look at a meeting closed since 1 November, after production installs v0.105.0 |
+| A priority returning to its column on 1 January | Tests only, with the date set either side. It will first run for real on 2027-01-01 | Ben, on the day: a priority still open and planned to end in 2026 should be in its 2027 column, flagged |
+| A second PERSON receiving a proposal and deciding it | Seen from one account through "View as". The Teams message's delivery to another owner is unseen | The first real use in production |
+| An org holding a priority as written, and one with its own version, looking at its attachments | Not reported on in the test walk | First real use |
+| A charter save the server refuses | No way to make dev refuse one. The message and the put-back are unseen | If it ever happens |
+| The org menu stacked on a narrow screen | Priorities at a phone's width has another header with no such menu | Low: Improvement on a phone |
+| Rows to read before the CSV is imported | Reports 2, 3 and 5 explain to Sue that the app worked as designed before the change; report 3 tells her the Safety tiles were unplaced by a setting | Ben, before importing |

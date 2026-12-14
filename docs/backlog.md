@@ -5,6 +5,24 @@ its decision date and enough context to pick it up cold. The phase plans
 (`leanboard-phase5-plan.md`, `leanboard-standard-documents-plan.md`)
 stay the design detail; this is the queue.
 
+## Released in v0.105.0 (2026-12-14)
+
+**The 2026-12-13 issue round** — 10 reports, not from this queue:
+`issue-review-2026-12-13.md`, six tranches, one release. Card
+pictures download again and stored ones are repaired on read; the
+opened links card has its working folder; the way to the charter is
+signposted; a year not yet begun holds only what is planned into it;
+years run from last year to ten ahead; Closed asks on a shared
+action; the org menu in two columns; attachments on a priority; an
+initiative newly shown in an organisation proposes its priority
+there. All nine built reports closed as Resolved; report 10 was the
+readout that closed report 16 of the round before. Lines that joined
+this list: "Ask for less on the saved-cards read" (under
+"Priorities"); the other organisation's own priorities in an
+initiative's link picker, "Extend all" for a year change, and ending a
+pillar by hand also ending its sub-pillars (all under "Priorities",
+below).
+
 ## Released in v0.104.0 (2026-12-09)
 
 **The 2026-12-08 issue round** — 17 reports, not from this queue:
@@ -949,6 +967,18 @@ that keep the scroll (v0.88.1).
   (`improvement/metricValues.ts`). Small. Its gain is NOT measured:
   build it when a readout names that read as the slowest.
 
+- **Left by the 2026-12-13 round** (none asked for; each has its
+  trigger in `issue-review-2026-12-13.md`, "Deferred and declined").
+  The other organisation's OWN priorities in an initiative's link
+  picker (today it offers the initiative's org and above). "Extend
+  all…" on the row of priorities waiting for a year (one click each
+  was Ben's choice; add it if a real year change shows the need).
+  Ending a pillar by hand also ending its sub-pillars (the rule now
+  copes with one that was not). A proposal to an organisation in
+  ANOTHER company (the cascade is read per company). One Teams message
+  when two organisations are added in one save (offered for one).
+  Removing an action's or an initiative's attachments when the parent
+  is deleted (only a priority's are).
 - **Forgotten open priorities: DECLINED** (Ben, 2026-11-24, programme
   D7; first "start without it" on 2026-10-02). A priority with no
   planned end never flags, and that is the rule.

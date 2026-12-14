@@ -478,6 +478,24 @@ workflow (the asset is replaced) and import again.
     raised it. The status rule is `improvement/status.ts`; a metric's
     value is `metricValueOf`; an initiative's row is
     `improvement/initiativeRow.ts`, wherever it is drawn.
+    A year NOT YET BEGUN holds only what is planned into it:
+    `yearBegun`, `endsBefore`, `reviewDue` and `plannedOut`
+    (`priorities/model.ts`) take TODAY's year as well as the year in
+    view, and `visibleFor` leaves out what is `plannedOut`, so the
+    matrix, tallies, walk and poster follow together; what waits is a
+    row of the decision zone (`zoneRow("plannedOut")`,
+    `plannedOutCard`), never a band of its own. A priority's sub-pillar
+    for a year is asked as "is it a COLUMN" (`pillarIdIn` over
+    `pillarsLiveIn`), never by the sub-pillar's own years alone. A list
+    of years is `periodsOnOffer(…, ahead, back)`: a CHOOSER takes the
+    defaults (`YEARS_AHEAD` 10, `YEARS_BACK` 1), a FILTER over what
+    exists passes 1 and 0. A priority proposed because an initiative is
+    shown elsewhere is `priorities/initiativeProposals.ts` (rules) and
+    `store/initiativeProposals.ts` (reads and writes): newly added
+    organisations only, the primary priority only, the same company
+    only, and "driven by" is DERIVED (`driversOf`), never stored. The
+    org drill-down menu is built in ONE place, `orgMenuEntries`
+    (`app/src/orgMenu.ts`), for Priorities and Improvement alike.
   - **Actions.** `alignPdca` (`shared/schema/actions.ts`) is the ONE
     rule levelling an action's status with its PDCA state; the kanban
     column follows it. A new action needs Action, Who and Due: a red
@@ -487,6 +505,11 @@ workflow (the asset is replaced) and import again.
     raiser, never the writer), the mark `ActionComment.told`, the host
     hook `setActionCommentTeller`; `mergeComments` keeps the mark from
     either copy.
+    Closing a shared action from its dialog is
+    `shared/ui/closingParts.ts`: Closed ASKS and does the parts,
+    leaving Closed puts back what closing did, a circle pressed by hand
+    ends closing and what it completed stands; Closed is never
+    disabled.
   - **Documents and SharePoint.** Text goes into a SharePoint address
     through `spAddr` (`shared/sp/address.ts`) and no other way;
     `tools/address-gate.mjs` refuses the rest (its escape is the
@@ -565,6 +588,24 @@ workflow (the asset is replaced) and import again.
     arithmetic is `improvement/ganttWindow.ts`, and its card is
     "Initiatives Gantt". A toolbar's wrap is MEASURED, never guessed
     from a width (`fitToolsRow` in `controls/ActionBoard/editor.ts`).
+    CSS goes into a card's picture ONLY through `styleTextForXml`
+    (`shared/export/styleText.ts`): a picture is an SVG FILE, and one
+    raw `<` in a style comment broke every download from v0.85.0 to
+    v0.104.0; `pictureStyleText.test.ts` finds every control's
+    stylesheet by a glob, and `app/harness/pictures.html` runs the
+    browser's own parser. A picture stored in those versions is
+    repaired ON READ (`repairPictureMarkup` in `sanitizeSvg`), never
+    rewritten. Something for the person editing only is marked
+    `SCREEN_ONLY` (and its picture twin `PICTURE_ONLY`) so it is left
+    out of the stored picture and the downloads. WHICH cards take the
+    initiative's binding is `initiativeBinds` (`store/tiles.ts`), read
+    by the overview and the focused card alike. The shared menu takes
+    `{ columns }`; a menu is still never hand-built. An attachment's
+    parent kind is read by `parentKindOf`; a parent that can be deleted
+    removes its attachments (`removeAttachmentsOf`). The Improvement
+    tab's year is its own and opens on all years
+    (`ImprovementView.period`, `rememberSharedOrg`); an initiative's
+    start year is a field of the one form (`InitiativeDraft.period`).
   - **Issues, load and the second app.** `issues/status.ts` is the
     one status list; `issues/answersCsv.ts`, `answersApply.ts` and
     `importAnswers.ts` are the CSV round trip. The warm-up waits for
@@ -584,6 +625,14 @@ workflow (the asset is replaced) and import again.
   `repeat(0, …)` is invalid CSS and takes the whole declaration with
   it. Read the chunk report before `npm run push`. Check `date` before
   dating a record.
+  A claim that something "never broke" or "is read nowhere" is only
+  as good as the search behind it: in the 2026-12-13 round I said
+  stored pictures were untouched after testing ONE way they are read,
+  and that the Priorities screen never read an initiative's other
+  organisations after searching for the field's NAME (it reads it
+  through `orgsOf`). List every reader before saying none. "View as" a
+  plain user is a way to see a road that needs someone without rights,
+  from one account.
 - **One rule, applied everywhere it matters.** A rule that must hold
   for every action or every card lives in ONE pure function and is
   applied at the screen for an honest picture AND at the store's
