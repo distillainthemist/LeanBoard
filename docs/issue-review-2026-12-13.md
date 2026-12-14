@@ -549,6 +549,13 @@ the import records it.
 
 **All four passed. Tranche 1 is built and tested on dev, unreleased.**
 
+### Tranche 2 — issues 3a, 3b, 7, and observed item O1 (walked 2026-12-14)
+
+| Item | Decision | Ben |
+|---|---|---|
+| 3a, which views follow the rule | ONE list feeds the matrix, the tallies, the executive summary's walk and the poster (`visibleFor`, `priorities/prioritiesScreen.ts`); the rule goes into that list, so all follow together. A year "not yet begun" is later than today's calendar year. "Extend to <year>" is offered whenever the planned end is before the year in view, flagged or not. The year-change panel's "would be left unplaced" count is left alone: it keeps counting priorities in the band, which return to the columns on 1 January | Choice 1 |
+| **O1, observed by Ben in the walk** | The Improvement tab opened on the current year, hiding an active initiative that starts in a later year; "all years" existed only as an unmarked click on the lit pill; the year was shared with Priorities for the session. Decision: Improvement opens on ALL YEARS, with an "All years" pill lit; a year picked there is remembered for the session on Improvement only; the org is still shared with Priorities, the year is not (Improvement neither follows nor changes the Priorities year); the filter badge counts a period only when a year is picked; "Clear all" returns to all years | Choice 1 |
+
 ## Non-software actions
 
 | Issue | Action | Owner | Due |
