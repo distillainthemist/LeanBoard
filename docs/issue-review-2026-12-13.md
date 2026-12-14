@@ -696,6 +696,9 @@ exists. Built and pushed to dev 2026-12-14; not test-walked on its own.
 
 | # | Check | Result |
 |---|---|---|
+| 1 | Descend and Switch side by side on Priorities and on Improvement; one column at a company; three other menus unchanged (issue 6) | Pass 2026-12-14. The Improvement tab's menu first seen running here |
+
+**Passed. Tranche 4 is built and tested on dev, unreleased.** The stacked layout on a narrow screen is unseen.
 
 ## Non-software actions
 
