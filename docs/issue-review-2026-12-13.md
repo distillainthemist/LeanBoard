@@ -757,6 +757,8 @@ original, not the version.
 | 4a, 4b, the Organisation card | As settled in the review: no fold, "Other organisations" under the primary org with its chips and the add row in view, Process in a card of its own at the foot | Settled |
 | 4c, when a proposal is raised | On saving an initiative with an org NEWLY ADDED to "Other organisations": its PRIMARY priority is proposed there. Nothing is raised when the org holds it as written, has its own version, already has it waiting, is the priority's own org, or sits above it. The save asks first, naming the org, the priority and who decides. If the person saving may approve there it is accepted at once, as written (as a pull is). The record is the one a pull makes, naming who raised it | As described |
 | 4c, initiatives that already name other orgs | NEWLY ADDED ONLY: existing ones raise nothing; take the org off and add it again to raise one. (Any save catching up would ask someone fixing a title about links made months ago) | Choice 1 |
+| 4c, what the other org sees | The waiting card in the Proposed row reads "Proposed · for the initiative ‹title› · by ‹name›"; the popup's header line adds the same; the "awaiting a decision" chip counts it as it counts a pull; the person saving is offered the Teams message a pull offers. "Driven by this initiative" is DERIVED from the initiative's record each time: nothing stored, no schema. The owner's answers are the existing four | As described |
+| 4c, when the owner customises | The initiative that drove the proposal is LINKED TO THE ORG'S VERSION TOO (a second, non-primary link; its primary link stays). Only that initiative; recorded in the initiative's history; the link goes if the version is deleted | Choice 1 |
 
 ## Non-software actions
 
