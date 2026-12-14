@@ -82,6 +82,22 @@ export function boundTargets(settings: Record<string, unknown>): string[] {
     .filter((b): b is string => typeof b === "string" && b !== "");
 }
 
+/** The initiative's working folder — the target the links card pins. */
+export const WORKING_FOLDER = "field:workingFolder";
+
+/** WHICH cards take the initiative's binding, and the header targets
+ *  each needs from it; null = the card takes none. ONE rule, read by the
+ *  board overview and the focused card view alike (issue review
+ *  2026-12-13, report 8): each used to decide for itself, and from
+ *  v0.96.0 the focused view gave the binding to the charter card alone,
+ *  so an opened links card lost its working folder. A card type that
+ *  reads the binding is added HERE, nowhere else. */
+export function initiativeBinds(cardType: string, settings: Record<string, unknown>): string[] | null {
+  if (cardType === "CanvasCard") return boundTargets(settings);
+  if (cardType === "LinksCard") return [WORKING_FOLDER];
+  return null;
+}
+
 /** Does a bound card SHOW something? "Nothing recorded yet" was decided
  *  by whether the card had ever saved a tile of its own, so a charter
  *  filled entirely from the initiative's header wore the line over its

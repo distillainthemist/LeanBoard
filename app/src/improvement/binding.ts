@@ -8,7 +8,7 @@
 import type { CanvasBinding, CanvasFieldType, CanvasValue } from "../../../controls/CanvasCard/types";
 import type { ListOption } from "../../../controls/CaptureCard/types";
 import { canvasFieldFor, decodeFieldValue, encodeFieldValue, plainFieldValue } from "./fieldCodec";
-import { promptText } from "../prompts";
+import { promptConfirm, promptText } from "../prompts";
 import { listPeople } from "../store/people";
 import { listInitiatives, saveInitiative } from "../store/initiatives";
 import { track } from "../store/inflight";
@@ -236,13 +236,44 @@ export async function makeInitiativeBinding(boardId: string, onChanged: () => vo
     const s = get(bound);
     return s === "" ? undefined : s;
   };
+  /** What the initiative holds now, as a way back to it. */
+  const keep = (): (() => void) => {
+    const was = { title: i.title, description: i.description, period: i.period, method: i.method, fieldValues: { ...i.fieldValues }, roles: { ...i.roles } };
+    return () => {
+      i.title = was.title;
+      i.description = was.description;
+      i.period = was.period;
+      i.method = was.method;
+      i.fieldValues = was.fieldValues;
+      i.roles = was.roles;
+    };
+  };
+  /** Save a change already made in memory. A REFUSED write used to
+   *  vanish: nothing caught it, the card kept showing text the server
+   *  never took, and it was gone on the next open (issue review
+   *  2026-12-13, report 2). Now what is stored is put back and a message
+   *  says so. Never rejects: the card repaints either way. */
+  const saveOr = async (undo: () => void): Promise<void> => {
+    try {
+      await track(saveInitiative(i));
+    } catch {
+      undo();
+      void promptConfirm({
+        title: "Not saved",
+        note: "The change could not be saved, so this shows what is stored. Try again; if it happens again you may not have the right to change this initiative.",
+        confirmLabel: "Close",
+        hideCancel: true,
+      });
+    }
+    onChanged();
+  };
   const setValue = async (bound: string, next: CanvasValue | undefined): Promise<void> => {
     if (bound.startsWith("field:")) {
       const key = bound.slice(6);
       const def = fieldDef.get(key);
+      const undo = keep();
       i.fieldValues[key] = def ? encodeFieldValue(def.kind, next) : typeof next === "string" ? next.trim() : "";
-      await track(saveInitiative(i));
-      onChanged();
+      await saveOr(undo);
       return;
     }
     await set(bound, typeof next === "string" ? next : next === undefined ? "" : String(next));
@@ -254,18 +285,19 @@ export async function makeInitiativeBinding(boardId: string, onChanged: () => vo
   /** Direct write of a text target (the card's inline editor). */
   const set = async (bound: string, value: string): Promise<void> => {
     const v = value.trim();
+    const undo = keep();
     if (bound === "title") i.title = v;
     else if (bound === "description") i.description = v;
     else if (bound === "period") i.period = v;
     else if (bound === "method") i.method = v;
     else if (bound.startsWith("field:")) i.fieldValues[bound.slice(6)] = v;
     else return;
-    await track(saveInitiative(i));
-    onChanged();
+    await saveOr(undo);
   };
 
   const edit = (bound: string): void => {
     void (async () => {
+      const undo = keep();
       const rk = roleKeyOf(bound);
       if (rk !== null) {
         const def = roleDefs.get(rk);
@@ -295,8 +327,7 @@ export async function makeInitiativeBinding(boardId: string, onChanged: () => vo
         else if (bound === "method") i.method = v.trim();
         else if (bound.startsWith("field:")) i.fieldValues[bound.slice(6)] = v.trim();
       }
-      await track(saveInitiative(i));
-      onChanged();
+      await saveOr(undo);
     })();
   };
 
@@ -304,13 +335,13 @@ export async function makeInitiativeBinding(boardId: string, onChanged: () => vo
 }
 
 /** Everything a focused card on an `init-` board needs, in one go: the
- *  people who front the assignee picker and, for a canvas card only, the
- *  charter binding. */
+ *  people who front the assignee picker and, for a card that takes it
+ *  (`binds` not null — store/tiles.ts `initiativeBinds`), the binding. */
 export async function initiativeCardSide(
   boardId: string,
-  opts: { context: InitiativeContext | null; canvas: boolean; binds: string[]; roster: InitiativeBindingOpts["roster"] }
+  opts: { context: InitiativeContext | null; binds: string[] | null; roster: InitiativeBindingOpts["roster"] }
 ): Promise<{ binding: CanvasBinding | undefined; assignees: { whoId: string; who: string }[] }> {
   if (!opts.context) return { binding: undefined, assignees: [] };
-  const binding = opts.canvas ? await makeInitiativeBinding(boardId, () => undefined, { context: opts.context, binds: opts.binds, roster: opts.roster }) : null;
+  const binding = opts.binds !== null ? await makeInitiativeBinding(boardId, () => undefined, { context: opts.context, binds: opts.binds, roster: opts.roster }) : null;
   return { binding: binding ?? undefined, assignees: assigneesFrom(opts.context.i, opts.context.imp) };
 }

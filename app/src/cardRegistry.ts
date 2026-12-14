@@ -26,6 +26,7 @@ import { loadLinkTarget } from "./store/linkCard";
 import { saver } from "./saver";
 import { LinksEditor } from "../../controls/LinksCard/editor";
 import { parseLinks, serializeLinks } from "../../controls/LinksCard/types";
+import { WORKING_FOLDER } from "./store/tiles";
 import { listSharePointFolder } from "./improvement/folderContents";
 
 import { KpiTrendEditor } from "../../controls/KpiTrendCard/editor";
@@ -974,7 +975,7 @@ const REGISTRY: Record<string, CardMounter> = {
     if (!opts.readOnly) editor.setFolderLister(listSharePointFolder);
     const b = opts.binding;
     if (b) {
-      const BOUND = "field:workingFolder";
+      const BOUND = WORKING_FOLDER;
       const paintPinned = () => {
         const url = b.get(BOUND).trim();
         const mayEdit = !opts.readOnly && b.canEdit(BOUND) && typeof b.set === "function";

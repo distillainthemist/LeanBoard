@@ -62,7 +62,7 @@ describe("an initiative card's reads", () => {
   it("builds a canvas card's binding from a context in hand with no further read", async () => {
     const context = await initiativeContext("init-I1");
     for (const k of Object.keys(calls)) delete calls[k];
-    const side = await initiativeCardSide("init-I1", { context, canvas: true, binds: ["title", "field:scope"], roster: async () => (hit("roster"), []) });
+    const side = await initiativeCardSide("init-I1", { context, binds: ["title", "field:scope"], roster: async () => (hit("roster"), []) });
     expect(calls).toEqual({});
     expect(side.binding?.get("title")).toBe("Reduce changeover");
     expect(side.binding?.get("field:scope")).toBe("Line 2");
@@ -72,17 +72,26 @@ describe("an initiative card's reads", () => {
   it("reads the primary priority's one row only for a card that shows it, never the cascade", async () => {
     const context = await initiativeContext("init-I1");
     for (const k of Object.keys(calls)) delete calls[k];
-    const side = await initiativeCardSide("init-I1", { context, canvas: true, binds: ["priority"], roster: undefined });
+    const side = await initiativeCardSide("init-I1", { context, binds: ["priority"], roster: undefined });
     expect(calls).toEqual({ priority: 1 });
     expect(side.binding?.get("priority")).toBe("Zero harm");
   });
 
-  it("gives a card that is not a canvas the people and no binding", async () => {
+  it("gives a card that takes no binding the people and no binding", async () => {
     const context = await initiativeContext("init-I1");
     for (const k of Object.keys(calls)) delete calls[k];
-    const side = await initiativeCardSide("init-I1", { context, canvas: false, binds: [], roster: undefined });
+    const side = await initiativeCardSide("init-I1", { context, binds: null, roster: undefined });
     expect(side.binding).toBeUndefined();
     expect(side.assignees).toHaveLength(2);
+    expect(calls).toEqual({});
+  });
+
+  it("builds a links card's binding for the working folder, with no further read (report 8, 2026-12-13)", async () => {
+    const context = await initiativeContext("init-I1");
+    for (const k of Object.keys(calls)) delete calls[k];
+    const side = await initiativeCardSide("init-I1", { context, binds: ["field:workingFolder"], roster: undefined });
+    expect(side.binding).toBeDefined();
+    expect(side.binding?.canEdit("field:workingFolder")).toBe(true);
     expect(calls).toEqual({});
   });
 

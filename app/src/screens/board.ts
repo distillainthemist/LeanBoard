@@ -56,7 +56,7 @@ import {
   rescheduleInstance,
   resetInstance,
 } from "../store/instances";
-import { boundContent, embedPreloadEnabled, joinTiles, liveTilesEnabled, liveWanted } from "../store/tiles";
+import { boundContent, embedPreloadEnabled, initiativeBinds, joinTiles, liveTilesEnabled, liveWanted, WORKING_FOLDER } from "../store/tiles";
 import { MenuEntry, MenuHandle, menuItem, openMenu } from "../menu";
 
 /** Remembers the live-tiles comparison toggle per browser. */
@@ -372,7 +372,7 @@ async function renderBoard(
       instanceWhen: current?.when ?? "",
       instanceTopic: current ? topicForDate(board.occurrenceSettingsRaw, current.when) : "",
       // the links card's tile pins the working folder too (Ben, 2026-10-08)
-      binding: tile.cardType === "CanvasCard" || tile.cardType === "LinksCard" ? charterBinding : undefined,
+      binding: initiativeBinds(tile.cardType, slot.settings) !== null ? charterBinding : undefined,
       // a card shows its own actions; an action surface shows the board's
       // (its job, and what it shows when opened) — tileActions.ts
       actions: actionsForTile(
@@ -684,7 +684,7 @@ async function renderBoard(
       if (out.title === "") out = { ...out, title: cardLabel(t.cardType) };
       // the links card reads as recorded once the initiative's working
       // folder is set: that lives on the header, not in the card's document
-      if (t.cardType === "LinksCard" && out.noData && (charterBinding?.get("field:workingFolder") ?? "").trim() !== "") out = { ...out, noData: false };
+      if (t.cardType === "LinksCard" && out.noData && (charterBinding?.get(WORKING_FOLDER) ?? "").trim() !== "") out = { ...out, noData: false };
       // a canvas whose fields read the initiative's header shows that
       // data though it never saved a tile of its own — on the living
       // board only; a gate shows what was stamped

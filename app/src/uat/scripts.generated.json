@@ -1,5 +1,5 @@
 {
- "generatedAt": "2026-12-09",
+ "generatedAt": "2026-12-14",
  "releases": [
   {
    "tag": "v0.104.0",
@@ -4573,6 +4573,29 @@
        "expected": "step 1 each initiative is ONE bar, from the day it was made to its last stage target, split into its stages in their PDCA colours, with a stage's name where the segment is wide enough; step 2 the hover gives the stage and its two dates; the stage the initiative is in is outlined; step 3 its actions open as rows under its bar; step 4 the first is on the card with its bar and no caret, because it has nothing to open; the second has a row reading \"No stage dates\" where its bar would be, and its actions still open; step 5 the window stretches to hold every bar from its first day to its last target",
        "hash": "5cc39106",
        "changed": "2026-12-09"
+      },
+      {
+       "id": "UAT-RIT-029",
+       "title": "A card's picture downloads, and a closed meeting shows its pictures",
+       "journey": "Journey 7 — The Initiatives Gantt card (issue review 2026-12-08)",
+       "persona": "owner",
+       "modules": [
+        "shared/export/png.ts",
+        "shared/export/styleText.ts",
+        "controls/BoardGrid/types.ts",
+        "main.ts"
+       ],
+       "preconditions": "a ritual board with at least three card types on it, one of them an Action card; a meeting on that board closed between 1 November 2026 and the release that carries this fix, whose cards were edited in that meeting",
+       "steps": [
+        "Open a card in an open meeting. ⋮ → Download SVG. Open the file in a browser.",
+        "⋮ → Download PNG. Open the picture.",
+        "Repeat steps 1 and 2 on two other card types.",
+        "Go to the closed meeting and read its tiles.",
+        "Press Add card and read the thumbnails of the cards already on the board."
+       ],
+       "expected": "step 1 the file opens as the card's picture; it is not an error page (from v0.85.0 to v0.104.0 it read \"Qualified name is invalid\"); step 2 a PNG downloads and shows the card (in those versions nothing happened); step 3 the same for each; step 4 every tile is the card's stored picture, none is a card type's name such as \"RaciCard\"; step 5 each thumbnail is a picture, none is blank. If a picture ever cannot be made, a message says \"The picture could not be made\" and nothing downloads",
+       "hash": "e4acd684",
+       "changed": "2026-12-14"
       }
      ]
     }
@@ -5671,6 +5694,52 @@
        "expected": "step 1 the Stages row stays at the top, once; under it a row for each issue with its name and count, then that issue's actions; step 2 folded, the group shows one summary bar across its actions, coloured by the worst of them; step 3 by person the rows regroup under each person; not grouped, the actions are one flat list under the Stages row, as before this release; step 4 the list has a heading and count for each issue; step 5 that Gantt shows a band per initiative and offers no group select; the kanban view there still has it",
        "hash": "4fca59a3",
        "changed": "2026-12-09"
+      },
+      {
+       "id": "UAT-IMP-028",
+       "title": "An opened links card shows the initiative's working folder",
+       "journey": "Journey 3 — What a metric's options and periods mean (issue review 2026-12-08)",
+       "persona": "lead",
+       "modules": [
+        "store/tiles.ts",
+        "screens/cardEditor.ts",
+        "screens/board.ts",
+        "improvement/binding.ts",
+        "cardRegistry.ts"
+       ],
+       "preconditions": "an active initiative you lead, with a working folder set, and a Documentation & links card on its board",
+       "steps": [
+        "On the board overview, read the links card's tile.",
+        "Open the links card.",
+        "On the opened card, change the working folder to another https link and save. Go back to the board.",
+        "Open any other card on the board, then the links card again."
+       ],
+       "expected": "step 1 the working folder is pinned on the tile; step 2 the opened card pins the same folder at the top (from v0.96.0 to v0.104.0 it showed none); step 3 the tile and the header's \"Working folder\" both show the new link; step 4 the folder is still pinned",
+       "hash": "d9a15848",
+       "changed": "2026-12-14"
+      },
+      {
+       "id": "UAT-IMP-029",
+       "title": "The charter says where it takes a click, and a picture does not",
+       "journey": "Journey 3 — What a metric's options and periods mean (issue review 2026-12-08)",
+       "persona": "lead",
+       "modules": [
+        "controls/CanvasCard/editor.ts",
+        "controls/CanvasCard/styles.ts",
+        "shared/export/png.ts",
+        "improvement/binding.ts"
+       ],
+       "preconditions": "an active initiative whose charter has at least one empty field with no hint, one empty field with a hint, and one filled field",
+       "steps": [
+        "Open the initiative's Charter card. Read the empty fields.",
+        "Move the pointer over the filled field.",
+        "Click the empty field with no hint, type a word, and click away.",
+        "⋮ → Download SVG, and open the file. Go back to the board and read the charter's tile.",
+        "Complete the initiative, open the Charter card again, and read its fields."
+       ],
+       "expected": "step 1 the empty field with no hint reads \"✎ Click to add\"; the one with a hint reads ✎ and its hint; step 2 a faint ✎ shows at the field's right edge while the pointer is over it, and goes when it leaves; step 3 a text box opens in the field; the word is kept and the field no longer reads \"Click to add\"; step 4 neither the picture nor the tile holds a ✎ or the words \"Click to add\": an empty field shows a dash or its hint, as before; step 5 no ✎ and no \"Click to add\" anywhere: a completed initiative's charter cannot be changed",
+       "hash": "c9ab48ab",
+       "changed": "2026-12-14"
       }
      ]
     }
@@ -6777,6 +6846,28 @@
        "expected": "step 1 the site's priority is no longer on the page as written; in its place the department has a priority of its own with the same wording; nothing the department had is missing; step 2 you can change every field on Details; the Cascade tab reads \"Set here, not cascaded from above\"; step 3 the initiative is under the department's own priority; step 4 the site's priority is offered again, to adopt or customise",
        "hash": "da98c0a0",
        "changed": "2026-12-09"
+      },
+      {
+       "id": "UAT-PRI-044",
+       "title": "The Charter tab leads to where the charter is edited",
+       "journey": "Journey 10 — The matrix header and the popup (issue review 2026-12-08, tranche 4)",
+       "persona": "orgowner",
+       "modules": [
+        "priorities/lifecycle.ts",
+        "screens/cardEditor.ts",
+        "controls/CanvasCard/editor.ts"
+       ],
+       "preconditions": "an active priority whose primary initiative is active and has a charter; a second priority whose primary initiative is completed",
+       "steps": [
+        "Open the first priority → Charter. Read the button beside the initiative's name.",
+        "Press it.",
+        "Click the Context field, type a word, click away. Press \"‹ Back to board\", then the board's own Back.",
+        "Open the priority's Charter tab again.",
+        "Open the second priority → Charter and read the button."
+       ],
+       "expected": "step 1 it reads \"Edit charter ↗\"; the charter below it is read-only, as before; step 2 the initiative's Charter card opens, not the board overview; its empty fields read \"✎ Click to add\"; step 3 the word is kept; the first Back shows the initiative's board and the second returns to Priorities with the priority's popup open; step 4 the Charter tab shows the word; step 5 it reads \"Open board ↗\", as before: a completed initiative's charter is not edited",
+       "hash": "d3f91275",
+       "changed": "2026-12-14"
       }
      ]
     }

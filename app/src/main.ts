@@ -432,6 +432,15 @@ async function onHashChange(): Promise<void> {
 }
 
 window.addEventListener("hashchange", () => void onHashChange());
+// A PNG that could not be drawn says so (issue review 2026-12-13, report
+// 9): for six weeks a download that failed did nothing at all. The event
+// is shared/export/png.ts's PICTURE_FAILED_EVENT, named here by its text
+// so the shell does not carry that module.
+window.addEventListener("ltk-picture-failed", () => {
+  void import("./prompts").then(({ promptConfirm }) =>
+    promptConfirm({ title: "The picture could not be made", note: "Nothing was downloaded. Try Download SVG; if that fails too, report it with the card's name.", confirmLabel: "Close", hideCancel: true })
+  );
+});
 route();
 
 // A deep link into an ALREADY-RUNNING mobile app foregrounds it without

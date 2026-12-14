@@ -8,13 +8,14 @@
 //   htmlToPng — markup PLUS a rasterised 2× PNG data URI, for the kebab's
 //               "Download PNG" alone. Rasterising costs an Image decode and
 //               a canvas draw, so nothing on the edit path should call it.
-//               When a host refuses to rasterise, the export is skipped
-//               silently.
+//               When a picture cannot be drawn the page is told
+//               (PICTURE_FAILED_EVENT) — never skipped silently.
 //
 // Caveat: foreignObject SVGs render in documents but Safari can refuse them
 // inside <img>; BoardGrid therefore renders tiles inline rather than as
 // image sources.
 
+import { styleTextForXml } from "./styleText";
 import { SVG_NS } from "../ui/dom";
 
 function rasterize(
@@ -33,17 +34,41 @@ function rasterize(
       canvas.width = Math.round(width * scale);
       canvas.height = Math.round(height * scale);
       const ctx = canvas.getContext("2d");
-      if (!ctx) return;
+      if (!ctx) return pictureFailed();
       ctx.fillStyle = background;
       ctx.fillRect(0, 0, canvas.width, canvas.height);
       ctx.drawImage(img, 0, 0, canvas.width, canvas.height);
       onReady(canvas.toDataURL("image/png"));
     } catch {
-      /* rasterisation unavailable in this host — skip silently */
+      pictureFailed();
     }
   };
+  // a picture the browser will not load used to do NOTHING — which is how
+  // six weeks of broken downloads went unseen (report 9, 2026-12-13)
+  img.onerror = () => pictureFailed();
   img.src = src;
 }
+
+/** A PNG could not be drawn: the page is told by an event, and the host
+ *  (the app's main.ts) says so in its own message. An event and not an
+ *  import, so the app's shell does not carry this module. */
+export const PICTURE_FAILED_EVENT = "ltk-picture-failed";
+function pictureFailed(): void {
+  try {
+    window.dispatchEvent(new CustomEvent(PICTURE_FAILED_EVENT));
+  } catch {
+    /* a failing notice must not throw into an image callback */
+  }
+}
+
+/** SCREEN ONLY and PICTURE ONLY (report 2, 2026-12-13). A picture is
+ *  taken from the card as it stands on screen, so a prompt meant for the
+ *  person editing ("Click to add", a pencil) would be stamped into the
+ *  stored picture and every download. An element marked SCREEN_ONLY is
+ *  left out of a picture; one marked PICTURE_ONLY carries `hidden` on
+ *  screen and is shown in the picture. */
+export const SCREEN_ONLY = "data-ltk-screen";
+export const PICTURE_ONLY = "data-ltk-picture";
 
 function escapeAttr(s: string): string {
   return s.replace(/&/g, "&amp;").replace(/"/g, "&quot;").replace(/</g, "&lt;");
@@ -135,10 +160,13 @@ function snapshot(
     clone.style.minHeight = `${height}px`;
     css = `${css}\n${FULL_CSS}`;
   }
+  for (const node of Array.from(clone.querySelectorAll(`[${SCREEN_ONLY}]`))) node.remove();
+  for (const node of Array.from(clone.querySelectorAll(`[${PICTURE_ONLY}]`))) node.removeAttribute("hidden");
   clone.setAttribute("xmlns", "http://www.w3.org/1999/xhtml");
+  // the CSS goes in as XML TEXT — never raw (styleText.ts says why)
   const markup =
     `<svg xmlns="${SVG_NS}" width="${width}" height="${height}" viewBox="0 0 ${width} ${height}">` +
-    `<style>${css}</style>` +
+    `<style>${styleTextForXml(css)}</style>` +
     `<rect width="100%" height="100%" fill="${escapeAttr(background)}"/>` +
     `<foreignObject width="100%" height="100%">` +
     new XMLSerializer().serializeToString(clone) +
@@ -174,7 +202,7 @@ export function htmlToPng(
   full = false
 ): void {
   const shot = snapshot(root, css, background, full);
-  if (!shot) return;
+  if (!shot) return pictureFailed();
   rasterize(shot.markup, shot.width, shot.height, background, 2, (uri) =>
     onReady(uri, shot.markup)
   );

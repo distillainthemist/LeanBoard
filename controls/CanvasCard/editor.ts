@@ -11,7 +11,7 @@ import { clear, el, ensureStylesheet } from "../../shared/ui/dom";
 import { hintFor, parsePrompts, Prompts, renderTitleBar } from "../../shared/ui/chrome";
 import { renderKebab } from "../../shared/ui/menu";
 import { openDialog } from "../../shared/ui/dialog";
-import { htmlToPng, htmlToSvg, saveSvg, SnapshotScheduler } from "../../shared/export/png";
+import { htmlToPng, htmlToSvg, PICTURE_ONLY, saveSvg, SCREEN_ONLY, SnapshotScheduler } from "../../shared/export/png";
 import { newId, nowIso } from "../../shared/schema/id";
 import { Person } from "../../shared/schema/people";
 import { buildCaptureField, optionChip, readFields } from "../CaptureCard/fields";
@@ -549,6 +549,7 @@ export class CanvasEditor {
             })
           );
         } else if (kind !== "readonly") area.addEventListener("click", () => b.edit(field.bound));
+        if (kind !== "readonly") this.signpost(area);
       }
       return box;
     }
@@ -604,6 +605,35 @@ export class CanvasEditor {
         this.openPicker(field, port);
       });
     }
+    if (area.classList.contains("ltk-cv-editable")) this.signpost(area);
+  }
+
+  /**
+   * The sign that a field takes a click (issue review 2026-12-13, report
+   * 2: a charter could be edited and nothing said so — the only sign was
+   * the pointer). An EMPTY field reads "✎ Click to add", or ✎ and its own
+   * hint; a filled one shows a faint ✎ on hover. Both are SCREEN ONLY: a
+   * stored picture and a download keep the dash or the hint they always
+   * showed (`shared/export/png.ts`).
+   */
+  private signpost(area: HTMLElement): void {
+    if (area.querySelector(`:scope > [${SCREEN_ONLY}]`)) return;
+    const empty = Array.from(area.children).find((c) => c.classList.contains("ltk-cv-empty")) as HTMLElement | undefined;
+    if (empty) {
+      const said = (empty.textContent ?? "").trim();
+      // the picture's copy: exactly what was there
+      const picture = empty.cloneNode(true) as HTMLElement;
+      picture.setAttribute(PICTURE_ONLY, "");
+      picture.hidden = true;
+      empty.textContent = `✎ ${said === "" || said === "—" ? "Click to add" : said}`;
+      empty.setAttribute(SCREEN_ONLY, "");
+      empty.after(picture);
+      return;
+    }
+    const pencil = el("span", "ltk-cv-pencil", "✎");
+    pencil.setAttribute(SCREEN_ONLY, "");
+    pencil.setAttribute("aria-hidden", "true");
+    area.appendChild(pencil);
   }
 
   // ---- direct manipulation (design mode, D2) ----
@@ -927,6 +957,7 @@ export class CanvasEditor {
       } else {
         area.classList.add("ltk-cv-editable");
         this.paintDisplay(area, field, port.get(), port);
+        this.signpost(area);
       }
     };
 

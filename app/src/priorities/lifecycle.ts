@@ -455,9 +455,12 @@ async function mountPrimaryCard(
   head.append(el("span", "app-cp-ov-chartertitle", `★ ${i.title}`), el("span", "app-cp-muted", i.description));
   const open = btn("Open board ↗", "app-link");
   open.disabled = i.boardId === "";
+  // where the button goes: the board — or, on the Charter tab of an
+  // active initiative, the board AT its Charter card (below)
+  let openAt = `#/board/${i.boardId}`;
   open.addEventListener("click", () => {
     rememberBoardOrigin("#/priorities", who.priorityId ?? "");
-    window.location.hash = `#/board/${i.boardId}`;
+    window.location.hash = openAt;
   });
   head.appendChild(open);
   host.appendChild(head);
@@ -468,6 +471,17 @@ async function mountPrimaryCard(
   const board = await getBoard(i.boardId);
   if (!board || !host.isConnected) return;
   const slots = parseManifest(board.manifestRaw).slots;
+  // THE WAY TO EDIT THE CHARTER (issue review 2026-12-13, report 2). The
+  // charter is read-only here and edited on the board (Ben, 2026-10-19),
+  // and nothing said so: the button read "Open board" and landed on the
+  // overview. On the Charter tab it now names the task and opens the
+  // Charter card itself, where each field takes a click.
+  const charterSlot = cardType === "CanvasCard" && i.status === "active" ? slots.find((s) => s.cardType === "CanvasCard") : undefined;
+  if (charterSlot) {
+    openAt = `#/edit/${i.boardId}/live/${charterSlot.cardId}`;
+    open.textContent = "Edit charter ↗";
+    open.title = "Open this initiative's Charter card — click a field there to change it";
+  }
   const theme = defaultTheme();
   const binding = (await makeInitiativeBinding(i.boardId, () => undefined)) ?? undefined;
   // the Metrics card is WRITABLE here for whoever may add commentary —

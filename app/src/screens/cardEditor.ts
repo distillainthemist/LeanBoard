@@ -42,12 +42,12 @@ import {
 } from "../store/cards";
 import { getInstance } from "../store/instances";
 import { parseManifest, slotLinkSource, slotPolicy } from "../store/mappers";
+import { initiativeBinds } from "../store/tiles";
 import { listPeople } from "../store/people";
 import { isActionSurface } from "../store/policies";
 import { showLoading } from "../loading";
 import { acquireFrame, frameKey, placeFrame } from "../embedFrames";
 import { changeVersion } from "../store/changes";
-import { parseCanvasConfig } from "../../../controls/CanvasCard/types";
 
 /**
  * "Tuesday 21 July · 06:00 · Day shift · Crew A" for the walk header —
@@ -90,13 +90,6 @@ function occurrenceMeta(
   return parts.join(" · ");
 }
 
-/** The header targets a canvas card's fields bind (its layout rides the
- *  slot's config as `canvasJSON`, a string or an object). */
-function canvasBinds(settings: { config?: unknown }): string[] {
-  const v = ((settings.config ?? {}) as Record<string, unknown>).canvasJSON;
-  const raw = typeof v === "string" ? v : v === undefined || v === null ? "" : JSON.stringify(v);
-  return parseCanvasConfig(raw).fields.map((f) => f.bound).filter((b) => b !== "");
-}
 
 /**
  * Short-lived memo for the meeting walk (design review follow-up): a
@@ -310,14 +303,14 @@ export function mountCardEditor(
     // card's row and actions; they used to finish first, ten reads in a
     // row, on every card switch (Ben, 2026-11-17). The initiative's row,
     // settings and template are kept for the walk — any write to an
-    // initiative drops them; the binding is built only for a canvas card
+    // initiative drops them; the binding is built only for a card that
+    // takes it — `initiativeBinds`, the rule the overview reads too
     // (the card re-renders itself after a bound write, 2026-09-15).
     const initiativeSide = board.boardId.startsWith("init-")
       ? import("../improvement/binding").then(async ({ initiativeContext, initiativeCardSide }) =>
           initiativeCardSide(board.boardId, {
             context: await memo(`initctx|${board.boardId}|${changeVersion("initiatives")}`, () => initiativeContext(board.boardId)),
-            canvas: slot.cardType === "CanvasCard",
-            binds: slot.cardType === "CanvasCard" ? canvasBinds(slot.settings) : [],
+            binds: initiativeBinds(slot.cardType, slot.settings),
             roster: () => memo("roster", () => listPeople()),
           })
         )

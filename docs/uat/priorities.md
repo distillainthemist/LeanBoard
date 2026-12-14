@@ -567,3 +567,15 @@ steps:
 3. Open your initiative's board and read which priority it is under.
 4. Press ＋ Priority and read the Pull list.
 expected: step 1 the site's priority is no longer on the page as written; in its place the department has a priority of its own with the same wording; nothing the department had is missing; step 2 you can change every field on Details; the Cascade tab reads "Set here, not cascaded from above"; step 3 the initiative is under the department's own priority; step 4 the site's priority is offered again, to adopt or customise
+
+### UAT-PRI-044 — The Charter tab leads to where the charter is edited
+persona: orgowner
+modules: priorities/lifecycle.ts screens/cardEditor.ts controls/CanvasCard/editor.ts
+preconditions: an active priority whose primary initiative is active and has a charter; a second priority whose primary initiative is completed
+steps:
+1. Open the first priority → Charter. Read the button beside the initiative's name.
+2. Press it.
+3. Click the Context field, type a word, click away. Press "‹ Back to board", then the board's own Back.
+4. Open the priority's Charter tab again.
+5. Open the second priority → Charter and read the button.
+expected: step 1 it reads "Edit charter ↗"; the charter below it is read-only, as before; step 2 the initiative's Charter card opens, not the board overview; its empty fields read "✎ Click to add"; step 3 the word is kept; the first Back shows the initiative's board and the second returns to Priorities with the priority's popup open; step 4 the Charter tab shows the word; step 5 it reads "Open board ↗", as before: a completed initiative's charter is not edited

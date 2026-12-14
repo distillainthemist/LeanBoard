@@ -325,3 +325,15 @@ steps:
 4. Find the initiative with no open action, and the one with no stage dates.
 5. Press "All" in the range controls.
 expected: step 1 each initiative is ONE bar, from the day it was made to its last stage target, split into its stages in their PDCA colours, with a stage's name where the segment is wide enough; step 2 the hover gives the stage and its two dates; the stage the initiative is in is outlined; step 3 its actions open as rows under its bar; step 4 the first is on the card with its bar and no caret, because it has nothing to open; the second has a row reading "No stage dates" where its bar would be, and its actions still open; step 5 the window stretches to hold every bar from its first day to its last target
+
+### UAT-RIT-029 — A card's picture downloads, and a closed meeting shows its pictures
+persona: owner
+modules: shared/export/png.ts shared/export/styleText.ts controls/BoardGrid/types.ts main.ts
+preconditions: a ritual board with at least three card types on it, one of them an Action card; a meeting on that board closed between 1 November 2026 and the release that carries this fix, whose cards were edited in that meeting
+steps:
+1. Open a card in an open meeting. ⋮ → Download SVG. Open the file in a browser.
+2. ⋮ → Download PNG. Open the picture.
+3. Repeat steps 1 and 2 on two other card types.
+4. Go to the closed meeting and read its tiles.
+5. Press Add card and read the thumbnails of the cards already on the board.
+expected: step 1 the file opens as the card's picture; it is not an error page (from v0.85.0 to v0.104.0 it read "Qualified name is invalid"); step 2 a PNG downloads and shows the card (in those versions nothing happened); step 3 the same for each; step 4 every tile is the card's stored picture, none is a card type's name such as "RaciCard"; step 5 each thumbnail is a picture, none is blank. If a picture ever cannot be made, a message says "The picture could not be made" and nothing downloads

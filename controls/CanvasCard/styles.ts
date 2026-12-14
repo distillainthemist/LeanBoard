@@ -102,7 +102,21 @@ export const CANVAS_CSS = `
 /* one-line values (chips, dates, numbers) never scroll — clip instead of
    growing a bar beside a single person chip */
 .ltk-cv-field.ltk-cv-h1 .ltk-cv-value { overflow: hidden; }
-.ltk-cv-editable { cursor: pointer; }
+.ltk-cv-editable { cursor: pointer; position: relative; }
+/* the sign that a field takes a click (report 2, 2026-12-13): screen
+   only — the picture builder leaves these out */
+.ltk-cv-pencil {
+  position: absolute;
+  top: 0;
+  right: 2px;
+  font-size: 12px;
+  line-height: 1.35;
+  color: var(--ltk-muted);
+  opacity: 0;
+  pointer-events: none;
+  transition: opacity 0.12s;
+}
+.ltk-cv-editable:hover > .ltk-cv-pencil { opacity: 0.8; }
 .ltk-cv-empty { color: var(--ltk-muted); }
 .ltk-cv-pre { white-space: pre-wrap; overflow-wrap: break-word; }
 

@@ -311,3 +311,26 @@ steps:
 4. Narrow the window until the Gantt becomes a list, grouped by issue.
 5. Open the priority the initiative is under → Actions → Gantt. Look for the group select.
 expected: step 1 the Stages row stays at the top, once; under it a row for each issue with its name and count, then that issue's actions; step 2 folded, the group shows one summary bar across its actions, coloured by the worst of them; step 3 by person the rows regroup under each person; not grouped, the actions are one flat list under the Stages row, as before this release; step 4 the list has a heading and count for each issue; step 5 that Gantt shows a band per initiative and offers no group select; the kanban view there still has it
+
+### UAT-IMP-028 — An opened links card shows the initiative's working folder
+persona: lead
+modules: store/tiles.ts screens/cardEditor.ts screens/board.ts improvement/binding.ts cardRegistry.ts
+preconditions: an active initiative you lead, with a working folder set, and a Documentation & links card on its board
+steps:
+1. On the board overview, read the links card's tile.
+2. Open the links card.
+3. On the opened card, change the working folder to another https link and save. Go back to the board.
+4. Open any other card on the board, then the links card again.
+expected: step 1 the working folder is pinned on the tile; step 2 the opened card pins the same folder at the top (from v0.96.0 to v0.104.0 it showed none); step 3 the tile and the header's "Working folder" both show the new link; step 4 the folder is still pinned
+
+### UAT-IMP-029 — The charter says where it takes a click, and a picture does not
+persona: lead
+modules: controls/CanvasCard/editor.ts controls/CanvasCard/styles.ts shared/export/png.ts improvement/binding.ts
+preconditions: an active initiative whose charter has at least one empty field with no hint, one empty field with a hint, and one filled field
+steps:
+1. Open the initiative's Charter card. Read the empty fields.
+2. Move the pointer over the filled field.
+3. Click the empty field with no hint, type a word, and click away.
+4. ⋮ → Download SVG, and open the file. Go back to the board and read the charter's tile.
+5. Complete the initiative, open the Charter card again, and read its fields.
+expected: step 1 the empty field with no hint reads "✎ Click to add"; the one with a hint reads ✎ and its hint; step 2 a faint ✎ shows at the field's right edge while the pointer is over it, and goes when it leaves; step 3 a text box opens in the field; the word is kept and the field no longer reads "Click to add"; step 4 neither the picture nor the tile holds a ✎ or the words "Click to add": an empty field shows a dash or its hint, as before; step 5 no ✎ and no "Click to add" anywhere: a completed initiative's charter cannot be changed

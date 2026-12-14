@@ -7,6 +7,8 @@
 // This control has no document: the tiles are pure input, taps and drags
 // are pure output. No envelope, no actions channel, no snapshots.
 
+import { repairPictureMarkup } from "../../shared/export/styleText";
+
 export interface BoardTile {
   pos: number; // 1-based anchor cell, row-major; 0 = take the next free spot
   cardId: string;
@@ -316,13 +318,19 @@ export function isImageUri(svg: string): boolean {
 export function sanitizeSvg(markup: string): SVGSVGElement | null {
   const t = markup.trim();
   if (!t.startsWith("<svg")) return null;
-  let doc: Document;
-  try {
-    doc = new DOMParser().parseFromString(t, "image/svg+xml");
-  } catch {
-    return null;
-  }
-  if (doc.getElementsByTagName("parsererror").length > 0) return null;
+  const read = (text: string): Document | null => {
+    try {
+      const d = new DOMParser().parseFromString(text, "image/svg+xml");
+      return d.getElementsByTagName("parsererror").length > 0 ? null : d;
+    } catch {
+      return null;
+    }
+  };
+  // a picture stored between v0.85.0 and v0.104.0 carries its CSS raw and
+  // does not read as XML (report 9, 2026-12-13): its style text is made
+  // safe on the way in and it is read again. Nothing stored is rewritten.
+  const doc = read(t) ?? read(repairPictureMarkup(t));
+  if (doc === null) return null;
   const root = doc.documentElement;
   if (!root || root.nodeName.toLowerCase() !== "svg") return null;
 
