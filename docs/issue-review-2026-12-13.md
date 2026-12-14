@@ -542,6 +542,7 @@ the import records it.
 
 | # | Check | Result |
 |---|---|---|
+| 1 | A card's SVG and PNG download and open as pictures, the Gantt's included (issue 9) | Pass 2026-12-14 |
 
 ## Non-software actions
 
