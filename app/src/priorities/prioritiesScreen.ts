@@ -854,8 +854,6 @@ export function mountPriorities(parent: HTMLElement, opts: PrioritiesMountOpts =
       } else {
         wrap.appendChild(renderMatrix(columns, null));
       }
-      const plannedOutBand = renderPlannedOut();
-      if (plannedOutBand) wrap.appendChild(plannedOutBand);
       const unplacedBand = renderUnplaced();
       if (unplacedBand) wrap.appendChild(unplacedBand);
       wrap.appendChild(renderOther());
@@ -1601,17 +1599,16 @@ export function mountPriorities(parent: HTMLElement, opts: PrioritiesMountOpts =
       const groups: [string, HTMLElement[]][] = [
         ["Proposed", [...proposedFor(state.org).map((p) => proposedCard(p)), ...cardsOf(waiting.fromBelow)]],
         ["Cascaded to you", cardsOf(waiting.fromAbove)],
+        [`Planned to end before ${state.period}`, plannedOutFor(state.org).map((p) => plannedOutCard(p))],
       ];
       const unplaced = renderUnplaced();
-      const plannedOutBand = renderPlannedOut();
-      if (groups.every(([, cards]) => cards.length === 0) && unplaced === null && plannedOutBand === null) return null;
+      if (groups.every(([, cards]) => cards.length === 0) && unplaced === null) return null;
       const box = el("div", "app-cp-zonestack");
       for (const [name, cards] of groups) {
         if (cards.length === 0) continue;
         box.appendChild(el("div", "app-cp-ph-h app-cp-zonestack-h", name));
         for (const c of cards) box.appendChild(c);
       }
-      if (plannedOutBand) box.appendChild(plannedOutBand);
       if (unplaced) box.appendChild(unplaced);
       return box;
     };
@@ -1789,7 +1786,7 @@ export function mountPriorities(parent: HTMLElement, opts: PrioritiesMountOpts =
       // person folds it. Dashed, no tallies: none of it counts yet.
       const filtered = onlyL1 !== null || focusNow() !== null;
       /** A row of the zone: the label that folds it, a cell per column. */
-      const zoneRow = (key: "proposed" | "cascaded", name: string, tiles: { col: string; card: () => HTMLElement }[]) => {
+      const zoneRow = (key: "proposed" | "cascaded" | "plannedOut", name: string, tiles: { col: string; card: () => HTMLElement }[]) => {
         // a tile whose sub-pillar is not a column on screen: hidden by a
         // filter like everything else; with no filter it has lost its
         // column and stands in the first one rather than vanish
@@ -1836,6 +1833,10 @@ export function mountPriorities(parent: HTMLElement, opts: PrioritiesMountOpts =
         });
       zoneRow("proposed", "Proposed", [...proposedFor(state.org).map((p) => ({ col: colOf(p), card: () => proposedCard(p) })), ...waitingTiles(waiting.fromBelow)]);
       zoneRow("cascaded", "Cascaded to you", waitingTiles(waiting.fromAbove));
+      // a year NOT YET BEGUN (report 3, 2026-12-13): open priorities
+      // planned to end before it wait here, each under its column, until
+      // extended into the year. Folded unless the person opens it.
+      zoneRow("plannedOut", `Planned to end before ${state.period}`, plannedOutFor(state.org).map((p) => ({ col: colOf(p), card: () => plannedOutCard(p) })));
       return box;
     };
 
@@ -1848,6 +1849,46 @@ export function mountPriorities(parent: HTMLElement, opts: PrioritiesMountOpts =
       card.appendChild(el("div", "app-cp-proposedmeta", p.ownerName !== "" ? `Proposed · owner ${p.ownerName}` : "Proposed"));
       card.title = canApprove(p.org) ? "Open to accept or decline" : "Waiting for the org's owner or an admin";
       card.addEventListener("click", () => ctx.open(p));
+      return card;
+    };
+
+    /** A priority waiting for a year NOT YET BEGUN (issue review
+     *  2026-12-13, report 3): planned to end before the year in view, so
+     *  not in its columns. A simplified card like a proposal's (Ben, in
+     *  the test walk: the full tile said too much, and Extend was under
+     *  it) — its statement, when it ends, and the one thing to do, in
+     *  view. One click EACH (Ben): an "extend all" would be the yearly
+     *  carry-forward that 2026-10-02 replaced. */
+    const plannedOutCard = (p: Priority): HTMLElement => {
+      const adopted = forOrg(state.org).adopted.some((x) => x.id === p.id);
+      const card = el("div", "app-cp-card app-cp-card-proposed app-cp-card-plannedout");
+      card.setAttribute("role", "button");
+      card.tabIndex = 0;
+      card.title = "Open the priority";
+      card.appendChild(el("div", "app-cp-statement", p.statement));
+      const foot = el("div", "app-cp-plannedoutfoot");
+      foot.appendChild(el("span", "app-cp-proposedmeta", `Ends ${p.plannedEnd}${p.ownerName !== "" ? ` · ${p.ownerName}` : ""}`));
+      if (!adopted && canManageOrg(viewer, p.org, owners)) {
+        const extend = el("button", "app-btn app-cp-plannedoutbtn", `Extend to ${state.period}`) as HTMLButtonElement;
+        extend.type = "button";
+        extend.title = `Carry this priority into ${state.period}: its planned end moves to ${state.period}`;
+        extend.addEventListener("click", (e) => {
+          e.stopPropagation();
+          void extendPriority(p);
+        });
+        foot.appendChild(extend);
+      } else {
+        foot.appendChild(el("span", "app-cp-proposedmeta", adopted ? `Extended by ${orgName(p.org)}` : "Extended by its org's owner"));
+      }
+      card.appendChild(foot);
+      const open = () => ctx.open(p);
+      card.addEventListener("click", open);
+      card.addEventListener("keydown", (e) => {
+        if ((e.key === "Enter" || e.key === " ") && e.target === card) {
+          e.preventDefault();
+          open();
+        }
+      });
       return card;
     };
 
@@ -1909,49 +1950,6 @@ export function mountPriorities(parent: HTMLElement, opts: PrioritiesMountOpts =
             item.appendChild(place);
           } else {
             item.appendChild(el("span", "app-cp-muted", adopted ? `Placed by ${orgName(p.org)}` : "Placed by its org's owner"));
-          }
-          cell.appendChild(item);
-        }
-      }
-      box.append(label, cell);
-      return box;
-    };
-
-    /** The band of a year NOT YET BEGUN (issue review 2026-12-13, report
-     *  3): open priorities planned to end before it. They are not in that
-     *  year's columns — a future year holds only what is planned into it
-     *  — and one click extends one into the year. One click EACH (Ben):
-     *  an "extend all" would be the yearly carry-forward that 2026-10-02
-     *  replaced. Folded by default; the count says what waits. */
-    const renderPlannedOut = (): HTMLElement | null => {
-      const waiting = plannedOutFor(state.org);
-      if (waiting.length === 0) return null;
-      const adoptedIds = new Set(forOrg(state.org).adopted.map((p) => p.id));
-      const box = el("div", "app-cp-unplacedband app-cp-plannedoutband");
-      const open = zoneOpen.plannedOut;
-      const label = el("button", "app-cp-label app-cp-proposedlabel", `${open ? "▾" : "▸"} Planned to end before ${state.period}`) as HTMLButtonElement;
-      label.type = "button";
-      label.title = `${waiting.length} priorit${waiting.length === 1 ? "y" : "ies"} planned to end before ${state.period}. ${state.period} has not begun, so they are not in its columns: extend the ones that continue.`;
-      label.setAttribute("aria-expanded", String(open));
-      label.addEventListener("click", () => {
-        zoneOpen.plannedOut = !zoneOpen.plannedOut;
-        render();
-      });
-      const cell = el("div", "app-cp-cell app-cp-unplacedrow");
-      if (!open) {
-        cell.appendChild(el("span", "app-cp-muted", `${waiting.length} priorit${waiting.length === 1 ? "y" : "ies"}`));
-      } else {
-        for (const p of waiting) {
-          const adopted = adoptedIds.has(p.id);
-          const item = el("div", "app-cp-unplaceditem");
-          item.appendChild(priorityCard(p, adopted, "comfortable"));
-          if (!adopted && canManageOrg(viewer, p.org, owners)) {
-            const extend = el("button", "app-link", `Extend to ${state.period}`) as HTMLButtonElement;
-            extend.type = "button";
-            extend.addEventListener("click", () => void extendPriority(p));
-            item.appendChild(extend);
-          } else {
-            item.appendChild(el("span", "app-cp-muted", adopted ? `Extended by ${orgName(p.org)}` : "Extended by its org's owner"));
           }
           cell.appendChild(item);
         }

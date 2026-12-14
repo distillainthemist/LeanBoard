@@ -594,6 +594,23 @@ the import records it.
 
 | # | Check | Result |
 |---|---|---|
+| 1 | 2027 holds only what is planned into it; the rest wait under "Planned to end before 2027"; Extend moves one into its column (issue 3a) | Pass 2026-12-14, with observed item O2 |
+
+**O2, observed by Ben in test 1 (with a picture).** The band was a
+single wide cell under the matrix holding full tiles, with Extend under
+each; folded, it was a tall empty cell reading "1 priority". Ben: "could
+the planned to end appear as a simplified card (like for proposed) with
+the one click extend visible?" Built as asked, no choices put: the band
+is now a ROW OF THE DECISION ZONE (`zoneRow("plannedOut", …)`), under
+Proposed and Cascaded to you — a cell per column, a count chip per
+column when folded, and open a simplified dashed card
+(`plannedOutCard`): the statement, "Ends <year> · <owner>" and "Extend
+to <year>" as a button on the card; the card itself opens the priority.
+`renderPlannedOut` is gone. On a phone it is a third group of the zone
+stack.
+
+| # | Check | Result |
+|---|---|---|
 
 ## Non-software actions
 
