@@ -603,3 +603,17 @@ steps:
 3. Step to that year, and to the year after it.
 4. As a super admin: Settings → Priorities, and read the pillars' year in view.
 expected: step 1 the list starts at last year (or earlier, where the company has older priorities) and runs to ten years past the current one, and › stops there (before 2026-12-13 it stopped at next year); a far year's matrix has its columns, from pillars with no end year; step 2 both lists run to ten years ahead; the save is taken; step 3 in the year it ends the priority is in its column; in the year after, it is in the row "Planned to end before <year>"; step 4 the year in view runs to ten years ahead; "Change for <year>…" still moves one year at a time
+
+### UAT-PRI-047 — The org menu shows Descend and Switch side by side
+persona: orgowner
+modules: menu.ts orgMenu.ts priorities/prioritiesScreen.ts improvement/improvementTab.ts
+preconditions: a company with at least eight sites, one of which has departments; you can see more than one site
+steps:
+1. On Priorities at that site, press ▾ on the site's name. Read the menu.
+2. Press a department under Descend. Press ▾ again.
+3. Go up to the company by its crumb and press ▾.
+4. Open the menu with the keyboard (Tab to ▾, Enter). Press Down, Right, Left, Escape.
+5. Open Improvement and press ▾ on the site's name.
+6. Narrow the window to a phone's width and open the menu again.
+7. Open three other menus: a priority tile's ⋮, the year pill, and the page's ⋮.
+expected: step 1 two columns: Descend on the left with the site's departments, "Switch site" on the right with every site and a tick on this one; both headings are in view with no scrolling; with many sites the right column scrolls on its own and the left does not move; "Browse all…" runs across the foot; a pending cascade's ⇩ count still sits beside its org (until 2026-12-13 it was one column with Descend at the bottom); step 2 the page moves to the department; its menu shows its areas under Descend and "Switch department" beside them — or one column where it has no areas; step 3 one column, Descend only: a company has nobody to switch to; step 4 Down moves through Descend; Right jumps to the same row of Switch; Left jumps back; Escape closes and the focus returns to ▾; step 5 the same two-column menu, without the ⇩ counts; step 6 one column: Descend first, then Switch, then Browse all…; step 7 each is one column, as before

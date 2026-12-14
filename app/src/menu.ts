@@ -59,6 +59,13 @@ export type MenuEntry =
   /** A row the list above cannot express. Its own buttons are not on
    *  the arrow keys unless they carry `role="menuitem"`. */
   | { custom: HTMLElement }
+  /** Lists SIDE BY SIDE (2026-12-13, report 6): each column is rows of
+   *  its own — a heading, then items — with its own scroll, so a long
+   *  list does not push a short one out of sight. Up and Down run
+   *  through a column and on into the next; Left and Right jump across
+   *  at the same row. On a narrow screen the columns stack, first one
+   *  first. One level only: a column holds no columns. */
+  | { columns: MenuEntry[][] }
   | null
   | undefined
   | false;
@@ -135,6 +142,23 @@ function show(anchor: HTMLElement, pop: HTMLElement, opts: MenuOpts, arrows: boo
       return;
     }
     if (inField(document.activeElement)) return;
+    // side by side columns: Left and Right jump across, at the same row
+    if (e.key === "ArrowLeft" || e.key === "ArrowRight") {
+      const cols = [...pop.querySelectorAll<HTMLElement>(".app-cp-menu-col")];
+      if (cols.length < 2) return;
+      const inCol = (c: HTMLElement) => items().filter((b) => c.contains(b));
+      const active = document.activeElement as HTMLElement | null;
+      const at = cols.findIndex((c) => active !== null && c.contains(active));
+      const to = at < 0 ? (e.key === "ArrowRight" ? 0 : cols.length - 1) : at + (e.key === "ArrowRight" ? 1 : -1);
+      if (to < 0 || to >= cols.length) return;
+      const there = inCol(cols[to]);
+      if (there.length === 0) return;
+      e.preventDefault();
+      e.stopPropagation();
+      const row = at < 0 ? 0 : inCol(cols[at]).indexOf(active as HTMLElement);
+      there[Math.min(Math.max(row, 0), there.length - 1)].focus();
+      return;
+    }
     const step = e.key === "ArrowDown" ? 1 : e.key === "ArrowUp" ? -1 : 0;
     if (step === 0 && e.key !== "Home" && e.key !== "End") return;
     const list = items();
@@ -207,13 +231,25 @@ export function openMenu(anchor: HTMLElement, entries: MenuEntry[], opts: MenuOp
   const box = el("div", "app-cp-menu" + (opts.cls ? ` ${opts.cls}` : ""));
   box.setAttribute("role", "menu");
   let handle: MenuHandle = dead();
-  for (const e of entries) {
-    if (!e) continue;
-    if ("heading" in e) box.appendChild(el("div", "app-cp-menu-h", e.heading));
-    else if ("sep" in e) box.appendChild(el("div", "app-cp-menu-sep"));
-    else if ("custom" in e) box.appendChild(e.custom);
-    else box.appendChild(menuItem(e, () => handle));
-  }
+  const fill = (host: HTMLElement, rows: MenuEntry[]) => {
+    for (const e of rows) {
+      if (!e) continue;
+      if ("heading" in e) host.appendChild(el("div", "app-cp-menu-h", e.heading));
+      else if ("sep" in e) host.appendChild(el("div", "app-cp-menu-sep"));
+      else if ("custom" in e) host.appendChild(e.custom);
+      else if ("columns" in e) {
+        const cols = el("div", "app-cp-menu-cols");
+        for (const rowsOfOne of e.columns) {
+          const col = el("div", "app-cp-menu-col");
+          fill(col, rowsOfOne.filter((r) => !(r && "columns" in r)));
+          if (col.childElementCount > 0) cols.appendChild(col);
+        }
+        if (cols.childElementCount > 1) box.classList.add("app-cp-menu-wide");
+        if (cols.childElementCount > 0) host.appendChild(cols);
+      } else host.appendChild(menuItem(e, () => handle));
+    }
+  };
+  fill(box, entries);
   if (box.childElementCount === 0) box.appendChild(el("div", "app-cp-menu-h", "Nothing to do here"));
   handle = show(anchor, box, opts, true);
   return handle;

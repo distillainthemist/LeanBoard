@@ -88,6 +88,7 @@ import { PDCA_TOKENS } from "../improvement/templateModel";
 import { buildMetricState, loadMetricLasts, loadOwnMetricLasts, ownMetricValues, statusMetricsOf } from "../improvement/metricValues";
 import type { DriverLast, MetricValue } from "../improvement/metricValues";
 import { MenuEntry, openMenu, openPopover } from "../menu";
+import { orgMenuEntries } from "../orgMenu";
 import { copyText } from "../../../shared/ui/clipboard";
 import { LoadMark, loadTimingText, markNote, now as tnow, rowsOf, seconds, slowestFirst } from "./loadTiming";
 import {
@@ -1274,22 +1275,21 @@ export function mountPriorities(parent: HTMLElement, opts: PrioritiesMountOpts =
       });
       const sibs = siblingOrgs(tree, state.org);
       const kids = childOrgs(tree, state.org);
+      // Descend and Switch side by side, Descend first (orgMenu.ts —
+      // the one builder, shared with the Improvement header)
       const m = openMenu(
         anchor,
-        [
-          sibs.length > 1 && { heading: `Switch ${orgLevel(state.org)}` },
-          ...(sibs.length > 1 ? sibs.map((o) => row(o, sameOrg(o, state.org), pendingCascades(o, data.assignments).length)) : []),
-          kids.length > 0 && { heading: "Descend" },
-          ...kids.map((o) => row(o, false, pendingCascades(o, data.assignments).length)),
-          {
-            label: "Browse all…",
-            cls: "app-cp-orgmenu-browse",
-            run: () =>
-              void pickOrg(wrap, tree, state.org).then((o) => {
-                if (o) void goTo(o);
-              }),
-          },
-        ],
+        orgMenuEntries({
+          level: orgLevel(state.org),
+          sibs,
+          kids,
+          isHere: (o) => sameOrg(o, state.org),
+          row: (o, here) => row(o, here, pendingCascades(o, data.assignments).length),
+          browse: () =>
+            void pickOrg(wrap, tree, state.org).then((o) => {
+              if (o) void goTo(o);
+            }),
+        }),
         { cls: "app-cp-orgmenu" }
       );
       cleanups.push(() => m.close());

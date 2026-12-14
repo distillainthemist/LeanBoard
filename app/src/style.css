@@ -3614,6 +3614,19 @@ button.app-doclist-hsort:hover { color: var(--app-accent, #2563eb); }
 }
 .app-cp-menu > .app-cp-menu-item, .app-cp-menu > .app-cp-menu-h, .app-cp-menu > .app-cp-menu-sep { flex: none; }
 .app-cp-menu-sep { border-top: 1px solid #ece8e0; margin: 4px 2px; }
+/* lists side by side (2026-12-13, report 6): each column scrolls on its
+   own, so a long list does not push a short one out of sight */
+.app-cp-menu-wide { max-width: min(660px, calc(100vw - 16px)); }
+.app-cp-menu-cols { display: flex; align-items: flex-start; gap: 6px; min-height: 0; flex: none; }
+.app-cp-menu-col { flex: 1 1 0; min-width: 210px; max-height: min(60vh, 440px); overflow-y: auto; overscroll-behavior: contain; display: flex; flex-direction: column; scrollbar-width: thin; }
+.app-cp-menu-col > * { flex: none; }
+.app-cp-menu-col + .app-cp-menu-col { border-left: 1px solid #ece8e0; padding-left: 6px; }
+@media (max-width: 560px) {
+  /* a phone has no room for two: they stack, the first column first */
+  .app-cp-menu-cols { flex-direction: column; align-items: stretch; }
+  .app-cp-menu-col { max-height: none; min-width: 0; overflow: visible; }
+  .app-cp-menu-col + .app-cp-menu-col { border-left: none; padding-left: 0; border-top: 1px solid #ece8e0; margin-top: 4px; padding-top: 4px; }
+}
 .app-cp-menu-item.app-cp-menu-danger { color: #b3261e; }
 .app-cp-menu-item-split { display: flex; align-items: center; justify-content: space-between; gap: 12px; }
 .app-cp-menu-badge { flex: none; font-size: 11px; color: #8b8478; font-weight: 400; }

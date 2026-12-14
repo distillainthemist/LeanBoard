@@ -64,6 +64,7 @@ import {
   stepperChips, activeRoles } from "./templateModel";
 import { buildTree, childOrgs, orgInTree, pickOrg, pickOwner, siblingOrgs } from "../priorities/dialogs";
 import { MenuEntry, openMenu } from "../menu";
+import { orgMenuEntries } from "../orgMenu";
 import { placePopup } from "../../../shared/ui/placePopup";
 
 const btn = (label: string, cls = "app-btn"): HTMLButtonElement => {
@@ -386,25 +387,24 @@ export function mountImprovement(parent: HTMLElement, _opts: ImprovementMountOpt
       });
       const sibs = siblingOrgs(tree, scope);
       const kids = childOrgs(tree, scope);
+      // Descend and Switch side by side, Descend first (orgMenu.ts —
+      // the one builder, shared with the Priorities header)
       const menu = openMenu(
         anchor,
-        [
-          sibs.length > 1 && { heading: `Switch ${orgLevel(scope)}` },
-          ...(sibs.length > 1 ? sibs.map((o) => row(o, sameOrg(o, scope))) : []),
-          kids.length > 0 && { heading: "Descend" },
-          ...kids.map((o) => row(o, false)),
-          {
-            label: "Browse all…",
-            cls: "app-cp-orgmenu-browse",
-            run: () =>
-              void pickOrg(wrap, tree, scope).then((o) => {
-                if (o) {
-                  scope = o;
-                  render();
-                }
-              }),
-          },
-        ],
+        orgMenuEntries({
+          level: orgLevel(scope),
+          sibs,
+          kids,
+          isHere: (o) => sameOrg(o, scope),
+          row,
+          browse: () =>
+            void pickOrg(wrap, tree, scope).then((o) => {
+              if (o) {
+                scope = o;
+                render();
+              }
+            }),
+        }),
         { cls: "app-cp-orgmenu" }
       );
       cleanups.push(() => menu.close());
