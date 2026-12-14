@@ -732,6 +732,9 @@ exists. Built and pushed to dev 2026-12-14; not test-walked on its own.
 | # | Check | Result |
 |---|---|---|
 | 1 | A priority takes a link and a file from the Details tab; the chip counts them; they save at once, apart from the Details Save; open and remove work (issue 1) | Pass 2026-12-14. The views of an org holding it as written, and of one with its own version, were not reported on: unseen |
+| 2 | An initiative with nothing attached shows "📎 0", which opens the list; a priority with a file on it deletes cleanly (issue 1) | Pass 2026-12-14. Whether the file's row went is not shown by the app and was not read from the table |
+
+**Both passed. Tranche 5 is built and tested on dev, unreleased.**
 
 ## Non-software actions
 
