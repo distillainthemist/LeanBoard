@@ -358,3 +358,13 @@ steps:
 4. With next year's pill still picked, press ＋ New again and read Start year. Cancel.
 5. Open the new initiative → Edit details. Set Start year back to this year and save. Pick this year's pill.
 expected: step 1 "Start year" is a select beside Title, on the current year, running from LAST year to ten years ahead; step 2 it is created; step 3 it is not listed for this year and is listed for next year; step 4 Start year opens on next year, the year the filter shows; step 5 the same select is in Edit details, on next year; saved, the initiative is listed for this year; its stage dates, actions and metrics are as they were
+
+### UAT-IMP-032 — An initiative's attachments chip is always in view
+persona: lead
+modules: improvement/boardHeader.ts attachments/list.ts
+preconditions: an active initiative you lead with nothing attached
+steps:
+1. Open the initiative's board and read the chips beside its title.
+2. Press the 📎 chip. Add a link.
+3. Remove the link.
+expected: step 1 a chip reads "📎 0" (until 2026-12-13 it was hidden until something was attached, and nothing pointed at the list); step 2 the details pane opens at "Attachments & links"; the link is listed and the chip reads "📎 1"; step 3 the chip reads "📎 0" and stays in view

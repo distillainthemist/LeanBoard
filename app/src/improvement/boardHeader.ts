@@ -264,8 +264,10 @@ export function mountInitiativePane(o: InitiativePaneOpts): InitiativePaneHandle
     const paintAttachmentChip = () => {
       if (attachmentChip === null) return;
       attachmentChip.textContent = `📎 ${attachmentCount}`;
-      attachmentChip.title = `${attachmentCount} attachment${attachmentCount === 1 ? "" : "s"} and links — open the details`;
-      attachmentChip.style.display = attachmentCount > 0 ? "" : "none";
+      attachmentChip.title = attachmentCount > 0 ? `${attachmentCount} attachment${attachmentCount === 1 ? "" : "s"} and links — open the details` : "Attachments and links — open the details to add one";
+      // shown at zero too (issue review 2026-12-13, report 1): hidden
+      // until something was attached, it was the only way in and nothing
+      // pointed at it
     };
     const renderAttachments = (): HTMLElement => {
       attachmentsTeardown?.();

@@ -17,3 +17,27 @@ describe("captions and previews (programme E2, 2026-11-25)", () => {
     expect(cleanCaption("x".repeat(MAX_CAPTION + 50))).toHaveLength(MAX_CAPTION);
   });
 });
+
+describe("an attachment's parent (2026-12-13, report 1)", () => {
+  it("a priority is a parent of its own kind", async () => {
+    const { parentKindOf } = await import("../attachments/model");
+    expect(parentKindOf("priority")).toBe("priority");
+    expect(parentKindOf("action")).toBe("action");
+    expect(parentKindOf("docapproval")).toBe("docapproval");
+    expect(parentKindOf("initiative")).toBe("initiative");
+  });
+
+  it("a kind this build does not know reads as an initiative's, as it always has", async () => {
+    const { parentKindOf } = await import("../attachments/model");
+    expect(parentKindOf("something-later")).toBe("initiative");
+    expect(parentKindOf("")).toBe("initiative");
+    expect(parentKindOf(null)).toBe("initiative");
+  });
+
+  it("whoever may edit the priority removes any; anyone else only their own", async () => {
+    const { mayRemoveAttachment } = await import("../attachments/model");
+    expect(mayRemoveAttachment({ byId: "u2" }, { whoId: "u1", managesParent: true })).toBe(true);
+    expect(mayRemoveAttachment({ byId: "u2" }, { whoId: "u1", managesParent: false })).toBe(false);
+    expect(mayRemoveAttachment({ byId: "u1" }, { whoId: "u1", managesParent: false })).toBe(true);
+  });
+});

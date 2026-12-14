@@ -617,3 +617,17 @@ steps:
 6. Narrow the window to a phone's width and open the menu again.
 7. Open three other menus: a priority tile's ⋮, the year pill, and the page's ⋮.
 expected: step 1 two columns: Descend on the left with the site's departments, "Switch site" on the right with every site and a tick on this one; both headings are in view with no scrolling; with many sites the right column scrolls on its own and the left does not move; "Browse all…" runs across the foot; a pending cascade's ⇩ count still sits beside its org (until 2026-12-13 it was one column with Descend at the bottom); step 2 the page moves to the department; its menu shows its areas under Descend and "Switch department" beside them — or one column where it has no areas; step 3 one column, Descend only: a company has nobody to switch to; step 4 Down moves through Descend; Right jumps to the same row of Switch; Left jumps back; Escape closes and the focus returns to ▾; step 5 the same two-column menu, without the ⇩ counts; step 6 one column: Descend first, then Switch, then Browse all…; step 7 each is one column, as before
+
+### UAT-PRI-048 — A priority takes attachments and links
+persona: orgowner
+modules: attachments/prioritySlot.ts attachments/list.ts attachments/model.ts store/attachments.ts store/priorities.ts priorities/lifecycle.ts
+preconditions: a priority at an org you manage, cascaded to a department that holds it as written and to another that made its own version; a test priority you can delete
+steps:
+1. Open the priority and read the line under its statement.
+2. Press the 📎 chip. Add a link with a caption, then drop a file on the block.
+3. Type something in Statement without saving. Add another link. Press Cancel on nothing: read the Details tab's Save button and the list.
+4. Close the popup (discard the typing), open it again, and read the chip.
+5. As someone who only sees the priority: open it → Details.
+6. As the owner of the department that holds it as written: open it → Details. As the owner of the department with its own version: open that version → Details.
+7. As yourself: add a file to the test priority, then delete the priority from its ⋮.
+expected: step 1 a chip reads "📎 0" beside the owner line; step 2 the Details tab opens with "Attachments & links" in the right column under Sub-pillar; each is listed at once with its caption, who added it and when, and the chip counts them; step 3 the attachments are saved already — they do not wait for Save, and Save still reads only the typing; step 4 the chip reads 3 and the list holds all three; the typing is gone; step 5 the list is there to open and download; there is no Add, and no remove; step 6 the department holding it as written sees the same three and cannot add; the department's own version shows "📎 0" and an empty list; step 7 the priority is deleted, and its file with it

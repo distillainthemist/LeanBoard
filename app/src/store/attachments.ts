@@ -8,7 +8,7 @@ import type { Ben_ltkattachments } from "../generated/models/Ben_ltkattachmentsM
 import { allWhere, odata } from "./dv";
 import { memoRead, writing } from "./changes";
 import { nowIso } from "../../../shared/schema/id";
-import { Attachment, AttachmentParent, AttachmentParentKind, cleanCaption, MAX_CAPTION, mimeFor, sortAttachments } from "../attachments/model";
+import { Attachment, AttachmentParent, AttachmentParentKind, cleanCaption, MAX_CAPTION, mimeFor, parentKindOf, sortAttachments } from "../attachments/model";
 
 const TOPIC = "attachments";
 
@@ -16,7 +16,7 @@ function fromRow(r: Ben_ltkattachments): Attachment {
   const url = r.ben_url ?? "";
   return {
     rowId: r.ben_ltkattachmentid,
-    parent: { kind: (r.ben_parentkind === "action" ? "action" : r.ben_parentkind === "docapproval" ? "docapproval" : "initiative") as AttachmentParentKind, id: r.ben_parentid ?? "" },
+    parent: { kind: parentKindOf(r.ben_parentkind), id: r.ben_parentid ?? "" },
     kind: url !== "" ? "link" : "file",
     fileName: r.ben_filename ?? "",
     url,
@@ -92,6 +92,24 @@ export async function addFileAttachment(parent: AttachmentParent, file: File, ca
 
 export async function removeAttachment(a: Attachment): Promise<void> {
   await writing(TOPIC, Ben_ltkattachmentsService.delete(a.rowId));
+}
+
+/** Everything attached to a parent goes with it (2026-12-13, report 1:
+ *  a priority can be deleted, and its files must not be left behind
+ *  with nothing to reach them). One that will not go is left: the
+ *  parent's own delete is never held up by it. Returns how many went. */
+export async function removeAttachmentsOf(parent: AttachmentParent): Promise<number> {
+  const list = await listAttachments(parent).catch(() => [] as Attachment[]);
+  let gone = 0;
+  for (const a of list) {
+    try {
+      await removeAttachment(a);
+      gone++;
+    } catch {
+      /* left behind; the parent still goes */
+    }
+  }
+  return gone;
 }
 
 /** Change an attachment's caption (programme E2, 2026-11-25) — it could

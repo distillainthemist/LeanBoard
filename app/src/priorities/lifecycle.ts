@@ -1000,8 +1000,11 @@ export function openPriorityOverlay(ctx: LifecycleCtx, p: Priority, adoptedAt: O
   const guardBefore = getLeaveGuard();
   const ownGuard = async (): Promise<boolean> => (await leaveOk()) && (guardBefore ? await guardBefore() : true);
   setLeaveGuard(ownGuard);
+  /** The popup's attachments block (set once it has mounted). */
+  let attachHandle: { teardown: () => void } | null = null;
   const closeNow = () => {
     scrim.remove();
+    attachHandle?.teardown();
     document.removeEventListener("keydown", onKey, true);
     if (getLeaveGuard() === ownGuard) setLeaveGuard(guardBefore);
     // the matrix behind the popup shows tallies too
@@ -1044,6 +1047,27 @@ export function openPriorityOverlay(ctx: LifecycleCtx, p: Priority, adoptedAt: O
   // asks once with the app's Save / Discard / Cancel.
   let details: { fields: PriorityFieldsHandle; box: HTMLElement; save: HTMLButtonElement } | null = null;
   const detailsDirty = (): boolean => details !== null && details.fields.dirty();
+
+  // ---- Attachments & links (issue review 2026-12-13, report 1) ----------
+  // A priority was the one thing of the three that took none. ONE block
+  // for the life of the popup: mounted as it opens, so the header's chip
+  // has its count, and shown in the Details tab's right column. It saves
+  // at once — it is not part of the Details form and its one Save.
+  const attachBox = el("div", "app-cp-ov-attach");
+  let attachCount = 0;
+  let attachChip: HTMLButtonElement | null = null;
+  const paintAttachChip = () => {
+    if (attachChip === null) return;
+    attachChip.textContent = `📎 ${attachCount}`;
+    attachChip.title = attachCount > 0 ? `${attachCount} attachment${attachCount === 1 ? "" : "s"} and links — on the Details tab` : "Attachments and links — on the Details tab";
+  };
+  void import("../attachments/prioritySlot").then(({ mountPriorityAttachments }) => {
+    if (!scrim.isConnected) return;
+    attachHandle = mountPriorityAttachments(attachBox, p.id, ctx.actor(), ctx.canManage(p.org), (n) => {
+      attachCount = n;
+      paintAttachChip();
+    });
+  });
   const markDetails = () => {
     const t = box.querySelector<HTMLElement>('.app-cp-ov-tab[data-tab="details"]');
     if (!t) return;
@@ -1142,9 +1166,20 @@ export function openPriorityOverlay(ctx: LifecycleCtx, p: Priority, adoptedAt: O
     } else if (isDeclined(live)) {
       headText.appendChild(el("div", "app-cp-ov-proposedpill app-cp-ov-declinedpill", live.statusReason));
     }
-    headText.appendChild(
-      el("div", "app-cp-ov-meta", [orgName(live.org), live.period, live.ownerName !== "" ? `owner ${live.ownerName}` : "no owner", primary !== null ? `★ ${primary.title}${primary.completed ? " (completed)" : ""}` : "", live.status !== "active" ? live.status : ""].filter((s) => s !== "").join(" · "))
-    );
+    const meta = el("div", "app-cp-ov-meta", [orgName(live.org), live.period, live.ownerName !== "" ? `owner ${live.ownerName}` : "no owner", primary !== null ? `★ ${primary.title}${primary.completed ? " (completed)" : ""}` : "", live.status !== "active" ? live.status : ""].filter((s) => s !== "").join(" · "));
+    // 📎 n: the priority's attachments & links, shown at zero too — the
+    // sign that they exist, and the way to them on the Details tab
+    // (2026-12-13, report 1)
+    attachChip = btn("", "app-im-chip app-ib-attachchip app-cp-ov-attachchip");
+    attachChip.addEventListener("click", () => {
+      tab = "details";
+      rememberPopupTab(p.id, tab);
+      paint();
+      attachBox.scrollIntoView({ block: "nearest", behavior: "smooth" });
+    });
+    paintAttachChip();
+    meta.appendChild(attachChip);
+    headText.appendChild(meta);
     head.appendChild(headText);
     const headBtns = el("div", "app-cp-ov-headbtns");
     const add = btn("Add initiative", "app-btn app-btn-primary");
@@ -1874,6 +1909,8 @@ export function openPriorityOverlay(ctx: LifecycleCtx, p: Priority, adoptedAt: O
           const f = field(label, el("div", "app-cp-ov-detailvalue" + (value === "" ? " app-cp-muted" : ""), value !== "" ? value : "None"));
           (label === "Statement" || label === "Short description" || label === "Notes" ? words : props).appendChild(f);
         }
+        // its attachments & links, under the properties: open only here
+        props.appendChild(attachBox);
         cols.append(words, props);
         rows.appendChild(cols);
         body.appendChild(rows);
@@ -1917,12 +1954,19 @@ export function openPriorityOverlay(ctx: LifecycleCtx, p: Priority, adoptedAt: O
             years.append(parts.period, parts.planned);
             words.append(parts.statement, parts.description, parts.notes);
             props.append(parts.owner, years, parts.subs);
+            props.dataset.props = "1";
             cols.append(words, props);
             dbox.append(cols, foot);
           } else dbox.append(...fields.nodes, foot);
           details = { fields, box: dbox, save };
           sync();
         }
+        // attachments & links: under the sub-pillar, in the free half of
+        // the right column (the one block, moved into whichever form is
+        // showing — the form is rebuilt after a save)
+        const propsCol = details.box.querySelector<HTMLElement>('[data-props="1"]');
+        if (propsCol) propsCol.appendChild(attachBox);
+        else details.box.insertBefore(attachBox, details.box.lastElementChild);
         body.appendChild(details.box);
       }
     } else if (tab === "cascade") {

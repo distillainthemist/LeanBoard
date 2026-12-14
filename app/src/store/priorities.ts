@@ -435,6 +435,9 @@ export async function deletePriority(p: Priority, data: CascadeData): Promise<vo
     await savePriority(child, data);
   }
   if (p.rowId) await Ben_ltkprioritiesService.delete(p.rowId);
+  // its attachments go with it (2026-12-13, report 1) — after the row,
+  // so a delete that is refused leaves them where they were
+  await import("./attachments").then((m) => m.removeAttachmentsOf({ kind: "priority", id: p.id })).catch(() => 0);
 }
 
 // ---- events -----------------------------------------------------------------
