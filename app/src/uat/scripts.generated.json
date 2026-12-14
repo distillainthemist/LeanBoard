@@ -5781,8 +5781,8 @@
         "With next year's pill still picked, press ＋ New again and read Start year. Cancel.",
         "Open the new initiative → Edit details. Set Start year back to this year and save. Pick this year's pill."
        ],
-       "expected": "step 1 \"Start year\" is a select beside Title, on the current year, running to ten years ahead; step 2 it is created; step 3 it is not listed for this year and is listed for next year; step 4 Start year opens on next year, the year the filter shows; step 5 the same select is in Edit details, on next year; saved, the initiative is listed for this year; its stage dates, actions and metrics are as they were",
-       "hash": "3b4a84ae",
+       "expected": "step 1 \"Start year\" is a select beside Title, on the current year, running from LAST year to ten years ahead; step 2 it is created; step 3 it is not listed for this year and is listed for next year; step 4 Start year opens on next year, the year the filter shows; step 5 the same select is in Edit details, on next year; saved, the initiative is listed for this year; its stage dates, actions and metrics are as they were",
+       "hash": "933d0ff1",
        "changed": "2026-12-14"
       }
      ]
@@ -6953,8 +6953,8 @@
         "Step to that year, and to the year after it.",
         "As a super admin: Settings → Priorities, and read the pillars' year in view."
        ],
-       "expected": "step 1 the list runs to ten years past the current one, and › stops there (before 2026-12-13 it stopped at next year); a far year's matrix has its columns, from pillars with no end year; step 2 both lists run to ten years ahead; the save is taken; step 3 in the year it ends the priority is in its column; in the year after, it is in the row \"Planned to end before <year>\"; step 4 the year in view runs to ten years ahead; \"Change for <year>…\" still moves one year at a time",
-       "hash": "68d9894c",
+       "expected": "step 1 the list starts at last year (or earlier, where the company has older priorities) and runs to ten years past the current one, and › stops there (before 2026-12-13 it stopped at next year); a far year's matrix has its columns, from pillars with no end year; step 2 both lists run to ten years ahead; the save is taken; step 3 in the year it ends the priority is in its column; in the year after, it is in the row \"Planned to end before <year>\"; step 4 the year in view runs to ten years ahead; \"Change for <year>…\" still moves one year at a time",
+       "hash": "9ac4de85",
        "changed": "2026-12-14"
       }
      ]

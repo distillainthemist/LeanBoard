@@ -617,6 +617,18 @@ stack.
 | 4 | Improvement opens on "All years", lit; its year stays its own across a visit to Priorities; "Clear all" returns to all years; the site is shared, the year is not (O1) | Pass 2026-12-14. First seen running here: no harness runs that screen |
 | 5 | "Start year" beside Title on New initiative and in Edit details; an initiative created for 2027 is listed for 2027 and not 2026; changed back, it is listed for 2026 (issue 7, the start year) | Pass 2026-12-14, with a question: can a start year go back to the previous calendar year? |
 
+**All five passed. O3, asked by Ben in test 5:** can a start year go
+back to the previous calendar year? Checked: not consistently — a new
+initiative offered no year before the current one; Edit details only
+the initiative's own start; a priority only as far back as the
+company's earliest priority; Settings' pillars three years. Decision
+(Ben, choice 1): EVERY CHOOSER offers the previous year, though nothing
+is there (`YEARS_BACK = 1`, `periodsOnOffer(…, ahead, back)`); the
+Improvement tab's Period filter passes 0 and stays a filter over what
+exists. Built and pushed to dev 2026-12-14; not test-walked on its own.
+
+**Tranche 2 is built and tested on dev, unreleased.**
+
 ## Non-software actions
 
 | Issue | Action | Owner | Due |

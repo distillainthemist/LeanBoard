@@ -357,4 +357,4 @@ steps:
 3. In Filters pick this year's pill, then next year's.
 4. With next year's pill still picked, press ＋ New again and read Start year. Cancel.
 5. Open the new initiative → Edit details. Set Start year back to this year and save. Pick this year's pill.
-expected: step 1 "Start year" is a select beside Title, on the current year, running to ten years ahead; step 2 it is created; step 3 it is not listed for this year and is listed for next year; step 4 Start year opens on next year, the year the filter shows; step 5 the same select is in Edit details, on next year; saved, the initiative is listed for this year; its stage dates, actions and metrics are as they were
+expected: step 1 "Start year" is a select beside Title, on the current year, running from LAST year to ten years ahead; step 2 it is created; step 3 it is not listed for this year and is listed for next year; step 4 Start year opens on next year, the year the filter shows; step 5 the same select is in Edit details, on next year; saved, the initiative is listed for this year; its stage dates, actions and metrics are as they were

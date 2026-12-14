@@ -929,20 +929,32 @@ export function plannedOut(settings: PeriodSettings, p: Pick<Priority, "status" 
  *  same list. */
 export const YEARS_AHEAD = 10;
 
-/** Every period a list of years offers: from the earliest start in the
- *  data to the later of `ahead` periods past the current one and the
- *  latest end or planned end, stepping through the years. `ahead` is
- *  YEARS_AHEAD wherever a year is CHOSEN; a filter over what exists
- *  passes 1 (this year and next, plus what the data holds). */
+/** How many years BEFORE the current one a chooser offers when the data
+ *  holds nothing that early (Ben, 2026-12-14, in the tranche 2 test
+ *  walk): work that began last year must be recordable as such. Looking
+ *  back, the list used to offer only years that already held something —
+ *  a new initiative could not start before this year at all. */
+export const YEARS_BACK = 1;
+
+/** Every period a list of years offers: from the earlier of `back`
+ *  periods before the current one and the earliest start in the data, to
+ *  the later of `ahead` periods past it and the latest end or planned
+ *  end, stepping through the years. A CHOOSER takes the defaults
+ *  (YEARS_BACK, YEARS_AHEAD); a FILTER over what exists passes 1 and 0
+ *  (this year and next, plus what the data holds). */
 export function periodsOnOffer(
   settings: PeriodSettings,
   current: string,
   spans: { start: string; end: string; planned?: string }[],
-  ahead: number = YEARS_AHEAD
+  ahead: number = YEARS_AHEAD,
+  back: number = YEARS_BACK
 ): string[] {
   const seen = new Set<string>();
   for (const sp of spans) for (const l of [sp.start, sp.end, sp.planned ?? ""]) if (l !== "") seen.add(l);
   if (current !== "") seen.add(current);
+  let early = current;
+  for (let n = 0; n < back && early !== ""; n++) early = prevPeriod(settings, early);
+  if (early !== "") seen.add(early);
   let far = current;
   for (let n = 0; n < Math.max(1, ahead) && far !== ""; n++) far = nextPeriod(settings, far);
   const next = far;

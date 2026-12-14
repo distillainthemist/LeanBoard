@@ -267,14 +267,21 @@ describe("spans (2026-10-02)", () => {
     // the reporter's case: every priority ends in 2026, and 2036 is still on offer
     expect(m.periodsOnOffer(fy, "2026", [{ start: "2026", end: "", planned: "2026" }, { start: "2025", end: "2025" }])).toEqual(["2025", "2026", "2027", "2028", "2029", "2030", "2031", "2032", "2033", "2034", "2035", "2036"]);
     expect(m.periodsOnOffer(fy, "FY27", []).slice(-1)).toEqual(["FY37"]);
+    // …and one year BACK, though nothing is there (Ben, 2026-12-14): work
+    // that began last year can be recorded as such
+    expect(m.YEARS_BACK).toBe(1);
+    expect(m.periodsOnOffer(fy, "2026", [])[0]).toBe("2025");
+    expect(m.periodsOnOffer(fy, "2026", [{ start: "2026", end: "" }])[0]).toBe("2025");
+    // an earlier year the data holds still leads
+    expect(m.periodsOnOffer(fy, "2026", [{ start: "2023", end: "" }])[0]).toBe("2023");
     // something already planned beyond the ten years stretches the list
     expect(m.periodsOnOffer(fy, "2026", [{ start: "2026", end: "", planned: "2040" }]).slice(-1)).toEqual(["2040"]);
   });
   it("a FILTER over what exists passes 1: this year, next, and what the data holds", async () => {
     const m = await import("../priorities/model");
-    expect(m.periodsOnOffer(fy, "FY27", [], 1)).toEqual(["FY27", "FY28"]);
-    expect(m.periodsOnOffer(fy, "FY27", [{ start: "FY24", end: "FY25" }, { start: "FY27", end: "", planned: "FY30" }], 1)).toEqual(["FY24", "FY25", "FY26", "FY27", "FY28", "FY29", "FY30"]);
-    expect(m.periodsOnOffer(fy, "2026", [{ start: "2024", end: "" }], 1)).toEqual(["2024", "2025", "2026", "2027"]);
+    expect(m.periodsOnOffer(fy, "FY27", [], 1, 0)).toEqual(["FY27", "FY28"]);
+    expect(m.periodsOnOffer(fy, "FY27", [{ start: "FY24", end: "FY25" }, { start: "FY27", end: "", planned: "FY30" }], 1, 0)).toEqual(["FY24", "FY25", "FY26", "FY27", "FY28", "FY29", "FY30"]);
+    expect(m.periodsOnOffer(fy, "2026", [{ start: "2024", end: "" }], 1, 0)).toEqual(["2024", "2025", "2026", "2027"]);
   });
   it("close reasons no longer carry forward", () => {
     expect([...CLOSE_REASONS_EXPORT()]).toEqual(["Achieved", "Superseded", "No longer relevant"]);

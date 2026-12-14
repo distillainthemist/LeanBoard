@@ -581,7 +581,7 @@ export function mountImprovement(parent: HTMLElement, _opts: ImprovementMountOpt
         });
         // a FILTER over what exists: the years that hold an initiative,
         // this year and next — not the ten years a chooser offers
-        const periods = periodsOnOffer(prSettings.period, currentPeriod, list.map((i) => ({ start: i.period, end: i.toPeriod })), 1);
+        const periods = periodsOnOffer(prSettings.period, currentPeriod, list.map((i) => ({ start: i.period, end: i.toPeriod })), 1, 0);
         exclusive("Period", [["", "All years"], ...periods.map((p) => [p, p] as [string, string])], f.period, "", (v) => {
           f.period = v;
         });
