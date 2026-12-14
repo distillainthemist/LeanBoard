@@ -700,6 +700,14 @@ exists. Built and pushed to dev 2026-12-14; not test-walked on its own.
 
 **Passed. Tranche 4 is built and tested on dev, unreleased.** The stacked layout on a narrow screen is unseen.
 
+### Tranche 5 — issue 1 (walked 2026-12-14)
+
+| Item | Decision | Ben |
+|---|---|---|
+| 1, the rules | The one list component, mounted for a priority. Add: whoever may edit the priority. Remove: whoever may edit it removes any; anyone else only their own. Open: whoever sees it. An org holding it as written sees the same attachments and cannot add. A customised copy starts with none. Saves at once, not with the Details tab's Save. **Found in the walk:** nothing removes an action's or an initiative's attachments when the parent is deleted; a priority has a Delete, so ITS attachments go with it | As described |
+| 1, where it sits | The DETAILS TAB, in the right column under Sub-pillar, AND a "📎 n" chip in the popup's header, shown at zero, which opens Details. Not a ninth tab | Choice 1 |
+| 1, the initiative's chip | Shows at zero ("📎 0"), opens the details pane's attachments as now (settled in the review) | Settled |
+
 ## Non-software actions
 
 | Issue | Action | Owner | Due |
