@@ -796,6 +796,7 @@ original, not the version.
 | # | Check | Result |
 |---|---|---|
 | 1 | "Other organisations" in view under the primary org, no fold; Process in a card of its own at the foot; the same on a new initiative (issues 4a, 4b) | Pass 2026-12-14. The Process card first seen running here |
+| 2 | An edit that adds nothing asks nothing; adding a site asks, Cancel saves nothing; confirmed, the priority is accepted at the second site at once (Ben manages it) and its Initiatives tab lists the initiative as that site's part (issue 4c) | Pass 2026-12-14, the "you manage it" road. The WAITING road — a proposal left for another owner, its card and its message — is unseen: it needs an account that does not manage the second site |
 
 ## Non-software actions
 
