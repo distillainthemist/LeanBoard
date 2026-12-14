@@ -545,6 +545,9 @@ the import records it.
 | 1 | A card's SVG and PNG download and open as pictures, the Gantt's included (issue 9) | Pass 2026-12-14 |
 | 2 | A closed meeting's tiles and the chooser's thumbnails are pictures (issue 9, stored pictures) | Pass 2026-12-14. Ben did not say what production on v0.104.0 showed, so whether stored pictures were ever broken on a real screen is still NOT established; the repair is harmless either way |
 | 3 | The opened links card pins the working folder, and a change there shows on the tile and in the header (issue 8) | Pass 2026-12-14 |
+| 4 | "Edit charter ↗" opens the Charter card; empty fields read "✎ Click to add", a filled one shows ✎ on hover; the picture holds neither; Back in two steps (issue 2) | Pass 2026-12-14. A completed primary initiative's button and a refused save were not reported on: unseen |
+
+**All four passed. Tranche 1 is built and tested on dev, unreleased.**
 
 ## Non-software actions
 
