@@ -675,6 +675,28 @@ exists. Built and pushed to dev 2026-12-14; not test-walked on its own.
 | 6, two columns | The shared menu gains a column layout (a row of columns, each with its heading and its own scroll). The org menu uses it: Descend left, Switch right, "Browse all…" across the foot; one column where only one list exists; on a narrow screen the columns stack, Descend first. Headings, the tick on the current org and the ⇩ counts are unchanged. Up/Down run through a column and on into the next; Left/Right jump across at the same row | As described |
 | 6, the Improvement tab | **Found in the walk: the same menu exists twice** — the Improvement tab's header has its own copy. Decision: BOTH screens, from ONE builder; the two copies become one | Choice 1 |
 
+**Built 2026-12-14, on dev `v0.104.0-34-gab52163`, unreleased.**
+
+- `app/src/menu.ts`: a `{ columns: MenuEntry[][] }` entry; each column
+  scrolls on its own; Left and Right jump across at the same row; a
+  menu with two or more columns is `app-cp-menu-wide`. Below 560 px the
+  columns stack, first one first (CSS only).
+- `app/src/orgMenu.ts` (new, pure): `orgMenuEntries` — Descend, then
+  Switch, as columns when both exist, else one list; "Browse all…"
+  under both. Priorities and Improvement both call it.
+- Harness, Priorities at Weipa: two columns of 210 px side by side, the
+  tick and the ⇩ count in place, "Browse all…" across the foot, the
+  keys as described. UAT-PRI-047. 2,108 tests.
+- **Not seen running.** The Improvement tab's menu (no harness runs
+  it); the stacked layout (Priorities at a phone's width has another
+  header with no ▾ menu, so there was nothing to open); a long Switch
+  list scrolling on its own.
+
+#### Ben's test walk of tranche 4 on dev
+
+| # | Check | Result |
+|---|---|---|
+
 ## Non-software actions
 
 | Issue | Action | Owner | Due |
