@@ -629,6 +629,13 @@ exists. Built and pushed to dev 2026-12-14; not test-walked on its own.
 
 **Tranche 2 is built and tested on dev, unreleased.**
 
+### Tranche 3 — issue 5 (walked 2026-12-14)
+
+| Item | Decision | Ben |
+|---|---|---|
+| 5, Closed asks | The question uses the dialog's OWN inline bar (as "why is this moving?" does), never a pop-up over a pop-up: "<n> people have not completed their part. Complete all <n> and close?" — Cancel changes nothing; yes ticks every outstanding circle and chooses Closed. A person ticked WHILE Closed is chosen arrives done (the reporter's sequence: no question at all). A new action, or one opened already closed, is unchanged. Each part the question completes records who signed it off, as a circle ticked for someone does | As described |
+| 5, Do pressed after Closed | LEAVING CLOSED UNDOES WHAT CLOSING DID: the circles the question (or a tick made while Closed was chosen) completed go back to how they were; a circle ticked by hand stays. Found in the walk: with every part done at Save the action closes by itself whatever state is chosen (`settleFromParts`), so leaving the circles ticked would overrule the person who chose Do | Choice 1 |
+
 ## Non-software actions
 
 | Issue | Action | Owner | Due |
