@@ -505,6 +505,44 @@ the import records it.
 | 8, the opened links card | As planned: one shared rule for which card types take the initiative's binding and which fields (charter card its bound fields, links card the working folder), called by both views; the opened card shows the folder and, for someone who may edit the initiative, sets or changes it. Correction to the review: the overview only SHOWS the folder (tiles are display only); it is set on the opened card or from the header. No extra request: the focus view already holds the initiative's details | Yes |
 | 2, the way to the charter | "Edit charter ↗" on the popup's Charter tab opens the board AT its Charter card. An empty editable field reads "✎ Click to add" (or ✎ and its own hint); a filled one shows a faint ✎ on hover. Both are SCREEN ONLY: a way to mark something screen-only is added where pictures are built, so a stored picture and a download keep the dash. Back stays two steps (card, board, priority), as every card. A refused save says so. Found by reading, not changed: the charter's fields take an edit from anyone who can open the board while the initiative is active; no role check in the app | Choice 1 |
 
+**Built 2026-12-14, on dev `v0.104.0-8-g52ff02c`, unreleased.**
+
+- **9.** `shared/export/styleText.ts` (new, pure): `styleTextForXml`
+  is the ONLY way CSS goes into a picture; `repairPictureMarkup` makes
+  a stored picture's own style text safe. `snapshot()` uses the first,
+  `sanitizeSvg` (`controls/BoardGrid/types.ts`) falls back to the
+  second. A PNG that cannot be drawn dispatches `ltk-picture-failed`,
+  and `main.ts` answers with a message (an event, so the shell does not
+  carry the picture module). Tests: every control's stylesheet found by
+  a glob, 29 of them. Harness: `app/harness/pictures.html` runs the
+  browser's parser, its image loader, the sanitiser and the repair over
+  each; all 29 pass.
+- **8.** `initiativeBinds(cardType, settings)` in `store/tiles.ts` is
+  the one rule; `board.ts` and `cardEditor.ts` read it;
+  `initiativeCardSide` takes `binds: string[] | null`. A card type that
+  reads the binding is added there, nowhere else.
+- **2.** The Charter tab's button (`priorities/lifecycle.ts`) reads
+  "Edit charter ↗" and opens `#/edit/<board>/live/<charter card>`.
+  `signpost()` in `controls/CanvasCard/editor.ts` marks editable fields.
+  `SCREEN_ONLY` / `PICTURE_ONLY` (`shared/export/png.ts`): an element
+  marked screen-only is left out of a picture, one marked picture-only
+  is `hidden` on screen and shown in it. `saveOr` in
+  `improvement/binding.ts`: a refused save puts back what is stored and
+  says "Not saved"; it never rejects.
+- **Differs from the walk.** The pencil is on every canvas card's
+  editable fields, bound or free (one editor draws them all). "Edit
+  charter ↗" shows only while the primary initiative is active; a
+  completed one keeps "Open board ↗".
+- **Not seen running.** A real closed meeting's stored pictures coming
+  back; a save the server refuses; the Gantt's picture on the hosted
+  app.
+- UAT-RIT-029, UAT-IMP-028, UAT-IMP-029, UAT-PRI-044. 2,093 tests.
+
+#### Ben's test walk of tranche 1 on dev
+
+| # | Check | Result |
+|---|---|---|
+
 ## Non-software actions
 
 | Issue | Action | Owner | Due |
