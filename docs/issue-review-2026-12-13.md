@@ -613,6 +613,7 @@ stack.
 |---|---|---|
 | 1, again | The row under Proposed and Cascaded to you: counts when folded, simplified cards with "Extend to 2027" on them, a card opens the priority (O2), on dev `v0.104.0-21-gf1b3c39` | Pass 2026-12-14 |
 | 2 | The executive summary and the poster for 2027 hold what its columns hold, nothing from the waiting row; 2026 unchanged (issue 3a) | Pass 2026-12-14 |
+| 3 | Years through 2036 in the year picker, a priority's Start period and Planned end, and the pillars' year in view; a priority planned to 2031 is in its column in 2031 and in the waiting row in 2032 (issue 7) | Pass 2026-12-14 |
 
 ## Non-software actions
 
