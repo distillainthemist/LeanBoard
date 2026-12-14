@@ -560,7 +560,7 @@ the import records it.
 | 7, ten years ahead | `periodsOnOffer` offers through ten years past the current one; the matrix picker and its steps, a priority's Start period and Planned end and the pillars' year in view follow. CHANGE FROM THE PLAN: the Improvement tab's Period filter is NOT stretched to 2036 — it is a row of pills, and it keeps the years that hold an initiative plus this year and next (choosing a year and filtering by one are different jobs) | Stated in the walk; Ben did not object |
 | **7, found in the walk: an initiative's start year** | It was stamped at creation from whichever year the Improvement filter showed (else the current year) and could never be changed (`initiativeForm.ts` header: "not a detail anyone edits"); with O1's all-years default a new initiative would silently get the current year. Decision: a "Start year" select on New initiative AND in Edit details, through ten years ahead; on a new one it opens on the year picked in the filter, else the current year. Moving it changes which years list the initiative and nothing else | Choice 1 |
 
-**Built 2026-12-14, on dev `v0.104.0-20-g72828b6`, unreleased.**
+**Built 2026-12-14, on dev `v0.104.0-18-g72828b6`, unreleased.**
 
 - **3a.** `priorities/model.ts`: `yearBegun`, `endsBefore`, `reviewDue`
   (now takes today's year), `plannedOut`. `visibleFor`
