@@ -762,6 +762,40 @@ original, not the version.
 | 4c, a decline and a withdrawal | Declined: the initiative stays listed at the org and its "Other organisations" is unchanged; the decline shows on the sending side's Cascade tab as a declined pull does; only taking the org off and adding it back raises it again. Withdrawn: taking the org off the initiative while the proposal waits withdraws it, provided no other initiative still drives it there; after acceptance the priority stays. A changed primary withdraws a waiting proposal for the old one and proposes nothing new | As described |
 | 4c, the "Other" strip | It was a placeholder, "0 … initiatives arrive with a later update", since before initiatives existed. Now a REAL COUNT WITH THE LIST BEHIND IT: "Other — n initiatives not under a priority on this page"; a click lists them (the shared menu), each opening its board. Counts active initiatives listed at the org that sit under no priority the page shows. Stays off by default (the page's ⋮) | Choice 1 |
 
+**Built 2026-12-14, on dev `v0.104.0-45-g55bfab3`, unreleased.**
+
+- **4a, 4b.** `improvement/initiativeForm.ts`: the fold is gone;
+  `renderAlsoOrgs` (always in view, no "none" line, the button reads
+  "＋ Add other organisation"); Process is a group of its own, created
+  last. The words "Also shown in" on a priority's Initiatives tab
+  (`orgPart.ts` `partNone`) read "Other organisations" too.
+- **4c, the rules.** `priorities/initiativeProposals.ts` (new, pure):
+  `orgsAdded`, `proposalNeeded`, `driversOf`, `drivenWords`,
+  `withdrawals`, `otherInitiatives`.
+- **4c, the store.** `store/initiativeProposals.ts` (new, loaded on
+  demand): `planProposals`, `proposalQuestion`, `raiseProposals`,
+  `withdrawProposals`. Called by New initiative (`improvementTab.ts`)
+  and Edit details (`editDetails.ts`), the question BEFORE anything is
+  written.
+- **4c, the receiving side.** `LifecycleCtx.drivers`; the waiting
+  card and the popup's line (`drivenWords`); `customiseInto` links the
+  drivers to the org's version; the history's words for "proposed" and
+  "pulled" name the initiative; `renderOther` is a real count with
+  "Show" (the shared menu).
+- **Told to Ben, not asked.** Within the priority's own company only
+  (the cascade is read per company). The Teams message is offered when
+  exactly ONE org is left waiting.
+- UAT-IMP-033, UAT-PRI-049, UAT-PRI-050; three older cases reworded
+  for "Other organisations". 2,131 tests, 20 of them new.
+- **Not seen running.** Everything past the form: no harness has two
+  owners. The Process card (the form harness has no hierarchy). The
+  "Other" strip with a real count.
+
+#### Ben's test walk of tranche 6 on dev
+
+| # | Check | Result |
+|---|---|---|
+
 ## Non-software actions
 
 | Issue | Action | Owner | Due |
