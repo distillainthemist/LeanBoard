@@ -797,6 +797,7 @@ original, not the version.
 |---|---|---|
 | 1 | "Other organisations" in view under the primary org, no fold; Process in a card of its own at the foot; the same on a new initiative (issues 4a, 4b) | Pass 2026-12-14. The Process card first seen running here |
 | 2 | An edit that adds nothing asks nothing; adding a site asks, Cancel saves nothing; confirmed, the priority is accepted at the second site at once (Ben manages it) and its Initiatives tab lists the initiative as that site's part (issue 4c) | Pass 2026-12-14, the "you manage it" road. The WAITING road — a proposal left for another owner, its card and its message — is unseen: it needs an account that does not manage the second site |
+| 3 | The WAITING road, raised under "View as" a plain user: the question names the owner who decides and the message is offered; the Proposed row's card and the popup's line name the initiative; Customise makes the site's own version and the initiative is listed under it, as a second linked priority (issue 4c) | Pass 2026-12-14. Seen from ONE account, through "View as"; Ben did not say whose name the card carried. A second person receiving the Teams message and deciding is still unseen |
 
 ## Non-software actions
 
