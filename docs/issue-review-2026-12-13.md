@@ -663,6 +663,7 @@ exists. Built and pushed to dev 2026-12-14; not test-walked on its own.
 
 | # | Check | Result |
 |---|---|---|
+| 1 | Closed asks; yes ticks every part; Do puts them back; a hand un-tick keeps the others and goes to Do; saved, each part records who signed it off (issue 5) | Pass 2026-12-14. The hand un-tick behaviour, which the walk had not covered, stands |
 
 ## Non-software actions
 
