@@ -560,6 +560,41 @@ the import records it.
 | 7, ten years ahead | `periodsOnOffer` offers through ten years past the current one; the matrix picker and its steps, a priority's Start period and Planned end and the pillars' year in view follow. CHANGE FROM THE PLAN: the Improvement tab's Period filter is NOT stretched to 2036 — it is a row of pills, and it keeps the years that hold an initiative plus this year and next (choosing a year and filtering by one are different jobs) | Stated in the walk; Ben did not object |
 | **7, found in the walk: an initiative's start year** | It was stamped at creation from whichever year the Improvement filter showed (else the current year) and could never be changed (`initiativeForm.ts` header: "not a detail anyone edits"); with O1's all-years default a new initiative would silently get the current year. Decision: a "Start year" select on New initiative AND in Edit details, through ten years ahead; on a new one it opens on the year picked in the filter, else the current year. Moving it changes which years list the initiative and nothing else | Choice 1 |
 
+**Built 2026-12-14, on dev `v0.104.0-20-g72828b6`, unreleased.**
+
+- **3a.** `priorities/model.ts`: `yearBegun`, `endsBefore`, `reviewDue`
+  (now takes today's year), `plannedOut`. `visibleFor`
+  (`prioritiesScreen.ts`) leaves out what is `plannedOut`, so the
+  matrix, the tallies, the walk and the poster follow together;
+  `renderPlannedOut` draws the band, in the matrix and in the phone's
+  zone stack; `zoneOpen.plannedOut` starts folded. "Extend to <year>"
+  is offered on `endsBefore`, in the tile's ⋮, the popup's ⋮ and under
+  each tile of the band.
+- **3b.** `pillarIdIn` tests membership of `pillarsLiveIn` for the year.
+- **7.** `YEARS_AHEAD = 10`; `periodsOnOffer(…, ahead)` — a chooser
+  takes the default, a filter passes 1.
+- **The start year.** `InitiativeDraft.period`, `InitiativeFormOpts.periods`;
+  the select shares the Title's row (`.app-if-row-title`). Edit details
+  offers the initiative's own year to ten ahead, never past the year it
+  ended in.
+- **O1.** `ImprovementView.period` ("" = all years);
+  `rememberSharedOrg` shares the org and leaves the year; the Period
+  pills lead with "All years".
+- **Fixed on the way.** `.app-cp-unplacedrow` never undid the column
+  set by `.app-cp-cell`, so a band's tiles stacked; they now sit in a
+  wrapping row, in the Unplaced band too.
+- **UAT.** UAT-PRI-021 rewritten (Extend is from the band in a year not
+  begun); new UAT-PRI-045, UAT-PRI-046, UAT-IMP-030, UAT-IMP-031.
+  2,097 tests.
+- **Not seen running.** The Improvement tab (no harness runs it); a
+  real create with a chosen start year; the band emptying on 1 January
+  (tests, with the date set either side).
+
+#### Ben's test walk of tranche 2 on dev
+
+| # | Check | Result |
+|---|---|---|
+
 ## Non-software actions
 
 | Issue | Action | Owner | Due |
