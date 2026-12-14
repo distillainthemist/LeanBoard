@@ -2,9 +2,11 @@
 // built 2026-10-08): six named groups as section cards on the settings
 // ground — About · Organisation · Priorities & people · Details ·
 // Metrics · Rules — rendered for both the create flow's second step and
-// "Edit details…", so the two can no longer drift. Period is not here:
-// it is the initiative's start period, stamped at creation and read by
-// the register's period filter, not a detail anyone edits.
+// "Edit details…", so the two can no longer drift. The START YEAR is in
+// About (issue review 2026-12-13, report 7): it used to be stamped at
+// creation from whichever year the register's filter showed, and could
+// never be changed — so an initiative planned for a later year needed
+// the filter set first, and a wrong year stayed wrong.
 //
 // Pure helpers (field pairing, the fold's summary, the group an error
 // belongs to) live in initiativeFormModel.ts (SDK-free, tested); the renderer takes its
@@ -57,6 +59,9 @@ export interface InitiativeDraft {
   metrics: TemplateMetric[];
   confidential: boolean;
   endorsement: boolean;
+  /** The year it starts in — listed from then until it is completed.
+   *  Absent when the caller offers no years (the control is not drawn). */
+  period?: string;
 }
 
 export interface PriorityLite {
@@ -85,6 +90,8 @@ export interface InitiativeFormOpts {
   singleAction: boolean;
   metricRule: MetricRule;
   initial: InitiativeDraft;
+  /** The years "Start year" offers; absent or empty = no such control. */
+  periods?: string[];
   fiCtx: FieldInputContext;
   canPromote: boolean;
   /** The company's priorities, for the picker (loadCascade behind it). */
@@ -159,7 +166,25 @@ export function renderInitiativeForm(o: InitiativeFormOpts): InitiativeFormHandl
   desc.rows = 2;
   desc.value = d.description;
   desc.placeholder = "The problem or opportunity, in a sentence or two";
-  about.append(row(field("Title", title)), row(field("Description", desc)));
+  // the start year shares the title's row: no row for one small control
+  let startYear: HTMLSelectElement | null = null;
+  const years = o.periods ?? [];
+  if (years.length > 0) {
+    startYear = el("select", "app-input") as HTMLSelectElement;
+    const mine = o.initial.period ?? "";
+    for (const y of mine !== "" && !years.includes(mine) ? [mine, ...years] : years) {
+      const opt = el("option", "", y) as HTMLOptionElement;
+      opt.value = y;
+      if (y === mine) opt.selected = true;
+      startYear.appendChild(opt);
+    }
+    startYear.title = "The year this initiative starts in. It is listed from that year until it is completed.";
+    const titleRow = row(field("Title", title), field("Start year", startYear));
+    titleRow.classList.add("app-if-row-title");
+    about.append(titleRow, row(field("Description", desc)));
+  } else {
+    about.append(row(field("Title", title)), row(field("Description", desc)));
+  }
 
   // ---- Organisation -------------------------------------------------------------
   const orgCard = group("Organisation", "Where it is owned. Other departments it belongs to list it too.");
@@ -491,6 +516,7 @@ export function renderInitiativeForm(o: InitiativeFormOpts): InitiativeFormHandl
     metrics: normalizeMetrics(d.metrics.map((m) => ({ ...m }))),
     confidential: confCb.checked,
     endorsement: endorseCb.checked,
+    ...(startYear ? { period: startYear.value } : {}),
   });
   const reveal = (node: HTMLElement | null) => {
     if (!node) return;

@@ -565,6 +565,8 @@ input[type="color"].app-cat-swatch {
 .app-if-group .app-field { max-width: none; }
 .app-if-row { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); gap: 10px 14px; }
 .app-if-row-1 { grid-template-columns: minmax(0, 1fr); }
+/* the title with the start year beside it (2026-12-13): the title takes the width */
+.app-if-row.app-if-row-title { grid-template-columns: minmax(0, 1fr) 124px; }
 .app-if-fold { display: flex; flex-direction: column; gap: 8px; }
 .app-if-foldbtn { align-self: flex-start; font-size: 12.5px; padding: 2px 0; }
 .app-if-foldbody[hidden] { display: none; }
@@ -3784,7 +3786,10 @@ textarea.app-cp-shortdesc { resize: vertical; }
 /* "Unplaced" (2026-11-18): the priorities with no column in the year
    shown, a band of their own under the matrix on the matrix's own rail */
 .app-cp-unplacedband { display: grid; grid-template-columns: 126px minmax(0, 1fr); gap: 6px; margin-top: 6px; }
-.app-cp-unplacedrow { display: flex; flex-wrap: wrap; gap: 8px; align-items: flex-start; border-top: 1px dashed #d9d3c8; }
+/* a ROW that wraps: `.app-cp-cell` above sets a column, which this rule
+   never undid, so the band's tiles stacked one under another — twenty
+   priorities waiting for a year made a band twenty tiles tall (2026-12-13) */
+.app-cp-unplacedrow { display: flex; flex-direction: row; flex-wrap: wrap; gap: 8px; align-items: flex-start; border-top: 1px dashed #d9d3c8; }
 .app-cp-unplaceditem { width: min(280px, 100%); display: flex; flex-direction: column; gap: 4px; }
 .app-cp-unplaceditem > .app-link { align-self: flex-start; font-size: 12.5px; cursor: pointer; border: none; background: none; padding: 0 2px; }
 .app-cp-unplaceditem > .app-cp-muted { font-size: 12px; padding: 0 2px; }

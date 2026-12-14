@@ -50,7 +50,7 @@ import { buildProcessTree, flatProcessOptions, inCentralSubtree, inSubtree, proc
 import { mountCentralPicker, mountProcessPicker } from "../../../shared/ui/processPicker";
 import { mountOrgCascade } from "../priorities/orgCascade";
 import { allSiteProcessRoots, listProcessNodes } from "../store/processes";
-import { improvementView, rememberImprovement, rememberShared, sharedView } from "../sessionView";
+import { improvementView, rememberImprovement, rememberSharedOrg, sharedView } from "../sessionView";
 import {
   primaryMetric,
   normalizeMetrics,
@@ -127,8 +127,12 @@ export function mountImprovement(parent: HTMLElement, _opts: ImprovementMountOpt
     const tree = buildTree(treeRaw, siteCo, companyList);
     const mySite = me?.site && siteCo[me.site] !== undefined ? orgRef(siteCo[me.site], me.site) : null;
     const firstSite = tree.companies.flatMap((c) => c.sites.map((x) => orgRef(c.name, x.name)))[0] ?? orgRef(companyList[0] ?? "");
-    // the site and year in view are the session's, shared with Priorities
-    // (Ben, 2026-11-16, issue 9); the other filters are this screen's own
+    // the site in view is the session's, shared with Priorities (Ben,
+    // 2026-11-16, issue 9). The YEAR is this screen's own, with its other
+    // filters, and opens on ALL YEARS (Ben, 2026-12-13, observed item
+    // O1): opening on the current year hid an active initiative that
+    // starts in a later one, and following the matrix's year made the tab
+    // open differently depending on what was last done on another tab.
     const session = sharedView();
     const sessionOrg = session.org ? orgFromKey(session.org) : null;
     const sessionImp = improvementView();
@@ -192,7 +196,7 @@ export function mountImprovement(parent: HTMLElement, _opts: ImprovementMountOpt
     }
     const f: Filters = {
       pdca: sessionImp?.pdca ?? "",
-      period: session.period ?? currentPeriod,
+      period: sessionImp?.period ?? "",
       status: (sessionImp?.status ?? "active") as Filters["status"],
       flagOnly: sessionImp?.flagOnly ?? false,
       method: sessionImp?.method ?? "",
@@ -231,8 +235,8 @@ export function mountImprovement(parent: HTMLElement, _opts: ImprovementMountOpt
     };
     const render = () => {
       // where the person is, for the session (sessionView.ts)
-      rememberShared(orgKey(scope), f.period);
-      rememberImprovement({ pdca: f.pdca, status: f.status, flagOnly: f.flagOnly, method: f.method, teamScope: f.teamScope, process: f.process, viewMode, search });
+      rememberSharedOrg(orgKey(scope));
+      rememberImprovement({ period: f.period, pdca: f.pdca, status: f.status, flagOnly: f.flagOnly, method: f.method, teamScope: f.teamScope, process: f.process, viewMode, search });
       clear(wrap);
       wrap.appendChild(renderHeader());
       if (filterPop) paintFilterPop();
@@ -279,7 +283,7 @@ export function mountImprovement(parent: HTMLElement, _opts: ImprovementMountOpt
         // wall view (design 1.2): tiles for at-distance reading
         const grid = el("div", "app-im-tiles");
         for (const i of groups.all) grid.appendChild(tileFor(i));
-        if (groups.all.length === 0) grid.appendChild(note(`No initiatives for ${f.period || "this period"} in this org.`));
+        if (groups.all.length === 0) grid.appendChild(note(`No initiatives${f.period !== "" ? ` for ${f.period}` : ""} in this org.`));
         if (groups.hiddenConfidential > 0) grid.appendChild(note(`· ${groups.hiddenConfidential} confidential in this org`));
         wrap.appendChild(grid);
         return;
@@ -310,7 +314,7 @@ export function mountImprovement(parent: HTMLElement, _opts: ImprovementMountOpt
         });
         head.appendChild(scopeHost);
         table.appendChild(head);
-        if (scoped.length === 0) table.appendChild(note(`No initiatives in your orgs for ${f.period || "this period"}.`));
+        if (scoped.length === 0) table.appendChild(note(`No initiatives in your orgs${f.period !== "" ? ` for ${f.period}` : ""}.`));
         else table.appendChild(columnHead());
         for (const i of scoped.slice(0, 5)) table.appendChild(rowFor(i));
         if (scoped.length > 5) {
@@ -326,7 +330,7 @@ export function mountImprovement(parent: HTMLElement, _opts: ImprovementMountOpt
       const mineIds = new Set(groups.mine.map((x) => x.id));
       const others = groups.all.filter((x) => !mineIds.has(x.id));
       table.appendChild(groupHead(`Other initiatives · ${others.length}`));
-      if (others.length === 0) table.appendChild(note(`No other initiatives for ${f.period || "this period"}.`));
+      if (others.length === 0) table.appendChild(note(`No other initiatives${f.period !== "" ? ` for ${f.period}` : ""}.`));
       else table.appendChild(columnHead());
       for (const i of others) table.appendChild(rowFor(i));
       if (groups.hiddenConfidential > 0) table.appendChild(note(`· ${groups.hiddenConfidential} confidential in this org`));
@@ -363,7 +367,7 @@ export function mountImprovement(parent: HTMLElement, _opts: ImprovementMountOpt
      *  on the left; ＋ primary · Filters · List|Tiles · on the right. The
      *  filter selects live behind the Filters button, not in a raw row. */
     const activeFilterCount = (): number =>
-      [f.pdca !== "", f.status !== "active", f.method !== "", f.process !== "", f.flagOnly, f.period !== currentPeriod].filter(Boolean).length;
+      [f.pdca !== "", f.status !== "active", f.method !== "", f.process !== "", f.flagOnly, f.period !== ""].filter(Boolean).length;
     /** The Priorities-header pattern (Ben, 2026-08-23): "Improvement
      *  Initiatives | Company › Site ▾" — lead in the accent, ancestors
      *  click to go up, the current node's ▾ opens Switch · Descend ·
@@ -575,8 +579,10 @@ export function mountImprovement(parent: HTMLElement, _opts: ImprovementMountOpt
         exclusive("Stage", [["plan", "Plan"], ["do", "Do"], ["check", "Check"], ["act", "Act"]], f.pdca, "", (v) => {
           f.pdca = v;
         });
-        const periods = periodsOnOffer(prSettings.period, currentPeriod, list.map((i) => ({ start: i.period, end: i.toPeriod })));
-        exclusive("Period", periods.map((p) => [p, p] as [string, string]), f.period, "", (v) => {
+        // a FILTER over what exists: the years that hold an initiative,
+        // this year and next — not the ten years a chooser offers
+        const periods = periodsOnOffer(prSettings.period, currentPeriod, list.map((i) => ({ start: i.period, end: i.toPeriod })), 1);
+        exclusive("Period", [["", "All years"], ...periods.map((p) => [p, p] as [string, string])], f.period, "", (v) => {
           f.period = v;
         });
         // status always has one pill lit (like Documents' "Modified")
@@ -633,7 +639,7 @@ export function mountImprovement(parent: HTMLElement, _opts: ImprovementMountOpt
         clearAll.addEventListener("click", () => {
           // the site is the page's scope (the title says it), so it stays
           f.pdca = "";
-          f.period = currentPeriod;
+          f.period = "";
           f.status = "active";
           f.method = "";
           f.process = "";
@@ -917,7 +923,9 @@ export function mountImprovement(parent: HTMLElement, _opts: ImprovementMountOpt
             metrics: [],
             confidential: false,
             endorsement: false,
+            period: f.period !== "" ? f.period : currentPeriod,
           },
+          periods: periodsOnOffer(prSettings.period, currentPeriod, []),
           fiCtx: { people: assigneePeople([], roster, "search"), palette: stateColors },
           processes: { tree: processTree, siteRoots },
           canPromote: canPromoteDrivers(),
@@ -948,7 +956,9 @@ export function mountImprovement(parent: HTMLElement, _opts: ImprovementMountOpt
               flag: "" as const,
               flagNote: "",
               endorsement: v.endorsement,
-              period: f.period !== "" ? f.period : currentPeriod,
+              // the form's Start year (report 7, 2026-12-13); it opens on
+              // the year the filter shows, else the current one
+              period: v.period !== undefined && v.period !== "" ? v.period : f.period !== "" ? f.period : currentPeriod,
               toPeriod: "",
               roles: v.roles,
               priorities: v.priorities.map((l) => ({ priorityId: l.priorityId, primary: l.primary })),

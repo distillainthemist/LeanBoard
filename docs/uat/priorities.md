@@ -282,13 +282,13 @@ persona: orgowner
 modules: priorities/prioritiesScreen.ts priorities/lifecycle.ts priorities/model.ts
 preconditions: you manage an org with three active priorities whose planned end is this year: one under a sub-pillar that continues next year, one under a sub-pillar that ENDS this year with nothing following it, and (on another company or year) one where next year has no sub-pillars at all; an org that only adopted one of them
 steps:
-1. On this year, open a priority's ⋮ menu. Step to next year and read the three tiles.
-2. On the first, ⋮ → "Extend to <next year>".
-3. On the second, ⋮ → "Extend to <next year>"; choose a sub-pillar and press Place.
-4. On the third, ⋮ → "Extend to <next year>".
+1. On this year, open a priority's ⋮ menu. Step to next year, which has not begun, and open the band "Planned to end before <next year>" at the foot of the matrix.
+2. On the first, press "Extend to <next year>" under its tile.
+3. On the second, press "Extend to <next year>"; choose a sub-pillar and press Place.
+4. On the third, press "Extend to <next year>".
 5. Open the first priority's History tab.
-6. As the adopting org, read the tile and its ⋮.
-expected: step 1 this year the menu has no Extend — the priority is not past its end; next year each tile reads "⟳ Past its planned end (<this year>) — review"; step 2 the flag goes at once and NOTHING is asked — two clicks; its planned end is next year; step 3 the planned end moves and ONE question follows, "Place under a sub-pillar", offering next year's sub-pillars; placed, it sits under the one chosen from next year on and this year shows it where it was; step 4 it is extended and a notice says no sub-pillars are set for next year, so it is Unplaced until they are; step 5 History reads "extended to <next year> — planned end was <this year>" with who and when; step 6 the adopting org sees the flag and no Extend. "Complete…" and "Archive…" are in the same menu as before (2026-11-25 report 23)
+6. As the adopting org, step to next year and read the band.
+expected: step 1 this year the menu has no Extend — the priority is not past its end; next year the three are NOT in the columns and no tile reads "Past its planned end": they are in the band, each with "Extend to <next year>" (from 2026-12-13; before, they sat in the columns flagged as past an end that had not come); step 2 the tile leaves the band for its column at once and NOTHING is asked — one click; its planned end is next year; step 3 the planned end moves and ONE question follows, "Place under a sub-pillar", offering next year's sub-pillars; placed, it sits under the one chosen from next year on and this year shows it where it was; step 4 it is extended and a notice says no sub-pillars are set for next year, so it is Unplaced until they are; step 5 History reads "extended to <next year> — planned end was <this year>" with who and when; step 6 the adopting org sees the tile in the band with "Extended by <the owning org>" and no button. "Complete…" and "Archive…" are in the tile's menu as before (2026-11-25 report 23). In a year that HAS begun, a priority still open past its planned end stays in its column with "⟳ Past its planned end (<year>) — review" and Extend in its ⋮ — UAT-PRI-045
 
 ### UAT-PRI-022 — Details: a changed start year, and a year with no sub-pillars
 persona: orgowner
@@ -579,3 +579,27 @@ steps:
 4. Open the priority's Charter tab again.
 5. Open the second priority → Charter and read the button.
 expected: step 1 it reads "Edit charter ↗"; the charter below it is read-only, as before; step 2 the initiative's Charter card opens, not the board overview; its empty fields read "✎ Click to add"; step 3 the word is kept; the first Back shows the initiative's board and the second returns to Priorities with the priority's popup open; step 4 the Charter tab shows the word; step 5 it reads "Open board ↗", as before: a completed initiative's charter is not edited
+
+### UAT-PRI-045 — A year not yet begun holds only what is planned into it
+persona: orgowner
+modules: priorities/model.ts priorities/prioritiesScreen.ts
+preconditions: you manage an org with, this year: two active priorities planned to end this year, one planned to end next year, one with no planned end, and one planned to end LAST year and still open
+steps:
+1. On this year, read the matrix.
+2. Step to next year. Read the columns, then the foot of the matrix.
+3. Open the band. Press "Extend to <next year>" on one tile.
+4. Open the executive summary for next year, and the poster.
+5. Step three years ahead and read the columns and the band.
+6. Step back to this year.
+expected: step 1 all five are in their columns; only the one planned to end last year reads "⟳ Past its planned end (<last year>) — review"; no band; step 2 the columns hold the priority planned into next year and the one with no planned end, and NO tile reads "past its planned end"; at the foot a folded band reads "Planned to end before <next year>" and "3 priorities"; step 3 open, the three tiles sit side by side, each with "Extend to <next year>"; the one extended moves to its column and the band reads 2; step 4 the summary's walk and the poster hold what the columns hold, and nothing from the band; step 5 the columns hold the priority with no planned end only (and any planned that far); the band holds every other open one; step 6 nothing on this year has changed, apart from the planned end of the one extended. When next year begins, whatever is still in its band and still open is back in its column with the review flag: a planned end never closes a priority
+
+### UAT-PRI-046 — Years up to ten ahead can be chosen
+persona: orgowner
+modules: priorities/model.ts priorities/prioritiesScreen.ts priorities/dialogs.ts priorities/settingsTab.ts
+preconditions: an org you manage whose priorities all start and end this year or earlier
+steps:
+1. Press the year pill and read the list. Step with › as far as it goes.
+2. Open a priority → Details. Read the Start period and Planned end lists. Set Planned end five years ahead and Save.
+3. Step to that year, and to the year after it.
+4. As a super admin: Settings → Priorities, and read the pillars' year in view.
+expected: step 1 the list runs to ten years past the current one, and › stops there (before 2026-12-13 it stopped at next year); a far year's matrix has its columns, from pillars with no end year; step 2 both lists run to ten years ahead; the save is taken; step 3 in the year it ends the priority is in its column; in the year after, it is in the band "Planned to end before <year>"; step 4 the year in view runs to ten years ahead; "Change for <year>…" still moves one year at a time

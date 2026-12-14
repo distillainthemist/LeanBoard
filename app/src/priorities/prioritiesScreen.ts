@@ -112,6 +112,8 @@ import {
   periodsOnOffer as periodsOffered,
   pillarsLiveIn,
   priorityLiveIn,
+  endsBefore,
+  plannedOut,
   reviewDue,
   OrgRef,
   orgKey,
@@ -250,7 +252,7 @@ function makeStatusesFor(
 /** The Proposed row: collapsed until the person opens it, for the session. */
 /** The decision zone's rows (2026-11-18): open unless the person folds
  *  one, for the session. Proposed was folded by default until then. */
-const zoneOpen = { proposed: true, cascaded: true, unplaced: true };
+const zoneOpen = { proposed: true, cascaded: true, unplaced: true, plannedOut: false };
 
 export function mountPriorities(parent: HTMLElement, opts: PrioritiesMountOpts = {}): () => void {
   const card = opts.card ?? null;
@@ -775,7 +777,7 @@ export function mountPriorities(parent: HTMLElement, opts: PrioritiesMountOpts =
       initiativesChanged: reloadInitiatives,
       open: (p) => openOverlay(p),
       // past its planned end in the year in view, and the flag's answer
-      reviewDue: (p) => reviewDue(settings.period, p, state.period),
+      reviewDue: (p) => endsBefore(settings.period, p, state.period),
       extend: (p) => extendPriority(p),
       straightAt,
     };
@@ -852,6 +854,8 @@ export function mountPriorities(parent: HTMLElement, opts: PrioritiesMountOpts =
       } else {
         wrap.appendChild(renderMatrix(columns, null));
       }
+      const plannedOutBand = renderPlannedOut();
+      if (plannedOutBand) wrap.appendChild(plannedOutBand);
       const unplacedBand = renderUnplaced();
       if (unplacedBand) wrap.appendChild(unplacedBand);
       wrap.appendChild(renderOther());
@@ -1546,11 +1550,23 @@ export function mountPriorities(parent: HTMLElement, opts: PrioritiesMountOpts =
           // and the tile, which all read this list (issue 13, 2026-11-16)
           p.status !== "proposed" &&
           priorityLiveIn(settings.period, p, state.period) &&
+          // a year not yet begun holds only what is planned INTO it: one
+          // planned to end before it waits in the band below the matrix
+          // (report 3, 2026-12-13). This list feeds the rows, the tallies,
+          // the walk and the poster, so they all follow together.
+          !plannedOut(settings.period, p, state.period, currentPeriod) &&
           (state.status === "all" ||
             // a past year's "active" = live in that year (liveThen): one
             // completed since still belongs on the year it ran in
             (state.status === "active" ? p.status === "active" || (viewingPast() && liveThen(settings.period, p, state.period)) : p.status === "completed"))
       );
+    };
+    /** Open priorities planned to end before the year in view, while that
+     *  year has not begun: out of the columns until extended into it. */
+    const plannedOutFor = (org: OrgRef): Priority[] => {
+      if (state.status === "completed") return [];
+      const { own, adopted } = forOrg(org);
+      return [...own, ...adopted].filter((p) => priorityLiveIn(settings.period, p, state.period) && plannedOut(settings.period, p, state.period, currentPeriod));
     };
     /** The org's own proposals, live in the viewed year. */
     const proposedFor = (org: OrgRef): Priority[] =>
@@ -1568,7 +1584,7 @@ export function mountPriorities(parent: HTMLElement, opts: PrioritiesMountOpts =
     /** Is there anything at all in the decision zone? */
     const zoneAny = (): boolean => {
       const waiting = waitingHere();
-      return proposedFor(state.org).length + waiting.fromBelow.length + waiting.fromAbove.length + orphansOf(visibleFor(state.org), colOf, livePillars()).length > 0;
+      return proposedFor(state.org).length + waiting.fromBelow.length + waiting.fromAbove.length + orphansOf(visibleFor(state.org), colOf, livePillars()).length + plannedOutFor(state.org).length > 0;
     };
     /** The decision zone as a STACK (programme D11, 2026-11-25): the
      *  matrix lays its rows out in the sub-pillar columns; the phone and
@@ -1587,13 +1603,15 @@ export function mountPriorities(parent: HTMLElement, opts: PrioritiesMountOpts =
         ["Cascaded to you", cardsOf(waiting.fromAbove)],
       ];
       const unplaced = renderUnplaced();
-      if (groups.every(([, cards]) => cards.length === 0) && unplaced === null) return null;
+      const plannedOutBand = renderPlannedOut();
+      if (groups.every(([, cards]) => cards.length === 0) && unplaced === null && plannedOutBand === null) return null;
       const box = el("div", "app-cp-zonestack");
       for (const [name, cards] of groups) {
         if (cards.length === 0) continue;
         box.appendChild(el("div", "app-cp-ph-h app-cp-zonestack-h", name));
         for (const c of cards) box.appendChild(c);
       }
+      if (plannedOutBand) box.appendChild(plannedOutBand);
       if (unplaced) box.appendChild(unplaced);
       return box;
     };
@@ -1899,6 +1917,49 @@ export function mountPriorities(parent: HTMLElement, opts: PrioritiesMountOpts =
       return box;
     };
 
+    /** The band of a year NOT YET BEGUN (issue review 2026-12-13, report
+     *  3): open priorities planned to end before it. They are not in that
+     *  year's columns — a future year holds only what is planned into it
+     *  — and one click extends one into the year. One click EACH (Ben):
+     *  an "extend all" would be the yearly carry-forward that 2026-10-02
+     *  replaced. Folded by default; the count says what waits. */
+    const renderPlannedOut = (): HTMLElement | null => {
+      const waiting = plannedOutFor(state.org);
+      if (waiting.length === 0) return null;
+      const adoptedIds = new Set(forOrg(state.org).adopted.map((p) => p.id));
+      const box = el("div", "app-cp-unplacedband app-cp-plannedoutband");
+      const open = zoneOpen.plannedOut;
+      const label = el("button", "app-cp-label app-cp-proposedlabel", `${open ? "▾" : "▸"} Planned to end before ${state.period}`) as HTMLButtonElement;
+      label.type = "button";
+      label.title = `${waiting.length} priorit${waiting.length === 1 ? "y" : "ies"} planned to end before ${state.period}. ${state.period} has not begun, so they are not in its columns: extend the ones that continue.`;
+      label.setAttribute("aria-expanded", String(open));
+      label.addEventListener("click", () => {
+        zoneOpen.plannedOut = !zoneOpen.plannedOut;
+        render();
+      });
+      const cell = el("div", "app-cp-cell app-cp-unplacedrow");
+      if (!open) {
+        cell.appendChild(el("span", "app-cp-muted", `${waiting.length} priorit${waiting.length === 1 ? "y" : "ies"}`));
+      } else {
+        for (const p of waiting) {
+          const adopted = adoptedIds.has(p.id);
+          const item = el("div", "app-cp-unplaceditem");
+          item.appendChild(priorityCard(p, adopted, "comfortable"));
+          if (!adopted && canManageOrg(viewer, p.org, owners)) {
+            const extend = el("button", "app-link", `Extend to ${state.period}`) as HTMLButtonElement;
+            extend.type = "button";
+            extend.addEventListener("click", () => void extendPriority(p));
+            item.appendChild(extend);
+          } else {
+            item.appendChild(el("span", "app-cp-muted", adopted ? `Extended by ${orgName(p.org)}` : "Extended by its org's owner"));
+          }
+          cell.appendChild(item);
+        }
+      }
+      box.append(label, cell);
+      return box;
+    };
+
     /** "Place under…": the year's sub-pillars; the priority sits under
      *  the one chosen FROM that year on, its earlier years as they were. */
     const placeUnder = (p: Priority): Promise<void> =>
@@ -1982,7 +2043,7 @@ export function mountPriorities(parent: HTMLElement, opts: PrioritiesMountOpts =
         card.appendChild(el("div", "app-cp-flag", p.status === "completed" ? "✓ Completed" : p.status === "archived" ? "▣ Archived" : "▣ Retired"));
       }
       if (parentClosed(p, data.priorities)) card.appendChild(el("div", "app-cp-flag app-cp-flag-amber", "▲ Parent completed — decide"));
-      if (reviewDue(settings.period, p, state.period)) card.appendChild(el("div", "app-cp-flag app-cp-flag-amber", `⟳ Past its planned end (${p.plannedEnd}) — review`));
+      if (reviewDue(settings.period, p, state.period, currentPeriod)) card.appendChild(el("div", "app-cp-flag app-cp-flag-amber", `⟳ Past its planned end (${p.plannedEnd}) — review`));
       // owner actions (⋮): P1 offers Edit + reorder; Cascade to… / Complete arrive with P2
       if ((canManage() && !adopted) || (adopted && canRaiseOn(p))) {
         const kebab = el("button", "app-cp-kebab", "⋮") as HTMLButtonElement;
@@ -2021,9 +2082,10 @@ export function mountPriorities(parent: HTMLElement, opts: PrioritiesMountOpts =
         item("Add action…", () => addActionTo(p), !canRaiseOn(p)),
         item("Move up", () => void reorder(siblings, i, i - 1), i <= 0),
         item("Move down", () => void reorder(siblings, i, i + 1), i < 0 || i >= siblings.length - 1),
-        // past its planned end in the year in view: the flag's own answer
-        // (report 23, 2026-11-25), while the tile shows the flag
-        reviewDue(settings.period, p, state.period) && item(`Extend to ${state.period}`, () => void extendPriority(p)),
+        // its planned end is before the year in view: the flag's own
+        // answer (report 23, 2026-11-25) — and the way INTO a year not
+        // yet begun, from the band (report 3, 2026-12-13)
+        endsBefore(settings.period, p, state.period) && item(`Extend to ${state.period}`, () => void extendPriority(p)),
       ]);
       cleanups.push(() => m.close());
     };

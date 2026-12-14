@@ -110,7 +110,9 @@ describe("a pillar renamed from a year", () => {
   // "Safety" ran to FY26; from FY27 it is "People and Safety First"
   const old = pillar("s1", { name: "Safety", toPeriod: "FY26" });
   const next = pillar("s2", { name: "People and Safety First", fromPeriod: "FY27", succeedsId: "s1" });
-  const pillars = [old, next, pillar("x")];
+  // their pillar is in the list: a sub-pillar is a column only under a
+  // pillar that is in force (2026-12-13, report 3b)
+  const pillars = [pillar("top", { level: 1, parentId: "" }), old, next, pillar("x")];
 
   it("links its versions either way round", () => {
     expect(pillarVersions("s1", pillars).map((p) => p.id).sort()).toEqual(["s1", "s2"]);
@@ -124,6 +126,25 @@ describe("a pillar renamed from a year", () => {
     expect(pillarIdIn(settings, p, "FY27", pillars)).toBe("s2");
     const q = pr("q", { pillarId: "s2", period: "FY25" });
     expect(pillarIdIn(settings, q, "FY25", pillars)).toBe("s1");
+  });
+
+  it("follows the links whenever its sub-pillar is not a COLUMN in the year (report 3b, 2026-12-13)", () => {
+    const T = (id: string, over: Partial<Pillar> = {}) => pillar(id, { level: 1, parentId: "", ...over });
+    const tops = [T("t26", { toPeriod: "2026" }), T("t27", { fromPeriod: "2027", succeedsId: "t26" })];
+    const p = pr("p", { pillarId: "s26", period: "2026" });
+    // 1. the sub-pillar ended and is followed: placed, as it always was
+    const ended = [...tops, pillar("s26", { parentId: "t26", toPeriod: "2026" }), pillar("s27", { parentId: "t27", fromPeriod: "2027", succeedsId: "s26" })];
+    expect(pillarIdIn(settings, p, "2027", ended)).toBe("s27");
+    // 2. the sub-pillar was NEVER ended, its pillar was, and it is followed:
+    //    it used to look in force by its own years, and the priority went
+    //    to Unplaced although a follower was there
+    const orphan = [...tops, pillar("s26", { parentId: "t26" }), pillar("s27", { parentId: "t27", fromPeriod: "2027", succeedsId: "s26" })];
+    expect(pillarIdIn(settings, p, "2027", orphan)).toBe("s27");
+    expect(pillarIdIn(settings, p, "2026", orphan)).toBe("s26"); // its own year is untouched
+    // 3. the sub-pillar ended and NOTHING follows it: unplaced, correctly — the stored id comes back
+    const alone = [...tops, pillar("s26", { parentId: "t26", toPeriod: "2026" }), pillar("s27", { parentId: "t27", fromPeriod: "2027" })];
+    expect(pillarIdIn(settings, p, "2027", alone)).toBe("s26");
+    expect(groupByColumn([alone[3]], [p], (x) => pillarIdIn(settings, x, "2027", alone)).unplaced).toEqual([p]);
   });
 
   it("leaves a priority under an ended pillar with no successor to be shown as unplaced", () => {

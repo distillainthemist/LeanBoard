@@ -334,3 +334,27 @@ steps:
 4. ⋮ → Download SVG, and open the file. Go back to the board and read the charter's tile.
 5. Complete the initiative, open the Charter card again, and read its fields.
 expected: step 1 the empty field with no hint reads "✎ Click to add"; the one with a hint reads ✎ and its hint; step 2 a faint ✎ shows at the field's right edge while the pointer is over it, and goes when it leaves; step 3 a text box opens in the field; the word is kept and the field no longer reads "Click to add"; step 4 neither the picture nor the tile holds a ✎ or the words "Click to add": an empty field shows a dash or its hint, as before; step 5 no ✎ and no "Click to add" anywhere: a completed initiative's charter cannot be changed
+
+### UAT-IMP-030 — The Improvement tab opens on all years
+persona: lead
+modules: improvement/improvementTab.ts sessionView.ts priorities/prioritiesScreen.ts
+preconditions: a site with an active initiative that started this year, one that starts NEXT year, and one completed last year; you have not been to the Improvement tab since opening the app
+steps:
+1. Open Priorities and step the year to next year. Open Improvement.
+2. Open Filters and read the Period pills and the Filters button's count.
+3. Pick next year's pill. Leave Improvement for Priorities, then come back.
+4. Press "Clear all".
+5. Change the site in the Improvement header, then open Priorities.
+expected: step 1 the list holds both active initiatives, this year's and next year's (before 2026-12-13 it opened on one year and hid the other); step 2 "All years" is the first pill and is lit; after it come the years that hold an initiative, this year and next — not ten years; the count does not include the period; step 3 only next year's initiative is listed; Priorities is still on the year you left it on; back on Improvement, next year is still picked; step 4 "All years" is lit again; step 5 Priorities opens on the site chosen on Improvement, and on the year IT was on: the site is shared between the two tabs, the year is not
+
+### UAT-IMP-031 — An initiative's start year is chosen and can be changed
+persona: lead
+modules: improvement/initiativeForm.ts improvement/improvementTab.ts improvement/editDetails.ts
+preconditions: you may create initiatives at your site; the Improvement tab is on "All years"
+steps:
+1. Press ＋ New and choose a template. Read the About card.
+2. Set Start year to next year, fill what is required and create it.
+3. In Filters pick this year's pill, then next year's.
+4. With next year's pill still picked, press ＋ New again and read Start year. Cancel.
+5. Open the new initiative → Edit details. Set Start year back to this year and save. Pick this year's pill.
+expected: step 1 "Start year" is a select beside Title, on the current year, running to ten years ahead; step 2 it is created; step 3 it is not listed for this year and is listed for next year; step 4 Start year opens on next year, the year the filter shows; step 5 the same select is in Edit details, on next year; saved, the initiative is listed for this year; its stage dates, actions and metrics are as they were

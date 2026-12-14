@@ -883,25 +883,69 @@ export function pillarsLiveIn(settings: PeriodSettings, pillars: Pillar[], year:
   return live.filter((p) => p.level === 1 || p.parentId === "" || tops.has(p.parentId));
 }
 
-/** Still open past its planned end, as seen from `year` — the review flag
- *  that replaces the yearly carry-forward. */
-export function reviewDue(settings: PeriodSettings, p: Priority, year: string): boolean {
-  if (p.status !== "active" || p.plannedEnd === "") return false;
+// ---- a year not yet begun (issue review 2026-12-13, report 3) ----------------
+// The year in view used to be compared only with itself: a priority still
+// open was shown in every later year, and from next year it was called
+// "past its planned end" although that end had not come. The rules below
+// take TODAY's year as well. Three questions, kept apart:
+//   endsBefore  its planned end is before the year in view — "Extend to
+//               <year>" is offered
+//   reviewDue   …and that year has begun: it stays in its column, flagged
+//   plannedOut  …and that year has NOT begun: it is out of the columns,
+//               in the band "Planned to end before <year>"
+// A planned end still never closes a priority (2026-10-02): when a year
+// begins, whatever is in its band and still open is back in its column,
+// flagged. A priority with no planned end is in every later year.
+
+/** Has `year` begun, as seen from `current` (today's year)? A label with
+ *  no year, or no `current`, counts as begun — the older behaviour. */
+export function yearBegun(settings: PeriodSettings, year: string, current: string): boolean {
+  if (year === "" || current === "") return true;
+  return comparePeriods(settings, year, current) <= 0;
+}
+
+/** Open, with a planned end before `year`. */
+export function endsBefore(settings: PeriodSettings, p: Pick<Priority, "status" | "plannedEnd">, year: string): boolean {
+  if (p.status !== "active" || p.plannedEnd === "" || year === "") return false;
   return comparePeriods(settings, p.plannedEnd, year) < 0;
 }
 
-/** Every period the picker offers: from the earliest start in the data to
- *  the later of the next period and the latest end or planned end,
- *  stepping through the years. */
+/** Still open past its planned end, as seen from a year that HAS begun —
+ *  the review flag that replaces the yearly carry-forward. */
+export function reviewDue(settings: PeriodSettings, p: Pick<Priority, "status" | "plannedEnd">, year: string, current: string): boolean {
+  return endsBefore(settings, p, year) && yearBegun(settings, year, current);
+}
+
+/** Planned to end before a year that has NOT begun: not in that year's
+ *  columns until it is extended into it. */
+export function plannedOut(settings: PeriodSettings, p: Pick<Priority, "status" | "plannedEnd">, year: string, current: string): boolean {
+  return endsBefore(settings, p, year) && !yearBegun(settings, year, current);
+}
+
+/** How many years past the current one a list of years offers (issue
+ *  review 2026-12-13, report 7; Ben: "we plan up to 10 years ahead"). A
+ *  later year used to appear only once something already ran to it —
+ *  and nothing could, since Start period and Planned end drew on the
+ *  same list. */
+export const YEARS_AHEAD = 10;
+
+/** Every period a list of years offers: from the earliest start in the
+ *  data to the later of `ahead` periods past the current one and the
+ *  latest end or planned end, stepping through the years. `ahead` is
+ *  YEARS_AHEAD wherever a year is CHOSEN; a filter over what exists
+ *  passes 1 (this year and next, plus what the data holds). */
 export function periodsOnOffer(
   settings: PeriodSettings,
   current: string,
-  spans: { start: string; end: string; planned?: string }[]
+  spans: { start: string; end: string; planned?: string }[],
+  ahead: number = YEARS_AHEAD
 ): string[] {
   const seen = new Set<string>();
   for (const sp of spans) for (const l of [sp.start, sp.end, sp.planned ?? ""]) if (l !== "") seen.add(l);
   if (current !== "") seen.add(current);
-  const next = nextPeriod(settings, current);
+  let far = current;
+  for (let n = 0; n < Math.max(1, ahead) && far !== ""; n++) far = nextPeriod(settings, far);
+  const next = far;
   if (next !== "") seen.add(next);
   const cmp = (a: string, b: string) => comparePeriods(settings, a, b);
   const sorted = [...seen].sort(cmp);
@@ -1155,8 +1199,15 @@ export function placedIn(settings: PeriodSettings, p: Pick<Priority, "pillarId" 
 export function pillarIdIn(settings: PeriodSettings, p: Pick<Priority, "pillarId" | "placements">, year: string, pillars: Pillar[]): string {
   const id = placedIn(settings, p, year);
   const own = pillars.find((x) => x.id === id);
-  if (!own || year === "" || pillarLiveIn(settings, own, year)) return id;
-  const live = pillarVersions(id, pillars).find((v) => pillarLiveIn(settings, v, year));
+  if (!own || year === "") return id;
+  // "in force" means A COLUMN in the year — its own years AND its
+  // pillar's (issue review 2026-12-13, report 3b). Asking only about its
+  // own years left a sub-pillar that was never ended, under a pillar
+  // that was, looking in force: its priorities went to Unplaced although
+  // a follower was there to take them.
+  const inForce = new Set(pillarsLiveIn(settings, pillars, year).map((x) => x.id));
+  if (inForce.has(id)) return id;
+  const live = pillarVersions(id, pillars).find((v) => inForce.has(v.id));
   return live ? live.id : id;
 }
 

@@ -66,7 +66,9 @@ const open = (mode: "create" | "edit", initial: InitiativeDraft) => {
   box.appendChild(body);
   handle = renderInitiativeForm({
     host: body, dialogHost: host, mode, sites, siteCo, roster, imp, roleDefs, fields: [...imp.standardFields, ...tplFields],
-    singleAction: false, metricRule: "none", initial, fiCtx: { people: [], palette: {} }, canPromote: false,
+    singleAction: false, metricRule: "none", initial: { ...initial, period: mode === "edit" ? "2025" : "2026" }, fiCtx: { people: [], palette: {} }, canPromote: false,
+    // the Start year (2026-12-13): its own year, then through ten ahead
+    periods: ["2025", "2026", "2027", "2028", "2029", "2030", "2031", "2032", "2033", "2034", "2035", "2036"],
     loadPriorities: async () => priorities,
   });
   const foot = el("div", "app-modal-footer");

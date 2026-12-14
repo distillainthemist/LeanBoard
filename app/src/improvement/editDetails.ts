@@ -8,7 +8,9 @@
 
 import { el, clear } from "../../../shared/ui/dom";
 import { parseOrgTree } from "../../../shared/schema/meeting";
-import { appPalettes, improvementSettingsJson, orgJson, siteCompanies } from "../store/config";
+import { appPalettes, improvementSettingsJson, orgJson, prioritySettingsJson, siteCompanies } from "../store/config";
+import { comparePeriods, parsePrioritySettings, periodFor, periodsOnOffer } from "../priorities/model";
+import { todayIso } from "../../../shared/schema/id";
 import { paletteMap } from "../../../shared/palette";
 import { assigneePeople } from "../../../shared/schema/people";
 import { listPeople } from "../store/people";
@@ -57,7 +59,7 @@ export function openEditDetails(o: EditDetailsOpts): void {
 
   void (async () => {
     const i = o.initiative;
-    const [treeRaw, siteCo, roster, impRaw, template, palettes, processNodes, siteRoots] = await Promise.all([
+    const [treeRaw, siteCo, roster, impRaw, template, palettes, processNodes, siteRoots, prSettingsRaw] = await Promise.all([
       orgJson(),
       siteCompanies(),
       listPeople(),
@@ -66,7 +68,9 @@ export function openEditDetails(o: EditDetailsOpts): void {
       appPalettes().catch(() => ({ states: [], titles: [] })),
       listProcessNodes().catch(() => []),
       allSiteProcessRoots().catch(() => ({}) as Record<string, string>),
+      prioritySettingsJson().catch(() => ""),
     ]);
+    const periodSettings = parsePrioritySettings(prSettingsRaw).period;
     clear(body);
     const sites = parseOrgTree(treeRaw);
     const imp = parseImprovementSettings(impRaw);
@@ -114,6 +118,11 @@ export function openEditDetails(o: EditDetailsOpts): void {
      *  at Save, so Cancel undoes the removal. */
     const takenOff: TemplateMetric[] = [];
 
+    // the years "Start year" offers: its own, and ten ahead of today — but
+    // never past the year it ended in
+    const startYears = periodsOnOffer(periodSettings, periodFor(periodSettings, todayIso()), [{ start: i.period, end: "" }]).filter(
+      (y) => i.toPeriod === "" || comparePeriods(periodSettings, y, i.toPeriod) <= 0
+    );
     const form = renderInitiativeForm({
       host: body,
       dialogHost: o.host,
@@ -145,7 +154,9 @@ export function openEditDetails(o: EditDetailsOpts): void {
         metrics: i.metrics,
         confidential: i.confidential,
         endorsement: i.endorsement,
+        period: i.period,
       },
+      periods: startYears,
       fiCtx: { people: assigneePeople([], roster, "search"), palette: paletteMap(palettes.states) },
       processes: { tree: buildProcessTree(processNodes), siteRoots },
       canPromote,
@@ -197,6 +208,8 @@ export function openEditDetails(o: EditDetailsOpts): void {
           priorities: v.priorities.map((l) => ({ priorityId: l.priorityId, primary: l.primary })),
           fieldValues: v.fieldValues,
           metrics: v.metrics,
+          // the start year (report 7, 2026-12-13): which years list it
+          period: v.period !== undefined && v.period !== "" ? v.period : i.period,
         };
         save.disabled = true;
         const endorsementWentOff = i.endorsement && !next.endorsement;

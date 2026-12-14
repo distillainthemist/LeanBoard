@@ -227,18 +227,54 @@ describe("spans (2026-10-02)", () => {
     expect(m.pillarsLiveIn(fy, pillars, "FY27").map((p) => p.id)).toEqual(["new", "new-sub"]);
     expect(m.pillarsLiveIn(fy, pillars, "").map((p) => p.id)).toEqual(["old", "old-sub", "new", "new-sub"]);
   });
-  it("review is due once the viewed year passes the planned end of an open priority", async () => {
+  it("review is due once the viewed year passes the planned end of an open priority — in a year that has begun", async () => {
     const m = await import("../priorities/model");
-    expect(m.reviewDue(fy, pr("A", site, { plannedEnd: "FY27" }), "FY27")).toBe(false);
-    expect(m.reviewDue(fy, pr("A", site, { plannedEnd: "FY27" }), "FY28")).toBe(true);
-    expect(m.reviewDue(fy, pr("A", site, { plannedEnd: "FY27", status: "completed" }), "FY28")).toBe(false);
-    expect(m.reviewDue(fy, pr("A"), "FY40")).toBe(false);
+    // today is FY28: FY28 and earlier have begun
+    expect(m.reviewDue(fy, pr("A", site, { plannedEnd: "FY27" }), "FY27", "FY28")).toBe(false);
+    expect(m.reviewDue(fy, pr("A", site, { plannedEnd: "FY27" }), "FY28", "FY28")).toBe(true);
+    expect(m.reviewDue(fy, pr("A", site, { plannedEnd: "FY27", status: "completed" }), "FY28", "FY28")).toBe(false);
+    expect(m.reviewDue(fy, pr("A"), "FY40", "FY40")).toBe(false);
   });
-  it("the picker runs from the earliest start to the later of next and the latest end", async () => {
+  it("a year not yet begun holds only what is planned into it (report 3, 2026-12-13)", async () => {
     const m = await import("../priorities/model");
-    expect(m.periodsOnOffer(fy, "FY27", [])).toEqual(["FY27", "FY28"]);
-    expect(m.periodsOnOffer(fy, "FY27", [{ start: "FY24", end: "FY25" }, { start: "FY27", end: "", planned: "FY30" }])).toEqual(["FY24", "FY25", "FY26", "FY27", "FY28", "FY29", "FY30"]);
-    expect(m.periodsOnOffer(fy, "2026", [{ start: "2024", end: "" }])).toEqual(["2024", "2025", "2026", "2027"]);
+    const ends26 = pr("A", site, { plannedEnd: "2026" });
+    // December 2026, looking at 2027: the reporter's case
+    expect(m.yearBegun(fy, "2027", "2026")).toBe(false);
+    expect(m.endsBefore(fy, ends26, "2027")).toBe(true);
+    expect(m.reviewDue(fy, ends26, "2027", "2026")).toBe(false); // nothing is "past" an end that has not come
+    expect(m.plannedOut(fy, ends26, "2027", "2026")).toBe(true); // out of the columns, in the band
+    // the same priority, the same view, once 2027 has begun: back in its column, flagged
+    expect(m.yearBegun(fy, "2027", "2027")).toBe(true);
+    expect(m.reviewDue(fy, ends26, "2027", "2027")).toBe(true);
+    expect(m.plannedOut(fy, ends26, "2027", "2027")).toBe(false);
+    // the current year and a past one are as they always were
+    expect(m.plannedOut(fy, ends26, "2026", "2026")).toBe(false);
+    expect(m.reviewDue(fy, pr("B", site, { plannedEnd: "2025" }), "2026", "2026")).toBe(true);
+    // extended into the year, or with no planned end: in the columns of a future year
+    expect(m.plannedOut(fy, pr("C", site, { plannedEnd: "2027" }), "2027", "2026")).toBe(false);
+    expect(m.plannedOut(fy, pr("D"), "2031", "2026")).toBe(false);
+    // far ahead: planned to end 2029, seen from 2033 in 2026
+    expect(m.plannedOut(fy, pr("E", site, { plannedEnd: "2029" }), "2033", "2026")).toBe(true);
+    // closed priorities are neither
+    expect(m.plannedOut(fy, pr("F", site, { plannedEnd: "2026", status: "completed" }), "2027", "2026")).toBe(false);
+    // no year in view, or no today: the older behaviour, never "out"
+    expect(m.plannedOut(fy, ends26, "", "2026")).toBe(false);
+    expect(m.plannedOut(fy, ends26, "2027", "")).toBe(false);
+  });
+  it("a list of years runs from the earliest start to ten years ahead, or the latest end if later (report 7, 2026-12-13)", async () => {
+    const m = await import("../priorities/model");
+    expect(m.YEARS_AHEAD).toBe(10);
+    // the reporter's case: every priority ends in 2026, and 2036 is still on offer
+    expect(m.periodsOnOffer(fy, "2026", [{ start: "2026", end: "", planned: "2026" }, { start: "2025", end: "2025" }])).toEqual(["2025", "2026", "2027", "2028", "2029", "2030", "2031", "2032", "2033", "2034", "2035", "2036"]);
+    expect(m.periodsOnOffer(fy, "FY27", []).slice(-1)).toEqual(["FY37"]);
+    // something already planned beyond the ten years stretches the list
+    expect(m.periodsOnOffer(fy, "2026", [{ start: "2026", end: "", planned: "2040" }]).slice(-1)).toEqual(["2040"]);
+  });
+  it("a FILTER over what exists passes 1: this year, next, and what the data holds", async () => {
+    const m = await import("../priorities/model");
+    expect(m.periodsOnOffer(fy, "FY27", [], 1)).toEqual(["FY27", "FY28"]);
+    expect(m.periodsOnOffer(fy, "FY27", [{ start: "FY24", end: "FY25" }, { start: "FY27", end: "", planned: "FY30" }], 1)).toEqual(["FY24", "FY25", "FY26", "FY27", "FY28", "FY29", "FY30"]);
+    expect(m.periodsOnOffer(fy, "2026", [{ start: "2024", end: "" }], 1)).toEqual(["2024", "2025", "2026", "2027"]);
   });
   it("close reasons no longer carry forward", () => {
     expect([...CLOSE_REASONS_EXPORT()]).toEqual(["Achieved", "Superseded", "No longer relevant"]);

@@ -23,6 +23,8 @@ export interface PrioritiesView {
 }
 
 export interface ImprovementView {
+  /** The year filtered to; "" = all years, the default. */
+  period: string;
   pdca: string;
   status: string;
   flagOnly: boolean;
@@ -45,6 +47,13 @@ export function sharedView(): SharedView {
 }
 export function rememberShared(org: string, period: string): void {
   shared = { org, period };
+}
+/** The org in view, leaving the year as it is — the Improvement tab's
+ *  (2026-12-13, observed item O1): it shares its org with Priorities,
+ *  but its year is its own ("all years" by default), so it neither
+ *  follows nor changes the matrix's year. */
+export function rememberSharedOrg(org: string): void {
+  shared = { org, period: shared.period };
 }
 
 export function prioritiesView(): PrioritiesView | null {

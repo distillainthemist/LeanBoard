@@ -202,8 +202,9 @@ export interface LifecycleCtx {
   initiativesChanged: () => Promise<void>;
   /** Open the detail overlay for a priority (used by the review list). */
   open: (p: Priority) => void;
-  /** Past its planned end in the year in view: the tile shows its
-   *  review flag, and "Extend to <year>" is the flag's own answer. */
+  /** Its planned end is before the year in view (`endsBefore`): "Extend
+   *  to <year>" is offered — the review flag's own answer, and the way
+   *  into a year not yet begun. */
   reviewDue: (p: Priority) => boolean;
   extend: (p: Priority) => Promise<void>;
   /** Does `org` still have live initiatives linked STRAIGHT to the
@@ -1376,7 +1377,8 @@ export function openPriorityOverlay(ctx: LifecycleCtx, p: Priority, adoptedAt: O
           })();
         }, true);
         adoptItems(item);
-        // past its planned end in the year in view: the flag's own answer
+        // its planned end is before the year in view: the flag's own
+        // answer, and the way into a year not yet begun (2026-12-13)
         if (ctx.reviewDue(live)) {
           item(`Extend to ${ctx.viewYear()}`, () => {
             void ctx.extend(live).then(() => {
