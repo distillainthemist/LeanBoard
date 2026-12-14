@@ -708,6 +708,30 @@ exists. Built and pushed to dev 2026-12-14; not test-walked on its own.
 | 1, where it sits | The DETAILS TAB, in the right column under Sub-pillar, AND a "📎 n" chip in the popup's header, shown at zero, which opens Details. Not a ninth tab | Choice 1 |
 | 1, the initiative's chip | Shows at zero ("📎 0"), opens the details pane's attachments as now (settled in the review) | Settled |
 
+**Built 2026-12-14, on dev `v0.104.0-38-g8413311`, unreleased.**
+
+- `AttachmentParentKind` gains "priority"; `parentKindOf` reads a
+  stored kind. `attachments/prioritySlot.ts` mounts the one list. The
+  popup (`priorities/lifecycle.ts`) mounts ONE block as it opens, so
+  the header's chip has its count, and moves it into the Details tab's
+  right column (the form there is rebuilt after a save).
+  `removeAttachmentsOf` (`store/attachments.ts`), called by
+  `deletePriority` after the row has gone.
+- The initiative's chip (`improvement/boardHeader.ts`) is no longer
+  hidden at zero.
+- Harness, Priorities: the chip reads "📎 0"; pressed, Details opens
+  with the block under Sub-pillar; a link added is listed at once, the
+  chip reads "📎 1", and the Details Save is untouched. UAT-PRI-048,
+  UAT-IMP-032. 2,111 tests.
+- **Not seen running.** A real file upload to a priority; an org
+  holding it as written, and one with its own version; a priority
+  deleted with a file on it; the initiative's chip at zero.
+
+#### Ben's test walk of tranche 5 on dev
+
+| # | Check | Result |
+|---|---|---|
+
 ## Non-software actions
 
 | Issue | Action | Owner | Due |
