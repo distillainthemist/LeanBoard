@@ -4814,9 +4814,9 @@
         "As A: open it again, set PDCA to Do, Save. Open it once more and try Closed with a part still to do; drag its card into Done on the Kanban.",
         "As A: open an action that has several people, untick one of them, Save."
        ],
-       "expected": "step 1 ticking a second person does NOT untick the first (no explanatory line appears under the people); the card names the first person \"+2\" with a \"0 / 3 done\" chip (who is still to do it on hover) on every view; step 2 B's tick shows \"1 / 3 done\" for everyone; A's tick on the card records A's OWN part only — the circle becomes an outlined tick, the action stays open and reads \"2 / 3 done\" — and, made from a screen that had not seen B's tick, does not undo it; for someone who is not on the action the circle is dashed and does nothing, and its tooltip says how many parts are done; step 3 the Who grid of this saved shared action lists ONLY the three people on it — the people who have to sign off — with \"Search everyone…\" as its first box (typing there finds and adds anyone else, the rest of the meeting included); each person's box is a SIGN-OFF box, not a tick box: a circle at its left — green with a tick for a part that is done, empty for one still to do — and a small ✕ at its right that takes the person off the action; pressing anywhere on the box records that person's part and can never untick them by accident; \"n / 3 people completed\" sits at the right of the \"＋ Cascade to team…\" line —; there is no separate Parts list and no explanatory line under the people or under the PDCA row; pressing C's box closes the action on Save (Closed, struck through; on an initiative that asks for endorsement it waits for its endorser instead); step 4 reopening reopens every part (\"0 / 3 done\"); with a part still to do, Closed is greyed (its tooltip says how many people have not completed their part) — a shared action closes ONLY when every person has done theirs, and the last circle ticked closes it by itself; a card dragged into Done goes back and the card says why for a few seconds; step 5 the other people stay on the action with their parts as they were — only the unticked person leaves (before this release a save from the dialog kept one person)",
-       "hash": "0a9406a9",
-       "changed": "2026-11-17"
+       "expected": "step 1 ticking a second person does NOT untick the first (no explanatory line appears under the people); the card names the first person \"+2\" with a \"0 / 3 done\" chip (who is still to do it on hover) on every view; step 2 B's tick shows \"1 / 3 done\" for everyone; A's tick on the card records A's OWN part only — the circle becomes an outlined tick, the action stays open and reads \"2 / 3 done\" — and, made from a screen that had not seen B's tick, does not undo it; for someone who is not on the action the circle is dashed and does nothing, and its tooltip says how many parts are done; step 3 the Who grid of this saved shared action lists ONLY the three people on it — the people who have to sign off — with \"Search everyone…\" as its first box (typing there finds and adds anyone else, the rest of the meeting included); each person's box is a SIGN-OFF box, not a tick box: a circle at its left — green with a tick for a part that is done, empty for one still to do — and a small ✕ at its right that takes the person off the action; pressing anywhere on the box records that person's part and can never untick them by accident; \"n / 3 people completed\" sits at the right of the \"＋ Cascade to team…\" line —; there is no separate Parts list and no explanatory line under the people or under the PDCA row; pressing C's box closes the action on Save (Closed, struck through; on an initiative that asks for endorsement it waits for its endorser instead); step 4 reopening reopens every part (\"0 / 3 done\"); with a part still to do, Closed ASKS before it closes (\"<n> people have not completed their part. Complete all <n> and close?\" — UAT-ACT-019; until 2026-12-13 it was greyed) — a shared action closes ONLY when every person's part is done, and the last circle ticked closes it by itself; a card dragged into Done goes back and the card says why for a few seconds; step 5 the other people stay on the action with their parts as they were — only the unticked person leaves (before this release a save from the dialog kept one person)",
+       "hash": "067a6cb2",
+       "changed": "2026-12-14"
       },
       {
        "id": "UAT-ACT-009",
@@ -5062,6 +5062,29 @@
        "expected": "step 1 the comment box takes the whole width of the comments column; under it, on ONE row, \"Tell the others\" is a tick at the left and Add is at the right; the tick is off; its hover names the other assignee and the person who raised the action, and never the tester; step 2 the first row reads \"not saved yet · the others will be told\" and the tick is off again; the second row reads \"not saved yet\" alone; step 3 nothing is sent until Save; after it the first comment carries a faint line \"Told <the two names> in Teams\" and the second carries none; step 4 each got ONE Teams message naming the tester, the action and the first comment's words, with a link that opens the action's board; neither got the second comment; the tester got nothing; step 5 the comment reads \"edited\" and keeps its \"Told …\" line; nobody gets a second message; step 6 the comment left in the box is saved and sent, as the tick stood; step 7 neither has the tick: the tester is the only person on the second action, and a new action is not offered it",
        "hash": "d8c7205e",
        "changed": "2026-12-09"
+      },
+      {
+       "id": "UAT-ACT-019",
+       "title": "Closed asks on a shared action, and does the parts",
+       "journey": "Journey 4 — Shared actions, support, duplicate and message (2026-11-17)",
+       "persona": "owner",
+       "modules": [
+        "shared/ui/actionUi.ts",
+        "shared/ui/closingParts.ts",
+        "shared/schema/actions.ts"
+       ],
+       "preconditions": "an open action with three people on it and no part done; a second open action with NOBODY on it; you are not one of the three",
+       "steps": [
+        "Open the first action and press Closed. Read the question and press Cancel.",
+        "Press Closed again and answer \"Complete all and close\". Read the circles and the count.",
+        "Press Do. Read the circles and the count.",
+        "Press Closed and answer yes again. Press one person's circle.",
+        "Press Closed, answer yes, and Save. Open the action again and hover each circle.",
+        "Open the second action. Press Closed, then tick three people in Who. Save."
+       ],
+       "expected": "step 1 Closed is not greyed; a bar inside the dialog asks \"3 people have not completed their part. Complete all 3 and close?\"; Cancel leaves the state and the circles as they were; step 2 the state is Closed, every circle is ticked and the count reads \"3 / 3 people completed\"; step 3 the state is Do and the circles are back as they were, \"0 / 3\": leaving Closed puts back what closing did; step 4 the pressed circle is un-ticked, the other two stay ticked, and the state goes to Do: a circle pressed by hand is a statement about that one part; step 5 the action is closed; each circle reads \"Signed off by <you> for <them>\" with the date; step 6 Closed is chosen with no question (nobody is on it yet); each person ticked arrives with their part done and the state STAYS Closed — until 2026-12-13 the second tick dropped it to Do and greyed Closed; saved, the action is closed with three parts done",
+       "hash": "8c26044c",
+       "changed": "2026-12-14"
       }
      ]
     }

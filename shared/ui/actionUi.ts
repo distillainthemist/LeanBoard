@@ -28,6 +28,7 @@ import {
   selectInput,
 } from "./dialog";
 import type { DialogHandle } from "./dialog";
+import { closeAllQuestion, closeParts, handPressed, leaveClosing, newClosingParts } from "./closingParts";
 
 export interface ActionForm {
   el: HTMLElement;
@@ -39,8 +40,14 @@ export interface ActionForm {
   dates: HTMLElement;
   apply: (action: LtkAction) => void;
   /** Parts still to do as the form stands — more than 0 on a shared
-   *  action someone has not finished: it cannot be Closed yet. */
+   *  action someone has not finished: Closed asks before it does them. */
   outstanding: () => number;
+  /** Closed is chosen (true): every outstanding part is done and a
+   *  person ticked from now on arrives done. Left (false): what closing
+   *  did is put back (closingParts.ts). */
+  closing: (on: boolean) => void;
+  /** Nobody has a part on record yet: the action is being raised. */
+  fresh: () => boolean;
   /** How many people are picked. */
   pickedCount: () => number;
   /** The people or their parts changed. */
@@ -285,6 +292,8 @@ export function buildActionForm(
   // boxes would bury the form.
   /** Parts ticked or unticked here, by person (issue 10). */
   const staged = new Map<string, boolean>();
+  /** Closed chosen in the dialog: the parts it did (closingParts.ts). */
+  const closingState = newClosingParts();
   let refreshShared: () => void = () => undefined;
   const peopleListeners: (() => void)[] = [];
 
@@ -324,6 +333,9 @@ export function buildActionForm(
       // inside the person's label: the click is the part's, not the tick's
       e.preventDefault();
       e.stopPropagation();
+      // a circle pressed by hand is a statement about THAT part: closing
+      // ends, and what it completed stands
+      handPressed(closingState);
       staged.set(keyOf(person), !partDone(person));
       refreshShared();
     });
@@ -604,6 +616,13 @@ export function buildActionForm(
     if (st !== undefined) return st;
     return initialAssignees.find((x) => (x.whoId !== "" && x.whoId === person.whoId) || x.who === person.who)?.done ?? false;
   };
+  /** The same, by a person's key — for the closing rules, which work
+   *  on keys (closingParts.ts). */
+  const partDoneByKey = (key: string): boolean => {
+    const st = staged.get(key);
+    if (st !== undefined) return st;
+    return initialAssignees.find((x) => keyOf(x) === key)?.done ?? false;
+  };
   /** Parts are recorded on a SHARED action that exists and is still
    *  open: a new one has none yet, and Closed closes them all. */
   const partsShown = (): boolean => initial !== undefined && !fresh && !initialClosed && picked().length >= 2;
@@ -678,6 +697,8 @@ export function buildActionForm(
   };
   refreshShared = () => {
     paintFold();
+    // while Closed is chosen, a person ticked now arrives with their part done
+    if (closingState.closing) closeParts(closingState, staged, picked().map(keyOf), (k) => partDoneByKey(k));
     const all = picked();
     const n = all.length;
     for (const c of checks) paintPart(c.part, c.person, c.box.checked);
@@ -688,7 +709,7 @@ export function buildActionForm(
     sharedNote.style.display = n > MAX_ASSIGNEES ? "" : "none";
     const counting = partsShown();
     partsCount.textContent = counting ? `${all.filter(partDone).length} / ${n} people completed` : "";
-    partsCount.title = counting ? "The action can be closed once everyone has completed their part" : "";
+    partsCount.title = counting ? "The action closes once everyone has completed their part. Closed completes them all, after asking." : "";
     partsCount.style.display = counting ? "" : "none";
     placeSupportOpener();
     for (const l of peopleListeners) l();
@@ -881,8 +902,16 @@ export function buildActionForm(
     outstanding: () => {
       const all = freeWho ? [] : picked();
       if (all.length < 2 || (initialClosed && !fresh)) return 0;
-      return initial === undefined || fresh ? all.length : all.filter((x) => !partDone(x)).length;
+      // being raised: nobody has a part yet, so Closed answered closes them all
+      if (initial === undefined || fresh) return closingState.closing ? 0 : all.length;
+      return all.filter((x) => !partDone(x)).length;
     },
+    closing: (on) => {
+      if (on) closeParts(closingState, staged, freeWho ? [] : picked().map(keyOf), (k) => partDoneByKey(k));
+      else leaveClosing(closingState, staged);
+      refreshShared();
+    },
+    fresh: () => initial === undefined || fresh,
     pickedCount: () => (freeWho ? (freeWho.value.trim() !== "" ? 1 : 0) : picked().length),
     onPeople: (listener) => {
       peopleListeners.push(listener);
@@ -1931,6 +1960,26 @@ export function openActionDialog(o: ActionDialogOptions): void {
     b.type = "button";
     b.append(pdcaDisc(state, 18, "currentColor"), el("span", undefined, PDCA_LABELS[state]));
     b.addEventListener("click", () => {
+      if (state === "closed") {
+        if (pdca === "closed") return;
+        const left = form.outstanding();
+        const close = () => {
+          pdca = "closed";
+          // every outstanding part is done, and a person ticked from now
+          // on arrives done (closingParts.ts)
+          form.closing(true);
+          paintPdca();
+        };
+        // a SHARED action is never closed over an outstanding part (Ben,
+        // 2026-11-17). Closed used to be greyed while one was; now it
+        // ASKS, and a yes does the parts (report 5, 2026-12-13).
+        if (left > 0) confirmBar(dlg.body, closeAllQuestion(left, form.fresh()), left === 1 || form.fresh() ? "Close it" : "Complete all and close", "Cancel", close);
+        else close();
+        return;
+      }
+      // leaving Closed puts back what closing did: with every part still
+      // done the action would close at Save whatever was chosen here
+      if (pdca === "closed") form.closing(false);
       pdca = state;
       paintPdca();
     });
@@ -1938,16 +1987,13 @@ export function openActionDialog(o: ActionDialogOptions): void {
     pdcaWrap.appendChild(b);
   }
   paintPdca();
-  // a SHARED action cannot be Closed until every person has done their
-  // part (Ben, 2026-11-17): Closed is off while parts are outstanding,
-  // and says why; the last circle ticked closes the action by itself
+  // Closed and the parts keep in step: a circle un-ticked by hand while
+  // Closed is chosen leaves a part outstanding, so the state goes to Do.
+  // (The last circle ticked still closes the action by itself, at Save.)
   const gateClosed = () => {
     const left = form.outstanding();
     const closedBtn = pdcaBtns.get("closed");
-    if (closedBtn) {
-      closedBtn.disabled = left > 0;
-      closedBtn.title = left > 0 ? `${left} ${left === 1 ? "person has" : "people have"} not completed their part yet — a shared action can be closed once everyone has` : "";
-    }
+    if (closedBtn) closedBtn.title = left > 0 ? `${left} ${left === 1 ? "person has" : "people have"} not completed their part — Closed asks before completing ${left === 1 ? "it" : "them all"}` : "";
     if (left > 0 && pdca === "closed") {
       pdca = "do";
       paintPdca();

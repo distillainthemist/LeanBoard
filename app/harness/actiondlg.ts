@@ -73,6 +73,18 @@ const cases: [string, () => void][] = [
     a.comments = [{ whoId: "u2", who: "Jane Smith", when: "2026-12-08", text: "Bolts arrived, fitting tomorrow.", id: "c-old", at: "2026-12-08T01:00:00.000Z", told: { who: ["Ben O'Brien", "Tom Hall"], how: "Teams" } }];
     open(a, false);
   }],
+  ["Shared, 0 of 3 done", () => {
+    // Closed asks (report 5, 2026-12-13): three people, no part done
+    const a = make("B1:C2");
+    a.assignees = [{ whoId: "u1", who: "Ben O'Brien", done: false }, { whoId: "u2", who: "Jane Smith", done: false }, { whoId: "u3", who: "Tom Hall", done: false }];
+    open(a, false);
+  }],
+  ["Nobody on it", () => {
+    // the reporter's: an open action with nobody on it — Closed, then tick the people
+    const a = make("B1:C2");
+    a.assignees = [];
+    open(a, false);
+  }],
   ["Nobody to tell", () => {
     const a = make("hub:u1");
     a.createdBy = "u1";
