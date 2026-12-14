@@ -668,6 +668,13 @@ exists. Built and pushed to dev 2026-12-14; not test-walked on its own.
 
 **Both passed. Tranche 3 is built and tested on dev, unreleased.**
 
+### Tranche 4 — issue 6 (walked 2026-12-14)
+
+| Item | Decision | Ben |
+|---|---|---|
+| 6, two columns | The shared menu gains a column layout (a row of columns, each with its heading and its own scroll). The org menu uses it: Descend left, Switch right, "Browse all…" across the foot; one column where only one list exists; on a narrow screen the columns stack, Descend first. Headings, the tick on the current org and the ⇩ counts are unchanged. Up/Down run through a column and on into the next; Left/Right jump across at the same row | As described |
+| 6, the Improvement tab | **Found in the walk: the same menu exists twice** — the Improvement tab's header has its own copy. Decision: BOTH screens, from ONE builder; the two copies become one | Choice 1 |
+
 ## Non-software actions
 
 | Issue | Action | Owner | Due |
