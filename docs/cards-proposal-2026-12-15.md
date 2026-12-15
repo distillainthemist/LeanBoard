@@ -1076,6 +1076,9 @@ On dev `v0.106.0-23-g1a4e237` ("App pushed successfully", 2026-12-16).
 | **O-3a, observed by Ben in test 1** | "When I raise the problem, it doesn't close the popup?" As built, a problem just raised stayed open so updates and attachments could be added. **Changed: Raise closes**, as Raise does on an action and Save does here; the row opens the problem again. |  |
 | 2 | Raise closes the popup (O-3a); the row reopens it with its number, place, day and raiser; an update and a link; who, due and Do; Closed leaving the list; no problem among the Improvement tab's initiatives — on `v0.106.0-25-g3d495d1` | Pass 2026-12-16, with O-3b |
 | **O-3b, asked by Ben in test 2** | "Rather than the plain rows, can we have a card style format that is reasonably consistent with cards for improvement initiatives?" This CHANGES walk item 8 (the paper board's eleven columns). Checked against the code and brought to him as one decision before stage B is built.  **Offered: a card in the initiative row's shape with its plan (recommended), a compact card, or the table as walked. Ben, 2026-12-16: "No, let's stick with 3 (no change), it makes sense." ITEM 8 STANDS: the paper board's eleven columns, and a block layout on a phone.** |  |
+| 3 | Problem categories in Settings → Improvement: the starters, add, retire, a category in use refused, an unused one removed after the question, kept across a visit; the select offering what is live; the area's card not listing its team's problem | Pass 2026-12-16 |
+
+**Stage A's test walk passed, three of three (2026-12-16), with O-3a built and O-3b settled as no change.** Ben: "Pass, build stage B".
 
 ## Lean principles applied
 
