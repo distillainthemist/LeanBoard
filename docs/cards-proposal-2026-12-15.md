@@ -1458,6 +1458,7 @@ On dev `v0.106.0-67-gf13bf17` ("App pushed successfully", 2026-12-16).
 | # | Check | Result |
 |---|---|---|
 | **O-4a, asked by Ben in test 1** | "Why is GM update: competitive edge in the prefill text for the message?" | It was the box's grey hint: I had used a line from his own picture as an example, and it read as a message already typed. Now "What is the message?", as the problem popup asks "What is going wrong?". A hint says what a box is for and is never a made-up entry |
+| 1 | "Messages" under Rituals; the empty card; the popup with its asterisks, two columns and Add held; Starts today, Due a week on and following Starts; a Due before Starts refused with its reason; a link taken with a new message; the greyed row with its "starts" mark and the heading's counts. The first writes to `ben_ltkmessage` on the hosted app, on `v0.106.0-69-g2b4c993` (the hint fix pushed, "App pushed successfully") | Pass 2026-12-16 |
 
 ## Lean principles applied
 
