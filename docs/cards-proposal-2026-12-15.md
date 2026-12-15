@@ -4,15 +4,17 @@ Source: Ben's two-page concept "Concept for New Cards.docx"
 (2026-12-15): a Cascaded Messages card, a Problem card, and a request
 for the Metrics card on cadence meetings. Reviewed the same day against
 v0.105.0. Each idea was checked in the code before any question was
-asked; Ben then answered twelve questions one at a time.
+asked; Ben then answered fourteen questions one at a time.
 
 **NOT YET APPROVED. Nothing is built.** This document is the proposal
 for approval. Each piece is walked item by item before it is built, as
 every tranche is.
 
-**The concept grew from three cards to five pieces of work**, because
-one answer added a level to the organisation: the crew. Four of the
-five carry a schema change.
+**The concept grew from three cards to four pieces of work**, because
+one answer added a level to the organisation: the crew. Three of the
+four carry a schema change. (A fifth piece, "a crew's shift pattern",
+stood in the first draft and was WRONG: rosters are already built. See
+"Corrected after the first draft".)
 
 ## Decisions of record (Ben, 2026-12-15)
 
@@ -29,7 +31,10 @@ five carry a schema change.
 | 7 | What comes back from a message | **One thread** for questions and feedback, including a note on the leader's sign-off. Always available, not a switch. |
 | 8 | Files on a message | **A link or an attachment**, for the first build. |
 | 9 | A meeting's KPIs | **Entered on the card, or linked** to a value driver. |
-| 10 | Order | **The foundation first**: the crew level, then metrics, problems, messages, the shift pattern. |
+| 10 | Order | **The foundation first**: the crew level, then metrics, problems, messages. |
+| 11 | How a crew is tied to its roster | **A pattern and a place**: each crew picks one of its site's roster patterns and its place in the rotation. |
+| 12 | A board shared by several crews | **Must stay possible** (Ben's requirement): one start-of-shift board, taken by whichever crew is on. |
+| 13 | A problem raised on a shared board | **The area's, marked with the crew that raised it.** One list carries across the handover. |
 
 Defaults Ben was shown and did not change: a problem's organisation is
 the meeting board's own; its owner starts as the action's first
@@ -61,10 +66,20 @@ would add a second way to do something the app already does once.
 
 **Found while tracing the crew level:**
 
-- **A person already has a "Crew"**: a free-text box of 20 characters
-  in Settings → Users (`ben_crew` on `ben_ltkpeople`), used by My day
-  to put the viewer's own crew first. The app has the word and not the
-  thing.
+- **A person already has a "Crew"** (`ben_crew` on `ben_ltkpeople`, 20
+  characters): in Settings → Users it is PICKED from the crew names in
+  the person's site's roster patterns (`crewsForSite`); My day puts
+  the viewer's own crew first. So a crew exists today as a NAME inside
+  a pattern, site-wide — not as an organisation.
+- **Rosters are already built** (found only when Ben pointed to them):
+  each site has named roster patterns in its settings
+  (`ben_rosterpatterns` on `ben_ltksitesettings`: a name, the pattern
+  such as "2D-2N-5O-2D-3N-4O", a base date, the crews in rotation
+  order, the day shift's start). An engine
+  (`shared/schema/recurrence.ts`: `crewStateOn`, `crewOnShift`) says
+  what a crew is doing on any date. A shiftly or daily meeting names a
+  pattern; each occurrence is stamped with the crew on shift, and a
+  crew-linked person sees it in My day only when their crew is on.
 - **An area cannot hold anything.** In the tree it is a bare name in a
   list under its department (`OrgSite.departments[].areas: string[]`).
 - **A cadence board's table stores site and department only.** Its
@@ -72,7 +87,7 @@ would add a second way to do something the app already does once.
 - **The address is written as text** — `company|site|department|area`
   (`orgKey`) — in the owners list and in people's saved preferences.
 
-## 1. The crew level and its people — 5 to 8 days, schema
+## 1. The crew level, its people and its roster — 6 to 10 days, schema
 
 The foundation. Nothing else in this proposal needs it except the
 messages card, and by Ben's order it comes first so that every card
@@ -97,6 +112,22 @@ another change to the data.
 | Boards | A board records its area and crew as columns, so boards can be found by crew. The meeting wizard's organisation picker offers crews. |
 | Pickers | Each organisation picker offers crews only where crews are allowed. |
 | The SharePoint term set | **Stops at area.** One guard in the Organisation sync, so a crew is never pushed into the term set. |
+| A crew's roster | Set ON the crew (decision 11): one of its site's patterns, and its place in the rotation. A day team takes a weekday pattern, or none. |
+| The pattern | Its list of crew names becomes its list of PLACES ("A, B, C, D"). Bake's A crew and Green's A crew are different crews on the same place. The editor, the grammar and the engine are unchanged. |
+| A rostered meeting | Its crews are picked from the tree — the crews under the board's organisation that are on its pattern — and no longer typed. Each occurrence is stamped with the PLACE on shift, as today, which resolves to the real crews: one on an area's board, one from each area on a department's. |
+
+**Two kinds of crew meeting, both allowed** (decision 12):
+
+| Kind | The board belongs to | Example |
+|---|---|---|
+| A crew's own | One crew; its roster comes from the crew | A crew's weekly problem-solving session |
+| Shared | The area or department above | Start of shift, taken by whichever crew is on |
+
+On a shared board the Metrics card's numbers are the board's, read and
+added to by every crew; the messages card shows a dot a crew, and at
+each occurrence the dot of the crew on shift is the one waiting; a
+problem raised there is the AREA's, marked with the crew on shift at
+the time (decision 13).
 
 **Schema.** `ben_area` and `ben_crew` on `ben_ltkboard`; `ben_crew` on
 `ben_ltkpeople` widened from 20 characters. Solution-carrying.
@@ -112,10 +143,11 @@ may split or join an organisation's key by hand.
 
 **Open design points, for the walk:**
 
-1. **The crews people have already typed.** Production has free-text
-   values in Users. Convert them to crews under each person's area, by
-   a button in Settings that shows what it will make first — or start
-   clean and re-pick.
+1. **The crews people already have.** A person's crew today is a
+   place name such as "A". A person in area Bake with crew "A"
+   converts cleanly to Bake's A crew; one with a crew and no area
+   cannot be placed. Convert by a button in Settings that shows what
+   it will make first — or start clean and re-pick.
 2. **A crew's leader.** An owner in the owners list, like every other
    level, or a field on the crew.
 3. **What the level is called.** "Crew" everywhere, or a word each
@@ -123,6 +155,11 @@ may split or join an organisation's key by hand.
 4. **A person in two crews**, such as a relief supervisor.
 5. **A department with no areas.** Whether a crew can sit directly
    under a department.
+6. **Existing rostered meetings.** Their typed crew names keep working
+   as places. Whether to convert each to picked crews at once, or as
+   each meeting is next edited.
+7. **A pattern's places with nobody on them.** A place no crew has
+   taken, under a given area.
 
 ## 2. The Metrics card on a cadence board — small, no schema
 
@@ -176,7 +213,7 @@ charter, metrics. Nothing is copied and nothing is linked.
 | Part | Detail |
 |---|---|
 | The kind | A row says it is a problem. The Improvement tab lists problems only once elevated; the problem list shows both (decision 1). |
-| Where it was raised | Kept separately from who owns it. One idea doing three jobs: a crew's problem elevated to its area still shows on the crew's list (decision 6b); one assigned down says where it came from; one flagged says whose it is. |
+| Where it was raised | Kept separately from who owns it. One idea doing four jobs: a crew's problem elevated to its area still shows on the crew's list (decision 6b); one assigned down says where it came from; one flagged says whose it is; and one raised on a SHARED board is the area's, marked with the crew on shift (decision 13), so the next shift sees it and the card can be filtered to one crew. |
 | The order | A rank and a backlog mark, one for each organisation (decision 4). A parent ranks its own list, in which a flagged problem from below takes a place. |
 | PDCA with no stages | A problem carries its own PDCA state until it has stages. |
 | The flag | The same ⚑ and the same one-tap acknowledgement an escalated action has, but by the org tree. Cleared by the parent or by the owner. |
@@ -227,6 +264,7 @@ crew.
 | Cascading | Ticks on the organisations below, as a priority's Cascade tab has; a level that receives one chooses which of ITS children get it. One message, however far it travels — never copied. No accept or decline. |
 | Delivery | A record for each organisation the message reaches: delivered or not, by whom, for whom, and when. "Signed off by X for Y", as an action's part records it. |
 | The dot | Filled when that organisation's delivery is signed off. The cell's colour: delivered, pending, overdue. |
+| Overdue, for a crew | By the roster that already exists: a message is overdue for a crew when the crew has been ON SHIFT since the due date and it was not delivered — not when the date merely passed during its days off. A crew with no pattern is overdue by the date. |
 | The thread | Questions and feedback in one place, each marked as one or the other; a question is open until answered. A leader's sign-off can carry a note, which joins the thread as that crew's feedback (decision 7). Seen by everyone the message reached; the level that wrote it sees all of it, with where each came from. |
 | Leaving the card | A message past its due date with every delivery signed off moves to "Past messages". |
 | Telling people | The app can already send a Teams message. Whether cascading tells the receiving leaders is a walk decision. |
@@ -250,22 +288,21 @@ withdrawn once cascaded, as a cascade can be taken back; how wide the
 matrix gets at a company with eighteen sites, and what the card shows
 on a phone.
 
-## 5. A crew's shift pattern — medium to large, schema
+## Corrected after the first draft (2026-12-15)
 
-**What it is.** When a crew is at work: days and nights, days on and
-off, from a start date. The second half of a crew's roster (decision
-6a), built after the people.
+Two things in the first draft of this document, and in what I told Ben
+during the questions, were wrong. Both were found when Ben asked how
+crews would interact with the roster patterns in the site's settings.
 
-**What uses it first.** "Overdue" on the messages card: a message is
-overdue for a crew when the crew has been on shift since the due date
-and it was not delivered — not merely when the date has passed while
-they were on days off.
+| I said | The fact | What it changed |
+|---|---|---|
+| A shift pattern would be a new concept, a large piece of work of its own | Rosters are built: named patterns per site, a base date, crews in rotation order, an engine, and meetings that follow them | Piece 5 is GONE. Assigning a pattern and a place to a crew is part of piece 1; "overdue by shift" is a small part of piece 4 |
+| A person's crew is a free-text box | In Settings → Users it is picked from the site's patterns. The typed box is on the older People screen | The conversion is cleaner: today's crew names are the patterns' places |
 
-**Not designed yet.** It needs its own short set of questions, asked
-when it is reached: cycle lengths, days and nights, how a swap or
-leave is handled, public holidays, and what else should read it (due
-dates, meeting schedules, who is on site today). Each of those last
-would be a further piece of work and is not proposed here.
+**Why it was missed.** The trace followed the organisation's address
+and the people table. Rosters live with the cadence settings and the
+meeting recurrence engine, and "crew" was only searched for where it
+touched a person.
 
 ## Lean principles applied
 
@@ -275,25 +312,26 @@ would be a further piece of work and is not proposed here.
 | Standard work | One sign-off record, one ⚑, one metrics editor, one cascade pattern — each reused, none rebuilt. |
 | Visual management | The problem list's order is the organisation's, the same on every board. A flag shows above without being asked for. The dots show where a message has not landed. |
 | Error-proofing | Category is required. A gate forbids splitting an organisation's key by hand. One rule says what counts as an initiative. |
-| Small increments | Five pieces, each releasable. Links before the DMS. People before the shift pattern. |
+| Small increments | Four pieces, each releasable. Links before the DMS. The roster reused as it stands. |
 | Pull, not push | Crews hold only what daily management needs. Priorities, initiatives and documents for crews wait until asked for. |
 
 ## Order and effort
 
 | Order | Piece | Size | Schema | Depends on |
 |---|---|---|---|---|
-| 1 | The crew level and its people | 5 to 8 days | Yes | — |
+| 1 | The crew level, its people and its roster | 6 to 10 days | Yes | — |
 | 2 | The Metrics card on a cadence board | Small | No | — |
 | 3 | The problem card and the ladder | Large | Yes | 1, for crews' problems |
 | 4 | The cascaded messages card | Medium to large | Yes | 1 |
-| 5 | A crew's shift pattern | Medium to large | Yes | 1 |
 
-**Only piece 1 has been sized against the code.** The others are
-estimates from the review and are sized properly as each is planned.
+**Only piece 1 has been sized against the code**, and its size was
+raised by one to two days for the roster and the rostered meetings.
+The others are estimates from the review and are sized properly as
+each is planned.
 
 ## Release
 
-Each piece is its own release, cut on Ben's word. Pieces 1, 3, 4 and 5
+Each piece is its own release, cut on Ben's word. Pieces 1, 3 and 4
 are solution-carrying: production imports the managed solution FIRST,
 then installs the app, then locks older builds. Piece 1 changes how an
 organisation's address is written, so an older build must not be left
@@ -308,4 +346,4 @@ running beside it.
 | A message's delivery record filed as evidence | A different requirement; see piece 4. |
 | An action's ⚑ following the org tree | Not asked. Noted under piece 3. |
 | A metric on a meeting card linked to an initiative's or a priority's metric | Not asked. Noted under piece 2. |
-| Anything else reading a shift pattern | Not asked. Noted under piece 5. |
+| Anything new reading a roster (due dates, who is on site today) | Not asked. The roster's existing uses are kept. |
