@@ -976,6 +976,69 @@ export const TABLES = [
     },
     role: { delete: true },
   },
+  {
+    // A CASCADED MESSAGE (cards proposal 2026-12-15, piece 4): written at
+    // one organisation, sent to chosen organisations beneath it, and
+    // signed off by each as delivered. One row a message, however far it
+    // travels; it is never copied. The row holds only what its WRITER
+    // sets. Everything that happens to it at an organisation (sent,
+    // signed off, a question, an answer) is a row of
+    // ben_ltkmessagemark, so that two leaders signing off in the same
+    // minute at separate meetings never overwrite each other. The five
+    // address columns are the organisation that wrote it; ben_site is
+    // what a card filters on. Dates are ISO days as text, as elsewhere.
+    schema: "ben_LTKMessage",
+    logical: "ben_ltkmessage",
+    display: "LeanBoard Message",
+    plural: "LeanBoard Messages",
+    primaryNameMax: 400,
+    columns: {
+      ben_company: { ...text(100), display: "Company" },
+      ben_site: { ...text(100), display: "Site" },
+      ben_department: { ...text(100), display: "Department" },
+      ben_area: { ...text(100), display: "Area" },
+      ben_team: { ...text(100), display: "Team" },
+      ben_details: { ...memo(20000), display: "Details" },
+      ben_starts: { ...text(10), display: "Starts (ISO day)" },
+      ben_due: { ...text(10), display: "Due (ISO day)" },
+      ben_endedat: { ...text(30), display: "Ended at (ISO)" },
+      ben_authorid: { ...text(120), display: "Written by (whoId)" },
+      ben_authorname: { ...text(200), display: "Written by (name)" },
+      ben_at: { ...text(30), display: "Written at (ISO)" },
+      ben_datajson: { ...memo(100000), display: "Data (JSON)" },
+    },
+    role: { delete: true },
+  },
+  {
+    // One thing that happened to a message AT an organisation: it was
+    // sent there (ben_kind "to", one row a SEND, its organisations
+    // listed in the detail), taken off, signed off, a sign-off taken
+    // back, a question, an answer, feedback, a change of its words.
+    // Rows are only ever ADDED; what stands is read by folding them in
+    // time order (app/src/messages/model.ts). ben_messageid is the
+    // message row's id as text, the attachments' way: a card reads the
+    // marks of the few messages it shows. The address columns are the
+    // organisation the mark is ABOUT.
+    schema: "ben_LTKMessageMark",
+    logical: "ben_ltkmessagemark",
+    display: "LeanBoard Message Mark",
+    plural: "LeanBoard Message Marks",
+    primaryNameMax: 200,
+    columns: {
+      ben_messageid: { ...text(40), display: "Message Id" },
+      ben_kind: { ...text(30), display: "Kind" },
+      ben_company: { ...text(100), display: "Company" },
+      ben_site: { ...text(100), display: "Site" },
+      ben_department: { ...text(100), display: "Department" },
+      ben_area: { ...text(100), display: "Area" },
+      ben_team: { ...text(100), display: "Team" },
+      ben_detailjson: { ...memo(100000), display: "Detail (JSON)" },
+      ben_actorid: { ...text(120), display: "Actor (whoId)" },
+      ben_actorname: { ...text(200), display: "Actor name" },
+      ben_at: { ...text(30), display: "At (ISO)" },
+    },
+    role: { delete: true },
+  },
 ];
 
 /** 1:N relationships (lookup column lives on the referencing table). */
