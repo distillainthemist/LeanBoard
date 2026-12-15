@@ -854,6 +854,27 @@ board, the problem card and the ladder, the cascaded messages card.
 Each is walked item by item before it is built; only piece 1 was sized
 against the code.
 
+### Piece 2 — the Metrics card on a cadence board (walked 2026-12-15)
+
+**Checked against the code before the walk.** The card already takes
+its list from a `MetricsCardSource` (built 2026-11-19 for a priority's
+own metrics); the list editor is one component (`renderMetricsList`);
+where a metric's readings live is one rule (`metricLocation`); the
+catalogue already offers the card on a meeting board, as "Initiative
+metrics", where it says it belongs on an initiative board. No schema.
+
+**A correction to the review.** I told Ben a closed meeting "shows the
+card as it stood when the meeting closed, as every card does". Not for
+this card: it stores no picture of itself (an initiative's board is
+always live), so its tile on a meeting board would be the generic
+catalogue art; and it always draws around TODAY, where the single KPI
+card centres on the meeting's date. Both are to build. **Size, against
+the code: two to three days** (the wiring under a day).
+
+| Item | Decision | Ben |
+|---|---|---|
+| 1, where a meeting's metrics are set | IN THE CARD'S SETTINGS (⚙), beside its title, where a single KPI card's target and unit are set — reached through the ritual's settings, by its owner or an admin. Not a button on the card. Entering VALUES stays with anyone who can use the meeting's cards | Choice 2 (I recommended the button on the card) |
+
 ## Lean principles applied
 
 | Principle | Where |
