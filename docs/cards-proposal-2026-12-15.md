@@ -1303,6 +1303,7 @@ On dev `v0.106.0-42-gd349cef` ("App pushed successfully", 2026-12-16).
 | # | Check | Result |
 |---|---|---|
 | 1 | "⚑ Flag for support" and its question, an empty note refused; the flag's line, the ⚑ column and the heading's count on the team's card; the team's problem on the AREA's card with Acknowledge; one tap; the team's row following; the area ranking it in its own order — on `v0.106.0-42-gd349cef` | Pass 2026-12-16 |
+| 2 | "Flag onward" with the note filled; the line naming each level and its acknowledgement; the department's card listing it and the site's not; the team's row following; "Clear flag" from the top level taking it off both lists; the updates' three lines; no flag on a site's problem; the flagged-only filter | Pass 2026-12-16 |
 
 ## Lean principles applied
 
