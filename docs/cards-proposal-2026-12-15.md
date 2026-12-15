@@ -927,6 +927,7 @@ the code: two to three days** (the wiring under a day).
 | # | Check | Result |
 |---|---|---|
 | 1 | The catalogue's "Metrics"; the "Metrics" section under the properties in the card's setup; a typed metric and one from the value driver tree added, with no star; the card redrawing with each change; the card and the board saved. On `v0.106.0-4-g64f6487` | Pass 2026-12-15 |
+| 2 | Values entered and shown at once; the linked metric showing the driver's readings; the tile a picture of the card; a past meeting's charts stopping at its date and its tile reading "As at"; a closed meeting showing the picture, the card read-only | Pass 2026-12-15, with "the edit metrics in card settings section is poorly layed out" |
 
 ## Lean principles applied
 
