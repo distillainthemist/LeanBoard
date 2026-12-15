@@ -697,6 +697,9 @@ brought to Ben in 4d.
 | # | Check | Result |
 |---|---|---|
 | 1 | The wizard's Participants page: no crew select, one tick a row, the team's place beside a member once saved and reopened; the scheduler's badge and "my shifts" filter following it; the tick removing the place and the badge, and unticked, both back. On `v0.105.0-38-g07d21b1` | Pass 2026-12-15 |
+| 2 | My day showing only the occurrences of the person's team's place; the tick giving every occurrence; a move to another team in Users followed with nothing changed in the meeting; no team giving every occurrence; the hand-set list | Pass 2026-12-15 |
+
+**Both passed. Stage 4b is built and tested on dev, unreleased.**
 
 ## Lean principles applied
 
