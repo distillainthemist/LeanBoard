@@ -322,6 +322,14 @@ recurrence engine, the scheduler, My day and the settings.
 
 Nothing in the Utilities app's Cadence tool reads crews or rosters.
 
+## The walks
+
+### Piece 1 — the crew level, its people and its roster (walked 2026-12-15)
+
+| Item | Decision | Ben |
+|---|---|---|
+| 1, where a crew can sit | UNDER AN AREA, ALWAYS. A strict tree with no gaps: company, site, department, area, crew. A department with no areas adds one first. (A crew with no area in its address is where a board would be misfiled.) | Choice 1 |
+
 ## Lean principles applied
 
 | Principle | Where |
