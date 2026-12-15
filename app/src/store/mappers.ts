@@ -19,6 +19,10 @@ export interface BoardSummary {
   category: string;
   site: string;
   department: string;
+  /** The board's area and — for a TEAM's own board — its team
+   *  (2026-12-15; "" for a board saved before, until it is next saved). */
+  area: string;
+  team: string;
   isTemplate: boolean;
   /** The process the ritual governs (node id, "" = none) — mirrored
    *  from the blob's meeting.processNodeId on save. */
@@ -38,6 +42,8 @@ export function boardFromRow(row: Ben_ltkboards): BoardSummary {
     category: row.ben_category ?? "",
     site: row.ben_site ?? "",
     department: row.ben_department ?? "",
+    area: row.ben_area ?? "",
+    team: row.ben_team ?? "",
     isTemplate: row.ben_istemplate === true,
     processNodeId: row.ben_processnodeid ?? "",
     isArchived: row.ben_isarchived === true,

@@ -16,7 +16,7 @@ import { clear, el } from "../../../shared/ui/dom";
 import { draggableRow } from "../../../shared/ui/dragList";
 import { CustomiseLevel, parseSiteCascadeSettings, serializeSiteCascadeSettings } from "../priorities/model";
 import { progressNote, promptConfirm, promptText, promptUnsaved } from "../prompts";
-import { renameBoardsDepartment, renameBoardsSite } from "../store/boards";
+import { moveBoardsWithRenames, renameBoardsDepartment, renameBoardsSite } from "../store/boards";
 import { APP_ROW, PersonRef, allSiteHubTabs, allSiteOwners, allSitePrioritySettings, allSiteTeams, archivedSites, companies, companyOwners, orgJson, renameCompany, rosterPatternLibrary, renameSiteRow, saveCompanies, saveCompanyOwners, saveSiteCompany, saveSiteDepartments, saveSiteHubTabs, saveSiteOrder, saveSiteOwners, saveSitePrioritySettingsJson, saveSiteTeams, setSiteArchived, siteCompanies } from "../store/config";
 import { RosterPerson } from "../store/mappers";
 import { listPeople, upsertPerson } from "../store/people";
@@ -785,6 +785,11 @@ export async function renderOrg(
       for (const person of await listPeople(true)) {
         const moved = placeAfterRenames(person, peopleRenames);
         if (moved !== person) await upsertPerson(moved, undefined, { skipActionRestamp: true });
+      }
+      // …and so do the meeting boards there: their settings and their
+      // columns (a team's own board keeps its team through a rename)
+      for (const site of new Set(peopleRenames.map((rn) => rn.site))) {
+        await moveBoardsWithRenames(site, peopleRenames.filter((rn) => rn.site === site));
       }
       peopleRenames.length = 0;
     }

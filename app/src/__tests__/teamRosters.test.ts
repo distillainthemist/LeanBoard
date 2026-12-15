@@ -14,7 +14,9 @@ import {
   placeOnPattern,
   sitePatternFor,
   storedParticipantCrews,
+  teamOfBlob,
   withMemberPlaces,
+  withTeamsOwnRoster,
   gapsIn,
   parseSitePatterns,
   placesOf,
@@ -263,5 +265,44 @@ describe("a participant as stored (shared/schema/meeting.ts)", () => {
     expect(info.participants).toEqual([{ whoId: "a", who: "Ann", crew: "Curtis" }, { whoId: "b", who: "Bob", crew: "", always: true }]);
     const section = buildMeetingSection(info)!;
     expect(section.participants).toEqual([{ whoId: "a", who: "Ann" }, { whoId: "b", who: "Bob", always: true }]);
+  });
+});
+
+describe("a team's own board takes its roster from the team", () => {
+  const CONT: LibraryPattern = { id: "cont", name: "Continuous", pattern: "2D-2N-4O", baseDate: "2026-07-13", crews: ["Curtis", "Quion", "Keppel", "Heron"] };
+  const DAYS: LibraryPattern = { id: "days", name: "Days", pattern: "5D-2O", baseDate: "", crews: ["1", "2"] };
+  const red = team("Ops", "Bake", "Red", "cont", "Quion");
+  const office = team("Ops", "Bake", "Office");
+
+  it("the team's pattern and only its place", () => {
+    expect(withTeamsOwnRoster({ category: "shiftly" }, red, true)).toEqual({ category: "shiftly", rosterPatternId: "cont", onlyCrew: "Quion" });
+  });
+  it("…over whatever roster the board named before, and it follows a team moved to another place", () => {
+    const was = { category: "shiftly", rosterPatternId: "days", onlyCrew: "1" };
+    expect(withTeamsOwnRoster(was, { ...red, place: "Heron" }, true)).toMatchObject({ rosterPatternId: "cont", onlyCrew: "Heron" });
+  });
+  it("a board that is no team's — or whose team has no roster — plans every place", () => {
+    const shared = { category: "shiftly", rosterPatternId: "cont" };
+    expect(withTeamsOwnRoster(shared, undefined, true)).toBe(shared);
+    expect(withTeamsOwnRoster({ ...shared, onlyCrew: "Quion" }, undefined, true)).toEqual(shared); // no longer a team's
+    expect(withTeamsOwnRoster({ ...shared, onlyCrew: "Quion" }, office, true)).toEqual(shared);
+    expect(withTeamsOwnRoster({ category: "weekly" }, red, false)).toEqual({ category: "weekly" }); // not on a roster
+  });
+  it("finds the blob's team under its department and area, case-blind", () => {
+    const blob = { meeting: { org: { site: "Weipa", department: "Ops", area: "Bake", team: "red" } } };
+    expect(teamOfBlob(blob, [red, office])?.team).toBe("Red");
+    expect(teamOfBlob({ meeting: { org: { site: "Weipa", department: "Ops", area: "Pack", team: "Red" } } }, [red])).toBeUndefined();
+    expect(teamOfBlob({ meeting: { org: { site: "Weipa", department: "Ops", area: "Bake" } } }, [red])).toBeUndefined();
+  });
+  it("over a whole blob: a team's own board with no roster of its own comes out on the team's pattern, places and place", () => {
+    const raw = JSON.stringify({ title: "Red huddle", config: { category: "shiftly" }, meeting: { org: { site: "Weipa", department: "Ops", area: "Bake", team: "Red" } } });
+    const out = followSitePatternInBlob(raw, [CONT, DAYS], [red, office]);
+    expect(out.link).toEqual({ state: "follows", id: "cont", name: "Continuous" });
+    expect(JSON.parse(out.raw).config).toEqual({ category: "shiftly", rosterPattern: "2D-2N-4O", crewList: "Curtis,Quion,Keppel,Heron", baseStartDate: "2026-07-13", rosterPatternId: "cont", onlyCrew: "Quion" });
+    expect(followSitePatternInBlob(out.raw, [CONT, DAYS], [red, office]).raw).toBe(out.raw); // settled
+  });
+  it("…and with the team taken off its roster, the board plans every place of the pattern it last had", () => {
+    const raw = JSON.stringify({ config: { category: "shiftly", rosterPattern: "2D-2N-4O", crewList: "Curtis,Quion,Keppel,Heron", baseStartDate: "2026-07-13", rosterPatternId: "cont", onlyCrew: "Quion" }, meeting: { org: { site: "Weipa", department: "Ops", area: "Bake", team: "Red" } } });
+    expect(JSON.parse(followSitePatternInBlob(raw, [CONT], [{ ...red, pattern: "", place: "" }]).raw).config.onlyCrew).toBeUndefined();
   });
 });

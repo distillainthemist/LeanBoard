@@ -352,3 +352,17 @@ steps:
 7. On the meeting's board, as yourself, read the scheduler's "my shifts" filter.
 8. Settings → Site cadence. Read the foot of the pattern list.
 expected: step 1 no row has a crew select; a person whose team is on this roster shows the team's place beside their name; every row has one tick, "Every occurrence", unticked; the line reads "People attend when their team is on shift. Tick anyone who comes to every occurrence."; step 2 the scheduler shows each person's place as a coloured badge, the same places as the wizard; step 3 they see only the occurrences when the first place is on shift; step 4 they see every occurrence; step 5 they see every occurrence, and no place shows beside their name in the wizard; step 6 they see only the occurrences of the second place — changed once, in Users, with nothing set in the meeting; step 7 the filter is offered and shows the occurrences of your own team's place; step 8 a meeting that still carries crews picked by hand before this build is listed under "Crews once set by hand" with who had which, and leaves the list once it has been saved
+
+### UAT-RIT-031 — A team's own board runs on its team's shifts
+persona: owner
+modules: shared/schema/teamRosters.ts shared/schema/teams.ts shared/schema/recurrence.ts shared/schema/meeting.ts store/boards.ts store/mappers.ts controls/MeetingWizard/editor.ts controls/MeetingWizard/types.ts screens/wizard.ts screens/settingsOrg.ts
+preconditions: your site has a roster pattern of four places; an area with a team on one of them and a team with no roster; you may create a ritual there
+steps:
+1. Create a ritual. On Organisation choose the site, the department and the area, and read the row that appears under Area.
+2. Choose the rostered team under Team. On Cadence choose a shiftly cadence, and read "Shift roster".
+3. Finish and save. Open the board and read its scheduler across a full turn of the roster.
+4. Settings → Site cadence. Read the pattern's line and hover it. Move the team to another place in the grid, and save. Read the board's scheduler.
+5. Settings → Organisation. Rename the team, then rename its area. Save. Open the ritual's settings and read Organisation, then the scheduler.
+6. In the ritual's settings set Team back to "Whole area" and save. Read the scheduler.
+7. Set Team to the team with no roster, and read "Shift roster" on Cadence.
+expected: step 1 a Team select appears once an area that has teams is chosen, reading "Whole area" with the area's teams under it; changing the area clears it; step 2 "Shift roster" is not a select: it reads the pattern's name and the team's place, and says the board is the team's own and runs on the team's shifts; step 3 only the occurrences when that team's place is on shift are listed; step 4 the pattern counts the meeting; after the move the scheduler lists the occurrences of the team's NEW place, with nothing changed in the meeting; an occurrence already held stays listed whatever its place; step 5 Organisation shows the new area and the new team name, and the scheduler is unchanged — the board kept its team through both renames; step 6 the scheduler lists every place's occurrences, as a board the area's teams share; step 7 "Shift roster" is the ordinary select of the site's rosters

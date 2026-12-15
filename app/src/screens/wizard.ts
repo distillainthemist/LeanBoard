@@ -17,7 +17,7 @@ import { bootFail, showLoading } from "../loading";
 import { appTheme, editorHost } from "../cardHost";
 import { detectHost } from "../runtime";
 import { saveMeetingBoard } from "../store/boards";
-import { meetingCategories, orgJson, rosterPatternLibrary } from "../store/config";
+import { allSiteTeams, meetingCategories, orgJson, rosterPatternLibrary } from "../store/config";
 import { listPeople, searchEntra, upsertPerson, viewerPerson } from "../store/people";
 import { currentViewer } from "../runtime";
 import { setLeaveGuard } from "../navGuard";
@@ -204,6 +204,12 @@ export function mountWizard(parent: HTMLElement, editBoardId = ""): () => void {
     );
     if (hosted) {
       view.setRosterPatterns(await rosterPatternLibrary());
+      // each site's teams, so a board can be one team's own (2026-12-15)
+      view.setTeams(
+        Object.fromEntries(
+          Object.entries(await allSiteTeams()).map(([site, list]) => [site, list.map((t) => ({ department: t.department, area: t.area, team: t.team, pattern: t.pattern, place: t.place }))])
+        )
+      );
       view.setMeetingCategories((await meetingCategories()).map((c) => c.name));
       // Entra search: invite anyone in the organisation, app user or not
       view.setDirectorySearch(async (q) => {

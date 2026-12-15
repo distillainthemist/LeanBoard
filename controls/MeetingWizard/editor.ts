@@ -82,6 +82,9 @@ export class MeetingWizardView {
     string,
     { id?: string; name: string; pattern: string; baseDate?: string; crews?: string[]; dayStart?: string }[]
   > = {};
+  /** Each site's TEAMS, under their areas, with the roster each is on
+   *  (2026-12-15): a board may be one team's own. */
+  private teams: Record<string, { department: string; area: string; team: string; pattern: string; place: string }[]> = {};
   /** Admin-managed meeting categories ([] = field hidden). */
   private meetingCategories: string[] = [];
   /** Org-directory people search (e.g. Entra); null hides the section. */
@@ -192,6 +195,21 @@ export class MeetingWizardView {
   setDirectorySearch(fn: ((query: string) => Promise<Person[]>) | null): void {
     this.directorySearch = fn;
     this.render();
+  }
+
+  /** Each site's teams ({site: [{department, area, team, pattern, place}]}). */
+  setTeams(lib: Record<string, { department: string; area: string; team: string; pattern: string; place: string }[]>): void {
+    if (JSON.stringify(lib) === JSON.stringify(this.teams)) return;
+    this.teams = lib;
+    this.render();
+  }
+
+  /** The team this draft's board is the own board of, or undefined. */
+  private ownTeam(): { department: string; area: string; team: string; pattern: string; place: string } | undefined {
+    const o = this.draft.org;
+    const name = (o.team ?? "").toLowerCase();
+    if (name === "" || o.area === "") return undefined;
+    return (this.teams[o.site] ?? []).find((t) => t.department === o.department && t.area === o.area && t.team.toLowerCase() === name);
   }
 
   /** The site-settings roster-pattern library ({site: [{name, pattern}]}). */
@@ -641,6 +659,7 @@ export class MeetingWizardView {
             d.org.site = v;
             d.org.department = "";
             d.org.area = "";
+            delete d.org.team;
             this.render();
           }
         )
@@ -661,6 +680,7 @@ export class MeetingWizardView {
           (v) => {
             d.org.department = v;
             d.org.area = "";
+            delete d.org.team;
             this.render();
           }
         ),
@@ -678,7 +698,11 @@ export class MeetingWizardView {
               { value: "", label: "Whole department" },
               ...dept.areas.map((a) => ({ value: a, label: a })),
             ],
-            (v) => (d.org.area = v)
+            (v) => {
+              d.org.area = v;
+              delete d.org.team; // a team belongs to its area
+              this.render();
+            }
           ),
           "Optional — leave as whole department if the meeting is not area-specific."
         )
@@ -686,6 +710,32 @@ export class MeetingWizardView {
     } else if (d.org.area !== "") {
       // stale area from a previous department choice
       d.org.area = "";
+      delete d.org.team;
+      this.commit();
+    }
+    // a TEAM's own board (2026-12-15): offered once an area with teams
+    // is chosen. Left as the whole area, the board is the area's — the
+    // one its teams share.
+    const areaTeams = d.org.area === "" ? [] : (this.teams[d.org.site] ?? []).filter((t) => t.department === d.org.department && t.area === d.org.area);
+    if (areaTeams.length > 0) {
+      body.appendChild(
+        this.row(
+          "Team",
+          this.selectInput(
+            d.org.team ?? "",
+            [{ value: "", label: "Whole area" }, ...areaTeams.map((t) => ({ value: t.team, label: t.team }))],
+            (v) => {
+              if (v === "") delete d.org.team;
+              else d.org.team = v;
+              this.render();
+            }
+          ),
+          "Optional — one team's own board. Leave as whole area for a board its teams share."
+        )
+      );
+    } else if ((d.org.team ?? "") !== "" && Object.keys(this.teams).length > 0) {
+      // a team since removed, or an area changed under it
+      delete d.org.team;
       this.commit();
     }
     // the process the ritual governs — optional, under the site's type
@@ -1056,6 +1106,27 @@ export class MeetingWizardView {
   private renderRosterPick(body: HTMLElement): void {
     const d = this.draft;
     const sitePatterns = this.rosterPatterns[d.org.site] ?? [];
+    // a TEAM's own board takes its roster from the team (2026-12-15):
+    // nothing to pick, and it runs on that team's shifts only
+    const own = this.ownTeam();
+    const ownPattern = own && own.pattern !== "" ? sitePatterns.find((sp) => (sp.id ?? "") === own.pattern) : undefined;
+    if (own && ownPattern) {
+      if (d.rosterPatternId !== (ownPattern.id ?? "") || d.rosterPattern !== ownPattern.pattern) {
+        d.rosterPattern = ownPattern.pattern;
+        d.rosterPatternId = ownPattern.id ?? "";
+        if (ownPattern.crews && ownPattern.crews.length > 0) d.crewList = csvJoin(ownPattern.crews);
+        if (ownPattern.baseDate) d.baseStartDate = ownPattern.baseDate;
+        this.commit();
+      }
+      body.appendChild(
+        this.row(
+          "Shift roster",
+          el("div", "ltk-mw-fixed", `${ownPattern.name} \u00b7 ${own.place}`),
+          `${own.team}\u2019s own board: it runs on the team\u2019s shifts, and follows the team if its roster changes.`
+        )
+      );
+      return;
+    }
     if (sitePatterns.length === 0) {
       body.appendChild(
         this.row(
@@ -1296,7 +1367,7 @@ export class MeetingWizardView {
     add("Owner", d.owner?.who ?? "");
     add(
       "Organisation",
-      [d.org.site, d.org.department, d.org.area].filter((v) => v !== "").join(" / ")
+      [d.org.site, d.org.department, d.org.area, d.org.team ?? ""].filter((v) => v !== "").join(" / ")
     );
     if (d.alsoOrgs.length > 0) add("Also shown in", d.alsoOrgs.map((o) => [o.site, o.department, o.area].filter((v) => v !== "").join(" / ")).join(" · "));
     if (d.processNodeId !== "") add("Process", processPathLabel(this.processTree, d.processNodeId, d.org.site) || d.processNodeId);

@@ -701,6 +701,52 @@ brought to Ben in 4d.
 
 **Both passed. Stage 4b is built and tested on dev, unreleased.**
 
+##### Stage 4c, as built (2026-12-15, unreleased)
+
+- **A meeting's organisation may name a team** (`MeetingOrg.team`,
+  under its area). The wizard's Organisation step offers it once an
+  area with teams is chosen: "Whole area", then the area's teams.
+- **A team's own board takes its roster from the team**
+  (`withTeamsOwnRoster`, applied in the same read path): the pattern
+  the team is on, and ONLY the occurrences of the team's place
+  (`config.onlyCrew`, read by the engine — `SchedulerConfig.onlyCrew`).
+  Nobody picks a roster for it: the wizard's "Shift roster" reads the
+  pattern and place and says whose board it is. A team moved to another
+  place takes its board with it. An occurrence that was HELD stays
+  listed whatever its place.
+- A team with no roster, or "Whole area": the board plans every place,
+  as a shared board does, and the roster is picked as before.
+- **The board row records its area and team** (`ben_area`,
+  `ben_team`; `BoardSummary.area` / `.team`), written at each save. A
+  board saved before this keeps them empty until it is next saved.
+- **Boards follow renames** (`boardAfterRenames` in
+  `shared/schema/teams.ts`, `moveBoardsWithRenames`): at the
+  Organisation save, each board of the site moves through the same
+  ordered log as the people — in its settings (`meeting.org` and the
+  same-site organisations it is also shown in) and in its columns.
+- **A fault this closes, found on the way.** Before this, a renamed
+  department moved only the board's department COLUMN; the name inside
+  the meeting's settings — which the Cadence views and the wizard read
+  — stayed the old one, and a renamed area reached no board at all. By
+  reading, not by a report. It is fixed for both by the same pass.
+- UAT-RIT-031. Tests: four of the generator (`recurrence.test.ts`),
+  six of the rule (`teamRosters.test.ts`), five of the rename
+  (`teams.test.ts`).
+- **Seen in the harness:** the wizard — the Team select appearing and
+  clearing, "Shift roster" as "Continuous · Quion" for a rostered team
+  and as the ordinary select for a team with none. **Not seen
+  running:** a team's own board's scheduler and My day; a board
+  following a rename on real rows.
+- **Not built, and where it stands:** nothing READS a board's team yet
+  beyond its roster. The Cadence views still scope by site, department
+  and area, so a team's own board is listed with its area's. The
+  problem and message cards (pieces 3 and 4) are what will read it.
+
+##### Ben's test walk of stage 4c on dev
+
+| # | Check | Result |
+|---|---|---|
+
 ## Lean principles applied
 
 | Principle | Where |

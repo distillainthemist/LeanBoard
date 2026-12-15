@@ -45,6 +45,11 @@ export interface SchedulerConfig {
   crews: string[];
   roster: RosterBlock[]; // empty = no roster
   baseStart: Date;
+  /** A TEAM's own board (2026-12-15): only the occurrences when this
+   *  place of the roster is on shift are planned. "" / absent = every
+   *  place, as a board shared by several teams. An occurrence that was
+   *  HELD is kept whatever its place — history is not rewritten. */
+  onlyCrew?: string;
   /** Weekly topic rotation by week-of-month: [1st, 2nd, 3rd, 4th, 5th]. */
   weekTopics: string[];
   /** Daily/shiftly topics by weekday (0=Sun .. 6=Sat). */
@@ -686,6 +691,7 @@ export function generateInstances(
   const from = new Date(to.getTime() - Math.max(0, cfg.daysPrior) * DAY_MS);
   const dates = recurrenceDates(cfg, from, to);
   const hasRoster = cfg.roster.length > 0 && cfg.crews.length > 0;
+  const only = (cfg.onlyCrew ?? "").trim().toLowerCase();
 
   // the occurrence's rotation topic: weekly rotates through the month
   // (1st..5th occurrence of the weekday), daily/shiftly follows the weekday
@@ -695,6 +701,8 @@ export function generateInstances(
   const push = (date: Date, time: string, shift: "" | "day" | "night", crew: string, session = 0, label = "") => {
     const dIso = isoLocal(date);
     const rec = matchRecord(existing.filter((e) => !e.adhoc), dIso, shift);
+    // a team's own board: not this place's shift, and nothing was held
+    if (only !== "" && hasRoster && crew.toLowerCase() !== only && !(rec && rec.recordId !== "")) return;
     const iso = `${dIso}T${time}`;
     const past = new Date(`${dIso}T${time}:00`) < now;
     out.push({
@@ -851,6 +859,7 @@ export function cadenceFromConfig(
     daysOfWeek: parseDaysOfWeek(s("daysOfWeek")),
     timeOfDay: parseTimeOfDay(s("timeOfDay")),
     crews: parseCrews(s("crewList")),
+    onlyCrew: s("onlyCrew").trim(),
     roster: parseRosterPattern(s("rosterPattern")),
     baseStart: parseLocalDate(s("baseStartDate")) ?? baseFallback,
     weekTopics: parseWeekTopics(Array.isArray(config.weekTopics) ? JSON.stringify(config.weekTopics) : s("weekTopics")),

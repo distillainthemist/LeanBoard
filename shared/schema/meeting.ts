@@ -29,6 +29,9 @@ export interface MeetingOrg {
   site: string;
   department: string;
   area: string;
+  /** The TEAM whose own board this is (2026-12-15), under `area`.
+   *  Absent / "" = the area's (or department's, or site's) board. */
+  team?: string;
 }
 
 export interface MeetingInfo {
@@ -52,7 +55,7 @@ export function orgKey(o: MeetingOrg): string {
 }
 
 export function orgLabel(o: MeetingOrg): string {
-  return [o.site, o.department, o.area].filter((v) => v !== "").join(" / ");
+  return [o.site, o.department, o.area, o.team ?? ""].filter((v) => v !== "").join(" / ");
 }
 
 /**
@@ -101,7 +104,8 @@ export function parseMeetingInfo(raw: string | null | undefined): MeetingInfo | 
   const org = (m.org ?? {}) as Record<string, unknown>;
   const asOrg = (v: unknown): MeetingOrg => {
     const o = (v && typeof v === "object" ? v : {}) as Record<string, unknown>;
-    return { site: asStr(o.site), department: asStr(o.department), area: asStr(o.area) };
+    const team = asStr(o.team);
+    return { site: asStr(o.site), department: asStr(o.department), area: asStr(o.area), ...(team !== "" ? { team } : {}) };
   };
   const primary = asOrg(org);
   const alsoOrgs: MeetingOrg[] = [];
@@ -167,6 +171,7 @@ export function buildMeetingSection(info: MeetingInfo): Record<string, unknown> 
   if (info.org.site !== "") org.site = info.org.site;
   if (info.org.department !== "") org.department = info.org.department;
   if (info.org.area !== "") org.area = info.org.area;
+  if ((info.org.team ?? "") !== "" && info.org.area !== "") org.team = info.org.team as string;
   if (Object.keys(org).length > 0) out.org = org;
   const also = (info.alsoOrgs ?? [])
     .filter((o) => o.site !== "" && orgKey(o) !== orgKey(info.org))

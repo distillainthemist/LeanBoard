@@ -208,3 +208,38 @@ describe("times that vary by day / week (kickoff-closeout cycles)", () => {
     expect(c.daysOfWeek).toEqual([1, 5]);
   });
 });
+
+describe("a team's own board plans its own place only (2026-12-15)", () => {
+  const cfg = base({
+    category: "shiftly",
+    daysOfWeek: parseDaysOfWeek("Mon,Tue,Wed,Thu,Fri,Sat,Sun"),
+    crews: parseCrews("A,B,C,D"),
+    roster: parseRosterPattern("2D-2N-4O"),
+    finalDate: parseLocalDate("2026-07-16")!,
+    daysPrior: 15,
+  });
+  const all = generateInstances(cfg, [], new Date(0));
+
+  it("every place, as before, when no place is named", () => {
+    expect(new Set(all.map((i) => i.crew))).toEqual(new Set(["A", "B", "C", "D"]));
+  });
+  it("only the named place's shifts, matched case-blind", () => {
+    const mine = generateInstances({ ...cfg, onlyCrew: "b" }, [], new Date(0));
+    expect(mine.length).toBeGreaterThan(0);
+    expect(mine.every((i) => i.crew === "B")).toBe(true);
+    expect(mine.length).toBe(all.filter((i) => i.crew === "B").length);
+    // and they are the same occurrences, not re-timed ones
+    expect(mine.map((i) => i.iso)).toEqual(all.filter((i) => i.crew === "B").map((i) => i.iso));
+  });
+  it("an occurrence that was held is kept, whatever its place", () => {
+    const other = all.find((i) => i.crew === "C")!;
+    const held = [{ recordId: "r1", date: other.iso.slice(0, 10), shift: other.shift, status: "closed", adhoc: false }];
+    const mine = generateInstances({ ...cfg, onlyCrew: "B" }, held as never, new Date(0));
+    expect(mine.some((i) => i.iso === other.iso && i.crew === "C")).toBe(true);
+  });
+  it("a place the roster does not have plans nothing, and no roster plans everything", () => {
+    expect(generateInstances({ ...cfg, onlyCrew: "Z" }, [], new Date(0))).toEqual([]);
+    const plain = base({ category: "daily", daysOfWeek: parseDaysOfWeek("Mon,Tue"), onlyCrew: "B" });
+    expect(generateInstances(plain, [], new Date(0)).length).toBe(generateInstances({ ...plain, onlyCrew: "" }, [], new Date(0)).length);
+  });
+});

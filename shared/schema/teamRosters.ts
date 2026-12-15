@@ -261,10 +261,39 @@ export function followSitePattern(
   return { config: { ...config, rosterPattern: sp.pattern, crewList, baseStartDate, rosterPatternId: sp.id }, link };
 }
 
+/** A TEAM's own board (stage 4c) takes its roster from the team: the
+ *  pattern the team is on, and ONLY the occurrences of the team's place
+ *  (`onlyCrew`, read by the engine). Nobody picks a roster for such a
+ *  board, and a team moved to another place takes its board with it. A
+ *  board that is not a team's — or whose team has no roster — plans
+ *  every place, as a board shared by several teams does. Returns the
+ *  same object when nothing differs. */
+export function withTeamsOwnRoster(config: Record<string, unknown>, team: TeamDef | undefined, rostered: boolean): Record<string, unknown> {
+  const own = rostered && team !== undefined && team.pattern !== "";
+  const wantId = own ? team.pattern : str(config.rosterPatternId);
+  const wantOnly = own ? team.place : "";
+  if (str(config.rosterPatternId) === wantId && str(config.onlyCrew) === wantOnly) return config;
+  const { onlyCrew: _was, ...rest } = config;
+  void _was;
+  return { ...rest, ...(wantId !== "" ? { rosterPatternId: wantId } : {}), ...(wantOnly !== "" ? { onlyCrew: wantOnly } : {}) };
+}
+
+/** The team a meeting's blob names as its own, among the site's. */
+export function teamOfBlob(blob: Record<string, unknown>, teams: TeamDef[]): TeamDef | undefined {
+  const meeting = blob.meeting;
+  if (!meeting || typeof meeting !== "object" || Array.isArray(meeting)) return undefined;
+  const org = (meeting as Record<string, unknown>).org;
+  if (!org || typeof org !== "object" || Array.isArray(org)) return undefined;
+  const o = org as Record<string, unknown>;
+  const name = str(o.team);
+  return name === "" ? undefined : teams.find((t) => sameTeam(t, str(o.department), str(o.area), name));
+}
+
 /** The same, over a meeting's whole settings blob (the board row's
- *  occurrence settings). Returns the SAME string when nothing differs,
- *  or the blob cannot be read. */
-export function followSitePatternInBlob(raw: string, patterns: LibraryPattern[]): { raw: string; link: RosterLink } {
+ *  occurrence settings): a team's own board first takes its team's
+ *  roster, then the roster is the site's pattern. Returns the SAME
+ *  string when nothing differs, or the blob cannot be read. */
+export function followSitePatternInBlob(raw: string, patterns: LibraryPattern[], teams: TeamDef[] = []): { raw: string; link: RosterLink } {
   let blob: unknown;
   try {
     blob = JSON.parse(raw || "{}");
@@ -275,7 +304,8 @@ export function followSitePatternInBlob(raw: string, patterns: LibraryPattern[])
   const o = blob as Record<string, unknown>;
   const config = o.config && typeof o.config === "object" && !Array.isArray(o.config) ? (o.config as Record<string, unknown>) : null;
   if (config === null) return { raw, link: { state: "none" } };
-  const out = followSitePattern(config, patterns, ROSTERED.includes(str(config.category)));
+  const rostered = ROSTERED.includes(str(config.category));
+  const out = followSitePattern(withTeamsOwnRoster(config, teamOfBlob(o, teams), rostered), patterns, rostered);
   return out.config === config ? { raw, link: out.link } : { raw: JSON.stringify({ ...o, config: out.config }), link: out.link };
 }
 

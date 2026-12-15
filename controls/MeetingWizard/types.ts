@@ -87,7 +87,8 @@ export interface WizardDraft {
   title: string;
   purpose: string;
   owner: MeetingPerson | null;
-  org: { site: string; department: string; area: string };
+  /** `team`: the team whose OWN board this is (2026-12-15), under `area`. */
+  org: { site: string; department: string; area: string; team?: string };
   /** Further orgs the ritual is also shown in (Cadence); primary stays `org`. */
   alsoOrgs: { site: string; department: string; area: string }[];
   /** The process the ritual governs (a process node id) — optional. */

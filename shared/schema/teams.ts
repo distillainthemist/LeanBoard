@@ -189,3 +189,53 @@ export function placeAfterRenames<T extends { site: string; department: string; 
   }
   return department === p.department && area === p.area && team === p.team ? p : { ...p, department, area, team };
 }
+
+/** A meeting board after a run of renames. Its organisation lives in
+ *  its settings blob (`meeting.org`, and the same-site organisations it
+ *  is also shown in) AND in its columns; both move. Where the blob holds
+ *  the organisation, the columns are taken from it; an unreadable blob
+ *  leaves the columns to move by themselves. Returns the SAME `raw` and
+ *  column values when nothing moved. */
+export function boardAfterRenames(
+  site: string,
+  raw: string,
+  cols: { department: string; area: string; team: string },
+  renames: PlaceRename[]
+): { raw: string; department: string; area: string; team: string } {
+  const text = (v: unknown): string => (typeof v === "string" ? v : "");
+  const colsMoved = () => {
+    const to = placeAfterRenames({ site, ...cols }, renames);
+    return { department: to.department, area: to.area, team: to.team };
+  };
+  let blob: unknown;
+  try {
+    blob = JSON.parse(raw || "{}");
+  } catch {
+    return { raw, ...colsMoved() };
+  }
+  if (!blob || typeof blob !== "object" || Array.isArray(blob)) return { raw, ...colsMoved() };
+  const o = blob as Record<string, unknown>;
+  const meeting = o.meeting && typeof o.meeting === "object" && !Array.isArray(o.meeting) ? (o.meeting as Record<string, unknown>) : null;
+  const org = meeting && meeting.org && typeof meeting.org === "object" && !Array.isArray(meeting.org) ? (meeting.org as Record<string, unknown>) : null;
+  if (meeting === null || org === null) return { raw, ...colsMoved() };
+  const move = (x: Record<string, unknown>): Record<string, unknown> => {
+    const xSite = text(x.site);
+    if (xSite !== "" && xSite !== site) return x; // shown in another site: not this editor's
+    const at = { site, department: text(x.department), area: text(x.area), team: text(x.team) };
+    const to = placeAfterRenames(at, renames);
+    if (to === at) return x;
+    const { team: _was, ...rest } = x;
+    void _was;
+    return { ...rest, department: to.department, area: to.area, ...(to.team !== "" ? { team: to.team } : {}) };
+  };
+  const orgNow = move(org);
+  const also = Array.isArray(meeting.alsoOrgs) ? (meeting.alsoOrgs as unknown[]) : [];
+  const alsoNow = also.map((x) => (x && typeof x === "object" && !Array.isArray(x) ? move(x as Record<string, unknown>) : x));
+  const alsoMoved = alsoNow.some((x, i) => x !== also[i]);
+  if (orgNow === org && !alsoMoved) return { raw, ...cols };
+  return {
+    raw: JSON.stringify({ ...o, meeting: { ...meeting, org: orgNow, ...(also.length > 0 ? { alsoOrgs: alsoNow } : {}) } }),
+    // the columns say what the blob says
+    ...(orgNow === org ? cols : { department: text(orgNow.department), area: text(orgNow.area), team: text(orgNow.team) }),
+  };
+}

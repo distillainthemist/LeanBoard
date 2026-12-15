@@ -222,6 +222,7 @@ export const WIZARD_CSS = `
 }
 .ltk-mw-person-name { flex: 1; min-width: 0; font-size: 13px; }
 .ltk-mw-person-crew { padding: 4px 8px; font-size: 12px; width: auto; max-width: 170px; }
+.ltk-mw-fixed { font-size: 13px; padding: 6px 0; font-weight: 600; }
 .ltk-mw-person-place { font-size: 12px; color: var(--ltk-muted); border: 1px solid var(--ltk-hairline); border-radius: 10px; padding: 1px 8px; white-space: nowrap; }
 .ltk-mw-person-always { display: inline-flex; align-items: center; gap: 5px; font-size: 12px; white-space: nowrap; cursor: pointer; }
 .ltk-mw-person-x {

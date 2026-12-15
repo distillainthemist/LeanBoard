@@ -8,6 +8,7 @@ import { BoardManifest, BoardSummary, boardFromRow, parseManifest, serializeMani
 import { allSiteTeams, rosterPatternLibrary } from "./config";
 import { teamMembers } from "./people";
 import { followSitePatternInBlob, placeOnPattern, storedParticipantCrews, withMemberPlaces } from "../../../shared/schema/teamRosters";
+import { PlaceRename, boardAfterRenames } from "../../../shared/schema/teams";
 
 /** A rostered meeting FOLLOWS its site's roster pattern (2026-12-15,
  *  cards proposal piece 1, stage 4a): its stored copy of the pattern,
@@ -17,9 +18,11 @@ import { followSitePatternInBlob, placeOnPattern, storedParticipantCrews, withMe
  *  roster and none carries the rule. A meeting that matches none of the
  *  site's patterns keeps its own. */
 async function followingRoster(b: BoardSummary): Promise<BoardSummary> {
-  if (b.occurrenceSettingsRaw === "" || !b.occurrenceSettingsRaw.includes("rosterPattern")) return b;
-  const lib = await rosterPatternLibrary();
-  const followed = followSitePatternInBlob(b.occurrenceSettingsRaw, lib[b.site] ?? []);
+  // nothing to do for a meeting with no roster that is no team's own
+  // (a team's own board may hold no pattern yet: it takes its team's)
+  if (b.occurrenceSettingsRaw === "" || !(b.occurrenceSettingsRaw.includes("rosterPattern") || b.occurrenceSettingsRaw.includes('"team"'))) return b;
+  const [lib, teams] = await Promise.all([rosterPatternLibrary(), allSiteTeams()]);
+  const followed = followSitePatternInBlob(b.occurrenceSettingsRaw, lib[b.site] ?? [], teams[b.site] ?? []);
   // …and each participant's place on that roster comes from their TEAM
   // (stage 4b): worked out here, so My day, the scheduler and the
   // expected attendees read membership without knowing it. A meeting on
@@ -136,6 +139,9 @@ export async function saveMeetingBoard(
       ben_peoplejson: JSON.stringify(participants),
       ben_site: typeof org.site === "string" ? org.site : "",
       ben_department: typeof org.department === "string" ? org.department : "",
+      // the area, and the team whose own board it is (2026-12-15)
+      ben_area: typeof org.area === "string" ? org.area : "",
+      ben_team: typeof org.team === "string" && typeof org.area === "string" && org.area !== "" ? org.team : "",
       // the process the ritual governs (term-store-proposal §6), mirrored
       // from the blob so the column and the Cadence feed agree
       ben_processnodeid: typeof meeting.processNodeId === "string" ? meeting.processNodeId : "",
@@ -224,6 +230,28 @@ export async function renameBoardsDepartment(
   );
   for (const row of rows) {
     await writing("boards", Ben_ltkboardsService.update(row.ben_ltkboardid, { ben_department: newDept }));
+  }
+}
+
+/** The site's meeting boards follow a run of renames made in the
+ *  Organisation editor — a department, an area or a team — in the order
+ *  they were made (2026-12-15). The board's organisation lives in its
+ *  settings blob (`meeting.org`, and the organisations it is also shown
+ *  in) as well as in its columns, and BOTH move: before this only the
+ *  department column did, so a meeting's blob kept the old names and a
+ *  team's own board would have lost its team at the first rename. */
+export async function moveBoardsWithRenames(site: string, renames: PlaceRename[]): Promise<void> {
+  if (renames.length === 0) return;
+  const rows = await allWhere(Ben_ltkboardsService.getAll, eq("ben_site", site));
+  for (const row of rows) {
+    const was = { raw: row.ben_occurrencesettings ?? "", department: row.ben_department ?? "", area: row.ben_area ?? "", team: row.ben_team ?? "" };
+    const now = boardAfterRenames(site, was.raw, was, renames);
+    const patch: Record<string, string> = {};
+    if (now.raw !== was.raw) patch.ben_occurrencesettings = now.raw;
+    if (now.department !== was.department) patch.ben_department = now.department;
+    if (now.area !== was.area) patch.ben_area = now.area;
+    if (now.team !== was.team) patch.ben_team = now.team;
+    if (Object.keys(patch).length > 0) await writing("boards", Ben_ltkboardsService.update(row.ben_ltkboardid, patch));
   }
 }
 
