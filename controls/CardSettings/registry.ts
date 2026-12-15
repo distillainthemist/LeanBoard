@@ -409,7 +409,7 @@ export const CARDS: CardSpec[] = [
     type: "ProblemCard",
     standardContent: "preview",
     standardContentNote:
-      "This card lists the organisation's problems as they stand — there is nothing to pre-fill.",
+      "This card lists the organisation's problems as they stand. Which of them it shows is set under Card specific.",
     label: "Problems",
     group: "Problem solving",
     description:

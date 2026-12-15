@@ -9,6 +9,8 @@ import { allSiteTeams, rosterPatternLibrary } from "./config";
 import { teamMembers } from "./people";
 import { coveredTeams, followSitePatternInBlob, placeOnPattern, storedParticipantCrews, withMemberPlaces, withTeamMembers } from "../../../shared/schema/teamRosters";
 import { PlaceRename, boardAfterRenames } from "../../../shared/schema/teams";
+import { parseMeetingInfo } from "../../../shared/schema/meeting";
+import { placeOfOccurrence } from "../../../shared/schema/recurrence";
 
 /** A rostered meeting FOLLOWS its site's roster pattern (2026-12-15,
  *  cards proposal piece 1, stage 4a): its stored copy of the pattern,
@@ -52,6 +54,27 @@ async function followingRoster(b: BoardSummary): Promise<BoardSummary> {
     });
   }
   return raw === b.occurrenceSettingsRaw ? b : { ...b, occurrenceSettingsRaw: raw };
+}
+
+/** The teams ON SHIFT for one occurrence of a meeting: the place the
+ *  roster gives that occurrence, and the teams under the meeting's own
+ *  organisation that hold it (cards proposal 2026-12-15, piece 3: a
+ *  problem raised on a board several teams share carries the team on
+ *  shift). Decided here, where a board's roster is decided — a screen
+ *  never works it out. No roster, or a roster of the meeting's own, has
+ *  no teams. */
+export async function teamsOnShift(b: BoardSummary, when: string): Promise<{ place: string; teams: { department: string; area: string; team: string }[] }> {
+  const none = { place: "", teams: [] };
+  if (when === "" || b.occurrenceSettingsRaw === "" || !b.occurrenceSettingsRaw.includes("rosterPattern")) return none;
+  const [lib, teams] = await Promise.all([rosterPatternLibrary(), allSiteTeams()]);
+  const siteTeams = teams[b.site] ?? [];
+  const followed = followSitePatternInBlob(b.occurrenceSettingsRaw, lib[b.site] ?? [], siteTeams);
+  if (followed.link.state !== "follows") return none;
+  const place = placeOfOccurrence(followed.raw, when).place;
+  if (place === "") return none;
+  const org = parseMeetingInfo(followed.raw)?.org;
+  const covered = coveredTeams(siteTeams, { department: org?.department ?? b.department ?? "", area: org?.area ?? "", team: org?.team ?? "" }, followed.link.id);
+  return { place, teams: covered.filter((t) => t.place.trim().toLowerCase() === place.trim().toLowerCase()).map((t) => ({ department: t.department, area: t.area, team: t.team })) };
 }
 
 /** A person's place on one of a site's roster patterns, from their team

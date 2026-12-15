@@ -16,7 +16,7 @@
 // its attachments. Pure: no DOM, no store.
 
 import { ActionPdca, ACTION_PDCA } from "../../../shared/schema/actions";
-import { OrgRef, orgFromKey, orgKey, orgRef } from "../../../shared/schema/orgAddress";
+import { OrgRef, orgFromKey, orgKey, orgRef, orgWithin, sameOrg } from "../../../shared/schema/orgAddress";
 import type { Initiative } from "../improvement/initiativeModel";
 
 export interface ProblemData {
@@ -49,6 +49,12 @@ export interface ProblemData {
   closedOn: string;
   /** The day it was made an initiative, "" while a problem. */
   madeInitiativeOn: string;
+  /** How many updates it has, and the latest — STAMPED on the problem as
+   *  an update is added, so a list of problems is one read and not one
+   *  read a row (the initiative's `lastUpdateAt` precedent). The trail
+   *  itself is the row's events. */
+  updates: number;
+  lastUpdate: { text: string; at: string; who: string } | null;
 }
 
 export interface ProblemCategory {
@@ -91,7 +97,22 @@ export function parseProblem(raw: string | null | undefined): ProblemData | null
     team: str(o.team),
     closedOn: day(o.closedOn),
     madeInitiativeOn: day(o.madeInitiativeOn),
+    updates: Number.isInteger(Number(o.updates)) && Number(o.updates) > 0 ? Number(o.updates) : 0,
+    lastUpdate: lastUpdateOf(o.lastUpdate),
   };
+}
+
+function lastUpdateOf(v: unknown): ProblemData["lastUpdate"] {
+  if (!v || typeof v !== "object" || Array.isArray(v)) return null;
+  const o = v as Record<string, unknown>;
+  const text = str(o.text);
+  return text === "" ? null : { text, at: str(o.at), who: str(o.who) };
+}
+
+/** The stamp an update leaves on its problem: the line kept short. */
+export function stampUpdate(p: ProblemData, u: { text: string; at: string; who: string }, count: number): ProblemData {
+  const t = u.text.trim().replace(/\s+/g, " ");
+  return { ...p, updates: count, lastUpdate: { text: t.length > 240 ? `${t.slice(0, 239).trimEnd()}…` : t, at: u.at, who: u.who } };
 }
 
 export function serializeProblem(p: ProblemData): string {
@@ -207,3 +228,81 @@ export function categoriesOf(stored: unknown): ProblemCategory[] {
 
 /** Where the list starts for a company with none set. */
 export const STARTER_CATEGORIES: ProblemCategory[] = ["Safety", "Quality", "Delivery", "Cost", "People"].map((label) => ({ key: label.toLowerCase(), label }));
+
+// ---- the card: its filters, its marks, past problems (stage B) -------------
+
+/** What a card is set to show; all empty = everything. Set in the
+ *  card's settings, under "Card specific" (walk item 8). */
+export interface ProblemFilters {
+  /** Category keys; empty = every category. */
+  categories: string[];
+  /** Owners, by who id; empty = everyone's. */
+  owners: string[];
+  /** Only what was raised at this organisation or beneath it — leaves
+   *  out what was assigned to it from above. */
+  raisedHere: boolean;
+  /** On a board several teams share: one team's only ("" = all). */
+  team: string;
+}
+
+export const NO_FILTERS: ProblemFilters = { categories: [], owners: [], raisedHere: false, team: "" };
+
+export function parseFilters(v: unknown): ProblemFilters {
+  if (!v || typeof v !== "object" || Array.isArray(v)) return { ...NO_FILTERS };
+  const o = v as Record<string, unknown>;
+  const list = (x: unknown): string[] => (Array.isArray(x) ? [...new Set(x.filter((y): y is string => typeof y === "string" && y !== ""))] : []);
+  return { categories: list(o.categories), owners: list(o.owners), raisedHere: o.raisedHere === true, team: str(o.team) };
+}
+
+export const filtersSet = (f: ProblemFilters): boolean => f.categories.length > 0 || f.owners.length > 0 || f.raisedHere || f.team !== "";
+
+/** The team a problem is MARKED with on an organisation's list: the
+ *  team that owns it, or the team on shift where it was raised on a
+ *  board several teams share. "" = none, or the list is that team's own. */
+export function teamMark(i: Pick<Initiative, "org" | "problem">, at: OrgRef): string {
+  if (at.team !== "") return "";
+  const own = problemOrg(i).team;
+  return own !== "" ? own : raisedOrg(i).team;
+}
+
+export function passesFilters(v: ProblemView, f: ProblemFilters, at: OrgRef): boolean {
+  const p = v.i.problem;
+  if (!p) return false;
+  if (f.categories.length > 0 && !f.categories.includes(p.category)) return false;
+  if (f.owners.length > 0 && !(v.i.roles.owner ?? []).some((o) => f.owners.includes(o.whoId))) return false;
+  if (f.raisedHere && !orgWithin(raisedOrg(v.i), at)) return false;
+  if (f.team !== "" && teamMark(v.i, at).toLowerCase() !== f.team.toLowerCase()) return false;
+  return true;
+}
+
+/** "with Bake" — where a problem this organisation raised now sits;
+ *  "from Weipa" — where one it owns was raised, when that is ABOVE it
+ *  (a team's mark on a shared board is `teamMark`, not this). "" = its
+ *  own, raised here. */
+export function placeMark(v: ProblemView, at: OrgRef): { kind: "with" | "from"; org: OrgRef } | null {
+  if (v.why === "raised") return { kind: "with", org: problemOrg(v.i) };
+  const raised = raisedOrg(v.i);
+  if (sameOrg(raised, problemOrg(v.i)) || orgWithin(raised, at)) return null;
+  return { kind: "from", org: raised };
+}
+
+/** An organisation's PAST problems: closed, newest first. */
+export function pastProblems(all: Initiative[], org: OrgRef): ProblemView[] {
+  return problemsOf(all, org)
+    .filter((v) => !problemOpen(v.i))
+    .sort((a, b) => ((a.i.problem?.closedOn ?? "") < (b.i.problem?.closedOn ?? "") ? 1 : (a.i.problem?.closedOn ?? "") > (b.i.problem?.closedOn ?? "") ? -1 : (b.i.problem?.no ?? 0) - (a.i.problem?.no ?? 0)));
+}
+
+/** Does a problem match what was typed? Its number, issue, category,
+ *  owner, containment and countermeasure are searched; every word must
+ *  be found. */
+export function matchesSearch(i: Initiative, categories: ProblemCategory[], query: string): boolean {
+  const words = query.toLowerCase().split(/\s+/).filter((w) => w !== "");
+  if (words.length === 0) return true;
+  const p = i.problem;
+  const hay = [problemNo(p?.no ?? 0), String(p?.no ?? ""), i.title, i.description, categoryLabel(categories, p?.category ?? ""), ...(i.roles.owner ?? []).map((o) => o.who), p?.containment ?? "", p?.countermeasure ?? ""].join(" \u0001 ").toLowerCase();
+  return words.every((w) => hay.includes(w));
+}
+
+/** Late: open, with a due date before today. */
+export const problemLate = (i: Pick<Initiative, "kind" | "problem" | "status">, today: string): boolean => problemOpen(i) && (i.problem?.due ?? "") !== "" && (i.problem?.due ?? "") < today;

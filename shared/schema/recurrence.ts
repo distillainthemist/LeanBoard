@@ -902,3 +902,23 @@ function rotationConfig(
     return null;
   }
 }
+
+/** The PLACE on shift for one occurrence of a meeting, from the
+ *  meeting's settings blob — the recurrence engine run over just that
+ *  day ("" = no roster, or none on shift then). The card walk's header
+ *  and a problem raised on a shared board (cards proposal 2026-12-15,
+ *  piece 3) both ask; pure, never throws. */
+export function placeOfOccurrence(blobRaw: string, when: string): { place: string; shift: "" | "day" | "night" } {
+  const none = { place: "", shift: "" as const };
+  if (when === "" || !blobRaw.trim().startsWith("{")) return none;
+  try {
+    const blob = JSON.parse(blobRaw) as Record<string, unknown>;
+    const config = (blob.config ?? {}) as Record<string, unknown>;
+    const anchor = startOfDay(new Date(`${when.slice(0, 10)}T00:00:00`));
+    const rows = generateInstances({ ...cadenceFromConfig(config, anchor), finalDate: anchor, daysPrior: 1 }, parseExistingMeetings(JSON.stringify([{ date: when, recordId: "occurrence" }])), new Date());
+    const mine = rows.find((r) => r.recordId === "occurrence");
+    return mine ? { place: mine.crew, shift: mine.shift } : none;
+  } catch {
+    return none;
+  }
+}

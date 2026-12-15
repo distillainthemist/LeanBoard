@@ -20,6 +20,9 @@ export interface ProblemDialogOpts {
   /** The problem to open; absent = raise a new one at `org`. */
   problem?: Initiative;
   org: OrgRef;
+  /** A new problem's raising place, when it is not `org` itself: the
+   *  team on shift, on a board several teams share. */
+  raisedAt?: OrgRef;
   categories: ProblemCategory[];
   /** Who may be named as its owner: the meeting's people first. */
   people: { whoId: string; who: string }[];
@@ -53,6 +56,8 @@ export function openProblemDialog(o: ProblemDialogOpts): void {
   const head = el("div", "app-pb-head");
   const title = el("div", "app-modal-title", i ? `${problemNo(i.problem?.no ?? 0) || "Problem"}` : "New problem");
   const sub = el("div", "app-pb-sub", orgPath(i ? problemOrg(i) : o.org).slice(1).map(orgName).join(" › "));
+  // a new problem on a board several teams share: the team on shift
+  if (!i && o.raisedAt && o.raisedAt.team !== "") sub.textContent += ` · on ${o.raisedAt.team}’s shift`;
   if (i?.problem) sub.textContent += ` · raised ${i.problem.raisedOn}${i.problem.raisedBy.who !== "" ? ` by ${i.problem.raisedBy.who}` : ""}`;
   if (made) sub.textContent += " · now an initiative";
   head.append(title, sub);
@@ -159,11 +164,19 @@ export function openProblemDialog(o: ProblemDialogOpts): void {
     add.append(box, send);
     ub.append(add, list);
     const load = async () => {
-      const { listProblemUpdates } = await import("../store/problems");
-      const ups = await listProblemUpdates(cur).catch(() => []);
+      const { listProblemUpdates, levelUpdateStamp } = await import("../store/problems");
+      const ups = await listProblemUpdates(cur).catch(() => null);
+      // the stamp the card reads (count, latest line) is levelled with
+      // the trail where they differ — never from a failed read
+      if (ups !== null && o.canEdit && i) {
+        const was = i;
+        i = await levelUpdateStamp(i, ups);
+        if (i !== was) o.onChanged();
+      }
       clear(list);
-      if (ups.length === 0) list.appendChild(el("div", "app-cp-muted", "No updates yet."));
-      for (const u of ups) {
+      if (ups === null) list.appendChild(el("div", "app-cp-muted", "The updates could not be read."));
+      else if (ups.length === 0) list.appendChild(el("div", "app-cp-muted", "No updates yet."));
+      for (const u of ups ?? []) {
         const row = el("div", "app-pb-update");
         row.append(el("div", "app-pb-update-by", `${u.who || "Someone"} · ${u.at.slice(0, 10)}`), el("div", "app-pb-update-text", u.text));
         list.appendChild(row);
@@ -174,8 +187,11 @@ export function openProblemDialog(o: ProblemDialogOpts): void {
       if (text === "") return;
       send.disabled = true;
       void import("../store/problems")
-        .then((m) => m.addProblemUpdate(cur, text, o.actor))
-        .then(() => {
+        .then((m) => m.addProblemUpdate(i ?? cur, text, o.actor))
+        .then((next) => {
+          // the row as saved, stamp and all: a Save after this must not
+          // write the older count back
+          i = next;
           box.value = "";
           return load();
         })
@@ -225,7 +241,7 @@ export function openProblemDialog(o: ProblemDialogOpts): void {
     save.disabled = true;
     note.textContent = "Saving…";
     void import("../store/problems")
-      .then((m) => (i ? m.saveProblem(i, draft(), o.actor) : m.raiseProblem({ org: o.org, draft: draft(), actor: o.actor })))
+      .then((m) => (i ? m.saveProblem(i, draft(), o.actor) : m.raiseProblem({ org: o.org, draft: draft(), actor: o.actor, raisedAt: o.raisedAt })))
       .then(
         (saved) => {
           // Raise and Save both CLOSE (Ben, stage A walk, 2026-12-16):

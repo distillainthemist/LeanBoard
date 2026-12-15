@@ -1,23 +1,36 @@
 // The Problems card on a meeting board (cards proposal 2026-12-15, piece
-// 3, stage A), over the in-memory Dataverse: a team's own board, and its
-// area's. Raise one, open it, change it, add an update, close it — and
+// 3, stages A and B), over the in-memory Dataverse: a team's own board
+// and its area's, with problems seeded so the columns, the order, the
+// backlog, the marks and past problems all have something to show. And
 // the count of INITIATIVES the app sees, which a problem must never join.
+//
+//   ?narrow=1   the area's card in a 420 px pane (a block a problem)
+//   ?filters=1  the area's card set to one category
+//   ?settings=1 the card's filter settings, by themselves
 import "../src/style.css";
 import { detectHost } from "../src/runtime";
 import { defaultTheme } from "../../shared/tokens";
+import { orgRef } from "../../shared/schema/orgAddress";
 import { seed } from "./prioritiesSeed";
 import { Ben_ltkboardsService } from "../src/generated/services/Ben_ltkboardsService";
 import { mountProblemCard } from "../src/problems/problemCard";
+import { mountProblemFilters } from "../src/problems/cardFilterSettings";
+import { parseFilters } from "../src/problems/model";
 import { listInitiatives, listProblems } from "../src/store/initiatives";
+import { saveSiteTeams, siteCompanies } from "../src/store/config";
+import { siteProblemOrder } from "../src/store/problemOrder";
+import { addProblemUpdate, raiseProblem } from "../src/store/problems";
 
+const q = new URLSearchParams(location.search);
 const host = document.getElementById("host")!;
-const panel = (label: string): HTMLElement => {
+const panel = (label: string, width = "", height = 380): HTMLElement => {
   const cell = document.createElement("div");
+  if (width !== "") cell.style.width = width;
   const cap = document.createElement("div");
   cap.textContent = label;
   cap.style.cssText = "font-size:12px;color:#57534a;margin-bottom:4px";
   const box = document.createElement("div");
-  box.style.cssText = "height:300px;background:#fff;border:1px solid #d9d3c8;border-radius:10px;overflow:hidden;display:flex;flex-direction:column";
+  box.style.cssText = `height:${height}px;background:#fff;border:1px solid #d9d3c8;border-radius:10px;overflow:hidden;display:flex;flex-direction:column`;
   cell.append(cap, box);
   host.appendChild(cell);
   return box;
@@ -27,9 +40,42 @@ void (async () => {
   await detectHost();
   await seed();
   const board = (id: string, name: string, org: Record<string, string>) =>
-    Ben_ltkboardsService.create({ ben_boardid: id, ben_name: name, ben_boardkind: "meeting", ben_site: org.site, ben_department: org.department ?? "", ben_occurrencesettings: JSON.stringify({ title: name, meeting: { org } }) } as never);
+    Ben_ltkboardsService.create({
+      ben_boardid: id,
+      ben_name: name,
+      ben_boardkind: "meeting",
+      ben_site: org.site,
+      ben_department: org.department ?? "",
+      ben_occurrencesettings: JSON.stringify({ title: name, meeting: { org, owner: { whoId: "u1", who: "Ben Pechey" }, participants: [{ whoId: "u2", who: "Priya Deol" }, { whoId: "u3", who: "Sam Okafor" }] } }),
+    } as never);
   await board("m-team", "Red crew huddle", { site: "Weipa", department: "Mining", area: "Bake", team: "Red" });
   await board("m-area", "Bake start of shift", { site: "Weipa", department: "Mining", area: "Bake" });
+
+  // the area's teams, so the card's settings can offer one
+  await saveSiteTeams("Weipa", [
+    { department: "Mining", area: "Bake", team: "Red", owners: [], pattern: "", place: "" },
+    { department: "Mining", area: "Bake", team: "Blue", owners: [], pattern: "", place: "" },
+  ]);
+  const ben = { whoId: "u1", who: "Ben Pechey" };
+  // the company the card will resolve for the site — an address is whole
+  const co = (await siteCompanies().catch(() => ({}) as Record<string, string>))["Weipa"] ?? "";
+  const AREA = orgRef(co, "Weipa", "Mining", "Bake");
+  const RED = orgRef(co, "Weipa", "Mining", "Bake", "Red");
+  const SITE = orgRef(co, "Weipa");
+  const mk = (org: typeof AREA, issue: string, over: Record<string, unknown> = {}, raisedAt?: typeof AREA) =>
+    raiseProblem({ org, raisedAt, actor: ben, draft: { issue, category: "safety", containment: "", countermeasure: "", due: "", pdca: "plan", who: null, ...over } as never });
+  const p1 = await mk(AREA, "Conveyor 3 trips on start\nHappens after every wash-down", { containment: "Line stopped and guard fitted. Operators briefed at the start of each shift until the sensor is replaced.", countermeasure: "Replace the proximity sensor with the sealed type", due: "2026-12-22", pdca: "do", who: { whoId: "u2", who: "Priya Deol" } });
+  await addProblemUpdate(p1, "Sensor ordered, due Tuesday", ben);
+  const p1b = (await listProblems()).find((x) => x.id === p1.id)!;
+  await addProblemUpdate(p1b, "Electrician booked for Thursday", ben);
+  await mk(AREA, "Dust at the transfer point", { category: "quality", containment: "Sprays on", due: "2026-12-01", pdca: "check", who: { whoId: "u3", who: "Sam Okafor" } });
+  await mk(AREA, "Spillage under belt 2 on night shift", { category: "delivery" }, RED);
+  await mk(AREA, "Hand rail loose on the west stair", { category: "safety", pdca: "hold" }, SITE);
+  await mk(AREA, "Radio dead spot behind the bins", { category: "people", pdca: "plan" });
+  await mk(RED, "Torque wrench out of calibration", { category: "quality", pdca: "do", who: { whoId: "u1", who: "Ben Pechey" } });
+  await mk(AREA, "Leaking gland on pump 4", { category: "cost", pdca: "closed" });
+  await mk(AREA, "Wrong labels on the sample bags", { category: "quality", pdca: "closed", who: { whoId: "u2", who: "Priya Deol" } });
+
   const tally = document.createElement("div");
   tally.id = "tally";
   tally.style.cssText = "font-size:12.5px;color:#57534a";
@@ -39,10 +85,14 @@ void (async () => {
     tally.textContent = `The app sees ${inits.length} initiatives and ${probs.length} problems.`;
   };
   (window as unknown as { count: () => Promise<void> }).count = count;
+  (window as unknown as { order: () => Promise<string> }).order = async () => JSON.stringify(await siteProblemOrder("Weipa"));
   await count();
-  const mount = (label: string, boardId: string) =>
+
+  const saves: string[] = [];
+  (window as unknown as { saves: string[] }).saves = saves;
+  const mount = (box: HTMLElement, boardId: string, settings: Record<string, unknown> = {}, readOnly = false) =>
     mountProblemCard({
-      host: panel(label),
+      host: box,
       title: "",
       boardId,
       cardId: "pc1",
@@ -53,17 +103,41 @@ void (async () => {
         { whoId: "u3", who: "Sam Okafor", initials: "SO" },
       ],
       theme: defaultTheme(),
-      readOnly: false,
-      settings: {},
+      readOnly,
+      settings,
       instanceKey: `${boardId}:pc1`,
       instanceWhen: "",
       actions: [],
       palette: {},
       sources: [],
-      viewer: { whoId: "u1", who: "Ben Pechey" },
-      onSave: () => undefined,
+      viewer: ben,
+      onSave: (doc, svg) => {
+        saves.push(`${boardId} ${doc} svg:${svg.length}`);
+        (window as unknown as { lastSvg: string }).lastSvg = svg;
+      },
+      onTile: (svg) => {
+        (window as unknown as { lastSvg: string }).lastSvg = svg;
+      },
       onActions: () => undefined,
     });
-  mount("A team's own board (Weipa › Mining › Bake › Red)", "m-team");
-  mount("Its area's board (Weipa › Mining › Bake)", "m-area");
+
+  if (q.get("settings") === "1") {
+    const filters = parseFilters({ categories: ["quality"] });
+    const box = panel("The card's filters, in its settings (a 340 px pane)", "340px", 420);
+    box.style.padding = "12px";
+    box.style.overflow = "auto";
+    const out = document.createElement("pre");
+    out.id = "filters";
+    out.style.cssText = "font-size:12px";
+    host.appendChild(out);
+    mountProblemFilters({ host: box, boardId: "m-area", filters, canEdit: true, onChanged: () => (out.textContent = JSON.stringify(filters)) });
+    return;
+  }
+  if (q.get("narrow") === "1") {
+    mount(panel("The area's board, in a narrow pane", "420px", 520), "m-area");
+    return;
+  }
+  mount(panel("Its area's board (Weipa › Mining › Bake)", "", 460), "m-area", q.get("filters") === "1" ? { problemFilters: { categories: ["quality"] } } : {});
+  mount(panel("A team's own board (Weipa › Mining › Bake › Red)", "", 240), "m-team");
+  if (q.get("closed") === "1") mount(panel("A closed meeting: read-only", "", 260), "m-area", {}, true);
 })();

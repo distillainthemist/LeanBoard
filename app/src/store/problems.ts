@@ -8,7 +8,7 @@ import { OrgRef, orgKey } from "../../../shared/schema/orgAddress";
 import { ActionPdca } from "../../../shared/schema/actions";
 import { Initiative, parseSnapshot } from "../improvement/initiativeModel";
 import { updatesFrom } from "../improvement/commentaryModel";
-import { nextProblemNo, problemNo, titleOfIssue } from "../problems/model";
+import { nextProblemNo, problemNo, stampUpdate, titleOfIssue } from "../problems/model";
 import { appendInitiativeEvent, listInitiativeEvents, listProblems, saveInitiative } from "./initiatives";
 
 type Actor = { whoId: string; who: string };
@@ -69,6 +69,8 @@ export async function raiseProblem(o: { org: OrgRef; draft: ProblemDraft; actor:
       team: o.org.area !== "" ? o.org.team : "",
       closedOn: o.draft.pdca === "closed" ? today : "",
       madeInitiativeOn: "",
+      updates: 0,
+      lastUpdate: null,
     },
   };
   if (i.problem && i.problem.pdca === "closed") i.status = "completed";
@@ -122,11 +124,30 @@ export async function listProblemUpdates(i: Initiative): Promise<ProblemUpdate[]
     .sort((a, b) => (a.at < b.at ? 1 : -1));
 }
 
-/** Add an update: one line of words, stored as a status update. */
-export async function addProblemUpdate(i: Initiative, text: string, actor: Actor): Promise<void> {
+/** Add an update: one line of words, stored as a status update — and
+ *  stamped on the problem (its count and its latest line), so a list of
+ *  problems shows them without a read a row. Returns the row as saved. */
+export async function addProblemUpdate(i: Initiative, text: string, actor: Actor): Promise<Initiative> {
   const t = text.trim();
-  if (t === "" || !i.rowId) return;
+  if (t === "" || !i.rowId) return i;
   await appendInitiativeEvent(i, "comment", { high: t, low: "", next: "", support: "" }, actor);
+  if (!i.problem) return i;
+  const next: Initiative = { ...i, problem: stampUpdate(i.problem, { text: t, at: nowIso(), who: actor.who }, i.problem.updates + 1) };
+  await saveInitiative(next);
+  return next;
+}
+
+/** Level a problem's stamp with its trail, where they differ (a problem
+ *  updated before the stamp existed, or by the initiative's own
+ *  commentary once it is one). Quiet; returns the row as it now stands. */
+export async function levelUpdateStamp(i: Initiative, updates: ProblemUpdate[]): Promise<Initiative> {
+  if (!i.problem || !i.rowId) return i;
+  const latest = updates[0];
+  const same = i.problem.updates === updates.length && (i.problem.lastUpdate?.at ?? "") === (latest?.at ?? "");
+  if (same) return i;
+  const next: Initiative = { ...i, problem: latest ? stampUpdate(i.problem, latest, updates.length) : { ...i.problem, updates: 0, lastUpdate: null } };
+  await saveInitiative(next).catch(() => undefined);
+  return next;
 }
 
 export { nowIso };

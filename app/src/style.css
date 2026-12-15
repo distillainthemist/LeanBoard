@@ -6254,11 +6254,60 @@ button.app-docs-phonefield { min-height: 42px; width: 100%; }
 .app-fb-linknote { font-size: 12px; color: #6d675c; text-align: center; max-width: 30ch; }
 
 /* ---- problems (cards proposal 2026-12-15, piece 3) ---------------------- */
-.app-pb { display: flex; flex-direction: column; gap: 8px; padding: 10px 12px; min-height: 0; overflow: auto; flex: 1; }
+.app-pb { display: flex; flex-direction: column; gap: 8px; padding: 10px 12px; min-height: 0; overflow: hidden; flex: 1; }
+.app-pb-scroll { flex: 1; min-height: 0; overflow: auto; display: flex; flex-direction: column; gap: 6px; }
+.app-pb-bartools { display: flex; align-items: center; gap: 14px; flex: none; }
+.app-pb-late { color: #a4262c; font-weight: 600; }
 .app-pb-bar { display: flex; align-items: center; justify-content: space-between; gap: 10px; }
 .app-pb-count { font-size: 13px; color: #6d675c; }
 .app-pb-empty { padding: 18px 4px; }
-.app-pb-table { border-collapse: collapse; width: 100%; font-size: 13px; }
+.app-pb-table { border-collapse: collapse; width: 100%; font-size: 13px; table-layout: auto; }
+.app-pb-table thead th { position: sticky; top: 0; background: #fff; z-index: 1; }
+.app-pb-date, .app-pb-due, .app-pb-catcell, .app-pb-who { white-space: nowrap; }
+.app-pb-plan { width: 19%; min-width: 120px; }
+.app-pb-updcell { width: 17%; min-width: 110px; }
+.app-pb-table td.app-pb-issue { min-width: 160px; }
+.app-pb-words { display: -webkit-box; -webkit-line-clamp: 3; -webkit-box-orient: vertical; overflow: hidden; white-space: pre-line; overflow-wrap: anywhere; }
+.app-pb-updmeta { font-size: 11px; color: #8b8478; margin-top: 2px; }
+.app-pb-upd .app-pb-words { -webkit-line-clamp: 2; }
+.app-pb-tools { width: 1%; padding-left: 0 !important; padding-right: 2px !important; }
+button.app-link.app-pb-more { font-size: 16px; line-height: 1; padding: 2px 6px; border-radius: 6px; color: #6d675c; text-decoration: none; }
+button.app-link.app-pb-more:hover { background: #ece8df; }
+.app-pb-row[draggable="true"] { cursor: grab; }
+.app-pb-dragging { opacity: 0.45; }
+tr.app-pb-dropbefore td { box-shadow: inset 0 2px 0 var(--app-accent); }
+.app-pb-block.app-pb-dropbefore { box-shadow: 0 -2px 0 var(--app-accent); }
+.app-pb-dropend { height: 14px; flex: none; border-radius: 6px; }
+.app-pb-table tr.app-pb-dropend td { height: 12px; padding: 0; border-bottom: 0; }
+.app-pb-table tr.app-pb-foldrow td { padding: 2px 0; border-bottom: 1px solid #e0dbd0; }
+.app-pb-table tr.app-pb-emptyrow td { border-bottom: 0; }
+.app-pb-dropinto { background: color-mix(in srgb, var(--app-accent) 14%, transparent); outline: 1px dashed var(--app-accent); }
+button.app-link.app-pb-fold { align-self: flex-start; font-size: 12.5px; font-weight: 700; color: #4a4a4a; text-decoration: none; padding: 4px 8px; border-radius: 6px; }
+.app-pb-backlog { opacity: 0.82; }
+.app-pb-statusin { display: inline-flex; align-items: center; gap: 5px; white-space: nowrap; }
+/* a block a problem, where the card is narrow */
+.app-pb-blocks { display: flex; flex-direction: column; gap: 6px; }
+.app-pb-block { border: 1px solid #e4dfd6; border-radius: 10px; padding: 8px 10px; background: #fff; display: flex; flex-direction: column; gap: 4px; cursor: pointer; }
+.app-pb-block:focus-visible { outline: 2px solid var(--app-accent); }
+.app-pb-blocktop { display: flex; align-items: flex-start; justify-content: space-between; gap: 8px; }
+.app-pb-blocktitle { display: flex; gap: 8px; align-items: baseline; min-width: 0; font-size: 13.5px; }
+.app-pb-blockmeta { display: flex; flex-wrap: wrap; gap: 2px 12px; font-size: 12px; color: #57534a; align-items: center; }
+.app-pb-blockmarks .app-pb-mark { margin-left: 0; margin-right: 6px; }
+/* past problems */
+.app-pb-past .app-pb-head { align-items: center; }
+.app-pb-search { margin-left: auto; width: min(340px, 100%); }
+.app-pb-pastlist { min-height: 180px; }
+.app-pb-pastcount { font-size: 12px; color: #8b8478; padding: 6px 8px; }
+/* the card's filters, in its settings */
+.app-pb-filters { display: flex; flex-direction: column; gap: 8px; }
+.app-pb-filterhead { display: flex; align-items: baseline; justify-content: space-between; gap: 10px; }
+.app-pb-filterhead .app-studio-section { margin: 0; }
+.app-pb-ticks { display: flex; flex-wrap: wrap; gap: 4px 14px; }
+.app-pb-tick { display: inline-flex; align-items: center; gap: 6px; font-size: 13px; }
+.app-pb-owners { display: flex; flex-wrap: wrap; gap: 6px; align-items: center; }
+.app-pb-owners > :last-child { flex: 1; min-width: 150px; }
+.app-pb-owners .app-input { width: 100%; box-sizing: border-box; }
+.app-pb-chip { display: inline-flex; align-items: center; gap: 4px; font-size: 12.5px; border: 1px solid #e0dbd0; border-radius: 12px; padding: 1px 4px 1px 9px; background: #fff; }
 .app-pb-table th { text-align: left; font-size: 11px; font-weight: 700; text-transform: uppercase; letter-spacing: 0.04em; color: #6d675c; padding: 4px 8px; border-bottom: 1px solid #e0dbd0; white-space: nowrap; }
 .app-pb-table td { padding: 7px 8px; border-bottom: 1px solid #f0ece4; vertical-align: top; }
 .app-pb-row { cursor: pointer; }
@@ -6266,8 +6315,6 @@ button.app-docs-phonefield { min-height: 42px; width: 100%; }
 .app-pb-no { white-space: nowrap; font-variant-numeric: tabular-nums; color: #6d675c; }
 .app-pb-issue { font-weight: 600; }
 .app-pb-mark { display: inline-block; margin-left: 8px; font-size: 11px; font-weight: 400; color: #6d675c; border: 1px solid #e0dbd0; border-radius: 10px; padding: 0 7px; white-space: nowrap; }
-.app-pb-status { white-space: nowrap; }
-.app-pb-status svg { vertical-align: -2px; margin-right: 5px; }
 /* the dialog: the form fills the popup's width in two columns */
 .app-pb-dialog { display: flex; flex-direction: column; gap: 12px; max-height: 88vh; overflow: auto; }
 .app-pb-head { display: flex; align-items: baseline; gap: 12px; flex-wrap: wrap; }

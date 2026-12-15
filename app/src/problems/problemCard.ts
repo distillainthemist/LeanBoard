@@ -1,104 +1,467 @@
 // The Problems card (cards proposal 2026-12-15, piece 3). A window onto
 // ONE organisation's problems — the board's own, by default: what it
 // owns, and what it raised that is now another's. The list is LIVE in
-// every meeting (walk item 8).
+// every meeting (walk item 8); the picture taken in a meeting is what
+// its tile and a closed meeting show.
 //
-// STAGE A is the plain list: number, category, issue, who, due, status,
-// with "＋ Problem" and each row opening the problem's dialog. Stage B
-// adds the paper board's columns, the order and backlog, the card's
-// filters, past problems, the picture and the phone layout.
+// STAGE B, the card proper: the paper board's columns, the
+// organisation's own ORDER and BACKLOG (anyone who can use the board
+// reorders — Ben, 2026-12-16), the card's filters, past problems, the
+// picture, and a block a problem where the card is narrow. Stage C adds
+// the actions under containment and countermeasure; stage D the flag.
 
 import type { CardMount } from "../cardRegistry";
 import { clear, el } from "../../../shared/ui/dom";
 import { PDCA_LABELS } from "../../../shared/schema/actions";
+import { todayIso } from "../../../shared/schema/id";
 import { parseMeetingInfo } from "../../../shared/schema/meeting";
-import { OrgRef, orgName, orgRef } from "../../../shared/schema/orgAddress";
+import { OrgRef, orgKey, orgName, orgRef } from "../../../shared/schema/orgAddress";
 import { pdcaDisc } from "../../../shared/ui/actionUi";
 import type { Initiative } from "../improvement/initiativeModel";
 import { parseImprovementSettings } from "../improvement/templateModel";
-import { categoriesOf, categoryLabel, isProblem, ProblemCategory, problemNo, problemOpen, problemOrg, problemsOf, ProblemView } from "./model";
+import { openMenu } from "../menu";
+import { saver } from "../saver";
+import { categoriesOf, categoryLabel, filtersSet, isProblem, parseFilters, passesFilters, placeMark, ProblemCategory, problemLate, problemNo, problemOpen, problemsOf, ProblemView, teamMark } from "./model";
+import { arrange, moveProblem, OrgProblemOrder, stepProblem } from "./order";
+import { pictureMark, problemsSnapshotSvg, SNAPSHOT_PROBLEMS } from "./problemSnapshot";
+
+/** Narrower than this, a problem is a block and not a row of columns —
+ *  by the CARD's own width (the hub can split the screen). */
+const NARROW_PX = 760;
+
+const shortDay = (iso: string): string => {
+  if (!/^\d{4}-\d{2}-\d{2}/.test(iso)) return "";
+  const d = new Date(Number(iso.slice(0, 4)), Number(iso.slice(5, 7)) - 1, Number(iso.slice(8, 10)));
+  return d.toLocaleDateString(undefined, { day: "numeric", month: "short" });
+};
+
+/** The LOCAL day of a moment: an update written at 08:00 in Brisbane is
+ *  today's, whatever day it is in Greenwich. */
+const localDay = (iso: string): string => {
+  const d = new Date(iso);
+  if (Number.isNaN(d.getTime())) return iso.slice(0, 10);
+  return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, "0")}-${String(d.getDate()).padStart(2, "0")}`;
+};
 
 export function mountProblemCard(opts: CardMount): () => void {
   const wrap = el("div", "app-pb");
   opts.host.appendChild(wrap);
   wrap.appendChild(el("div", "app-cp-muted app-pb-empty", "Loading…"));
+  const canEdit = !opts.readOnly && opts.designTime !== true;
+  const filters = parseFilters(opts.settings.problemFilters);
+  const foldKey = `ltk-pb-backlog:${opts.boardId}:${opts.cardId}`;
   let dead = false;
+  let narrow = false;
   let org: OrgRef | null = null;
+  /** Where a new problem is raised, when not at `org`: the team on shift. */
+  let raisedAt: OrgRef | undefined;
   let categories: ProblemCategory[] = [];
-  let views: ProblemView[] = [];
+  let all: Initiative[] = [];
+  /** Every open problem of the organisation, arranged — filters hide
+   *  rows, but an order is always made over the whole list. */
+  let full: { working: ProblemView[]; backlog: ProblemView[] } = { working: [], backlog: [] };
+  let backlogOpen = false;
+  try {
+    backlogOpen = sessionStorage.getItem(foldKey) === "1";
+  } catch {
+    /* no session storage: folded */
+  }
+  let dragging = "";
+  const pic = saver(opts);
+  /** The picture's mark as this meeting last held it: a reading that
+   *  changes nothing saves nothing. */
+  let savedDoc = opts.outputJson;
 
   const load = async () => {
-    const [{ getBoard }, { listProblems }, { improvementSettingsJson, siteCompanies }] = await Promise.all([import("../store/boards"), import("../store/initiatives"), import("../store/config")]);
-    const [board, all, impRaw, companies] = await Promise.all([getBoard(opts.boardId).catch(() => null), listProblems(), improvementSettingsJson().catch(() => ""), siteCompanies().catch(() => ({}) as Record<string, string>)]);
-    if (dead) return;
+    const [{ getBoard, teamsOnShift }, { listProblems }, { improvementSettingsJson, siteCompanies }, { siteProblemOrder }] = await Promise.all([import("../store/boards"), import("../store/initiatives"), import("../store/config"), import("../store/problemOrder")]);
+    const [board, list, impRaw, companies] = await Promise.all([getBoard(opts.boardId).catch(() => null), listProblems(), improvementSettingsJson().catch(() => ""), siteCompanies().catch(() => ({}) as Record<string, string>)]);
     // the board's own organisation: its meeting settings say it down to
     // its team; an older board's row knows site and department only
     const at = board ? parseMeetingInfo(board.occurrenceSettingsRaw)?.org : undefined;
     const site = at?.site || board?.site || "";
-    org = site === "" ? null : orgRef(companies[site] ?? "", site, at?.department ?? board?.department ?? "", at?.area ?? board?.area ?? "", at?.team ?? board?.team ?? "");
+    const here = site === "" ? null : orgRef(companies[site] ?? "", site, at?.department ?? board?.department ?? "", at?.area ?? board?.area ?? "", at?.team ?? board?.team ?? "");
+    const order = here ? await siteProblemOrder(here.site).catch(() => ({}) as Record<string, OrgProblemOrder>) : {};
+    // a board several teams share: a problem raised in an occurrence
+    // carries the team on shift — the one team on its place, or, where
+    // two hold it, the raiser's own (piece 1 walk, item 7)
+    let shift: OrgRef | undefined;
+    if (here && board && here.team === "" && opts.instanceWhen !== "") {
+      const on = await teamsOnShift(board, opts.instanceWhen).catch(() => ({ place: "", teams: [] }));
+      let pick = on.teams.length === 1 ? on.teams[0] : undefined;
+      if (on.teams.length > 1) {
+        const { teamMembers } = await import("../store/people");
+        const seat = (await teamMembers().catch(() => new Map())).get(opts.viewer.whoId) as { site: string; department: string; area: string; team: string } | undefined;
+        pick = seat && seat.site === here.site ? on.teams.find((t) => t.department === seat.department && t.area === seat.area && t.team.toLowerCase() === seat.team.toLowerCase()) : undefined;
+      }
+      if (pick) shift = orgRef(here.company, here.site, pick.department, pick.area, pick.team);
+    }
+    if (dead) return;
+    org = here;
+    raisedAt = shift;
+    all = list;
     categories = categoriesOf(parseImprovementSettings(impRaw).problemCategories);
-    views = org ? problemsOf(all, org).filter((v) => problemOpen(v.i)) : [];
+    const open = org ? problemsOf(all, org).filter((v) => problemOpen(v.i)).sort((a, b) => (a.i.problem?.no ?? 0) - (b.i.problem?.no ?? 0)) : [];
+    const arranged = arrange(open.map((v) => ({ id: v.i.id, v })), org ? order[orgKey(org)] : undefined);
+    full = { working: arranged.working.map((x) => x.v), backlog: arranged.backlog.map((x) => x.v) };
     paint();
+    takePicture();
   };
   const reload = () => void load().catch(() => undefined);
+
+  const shownIds = () => ({ working: full.working.map((v) => v.i.id), backlog: full.backlog.map((v) => v.i.id) });
+  const visible = (list: ProblemView[]): ProblemView[] => (org && filtersSet(filters) ? list.filter((v) => passesFilters(v, filters, org as OrgRef)) : list);
+
+  /** Apply a new order: shown at once, then saved. A save that fails
+   *  reads the list again, so the screen never keeps an order the site
+   *  does not hold. */
+  const reorder = (next: OrgProblemOrder) => {
+    if (!org) return;
+    const by = new Map([...full.working, ...full.backlog].map((v) => [v.i.id, v]));
+    full = { working: next.order.flatMap((id) => (by.has(id) ? [by.get(id) as ProblemView] : [])), backlog: next.backlog.flatMap((id) => (by.has(id) ? [by.get(id) as ProblemView] : [])) };
+    paint();
+    takePicture();
+    const at = org;
+    void import("../store/problemOrder").then((m) => m.saveOrgProblemOrder(at.site, orgKey(at), next)).catch(reload);
+  };
 
   const open = (i?: Initiative) => {
     if (!org) return;
     const at = org;
     void import("./problemDialog").then((m) =>
-      m.openProblemDialog({ problem: i, org: at, categories, people: opts.people.map((p) => ({ whoId: p.whoId, who: p.who })), actor: opts.viewer, canEdit: !opts.readOnly && opts.designTime !== true, onChanged: reload })
+      m.openProblemDialog({ problem: i, org: at, raisedAt: i ? undefined : raisedAt, categories, people: opts.people.map((p) => ({ whoId: p.whoId, who: p.who })), actor: opts.viewer, canEdit, onChanged: reload })
     );
+  };
+
+  /** The picture, for the tile and a closed meeting: saved with the
+   *  card's document only when it differs from the one this meeting
+   *  holds, so opening the card writes nothing. */
+  const takePicture = () => {
+    if (!org) return;
+    const today = todayIso();
+    const working = visible(full.working);
+    const backlog = visible(full.backlog);
+    const svg = problemsSnapshotSvg({
+      org: orgName(org),
+      open: working.length + backlog.length,
+      late: [...working, ...backlog].filter((v) => problemLate(v.i, today)).length,
+      backlog: backlog.length,
+      rows: working.slice(0, SNAPSHOT_PROBLEMS).map((v) => ({ no: problemNo(v.i.problem?.no ?? 0), issue: v.i.title, who: (v.i.roles.owner ?? [])[0]?.who ?? "", due: shortDay(v.i.problem?.due ?? ""), pdca: v.i.problem?.pdca ?? "plan", late: problemLate(v.i, today) })),
+    });
+    pic.onSnapshot(svg);
+    if (!canEdit) return;
+    const doc = JSON.stringify({ problemsPicture: pictureMark(svg), of: opts.instanceWhen });
+    if (doc === savedDoc) return;
+    savedDoc = doc;
+    pic.save(doc);
+  };
+
+  // ---- one problem, as a row of columns or as a block ----------------------
+  const marks = (v: ProblemView): HTMLElement[] => {
+    if (!org) return [];
+    const out: HTMLElement[] = [];
+    const team = teamMark(v.i, org);
+    if (team !== "") out.push(el("span", "app-pb-mark", team));
+    const place = placeMark(v, org);
+    if (place) out.push(el("span", "app-pb-mark", `${place.kind} ${orgName(place.org)}`));
+    if (!isProblem(v.i)) out.push(el("span", "app-pb-mark", "initiative"));
+    return out;
+  };
+  const statusCell = (v: ProblemView, cls: string): HTMLElement => {
+    const st = el("span", cls);
+    const pdca = v.i.problem?.pdca ?? "plan";
+    st.append(pdcaDisc(pdca, 14), el("span", undefined, PDCA_LABELS[pdca]));
+    return st;
+  };
+  const moreMenu = (v: ProblemView, list: "working" | "backlog"): HTMLButtonElement => {
+    const b = el("button", "app-link app-pb-more", "⋮") as HTMLButtonElement;
+    b.type = "button";
+    b.title = "Move this problem";
+    b.setAttribute("aria-label", `Move ${problemNo(v.i.problem?.no ?? 0)}`);
+    b.addEventListener("click", (e) => {
+      e.stopPropagation();
+      const ids = shownIds();
+      const mine = list === "working" ? ids.working : ids.backlog;
+      const at = mine.indexOf(v.i.id);
+      openMenu(
+        b,
+        [
+          { label: "Move up", disabled: at <= 0, run: () => reorder(stepProblem(ids, v.i.id, -1)) },
+          { label: "Move down", disabled: at < 0 || at >= mine.length - 1, run: () => reorder(stepProblem(ids, v.i.id, 1)) },
+          { label: "Move to the top", disabled: at <= 0, run: () => reorder(moveProblem(ids, v.i.id, { list, before: mine[0] ?? null })) },
+          { sep: true },
+          list === "working"
+            ? { label: "Move to the backlog", run: () => reorder(moveProblem(ids, v.i.id, { list: "backlog", before: null })) }
+            : { label: "Bring back from the backlog", run: () => reorder(moveProblem(ids, v.i.id, { list: "working", before: null })) },
+        ],
+        { align: "right" }
+      );
+    });
+    return b;
+  };
+  /** A row or a block takes a drop BEFORE itself; it is dragged by
+   *  itself. Touch has no drag: the ⋮ menu is the same moves. */
+  const wireDrag = (node: HTMLElement, v: ProblemView, list: "working" | "backlog") => {
+    if (!canEdit) return;
+    node.draggable = true;
+    node.addEventListener("dragstart", (e) => {
+      dragging = v.i.id;
+      node.classList.add("app-pb-dragging");
+      e.dataTransfer?.setData("text/plain", v.i.id);
+      if (e.dataTransfer) e.dataTransfer.effectAllowed = "move";
+    });
+    node.addEventListener("dragend", () => {
+      dragging = "";
+      node.classList.remove("app-pb-dragging");
+      for (const x of wrap.querySelectorAll(".app-pb-dropbefore, .app-pb-dropinto")) x.classList.remove("app-pb-dropbefore", "app-pb-dropinto");
+    });
+    node.addEventListener("dragover", (e) => {
+      if (dragging === "" || dragging === v.i.id) return;
+      e.preventDefault();
+      node.classList.add("app-pb-dropbefore");
+    });
+    node.addEventListener("dragleave", () => node.classList.remove("app-pb-dropbefore"));
+    node.addEventListener("drop", (e) => {
+      if (dragging === "" || dragging === v.i.id) return;
+      e.preventDefault();
+      const id = dragging;
+      dragging = "";
+      reorder(moveProblem(shownIds(), id, { list, before: v.i.id }));
+    });
+  };
+  /** A strip that takes a drop at the END of a list. */
+  const dropZone = (node: HTMLElement, list: "working" | "backlog") => {
+    if (!canEdit) return;
+    node.addEventListener("dragover", (e) => {
+      if (dragging === "") return;
+      e.preventDefault();
+      node.classList.add("app-pb-dropinto");
+    });
+    node.addEventListener("dragleave", () => node.classList.remove("app-pb-dropinto"));
+    node.addEventListener("drop", (e) => {
+      if (dragging === "") return;
+      e.preventDefault();
+      const id = dragging;
+      dragging = "";
+      reorder(moveProblem(shownIds(), id, { list, before: null }));
+    });
+  };
+  const openOn = (node: HTMLElement, v: ProblemView) => {
+    node.tabIndex = 0;
+    node.addEventListener("click", () => open(v.i));
+    node.addEventListener("keydown", (e) => {
+      if (e.key === "Enter" && e.target === node) open(v.i);
+    });
+  };
+  const words = (text: string): HTMLElement => {
+    const d = el("div", "app-pb-words", text);
+    if (text !== "") d.title = text;
+    return d;
+  };
+  const updatesCell = (v: ProblemView): HTMLElement => {
+    const p = v.i.problem;
+    const box = el("div", "app-pb-upd");
+    if (!p || p.updates === 0 || !p.lastUpdate) return box;
+    const line = words(p.lastUpdate.text);
+    box.append(line, el("div", "app-pb-updmeta", `${shortDay(localDay(p.lastUpdate.at))}${p.updates > 1 ? ` · ${p.updates} updates` : ""}`));
+    return box;
+  };
+
+  const row = (v: ProblemView, list: "working" | "backlog", today: string): HTMLElement => {
+    const i = v.i;
+    const p = i.problem;
+    const tr = el("tr", "app-pb-row");
+    if (!p) return tr;
+    const td = (cls: string | undefined, ...kids: (HTMLElement | string)[]): HTMLElement => {
+      const c = el("td", cls);
+      c.append(...kids);
+      tr.appendChild(c);
+      return c;
+    };
+    td("app-pb-no", problemNo(p.no));
+    td("app-pb-date", shortDay(p.raisedOn));
+    td("app-pb-catcell", categoryLabel(categories, p.category));
+    const issue = td("app-pb-issue", el("span", undefined, i.title));
+    issue.append(...marks(v));
+    td("app-pb-plan", words(p.containment));
+    td("app-pb-plan", words(p.countermeasure));
+    td("app-pb-who", (i.roles.owner ?? [])[0]?.who ?? "—");
+    td("app-pb-due" + (problemLate(i, today) ? " app-pb-late" : ""), p.due !== "" ? shortDay(p.due) : "—");
+    td("app-pb-status", statusCell(v, "app-pb-statusin"));
+    td("app-pb-updcell", updatesCell(v));
+    const tools = td("app-pb-tools");
+    if (canEdit) tools.appendChild(moreMenu(v, list));
+    openOn(tr, v);
+    wireDrag(tr, v, list);
+    return tr;
+  };
+  const block = (v: ProblemView, list: "working" | "backlog", today: string): HTMLElement => {
+    const i = v.i;
+    const p = i.problem;
+    const b = el("div", "app-pb-block");
+    if (!p) return b;
+    const top = el("div", "app-pb-blocktop");
+    const title = el("div", "app-pb-blocktitle");
+    title.append(el("span", "app-pb-no", problemNo(p.no)), el("span", "app-pb-issue", i.title));
+    top.appendChild(title);
+    if (canEdit) top.appendChild(moreMenu(v, list));
+    const meta = el("div", "app-pb-blockmeta");
+    meta.append(el("span", undefined, categoryLabel(categories, p.category)), el("span", undefined, (i.roles.owner ?? [])[0]?.who ?? "No owner"));
+    if (p.due !== "") meta.appendChild(el("span", problemLate(i, today) ? "app-pb-late" : undefined, `due ${shortDay(p.due)}`));
+    meta.appendChild(statusCell(v, "app-pb-statusin"));
+    b.append(top, meta);
+    const ms = marks(v);
+    if (ms.length > 0) {
+      const line = el("div", "app-pb-blockmarks");
+      line.append(...ms);
+      b.appendChild(line);
+    }
+    openOn(b, v);
+    wireDrag(b, v, list);
+    return b;
+  };
+  const HEADS = ["#", "Date", "Category", "Issue", "Containment", "Countermeasure", "Who", "Due", "Status", "Updates", ""];
+  const foldButton = (count: number): HTMLButtonElement => {
+    const fold = el("button", "app-link app-pb-fold", `${backlogOpen ? "▾" : "▸"} Backlog · ${count}`) as HTMLButtonElement;
+    fold.type = "button";
+    fold.title = "Open problems that are not being worked this week";
+    fold.setAttribute("aria-expanded", backlogOpen ? "true" : "false");
+    fold.addEventListener("click", () => {
+      backlogOpen = !backlogOpen;
+      try {
+        sessionStorage.setItem(foldKey, backlogOpen ? "1" : "0");
+      } catch {
+        /* not remembered */
+      }
+      paint();
+    });
+    return fold;
+  };
+  /** The two lists as ONE table, so the backlog's columns stand under
+   *  the working list's: its rows, a strip that takes a drop at the end,
+   *  the Backlog fold, then the backlog's rows. */
+  const asTable = (working: ProblemView[], backlog: ProblemView[], showFold: boolean, empty: string, today: string): HTMLElement => {
+    const table = el("table", "app-pb-table");
+    const head = el("tr");
+    for (const h of HEADS) head.appendChild(el("th", undefined, h));
+    const thead = el("thead");
+    thead.appendChild(head);
+    table.appendChild(thead);
+    const span = (cls: string, kid?: HTMLElement): { tr: HTMLElement; td: HTMLElement } => {
+      const tr = el("tr", cls);
+      const td = el("td") as HTMLTableCellElement;
+      td.colSpan = HEADS.length;
+      if (kid) td.appendChild(kid);
+      tr.appendChild(td);
+      return { tr, td };
+    };
+    const body = el("tbody");
+    for (const v of working) body.appendChild(row(v, "working", today));
+    if (working.length === 0) body.appendChild(span("app-pb-emptyrow", el("div", "app-cp-muted app-pb-empty", empty)).tr);
+    // the end of the working list takes a drop too
+    if (canEdit) {
+      const end = span("app-pb-dropend");
+      dropZone(end.td, "working");
+      body.appendChild(end.tr);
+    }
+    table.appendChild(body);
+    if (showFold) {
+      const fold = foldButton(backlog.length);
+      const fr = span("app-pb-foldrow", fold);
+      dropZone(fr.td, "backlog");
+      const fb = el("tbody");
+      fb.appendChild(fr.tr);
+      table.appendChild(fb);
+      if (backlogOpen && backlog.length > 0) {
+        const bb = el("tbody", "app-pb-backlog");
+        for (const v of backlog) bb.appendChild(row(v, "backlog", today));
+        table.appendChild(bb);
+      }
+    }
+    return table;
+  };
+  const asBlocks = (working: ProblemView[], backlog: ProblemView[], showFold: boolean, empty: string, today: string): HTMLElement => {
+    const box = el("div", "app-pb-blocks");
+    for (const v of working) box.appendChild(block(v, "working", today));
+    if (working.length === 0) box.appendChild(el("div", "app-cp-muted app-pb-empty", empty));
+    if (canEdit && working.length > 0) {
+      const end = el("div", "app-pb-dropend");
+      dropZone(end, "working");
+      box.appendChild(end);
+    }
+    if (showFold) {
+      const fold = foldButton(backlog.length);
+      dropZone(fold, "backlog");
+      box.appendChild(fold);
+      if (backlogOpen) for (const v of backlog) {
+        const b = block(v, "backlog", today);
+        b.classList.add("app-pb-backlog");
+        box.appendChild(b);
+      }
+    }
+    return box;
   };
 
   const paint = () => {
     clear(wrap);
+    wrap.classList.toggle("app-pb-narrow", narrow);
     if (!org) {
       wrap.appendChild(el("div", "app-cp-muted app-pb-empty", "This card lists an organisation’s problems — it needs a board that belongs to one."));
       return;
     }
+    const today = todayIso();
+    const working = visible(full.working);
+    const backlog = visible(full.backlog);
+    const late = [...working, ...backlog].filter((v) => problemLate(v.i, today)).length;
     const bar = el("div", "app-pb-bar");
-    bar.appendChild(el("span", "app-pb-count", `${orgName(org)} · ${views.length} open`));
-    if (!opts.readOnly && opts.designTime !== true) {
+    const count = el("span", "app-pb-count", `${orgName(org)} · ${working.length + backlog.length} open`);
+    if (late > 0) count.appendChild(el("span", "app-pb-late", ` · ${late} late`));
+    if (filtersSet(filters)) {
+      const f = el("span", "app-pb-mark", "filtered");
+      f.title = "This card is set to show some of the organisation’s problems. Its filters are in the card’s settings.";
+      count.appendChild(f);
+    }
+    bar.appendChild(count);
+    const tools = el("div", "app-pb-bartools");
+    const past = el("button", "app-link", "Past problems") as HTMLButtonElement;
+    past.type = "button";
+    past.addEventListener("click", () => {
+      if (!org) return;
+      const at = org;
+      void import("./pastProblems").then((m) => m.openPastProblems({ org: at, categories, people: opts.people.map((p) => ({ whoId: p.whoId, who: p.who })), actor: opts.viewer, canEdit, onChanged: reload }));
+    });
+    tools.appendChild(past);
+    if (canEdit) {
       const add = el("button", "app-btn app-btn-primary", "＋ Problem") as HTMLButtonElement;
       add.type = "button";
+      if (raisedAt) add.title = `Raised on ${raisedAt.team}’s shift`;
       add.addEventListener("click", () => open());
-      bar.appendChild(add);
+      tools.appendChild(add);
     }
+    bar.appendChild(tools);
     wrap.appendChild(bar);
-    if (views.length === 0) {
-      wrap.appendChild(el("div", "app-cp-muted app-pb-empty", "No open problems."));
-      return;
-    }
-    const table = el("table", "app-pb-table");
-    const head = el("tr");
-    for (const h of ["#", "Category", "Issue", "Who", "Due", "Status"]) head.appendChild(el("th", undefined, h));
-    table.appendChild(head);
-    for (const v of views) {
-      const i = v.i;
-      const p = i.problem;
-      if (!p) continue;
-      const tr = el("tr", "app-pb-row");
-      tr.tabIndex = 0;
-      tr.appendChild(el("td", "app-pb-no", problemNo(p.no)));
-      tr.appendChild(el("td", undefined, categoryLabel(categories, p.category)));
-      const issue = el("td", "app-pb-issue", i.title);
-      // one problem seen from two places: raised here, now another's
-      if (v.why === "raised") issue.appendChild(el("span", "app-pb-mark", `with ${orgName(problemOrg(i))}`));
-      if (!isProblem(i)) issue.appendChild(el("span", "app-pb-mark", "initiative"));
-      tr.appendChild(issue);
-      tr.appendChild(el("td", undefined, (i.roles.owner ?? [])[0]?.who ?? "—"));
-      tr.appendChild(el("td", undefined, p.due !== "" ? p.due : "—"));
-      const st = el("td", "app-pb-status");
-      st.append(pdcaDisc(p.pdca, 14), el("span", undefined, PDCA_LABELS[p.pdca]));
-      tr.appendChild(st);
-      tr.addEventListener("click", () => open(i));
-      tr.addEventListener("keydown", (e) => {
-        if (e.key === "Enter") open(i);
-      });
-      table.appendChild(tr);
-    }
-    wrap.appendChild(table);
+
+    const empty = backlog.length > 0 ? "Nothing is being worked. The backlog holds the rest." : filtersSet(filters) && full.working.length + full.backlog.length > 0 ? "No open problems match this card’s filters." : "No open problems.";
+    // the backlog: open, and not being worked this week. Shown once it
+    // holds something, and always to someone who can put something in it
+    const showFold = backlog.length > 0 || (canEdit && working.length > 0);
+    const scroll = el("div", "app-pb-scroll");
+    if (working.length === 0 && !showFold) scroll.appendChild(el("div", "app-cp-muted app-pb-empty", empty));
+    else scroll.appendChild((narrow ? asBlocks : asTable)(working, backlog, showFold, empty, today));
+    wrap.appendChild(scroll);
   };
+
+  // a block a problem where the CARD is narrow — its own width, watched
+  const ro =
+    typeof ResizeObserver !== "undefined"
+      ? new ResizeObserver((entries) => {
+          const w = entries[0]?.contentRect.width ?? 0;
+          const next = w > 0 && w < NARROW_PX;
+          if (next === narrow) return;
+          narrow = next;
+          if (org) paint();
+        })
+      : null;
+  ro?.observe(wrap);
 
   void load().catch((err) => {
     clear(wrap);
@@ -106,6 +469,7 @@ export function mountProblemCard(opts: CardMount): () => void {
   });
   return () => {
     dead = true;
+    ro?.disconnect();
     wrap.remove();
   };
 }

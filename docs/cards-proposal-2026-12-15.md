@@ -1080,6 +1080,66 @@ On dev `v0.106.0-23-g1a4e237` ("App pushed successfully", 2026-12-16).
 
 **Stage A's test walk passed, three of three (2026-12-16), with O-3a built and O-3b settled as no change.** Ben: "Pass, build stage B".
 
+#### Piece 3, stage B, as built (2026-12-16)
+
+The card proper. No schema beyond stage A's (`ben_problemorder` is
+first used here).
+
+- **The columns** of the paper board, as walked and as Ben kept them
+  (O-3b): #, Date, Category, Issue, Containment, Countermeasure, Who,
+  Due, Status, Updates. Containment and countermeasure show their words
+  at three lines; Due is red when late; the heading counts the open
+  ones and, in red, the late. **⚑ is not a column yet** (stage D), nor
+  is "2 of 3 done" under the plan (stage C).
+- **Updates is a STAMP.** The latest line and the count are written on
+  the problem as an update is added (`stampUpdate`,
+  `addProblemUpdate`), so the list is one read and not one a row — the
+  initiative's `lastUpdateAt` precedent. The dialog levels a stamp that
+  differs from the trail (`levelUpdateStamp`).
+- **The order and the backlog** (`problems/order.ts`,
+  `store/problemOrder.ts`): one for each organisation, kept a site at
+  a time in `ben_problemorder`, keyed by the organisation's key. A
+  save reads the row afresh and replaces only its own organisation's
+  entry. A problem the order never placed joins the END of the list.
+  **Anyone who can use the board reorders** (Ben, 2026-12-16): rows
+  drag, onto a row, onto the end of the list, onto the Backlog line;
+  the ⋮ menu makes the same moves (touch has no drag). The working
+  list and the backlog are ONE table, so the backlog's columns stand
+  under the list's.
+- **Marks** (`teamMark`, `placeMark`): "with <whom>" on what this
+  organisation raised and another now owns; "from <where>" on what
+  came from above; the team's name on what was raised on a shared
+  board during its shift.
+- **The team on shift** (`store/boards.ts` `teamsOnShift`, over
+  `placeOfOccurrence` in recurrence.ts): decided where a board's
+  roster is decided. On a board several teams share, a new problem's
+  raising place is the one team on the occurrence's place; where two
+  teams hold it, the raiser's own; else none. The problem is the
+  board's organisation's.
+- **Filters** (`problems/cardFilterSettings.ts`, under "Card specific"
+  through `setCardSpecificSlot`; `settings.problemFilters`): category,
+  owner, raised here only, one team. "Flagged only" waits for stage D.
+  An order is always made over the whole list; a filter only hides.
+- **Past problems** (`problems/pastProblems.ts`): closed, newest
+  first, a search over number, issue, category, owner and plan; a row
+  opens the problem, and another state reopens it.
+- **The picture** (`problems/problemSnapshot.ts`): hand-built SVG —
+  the organisation, the counts, the first six with a PDCA disc. Saved
+  with the card's document only when it changed; never by a read-only
+  mount. The opened card is always the live list.
+- **Narrow** (the card's OWN width under 760 px, watched): a block a
+  problem, the same menu.
+- UAT-RIT-036, UAT-RIT-037. `problemsCard.test.ts` 18 tests.
+- **Seen in the harness:** every column; the three menu moves, the
+  backlog and its fold; drag onto a row, the end and the fold; the
+  stored order by organisation, the team's card untouched; a closed
+  meeting saving nothing and offering nothing to change; past
+  problems, its search and a reopen; a category filter; the filter
+  settings; blocks at 420 px; the picture parsing as SVG; zero page
+  changes at rest. **Not seen running:** the team on shift on a real
+  rostered board (the rotation is tested; the board read is not), the
+  filters inside the real card setup, and anything on dev.
+
 ## Lean principles applied
 
 | Principle | Where |

@@ -530,6 +530,35 @@ export function openCardStudio(opts: StudioOptions): Promise<StudioResult> {
         .then((h) => afterSave.push(h.afterSave))
         .catch((err) => console.warn("card metrics settings failed to load", err));
     }
+    if (opts.slot.cardType === "ProblemCard") {
+      // which of the organisation's problems this card shows (cards
+      // proposal piece 3, walk item 8): the card's OWN setting, so it
+      // stands under "Card specific", as the Metrics card's list does
+      const filtersHost = el("div");
+      settingsEditor.setCardSpecificSlot(filtersHost);
+      void import("../problems/cardFilterSettings")
+        .then(async (m) => {
+          const { parseFilters, filtersSet } = await import("../problems/model");
+          const filters = parseFilters(draft.extraTop.problemFilters);
+          m.mountProblemFilters({
+            host: filtersHost,
+            boardId: opts.boardId,
+            filters,
+            canEdit: editable(),
+            onChanged: () => {
+              if (filtersSet(filters)) draft.extraTop.problemFilters = { ...filters, categories: [...filters.categories], owners: [...filters.owners] };
+              else delete draft.extraTop.problemFilters;
+              markDirty();
+              if (remountTimer !== null) clearTimeout(remountTimer);
+              remountTimer = setTimeout(() => {
+                remountTimer = null;
+                mountCard();
+              }, REMOUNT_QUIET_MS);
+            },
+          });
+        })
+        .catch((err) => console.warn("problem card settings failed to load", err));
+    }
     settingsEditor.setDraft(draft, true); // type is fixed: chosen at add time
     settings = settingsEditor;
     mountCard();
