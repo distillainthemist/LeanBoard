@@ -22,7 +22,7 @@ import { parseImprovementSettings } from "../improvement/templateModel";
 import { openMenu } from "../menu";
 import { saver } from "../saver";
 import { categoriesOf, categoryLabel, filtersSet, isProblem, parseFilters, passesFilters, placeMark, ProblemCategory, problemLate, problemNo, problemOpen, problemsOf, ProblemView, teamMark } from "./model";
-import { arrange, moveProblem, OrgProblemOrder, stepProblem } from "./order";
+import { arrange, beforeFor, moveProblem, OrgProblemOrder, withHeld } from "./order";
 import { pictureMark, problemsSnapshotSvg, SNAPSHOT_PROBLEMS } from "./problemSnapshot";
 
 /** Narrower than this, a problem is a block and not a row of columns —
@@ -57,9 +57,13 @@ export function mountProblemCard(opts: CardMount): () => void {
   let raisedAt: OrgRef | undefined;
   let categories: ProblemCategory[] = [];
   let all: Initiative[] = [];
-  /** Every open problem of the organisation, arranged — filters hide
-   *  rows, but an order is always made over the whole list. */
+  /** Every open problem of the organisation, as the ORDER holds it —
+   *  filters hide rows, but an order is always made over the whole list. */
+  let stored: { working: ProblemView[]; backlog: ProblemView[] } = { working: [], backlog: [] };
+  /** …and as it is SHOWN: a problem on hold stands in the backlog
+   *  (Ben, 2026-12-16), with nothing saved to put it there. */
   let full: { working: ProblemView[]; backlog: ProblemView[] } = { working: [], backlog: [] };
+  const held = (v: ProblemView): boolean => v.i.problem?.pdca === "hold";
   let backlogOpen = false;
   try {
     backlogOpen = sessionStorage.getItem(foldKey) === "1";
@@ -102,13 +106,14 @@ export function mountProblemCard(opts: CardMount): () => void {
     categories = categoriesOf(parseImprovementSettings(impRaw).problemCategories);
     const open = org ? problemsOf(all, org).filter((v) => problemOpen(v.i)).sort((a, b) => (a.i.problem?.no ?? 0) - (b.i.problem?.no ?? 0)) : [];
     const arranged = arrange(open.map((v) => ({ id: v.i.id, v })), org ? order[orgKey(org)] : undefined);
-    full = { working: arranged.working.map((x) => x.v), backlog: arranged.backlog.map((x) => x.v) };
+    stored = { working: arranged.working.map((x) => x.v), backlog: arranged.backlog.map((x) => x.v) };
+    full = withHeld(stored, held);
     paint();
     takePicture();
   };
   const reload = () => void load().catch(() => undefined);
 
-  const shownIds = () => ({ working: full.working.map((v) => v.i.id), backlog: full.backlog.map((v) => v.i.id) });
+  const shownIds = () => ({ working: stored.working.map((v) => v.i.id), backlog: stored.backlog.map((v) => v.i.id) });
   const visible = (list: ProblemView[]): ProblemView[] => (org && filtersSet(filters) ? list.filter((v) => passesFilters(v, filters, org as OrgRef)) : list);
 
   /** Apply a new order: shown at once, then saved. A save that fails
@@ -116,8 +121,10 @@ export function mountProblemCard(opts: CardMount): () => void {
    *  does not hold. */
   const reorder = (next: OrgProblemOrder) => {
     if (!org) return;
-    const by = new Map([...full.working, ...full.backlog].map((v) => [v.i.id, v]));
-    full = { working: next.order.flatMap((id) => (by.has(id) ? [by.get(id) as ProblemView] : [])), backlog: next.backlog.flatMap((id) => (by.has(id) ? [by.get(id) as ProblemView] : [])) };
+    const by = new Map([...stored.working, ...stored.backlog].map((v) => [v.i.id, v]));
+    stored = { working: next.order.flatMap((id) => (by.has(id) ? [by.get(id) as ProblemView] : [])), backlog: next.backlog.flatMap((id) => (by.has(id) ? [by.get(id) as ProblemView] : [])) };
+    full = withHeld(stored, held);
+    wrap.classList.remove("app-pb-dragon");
     paint();
     takePicture();
     const at = org;
@@ -179,15 +186,24 @@ export function mountProblemCard(opts: CardMount): () => void {
     b.setAttribute("aria-label", `Move ${problemNo(v.i.problem?.no ?? 0)}`);
     b.addEventListener("click", (e) => {
       e.stopPropagation();
+      // on hold: it stands in the backlog until its status says otherwise
+      if (held(v)) {
+        openMenu(b, [{ label: "On hold — change its status to bring it back", disabled: true, run: () => undefined }], { align: "right" });
+        return;
+      }
       const ids = shownIds();
-      const mine = list === "working" ? ids.working : ids.backlog;
-      const at = mine.indexOf(v.i.id);
+      // the rows as shown: filters and problems on hold leave gaps
+      const shown = visible(list === "working" ? full.working : full.backlog).filter((x) => !held(x)).map((x) => x.i.id);
+      const go = (move: "up" | "down" | "top") => {
+        const before = beforeFor(shown, v.i.id, move);
+        return { label: move === "up" ? "Move up" : move === "down" ? "Move down" : "Move to the top", disabled: before === undefined, run: () => reorder(moveProblem(ids, v.i.id, { list, before: before ?? null })) };
+      };
       openMenu(
         b,
         [
-          { label: "Move up", disabled: at <= 0, run: () => reorder(stepProblem(ids, v.i.id, -1)) },
-          { label: "Move down", disabled: at < 0 || at >= mine.length - 1, run: () => reorder(stepProblem(ids, v.i.id, 1)) },
-          { label: "Move to the top", disabled: at <= 0, run: () => reorder(moveProblem(ids, v.i.id, { list, before: mine[0] ?? null })) },
+          go("up"),
+          go("down"),
+          go("top"),
           { sep: true },
           list === "working"
             ? { label: "Move to the backlog", run: () => reorder(moveProblem(ids, v.i.id, { list: "backlog", before: null })) }
@@ -202,16 +218,20 @@ export function mountProblemCard(opts: CardMount): () => void {
    *  itself. Touch has no drag: the ⋮ menu is the same moves. */
   const wireDrag = (node: HTMLElement, v: ProblemView, list: "working" | "backlog") => {
     if (!canEdit) return;
-    node.draggable = true;
+    // a problem on hold is not dragged — its status keeps it in the backlog
+    if (!held(v)) node.draggable = true;
     node.addEventListener("dragstart", (e) => {
       dragging = v.i.id;
       node.classList.add("app-pb-dragging");
+      // the Backlog line says it takes a drop, while something is carried
+      wrap.classList.add("app-pb-dragon");
       e.dataTransfer?.setData("text/plain", v.i.id);
       if (e.dataTransfer) e.dataTransfer.effectAllowed = "move";
     });
     node.addEventListener("dragend", () => {
       dragging = "";
       node.classList.remove("app-pb-dragging");
+      wrap.classList.remove("app-pb-dragon");
       for (const x of wrap.querySelectorAll(".app-pb-dropbefore, .app-pb-dropinto")) x.classList.remove("app-pb-dropbefore", "app-pb-dropinto");
     });
     node.addEventListener("dragover", (e) => {
@@ -325,6 +345,8 @@ export function mountProblemCard(opts: CardMount): () => void {
     fold.type = "button";
     fold.title = "Open problems that are not being worked this week";
     fold.setAttribute("aria-expanded", backlogOpen ? "true" : "false");
+    // shown only while a problem is being dragged
+    fold.appendChild(el("span", "app-pb-drophint", "Drop here to move it to the backlog"));
     fold.addEventListener("click", () => {
       backlogOpen = !backlogOpen;
       try {

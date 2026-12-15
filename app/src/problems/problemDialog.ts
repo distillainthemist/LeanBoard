@@ -10,6 +10,7 @@
 
 import { el, clear } from "../../../shared/ui/dom";
 import { ActionPdca, ACTION_PDCA, PDCA_LABELS } from "../../../shared/schema/actions";
+import { todayIso } from "../../../shared/schema/id";
 import { OrgRef, orgName, orgPath } from "../../../shared/schema/orgAddress";
 import { pdcaDisc } from "../../../shared/ui/actionUi";
 import { buildTypeAhead } from "../../../shared/ui/typeAhead";
@@ -85,6 +86,12 @@ export function openProblemDialog(o: ProblemDialogOpts): void {
   const due = el("input", "app-input") as HTMLInputElement;
   due.type = "date";
   due.value = p?.due ?? "";
+  // the day it was raised can be set (Ben, 2026-12-16): a problem is
+  // often written up after the shift that found it. Never a day to come.
+  const raised = el("input", "app-input") as HTMLInputElement;
+  raised.type = "date";
+  raised.max = todayIso();
+  raised.value = p?.raisedOn || todayIso();
 
   // who: one person, by the app's one type-ahead
   let who: { whoId: string; who: string } | null = i ? (i.roles.owner ?? [])[0] ?? null : null;
@@ -132,15 +139,17 @@ export function openProblemDialog(o: ProblemDialogOpts): void {
   };
   paintStates();
 
-  for (const c of [category, issue, containment, countermeasure, due, whoPick.input]) (c as HTMLInputElement).disabled = !editable;
+  for (const c of [category, issue, containment, countermeasure, due, raised, whoPick.input]) (c as HTMLInputElement).disabled = !editable;
 
   const cols = el("div", "app-pb-cols");
   const left = el("div", "app-pb-col");
   left.append(field("Issue", issue, true), field("Containment", containment), field("Countermeasure", countermeasure));
   const right = el("div", "app-pb-col");
   const pair = el("div", "app-pb-pair");
-  pair.append(field("Category", category, true), field("Due", due));
-  right.append(pair, field("Who", whoPick.el), field("Status", states));
+  pair.append(field("Category", category, true), field("Who", whoPick.el));
+  const dates = el("div", "app-pb-pair");
+  dates.append(field("Raised", raised), field("Due", due));
+  right.append(pair, dates, field("Status", states));
   cols.append(left, right);
   dlg.appendChild(cols);
 
@@ -227,7 +236,7 @@ export function openProblemDialog(o: ProblemDialogOpts): void {
   });
   const save = el("button", "app-btn app-btn-primary", i ? "Save" : "Raise") as HTMLButtonElement;
   save.type = "button";
-  const draft = () => ({ issue: issue.value, category: category.value, containment: containment.value, countermeasure: countermeasure.value, due: due.value, pdca, who });
+  const draft = () => ({ issue: issue.value, category: category.value, containment: containment.value, countermeasure: countermeasure.value, due: due.value, raisedOn: raised.value, pdca, who });
   const hold = () => {
     const errs = problemErrors({ issue: issue.value, category: category.value });
     save.disabled = errs.length > 0;

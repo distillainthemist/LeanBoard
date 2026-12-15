@@ -6284,6 +6284,10 @@ tr.app-pb-dropbefore td { box-shadow: inset 0 2px 0 var(--app-accent); }
 .app-pb-dropinto { background: color-mix(in srgb, var(--app-accent) 14%, transparent); outline: 1px dashed var(--app-accent); }
 button.app-link.app-pb-fold { align-self: flex-start; font-size: 12.5px; font-weight: 700; color: #4a4a4a; text-decoration: none; padding: 4px 8px; border-radius: 6px; }
 .app-pb-backlog { opacity: 0.82; }
+.app-pb-drophint { display: none; margin-left: 12px; font-weight: 400; color: var(--app-accent); }
+.app-pb-dragon .app-pb-drophint { display: inline; }
+.app-pb-dragon .app-pb-table tr.app-pb-foldrow td { padding: 9px 0; outline: 1px dashed var(--app-accent); outline-offset: -1px; border-radius: 6px; }
+.app-pb-dragon .app-pb-blocks > button.app-pb-fold { padding: 12px 8px; outline: 1px dashed var(--app-accent); align-self: stretch; text-align: left; }
 .app-pb-statusin { display: inline-flex; align-items: center; gap: 5px; white-space: nowrap; }
 /* a block a problem, where the card is narrow */
 .app-pb-blocks { display: flex; flex-direction: column; gap: 6px; }

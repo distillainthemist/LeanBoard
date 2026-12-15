@@ -22,7 +22,13 @@ export interface ProblemDraft {
   due: string;
   pdca: ActionPdca;
   who: { whoId: string; who: string } | null;
+  /** The day it was raised (yyyy-mm-dd); "" or a day to come = today
+   *  for a new problem, unchanged for one that exists. */
+  raisedOn?: string;
 }
+
+/** A raised day as given, when it is a real day and not one to come. */
+const raisedDay = (given: string | undefined, today: string): string => (given !== undefined && /^\d{4}-\d{2}-\d{2}$/.test(given) && given <= today ? given : "");
 
 /** Raise a problem at an organisation (a team's included). `raisedAt` is
  *  where it was raised when that differs from who owns it — a shared
@@ -63,7 +69,7 @@ export async function raiseProblem(o: { org: OrgRef; draft: ProblemDraft; actor:
       countermeasure: o.draft.countermeasure.trim(),
       due: o.draft.due,
       pdca: o.draft.pdca,
-      raisedOn: today,
+      raisedOn: raisedDay(o.draft.raisedOn, today) || today,
       raisedBy: { whoId: o.actor.whoId, who: o.actor.who },
       raisedAt: orgKey(o.raisedAt ?? o.org),
       team: o.org.area !== "" ? o.org.team : "",
@@ -97,6 +103,7 @@ export async function saveProblem(i: Initiative, draft: ProblemDraft, actor: Act
       countermeasure: draft.countermeasure.trim(),
       due: draft.due,
       pdca: draft.pdca,
+      raisedOn: raisedDay(draft.raisedOn, todayIso()) || i.problem.raisedOn,
       closedOn: draft.pdca === "closed" ? i.problem.closedOn || todayIso() : "",
     },
   };

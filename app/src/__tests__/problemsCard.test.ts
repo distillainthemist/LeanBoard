@@ -5,7 +5,7 @@ import { describe, expect, it } from "vitest";
 import { orgKey, orgRef } from "../../../shared/schema/orgAddress";
 import { placeOfOccurrence } from "../../../shared/schema/recurrence";
 import type { Initiative } from "../improvement/initiativeModel";
-import { arrange, moveProblem, parseProblemOrder, pruneOrder, sameOrder, serializeProblemOrder, stepProblem } from "../problems/order";
+import { arrange, beforeFor, moveProblem, parseProblemOrder, pruneOrder, sameOrder, serializeProblemOrder, withHeld } from "../problems/order";
 import { filtersSet, matchesSearch, NO_FILTERS, parseFilters, parseProblem, passesFilters, pastProblems, placeMark, problemLate, problemsOf, stampUpdate, teamMark } from "../problems/model";
 import { problemsSnapshotSvg } from "../problems/problemSnapshot";
 
@@ -56,12 +56,30 @@ describe("an organisation's order", () => {
     expect(moveProblem(shown, "b", { list: "working", before: "b" }).order).toEqual(["a", "c", "b"]);
   });
 
-  it("steps one place within its own list, and stops at the ends", () => {
-    const shown = { working: ["a", "b", "c"], backlog: ["d", "e"] };
-    expect(stepProblem(shown, "b", -1).order).toEqual(["b", "a", "c"]);
-    expect(stepProblem(shown, "b", 1).order).toEqual(["a", "c", "b"]);
-    expect(stepProblem(shown, "a", -1).order).toEqual(["a", "b", "c"]);
-    expect(stepProblem(shown, "e", -1)).toEqual({ order: ["a", "b", "c"], backlog: ["e", "d"] });
+  it("up, down and top are worked out over the rows as shown", () => {
+    const shown = ["a", "b", "c"];
+    expect(beforeFor(shown, "b", "up")).toBe("a");
+    expect(beforeFor(shown, "c", "top")).toBe("a");
+    expect(beforeFor(shown, "a", "down")).toBe("c"); // lands before c: after b
+    expect(beforeFor(shown, "b", "down")).toBeNull(); // to the end
+    expect(beforeFor(shown, "a", "up")).toBeUndefined();
+    expect(beforeFor(shown, "a", "top")).toBeUndefined();
+    expect(beforeFor(shown, "c", "down")).toBeUndefined();
+    expect(beforeFor(shown, "x", "up")).toBeUndefined();
+    // a hidden row between two shown ones does not swallow a move
+    const order = { working: ["a", "hidden", "b", "c"], backlog: [] };
+    expect(moveProblem(order, "b", { list: "working", before: beforeFor(["a", "b", "c"], "b", "up") ?? null }).order).toEqual(["b", "a", "hidden", "c"]);
+  });
+
+  it("shows a problem on hold in the backlog, and saves nothing to put it there", () => {
+    const a = { working: [{ id: "a" }, { id: "h", hold: true }, { id: "b" }], backlog: [{ id: "c" }] };
+    const shown = withHeld(a, (x: { id: string; hold?: boolean }) => x.hold === true);
+    expect(shown.working.map((x) => x.id)).toEqual(["a", "b"]);
+    expect(shown.backlog.map((x) => x.id)).toEqual(["c", "h"]);
+    // the order itself is untouched: off hold, it is back between a and b
+    expect(a.working.map((x) => x.id)).toEqual(["a", "h", "b"]);
+    // nothing on hold: the very same lists
+    expect(withHeld(a, () => false)).toBe(a);
   });
 
   it("prunes what has closed, and knows an unchanged order", () => {

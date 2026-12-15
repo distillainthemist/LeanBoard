@@ -1146,6 +1146,10 @@ On dev `v0.106.0-29-gc794266` ("App pushed successfully", 2026-12-16).
 
 | # | Check | Result |
 |---|---|---|
+| 1 | The heading and the ten columns; a long containment cut at three lines with the whole on hover; Due red and "1 late"; Updates with the latest line, its day and "2 updates" — on `v0.106.0-29-gc794266` | Pass 2026-12-16, with O-3c, O-3d, O-3e |
+| **O-3c, asked by Ben in test 1** | "Can we have on hold move problems to the backlog?" **Built, and it REVERSES what the walk's item 3 said** ("On hold: it stays on the list, greyed"). A problem on hold is SHOWN in the backlog (`withHeld` in `problems/order.ts`), after what was put there by hand. Nothing is saved to put it there, so off hold it is back at the place the order had for it. While on hold it is not dragged, and its ⋮ menu says why. |  |
+| **O-3d, asked by Ben in test 1** | "And also drag and drop to move to the backlog?" **It was already built** (a row dropped on the Backlog line) and he had not reached the test that says so — the target was not obvious. Now, while a row is carried, the Backlog line is outlined and reads "Drop here to move it to the backlog". Seen with a REAL pointer drag in the harness, not only scripted events. |  |
+| **O-3e, asked by Ben in test 1** | "Can we make the raised date editable." **Built:** a "Raised" date in the dialog, beside Due; today for a new problem; never a day to come (`raisedDay` in `store/problems.ts`). The right-hand column is now Category and Who, Raised and Due, Status. |  |
 
 ## Lean principles applied
 

@@ -77,18 +77,25 @@ export function moveProblem(shown: { working: string[]; backlog: string[] }, id:
   return { order: working, backlog };
 }
 
-/** One step up or down within its own list; the same order when it
- *  cannot move. */
-export function stepProblem(shown: { working: string[]; backlog: string[] }, id: string, by: -1 | 1): OrgProblemOrder {
-  const inBack = shown.backlog.includes(id);
-  const list = [...(inBack ? shown.backlog : shown.working)];
-  const at = list.indexOf(id);
-  const to = at + by;
-  if (at >= 0 && to >= 0 && to < list.length) {
-    list.splice(at, 1);
-    list.splice(to, 0, id);
-  }
-  return inBack ? { order: [...shown.working], backlog: list } : { order: list, backlog: [...shown.backlog] };
+/** The lists as they are SHOWN: a problem ON HOLD stands in the backlog
+ *  (Ben, 2026-12-16), after what was put there by hand, whatever the
+ *  order holds for it. Nothing is saved by this — so a problem taken
+ *  off hold is back where the order had it. */
+export function withHeld<T>(a: { working: T[]; backlog: T[] }, held: (x: T) => boolean): { working: T[]; backlog: T[] } {
+  const onHold = a.working.filter(held);
+  return onHold.length === 0 ? a : { working: a.working.filter((x) => !held(x)), backlog: [...a.backlog, ...onHold] };
+}
+
+/** Where a row goes for "up", "down" and "top", as a `before` for
+ *  `moveProblem` — worked out over the rows as SHOWN (filters and
+ *  problems on hold leave gaps in the order itself). `undefined` = it
+ *  cannot move that way. */
+export function beforeFor(shown: string[], id: string, move: "up" | "down" | "top"): string | null | undefined {
+  const at = shown.indexOf(id);
+  if (at < 0) return undefined;
+  if (move === "down") return at >= shown.length - 1 ? undefined : (shown[at + 2] ?? null);
+  if (at === 0) return undefined;
+  return move === "up" ? shown[at - 1] : shown[0];
 }
 
 /** The order with what no longer exists taken out — a closed problem
