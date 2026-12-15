@@ -748,6 +748,9 @@ brought to Ben in 4d.
 |---|---|---|
 | 1 | A team's own board: the Team select under Area; "Shift roster" as the pattern and the team's place, not a select; the scheduler listing only that place's shifts; the pattern counting the meeting; the team moved to another place in the grid and the board following. On `v0.105.0-41-g525f8ab` | Pass 2026-12-15 |
 | 2 | O-4c: the "Covers" line under Shift roster; the tick "Everyone in <area>'s teams on <pattern> attends" and its hover; the members listed in the scheduler with their places; a member's My day on their own place; a member moved between teams followed; Participants listing only the people added by hand, and a save writing nobody in. On `v0.105.0-43-gda662d3` | Pass 2026-12-15 |
+| 3 | A team then its area renamed in Organisation: the team's own board keeps its team (Organisation shows both new names, the scheduler unchanged), and the area's shared meeting shows the new area and team; renamed back; Team set to "Whole area" plans every place; a team with no roster gives the ordinary roster select | Pass 2026-12-15 |
+
+**All three passed. Stage 4c, with O-4c, is built and tested on dev, unreleased.**
 
 **O-4c, raised by Ben with the pass:** "How do we handle explicitly
 linking a meeting to set of crews on the roster?"
