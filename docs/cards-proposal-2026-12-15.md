@@ -1233,6 +1233,7 @@ On dev `v0.106.0-37-g4242ba8` ("App pushed successfully", 2026-12-16).
 
 | # | Check | Result |
 |---|---|---|
+| 1 | "＋ Action" under each part; the action dialog above the problem's popup with the problem's issue and owner and no "Linked to"; actions listed by part; "0 of 2 done" and "1 of 2 done" on the card; the actions on the meeting's action card and in My day; an action moved to the other part, and one taken off that stays on the action card — on `v0.106.0-37-g4242ba8` | Pass 2026-12-16 |
 
 ## Lean principles applied
 
