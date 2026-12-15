@@ -354,6 +354,39 @@ Ben's word. Stages 0 to 2 need no schema change.
 | 3 | People: a person's team is picked from the tree, in Users and My profile | Yes | Users, My profile |
 | 4 | Meetings: a board records its area and team; the wizard offers teams; rostered meetings read the site's pattern; the participant's crew select becomes a tick; My day and the scheduler read membership; the two read-only lists in Settings; "Crew" reworded to "Team" | Yes | The wizard, the scheduler, My day |
 
+#### Stage 0, as built (2026-12-15, on dev `v0.105.0-13-g56fde20`, unreleased)
+
+- `shared/schema/orgAddress.ts` (new, pure): `OrgRef` with `team`;
+  `orgKey` writes FOUR parts with no team and five with one;
+  `orgFromKey` reads either; `placeKey`, `companyKey`, `orgOf`,
+  `atArea`, `isNoOrg`; `orgLevel`, `orgParent`, `orgPath`,
+  `isDescendant`, `orgWithin` know the level. `priorities/model.ts`
+  re-exports it.
+- `tools/org-key-gate.mjs`, run by `npm run gate`: refuses a hand
+  `.split("|")`, a `.join("|")` over address parts, a key built in a
+  template, `"${…}|||"`, and a key's text trimmed or prefix-matched.
+  Escape: `org-key-gate: ok — <why>` (four uses: a stamp of org marks,
+  a series' document key, two fold-state keys in the Organisation
+  editor).
+- **What making `team` compulsory and the gate found.** Eleven places
+  built or read a key by hand (the owners list, the visions, the health
+  scope, an initiative's key, the meeting's place key twice, the org
+  cascade picker…), all now through the module. `underKey`
+  (`improvement/initiativeModel.ts`) compared the first FOUR parts by
+  hand: a team's owner would have owned the team's whole area. The
+  Improvement tab's "Owned by my team" scope matched a key by its
+  opening TEXT: "Ops" also owned "Ops North" — a small fault already
+  live, fixed (`orgWithin`).
+- `orgAddress.test.ts`: 16 tests. 2,147 in all. Utilities reaches none
+  of the changed files.
+- **Not seen running:** stage 0 has no screen. Its test is that the
+  screens which use an address behave as before.
+
+##### Ben's test walk of stage 0 on dev
+
+| # | Check | Result |
+|---|---|---|
+
 ## Lean principles applied
 
 | Principle | Where |
