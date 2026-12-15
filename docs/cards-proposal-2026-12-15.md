@@ -1412,6 +1412,7 @@ On dev `v0.106.0-54-g880df88` at the SECOND push. The first printed "Network req
 
 | Item | Decision |
 |---|---|
+| 1, who may write, send down and sign off | OPEN, as a problem is (Ben, 2026-12-16: "Choice 1"; recommended). Anyone who can use the board writes a message, sends it down and signs it off; a sign-off records who, and for whom; the thread is open to anyone who can see the message. Offered and not taken: leaders send and anyone signs; leaders only (which contradicts the concept). The board's participants are the gate, every send carries a name, and a message can be withdrawn. Nothing about a message asks who owns the organisation |
 
 ## Lean principles applied
 
