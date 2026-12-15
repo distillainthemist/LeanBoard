@@ -1392,6 +1392,27 @@ On dev `v0.106.0-54-g880df88` at the SECOND push. The first printed "Network req
 
 **Ben's test, second run (2026-12-16, `v0.106.0-54-g880df88`): Pass.** The panel opens when another person is named under Who, and the problem stays assigned whether the message is sent or skipped. Ben did not say whether the team of the first run was owned only by him, so the reading of that run stands as a reading. **Piece 3 is built and test-walked on dev in full; unreleased, solution-carrying.**
 
+### Piece 4 — the cascaded messages card (walk begun 2026-12-16)
+
+#### Read against the code before the walk (2026-12-16)
+
+| The proposal said | What the code and pieces 1 to 3 show | What follows |
+|---|---|---|
+| A message is "written by whoever manages the organisation" | Ben made a problem OPEN to anyone who can use the board (piece 3, item 2, reversing my recommendation), and the concept says anyone may sign off on behalf, recorded | Who may write, send down and sign off is walk item 1, not settled |
+| "The cascade ticks are the Cascade tab's" | The Cascade tab's list (`priorities/cascadeRows.ts`) is a priority's: it carries what each organisation answered and stops at two levels. The standing way to tick a tree is the tick tree (`docs/tickTree.ts` over `filterModel.ts`); piece 3 lists the organisations beneath with `orgsBeneath` (`problems/flag.ts`) | The tick tree over `orgsBeneath`, loaded by a dynamic import (it lives under `src/docs/`, which the board path must not reach statically) |
+| "At an area's meeting, a dot is a crew" | The concept's picture is a DEPARTMENT's meeting: a column is an area and a dot is a team. An area has nothing below its teams | What the matrix shows at each level is a walk item |
+| Whether cascading tells the receiving leaders "is a walk decision" | Settled for a problem on 2026-12-16: the app's shared message panel (`openMessagePanel`, `stepRecipients`), with Skip | The same panel; the walk asks only whether it is offered |
+| "A messages table and a deliveries table" | Several leaders will sign off one message in the same minute, at separate meetings; one row read and written back whole would lose one of them. A message's thread has the same shape | Two tables stand: the message, and one row for each thing that happens to it at an organisation (reached, delivered, a question, an answer). Nothing of a delivery is kept on the message's own row |
+
+**Already there, to be used and not written again:** `signedOffWords` ("Signed off by X for Y", `shared/schema/actions.ts`); `crewStateOn` (`shared/schema/recurrence.ts`), which says whether a team's place has been on shift since a date; `teamsOnShift` (`store/boards.ts`), so a sign-off on a board several teams share can be for the team on shift; attachments, whose parent kind is free text (a message needs no column for its link or file); the shared message panel; Past problems as the pattern for past messages.
+
+**Stages, as for piece 3:** A, a message (written on the card, its link and files, the list, past messages); B, sending it down and the matrix; C, sign-off, the colours and overdue by roster; D, the thread; E, telling people, changing and withdrawing, the phone layout and the picture.
+
+**The walk's items:** 1 who may write, send down and sign off; 2 a message's fields; 3 sending it down; 4 what a sign-off is and who owes one; 5 the matrix at each level; 6 due, overdue and the colours; 7 the thread; 8 after it is sent, and the card on a phone and as a picture.
+
+| Item | Decision |
+|---|---|
+
 ## Lean principles applied
 
 | Principle | Where |
