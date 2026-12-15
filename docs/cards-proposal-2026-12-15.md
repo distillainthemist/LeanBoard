@@ -6,9 +6,9 @@ for the Metrics card on cadence meetings. Reviewed the same day against
 v0.105.0. Each idea was checked in the code before any question was
 asked; Ben then answered fourteen questions one at a time.
 
-**NOT YET APPROVED. Nothing is built.** This document is the proposal
-for approval. Each piece is walked item by item before it is built, as
-every tranche is.
+**APPROVED by Ben on 2026-12-15** ("Approve, do the read then walk me
+through piece 1"). Nothing is built. Each piece is walked item by item
+before it is built, as every tranche is.
 
 **The concept grew from three cards to four pieces of work**, because
 one answer added a level to the organisation: the crew. Three of the
