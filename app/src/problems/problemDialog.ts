@@ -228,21 +228,13 @@ export function openProblemDialog(o: ProblemDialogOpts): void {
       .then((m) => (i ? m.saveProblem(i, draft(), o.actor) : m.raiseProblem({ org: o.org, draft: draft(), actor: o.actor })))
       .then(
         (saved) => {
-          const wasNew = i === undefined;
+          // Raise and Save both CLOSE (Ben, stage A walk, 2026-12-16):
+          // the card shows the new problem with its number, and its row
+          // opens it again for updates and attachments
           i = saved;
           o.onChanged();
-          if (!wasNew) {
-            teardown();
-            close();
-            return;
-          }
-          // a problem just raised stays open: its number shows, and its
-          // updates and attachments can now be added
-          title.textContent = problemNo(saved.problem?.no ?? 0) || "Problem";
-          save.textContent = "Save";
-          note.textContent = "Raised.";
-          save.disabled = false;
-          mountExtras();
+          teardown();
+          close();
         },
         () => {
           note.textContent = "Not saved. Check the connection and try again.";

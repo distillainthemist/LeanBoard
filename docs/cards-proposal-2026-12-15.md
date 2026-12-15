@@ -1072,6 +1072,8 @@ On dev `v0.106.0-23-g1a4e237` ("App pushed successfully", 2026-12-16).
 
 | # | Check | Result |
 |---|---|---|
+| 1 | "Problems" in the catalogue; the card's heading and empty list; the dialog's two columns, the asterisks and Raise held; a problem raised, numbered and listed — the first writes to the new columns, on `v0.106.0-23-g1a4e237` | Pass 2026-12-16, with O-3a |
+| **O-3a, observed by Ben in test 1** | "When I raise the problem, it doesn't close the popup?" As built, a problem just raised stayed open so updates and attachments could be added. **Changed: Raise closes**, as Raise does on an action and Save does here; the row opens the problem again. |  |
 
 ## Lean principles applied
 
