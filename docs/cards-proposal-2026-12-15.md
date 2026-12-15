@@ -439,6 +439,47 @@ Ben's word. Stages 0 to 2 need no schema change.
 | An area with two sets of teams on different rosters (Ben's question) | Works: each pattern has its own grid, so the area has a row in each. A team is on ONE pattern or none. A grid shows an area only once it has a team on that pattern (else every area would be a row of empty cells under every pattern); a gap is then a place of a pattern the area USES with no team on it. "Add an area" at the foot of a grid lists areas with an unrostered team. A shared board names one pattern, and its rotation is that pattern's teams | Confirmed |
 | The pattern's "Crews" field | Reads "Places": the same list, stored under the same key, naming the rotation's places and not the teams | Stated |
 
+#### Stage 2, as built (2026-12-15, build `v0.105.0-26-g2223b2e`, unreleased)
+
+- `shared/schema/teamRosters.ts` (new, pure): `SitePattern` with an
+  `id`; `parseSitePatterns` / `serializeSitePatterns` (places stored
+  under `crews`, the key every build reads); `placesOf`; `setRoster`,
+  `clearRoster`, `teamsAfterPatternRemoved`; `rosterGrid` (an area is a
+  row once it has a team on the pattern, or was just added), `gapsIn`,
+  `teamsToPlace`, `areasToAdd`, `unrostered`, `followersOf`,
+  `rosterWords`.
+- `screens/rosterGrid.ts` (new, loaded with the tab): each pattern's
+  grid under its card in Settings → Site cadence, "＋ Add an area",
+  the "Followed by n teams" line, "n places have no team", a "Not a
+  place" column for a team whose place was edited away, and "No roster"
+  at the foot.
+- A pattern's id is minted when Site cadence first reads a pattern that
+  has none, and written at the next save; a new pattern gets one when
+  added. `rosterPatternLibrary` carries it.
+- The field "Crews" reads "Places". A pattern teams follow asks before
+  it is removed and says how many lose their roster.
+- A team's Organisation row shows its roster in words; nothing there
+  changes it.
+- UAT-SET-034. `teamRosters.test.ts`, 17 tests; 2,180 in all.
+- **Seen in the harness** (`orgsettings.html?tab=cadence` reached by
+  the tab strip): an area as a row in two grids, a gap, two teams on a
+  place, a stray after the places were cut, take-off, a pattern removed
+  with followers, save and return, and the words on the Organisation
+  rows. **Not seen running:** the hosted app; a site admin's read-only
+  view of another site.
+- **Left for stage 4, said plainly:** the "Followed by" line counts
+  TEAMS only. Meetings still hold their own copy of a pattern until
+  stage 4, so none follows one yet and none is counted.
+- **A consequence of the identity:** an older build that saves Site
+  cadence writes the patterns back without their ids, and every team's
+  roster is then lost. "Lock every older build" covers it, and it is
+  one more reason that step matters at this release.
+
+##### Ben's test walk of stage 2 on dev
+
+| # | Check | Result |
+|---|---|---|
+
 ## Lean principles applied
 
 | Principle | Where |
