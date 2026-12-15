@@ -7927,6 +7927,27 @@
        "expected": "step 1 the field that read \"Crews\" reads \"Places\"; a pattern no team is on says so, and \"No roster\" at the foot lists every team by area and name; step 2 \"＋ Add an area\" opens the app's menu and the choice is taken at once; the area becomes a row with one cell a place; the pattern's own boxes keep what was typed in them and the page does not jump; a placed team is a chip in its cell and leaves \"No roster\"; the unfilled place is hatched, reads \"No team\", and the line under the grid reads \"1 place has no team.\"; a line above the grid reads \"Followed by 3 teams…\"; step 3 the area is a row in BOTH grids, each with its own teams, and the two-place grid shows no gap; a team already on one pattern is not offered in the other; step 4 the cell holds both teams; step 5 everything is as saved, and in Organisation each placed team's row carries its roster in words, such as \"4-crew rotating · A\", with nothing to change it there; step 6 the grid follows as the places are typed, and the box keeps the cursor; the teams on the two dropped places move to a column headed \"Not a place\", each with the place it had, and return to their cells when the places are put back; step 7 the team leaves the grid and joins \"No roster\"; its row stays; step 8 the question names the pattern and says how many teams follow it and will have no roster; after Remove they are listed under \"No roster\"; unsaved, it all comes back",
        "hash": "4d3d0e97",
        "changed": "2026-12-15"
+      },
+      {
+       "id": "UAT-SET-035",
+       "title": "Site cadence and Health checks hold still",
+       "journey": "Journey 9 — Master colours the app paints with (issue review 2026-12-08)",
+       "persona": "siteadmin",
+       "modules": [
+        "settingsStrip.ts",
+        "screens/settings.ts"
+       ],
+       "preconditions": "you are a site admin; your site has at least one roster pattern",
+       "steps": [
+        "Settings → Site cadence. Click in the Time zone box and type slowly, pausing a second between letters.",
+        "Click in a pattern's Places box and do the same.",
+        "Open the Site picker, or any dropdown on the tab, and leave its list open for three seconds.",
+        "Press each button on the tab once: Preview, \"＋ Add an area\", \"＋ Add roster pattern\".",
+        "Settings → Health checks. Type slowly in one of its boxes, and open one of its dropdowns for three seconds."
+       ],
+       "expected": "steps 1 and 2 the box keeps the cursor between letters, and every letter lands; step 3 the list stays open until you choose or dismiss it; step 4 each button acts on its first press; step 5 the same on Health checks; on both tabs each section is a card of its own, as on the other Settings tabs",
+       "hash": "b3cef35a",
+       "changed": "2026-12-15"
       }
      ]
     }

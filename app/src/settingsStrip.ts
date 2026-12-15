@@ -81,6 +81,19 @@ function groupWithin(host: HTMLElement): void {
       card = null;
       continue;
     }
+    // a LEADING block whose sections sit deeper than its own children
+    // (Site cadence: the tab's pane holds the screen's pane, which holds
+    // the sections) is never given a leading card: the pass above takes
+    // apart any leading card that holds a section, so wrapping it here
+    // made the next pass unwrap it and the one after wrap it again —
+    // every 150 ms, for as long as the tab was open. The page moved
+    // under the pointer: a dropdown closed as it opened, a press was
+    // lost, a box lost the cursor (Ben, 2026-12-15; there since the
+    // tab's own pane arrived, 2026-11-06). Go down into it instead.
+    if (!isHead && card === null && child.querySelector(".app-pr-section") !== null) {
+      groupWithin(child);
+      continue;
+    }
     if (isHead || card === null) {
       const next = el("div", CARD + (isHead ? "" : ` ${CARD}-lead`));
       host.insertBefore(next, child);

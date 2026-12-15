@@ -498,6 +498,37 @@ Ben's word. Stages 0 to 2 need no schema change.
   menu, the area is added, "＋ Team" places a team, the pattern's boxes
   keep their text. **For Ben to confirm hosted.**
 
+##### The cause, found after Ben's second report (2026-12-15)
+
+- **Reported again on the menu-button build:** "The button does nothing
+  when clicked?" So the dropdown was not the cause, and my three
+  suspects above were not it either.
+- **The cause: the settings section strip re-wrapped the whole tab
+  every 150 ms.** `groupWithin` (`app/src/settingsStrip.ts`) gave a
+  leading block a leading card, and took apart any leading card that
+  held a section. Site cadence's sections sit two levels down (the
+  tab's pane, then the screen's own pane), so each pass undid the one
+  before. The page moved under the pointer: a dropdown closed as it
+  opened, a press could be lost, a box lost the cursor.
+- **Measured in the harness:** 48 DOM changes in 1.2 idle seconds on
+  Site cadence AND on Health checks, 0 on the other fourteen Settings
+  tabs; a focused box had lost the cursor 600 ms later. After the fix:
+  0 on all sixteen, and the box keeps the cursor.
+- **It predates this work.** `settingsStrip.ts` is unchanged since
+  v0.105.0, and the tab's own pane dates from 2026-11-06 (v0.91.0). So
+  production has had it on both tabs since then. By reading, not by
+  running v0.105.0. It was known once before (2026-10-08, the comment
+  in the same function) and came back when the pane was added.
+- **The fix:** a leading block whose sections sit deeper is gone into,
+  not wrapped. Nothing else about grouping changes. Each section of
+  Site cadence and Health checks is now a card of its own, as the strip
+  always intended and as the other tabs look.
+- **Why I missed it twice:** I tested with scripted events, which land
+  in one instant and cannot fall between two passes; and I looked for
+  the fault in what I had just built. UAT-SET-035.
+- **The menu buttons stay.** They were not the fix, but they follow the
+  app's one-menu rule and I would not go back to selects.
+
 ##### Ben's test walk of stage 2 on dev
 
 | # | Check | Result |
