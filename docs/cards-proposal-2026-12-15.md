@@ -926,6 +926,7 @@ the code: two to three days** (the wiring under a day).
 
 | # | Check | Result |
 |---|---|---|
+| 1 | The catalogue's "Metrics"; the "Metrics" section under the properties in the card's setup; a typed metric and one from the value driver tree added, with no star; the card redrawing with each change; the card and the board saved. On `v0.106.0-4-g64f6487` | Pass 2026-12-15 |
 
 ## Lean principles applied
 
