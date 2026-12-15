@@ -111,9 +111,9 @@ void (async () => {
   const slot = document.createElement("div");
   settings.setCardSpecificSlot(slot);
   settings.setDraft(parseDraft(JSON.stringify({ cardType: "MetricsCard", title: "Metrics" })), true);
-  const h = await mountCardMetrics({ host: slot, boardId: BOARD, cardId: CARD, metrics: draft, canEdit: true, onChanged: () => (s.note.textContent = `draft: ${draft.map((m) => m.name).join(", ") || "(none)"}`) });
+  const h = await mountCardMetrics({ host: slot, boardId: BOARD, cardId: CARD, metrics: draft, onChanged: () => (s.note.textContent = `draft: ${draft.map((m) => m.name).join(", ") || "(none)"}`) });
   (window as unknown as { afterSave: () => Promise<void>; draft: TemplateMetric[] }).afterSave = h.afterSave;
   (window as unknown as { draft: TemplateMetric[] }).draft = draft;
   const i = panel("On an initiative's board: nothing to set", 120);
-  await mountCardMetrics({ host: i.box, boardId: "init-in-h1", cardId: "mc1", metrics: [], canEdit: true, onChanged: () => undefined });
+  await mountCardMetrics({ host: i.box, boardId: "init-in-h1", cardId: "mc1", metrics: [], onChanged: () => undefined });
 })();

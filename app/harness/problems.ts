@@ -121,6 +121,18 @@ void (async () => {
       onActions: () => undefined,
     });
 
+  // ?studio=1: the REAL card setup over the area's board — the host the
+  // filters actually live in. Two faults (a box off the page while it
+  // loaded; controls greyed by the studio's own switch) could not show
+  // in a made-up host: 2026-12-16.
+  if (q.get("studio") === "1") {
+    const { openCardStudio } = await import("../src/screens/cardStudio");
+    const slot = { cardId: "pc1", cardType: q.get("type") ?? "ProblemCard", title: "Our problems", pos: { x: 0, y: 0, w: 4, h: 3 }, settings: {} };
+    void openCardStudio({ boardId: "m-area", slot: slot as never, boards: [] }).then((r) => {
+      tally.textContent = `Studio closed: ${JSON.stringify(r)} · slot settings ${JSON.stringify((slot as { settings: unknown }).settings)}`;
+    });
+    return;
+  }
   if (q.get("settings") === "1") {
     const filters = parseFilters({ categories: ["quality"] });
     const box = panel("The card's filters, in its settings (a 340 px pane)", "340px", 420);
@@ -135,7 +147,7 @@ void (async () => {
     const inner = document.createElement("div");
     if (q.get("detached") !== "1") box.appendChild(inner);
     else setTimeout(() => box.appendChild(inner), 4000);
-    mountProblemFilters({ host: inner, boardId: "m-area", filters, canEdit: true, onChanged: () => (out.textContent = JSON.stringify(filters)) });
+    mountProblemFilters({ host: inner, boardId: "m-area", filters, onChanged: () => (out.textContent = JSON.stringify(filters)) });
     return;
   }
   if (q.get("narrow") === "1") {

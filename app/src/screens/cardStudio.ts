@@ -514,7 +514,6 @@ export function openCardStudio(opts: StudioOptions): Promise<StudioResult> {
             boardId: opts.boardId,
             cardId: opts.slot.cardId,
             metrics: list,
-            canEdit: editable(),
             onChanged: () => {
               if (list.length > 0) draft.extraTop.metrics = list.map((x) => ({ ...x }));
               else delete draft.extraTop.metrics;
@@ -544,7 +543,6 @@ export function openCardStudio(opts: StudioOptions): Promise<StudioResult> {
             host: filtersHost,
             boardId: opts.boardId,
             filters,
-            canEdit: editable(),
             onChanged: () => {
               if (filtersSet(filters)) draft.extraTop.problemFilters = { ...filters, categories: [...filters.categories], owners: [...filters.owners] };
               else delete draft.extraTop.problemFilters;

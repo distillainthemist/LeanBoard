@@ -41,7 +41,6 @@ export async function mountCardMetrics(o: {
   metrics: TemplateMetric[];
   /** The draft changed: mark it, and draw the card again. */
   onChanged: () => void;
-  canEdit: boolean;
 }): Promise<CardMetricsHandle> {
   const box = el("div", "app-studio-metrics");
   o.host.appendChild(box);
@@ -66,7 +65,10 @@ export async function mountCardMetrics(o: {
     host: box,
     metrics: o.metrics,
     site: () => site,
-    canPromote: o.canEdit && mayPromoteDrivers(imp, me?.role, site, viewerId),
+    // by the Value-drivers editor role alone. (It was also asked whether
+    // the studio's STANDARD CONTENT was editable — never, for this card —
+    // so Promote was greyed for everyone: found 2026-12-16.)
+    canPromote: mayPromoteDrivers(imp, me?.role, site, viewerId),
     noun: "card",
     noStar: true,
     noTree: site === "",

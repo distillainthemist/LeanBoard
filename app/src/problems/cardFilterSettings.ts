@@ -5,6 +5,11 @@
 // team's. With none set the card shows everything. Drawn by the app into
 // the slot the properties editor gives it (`setCardSpecificSlot`), over
 // the studio's draft: nothing is saved until the card's setup is.
+//
+// There is no read-only form of this: whoever has a card's setup open may
+// change its settings. (The studio's `editable()` is about a card's
+// STANDARD CONTENT — false for every card that has none, this one
+// included — and passing it here greyed every control: Ben, 2026-12-16.)
 
 import { clear, el } from "../../../shared/ui/dom";
 import { parseMeetingInfo } from "../../../shared/schema/meeting";
@@ -17,7 +22,6 @@ export interface ProblemFiltersMount {
   host: HTMLElement;
   boardId: string;
   filters: ProblemFilters;
-  canEdit: boolean;
   /** The filters changed (the same object, edited in place). */
   onChanged: () => void;
 }
@@ -37,7 +41,6 @@ export function mountProblemFilters(o: ProblemFiltersMount): void {
     const c = el("input") as HTMLInputElement;
     c.type = "checkbox";
     c.checked = on;
-    c.disabled = !o.canEdit;
     c.addEventListener("change", () => {
       set(c.checked);
       o.onChanged();
@@ -51,7 +54,7 @@ export function mountProblemFilters(o: ProblemFiltersMount): void {
     clear(box);
     const head = el("div", "app-pb-filterhead");
     head.appendChild(el("div", "app-studio-section", "Problems shown"));
-    if (filtersSet(f) && o.canEdit) {
+    if (filtersSet(f)) {
       const all = el("button", "app-link", "Show everything") as HTMLButtonElement;
       all.type = "button";
       all.addEventListener("click", () => {
@@ -83,40 +86,36 @@ export function mountProblemFilters(o: ProblemFiltersMount): void {
     const owners = el("div", "app-pb-owners");
     for (const id of f.owners) {
       const chip = el("span", "app-pb-chip", people.find((p) => p.whoId === id)?.who ?? "Someone");
-      if (o.canEdit) {
-        const x = el("button", "app-im-link-x", "×") as HTMLButtonElement;
-        x.type = "button";
-        x.title = "Remove";
-        x.addEventListener("click", () => {
-          f.owners = f.owners.filter((k) => k !== id);
-          o.onChanged();
-          paint();
-        });
-        chip.appendChild(x);
-      }
+      const x = el("button", "app-im-link-x", "\u00d7") as HTMLButtonElement;
+      x.type = "button";
+      x.title = "Remove";
+      x.addEventListener("click", () => {
+        f.owners = f.owners.filter((k) => k !== id);
+        o.onChanged();
+        paint();
+      });
+      chip.appendChild(x);
       owners.appendChild(chip);
     }
-    if (o.canEdit) {
-      const pick = buildTypeAhead({
-        placeholder: f.owners.length === 0 ? "Everyone — type a name to narrow" : "Add another…",
-        label: "Show one owner's problems",
-        inputClass: "app-input",
-        listOnFocus: people.length <= 50,
-        noneWords: "No one matches.",
-        local: (q) =>
-          people
-            .filter((x) => !f.owners.includes(x.whoId) && (q === "" || x.who.toLowerCase().includes(q)))
-            .map((x) => ({
-              label: x.who,
-              run: () => {
-                f.owners = [...f.owners, x.whoId];
-                o.onChanged();
-                paint();
-              },
-            })),
-      });
-      owners.appendChild(pick.el);
-    } else if (f.owners.length === 0) owners.appendChild(el("span", "app-cp-muted", "Everyone"));
+    const pick = buildTypeAhead({
+      placeholder: f.owners.length === 0 ? "Everyone — type a name to narrow" : "Add another…",
+      label: "Show one owner's problems",
+      inputClass: "app-input",
+      listOnFocus: people.length <= 50,
+      noneWords: "No one matches.",
+      local: (q) =>
+        people
+          .filter((x) => !f.owners.includes(x.whoId) && (q === "" || x.who.toLowerCase().includes(q)))
+          .map((x) => ({
+            label: x.who,
+            run: () => {
+              f.owners = [...f.owners, x.whoId];
+              o.onChanged();
+              paint();
+            },
+          })),
+    });
+    owners.appendChild(pick.el);
     box.appendChild(owners);
 
     const rest = el("div", "app-pb-ticks");
@@ -131,7 +130,6 @@ export function mountProblemFilters(o: ProblemFiltersMount): void {
     if (teams.length > 0 || f.team !== "") {
       box.appendChild(label("Team"));
       const sel = el("select", "app-input") as HTMLSelectElement;
-      sel.disabled = !o.canEdit;
       const names = f.team !== "" && !teams.some((t) => t.toLowerCase() === f.team.toLowerCase()) ? [...teams, f.team] : teams;
       for (const t of ["", ...names]) {
         const opt = el("option", undefined, t === "" ? "Every team" : t) as HTMLOptionElement;
