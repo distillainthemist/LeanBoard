@@ -426,6 +426,7 @@ Ben's word. Stages 0 to 2 need no schema change.
 
 | # | Check | Result |
 |---|---|---|
+| 1 | The Organisation editor behaves as before after its move to its own module: the tree, rename, owners, hub tabs and cascade floor, save, and the other Settings tabs | Pass 2026-12-15 |
 
 ## Lean principles applied
 
