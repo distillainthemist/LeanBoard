@@ -980,6 +980,32 @@ in the harness over a seeded tree.
 (no schema).**
 
 
+### Piece 3 — the problem card and the ladder (walked 2026-12-15)
+
+**Checked against the code before the walk. Three corrections to
+section 3 above.**
+
+| Section 3 said | The code shows | Instead |
+|---|---|---|
+| Every reader of initiatives decides whether a problem counts, with a gate | 31 calls of `listInitiatives()` in 21 files, all through one function | Problems stay OUT at that one read until elevated; the problem screens read through their own. No reader changes |
+| Category, containment, countermeasure and due are template fields | A template's fields can be renamed or deleted in Settings | A problem's fields are its own, fixed, stored with the record |
+| Elevating gives the same row a full template | `createInitiative` always makes a NEW row, with a new id and a board `init-<id>` | Split it, so a template can be applied to a row that exists. Real work |
+
+As section 3 said: an initiative has the rest (owner, other
+organisations, flag and note, updates, attachments, actions under it);
+and the order cannot live on the row, since a flagged problem takes a
+place in its parent's list too — each organisation keeps its own.
+
+**Size, against the code: ten to fourteen days**, in five stages, each
+pushed and test-walked: A the record, its fields, categories, its
+dialog; B the card, the order and backlog, filters, past problems; C
+actions under it, and action → problem; D the flag and assigning down;
+E problem → initiative. Solution-carrying.
+
+| Item | Decision | Ben |
+|---|---|---|
+| 1, a problem's fields | The concept's, FIXED, the same at every site: date raised, category, issue, containment, countermeasure, who, due, status, updates, flag. With it, stated and not objected to: a number each problem keeps for life, per site ("P-0142"); categories one list for the company, in Settings, retired and never deleted once used | Choice 1 |
+
 ## Lean principles applied
 
 | Principle | Where |
