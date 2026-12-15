@@ -7883,7 +7883,8 @@
         "shared/schema/teams.ts",
         "shared/schema/orgAddress.ts",
         "store/config.ts",
-        "screens/settings.ts"
+        "screens/settingsOrg.ts",
+        "screens/orgTeams.ts"
        ],
        "preconditions": "you are a site admin of a site with a department that has two areas; an older build of the app is still open in another window, if one is to hand",
        "steps": [
@@ -7896,7 +7897,35 @@
         "Open Priorities and use ▾ on the department, then on an area. Open any organisation select in the app."
        ],
        "expected": "step 1 each area has an \"Add team\" box beneath it and no teams; step 2 the two teams list under their area, each marked \"Team\", with a pencil, \"＋ Owner\" and ×; the third is refused with \"<area> already has a team called “a shift”\" and the fourth with \"A team's name cannot contain “|”\"; another area may have its own \"A shift\"; step 3 the team shows both owners as chips, and a further \"＋ Owner\"; clicking an owner's chip changes or clears that one; step 4 the teams stay under the renamed area with their owners; step 5 everything is as saved; step 6 removing the area removes its teams with it — a team is never left without an area; unsaved, it all comes back; step 7 NO team appears anywhere outside Settings yet: the Priorities menu stops at areas and no select offers a team (teams reach boards, people and the new cards in later stages). An older build shows the organisation exactly as before, with no teams",
-       "hash": "d4566420",
+       "hash": "e91faccb",
+       "changed": "2026-12-15"
+      },
+      {
+       "id": "UAT-SET-034",
+       "title": "A team takes a roster, in the pattern's grid",
+       "journey": "Journey 9 — Master colours the app paints with (issue review 2026-12-08)",
+       "persona": "siteadmin",
+       "modules": [
+        "shared/schema/teamRosters.ts",
+        "shared/schema/teams.ts",
+        "screens/rosterGrid.ts",
+        "screens/settings.ts",
+        "screens/orgTeams.ts",
+        "store/config.ts"
+       ],
+       "preconditions": "you are a site admin of a site with a four-place roster pattern and a second pattern of two places; one area has at least six teams with no roster, another area has one",
+       "steps": [
+        "Settings → Site cadence. Read a pattern's card, and the foot of the pattern list.",
+        "Under the four-place pattern choose the first area from \"＋ Add an area\". Put a team on three of the four places from the selects in its row.",
+        "Under the two-place pattern add the SAME area, and put two of its other teams on the two places.",
+        "In a cell that already holds a team, choose a second team from its ＋ select.",
+        "Save. Open Organisation and read the area's teams. Come back to Site cadence.",
+        "Change the four-place pattern's Places to its first two, and click out of the box. Then put the Places back.",
+        "Press × beside a team in the grid.",
+        "Press × on the two-place pattern's card. Read the question, and answer Remove. Leave without saving and come back."
+       ],
+       "expected": "step 1 the field that read \"Crews\" reads \"Places\"; a pattern no team is on says so, and \"No roster\" at the foot lists every team by area and name; step 2 the area becomes a row with one cell a place; a placed team is a chip in its cell and leaves \"No roster\"; the unfilled place is hatched, reads \"No team\", and the line under the grid reads \"1 place has no team.\"; a line above the grid reads \"Followed by 3 teams…\"; step 3 the area is a row in BOTH grids, each with its own teams, and the two-place grid shows no gap; a team already on one pattern is not offered in the other; step 4 the cell holds both teams; step 5 everything is as saved, and in Organisation each placed team's row carries its roster in words, such as \"4-crew rotating · A\", with nothing to change it there; step 6 the teams on the two dropped places move to a column headed \"Not a place\", each with the place it had, and return to their cells when the places are put back; step 7 the team leaves the grid and joins \"No roster\"; its row stays; step 8 the question names the pattern and says how many teams follow it and will have no roster; after Remove they are listed under \"No roster\"; unsaved, it all comes back",
+       "hash": "b4ebe3e1",
        "changed": "2026-12-15"
       }
      ]

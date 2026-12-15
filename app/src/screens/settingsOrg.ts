@@ -10,12 +10,13 @@
 
 import { HUB_TABS, effectiveTabs } from "../../../shared/schema/hubTabs";
 import { parseOrgTree } from "../../../shared/schema/meeting";
+import { rosterWords } from "../../../shared/schema/teamRosters";
 import { clear, el } from "../../../shared/ui/dom";
 import { draggableRow } from "../../../shared/ui/dragList";
 import { CustomiseLevel, parseSiteCascadeSettings, serializeSiteCascadeSettings } from "../priorities/model";
 import { progressNote, promptConfirm, promptText, promptUnsaved } from "../prompts";
 import { renameBoardsDepartment, renameBoardsSite } from "../store/boards";
-import { APP_ROW, PersonRef, allSiteHubTabs, allSiteOwners, allSitePrioritySettings, allSiteTeams, archivedSites, companies, companyOwners, orgJson, renameCompany, renameSiteRow, saveCompanies, saveCompanyOwners, saveSiteCompany, saveSiteDepartments, saveSiteHubTabs, saveSiteOrder, saveSiteOwners, saveSitePrioritySettingsJson, saveSiteTeams, setSiteArchived, siteCompanies } from "../store/config";
+import { APP_ROW, PersonRef, allSiteHubTabs, allSiteOwners, allSitePrioritySettings, allSiteTeams, archivedSites, companies, companyOwners, orgJson, renameCompany, rosterPatternLibrary, renameSiteRow, saveCompanies, saveCompanyOwners, saveSiteCompany, saveSiteDepartments, saveSiteHubTabs, saveSiteOrder, saveSiteOwners, saveSitePrioritySettingsJson, saveSiteTeams, setSiteArchived, siteCompanies } from "../store/config";
 import { RosterPerson } from "../store/mappers";
 import { listPeople, upsertPerson } from "../store/people";
 import { DirtyCtx, adder, editBtn, removeBtn } from "./settings";
@@ -334,7 +335,16 @@ export async function renderOrg(
   // ---- an area's TEAMS (2026-12-15, the fifth level) ------------------------
   // screens/orgTeams.ts, loaded on demand: the Settings chunk sits at
   // its size ceiling, so the team level lives outside it.
-  const teamsEd = (await import("./orgTeams")).teamsEditor({ teams: teamsBySite, touched, ownerChip, editBtn, removeBtn, adder });
+  const patternLib = await rosterPatternLibrary();
+  const teamsEd = (await import("./orgTeams")).teamsEditor({
+    teams: teamsBySite,
+    touched,
+    ownerChip,
+    rosterWords: (site, t) => rosterWords(t, patternLib[site] ?? []),
+    editBtn,
+    removeBtn,
+    adder,
+  });
 
   // ---- the hierarchy ----
 

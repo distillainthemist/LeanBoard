@@ -640,6 +640,8 @@ export async function saveReleasePolicy(p: ReleasePolicy): Promise<void> {
 }
 
 export interface SiteRosterPattern {
+  /** Its identity (2026-12-15); "" for one no build has saved since. */
+  id: string;
   name: string;
   pattern: string;
   baseDate: string; // "" when the site admin hasn't set one
@@ -661,6 +663,7 @@ export async function rosterPatternLibrary(): Promise<
         out[r.ben_site] = arr
           .filter((x) => x && typeof x.name === "string" && typeof x.pattern === "string")
           .map((x) => ({
+            id: typeof x.id === "string" ? x.id : "",
             name: x.name,
             pattern: x.pattern,
             baseDate: typeof x.baseDate === "string" ? x.baseDate : "",

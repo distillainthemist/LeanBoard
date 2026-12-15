@@ -10,5 +10,6 @@ import { mountSettings } from "../src/screens/settings";
 void (async () => {
   await detectHost();
   await seed();
-  mountSettings(document.getElementById("host")!, "org");
+  // ?tab=cadence opens Site cadence (the roster grids, stage 2)
+  mountSettings(document.getElementById("host")!, new URLSearchParams(location.search).get("tab") ?? "org");
 })();

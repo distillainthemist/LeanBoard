@@ -27,6 +27,8 @@ import { boardHash, boardUrl } from "../links";
 import { bootFail, showLoading } from "../loading";
 import { setLeaveGuard } from "../navGuard";
 import { confirmRemoval, promptConfirm, promptText, promptUnsaved } from "../prompts";
+import { newId } from "../../../shared/schema/id";
+import { placesOf, teamsAfterPatternRemoved } from "../../../shared/schema/teamRosters";
 import { currentViewer, detectHost } from "../runtime";
 import { EmulatedRole, effectivePerson, setViewAsRole, viewAsRole } from "../viewAs";
 import {
@@ -52,6 +54,8 @@ import {
   meetingCategories,
   orgJson,
   rosterPatternLibrary,
+  allSiteTeams,
+  saveSiteTeams,
   saveMeetingCategories,
   protectedTimesJson,
   saveBranding,
@@ -2264,10 +2268,14 @@ async function renderSiteCadence(
       /* fresh */
     }
     interface RosterPatternRow {
+      /** Its identity (2026-12-15): what a team's roster points at, so a
+       *  rename breaks nothing. Minted here for a pattern stored before
+       *  it had one, and written at the next save. */
+      id: string;
       name: string;
       pattern: string;
       baseDate: string;
-      crews: string; // display CSV, stored as array
+      crews: string; // the rotation's PLACES, as a CSV; stored as an array under `crews`
       dayStart: string; // day shift start "HH:MM"; nights assumed +12h
     }
     let patterns: RosterPatternRow[] = [];
@@ -2275,6 +2283,7 @@ async function renderSiteCadence(
       const arr = JSON.parse(s.rosterPatternsJson || "[]");
       if (Array.isArray(arr)) {
         patterns = arr.map((o: Record<string, unknown>) => ({
+          id: typeof o.id === "string" && o.id !== "" ? o.id : newId("rp"),
           name: typeof o.name === "string" ? o.name : "",
           pattern: typeof o.pattern === "string" ? o.pattern : "",
           baseDate: typeof o.baseDate === "string" ? o.baseDate : "",
@@ -2310,6 +2319,21 @@ async function renderSiteCadence(
     pane.appendChild(sectionTitle("Shift roster patterns"));
     const patBox = el("div", "app-dept-list");
     pane.appendChild(patBox);
+    // each pattern's grid of TEAMS (2026-12-15): screens/rosterGrid.ts,
+    // loaded with the tab. A team's roster is set here and saved with
+    // the site's cadence.
+    const [rosterUi, teamsBySite] = await Promise.all([import("./rosterGrid"), allSiteTeams()]);
+    let teams = teamsBySite[currentSite] ?? [];
+    let teamsTouched = false;
+    const setTeams = (next: typeof teams) => {
+      teams = next;
+      teamsTouched = true;
+      ctx.markDirty();
+    };
+    const siteAreas = (tree.find((x) => x.site === currentSite)?.departments ?? []).flatMap((d) =>
+      d.areas.map((area) => ({ department: d.department, area }))
+    );
+    const shownAreas = new Map<string, Set<string>>();
     const patInput = (
       value: string,
       placeholder: string,
@@ -2340,9 +2364,15 @@ async function renderSiteCadence(
         if (canEdit) {
           headRow.appendChild(
             removeBtn(() => {
-              patterns = patterns.filter((x) => x !== pat);
-              drawPatterns();
-              ctx.markDirty();
+              void (async () => {
+                // a pattern teams follow is not dropped in one click
+                const n = teams.filter((t) => t.pattern === pat.id).length;
+                if (n > 0 && !(await confirmRemoval(`the roster pattern \u201c${pat.name || "unnamed"}\u201d`, `${n} ${n === 1 ? "team follows" : "teams follow"} it and will have no roster.`))) return;
+                patterns = patterns.filter((x) => x !== pat);
+                if (n > 0) setTeams(teamsAfterPatternRemoved(teams, pat.id));
+                drawPatterns();
+                ctx.markDirty();
+              })();
             })
           );
         }
@@ -2364,13 +2394,16 @@ async function renderSiteCadence(
           pat.dayStart = dayStart.value;
           ctx.markDirty();
         });
+        // the places a team is put on: the grid follows once the box is left
+        const placesInput = patInput(pat.crews, "e.g. A, B, C, D", (v) => (pat.crews = v));
+        placesInput.addEventListener("change", () => drawPatterns());
         grid.append(
           field(
             "Pattern",
             patInput(pat.pattern, "e.g. 2D-2N-4O", (v) => (pat.pattern = v.toUpperCase()))
           ),
-          field("Base date", baseDate, "Day 1 of the pattern for crew 1"),
-          field("Crews", patInput(pat.crews, "e.g. A, B, C, D", (v) => (pat.crews = v)), "In rotation order"),
+          field("Base date", baseDate, "Day 1 of the pattern for the first place"),
+          field("Places", placesInput, "In rotation order"),
           field(
             "Day shift start",
             dayStart,
@@ -2378,6 +2411,21 @@ async function renderSiteCadence(
           )
         );
         card.appendChild(grid);
+        let shown = shownAreas.get(pat.id);
+        if (!shown) shownAreas.set(pat.id, (shown = new Set()));
+        card.appendChild(
+          rosterUi.buildRosterGrid({
+            patternId: pat.id,
+            places: placesOf(pat.crews),
+            patternIds: patterns.map((x) => x.id),
+            canEdit,
+            teams: () => teams,
+            setTeams,
+            areas: siteAreas,
+            shown,
+            redraw: drawPatterns,
+          })
+        );
         patBox.appendChild(card);
       }
       if (patterns.length === 0) {
@@ -2386,12 +2434,15 @@ async function renderSiteCadence(
       if (canEdit) {
         const add = el("button", "app-org-add", "\uFF0B Add roster pattern") as HTMLButtonElement;
         add.addEventListener("click", () => {
-          patterns.push({ name: "", pattern: "", baseDate: "", crews: "", dayStart: "" });
+          patterns.push({ id: newId("rp"), name: "", pattern: "", baseDate: "", crews: "", dayStart: "" });
           drawPatterns();
           ctx.markDirty();
         });
         patBox.appendChild(add);
       }
+      // the teams on no roster, by name: normal for a Monday to Friday team
+      const none = rosterUi.buildNoRoster(teams, patterns.map((x) => x.id), siteAreas);
+      if (none) patBox.appendChild(none);
     };
     drawPatterns();
 
@@ -2470,8 +2521,6 @@ async function renderSiteCadence(
     drawTimes();
 
     if (canEdit) {
-      const csv = (v: string) =>
-        v.split(",").map((x) => x.trim()).filter((x) => x !== "");
       ctx.registerSave(async () => {
         await saveSiteSettings(currentSite, {
           timezone: tz.value.trim(),
@@ -2480,14 +2529,19 @@ async function renderSiteCadence(
             patterns
               .filter((p) => p.name.trim() !== "" || p.pattern.trim() !== "")
               .map((p) => ({
+                id: p.id,
                 name: p.name.trim(),
                 pattern: p.pattern.trim(),
                 baseDate: p.baseDate,
-                crews: csv(p.crews),
+                crews: placesOf(p.crews),
                 dayStart: p.dayStart,
               }))
           ),
         });
+        if (teamsTouched) {
+          await saveSiteTeams(currentSite, teams);
+          teamsTouched = false;
+        }
         await saveProtectedTimes(
           currentSite,
           JSON.stringify(times.filter((t) => t.start !== "" && t.end !== ""))

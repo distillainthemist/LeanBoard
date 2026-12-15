@@ -25,6 +25,8 @@ export interface TeamListDeps {
   /** The editor's own owner chip and row buttons, so a team's row looks
    *  and behaves like every other level's. */
   ownerChip: (current: TeamOwner | undefined, apply: (p: TeamOwner | null) => void) => HTMLElement;
+  /** The team's roster in words, "" with none. */
+  rosterWords: (t: TeamDef) => string;
   editBtn: (title: string, onClick: () => void) => HTMLElement;
   removeBtn: (onClick: () => void) => HTMLElement;
   adder: (placeholder: string, onAdd: (v: string) => void) => HTMLElement;
@@ -42,6 +44,8 @@ export interface TeamsEditor {
 }
 
 export function teamsEditor(o: {
+  /** A team's roster in words ("4-crew rotating · A"), "" with none. */
+  rosterWords: (site: string, t: TeamDef) => string;
   /** Each site's teams, as the editor holds them (changed in place). */
   teams: Record<string, TeamDef[]>;
   /** The sites with unsaved changes. */
@@ -66,6 +70,7 @@ export function teamsEditor(o: {
         setTeams: (next) => set(site, next),
         redraw,
         ownerChip: (current, apply) => o.ownerChip(current, canEdit, { site, department }, apply),
+        rosterWords: (t) => o.rosterWords(site, t),
         editBtn: o.editBtn,
         removeBtn: o.removeBtn,
         adder: o.adder,
@@ -84,6 +89,13 @@ export function buildTeamList(d: TeamListDeps): HTMLElement {
     const row = el("div", "app-team-row");
     row.appendChild(el("span", "app-team-mark", "Team"));
     row.appendChild(el("span", "app-team-name", t.team));
+    // its roster, in words: set in Site cadence, shown here
+    const roster = d.rosterWords(t);
+    if (roster !== "") {
+      const r = el("span", "app-team-roster", roster);
+      r.title = "Set in Site cadence";
+      row.appendChild(r);
+    }
     if (d.canEdit) {
       row.appendChild(
         d.editBtn("Rename team", () => {
