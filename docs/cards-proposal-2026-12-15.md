@@ -1235,6 +1235,9 @@ On dev `v0.106.0-37-g4242ba8` ("App pushed successfully", 2026-12-16).
 |---|---|---|
 | 1 | "＋ Action" under each part; the action dialog above the problem's popup with the problem's issue and owner and no "Linked to"; actions listed by part; "0 of 2 done" and "1 of 2 done" on the card; the actions on the meeting's action card and in My day; an action moved to the other part, and one taken off that stays on the action card — on `v0.106.0-37-g4242ba8` | Pass 2026-12-16 |
 | 2 | Closing a problem with open actions asks and names them; Cancel leaving the popup as it was; "Close the problem only" leaving its actions open; the problem reopened from Past problems; "Close them and the problem" closing each; no question where nothing is open | Pass 2026-12-16 |
+| 3 | "Make this a problem…" in a real card's action dialog, above "Cancel this action…" and apart from the flag; the problem's popup over the action, filled from it; Cancel making nothing; Raise leaving the action in place with the problem's number in its title row, which opens the problem; "0 of 1 done" on the card; not offered on an initiative's action; offered on an action on no board | Pass 2026-12-16 |
+
+**Stage C's test walk passed, three of three (2026-12-16).** Ben: "Pass, build stage D".
 
 ## Lean principles applied
 
