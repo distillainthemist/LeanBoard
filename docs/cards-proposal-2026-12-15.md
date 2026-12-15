@@ -431,6 +431,14 @@ Ben's word. Stages 0 to 2 need no schema change.
 
 **Both passed. Stage 1 is built and tested on dev, unreleased.**
 
+#### Stage 2, walked before the build (2026-12-15)
+
+| Item | Decision | Ben |
+|---|---|---|
+| Where a team's roster is set | IN THE GRID, in Site cadence: under each pattern, an area's row, a team picked into each place's cell. The Organisation row shows a team's roster as plain words and does not change it. A team with no roster is listed under the grids as "No roster", by name | Choice 1 |
+| An area with two sets of teams on different rosters (Ben's question) | Works: each pattern has its own grid, so the area has a row in each. A team is on ONE pattern or none. A grid shows an area only once it has a team on that pattern (else every area would be a row of empty cells under every pattern); a gap is then a place of a pattern the area USES with no team on it. "Add an area" at the foot of a grid lists areas with an unrostered team. A shared board names one pattern, and its rotation is that pattern's teams | Confirmed |
+| The pattern's "Crews" field | Reads "Places": the same list, stored under the same key, naming the rotation's places and not the teams | Stated |
+
 ## Lean principles applied
 
 | Principle | Where |
