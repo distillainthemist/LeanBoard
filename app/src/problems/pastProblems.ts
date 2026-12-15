@@ -5,7 +5,8 @@
 import { clear, el } from "../../../shared/ui/dom";
 import { OrgRef, orgName } from "../../../shared/schema/orgAddress";
 import type { Initiative } from "../improvement/initiativeModel";
-import { categoryLabel, matchesSearch, pastProblems, ProblemCategory, problemNo } from "./model";
+import { categoryLabel, isProblem, matchesSearch, pastProblems, ProblemCategory, problemNo } from "./model";
+import { openInitiativeBoard } from "./openBoard";
 
 export interface PastProblemsOpts {
   org: OrgRef;
@@ -23,6 +24,12 @@ export interface PastProblemsOpts {
 const fullDay = (iso: string): string => {
   if (!/^\d{4}-\d{2}-\d{2}/.test(iso)) return "\u2014";
   return new Date(Number(iso.slice(0, 4)), Number(iso.slice(5, 7)) - 1, Number(iso.slice(8, 10))).toLocaleDateString(undefined, { day: "numeric", month: "short", year: "numeric" });
+};
+
+const issueCell = (i: Initiative): HTMLElement => {
+  const td = el("td", "app-pb-issue", i.title);
+  if (!isProblem(i)) td.appendChild(el("span", "app-pb-mark", "initiative"));
+  return td;
 };
 
 export function openPastProblems(o: PastProblemsOpts): void {
@@ -75,8 +82,15 @@ export function openPastProblems(o: PastProblemsOpts): void {
       if (!p) continue;
       const tr = el("tr", "app-pb-row");
       tr.tabIndex = 0;
-      tr.append(el("td", "app-pb-no", problemNo(p.no)), el("td", "app-pb-date", fullDay(p.closedOn)), el("td", undefined, categoryLabel(o.categories, p.category)), el("td", "app-pb-issue", v.i.title), el("td", undefined, (v.i.roles.owner ?? [])[0]?.who ?? "—"));
-      const openIt = () =>
+      tr.append(el("td", "app-pb-no", problemNo(p.no)), el("td", "app-pb-date", fullDay(p.closedOn)), el("td", undefined, categoryLabel(o.categories, p.category)), issueCell(v.i), el("td", undefined, (v.i.roles.owner ?? [])[0]?.who ?? "—"));
+      // an initiative now: its row opens the BOARD, as it does on the
+      // card — the closed initiative's, where its whole story is
+      const board = !isProblem(v.i) ? v.i.boardId : "";
+      const openIt = () => {
+        if (board !== "") {
+          close();
+          return openInitiativeBoard(board);
+        }
         void import("./problemDialog").then((m) =>
           m.openProblemDialog({
             problem: v.i,
@@ -92,6 +106,7 @@ export function openPastProblems(o: PastProblemsOpts): void {
             },
           })
         );
+      };
       tr.addEventListener("click", openIt);
       tr.addEventListener("keydown", (e) => {
         if (e.key === "Enter") openIt();

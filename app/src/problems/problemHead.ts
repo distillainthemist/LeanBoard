@@ -12,6 +12,7 @@ import { OrgRef, orgFromKey, orgKey, orgLevel, orgName } from "../../../shared/s
 import type { Initiative } from "../improvement/initiativeModel";
 import { openMenu } from "../menu";
 import { nextFlagTarget } from "./flag";
+import { openInitiativeBoard } from "./openBoard";
 import { isProblem, problemOrg } from "./model";
 
 type Who = { whoId: string; who: string };
@@ -116,10 +117,7 @@ export function mountProblemTools(o: ProblemToolsMount): () => void {
                       o.onChanged();
                       o.closeDialog();
                       // as "Create initiative" does: on to its board
-                      if (made.boardId !== "") void Promise.all([import("../links"), import("../improvement/boardOrigin")]).then(([l, b]) => {
-                        b.rememberBoardOrigin(window.location.hash);
-                        window.location.hash = l.boardHash(made.boardId);
-                      });
+                      openInitiativeBoard(made.boardId);
                     },
                   })
                 ),

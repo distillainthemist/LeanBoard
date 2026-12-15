@@ -25,6 +25,7 @@ import type { ActionState } from "./model";
 import { partTally } from "./model";
 import { categoriesOf, categoryLabel, filtersSet, isProblem, parseFilters, passesFilters, placeMark, ProblemCategory, problemLate, problemNo, problemOpen, problemsOf, ProblemView, teamMark } from "./model";
 import { flagWords } from "./flag";
+import { openInitiativeBoard } from "./openBoard";
 import { arrange, beforeFor, moveProblem, OrgProblemOrder, withHeld } from "./order";
 import { pictureMark, problemsSnapshotSvg, SNAPSHOT_PROBLEMS } from "./problemSnapshot";
 
@@ -182,14 +183,7 @@ export function mountProblemCard(opts: CardMount): () => void {
   const open = (i?: Initiative) => {
     if (!org) return;
     // an initiative now: its row opens its BOARD, where the work is run
-    if (i && !isProblem(i) && i.boardId !== "") {
-      const boardId = i.boardId;
-      void Promise.all([import("../links"), import("../improvement/boardOrigin")]).then(([l, b]) => {
-        b.rememberBoardOrigin(window.location.hash);
-        window.location.hash = l.boardHash(boardId);
-      });
-      return;
-    }
+    if (i && !isProblem(i) && i.boardId !== "") return openInitiativeBoard(i.boardId);
     const at = org;
     void import("./problemDialog").then((m) =>
       m.openProblemDialog({ problem: i, org: at, raisedAt: i ? undefined : raisedAt, categories, people: opts.people.map((p) => ({ whoId: p.whoId, who: p.who })), actor: opts.viewer, canEdit, actionHome: opts.instanceKey, onChanged: changed })

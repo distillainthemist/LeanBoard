@@ -16,7 +16,7 @@ import { Ben_ltkboardsService } from "../src/generated/services/Ben_ltkboardsSer
 import { mountProblemCard } from "../src/problems/problemCard";
 import { mountProblemFilters } from "../src/problems/cardFilterSettings";
 import { parseFilters } from "../src/problems/model";
-import { listInitiatives, listProblems } from "../src/store/initiatives";
+import { listInitiatives, listProblems, saveInitiative } from "../src/store/initiatives";
 import { saveSiteDepartments, saveSiteOwners, saveSiteTeams, siteCompanies } from "../src/store/config";
 import { siteProblemOrder } from "../src/store/problemOrder";
 import { addProblemUpdate, raiseProblem, saveProblemActions } from "../src/store/problems";
@@ -144,6 +144,11 @@ void (async () => {
   };
   (window as unknown as { count: () => Promise<void> }).count = count;
   (window as unknown as { order: () => Promise<string> }).order = async () => JSON.stringify(await siteProblemOrder("Weipa"));
+  // complete the initiative a problem became, as its board's last gate would
+  (window as unknown as { complete: (no: number) => Promise<void> }).complete = async (no) => {
+    const i = (await listProblems()).find((x) => x.problem?.no === no);
+    if (i) await saveInitiative({ ...i, status: "completed" });
+  };
   // what became of a problem's actions, and of the row, once it is an initiative
   (window as unknown as { rowOf: (no: number) => Promise<string> }).rowOf = async (no) => {
     const i = (await listProblems()).find((x) => x.problem?.no === no);
