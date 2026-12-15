@@ -972,6 +972,13 @@ computed driver, "Added" on one already on the list. "Link…" on a
 typed metric still asks Drives or Leads, where the answer matters. Seen
 in the harness over a seeded tree.
 
+| # | Check | Result |
+|---|---|---|
+| 3 | The list under "Card specific" only, stacked; the picker titled "Add a metric from the value driver tree" with one "Add" a row and "Added" on one already there; a removed metric surviving a Cancel and going at the Save; the same picker on an initiative's list, and "Link…" still asking Drives or Leads. On `v0.106.0-9-gae7c867` | Pass 2026-12-15 |
+
+**All three passed. Piece 2 is built and tested on dev, unreleased
+(no schema).**
+
 
 ## Lean principles applied
 
