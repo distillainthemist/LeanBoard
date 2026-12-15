@@ -191,6 +191,11 @@ export const TABLES = [
       // column of its own so `ben_departments` keeps the shape every
       // build reads, and so forty teams cannot outgrow a 10,000 memo
       ben_teams: { ...memo(100000), display: "Teams (JSON)" },
+      // the order of an organisation's PROBLEMS, and its backlog (cards
+      // proposal 2026-12-15, piece 3): one list an organisation — a team
+      // included — since a flagged problem takes a place in its parent's
+      // list too, which a column on the problem could not hold
+      ben_problemorder: { ...memo(100000), display: "Problem order (JSON)" },
       // cascade P0: vision statements per org node on the site row
       // ({site, departments:{name}}; the company's on the APP_ROW as
       // {companies:{name}}), and the app-level priorities settings on the
@@ -939,6 +944,14 @@ export const TABLES = [
       ben_gatejson: { ...memo(4000), display: "Pending gate (JSON)" },
       ben_stagetargetsjson: { ...memo(2000), display: "Stage target dates (JSON)" },
       ben_alsoorgsjson: { ...memo(4000), display: "Also shown in (orgs JSON)" }, // further departments an initiative is listed under (2026-09-17)
+      // A PROBLEM is a light kind of initiative (cards proposal 2026-12-15,
+      // piece 3): the same row, which grows into an initiative when it is
+      // made one. `ben_kind` is "problem" until then; `ben_problemjson`
+      // holds its own fixed fields (number, category, containment,
+      // countermeasure, due, status, where it was raised, its team) and
+      // STAYS once it is an initiative — the mark that it began as one.
+      ben_kind: { ...text(40), display: "Kind" },
+      ben_problemjson: { ...memo(100000), display: "Problem (JSON)" },
       ben_processnodeid: { ...text(40), display: "Process (node id)" }, // optional, term-store-proposal §6
       // the latest status update's moment (ISO), stamped as the comment
       // event is written (2026-11-17, the status rule's recency clock —
