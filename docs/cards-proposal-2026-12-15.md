@@ -651,6 +651,7 @@ brought to Ben in 4d.
 
 | # | Check | Result |
 |---|---|---|
+| 1 | A meeting set up on the site's pattern shows the pattern's places; Site cadence counts and names it; a renamed place and a moved base date reach its scheduler and My day with nothing done to the meeting. On `v0.105.0-35-g4cf0daf` | Pass 2026-12-15 |
 
 ## Lean principles applied
 
