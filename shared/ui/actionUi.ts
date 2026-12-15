@@ -715,10 +715,12 @@ export function buildActionForm(
     for (const l of peopleListeners) l();
   };
 
-  // "＋ Cascade to team…" (issue 10): a leader's direct reports, or
+  // "＋ Cascade to reports…" (issue 10; named "to team" until 2026-12-15,
+  // when a TEAM became a level of the organisation — this reads a
+  // reporting line, not a team): a leader's direct reports, or
   // those and their own reports, read from the directory. People already in the app are
   // added; the rest are named — adding them stays an admin's act.
-  const teamOpen = el("button", "ltk-sup-open", "＋ Cascade to team…") as HTMLButtonElement;
+  const teamOpen = el("button", "ltk-sup-open", "＋ Cascade to reports…") as HTMLButtonElement;
   teamOpen.type = "button";
   teamOpen.title = "Cascade the action to everyone who reports to a leader — one shared action, a part each";
   teamOpen.style.display = "none";
@@ -792,7 +794,7 @@ export function buildActionForm(
     });
     const row = el("div", "ltk-team-row");
     row.append(leaderBox.el, deepSel, incl.wrap, add, done);
-    teamPanel.append(el("div", "ltk-field-label", "Cascade to team"), row, teamNote);
+    teamPanel.append(el("div", "ltk-field-label", "Cascade to a leader\u2019s reports"), row, teamNote);
     teamOpen.addEventListener("click", () => {
       teamPanel.style.display = "";
       teamOpen.style.display = "none";
@@ -805,7 +807,7 @@ export function buildActionForm(
   }
   sharedBox.append(foldRow, sharedNote, teamPanel);
   wrap.appendChild(sharedBox);
-  // "＋ Cascade to team…" and "＋ Add support" share one line (Ben,
+  // "＋ Cascade to reports…" and "＋ Add support" share one line (Ben,
   // 2026-11-17); once there are supporters, "＋ Add" sits with their
   // chips and the cascade link keeps this line
   const linksRow = el("div", "ltk-act-links");

@@ -800,6 +800,41 @@ linking a meeting to set of crews on the roster?"
 | 3, two more labels that say "team" | The cascade floor option "Down to team (area)" → "Down to area" (it names an area; priorities stop there). The Improvement tab's group "Owned by my team · n" → "Owned by my organisations · n" (the initiatives of the organisations a person owns; reads the same to a site manager and, later, to a team's owner) | Choice 1 |
 | Rewordings made without a question | The wizard's review "Places"; the roster preview "at least one place" and "The first place starts the sequence…"; the scheduler card's settings "Places" / "Place names in roster order"; the older People screen loses its "Crew" box and lists a person's team | Stated with item 1; not objected to |
 
+##### Stage 4d, as built (2026-12-15, unreleased)
+
+Words only: no rule, no stored value and no layout changed.
+
+| Where | Was | Now |
+|---|---|---|
+| The card walk's header | "· Day shift · Crew Curtis" | "· Day shift · Curtis" |
+| My day, on an occurrence | "Crew Curtis" | "Curtis" |
+| The scheduler's filter | "Showing Crew Curtis" / "Just Crew Curtis" / "Showing all crews" / "Show all crews" | "Showing Curtis" / "Just Curtis" / "Showing every shift" / "Show every shift" |
+| The scheduler, filter leaving nothing | "No Crew Curtis meetings in the window — show all crews above." | "No Curtis meetings in the window — show every shift above." |
+| The wizard's review | "Crews" | "Places" |
+| The roster preview | "at least one crew"; "Crew 1 starts the sequence…" | "at least one place"; "The first place starts the sequence…" |
+| The scheduler card's settings | "Crews"; "Crew names in roster order"; "the first crew's first day shift" | "Places"; "Place names in roster order"; "the first place's first day shift" |
+| The older People screen | A "Crew" box; "Crew X" in the list | No box; the list shows area and team |
+| An action's dialog | "＋ Cascade to team…"; "Cascade to team" | "＋ Cascade to reports…"; "Cascade to a leader's reports" |
+| Settings → Organisation, cascade customisation | "Down to team (area)" | "Down to area" |
+| The Improvement tab | "Owned by my team · n" | "Owned by my organisations · n" |
+
+- **Left as it is, said plainly:** the placeholder for a pattern's
+  name still reads "e.g. 4-crew rotating". It is an example of a name
+  a site might give a roster, and "4-crew" is how such rosters are
+  called; the name is the site's to choose.
+- **In the code** the place is still carried in fields named `crew`
+  (`MeetingInstance.crew`, `participant.crew`, `config.crewList`,
+  `onlyCrew`): stored blobs and every build read those keys, so they
+  are not renamed.
+- UAT-RIT-033; UAT-ACT's cascade case reworded.
+- **Not seen running by me:** any of it — these are words on screens
+  the harness does not have. Ben's check.
+
+##### Ben's test walk of stage 4d on dev
+
+| # | Check | Result |
+|---|---|---|
+
 ## Lean principles applied
 
 | Principle | Where |

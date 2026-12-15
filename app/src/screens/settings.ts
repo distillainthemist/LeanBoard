@@ -539,7 +539,7 @@ export function openRosterPreview(pat: {
   const base = parseLocalDate(pat.baseDate);
   const problems: string[] = [];
   if (roster.length === 0) problems.push("a valid pattern (e.g. 2D-2N-4O)");
-  if (crews.length === 0) problems.push("at least one crew");
+  if (crews.length === 0) problems.push("at least one place");
   if (!base) problems.push("a base date");
 
   if (problems.length > 0) {
@@ -594,7 +594,7 @@ export function openRosterPreview(pat: {
       el(
         "div",
         "app-modal-note",
-        "D = day shift, N = night shift, blank = off. Crew 1 starts the sequence on the base date; the other crews are staggered evenly through the cycle and pick up the day shift in listed order — crew 2's days follow crew 1's first day block, and so on."
+        "D = day shift, N = night shift, blank = off. The first place starts the sequence on the base date; the others are staggered evenly through the cycle and pick up the day shift in listed order \u2014 the second place\u2019s days follow the first\u2019s first day block, and so on."
       )
     );
   }

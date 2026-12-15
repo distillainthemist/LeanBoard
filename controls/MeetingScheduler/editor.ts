@@ -398,15 +398,15 @@ export class MeetingSchedulerView {
           "span",
           "ltk-ms-crewfilter-label",
           this.crewFilterOn
-            ? `Showing Crew ${this.viewerCrew}`
-            : "Showing all crews"
+            ? `Showing ${this.viewerCrew}`
+            : "Showing every shift"
         )
       );
       const toggle = el("button", "ltk-ms-meta-toggle") as HTMLButtonElement;
       toggle.type = "button";
       toggle.textContent = this.crewFilterOn
-        ? "Show all crews"
-        : `Just Crew ${this.viewerCrew}`;
+        ? "Show every shift"
+        : `Just ${this.viewerCrew}`;
       toggle.addEventListener("click", () => {
         this.crewFilterOn = !this.crewFilterOn;
         this.render();
@@ -426,7 +426,7 @@ export class MeetingSchedulerView {
         el(
           "div",
           "ltk-ms-hint",
-          `No Crew ${this.viewerCrew} meetings in the window — show all crews above.`
+          `No ${this.viewerCrew} meetings in the window — show every shift above.`
         )
       );
     }

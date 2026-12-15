@@ -1,5 +1,5 @@
 // People admin — the curated LTK People roster: Entra ID search-to-add
-// (Office 365 Users connector), manual entry fallback, crew / site /
+// (Office 365 Users connector), manual entry fallback, site /
 // department enrichment, deactivate.
 
 import { clear, el } from "../../../shared/ui/dom";
@@ -136,11 +136,10 @@ export function mountPeople(parent: HTMLElement): () => void {
     // ---- manual entry fallback (contractors etc. without Entra accounts) ----
     const name = input("Full name (manual add)", "200px");
     const email = input("Email", "220px");
-    const crew = input("Crew", "70px");
     const site = input("Site");
     const department = input("Department");
     const add = el("button", "app-btn", "＋ Add person") as HTMLButtonElement;
-    form.append(name, email, crew, site, department, add);
+    form.append(name, email, site, department, add);
 
     add.addEventListener("click", () => {
       const who = name.value.trim();
@@ -152,7 +151,6 @@ export function mountPeople(parent: HTMLElement): () => void {
           whoId: `manual-${who.toLowerCase().replace(/[^a-z0-9]+/g, "-")}`,
           who,
           email: email.value.trim(),
-          crew: crew.value.trim() || undefined,
           site: site.value.trim(),
           department: department.value.trim(),
           area: "",
@@ -160,7 +158,7 @@ export function mountPeople(parent: HTMLElement): () => void {
           role: "user",
           active: true,
         });
-        [name, email, crew, site, department].forEach((f) => (f.value = ""));
+        [name, email, site, department].forEach((f) => (f.value = ""));
         await refresh();
       })();
     });
@@ -177,7 +175,7 @@ function personRow(person: RosterPerson, refresh: () => Promise<void>): HTMLElem
     el(
       "span",
       "app-people-meta",
-      [person.email, person.crew && `Crew ${person.crew}`, person.site, person.department]
+      [person.email, person.site, person.department, person.area, person.team]
         .filter(Boolean)
         .join(" · ")
     )

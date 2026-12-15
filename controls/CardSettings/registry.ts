@@ -1051,9 +1051,9 @@ export const CARDS: CardSpec[] = [
       },
       {
         key: "crewList",
-        label: "Crews",
+        label: "Places",
         kind: "csvChips",
-        help: "Crew names in roster order (rostered cadences only).",
+        help: "Place names in roster order (rostered cadences only).",
         placeholder: "A, B, C, D",
       },
       {
@@ -1076,7 +1076,7 @@ export const CARDS: CardSpec[] = [
         label: "Base start date",
         kind: "date",
         help:
-          "Recurrence anchor: the first crew's first day shift (rosters), the week an every-N-weeks cadence counts from, or the relative-weekday anchor (monthly+).",
+          "Recurrence anchor: the first place's first day shift (rosters), the week an every-N-weeks cadence counts from, or the relative-weekday anchor (monthly+).",
       },
       {
         key: "columns",

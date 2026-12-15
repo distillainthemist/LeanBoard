@@ -381,3 +381,15 @@ steps:
 7. Open the meeting's settings and read Participants. Save without changing anything, and read the scheduler's people.
 8. Untick the row and save.
 expected: step 1 a "Covers" line lists each place of the pattern with the team on it, and "no team" on a dashed chip for the place without one; the two day-shift teams are not on it; step 2 the line lists the day-shift pattern's places and its two teams; step 3 the row reads "Everyone in <area>'s teams on <pattern> attends"; its hover names the three teams and their places; the people under it are headed "Other participants"; step 4 every member of the three teams is listed, each with their team's place as a badge, with the person added by hand; no day-shift team member is listed; step 5 the member sees only the occurrences of their own team's place; the day-shift member does not see the meeting; step 6 the moved member is listed with the new place and sees its occurrences; the member taken out is no longer listed — nothing was changed in the meeting; step 7 Participants lists ONLY the person added by hand; after the save the scheduler lists the same people as before — nobody from a team was written into the meeting; step 8 only the person added by hand attends
+
+### UAT-RIT-033 — A place on shift is called by its own name
+persona: participant
+modules: controls/MeetingScheduler/editor.ts controls/LeanHub/editor.ts screens/cardEditor.ts controls/MeetingWizard/editor.ts controls/CardSettings/registry.ts screens/settings.ts screens/people.ts
+preconditions: a shiftly meeting that follows a roster whose places have names of their own (say Curtis, Quion, Keppel, Heron); you are a participant whose team is on one of them
+steps:
+1. Open My day and read the meeting's occurrences.
+2. Open the meeting's board. Read the scheduler's filter line and its button; press the button and read both again.
+3. Open an occurrence and step into a card. Read the walk's header.
+4. Open the meeting's settings and read its Review page.
+5. Settings → Site cadence. Press Preview on a pattern with no places, then on one with places, and read the note.
+expected: step 1 each occurrence carries the place by its own name — "Curtis" — with no "Crew" in front; step 2 the line reads "Showing Curtis" with the button "Show every shift", and after the press "Showing every shift" with the button "Just Curtis"; step 3 the header ends "· Day shift · Curtis"; step 4 the roster's line is labelled "Places"; step 5 the incomplete pattern says it needs "at least one place", and the note speaks of "the first place" and "the second place"; nowhere on these screens does the word "crew" stand for a place

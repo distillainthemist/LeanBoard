@@ -50,8 +50,8 @@ import { acquireFrame, frameKey, placeFrame } from "../embedFrames";
 import { changeVersion } from "../store/changes";
 
 /**
- * "Tuesday 21 July · 06:00 · Day shift · Crew A" for the walk header —
- * the shift/crew come from running the recurrence engine over just this
+ * "Tuesday 21 July · 06:00 · Day shift · Curtis" for the walk header —
+ * the shift and the place on shift come from running the recurrence engine over just this
  * occurrence. Decorative: any parse failure returns what it has.
  */
 function occurrenceMeta(
@@ -81,7 +81,8 @@ function occurrenceMeta(
     const mine = rows.find((r) => r.recordId === instance.id);
     if (mine) {
       if (mine.shift !== "") parts.push(mine.shift === "day" ? "Day shift" : "Night shift");
-      if (mine.crew !== "") parts.push(`Crew ${mine.crew}`);
+      // the place on shift, by its own name (2026-12-15): a place is not a team
+      if (mine.crew !== "") parts.push(mine.crew);
     }
   } catch {
     /* meta is decorative */

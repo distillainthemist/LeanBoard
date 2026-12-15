@@ -498,7 +498,7 @@ export async function renderOrg(
     for (const [v, l] of [
       ["site", "Site only"],
       ["department", "Down to department"],
-      ["area", "Down to team (area)"],
+      ["area", "Down to area"],
     ] as const) {
       const o = el("option", "", l) as HTMLOptionElement;
       o.value = v;

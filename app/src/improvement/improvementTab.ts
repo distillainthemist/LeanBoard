@@ -1,5 +1,5 @@
 // Improvement — the hub tab (P5; design spec §1): one table, three
-// groups — My initiatives · Owned by my team (org owners, with a scope
+// groups — My initiatives · Owned by my organisations (org owners, with a scope
 // select and a Gantt › stub) · All initiatives I can see — the same
 // columns throughout (Initiative · Stage · Primary metric · Next gate ·
 // Health · ⋮), and the three-step create flow (template picker with the
@@ -298,7 +298,7 @@ export function mountImprovement(parent: HTMLElement, _opts: ImprovementMountOpt
       // 2 — owned by my team (org owners only)
       if (ownedOrgKeys.length > 0) {
         const scoped = f.teamScope === "" ? groups.team : groups.team.filter((i) => orgsOf(i).some((o) => orgWithin(orgOf(o), orgFromKey(f.teamScope))));
-        const head = groupHead(`Owned by my team · ${scoped.length}`);
+        const head = groupHead(`Owned by my organisations · ${scoped.length}`);
         // the owned orgs as a cascade (Ben, 2026-10-12): a node is
         // choosable when it is owned or sits under an owned node
         // …or on the way down to one. Asked of the ADDRESSES, never of

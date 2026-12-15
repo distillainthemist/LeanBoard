@@ -776,7 +776,7 @@ export class LeanHubView {
           const meta: string[] = [inst.time];
           if (inst.session > 0 && inst.label === "") meta.push("Check-in");
           if (inst.shift !== "") meta.push(inst.shift === "day" ? "Day" : "Night");
-          if (inst.crew !== "") meta.push(`Crew ${inst.crew}`);
+          if (inst.crew !== "") meta.push(inst.crew); // the place on shift, by its own name
           if (inst.topic !== "") meta.push(inst.topic);
           chip.append(line1, el("div", "ltk-lh-chip-meta", meta.join(" · ")));
           chip.title = `${occurrenceTitle(inst.title, inst.label)} — ${meta.join(" · ")}`;
@@ -834,7 +834,7 @@ export class LeanHubView {
       if (dept !== "") meta.push(dept);
       if (inst.session > 0 && inst.label === "") meta.push("Check-in");
       if (inst.shift !== "") meta.push(inst.shift === "day" ? "Day" : "Night");
-      if (inst.crew !== "") meta.push(`Crew ${inst.crew}`);
+      if (inst.crew !== "") meta.push(inst.crew); // the place on shift, by its own name
       if (inst.topic !== "") meta.push(inst.topic);
       if (meta.length > 0) main.appendChild(el("div", "ltk-lh-agenda-meta", meta.join(" · ")));
       const open = el("button", "ltk-lh-btn ltk-lh-agenda-open", "Open board") as HTMLButtonElement;

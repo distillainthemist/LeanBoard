@@ -1446,7 +1446,7 @@ export class MeetingWizardView {
       if (checkins.length > 0) add("Check-ins", checkins.map((c) => (c.label !== "" ? `${c.time} ${c.label}` : c.time)).join(" · "));
     }
     if (isRostered(d.category)) {
-      add("Crews", d.crewList);
+      add("Places", d.crewList);
       add("Roster", d.rosterPattern);
       add("First day shift", d.baseStartDate);
     }

@@ -364,7 +364,7 @@ export const LTK_BASE_CSS = `
 /* the fold over a cascaded team's boxes: "+n more", "Remove all" */
 .ltk-shared-fold { display: flex; flex-wrap: wrap; gap: 4px 22px; align-items: center; }
 .ltk-shared-note { font-size: 12.5px; color: var(--ltk-muted); }
-/* "＋ Cascade to team…" and "＋ Add support" on one line; "x / y people
+/* "＋ Cascade to reports…" and "＋ Add support" on one line; "x / y people
    completed" at its right end */
 .ltk-act-links { display: flex; flex-wrap: wrap; gap: 4px 22px; align-items: center; }
 .ltk-parts-count { margin-left: auto; font-size: 13px; font-weight: 600; color: var(--ltk-muted); white-space: nowrap; }
