@@ -874,6 +874,7 @@ the code: two to three days** (the wiring under a day).
 | Item | Decision | Ben |
 |---|---|---|
 | 1, where a meeting's metrics are set | IN THE CARD'S SETTINGS (⚙), beside its title, where a single KPI card's target and unit are set — reached through the ritual's settings, by its owner or an admin. Not a button on the card. Entering VALUES stays with anyone who can use the meeting's cards | Choice 2 (I recommended the button on the card) |
+| 2, what a past meeting shows | AS AT THE MEETING: each row's latest value, state and trend end at the meeting's date, and "Update values" opens on that period — as the single KPI card's trailing window does; the card stores a picture of itself for its tile and a closed meeting. On an initiative's board (no meeting date) it keeps drawing around today. Only a PAST meeting is cut off; today's and a future one read up to today | Choice 1 |
 
 ## Lean principles applied
 
