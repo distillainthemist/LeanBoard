@@ -6,8 +6,14 @@
 //
 // The rules are shared/schema/teamRosters.ts. A module of its own,
 // loaded with the tab: the Settings chunk is kept away from its ceiling.
+//
+// Every pick here is a BUTTON opening the app's one menu (`openMenu`),
+// never a native select used as an action: Ben found the first build's
+// "Add an area" select dropping its choice (2026-12-15), and a select
+// that resets itself after acting reads as a fault even when it works.
 
 import { el } from "../../../shared/ui/dom";
+import { openMenu } from "../menu";
 import { TeamDef } from "../../../shared/schema/teams";
 import {
   AreaRef,
@@ -88,25 +94,24 @@ export function buildRosterGrid(d: RosterGridDeps): HTMLElement {
       for (const cell of r.cells) {
         const td = el("td", cell.teams.length === 0 ? "app-roster-gap" : "");
         for (const t of cell.teams) td.appendChild(chip(r, t, t));
+        if (cell.teams.length === 0) td.appendChild(el("span", "app-roster-none", "No team"));
         if (d.canEdit && free.length > 0) {
-          const pick = el("select", "app-input app-roster-pick") as HTMLSelectElement;
+          const pick = el("button", "app-btn app-roster-pick", "\uFF0B Team") as HTMLButtonElement;
+          pick.type = "button";
           pick.title = `Put a team of ${r.area} on ${cell.place}`;
-          const first = el("option", "", cell.teams.length === 0 ? "No team" : "＋") as HTMLOptionElement;
-          first.value = "";
-          pick.appendChild(first);
-          for (const t of free) {
-            const o = el("option", "", t) as HTMLOptionElement;
-            o.value = t;
-            pick.appendChild(o);
-          }
-          pick.addEventListener("change", () => {
-            if (pick.value === "") return;
-            d.setTeams(setRoster(d.teams(), r.department, r.area, pick.value, d.patternId, cell.place));
-            d.redraw();
+          pick.addEventListener("click", () => {
+            openMenu(
+              pick,
+              free.map((t) => ({
+                label: t,
+                run: () => {
+                  d.setTeams(setRoster(d.teams(), r.department, r.area, t, d.patternId, cell.place));
+                  d.redraw();
+                },
+              }))
+            );
           });
           td.appendChild(pick);
-        } else if (cell.teams.length === 0) {
-          td.appendChild(el("span", "app-roster-none", "No team"));
         }
         tr.appendChild(td);
       }
@@ -125,19 +130,20 @@ export function buildRosterGrid(d: RosterGridDeps): HTMLElement {
   if (d.canEdit) {
     const more = areasToAdd(rows, d.teams(), d.areas, d.patternIds);
     if (more.length > 0) {
-      const add = el("select", "app-input app-roster-addarea") as HTMLSelectElement;
-      const first = el("option", "", "＋ Add an area") as HTMLOptionElement;
-      first.value = "";
-      add.appendChild(first);
-      more.forEach((a, i) => {
-        const o = el("option", "", `${a.department} › ${a.area}`) as HTMLOptionElement;
-        o.value = String(i);
-        add.appendChild(o);
-      });
-      add.addEventListener("change", () => {
-        if (add.value === "") return;
-        d.shown.add(areaKey(more[Number(add.value)]));
-        d.redraw();
+      const add = el("button", "app-btn app-roster-addarea", "\uFF0B Add an area") as HTMLButtonElement;
+      add.type = "button";
+      add.title = "Start an area on this pattern: it becomes a row, and its teams are put on the places";
+      add.addEventListener("click", () => {
+        openMenu(
+          add,
+          more.map((a) => ({
+            label: `${a.department} \u203a ${a.area}`,
+            run: () => {
+              d.shown.add(areaKey(a));
+              d.redraw();
+            },
+          }))
+        );
       });
       box.appendChild(add);
     } else if (rows.length === 0) {

@@ -2334,6 +2334,37 @@ async function renderSiteCadence(
       d.areas.map((area) => ({ department: d.department, area }))
     );
     const shownAreas = new Map<string, Set<string>>();
+    // Each card's grid has a host of its own, and ONLY the grids are
+    // drawn again when a team is placed or the places are typed: the
+    // cards and their boxes stay, so nothing a person is using is
+    // replaced under them and the page does not jump.
+    let rosterHosts: { pat: RosterPatternRow; host: HTMLElement }[] = [];
+    const noRosterHost = el("div");
+    const drawRosters = () => {
+      const patternIds = patterns.map((x) => x.id);
+      for (const { pat, host } of rosterHosts) {
+        clear(host);
+        let shown = shownAreas.get(pat.id);
+        if (!shown) shownAreas.set(pat.id, (shown = new Set()));
+        host.appendChild(
+          rosterUi.buildRosterGrid({
+            patternId: pat.id,
+            places: placesOf(pat.crews),
+            patternIds,
+            canEdit,
+            teams: () => teams,
+            setTeams,
+            areas: siteAreas,
+            shown,
+            redraw: drawRosters,
+          })
+        );
+      }
+      // the teams on no roster, by name: normal for a Monday to Friday team
+      clear(noRosterHost);
+      const none = rosterUi.buildNoRoster(teams, patternIds, siteAreas);
+      if (none) noRosterHost.appendChild(none);
+    };
     const patInput = (
       value: string,
       placeholder: string,
@@ -2351,6 +2382,7 @@ async function renderSiteCadence(
     };
     const drawPatterns = () => {
       clear(patBox);
+      rosterHosts = [];
       for (const pat of patterns) {
         const card = el("div", "app-dept-card");
         const headRow = el("div", "app-dept-head");
@@ -2394,9 +2426,11 @@ async function renderSiteCadence(
           pat.dayStart = dayStart.value;
           ctx.markDirty();
         });
-        // the places a team is put on: the grid follows once the box is left
-        const placesInput = patInput(pat.crews, "e.g. A, B, C, D", (v) => (pat.crews = v));
-        placesInput.addEventListener("change", () => drawPatterns());
+        // the places a team is put on: the grid follows as they are typed
+        const placesInput = patInput(pat.crews, "e.g. A, B, C, D", (v) => {
+          pat.crews = v;
+          drawRosters();
+        });
         grid.append(
           field(
             "Pattern",
@@ -2411,21 +2445,9 @@ async function renderSiteCadence(
           )
         );
         card.appendChild(grid);
-        let shown = shownAreas.get(pat.id);
-        if (!shown) shownAreas.set(pat.id, (shown = new Set()));
-        card.appendChild(
-          rosterUi.buildRosterGrid({
-            patternId: pat.id,
-            places: placesOf(pat.crews),
-            patternIds: patterns.map((x) => x.id),
-            canEdit,
-            teams: () => teams,
-            setTeams,
-            areas: siteAreas,
-            shown,
-            redraw: drawPatterns,
-          })
-        );
+        const rosterHost = el("div");
+        card.appendChild(rosterHost);
+        rosterHosts.push({ pat, host: rosterHost });
         patBox.appendChild(card);
       }
       if (patterns.length === 0) {
@@ -2440,9 +2462,8 @@ async function renderSiteCadence(
         });
         patBox.appendChild(add);
       }
-      // the teams on no roster, by name: normal for a Monday to Friday team
-      const none = rosterUi.buildNoRoster(teams, patterns.map((x) => x.id), siteAreas);
-      if (none) patBox.appendChild(none);
+      patBox.appendChild(noRosterHost);
+      drawRosters();
     };
     drawPatterns();
 

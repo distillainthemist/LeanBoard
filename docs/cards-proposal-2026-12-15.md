@@ -475,6 +475,29 @@ Ben's word. Stages 0 to 2 need no schema change.
   roster is then lost. "Lock every older build" covers it, and it is
   one more reason that step matters at this release.
 
+##### Found by Ben in test 1 (2026-12-15): "＋ Add an area" dropped its choice
+
+- **Reported:** "This dropdown is buggy - it deselects as soon as I
+  select it", with a picture of the select under a pattern.
+- **Not reproduced.** Scripted events in the harness added the area
+  every time, before and after a save. The harness cannot hold a native
+  select's list open, so the real gesture could not be replayed. The
+  cause is therefore NOT established.
+- **Three things about the first build that could each produce it,**
+  all removed: the control was a native select used as an action (it
+  resets itself after acting, which reads as a fault even when the row
+  appears); every pick rebuilt the WHOLE pattern list (the page could
+  jump, and a box in use was replaced); and leaving the Places box
+  rebuilt the list too, which would close a select opened by the same
+  click.
+- **Now:** every pick in the grid is a button opening the app's one
+  menu (`openMenu`); only the grids are drawn again (`drawRosters`),
+  never the cards; the grid follows the Places box as it is typed, and
+  nothing redraws on leaving it.
+- **Seen in the harness with real clicks:** "＋ Add an area" opens the
+  menu, the area is added, "＋ Team" places a team, the pattern's boxes
+  keep their text. **For Ben to confirm hosted.**
+
 ##### Ben's test walk of stage 2 on dev
 
 | # | Check | Result |

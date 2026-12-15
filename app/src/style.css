@@ -1360,14 +1360,14 @@ input[type="color"].app-color:disabled { opacity: 0.4; cursor: default; }
 .app-roster-grid { border-collapse: collapse; font-size: 13px; }
 .app-roster-grid th, .app-roster-grid td { border: 1px solid #e0dbd0; padding: 5px 8px; text-align: left; vertical-align: middle; }
 .app-roster-grid th { font-weight: 600; background: #f7f4ee; white-space: nowrap; }
-.app-roster-grid td { min-width: 96px; }
+.app-roster-grid td { min-width: 96px; white-space: nowrap; }
 .app-roster-grid td.app-roster-gap { background: repeating-linear-gradient(135deg, #fbf3e4, #fbf3e4 6px, #fff 6px, #fff 12px); border-style: dashed; }
 .app-roster-none { color: #9a6b12; font-size: 12px; }
 .app-roster-team { display: inline-flex; align-items: center; gap: 4px; background: #eef2ee; border-radius: 10px; padding: 1px 8px; margin: 1px 4px 1px 0; white-space: nowrap; }
 .app-roster-team-plain { background: #f2efe8; }
 .app-roster-x { font-size: 14px; line-height: 1; padding: 0 2px; }
-.app-roster-grid .app-roster-pick { width: auto; min-width: 84px; max-width: 150px; padding: 2px 6px; font-size: 12px; }
-.app-roster-addarea { width: auto; max-width: 260px; font-size: 12.5px; }
+.app-roster-grid .app-roster-pick { padding: 2px 8px; font-size: 12px; margin-left: 4px; }
+.app-roster-addarea { font-size: 12.5px; }
 .app-roster-nolist { display: flex; flex-wrap: wrap; align-items: center; gap: 4px 6px; margin-top: 4px; font-size: 13px; }
 .app-roster-nohead { font-weight: 600; margin-right: 4px; }
 .app-org-edit {
