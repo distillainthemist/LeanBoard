@@ -340,6 +340,20 @@ Nothing in the Utilities app's Cadence tool reads crews or rosters.
 
 **All eight items walked. Piece 1 is to be built first (decision 10).**
 
+### Piece 1 — the build, in stages
+
+Too large for one step. Each stage is built, pushed to dev and
+test-walked before the next; the release is cut once, at the end, on
+Ben's word. Stages 0 to 2 need no schema change.
+
+| Stage | What | Schema | Seen on screen |
+|---|---|---|---|
+| 0 | The address: a fifth part, `team`; ONE module that writes and reads an organisation's key; a gate that refuses any other code doing so | No | Nothing. It must change nothing |
+| 1 | The tree: an area holds teams. Settings → Organisation gains the level, with owners. The SharePoint term set stops at area | No | The Organisation editor |
+| 2 | Rosters: a pattern gains an identity and its crew names become places; a team takes a pattern and a place; the grid of areas by places; the warning on the pattern editor | No | Site settings |
+| 3 | People: a person's team is picked from the tree, in Users and My profile | Yes | Users, My profile |
+| 4 | Meetings: a board records its area and team; the wizard offers teams; rostered meetings read the site's pattern; the participant's crew select becomes a tick; My day and the scheduler read membership; the two read-only lists in Settings; "Crew" reworded to "Team" | Yes | The wizard, the scheduler, My day |
+
 ## Lean principles applied
 
 | Principle | Where |
