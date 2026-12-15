@@ -73,6 +73,7 @@ import {
   versionsHere,
   ownVersions,
   holdsAsWritten,
+  orgOf,
 } from "./model";
 
 /** What the screen hands the lifecycle UI — its live state and callbacks. */
@@ -711,7 +712,7 @@ export async function planTakeBack(p: Priority, rows: CascadeRow[]): Promise<Tak
       row,
       // the org's part of the priority (the inPart rule): what is filed
       // under it or shown in it
-      initiatives: linked.filter((i) => inPart(orgsOf(i), row.org, p.org)),
+      initiatives: linked.filter((i) => inPart(orgsOf(i).map(orgOf), row.org, p.org)),
       actions: acts.filter((a) => a.instanceId === priorityKey(p.id, orgKey(row.org))),
     };
   });

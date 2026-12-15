@@ -10,6 +10,8 @@
 //     "participants": [{ "whoId": "…", "who": "…", "crew": "A" }]
 //   }
 
+import { placeKey } from "./orgAddress";
+
 export interface MeetingPerson {
   whoId: string;
   who: string;
@@ -39,7 +41,8 @@ export interface MeetingInfo {
 }
 
 export function orgKey(o: MeetingOrg): string {
-  return `${o.site}|${o.department}|${o.area}`;
+  // the address module is the one writer of a place's key
+  return placeKey(o);
 }
 
 export function orgLabel(o: MeetingOrg): string {

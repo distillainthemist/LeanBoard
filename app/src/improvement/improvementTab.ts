@@ -35,7 +35,7 @@ import { actionBelongsTo, newAction } from "../../../shared/schema/actions";
 import type { LtkAction } from "../../../shared/schema/actions";
 import { promptConfirm } from "../prompts";
 import { parseOrgTree } from "../../../shared/schema/meeting";
-import { effectiveEnd, groupPrioritiesForPicker, isDescendant, orgFromKey, orgKey, orgName, OrgRef, orgRef, orgLevel, orgPath, periodFor, periodsOnOffer, periodWindow, parsePrioritySettings, ragPaletteKey, sameOrg, spanLiveIn } from "../priorities/model";
+import { effectiveEnd, groupPrioritiesForPicker, isDescendant, isNoOrg, orgFromKey, orgKey, orgName, orgOf, orgWithin, OrgRef, orgRef, orgLevel, orgPath, periodFor, periodsOnOffer, periodWindow, parsePrioritySettings, ragPaletteKey, sameOrg, spanLiveIn } from "../priorities/model";
 import { paletteMap } from "../../../shared/palette";
 import { appPalettes } from "../store/config";
 import { todayIso } from "../../../shared/schema/id";
@@ -297,19 +297,21 @@ export function mountImprovement(parent: HTMLElement, _opts: ImprovementMountOpt
       for (const i of groups.mine) table.appendChild(rowFor(i));
       // 2 — owned by my team (org owners only)
       if (ownedOrgKeys.length > 0) {
-        const scoped = f.teamScope === "" ? groups.team : groups.team.filter((i) => orgsOf(i).some((o) => orgKeyOf(o).startsWith(f.teamScope.replace(/\|+$/, ""))));
+        const scoped = f.teamScope === "" ? groups.team : groups.team.filter((i) => orgsOf(i).some((o) => orgWithin(orgOf(o), orgFromKey(f.teamScope))));
         const head = groupHead(`Owned by my team · ${scoped.length}`);
         // the owned orgs as a cascade (Ben, 2026-10-12): a node is
         // choosable when it is owned or sits under an owned node
-        const ownedPrefixes = ownedOrgKeys.map((k) => k.replace(/\|+$/, ""));
+        // …or on the way down to one. Asked of the ADDRESSES, never of
+        // their text: a prefix match on the key let "Ops" own "Ops North"
+        const ownedOrgs = ownedOrgKeys.map((k) => orgFromKey(k));
         const scopeHost = el("span", "app-im-scope");
         mountOrgCascade(scopeHost, {
           tree,
           value: f.teamScope === "" ? orgRef() : orgFromKey(f.teamScope),
           selectClass: "app-input",
-          allowed: (o) => ownedPrefixes.some((p) => orgKey(o).replace(/\|+$/, "").startsWith(p) || p.startsWith(orgKey(o).replace(/\|+$/, ""))),
+          allowed: (o) => ownedOrgs.some((owned) => orgWithin(o, owned) || orgWithin(owned, o)),
           onChange: (o) => {
-            f.teamScope = orgKey(o).replace(/\|+$/, "") === "" ? "" : orgKey(o);
+            f.teamScope = isNoOrg(o) ? "" : orgKey(o);
             render();
           },
         });

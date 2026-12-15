@@ -150,6 +150,7 @@ import {
   strategyChips,
   Viewer,
   MEASURE_CAP,
+  orgOf,
 } from "./model";
 
 export interface PrioritiesMountOpts {
@@ -435,7 +436,7 @@ export function mountPriorities(parent: HTMLElement, opts: PrioritiesMountOpts =
     const straightAt = (parentId: string, org: OrgRef): boolean => {
       const parent = data.priorities.find((x) => x.id === parentId);
       if (!parent || sameOrg(parent.org, org)) return false;
-      return (byPriority.get(parentId) ?? []).some((i) => i.status === "active" && inPart(orgsOf(i), org, parent.org));
+      return (byPriority.get(parentId) ?? []).some((i) => i.status === "active" && inPart(orgsOf(i).map(orgOf), org, parent.org));
     };
     /** What an org's matrix holds: its own priorities, and the ones from
      *  above it holds as written (the ONE call — report 15). */
@@ -742,7 +743,7 @@ export function mountPriorities(parent: HTMLElement, opts: PrioritiesMountOpts =
               !i.confidential ||
               viewer.role !== "user" ||
               Object.values(i.roles).some((people) => people.some((x) => x.whoId === viewer.whoId)) ||
-              canManageOrg(viewer, { company: i.org.company, site: i.org.site, department: i.org.department, area: i.org.area }, owners);
+              canManageOrg(viewer, orgOf(i.org), owners);
             out.push({
               id: i.id,
               title: i.title,
@@ -766,7 +767,7 @@ export function mountPriorities(parent: HTMLElement, opts: PrioritiesMountOpts =
               boardId: i.boardId,
               inheritedFrom: pr.id === p.id ? "" : orgName(pr.org),
               confidentialHidden: !visible,
-              here: inPart(orgsOf(i), state.org, p.org),
+              here: inPart(orgsOf(i).map(orgOf), state.org, p.org),
             });
           }
         }

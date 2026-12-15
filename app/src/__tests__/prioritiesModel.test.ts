@@ -442,11 +442,11 @@ describe("site cascade customisation floor", () => {
 
 describe("groupPrioritiesForPicker (link picker shape)", () => {
   const P = (statement: string, company = "Co", site = "", department = "", area = "") => ({
-    org: { company, site, department, area },
+    org: { company, site, department, area, team: "" },
     statement,
   });
   it("groups top-down along the chain and sorts statements", () => {
-    const at = { company: "Co", site: "Mine", department: "Ops", area: "" };
+    const at = { company: "Co", site: "Mine", department: "Ops", area: "", team: "" };
     const groups = groupPrioritiesForPicker(
       [P("b site", "Co", "Mine"), P("z company"), P("a company"), P("dept one", "Co", "Mine", "Ops")],
       at
@@ -456,7 +456,7 @@ describe("groupPrioritiesForPicker (link picker shape)", () => {
     expect(groups[2].items.map((x) => x.statement)).toEqual(["dept one"]);
   });
   it("omits empty levels; sibling orgs never appear", () => {
-    const at = { company: "Co", site: "Mine", department: "", area: "" };
+    const at = { company: "Co", site: "Mine", department: "", area: "", team: "" };
     const groups = groupPrioritiesForPicker([P("other site", "Co", "Refinery")], at);
     expect(groups).toEqual([]);
   });
@@ -480,7 +480,7 @@ describe("period pager helpers (value drivers)", () => {
 });
 
 describe("pickerSections (the link picker's own-org-first, searchable shape)", () => {
-  const co = { company: "Co", site: "", department: "", area: "" };
+  const co = { company: "Co", site: "", department: "", area: "", team: "" };
   const site = { ...co, site: "Bell Bay" };
   const dept = { ...site, department: "Casting" };
   const pri = [

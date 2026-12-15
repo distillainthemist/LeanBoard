@@ -2,6 +2,7 @@
 // rows → the orgJSON the wizard and hub share), protected times, and
 // per-user preferences.
 
+import { companyKey, orgKey, orgRef } from "../../../shared/schema/orgAddress";
 import { memoRead, writing } from "./changes";
 import { Ben_ltksitesettingsesService } from "../generated/services/Ben_ltksitesettingsesService";
 import { Ben_ltkuserprefsesService } from "../generated/services/Ben_ltkuserprefsesService";
@@ -312,15 +313,15 @@ export async function orgOwnersMap(): Promise<Record<string, PersonRef[]>> {
       } catch {
         o = {};
       }
-      for (const [k, v] of Object.entries(o.companies ?? {})) add(`${k}|||`, parseRef(v));
+      for (const [k, v] of Object.entries(o.companies ?? {})) add(companyKey(k), parseRef(v));
       continue;
     }
     if (!r.ben_site) continue;
     const company = siteCo[r.ben_site] ?? "";
     const owners = parseSiteOwners(raw);
-    add(`${company}|${r.ben_site}||`, owners.site);
+    add(orgKey(orgRef(company, r.ben_site)), owners.site);
     for (const [d, ref] of Object.entries(owners.departments)) {
-      add(`${company}|${r.ben_site}|${d}|`, ref);
+      add(orgKey(orgRef(company, r.ben_site, d)), ref);
     }
   }
   return out;
@@ -347,15 +348,15 @@ export async function orgVisions(): Promise<Record<string, string>> {
     }
     if (r.ben_site === APP_ROW) {
       for (const [k, v] of Object.entries((o.companies as object) ?? {})) {
-        if (typeof v === "string" && v.trim() !== "") out[`${k}|||`] = v;
+        if (typeof v === "string" && v.trim() !== "") out[companyKey(k)] = v;
       }
       continue;
     }
     if (!r.ben_site) continue;
     const company = siteCo[r.ben_site] ?? "";
-    if (typeof o.site === "string" && o.site.trim() !== "") out[`${company}|${r.ben_site}||`] = o.site;
+    if (typeof o.site === "string" && o.site.trim() !== "") out[orgKey(orgRef(company, r.ben_site))] = o.site;
     for (const [k, v] of Object.entries((o.departments as object) ?? {})) {
-      if (typeof v === "string" && v.trim() !== "") out[`${company}|${r.ben_site}|${k}|`] = v;
+      if (typeof v === "string" && v.trim() !== "") out[orgKey(orgRef(company, r.ben_site, k))] = v;
     }
   }
   return out;

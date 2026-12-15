@@ -2,7 +2,7 @@
 import { describe, expect, it } from "vitest";
 import { inPart, orgWithin, partLine, partNone } from "../priorities/orgPart";
 
-const org = (site: string, department = "", area = "") => ({ company: "Acme", site, department, area });
+const org = (site: string, department = "", area = "") => ({ company: "Acme", site, department, area, team: "" });
 const site = org("Weipa");
 const casting = org("Weipa", "Casting");
 const furnace = org("Weipa", "Casting", "Furnace");

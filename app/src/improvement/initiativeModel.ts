@@ -7,6 +7,7 @@
 // History lives in ben_ltkinitiativeevent. Everything here is pure.
 
 import { actionCountsFor, initiativeStatus, StatusInput, StatusMetric, StatusResult, StatusSettings } from "./status";
+import { orgFromKey, orgKey, orgOf, orgWithin } from "../../../shared/schema/orgAddress";
 import { MetricRule, InitiativeTemplate, RolePerson, TemplateMetric, TemplateStage, Gate, activeRoles } from "./templateModel";
 
 export type InitiativeStatus = "active" | "completed" | "archived";
@@ -177,7 +178,8 @@ export function adminOver(i: Pick<Initiative, "org" | "alsoOrgs">, scope: AdminS
 }
 
 export function orgKeyOf(o: Initiative["org"]): string {
-  return [o.company, o.site, o.department, o.area].join("|");
+  // the address module is the one writer of an organisation's key
+  return orgKey(orgOf(o));
 }
 
 /** Every org an initiative is listed under: its own, then the also-orgs. */
@@ -198,14 +200,13 @@ export function parseAlsoOrgs(raw: string): Initiative["org"][] {
   }
 }
 
-/** Is `org` at or under an owned key ("Pechey|Mine||" owns "Pechey|Mine|Ops|"). */
-function underKey(orgKey: string, ownedKey: string): boolean {
-  const a = orgKey.split("|");
-  const b = ownedKey.split("|");
-  for (let i = 0; i < 4; i++) {
-    if (b[i] !== "" && b[i] !== a[i]) return false;
-  }
-  return true;
+/** Is `org` at or under an owned key ("Pechey|Mine||" owns "Pechey|Mine|Ops|").
+ *  Asked of the address module, part by part, ALL FIVE: this used to
+ *  compare the first four by hand, which would have let a TEAM's owner
+ *  (a key with a fifth part) own everything in the team's area
+ *  (2026-12-15). An owned team owns no initiative: they stop at area. */
+function underKey(key: string, ownedKey: string): boolean {
+  return orgWithin(orgFromKey(key), orgFromKey(ownedKey));
 }
 
 /** The role keys the viewer holds on an initiative. */

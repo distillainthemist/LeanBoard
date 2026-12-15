@@ -9,6 +9,7 @@
 // Rostered cadences (daily/shiftly) pick one of the site's configured
 // rosters on the Cadence page — no custom roster entry.
 
+import { placeKey } from "../../shared/schema/orgAddress";
 import { ProcessNode, ProcessTree, buildProcessTree, processPathLabel, siteRootOf } from "../../shared/schema/process";
 import { mountProcessPicker } from "../../shared/ui/processPicker";
 import { applyThemeVars, defaultTheme, Theme } from "../../shared/tokens";
@@ -716,7 +717,7 @@ export class MeetingWizardView {
   private renderAlsoOrgs(body: HTMLElement): void {
     const d = this.draft;
     const label = (o: { site: string; department: string; area: string }) => [o.site, o.department, o.area].filter((v) => v !== "").join(" / ");
-    const key = (o: { site: string; department: string; area: string }) => `${o.site}|${o.department}|${o.area}`;
+    const key = (o: { site: string; department: string; area: string }) => placeKey(o);
     const box = el("div", "ltk-mw-also");
     const chips = el("div", "ltk-mw-chips");
     if (d.alsoOrgs.length === 0) chips.appendChild(el("span", "ltk-mw-help", "None — the ritual shows only in its own organisation's cadence."));

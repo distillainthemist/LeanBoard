@@ -7,6 +7,7 @@
 // added, then Site, Department and the add button on one row.
 
 import { el, clear } from "../../../shared/ui/dom";
+import { placeKey } from "../../../shared/schema/orgAddress";
 
 export interface InitOrg {
   company: string;
@@ -15,7 +16,7 @@ export interface InitOrg {
   area: string;
 }
 
-const keyOf = (o: InitOrg) => [o.site, o.department, o.area].join("|");
+const keyOf = (o: InitOrg) => placeKey(o);
 export const orgLabelOf = (o: InitOrg) => [o.site, o.department, o.area].filter((x) => x !== "").join(" › ");
 
 export function renderAlsoOrgs(o: {

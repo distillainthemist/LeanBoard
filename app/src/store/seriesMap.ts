@@ -23,6 +23,7 @@ const DATE_RE = /^\d{4}-\d{2}-\d{2}$/;
 export function splitDocKey(
   docKey: string
 ): { key: string; date: string; shift: string } | null {
+  // org-key-gate: ok — a series' document key (key|date|shift), not an organisation's key
   const parts = docKey.split("|");
   let shift = WHOLE_DAY;
   if (parts.length >= 2 && (parts[parts.length - 1] === "D" || parts[parts.length - 1] === "N")) {

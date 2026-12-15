@@ -18,7 +18,7 @@ import { getTemplate, listTemplates } from "../store/templates";
 import { improvementSettingsJson } from "../store/config";
 import { activeRoles, fieldKindLabel, parseImprovementSettings, roleFillersAt } from "./templateModel";
 import type { TemplateField, TemplateRole } from "./templateModel";
-import { orgName as priorityOrgName } from "../priorities/model";
+import { orgName as priorityOrgName, orgOf } from "../priorities/model";
 
 /** The header fields a charter field on this board may bind to: the
  *  app's standard fields (every initiative) + the template's own. Works
@@ -193,7 +193,7 @@ export async function makeInitiativeBinding(boardId: string, onChanged: () => vo
     if (bound === "status") return i.status;
     if (bound === "stage") return i.singleAction ? "single action" : (i.snapshot.stages.find((s) => s.id === i.stageId)?.name ?? "");
     if (bound === "stage_target") return i.stageTargets[i.stageId] ?? "";
-    if (bound === "org") return priorityOrgName(i.org);
+    if (bound === "org") return priorityOrgName(orgOf(i.org));
     if (bound === "org:site") return i.org.site;
     if (bound === "org:department") return i.org.department;
     if (bound === "org:area") return i.org.area;

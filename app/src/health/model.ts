@@ -1,3 +1,4 @@
+import { orgKey, orgOf } from "../../../shared/schema/orgAddress";
 // Health checks (docs/health-checks-proposal-2026-10.md) — the pure
 // side: criteria and questions, the presets, the score rule, scopes,
 // the one-per-day rule, the seven-day lock, the trend. vitest covers
@@ -276,8 +277,9 @@ export function criteriaProblems(list: HealthCriterion[]): string[] {
 
 // ---- scope (decision 4) ----------------------------------------------------
 
-export function orgKeyOf(o: { company: string; site: string; department: string; area: string }): string {
-  return [o.company, o.site, o.department, o.area].join("|");
+export function orgKeyOf(o: { company: string; site: string; department: string; area: string; team?: string }): string {
+  // the address module is the one writer of an organisation's key
+  return orgKey(orgOf(o));
 }
 
 /** One key per scope — what "one check per scope per day" compares. */

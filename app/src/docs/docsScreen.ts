@@ -9,6 +9,7 @@
 // lead-time item) — filtering that silently applied to loaded rows only
 // would lie about the corpus.
 
+import { orgRef } from "../../../shared/schema/orgAddress";
 import { mountTermCascade } from "../../../shared/ui/termCascade";
 import { requiredMark } from "./fieldEditors";
 import { el, clear } from "../../../shared/ui/dom";
@@ -6994,7 +6995,7 @@ export function mountDocs(
             const [{ buildTree }, { orgName }, { mountOrgCascade }] = await Promise.all([import("../priorities/dialogs"), import("../priorities/model"), import("../priorities/orgCascade")]);
             const siteCo = await siteCompanies().catch(() => ({}) as Record<string, string>);
             const tree = buildTree(await orgJson(), siteCo, [...new Set(Object.values(siteCo).filter((c) => c !== ""))]);
-            const start = { company: siteCo[site] ?? "", site, department: "", area: "" };
+            const start = orgRef(siteCo[site] ?? "", site);
             const isAdmin = me?.role === "superadmin" || me?.role === "siteadmin";
             const dlg = openDialog({
               host: dialogHost,

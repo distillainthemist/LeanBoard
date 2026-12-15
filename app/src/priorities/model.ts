@@ -13,83 +13,14 @@ import { DEFAULT_STATUS_SETTINGS, parseStatusSettings, StatusSettings } from "..
 import type { TemplateMetric } from "../improvement/templateModel";
 import { orgMark } from "../../../shared/schema/actionLinks";
 
-export interface OrgRef {
-  company: string;
-  site: string;
-  department: string;
-  area: string;
-}
-
-export type OrgLevel = "company" | "site" | "department" | "area";
-
-export function orgRef(
-  company = "",
-  site = "",
-  department = "",
-  area = ""
-): OrgRef {
-  return { company, site, department, area };
-}
-
-export function orgLevel(o: OrgRef): OrgLevel {
-  if (o.area !== "") return "area";
-  if (o.department !== "") return "department";
-  if (o.site !== "") return "site";
-  return "company";
-}
-
-/** A stable string key for maps/sets ("company|site|dept|area"). */
-export function orgKey(o: OrgRef): string {
-  return [o.company, o.site, o.department, o.area].join("|");
-}
-
-export function orgFromKey(key: string): OrgRef {
-  const [company = "", site = "", department = "", area = ""] = key.split("|");
-  return { company, site, department, area };
-}
-
-/** The node's own name (the deepest non-blank level). */
-export function orgName(o: OrgRef): string {
-  return o.area || o.department || o.site || o.company;
-}
-
-export function orgParent(o: OrgRef): OrgRef | null {
-  switch (orgLevel(o)) {
-    case "area":
-      return { ...o, area: "" };
-    case "department":
-      return { ...o, department: "" };
-    case "site":
-      return { ...o, site: "" };
-    default:
-      return null;
-  }
-}
-
-export function sameOrg(a: OrgRef, b: OrgRef): boolean {
-  return orgKey(a) === orgKey(b);
-}
-
-/** True when `node` sits under `ancestor` (strictly). */
-export function isDescendant(node: OrgRef, ancestor: OrgRef): boolean {
-  if (sameOrg(node, ancestor)) return false;
-  const lv = orgLevel(ancestor);
-  if (node.company !== ancestor.company) return false;
-  if (lv === "company") return true;
-  if (node.site !== ancestor.site) return false;
-  if (lv === "site") return true;
-  if (node.department !== ancestor.department) return false;
-  return lv === "department";
-}
-
-/** Breadcrumb path from the company down to the node. */
-export function orgPath(o: OrgRef): OrgRef[] {
-  const path: OrgRef[] = [orgRef(o.company)];
-  if (o.site !== "") path.push(orgRef(o.company, o.site));
-  if (o.department !== "") path.push(orgRef(o.company, o.site, o.department));
-  if (o.area !== "") path.push(o);
-  return path;
-}
+// An organisation's address lives in ONE module (2026-12-15, the team
+// level): shared/schema/orgAddress.ts writes and reads it, and nothing
+// else may. Re-exported here because every priorities file imports it
+// from this model.
+export { atArea, companyKey, isDescendant, isNoOrg, ORG_LEVELS, orgFromKey, orgKey, orgLevel, orgName, orgOf, orgParent, orgPath, orgRef, orgWithin, placeKey, sameOrg } from "../../../shared/schema/orgAddress";
+export type { OrgLevel, OrgRef } from "../../../shared/schema/orgAddress";
+import { isDescendant, orgKey, orgLevel, orgName, orgParent, orgPath, orgRef, sameOrg } from "../../../shared/schema/orgAddress";
+import type { OrgLevel, OrgRef } from "../../../shared/schema/orgAddress";
 
 /** The link picker's shape (Ben, 2026-08-29): priorities grouped by the
  *  org level they belong to, ordered top-down (company → the
@@ -1607,7 +1538,9 @@ export function serializeSiteCascadeSettings(s: SiteCascadeSettings): string {
   return s.customiseLevel === "area" ? "" : JSON.stringify({ customiseLevel: s.customiseLevel });
 }
 
-const LEVEL_DEPTH: Record<OrgLevel, number> = { company: 0, site: 1, department: 2, area: 3 };
+// a team is deeper than any floor: it never customises a cascade (a
+// priority does not reach a team at all — 2026-12-15)
+const LEVEL_DEPTH: Record<OrgLevel, number> = { company: 0, site: 1, department: 2, area: 3, team: 4 };
 
 /** May this org customise a cascade it receives, under its site's floor?
  *  Company and site always may; departments need a floor of department or

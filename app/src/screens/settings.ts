@@ -2236,6 +2236,7 @@ async function renderOrg(
   const visibleSites = isSuper ? sites : editableSites;
   const collapsedSites = new Set<string>(isSuper ? sites : []);
   const collapsedDepts = new Set<string>();
+  // org-key-gate: ok — which rows of THIS editor are folded; never stored, never read as an address
   if (!isSuper) for (const t of tree) for (const d of t.departments) collapsedDepts.add(`${t.site}|${d.department}`);
   const toggleBtn = (open: boolean, what: string, onToggle: () => void): HTMLButtonElement => {
     const b = el("button", "app-org-toggle", open ? "▾" : "▸") as HTMLButtonElement;
@@ -2669,6 +2670,7 @@ async function renderOrg(
     node.departments.forEach((d, di) => {
       const dc = el("div", "app-dept-card");
       const dh = el("div", "app-dept-head");
+      // org-key-gate: ok — the same fold key as above, within this editor
       const deptKey = `${site}|${d.department}`;
       const deptOpen = !collapsedDepts.has(deptKey);
       if (canEdit) {

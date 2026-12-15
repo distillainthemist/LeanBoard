@@ -4,7 +4,7 @@
 // one picker for every scope and far-jump that showed a flat list.
 
 import { el } from "../../../shared/ui/dom";
-import { OrgRef, OrgLevel, orgKey, orgLevel, orgRef } from "./model";
+import { OrgRef, OrgLevel, orgKey, orgLevel, orgRef, orgFromKey } from "./model";
 import { OrgTree, childOrgs } from "./dialogs";
 
 export interface OrgCascadeOpts {
@@ -25,7 +25,9 @@ export interface OrgCascade {
   setValue: (o: OrgRef) => void;
 }
 
-const WHOLE: Record<OrgLevel, string> = { company: "All companies", site: "Whole company", department: "Whole site", area: "Whole department" };
+// this picker stops at AREA: what it chooses for (priorities, health
+// checks) does not go down to a team. "team" is here for the type alone.
+const WHOLE: Record<OrgLevel, string> = { company: "All companies", site: "Whole company", department: "Whole site", area: "Whole department", team: "Whole area" };
 
 export function mountOrgCascade(host: HTMLElement, o: OrgCascadeOpts): OrgCascade {
   const root = el("div", "ltk-procpick app-orgcascade");
@@ -74,8 +76,7 @@ export function mountOrgCascade(host: HTMLElement, o: OrgCascadeOpts): OrgCascad
           // cleared: back to the parent level
           value = lv.level === "company" ? orgRef() : lv.level === "site" ? orgRef(value.company) : lv.level === "department" ? orgRef(value.company, value.site) : orgRef(value.company, value.site, value.department);
         } else {
-          const [company = "", site = "", department = "", area = ""] = sel.value.split("|");
-          value = { company, site, department, area };
+          value = orgFromKey(sel.value);
         }
         paint();
         o.onChange({ ...value });

@@ -106,6 +106,7 @@ export function isStamped(stamp: string | null | undefined): boolean {
  *  the same depth ("Weipa" → "Weipa North", "Weipa>Mine" → "Weipa>Mining"). */
 export function renameInStamp(stamp: string, from: string, to: string): string {
   if (!isStamped(stamp) || from === "" || from === to) return stamp;
+  // org-key-gate: ok — a STAMP of org marks ("|Weipa>Mine|…|"), this file's own format, not an organisation's key
   const tokens = stamp.split("|").filter((t) => t !== "" && t !== "-");
   let changed = false;
   const next = tokens.map((t) => {

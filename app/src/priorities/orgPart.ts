@@ -12,17 +12,11 @@
 // The tile is NOT scoped (its circles and status are the whole
 // priority's): "2 of 5" is what explains the difference.
 
-import { OrgRef, sameOrg } from "./model";
+import { OrgRef, orgWithin, sameOrg } from "./model";
 
-/** At `scope` or anywhere below it. An empty level of the scope is "any". */
-export function orgWithin(o: OrgRef, scope: OrgRef): boolean {
-  return (
-    (scope.company === "" || o.company === scope.company) &&
-    (scope.site === "" || o.site === scope.site) &&
-    (scope.department === "" || o.department === scope.department) &&
-    (scope.area === "" || o.area === scope.area)
-  );
-}
+// `orgWithin` — at an org or anywhere below it — is the address module's
+// (shared/schema/orgAddress.ts); kept exported from here for its readers.
+export { orgWithin };
 
 /** Is an initiative part of what `page` sees of a priority owned by
  *  `owner`? On the owner's own page everything is. `orgs` = the org the

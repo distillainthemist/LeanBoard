@@ -52,6 +52,8 @@ const orgOf = (r: {
   site: r.ben_site ?? "",
   department: r.ben_department ?? "",
   area: r.ben_area ?? "",
+  // a priority and its assignments stop at area (2026-12-15): no team
+  team: "",
 });
 
 const orgCols = (o: OrgRef) => ({
