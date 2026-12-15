@@ -1,0 +1,813 @@
+// Settings → Organisation: the whole organisation as one list — company →
+// site → department → area → team — each level carrying an optional
+// owner. Structure edits (add / rename / reorder / drag a site between
+// companies) and the per-site hub tabs and cascade floor.
+//
+// A module of its own since 2026-12-15, loaded when the tab is opened:
+// the Settings chunk sat at its size ceiling, and this editor is where
+// the team level and what follows it grow. Moved here unchanged from
+// screens/settings.ts.
+
+import { HUB_TABS, effectiveTabs } from "../../../shared/schema/hubTabs";
+import { parseOrgTree } from "../../../shared/schema/meeting";
+import { clear, el } from "../../../shared/ui/dom";
+import { draggableRow } from "../../../shared/ui/dragList";
+import { CustomiseLevel, parseSiteCascadeSettings, serializeSiteCascadeSettings } from "../priorities/model";
+import { progressNote, promptConfirm, promptText, promptUnsaved } from "../prompts";
+import { renameBoardsDepartment, renameBoardsSite } from "../store/boards";
+import { APP_ROW, PersonRef, allSiteHubTabs, allSiteOwners, allSitePrioritySettings, allSiteTeams, archivedSites, companies, companyOwners, orgJson, renameCompany, renameSiteRow, saveCompanies, saveCompanyOwners, saveSiteCompany, saveSiteDepartments, saveSiteHubTabs, saveSiteOrder, saveSiteOwners, saveSitePrioritySettingsJson, saveSiteTeams, setSiteArchived, siteCompanies } from "../store/config";
+import { RosterPerson } from "../store/mappers";
+import { listPeople, upsertPerson } from "../store/people";
+import { DirtyCtx, adder, editBtn, removeBtn } from "./settings";
+
+interface OrgSiteNode {
+  site: string;
+  departments: { department: string; areas: string[] }[];
+}
+
+/**
+ * Organisation \u2014 one hierarchical list, company \u2192 site \u2192 department \u2192
+ * area, each level carrying an optional owner. Structure edits (add /
+ * rename / reorder / drag site between companies) work as before; site
+ * cadence (rosters, protected times) lives on its own tab now.
+ */
+export async function renderOrg(
+  body: HTMLElement,
+  me: RosterPerson,
+  ctx: DirtyCtx
+): Promise<void> {
+  clear(body);
+  const isSuper = me.role === "superadmin";
+  const tree = parseOrgTree(await orgJson(true)) as OrgSiteNode[];
+  const archived = await archivedSites();
+  const hubTabsBySite = await allSiteHubTabs();
+  // (the site's process TYPE select left this card 2026-10-29: a site
+  // owns its own tree under Settings → Processes — features-plan §1)
+  // the per-site cascade floor lives here too (Ben, 2026-10-08 — moved
+  // from Settings → Priorities: a site setting sits with the site)
+  const cascadeBySite = await allSitePrioritySettings();
+  // archived sites keep their rows but leave the live tree; they list at
+  // the bottom with Restore (Ben, 2026-08-19)
+  const sites = tree.map((s) => s.site).filter((s) => !archived.includes(s));
+  const companyList = await companies();
+  const siteCompany = await siteCompanies();
+  const ownersBySite = await allSiteOwners();
+  const coOwners = await companyOwners();
+  for (const s of sites) ownersBySite[s] ??= { departments: {}, areas: {} };
+  // each site's TEAMS, under their areas (2026-12-15, the fifth level):
+  // held beside the tree, saved with it
+  const teamsBySite = await allSiteTeams();
+  for (const s of sites) teamsBySite[s] ??= [];
+  const editableSites = isSuper ? sites : sites.filter((s) => s === me.site);
+  // a site admin sees ONLY their site (Ben, 2026-10-02); a superadmin
+  // sees every site collapsed to its head, a site admin every
+  // department collapsed — the page was a long scroll otherwise
+  const visibleSites = isSuper ? sites : editableSites;
+  const collapsedSites = new Set<string>(isSuper ? sites : []);
+  const collapsedDepts = new Set<string>();
+  // org-key-gate: ok — which rows of THIS editor are folded; never stored, never read as an address
+  if (!isSuper) for (const t of tree) for (const d of t.departments) collapsedDepts.add(`${t.site}|${d.department}`);
+  const toggleBtn = (open: boolean, what: string, onToggle: () => void): HTMLButtonElement => {
+    const b = el("button", "app-org-toggle", open ? "▾" : "▸") as HTMLButtonElement;
+    b.type = "button";
+    b.title = open ? `Collapse ${what}` : `Expand ${what}`;
+    b.setAttribute("aria-expanded", open ? "true" : "false");
+    b.addEventListener("click", onToggle);
+    return b;
+  };
+
+  const touched = new Set<string>();
+  let coOwnersTouched = false;
+  const pendingRenames: {
+    site: string;
+    kind: "dept" | "area";
+    department: string;
+    oldName: string;
+    newName: string;
+  }[] = [];
+  /** Units removed since the last save, as label paths — write-through
+   *  retires their terms (term-store-proposal §8). */
+  const pendingRemovals: string[][] = [];
+  /** Write-through's outcome, shown at the top of the page after a
+   *  save: the term set followed, or the push is owed. */
+  const sayTermPush = (summary: string) => {
+    if (summary === "") return;
+    const line = el("div", "app-settings-note app-org-termpush", summary);
+    body.prepend(line);
+    setTimeout(() => line.remove(), 12000);
+  };
+  const pushOrg = async (opts: { removed?: string[][]; restored?: string[][] } = {}) => {
+    const r = await import("../docs/termWrite").then((m) => m.pushOrgTerms(opts)).catch((e) => ({ summary: `Term set: push failed — ${e instanceof Error ? e.message : String(e)}` }));
+    sayTermPush(r.summary);
+  };
+
+  const guardLeave = async (): Promise<boolean> => {
+    if (!ctx.isDirty()) return true;
+    const choice = await promptUnsaved();
+    if (choice === "cancel") return false;
+    if (choice === "save") await ctx.saveCurrent();
+    return true;
+  };
+
+  body.appendChild(
+    el(
+      "div",
+      "app-settings-note",
+      isSuper
+        ? "The whole organisation, top to bottom \u2014 every level can carry an owner, and an area can hold teams. Sites open on their heads; expand one to work in it."
+        : "Your site, top to bottom \u2014 departments, areas and their teams, each able to carry an owner. Expand a department to work in it."
+    )
+  );
+  const treeBox = el("div", "app-org-tree");
+  body.appendChild(treeBox);
+
+  let draggingSite: string | null = null;
+
+  // the roster, read once for the owner pickers on this page
+  let ownerRoster: Promise<RosterPerson[]> | null = null;
+  /** `at` is the org the owner is for: someone found in the directory
+   *  and new to the app lands there (a company's owner: no site). */
+  const ownerChip = (
+    current: PersonRef | undefined,
+    canEdit: boolean,
+    at: { site: string; department: string },
+    apply: (p: PersonRef | null) => void
+  ): HTMLElement => {
+    const chip = el(
+      "button",
+      "app-owner" + (current ? "" : " app-owner-none"),
+      current ? `Owner \u00b7 ${current.who}` : "\uFF0B Owner"
+    ) as HTMLButtonElement;
+    chip.type = "button";
+    chip.disabled = !canEdit;
+    chip.title = canEdit
+      ? current
+        ? `Owner: ${current.who} \u2014 click to change`
+        : "Set an owner"
+      : current
+        ? `Owner: ${current.who}`
+        : "";
+    chip.addEventListener("click", () => {
+      void (async () => {
+        // the app's one owner picker and its one directory road
+        // (tranche 5, F4): the private copy here restored a revoked
+        // person and placed a new one nowhere
+        const [{ pickOwner }, { directoryRoad }, roster] = await Promise.all([
+          import("../priorities/dialogs"),
+          import("../people/directoryAdd"),
+          (ownerRoster ??= listPeople().then((r) => [...r])),
+        ]);
+        const res = await pickOwner(body, roster, current ?? null, "owner", {
+          directory: directoryRoad(me, at, roster),
+          note: "The person accountable for this part of the organisation.",
+        });
+        if (res === null) return;
+        apply(res === "clear" ? null : res);
+        ctx.markDirty();
+        draw();
+      })();
+    });
+    return chip;
+  };
+
+  // ---- immediate structural flows (guarded; full re-render) ----
+
+  /** An org was renamed: the open actions stamped with its old name take
+   *  the new one (store/actionOrgs.ts). A site can carry thousands, so
+   *  the pass says how far it has got; it never fails the rename — a
+   *  stamp left behind is put right by "Re-stamp actions". */
+  const moveActionStamps = async (renames: { from: string; to: string }[]): Promise<void> => {
+    if (renames.length === 0) return;
+    const note = progressNote("Updating actions", "Finding the actions stamped with the old name…");
+    try {
+      const { renameOrgStamps } = await import("../store/actionOrgs");
+      for (const rn of renames) {
+        await renameOrgStamps(rn.from, rn.to, (done, total) => note.set(`${done.toLocaleString()} of ${total.toLocaleString()} actions`));
+      }
+    } catch (err) {
+      console.warn("action org stamps: rename failed", err);
+    } finally {
+      note.close();
+    }
+  };
+
+  const renameSite = (site: string) => {
+    void (async () => {
+      const name = (
+        (await promptText({ title: "Rename site", initial: site, confirmLabel: "Rename" })) ??
+        ""
+      ).trim();
+      if (name === "" || name === site || name === APP_ROW || sites.includes(name)) return;
+      if (!(await guardLeave())) return;
+      await renameSiteRow(site, name); // the owners column travels with the row
+      await renameBoardsSite(site, name);
+      // the site's process tree follows (its root term renames through the sync)
+      await import("../store/processes").then((m) => m.renameSiteProcessRoot(site, name)).catch(() => undefined);
+      // the Organisation term set: journaled, then pushed at once
+      await import("../docs/orgJournal").then((m) => m.journalOrgRenames([{ from: [site], to: [name] }])).catch(() => undefined);
+      for (const p of await listPeople(true)) {
+        // the action stamps are moved in one pass below, not person by person
+        if (p.site === site) await upsertPerson({ ...p, site: name }, undefined, { skipActionRestamp: true });
+      }
+      await moveActionStamps([{ from: site, to: name }]);
+      if (me.site === site) me.site = name;
+      await renderOrg(body, me, ctx);
+      await pushOrg();
+    })();
+  };
+
+  const renameCompanyFlow = (company: string) => {
+    void (async () => {
+      const name = (
+        (await promptText({ title: "Rename company", initial: company, confirmLabel: "Rename" })) ??
+        ""
+      ).trim();
+      if (name === "" || name === company || companyList.includes(name)) return;
+      if (!(await guardLeave())) return;
+      await renameCompany(company, name); // moves the owner key too
+      await renderOrg(body, me, ctx);
+    })();
+  };
+
+  const addSiteFlow = (company: string) => {
+    void (async () => {
+      const name = (
+        (await promptText({
+          title: "Add site",
+          note: `Under ${company}.`,
+          placeholder: "Site name",
+          confirmLabel: "Add",
+        })) ?? ""
+      ).trim();
+      if (name === "" || name === APP_ROW || sites.includes(name)) return;
+      if (!(await guardLeave())) return;
+      await saveSiteDepartments(name, "[]");
+      await saveSiteCompany(name, company);
+      await renderOrg(body, me, ctx);
+      await pushOrg({ restored: [[name]] });
+    })();
+  };
+
+  const addCompanyFlow = () => {
+    void (async () => {
+      const name = (
+        (await promptText({ title: "Add company", placeholder: "Company name", confirmLabel: "Add" })) ??
+        ""
+      ).trim();
+      if (name === "" || companyList.includes(name)) return;
+      if (!(await guardLeave())) return;
+      await saveCompanies([...companyList, name]);
+      await renderOrg(body, me, ctx);
+    })();
+  };
+
+  // ---- deferred renames (cascade to people/boards at save) ----
+
+  const renameDept = (
+    site: string,
+    node: OrgSiteNode,
+    d: OrgSiteNode["departments"][number],
+    redraw: () => void
+  ) => {
+    void (async () => {
+      const name = (
+        (await promptText({ title: "Rename department", initial: d.department, confirmLabel: "Rename" })) ??
+        ""
+      ).trim();
+      if (name === "" || name === d.department) return;
+      if (node.departments.some((x) => x.department === name)) return;
+      pendingRenames.push({
+        site,
+        kind: "dept",
+        department: name,
+        oldName: d.department,
+        newName: name,
+      });
+      const owners = ownersBySite[site];
+      if (owners.departments[d.department]) {
+        owners.departments[name] = owners.departments[d.department];
+        delete owners.departments[d.department];
+      }
+      for (const k of Object.keys(owners.areas)) {
+        if (k.startsWith(`${d.department}/`)) {
+          owners.areas[`${name}/${k.slice(d.department.length + 1)}`] = owners.areas[k];
+          delete owners.areas[k];
+        }
+      }
+      teamsEd.departmentRenamed(site, d.department, name);
+      d.department = name;
+      redraw();
+    })();
+  };
+
+  const renameArea = (
+    site: string,
+    d: OrgSiteNode["departments"][number],
+    ai: number,
+    redraw: () => void
+  ) => {
+    void (async () => {
+      const a = d.areas[ai];
+      const name = (
+        (await promptText({ title: "Rename area", initial: a, confirmLabel: "Rename" })) ?? ""
+      ).trim();
+      if (name === "" || name === a || d.areas.includes(name)) return;
+      pendingRenames.push({
+        site,
+        kind: "area",
+        department: d.department,
+        oldName: a,
+        newName: name,
+      });
+      const owners = ownersBySite[site];
+      const oldKey = `${d.department}/${a}`;
+      if (owners.areas[oldKey]) {
+        owners.areas[`${d.department}/${name}`] = owners.areas[oldKey];
+        delete owners.areas[oldKey];
+      }
+      teamsEd.areaRenamed(site, d.department, a, name);
+      d.areas[ai] = name;
+      redraw();
+    })();
+  };
+
+  // ---- an area's TEAMS (2026-12-15, the fifth level) ------------------------
+  // screens/orgTeams.ts, loaded on demand: the Settings chunk sits at
+  // its size ceiling, so the team level lives outside it.
+  const teamsEd = (await import("./orgTeams")).teamsEditor({ teams: teamsBySite, touched, ownerChip, editBtn, removeBtn, adder });
+
+  // ---- the hierarchy ----
+
+  const siteCard = (site: string): HTMLElement => {
+    const canEdit = editableSites.includes(site);
+    const node = tree.find((t) => t.site === site)!;
+    const owners = ownersBySite[site];
+    const card = el("div", "app-site-card");
+    const head = el("div", "app-site-head");
+    const siteOpen = !collapsedSites.has(site);
+    if (isSuper) {
+      card.draggable = true;
+      card.title = "Drag to another company to move";
+      card.addEventListener("dragstart", (e) => {
+        draggingSite = site;
+        card.classList.add("app-dragging");
+        e.dataTransfer?.setData("text/plain", site);
+        if (e.dataTransfer) e.dataTransfer.effectAllowed = "move";
+      });
+      card.addEventListener("dragend", () => {
+        draggingSite = null;
+        card.classList.remove("app-dragging");
+      });
+      const handle = el("span", "app-drag-handle", "⠿");
+      handle.title = "Drag to reorder, or onto another company to move";
+      head.appendChild(handle);
+      // reorder within the company: drop onto another site card of the
+      // same company (a different company's container handles the move)
+      const clearMarks = () => card.classList.remove("app-drop-before", "app-drop-after");
+      card.addEventListener("dragover", (e) => {
+        if (draggingSite === null || draggingSite === site) return;
+        if ((siteCompany[draggingSite] ?? "") !== (siteCompany[site] ?? "")) return;
+        e.preventDefault();
+        e.stopPropagation();
+        const rect = card.getBoundingClientRect();
+        const after = e.clientY > rect.top + rect.height / 2;
+        card.classList.toggle("app-drop-after", after);
+        card.classList.toggle("app-drop-before", !after);
+      });
+      card.addEventListener("dragleave", clearMarks);
+      card.addEventListener("drop", (e) => {
+        clearMarks();
+        if (draggingSite === null || draggingSite === site) return;
+        if ((siteCompany[draggingSite] ?? "") !== (siteCompany[site] ?? "")) return;
+        e.preventDefault();
+        e.stopPropagation();
+        const moving = draggingSite;
+        draggingSite = null;
+        const rect = card.getBoundingClientRect();
+        const after = e.clientY > rect.top + rect.height / 2;
+        const company = siteCompany[site] ?? "";
+        const list = sites.filter((x) => (siteCompany[x] ?? "") === company && x !== moving);
+        const at = list.indexOf(site) + (after ? 1 : 0);
+        list.splice(at, 0, moving);
+        // reflect in the page's site list (other companies keep their places)
+        const others = sites.filter((x) => (siteCompany[x] ?? "") !== company);
+        sites.splice(0, sites.length, ...others, ...list);
+        void (async () => {
+          if (!(await guardLeave())) return;
+          await saveSiteOrder(list);
+          await renderOrg(body, me, ctx);
+        })();
+      });
+    }
+    head.appendChild(
+      toggleBtn(siteOpen, site, () => {
+        if (siteOpen) collapsedSites.add(site);
+        else collapsedSites.delete(site);
+        draw();
+      })
+    );
+    head.appendChild(el("span", "app-site-name", site));
+    if (!siteOpen) {
+      const nd = node.departments.length;
+      const na = node.departments.reduce((n, d) => n + d.areas.length, 0);
+      head.appendChild(el("span", "app-org-summary", `${nd} department${nd === 1 ? "" : "s"} · ${na} area${na === 1 ? "" : "s"}`));
+    }
+    if (isSuper) head.appendChild(editBtn("Rename site", () => renameSite(site)));
+    head.appendChild(
+      ownerChip(owners.site, canEdit, { site, department: "" }, (p) => {
+        owners.site = p ?? undefined;
+        touched.add(site);
+      })
+    );
+    if (!canEdit) head.appendChild(el("span", "app-status-badge", "view only"));
+    if (isSuper) {
+      head.appendChild(el("span", "app-bar-gap"));
+      const arch = el("button", "app-btn app-btn-danger app-site-archive", "Archive site") as HTMLButtonElement;
+      arch.type = "button";
+      arch.title = "Hide this site from every list and picker; its boards, people and priorities are kept and it can be restored";
+      arch.addEventListener("click", () => {
+        void (async () => {
+          if (!(await guardLeave())) return;
+          const yes = await promptConfirm({
+            title: `Archive ${site}?`,
+            note: "The site leaves every org list, scope and picker. Its boards, people, documents and priorities are kept, and it can be restored from the bottom of this page.",
+            confirmLabel: "Archive site",
+            danger: true,
+          });
+          if (!yes) return;
+          await setSiteArchived(site, true);
+          await renderOrg(body, me, ctx);
+          await pushOrg({ removed: [[site]] });
+        })();
+      });
+      head.appendChild(arch);
+    }
+    card.appendChild(head);
+    if (!siteOpen) return card;
+
+    // which main hub tabs this site's people see (Ben, 2026-08-19)
+    const tabsRow = el("div", "app-site-tabs");
+    tabsRow.appendChild(el("span", "app-site-tabs-label", "Hub tabs"));
+    const enabled = new Set(effectiveTabs(hubTabsBySite[site] ?? null));
+    for (const t of HUB_TABS) {
+      const chip = el("button", "app-site-tab" + (enabled.has(t.key) ? " app-site-tab-on" : ""), t.label) as HTMLButtonElement;
+      chip.type = "button";
+      chip.disabled = !canEdit;
+      chip.title = canEdit ? (enabled.has(t.key) ? `Hide ${t.label} for ${site}` : `Show ${t.label} for ${site}`) : "";
+      chip.addEventListener("click", () => {
+        if (enabled.has(t.key)) {
+          if (enabled.size === 1) return; // never lock a site out
+          enabled.delete(t.key);
+        } else enabled.add(t.key);
+        const next = [...enabled];
+        hubTabsBySite[site] = next.length === HUB_TABS.length ? null : next;
+        chip.classList.toggle("app-site-tab-on", enabled.has(t.key));
+        void saveSiteHubTabs(site, hubTabsBySite[site] ?? null);
+      });
+      tabsRow.appendChild(chip);
+    }
+    card.appendChild(tabsRow);
+
+    // cascade customisation: the deepest level that may accept a cascaded
+    // priority with its own wording (Accept & customise); below it,
+    // cascades are adopted as-is — saved on change, like the hub tabs
+    const cascRow = el("div", "app-site-tabs app-site-cascade");
+    cascRow.appendChild(el("span", "app-site-tabs-label", "Cascade customisation"));
+    const cascSel = el("select", "app-input app-site-cascade-sel") as HTMLSelectElement;
+    const cascCur = parseSiteCascadeSettings(cascadeBySite[site] ?? "").customiseLevel;
+    for (const [v, l] of [
+      ["site", "Site only"],
+      ["department", "Down to department"],
+      ["area", "Down to team (area)"],
+    ] as const) {
+      const o = el("option", "", l) as HTMLOptionElement;
+      o.value = v;
+      if (v === cascCur) o.selected = true;
+      cascSel.appendChild(o);
+    }
+    cascSel.disabled = !canEdit;
+    cascSel.title =
+      "The deepest level that may accept a cascaded priority with its own wording (Accept & customise). Below it, cascades are adopted as-is.";
+    cascSel.addEventListener("change", () => {
+      const json = serializeSiteCascadeSettings({ customiseLevel: cascSel.value as CustomiseLevel });
+      cascadeBySite[site] = json;
+      void saveSitePrioritySettingsJson(site, json);
+    });
+    cascRow.appendChild(cascSel);
+    card.appendChild(cascRow);
+
+    const deptList = el("div", "app-dept-list");
+    card.appendChild(deptList);
+    const redraw = () => {
+      touched.add(site);
+      ctx.markDirty();
+      draw();
+    };
+    node.departments.forEach((d, di) => {
+      const dc = el("div", "app-dept-card");
+      const dh = el("div", "app-dept-head");
+      // org-key-gate: ok — the same fold key as above, within this editor
+      const deptKey = `${site}|${d.department}`;
+      const deptOpen = !collapsedDepts.has(deptKey);
+      if (canEdit) {
+        const handle = el("span", "app-drag-handle", "⠿");
+        handle.title = "Drag to reorder";
+        dh.appendChild(handle);
+        draggableRow(dc, handle, `dept-${site}`, di, node.departments, redraw);
+      }
+      dh.appendChild(
+        toggleBtn(deptOpen, d.department, () => {
+          if (deptOpen) collapsedDepts.add(deptKey);
+          else collapsedDepts.delete(deptKey);
+          draw();
+        })
+      );
+      dh.appendChild(el("span", "app-dept-name", d.department));
+      if (!deptOpen) dh.appendChild(el("span", "app-org-summary", `${d.areas.length} area${d.areas.length === 1 ? "" : "s"}`));
+      if (canEdit) dh.appendChild(editBtn("Rename department", () => renameDept(site, node, d, redraw)));
+      dh.appendChild(
+        ownerChip(owners.departments[d.department], canEdit, { site, department: d.department }, (p) => {
+          if (p) owners.departments[d.department] = p;
+          else delete owners.departments[d.department];
+          touched.add(site);
+        })
+      );
+      if (canEdit) {
+        dh.appendChild(
+          removeBtn(() => {
+            node.departments = node.departments.filter((x) => x !== d);
+            pendingRemovals.push([site, d.department], ...d.areas.map((a) => [site, d.department, a]));
+            delete owners.departments[d.department];
+            for (const k of Object.keys(owners.areas)) {
+              if (k.startsWith(`${d.department}/`)) delete owners.areas[k];
+            }
+            teamsEd.departmentRemoved(site, d.department);
+            redraw();
+          })
+        );
+      }
+      dc.appendChild(dh);
+      if (!deptOpen) {
+        deptList.appendChild(dc);
+        return;
+      }
+      const areaBox = el("div", "app-area-list");
+      dc.appendChild(areaBox);
+      d.areas.forEach((a, ai) => {
+        const ar = el("div", "app-area-row");
+        if (canEdit) {
+          const handle = el("span", "app-drag-handle", "⠿");
+          handle.title = "Drag to reorder";
+          ar.appendChild(handle);
+          draggableRow(ar, handle, `area-${site}-${di}`, ai, d.areas, redraw);
+        }
+        ar.appendChild(el("span", "app-area-name", a));
+        if (canEdit) ar.appendChild(editBtn("Rename area", () => renameArea(site, d, ai, redraw)));
+        ar.appendChild(
+          ownerChip(owners.areas[`${d.department}/${a}`], canEdit, { site, department: d.department }, (p) => {
+            const key = `${d.department}/${a}`;
+            if (p) owners.areas[key] = p;
+            else delete owners.areas[key];
+            touched.add(site);
+          })
+        );
+        if (canEdit) {
+          ar.appendChild(
+            removeBtn(() => {
+              d.areas = d.areas.filter((x) => x !== a);
+              pendingRemovals.push([site, d.department, a]);
+              delete owners.areas[`${d.department}/${a}`];
+              teamsEd.areaRemoved(site, d.department, a);
+              redraw();
+            })
+          );
+        }
+        areaBox.appendChild(ar);
+        areaBox.appendChild(teamsEd.list(site, d.department, a, canEdit, redraw));
+      });
+      if (d.areas.length === 0) areaBox.appendChild(el("div", "app-org-empty", "No areas"));
+      if (canEdit) {
+        const addA = adder("Add area", (v) => {
+          d.areas.push(v);
+          redraw();
+        });
+        addA.classList.add("app-area-adder");
+        dc.appendChild(addA);
+      }
+      deptList.appendChild(dc);
+    });
+    if (canEdit) {
+      deptList.appendChild(
+        adder("Add department", (v) => {
+          node.departments.push({ department: v, areas: [] });
+          redraw();
+        })
+      );
+    }
+    return card;
+  };
+
+  const draw = () => {
+    clear(treeBox);
+    const groups: { company: string; sites: string[] }[] = companyList.map((c) => ({
+      company: c,
+      sites: [],
+    }));
+    const unassigned: string[] = [];
+    for (const site of visibleSites) {
+      const g = groups.find((x) => x.company === (siteCompany[site] ?? ""));
+      if (g) g.sites.push(site);
+      else unassigned.push(site);
+    }
+    if (unassigned.length > 0 || groups.length === 0) {
+      groups.push({ company: "", sites: unassigned });
+    }
+    for (const g of groups) {
+      if (!isSuper && g.sites.length === 0) continue; // a site admin sees only their own company
+      const co = el("div", "app-co-card");
+      const coHead = el("div", "app-co-head");
+      coHead.appendChild(
+        el(
+          "span",
+          "app-co-name",
+          g.company === "" ? (companyList.length > 0 ? "No company" : "Sites") : g.company
+        )
+      );
+      if (g.company !== "") {
+        if (isSuper) coHead.appendChild(editBtn("Rename company", () => renameCompanyFlow(g.company)));
+        coHead.appendChild(
+          ownerChip(coOwners[g.company], isSuper, { site: "", department: "" }, (p) => {
+            if (p) coOwners[g.company] = p;
+            else delete coOwners[g.company];
+            coOwnersTouched = true;
+          })
+        );
+      }
+      coHead.appendChild(el("span", "app-bar-gap"));
+      if (isSuper && g.company !== "") {
+        const addSite = el("button", "app-btn", "\uFF0B Add site") as HTMLButtonElement;
+        addSite.addEventListener("click", () => addSiteFlow(g.company));
+        coHead.appendChild(addSite);
+      }
+      co.appendChild(coHead);
+
+      if (isSuper) {
+        co.addEventListener("dragover", (e) => {
+          if (draggingSite === null) return;
+          if ((siteCompany[draggingSite] ?? "") === g.company) return;
+          e.preventDefault();
+          co.classList.add("app-org-dropco");
+        });
+        co.addEventListener("dragleave", (e) => {
+          if (!co.contains(e.relatedTarget as Node)) co.classList.remove("app-org-dropco");
+        });
+        co.addEventListener("drop", (e) => {
+          co.classList.remove("app-org-dropco");
+          if (draggingSite === null) return;
+          e.preventDefault();
+          const site = draggingSite;
+          draggingSite = null;
+          if ((siteCompany[site] ?? "") === g.company) return;
+          void (async () => {
+            if (!(await guardLeave())) return;
+            await saveSiteCompany(site, g.company);
+            await renderOrg(body, me, ctx);
+          })();
+        });
+      }
+
+      for (const site of g.sites) co.appendChild(siteCard(site));
+      if (g.sites.length === 0) co.appendChild(el("div", "app-org-empty", "No sites yet"));
+      treeBox.appendChild(co);
+    }
+    if (isSuper) {
+      const addCo = el("button", "app-org-add app-org-addco", "\uFF0B Add company") as HTMLButtonElement;
+      addCo.addEventListener("click", addCompanyFlow);
+      treeBox.appendChild(addCo);
+    }
+    // the org stamps on open actions (programme E13, 2026-11-25): what
+    // the hub's organisation scope is filtered by. Rows from before the
+    // stamp are found the old way until they are stamped here; the same
+    // button repairs a stamp that has drifted.
+    if (isSuper) {
+      const row = el("div", "app-org-stamps");
+      const line = el("span", "app-settings-note", "Checking the org stamps on open actions…");
+      const go = el("button", "app-btn", "Re-stamp actions") as HTMLButtonElement;
+      go.type = "button";
+      go.title = "Work out afresh where every open action's assignees sit and where it was raised";
+      const count = () =>
+        void import("../store/actionOrgs")
+          .then((m) => m.countUnstamped())
+          .then((n) => {
+            line.textContent = n === 0 ? "Every open action carries its org stamp." : `${n.toLocaleString()} open action${n === 1 ? " has" : "s have"} no org stamp yet.`;
+          })
+          .catch(() => {
+            line.textContent = "The org stamps could not be checked.";
+          });
+      go.addEventListener("click", () => {
+        go.disabled = true;
+        void (async () => {
+          try {
+            const { restampAllOpen } = await import("../store/actionOrgs");
+            const r = await restampAllOpen((done, total) => {
+              line.textContent = `Stamping… ${done.toLocaleString()} of ${total.toLocaleString()}`;
+            });
+            line.textContent = `${r.total.toLocaleString()} open action${r.total === 1 ? "" : "s"} checked, ${r.changed.toLocaleString()} stamped${r.failed > 0 ? `, ${r.failed.toLocaleString()} could not be written — run it again` : ""}.`;
+          } catch (e) {
+            line.textContent = `The actions could not be stamped: ${e instanceof Error ? e.message : String(e)}`;
+          }
+          go.disabled = false;
+        })();
+      });
+      row.append(line, go);
+      treeBox.appendChild(row);
+      count();
+    }
+    if (isSuper && archived.length > 0) {
+      const box = el("details", "app-org-archived") as HTMLDetailsElement;
+      box.appendChild(el("summary", undefined, `Archived sites (${archived.length})`));
+      for (const site of archived) {
+        const row = el("div", "app-org-archived-row");
+        row.appendChild(el("span", "app-site-name", site));
+        row.appendChild(el("span", "app-settings-note", siteCompany[site] ? ` · ${siteCompany[site]}` : ""));
+        if (isSuper) {
+          const restore = el("button", "app-btn", "Restore") as HTMLButtonElement;
+          restore.type = "button";
+          restore.addEventListener("click", () => {
+            void (async () => {
+              if (!(await guardLeave())) return;
+              await setSiteArchived(site, false);
+              await renderOrg(body, me, ctx);
+              await pushOrg({ restored: [[site]] });
+            })();
+          });
+          row.appendChild(restore);
+        }
+        box.appendChild(row);
+      }
+      treeBox.appendChild(box);
+    }
+  };
+  draw();
+
+  // ---- save (via the unsaved-changes bar) ----
+  ctx.registerSave(async () => {
+    for (const site of touched) {
+      const node = tree.find((t) => t.site === site);
+      if (!node) continue;
+      await saveSiteDepartments(site, JSON.stringify(node.departments));
+      await saveSiteOwners(site, ownersBySite[site]);
+      await saveSiteTeams(site, teamsBySite[site] ?? []);
+    }
+    if (coOwnersTouched) await saveCompanyOwners(coOwners);
+    if (pendingRenames.length > 0) {
+      const roster = await listPeople(true);
+      for (const person of roster) {
+        const upd = { ...person };
+        let changed = false;
+        for (const rn of pendingRenames) {
+          if (person.site !== rn.site) continue;
+          if (rn.kind === "dept" && upd.department === rn.oldName) {
+            upd.department = rn.newName;
+            changed = true;
+          }
+          if (
+            rn.kind === "area" &&
+            upd.department === rn.department &&
+            upd.area === rn.oldName
+          ) {
+            upd.area = rn.newName;
+            changed = true;
+          }
+        }
+        if (changed) await upsertPerson(upd, undefined, { skipActionRestamp: true });
+      }
+      // the open actions stamped with the old names follow (programme E13)
+      await moveActionStamps(
+        pendingRenames.map((rn) =>
+          rn.kind === "dept" ? { from: `${rn.site}>${rn.oldName}`, to: `${rn.site}>${rn.newName}` } : { from: `${rn.site}>${rn.department}>${rn.oldName}`, to: `${rn.site}>${rn.department}>${rn.newName}` }
+        )
+      );
+      for (const rn of pendingRenames) {
+        if (rn.kind === "dept") {
+          await renameBoardsDepartment(rn.site, rn.oldName, rn.newName);
+        }
+      }
+      // the Organisation term set learns of these at the next sync (journal)
+      await import("../docs/orgJournal")
+        .then((m) =>
+          m.journalOrgRenames(
+            pendingRenames.map((rn) => (rn.kind === "dept" ? { from: [rn.site, rn.oldName], to: [rn.site, rn.newName] } : { from: [rn.site, rn.department, rn.oldName], to: [rn.site, rn.department, rn.newName] }))
+          )
+        )
+        .catch(() => undefined);
+      pendingRenames.length = 0;
+    }
+    const removed = pendingRemovals.splice(0, pendingRemovals.length);
+    touched.clear();
+    coOwnersTouched = false;
+    ctx.markClean();
+    // write-through: the Organisation term set follows this save at once
+    await pushOrg({ removed });
+  });
+}
