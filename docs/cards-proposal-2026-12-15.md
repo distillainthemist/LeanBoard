@@ -1388,6 +1388,8 @@ Offered: the app's shared message panel, as the walk said (recommended), or the 
 
 **Ben's test, first run (2026-12-16, `v0.106.0-53-gf02fbbd`): "It didn't give me the option for notify (though I didn't enter a note)."** No panel opened. I cannot see dev, so this is the reading and not a finding: the panel is addressed to the receiving organisation's owners OTHER THAN whoever is assigning, and on dev Ben is the only owner there is (the tick it replaced had not left the assigner out, which is why stage D's test showed it to him). The note has no bearing. **Changed with it:** the person named under Who is offered the message too — the problem is theirs now, whether or not they own the organisation — so the panel opens on dev when another person is named, and in production reaches the one person who most needs to know. Nobody to tell is still no panel.
 
+On dev `v0.106.0-54-g880df88` at the SECOND push. The first printed "Network request failed … DNS lookup failed" and still ended `push exit 0` — no "App pushed successfully". The exit code of a push says nothing; the line does (the standing rule, and the reason for it).
+
 ## Lean principles applied
 
 | Principle | Where |
