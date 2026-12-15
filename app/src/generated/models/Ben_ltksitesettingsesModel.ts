@@ -39,6 +39,7 @@ export interface Ben_ltksitesettingsesBase {
   ben_siteorder?: number;
   ben_statepalette?: string;
   ben_teams?: string;
+  ben_problemorder?: string;
   ben_timezone?: string;
   ben_titlepalette?: string;
   importsequencenumber?: number;

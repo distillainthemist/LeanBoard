@@ -261,6 +261,10 @@ export interface ImprovementSettings {
    *  organisation's list of reasons. Lives here because this is the
    *  app-level settings JSON every editor already round-trips. */
   reschedule: RescheduleSettings;
+  /** The company's PROBLEM categories (cards proposal 2026-12-15, piece
+   *  3): one list, retired and never deleted once used. Absent on
+   *  settings saved before it; `problems/model.ts` gives the starters. */
+  problemCategories?: import("../problems/model").ProblemCategory[];
 }
 
 /** The people who may act for a role on a SITE's initiative: the role's
@@ -317,7 +321,17 @@ export function parseImprovementSettings(raw: string): ImprovementSettings {
       ? ((o as { hiddenBuiltins: unknown[] }).hiddenBuiltins).filter((k): k is string => typeof k === "string")
       : [];
     const reschedule = parseRescheduleSettings((o as { reschedule?: unknown }).reschedule);
-    return { methods: methods.length > 0 ? methods : [...METHODS], standardRoles: roles, standardFields: withBuiltinFields(fields, hiddenBuiltins), vdtEditorRole, hiddenBuiltins, reschedule };
+    // problem categories: kept as stored (problems/model.ts reads them)
+    const pc = (o as { problemCategories?: unknown }).problemCategories;
+    return {
+      methods: methods.length > 0 ? methods : [...METHODS],
+      standardRoles: roles,
+      standardFields: withBuiltinFields(fields, hiddenBuiltins),
+      vdtEditorRole,
+      hiddenBuiltins,
+      reschedule,
+      ...(Array.isArray(pc) ? { problemCategories: pc as import("../problems/model").ProblemCategory[] } : {}),
+    };
   } catch {
     return { methods: [...METHODS], standardRoles: [], standardFields: withBuiltinFields([], []), vdtEditorRole: "", hiddenBuiltins: [], reschedule: defaultRescheduleSettings() };
   }
@@ -349,6 +363,7 @@ export function serializeImprovementSettings(s: ImprovementSettings): string {
     hiddenBuiltins: s.hiddenBuiltins,
     vdtEditorRole: s.vdtEditorRole,
     reschedule: { policy: s.reschedule.policy, reasons: s.reschedule.reasons },
+    ...(s.problemCategories ? { problemCategories: s.problemCategories } : {}),
   });
 }
 

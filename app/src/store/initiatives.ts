@@ -27,6 +27,7 @@ import {
   snapshotOf,
   stageTargetsFrom, parseAlsoOrgs } from "../improvement/initiativeModel";
 import { TemplateMetric, InitiativeTemplate, parseMetrics, slotFlags } from "../improvement/templateModel";
+import { parseProblem, serializeProblem } from "../problems/model";
 
 function fromRow(r: Ben_ltkinitiatives): Initiative {
   const snapshot = parseSnapshot(r.ben_snapshotjson ?? "");
@@ -65,6 +66,12 @@ function fromRow(r: Ben_ltkinitiatives): Initiative {
     processNodeId: r.ben_processnodeid ?? "",
     createdAt: r.createdon ?? "",
     ...updateStampOf(r.ben_lastupdateat),
+    // a PROBLEM, or an initiative that began as one (piece 3)
+    ...(r.ben_kind === "problem" ? { kind: "problem" as const } : {}),
+    ...(() => {
+      const problem = parseProblem(r.ben_problemjson);
+      return problem ? { problem } : {};
+    })(),
   };
 }
 
@@ -121,9 +128,21 @@ export async function fillUpdateStamps(list: Initiative[]): Promise<void> {
 export async function listInitiatives(): Promise<Initiative[]> {
   // cached 60s; every write bumps "initiatives" (and callers mutate copies)
   const rows = await memoRead("initiatives", "all", () => allWhere(Ben_ltkinitiativesService.getAll));
-  const list = rows.map(fromRow).filter((i) => i.id !== "");
+  // A row that is still a PROBLEM is not an initiative yet (cards
+  // proposal 2026-12-15, piece 3): it is left out HERE, the one read
+  // every list, tally, Gantt and summary of initiatives goes through —
+  // so none of them has to know. `listProblems` is its own read.
+  const list = rows.map(fromRow).filter((i) => i.id !== "" && i.kind !== "problem");
   await fillUpdateStamps(list);
   return list;
+}
+
+/** Every row that is a problem, or began as one — the same cached read
+ *  as `listInitiatives`, so the two never disagree. An initiative that
+ *  began as a problem is in BOTH lists. */
+export async function listProblems(): Promise<Initiative[]> {
+  const rows = await memoRead("initiatives", "all", () => allWhere(Ben_ltkinitiativesService.getAll));
+  return rows.map(fromRow).filter((i) => i.id !== "" && i.problem);
 }
 
 /** Remove a deleted priority's links from every initiative carrying it;
@@ -183,6 +202,9 @@ export async function saveInitiative(i: Initiative): Promise<string> {
       ben_stagetargetsjson: JSON.stringify(i.stageTargets),
       ben_alsoorgsjson: JSON.stringify(i.alsoOrgs ?? []),
       ben_processnodeid: i.processNodeId ?? "",
+      // the problem it is, or began as: written ONLY for such a row, so
+      // an initiative that never was one sends neither column
+      ...(i.problem ? { ben_kind: i.kind === "problem" ? "problem" : "", ben_problemjson: serializeProblem(i.problem) } : {}),
       // a NEW row is stamped "known, none yet"; an update never writes
       // the stamp (the merge drops it) — it belongs to the comment
       // write alone, and a stale in-memory copy must not turn it back

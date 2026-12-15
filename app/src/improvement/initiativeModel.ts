@@ -84,6 +84,13 @@ export interface Initiative {
   /** False on a row written before the stamp existed: its latest update
    *  is not known from the row and is read from the event trail once. */
   updateStampKnown?: boolean;
+  /** "problem" while the row is a PROBLEM and not yet an initiative
+   *  (cards proposal 2026-12-15, piece 3; `problems/model.ts`). The one
+   *  read of initiatives leaves such a row out. */
+  kind?: "problem";
+  /** Its own fixed fields as a problem. KEPT once it is an initiative:
+   *  the mark that it began as a problem, and its history. */
+  problem?: import("../problems/model").ProblemData | null;
 }
 
 /** The resolved copy an initiative keeps of its template (design 1.7). */

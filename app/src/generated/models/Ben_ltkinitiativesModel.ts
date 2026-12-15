@@ -15,6 +15,8 @@ export type Ben_ltkinitiativesstatuscode = keyof typeof Ben_ltkinitiativesstatus
 
 export interface Ben_ltkinitiativesBase {
   ben_alsoorgsjson?: string;
+  ben_kind?: string;
+  ben_problemjson?: string;
   ben_area?: string;
   ben_boardid?: string;
   ben_company?: string;

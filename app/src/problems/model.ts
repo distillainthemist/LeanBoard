@@ -1,0 +1,203 @@
+// A PROBLEM (cards proposal 2026-12-15, piece 3). The middle rung of the
+// ladder: an action that did not resolve the issue is made a problem,
+// with a plan; a problem too large for that is made an initiative.
+//
+// A problem is a light kind of INITIATIVE — the same row
+// (`ben_ltkinitiative`), marked `kind: "problem"`, which the initiative
+// screens never see until it is made one (the one read,
+// `listInitiatives`, leaves it out). Its own fields are FIXED — the same
+// at every site, so a flagged problem reads the same to the level above
+// — and live in `Initiative.problem`, which stays once it is an
+// initiative: the mark that it began as a problem, and its history.
+//
+// What the row itself carries: the issue (`title`, and `description` in
+// full), its organisation down to area (`org`), its owner
+// (`roles.owner`), its flag and note, its updates (the event trail) and
+// its attachments. Pure: no DOM, no store.
+
+import { ActionPdca, ACTION_PDCA } from "../../../shared/schema/actions";
+import { OrgRef, orgFromKey, orgKey, orgRef } from "../../../shared/schema/orgAddress";
+import type { Initiative } from "../improvement/initiativeModel";
+
+export interface ProblemData {
+  /** Its number for life, counted per site; 0 = not numbered yet. */
+  no: number;
+  /** A category's key (`ProblemCategory.key`). */
+  category: string;
+  /** What is being done to contain it, in words. */
+  containment: string;
+  /** What will stop it recurring, in words. */
+  countermeasure: string;
+  /** When it should be resolved by (yyyy-mm-dd), "" = none. */
+  due: string;
+  /** Set by hand, by whoever is working it — never worked out from its
+   *  actions. The action's six states and the same disc. */
+  pdca: ActionPdca;
+  /** The day it was raised (yyyy-mm-dd). */
+  raisedOn: string;
+  raisedBy: { whoId: string; who: string };
+  /** The organisation that RAISED it (a key, a team's included) — kept
+   *  apart from who owns it now. One idea, four jobs: a team's problem
+   *  made an initiative still shows on the team's list; one assigned
+   *  down says where it came from; one flagged says whose it is; one
+   *  raised on a shared board carries the team on shift. */
+  raisedAt: string;
+  /** The team that OWNS it ("" = its area, department or site): the
+   *  row's own organisation stops at area. */
+  team: string;
+  /** The day it was closed, "" while open. */
+  closedOn: string;
+  /** The day it was made an initiative, "" while a problem. */
+  madeInitiativeOn: string;
+}
+
+export interface ProblemCategory {
+  key: string;
+  label: string;
+  /** No longer offered for a new problem; still shown on those that
+   *  carry it. A category in use is retired, never deleted. */
+  retired?: boolean;
+}
+
+const str = (v: unknown): string => (typeof v === "string" ? v.trim() : "");
+const day = (v: unknown): string => (/^\d{4}-\d{2}-\d{2}/.test(str(v)) ? str(v).slice(0, 10) : "");
+
+/** A problem's own fields from their stored JSON; null when the row
+ *  holds none (an initiative that never was a problem). Never throws. */
+export function parseProblem(raw: string | null | undefined): ProblemData | null {
+  const t = (raw ?? "").trim();
+  if (t === "") return null;
+  let o: Record<string, unknown>;
+  try {
+    const v = JSON.parse(t) as unknown;
+    if (!v || typeof v !== "object" || Array.isArray(v)) return null;
+    o = v as Record<string, unknown>;
+  } catch {
+    return null;
+  }
+  const by = (o.raisedBy && typeof o.raisedBy === "object" ? o.raisedBy : {}) as Record<string, unknown>;
+  const pdca = str(o.pdca) as ActionPdca;
+  const no = Number(o.no);
+  return {
+    no: Number.isInteger(no) && no > 0 ? no : 0,
+    category: str(o.category),
+    containment: typeof o.containment === "string" ? o.containment : "",
+    countermeasure: typeof o.countermeasure === "string" ? o.countermeasure : "",
+    due: day(o.due),
+    pdca: ACTION_PDCA.includes(pdca) ? pdca : "plan",
+    raisedOn: day(o.raisedOn),
+    raisedBy: { whoId: str(by.whoId), who: str(by.who) },
+    raisedAt: str(o.raisedAt),
+    team: str(o.team),
+    closedOn: day(o.closedOn),
+    madeInitiativeOn: day(o.madeInitiativeOn),
+  };
+}
+
+export function serializeProblem(p: ProblemData): string {
+  return JSON.stringify(p);
+}
+
+/** "P-0142": how a problem is referred to in a meeting. "" unnumbered. */
+export function problemNo(no: number): string {
+  return no > 0 ? `P-${String(no).padStart(4, "0")}` : "";
+}
+
+/** The next number at a site: its highest plus one. Two problems raised
+ *  at one site in the same moment can be given the same number — the
+ *  table has no column that counts for itself; told to Ben 2026-12-15. */
+export function nextProblemNo(all: Pick<Initiative, "org" | "problem">[], site: string): number {
+  return all.reduce((hi, i) => (i.org.site === site && i.problem && i.problem.no > hi ? i.problem.no : hi), 0) + 1;
+}
+
+/** The title a row carries for an issue: its first line, kept short. */
+export function titleOfIssue(issue: string): string {
+  const first = issue.trim().split(/\r?\n/)[0].trim();
+  return first.length > 120 ? `${first.slice(0, 119).trimEnd()}…` : first;
+}
+
+/** Still a problem (not yet made an initiative). */
+export const isProblem = (i: Pick<Initiative, "kind">): boolean => i.kind === "problem";
+/** Began as a problem — one still, or an initiative now. */
+export const beganAsProblem = (i: Pick<Initiative, "problem">): boolean => i.problem !== undefined && i.problem !== null;
+
+/** Open: a problem not closed, or the initiative it became while that
+ *  is active. */
+export function problemOpen(i: Pick<Initiative, "kind" | "problem" | "status">): boolean {
+  if (!i.problem) return false;
+  return isProblem(i) ? i.problem.pdca !== "closed" : i.status === "active";
+}
+
+/** The organisation that owns it, down to its team. */
+export function problemOrg(i: Pick<Initiative, "org" | "problem">): OrgRef {
+  return orgRef(i.org.company, i.org.site, i.org.department, i.org.area, i.org.area !== "" ? (i.problem?.team ?? "") : "");
+}
+
+/** Where it was raised, or its owner where that was never recorded. */
+export function raisedOrg(i: Pick<Initiative, "org" | "problem">): OrgRef {
+  const k = i.problem?.raisedAt ?? "";
+  return k !== "" ? orgFromKey(k) : problemOrg(i);
+}
+
+export interface ProblemView {
+  i: Initiative;
+  /** Why it is on this organisation's list. */
+  why: "own" | "raised";
+}
+
+/** An organisation's list: what it OWNS, and what it RAISED that is now
+ *  another's (assigned down, or made an initiative at its area) — one
+ *  problem seen from two places. Stage D adds what is flagged to it. */
+export function problemsOf(all: Initiative[], org: OrgRef): ProblemView[] {
+  const key = orgKey(org);
+  const out: ProblemView[] = [];
+  for (const i of all) {
+    if (!i.problem) continue;
+    if (orgKey(problemOrg(i)) === key) out.push({ i, why: "own" });
+    else if (orgKey(raisedOrg(i)) === key) out.push({ i, why: "raised" });
+  }
+  return out;
+}
+
+/** What stops a problem being saved; empty = it may be. Category and
+ *  issue are required, as Action, Who and Due are on an action. */
+export function problemErrors(p: { issue: string; category: string }): string[] {
+  const errs: string[] = [];
+  if (p.issue.trim() === "") errs.push("Say what the issue is.");
+  if (p.category === "") errs.push("Choose a category.");
+  return errs;
+}
+
+/** The company's categories from their stored list; never throws. */
+export function parseCategories(v: unknown): ProblemCategory[] {
+  if (!Array.isArray(v)) return [];
+  const out: ProblemCategory[] = [];
+  for (const item of v) {
+    if (!item || typeof item !== "object") continue;
+    const o = item as Record<string, unknown>;
+    const key = str(o.key);
+    const label = str(o.label);
+    if (key === "" || label === "" || out.some((c) => c.key === key)) continue;
+    out.push(o.retired === true ? { key, label, retired: true } : { key, label });
+  }
+  return out;
+}
+
+/** The categories a NEW choice is made from: the live ones, and the one
+ *  the problem already carries even if it has since been retired. */
+export function categoriesOnOffer(all: ProblemCategory[], current: string): ProblemCategory[] {
+  return all.filter((c) => c.retired !== true || c.key === current);
+}
+
+export const categoryLabel = (all: ProblemCategory[], key: string): string => all.find((c) => c.key === key)?.label ?? key;
+
+/** A key for a new category: its label, slugged, made unique. */
+export function categoryKey(label: string, taken: string[]): string {
+  const base = label.trim().toLowerCase().replace(/[^a-z0-9]+/g, "-").replace(/^-+|-+$/g, "") || "category";
+  let k = base;
+  for (let n = 2; taken.includes(k); n++) k = `${base}-${n}`;
+  return k;
+}
+
+/** Where the list starts for a company with none set. */
+export const STARTER_CATEGORIES: ProblemCategory[] = ["Safety", "Quality", "Delivery", "Cost", "People"].map((label) => ({ key: label.toLowerCase(), label }));
