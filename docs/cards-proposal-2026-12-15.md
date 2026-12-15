@@ -834,6 +834,25 @@ Words only: no rule, no stored value and no layout changed.
 
 | # | Check | Result |
 |---|---|---|
+| 1 | The words in eight places: My day and the walk header naming the place alone; the scheduler's filter; the wizard's "Places"; the roster preview's note; "＋ Cascade to reports…" and its panel; "Down to area"; "Owned by my organisations". On `v0.105.0-49-g710621b` | Pass 2026-12-15 |
+
+**Passed. Stage 4d is built and tested on dev.**
+
+#### Piece 1 — RELEASED as v0.106.0 (2026-12-15, on Ben's word: "Pass, cut the release")
+
+Every stage walked where it had a decision, built, pushed to dev and
+test-walked by Ben: stage 0 one of one; stage 1 two of two; stage 2 two
+of two (after the Site cadence fault was found and fixed, and the
+layout rebuilt); stage 3 two of two; stage 4a two of two; 4b two of
+two; 4c three of three, with O-4c; 4d one of one. SOLUTION-CARRYING:
+`ben_teams` on site settings, `ben_team` on people, `ben_area` and
+`ben_team` on boards. The record of what it carried, what production
+does and what went out unseen is in `docs/release-record.md`.
+
+**Pieces 2, 3 and 4 are NOT built** — the Metrics card on a cadence
+board, the problem card and the ladder, the cascaded messages card.
+Each is walked item by item before it is built; only piece 1 was sized
+against the code.
 
 ## Lean principles applied
 

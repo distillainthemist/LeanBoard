@@ -31,6 +31,7 @@ node tools/import-gate.mjs
 node tools/native-dialog-gate.mjs
 node tools/popup-gate.mjs
 node tools/address-gate.mjs
+node tools/org-key-gate.mjs
 npx vitest run
 npm run build
 node tools/chunk-report.mjs
@@ -606,6 +607,30 @@ workflow (the asset is replaced) and import again.
     tab's year is its own and opens on all years
     (`ImprovementView.period`, `rememberSharedOrg`); an initiative's
     start year is a field of the one form (`InitiativeDraft.period`).
+  - **Organisation, teams and rosters.** An organisation's address is
+    written and read ONLY in `shared/schema/orgAddress.ts` (four parts,
+    five for a team; `tools/org-key-gate.mjs`); compare places with
+    `orgWithin`, never by a key's text. A TEAM sits under an area,
+    always, and is stored BESIDE the tree (`ben_teams`,
+    `shared/schema/teams.ts`), never in it: the tree's stored shape and
+    the SharePoint Organisation term set must not learn of teams. A
+    roster pattern is named by `patternIdAt`, never by a fresh id made
+    on a read; its `crews` are its PLACES. What a rostered meeting's
+    roster is, whose an occurrence is and who attends are decided in
+    ONE place, where a board is read (`store/boards.ts`
+    `followingRoster` over `shared/schema/teamRosters.ts`:
+    `followSitePatternInBlob`, `withMemberPlaces`, `withTeamMembers`)
+    — a screen never works them out, and nothing derived is saved
+    (`participant.crew` and anything `viaTeam` are never written). A
+    read that the board path needs is asked narrowly and cached
+    (`teamMembers`, `allSiteTeams`, `rosterPatternLibrary`). A rename
+    in Organisation goes into the ONE ordered log (`PlaceRename`), and
+    people and boards follow it (`placeAfterRenames`,
+    `boardAfterRenames`). "Team" on screen means a team in the tree and
+    nothing else; a place on shift is called by its own name. The
+    Organisation editor, its team rows and the roster grids are modules
+    of their own, loaded with their tab — the `settings` chunk is at
+    its ceiling.
   - **Issues, load and the second app.** `issues/status.ts` is the
     one status list; `issues/answersCsv.ts`, `answersApply.ts` and
     `importAnswers.ts` are the CSV round trip. The warm-up waits for
@@ -625,6 +650,18 @@ workflow (the asset is replaced) and import again.
   `repeat(0, …)` is invalid CSS and takes the whole declaration with
   it. Read the chunk report before `npm run push`. Check `date` before
   dating a record.
+  A fault that needs a real hand cannot be found with scripted events:
+  they land in one instant and cannot fall between two passes. Twice
+  on 2026-12-15 I "fixed" a dropdown that was never the cause, because
+  my test clicked faster than the page was moving. Count the page's
+  changes AT REST (a MutationObserver for a second or two) before
+  blaming what was just built — the fault was five weeks old and in
+  another file. A native select that acts and resets itself is not a
+  menu: use `openMenu`. Never commit while a push to dev is running:
+  the push gate reads HEAD, and a record committed beside it turned a
+  good build into a refused one. And read what is already there before
+  calling something new: I proposed a shift pattern as a new concept
+  on the day I found it had been in Site cadence for months.
   A claim that something "never broke" or "is read nowhere" is only
   as good as the search behind it: in the 2026-12-13 round I said
   stored pictures were untouched after testing ONE way they are read,

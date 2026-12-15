@@ -5,6 +5,58 @@ its decision date and enough context to pick it up cold. The phase plans
 (`leanboard-phase5-plan.md`, `leanboard-standard-documents-plan.md`)
 stay the design detail; this is the queue.
 
+## Released in v0.106.0 (2026-12-15)
+
+**Piece 1 of the cards proposal** — `cards-proposal-2026-12-15.md`,
+from Ben's concept for two new cards and a meeting Metrics card, not
+from this queue. The TEAM level under an area, a team's owners and
+roster, a person's team, rostered meetings following their site's
+pattern, membership deciding whose an occurrence is, a team's own
+board, the teams on a roster attending by one tick, and the "Crew" →
+"Team" wording. Solution-carrying (four columns). Two faults closed on
+the way: Site cadence and Health checks moving under the pointer, and
+renames not reaching a meeting's settings.
+
+## Open: the cards proposal (2026-12-15)
+
+Approved by Ben 2026-12-15; built in the order he chose (the
+foundation first). Each piece is walked item by item before it is
+built. Only piece 1 was sized against the code.
+
+- **Piece 2 — the Metrics card on a cadence board** (small, no
+  schema): the ONE Metrics card takes its list from where it is
+  mounted — the initiative on its board, the card's own list on a
+  meeting board; a metric typed there or linked to a value driver; cap
+  8; the single KPI card stays.
+- **Piece 3 — the problem card and the ladder** (large, schema):
+  action → problem → initiative as one record that grows; a problem is
+  a light kind of initiative; "raised at" kept apart from the owner;
+  one order and backlog per organisation; ⚑ by the organisation tree
+  with acknowledge; words with optional actions for containment and
+  countermeasure; a team's problem elevated is owned by its area; on a
+  shared board a problem is the area's, marked with the team on shift.
+- **Piece 4 — the cascaded messages card** (medium to large, schema):
+  one message, deliveries per organisation, dots for the teams one
+  level down, sign-off "by X for Y", one thread for questions and
+  feedback, link or attachment only, overdue by the roster.
+- **Cascade an action to a real team's members** (Ben, 4d walk item 2:
+  reword only for now). A new capability with its own question — an
+  action's assignees are named people and would stay on it after
+  leaving the team. Likely to come up in piece 3.
+- **Nothing reads a board's team yet beyond its roster.** The Cadence
+  views scope by site, department and area, so a team's own board is
+  listed with its area's. Pieces 3 and 4 are the readers.
+- **The teams-attend tick is for rostered meetings only**, and for the
+  teams under the meeting's own organisation.
+- **A roster with a history** (a pattern that changes from a date) is
+  not expressible: changing a pattern re-labels past occurrences, now
+  for everything on it at once. Named in the piece 1 walk, item 3; not
+  proposed.
+- **A removed team does not clear its members** (nor did a removed
+  area): they read as having no team.
+- **A level's name is fixed** ("Team"); a word each company chooses was
+  set aside in the walk as a feature for all levels at once.
+
 ## Released in v0.105.0 (2026-12-14)
 
 **The 2026-12-13 issue round** — 10 reports, not from this queue:

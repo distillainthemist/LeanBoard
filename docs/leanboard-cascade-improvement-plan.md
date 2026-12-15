@@ -1581,6 +1581,29 @@ reschedule/cancel history with a reason picklist.
   a priority takes attachments; adding another organisation to an
   initiative proposes its priority there. **Report 16 of the
   2026-12-08 round is closed**: step two of the load is not built.
+- **2026-12-15 — released as v0.106.0** (SOLUTION-CARRYING, four
+  columns; Utilities unchanged). **Piece 1 of the cards proposal**
+  (`cards-proposal-2026-12-15.md`): Ben's concept for a problem card, a
+  cascaded messages card and a meeting Metrics card was reviewed
+  against the code, fourteen questions answered one at a time, the
+  proposal written, corrected (the shift rosters already existed; I
+  had called them new) and approved; piece 1 walked in eight items and
+  built in stages 0, 1, 2, 3, 4a, 4b, 4c and 4d, each pushed to dev and
+  test-walked. Reviewed, built and released in one day. Decided in the
+  walks: a team sits under an area always; a team's leader is an owner;
+  everyone reads the site's pattern; membership is the fact; start
+  clean; a clean break for hand-set crews; a place with no team is
+  allowed and shown; the level is called "Team" (Ben, over my "Crew").
+  Raised by Ben in the test walks and built: the roster grid's layout;
+  the teams on a roster attending by one tick (O-4c). Found on the way
+  and closed: the settings strip re-wrapping two tabs every 150 ms
+  (since v0.91.0), and renames not reaching a meeting's settings.
+  **Production:** import the solution FIRST, install the app, "Lock
+  every older build", then per site: teams, their rosters, their
+  people. **Tell the sites:** a rostered meeting now shows its site's
+  roster, so its crew names may change; a person's team, set once in
+  Users, decides which shifts' meetings are theirs; until someone is in
+  a team they see every occurrence. Pieces 2 to 4 are not built.
 - **2026-12-09 — released as v0.104.0** (app-only, no schema;
   Utilities unchanged). **The 2026-12-08 issue round**, 17 reports
   filed against v0.103.1 in production (`issue-review-2026-12-08.md`,

@@ -116,6 +116,61 @@ text stood in `CLAUDE.md` until 2026-12-10 and is unchanged from it.
   review's summary tiles and the task banner heading removed) is
   SOLUTION-CARRYING for the Utilities app only: prod imports the managed
   solution; the LeanBoard app is unchanged. No schema change.
+  v0.106.0 (2026-12-15, SOLUTION-CARRYING: `ben_teams` on
+  `ben_ltksitesettings`, `ben_team` on `ben_ltkpeople`, `ben_area` and
+  `ben_team` on `ben_ltkboard`; Utilities unchanged — it shares two
+  files with the app and neither changed: PIECE 1 of the cards
+  proposal, `docs/cards-proposal-2026-12-15.md` — the TEAM level, its
+  people and its roster — built in stages 0 to 4d, each test-walked on
+  dev. WHAT IT CARRIED: (1) **a fifth level, the team**, under an area
+  always; an organisation's address is written and read in ONE module
+  (`shared/schema/orgAddress.ts`, `tools/org-key-gate.mjs`); teams are
+  stored beside the tree (`ben_teams`), so the tree keeps the shape
+  every build reads and the SharePoint Organisation term set never
+  receives one; a team carries owners. (2) **a team takes a roster**:
+  a pattern has an identity (`patternIdAt`) and its "Crews" are its
+  PLACES; each pattern's grid of teams in Site cadence, areas down and
+  places across, with gaps shown. (3) **a person's team** replaces the
+  crew pick, in Users, the add-person row and My profile. (4) **a
+  rostered meeting FOLLOWS its site's pattern** — refreshed where a
+  board is read (`store/boards.ts` `followingRoster`), so a change in
+  Settings reaches every meeting. (5) **membership decides whose an
+  occurrence is**: a participant's place is their team's, worked out at
+  the same read; the wizard's crew select is one tick, "Every
+  occurrence". (6) **a board can be one team's own** and then runs on
+  its team's shifts; the board row records its area and team. (7)
+  **the teams on a meeting's roster attend** by one tick, their members
+  worked out at the read and never saved into the meeting; the wizard
+  says what a meeting covers. (8) **the words**: a place on shift by
+  its own name; "＋ Cascade to reports…"; "Down to area"; "Owned by my
+  organisations". TWO FAULTS CLOSED ON THE WAY, neither reported: the
+  settings section strip re-wrapped Site cadence and Health checks
+  every 150 ms (there since v0.91.0: a dropdown closed as it opened, a
+  press was lost, a box lost the cursor), and a renamed department or
+  area did not reach a meeting's settings (boards now follow renames,
+  settings and columns, through one ordered log with the people).
+  WHAT EXISTING DATA DOES AT RELEASE: a rostered meeting whose pattern
+  text is one of its site's patterns takes that pattern's places and
+  base date at the first read — its crew names change if the site's
+  places were renamed; crews picked by hand on a meeting's participants
+  are ignored, so those people see EVERY occurrence until they are put
+  in a team; a person's old Crew pick is no longer shown or read.
+  PRODUCTION: import the managed solution FIRST; install the app;
+  "Lock every older build" — it matters more than usual: an older build
+  that saves Site cadence writes the patterns back without their
+  identities and every team loses its roster. THEN, per site, in
+  Settings: check each pattern's Places in Site cadence, and read "On a
+  roster of their own" and "Crews once set by hand" at the foot; add
+  teams under their areas in Organisation, with owners; put the teams
+  on their places in Site cadence; put people in their teams in Users.
+  WENT OUT UNSEEN: a site admin's own view of any of it (Ben tested as
+  a super admin); a second person and a second open session (the roster
+  and the teams are cached for a minute); an older build beside the new
+  one; the grid and the wizard's rows on a phone; "Crews once set by
+  hand" over real meetings; a held occurrence staying listed after its
+  team's place is moved; the people-in-a-team read
+  (`ben_team ne null`) against production's roster. PIECES 2 TO 4 of
+  the proposal are not built.)
   v0.105.0 (2026-12-14, app-only, no schema; Utilities unchanged — it
   reaches none of the shared files that changed: the 2026-12-13 issue
   round, 10 reports in six tranches —

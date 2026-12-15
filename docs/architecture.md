@@ -149,7 +149,9 @@ model section) — the canvas/PCF sections there are historical.
   `ben_assigneesjson` widened to 100 000 characters for a shared action
   with a part per person, 2026-11-17);
   `ben_ltkpeoples` is the app's user record (role user / siteadmin /
-  superadmin, site / department / area / crew); `ben_ltksitesettings`
+  superadmin, site / department / area / team — `ben_team` since
+  v0.106.0; the older `ben_crew` is no longer shown or read);
+  `ben_ltksitesettings`
   and `ben_ltkuserprefs` hold settings — the site row carries
   `ben_hubtabs` (per-site enablement of the hub's tabs;
   `shared/schema/hubTabs.ts` is the one list: My day · Cadence ·
@@ -1033,6 +1035,75 @@ bar between them guards tab switches. What the two releases added
   one road), leaving that tab super-admin only; Initiative templates
   first on Improvement; Rituals' head one row with a primary New
   ritual; Request admin lists the super admins with mail links.
+
+### 3.9 Teams, rosters and who a meeting is for (2026-12-15, v0.106.0)
+
+Piece 1 of [cards-proposal-2026-12-15.md](cards-proposal-2026-12-15.md).
+
+**A fifth level.** The organisation is company › site › department ›
+area › **team**. A team sits under an area, always. An organisation's
+address — its key, its parent, "is this under that" — is written and
+read in ONE module, `shared/schema/orgAddress.ts`; a key has four parts
+for a site, department or area and five for a team, and
+`app/tools/org-key-gate.mjs` (the fifth gate) refuses a key built or
+split anywhere else. Priorities, initiatives and documents stop at
+area: their address always has an empty team.
+
+**Teams are stored beside the tree, not in it.** A site's departments
+and areas keep the shape every build reads (`ben_departments`); its
+teams are a list of their own on the same row (`ben_teams`,
+`shared/schema/teams.ts`: `TeamDef` = department, area, team, owners,
+pattern, place). So a build from before teams sees none, no picker
+shows a team unless it asks, and the SharePoint Organisation term set —
+built from the tree — never receives one. A person's team is a name
+under their area (`ben_ltkpeople.ben_team`); a board's area and team
+are on its row (`ben_ltkboard.ben_area`, `ben_team`).
+
+**Rosters.** A site's roster patterns (Settings → Site cadence,
+`ben_rosterpatterns`) each have an identity (`patternIdAt` in
+`shared/schema/teamRosters.ts`: the stored id, or one from the
+pattern's position until its first save) and a list of PLACES in
+rotation order (stored under `crews`, the key every build reads). A
+team takes one pattern and one place, or none. Each pattern's grid —
+areas down, places across — is where a team's roster is set
+(`screens/rosterGrid.ts`).
+
+**One read path does the deciding.** `store/boards.ts`
+`followingRoster` runs where a board is read (`listBoards`, `getBoard`,
+the only two readers) and rewrites the meeting's settings blob in
+memory, in three steps, each a pure function of `teamRosters.ts`:
+
+1. `followSitePatternInBlob` — a rostered meeting's pattern, places
+   and base date are the SITE's (the one it names, else matched by
+   pattern text); a team's own board first takes its team's pattern
+   and only its place (`withTeamsOwnRoster`, `config.onlyCrew`, read by
+   the engine in `shared/schema/recurrence.ts`).
+2. `withMemberPlaces` — each participant's place (`participant.crew`)
+   is their team's place on that pattern, or none; a crew picked by
+   hand is ignored.
+3. `withTeamMembers` — where the meeting says its teams attend
+   (`meeting.teamsAttend`), the members of the teams it covers
+   (`coveredTeams`) join the participants, marked `viaTeam`.
+
+So the board pane, the scheduler, My day, the card editor, the wizard
+and Settings all follow, and none of them carries the rule. Nothing
+derived is saved: the wizard writes only the people added by hand and
+their "Every occurrence" tick. The reads it needs are cached for a
+minute: the pattern library (topic "rosters"), each site's teams
+("teams"), and the people who have a team (`store/people.ts`
+`teamMembers`, topic "people" — asked of the server for those rows
+only).
+
+**Renames.** A department, area or team renamed in Settings →
+Organisation is logged in order (`PlaceRename`); at the save the people
+who sit there move (`placeAfterRenames`) and so do the site's meeting
+boards, in their settings and their columns (`boardAfterRenames`,
+`moveBoardsWithRenames`).
+
+**The Settings chunk.** The Organisation editor is a module of its own
+(`screens/settingsOrg.ts`), loaded with its tab, with the team rows
+(`screens/orgTeams.ts`) and the roster grids (`screens/rosterGrid.ts`)
+beside it: the `settings` chunk had reached its size ceiling.
 
 ## 4. The document management system
 
