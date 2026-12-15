@@ -427,6 +427,9 @@ Ben's word. Stages 0 to 2 need no schema change.
 | # | Check | Result |
 |---|---|---|
 | 1 | The Organisation editor behaves as before after its move to its own module: the tree, rename, owners, hub tabs and cascade floor, save, and the other Settings tabs | Pass 2026-12-15 |
+| 2 | An area holds teams: add, a refused duplicate and a refused "\|", owners, rename, save and return, an area removed takes its teams; no team shows anywhere outside Settings | Pass 2026-12-15 |
+
+**Both passed. Stage 1 is built and tested on dev, unreleased.**
 
 ## Lean principles applied
 
