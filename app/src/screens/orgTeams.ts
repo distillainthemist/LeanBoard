@@ -1,0 +1,95 @@
+// An area's TEAMS in Settings → Organisation (2026-12-15,
+// docs/cards-proposal-2026-12-15.md, piece 1). Under their area, always.
+// Each carries its owners — a leader, and a step-up if there is one — as
+// every level of the organisation carries an owner. A name that cannot
+// be given is refused with the reason. The rules are
+// shared/schema/teams.ts; this is the rows.
+//
+// A module of its own, loaded on demand by the Organisation editor: the
+// Settings chunk sits at its size ceiling.
+
+import { el } from "../../../shared/ui/dom";
+import { addTeam, removeTeam, renameTeam, TeamDef, TeamOwner, teamNameProblem, teamsOf, updateTeam } from "../../../shared/schema/teams";
+import { promptConfirm, promptText } from "../prompts";
+
+export interface TeamListDeps {
+  department: string;
+  area: string;
+  canEdit: boolean;
+  /** The site's teams as the editor holds them now. */
+  teams: () => TeamDef[];
+  /** Replace them (staged; saved with the tree). */
+  setTeams: (next: TeamDef[]) => void;
+  /** Mark the page changed and draw it again. */
+  redraw: () => void;
+  /** The editor's own owner chip and row buttons, so a team's row looks
+   *  and behaves like every other level's. */
+  ownerChip: (current: TeamOwner | undefined, apply: (p: TeamOwner | null) => void) => HTMLElement;
+  editBtn: (title: string, onClick: () => void) => HTMLElement;
+  removeBtn: (onClick: () => void) => HTMLElement;
+  adder: (placeholder: string, onAdd: (v: string) => void) => HTMLElement;
+}
+
+export function buildTeamList(d: TeamListDeps): HTMLElement {
+  const box = el("div", "app-team-list");
+  const refuse = (problem: string) => void promptConfirm({ title: problem, confirmLabel: "Close", hideCancel: true });
+  for (const t of teamsOf(d.teams(), d.department, d.area)) {
+    const row = el("div", "app-team-row");
+    row.appendChild(el("span", "app-team-mark", "Team"));
+    row.appendChild(el("span", "app-team-name", t.team));
+    if (d.canEdit) {
+      row.appendChild(
+        d.editBtn("Rename team", () => {
+          void (async () => {
+            const name = ((await promptText({ title: "Rename team", initial: t.team, confirmLabel: "Rename" })) ?? "").trim();
+            if (name === "" || name === t.team) return;
+            const problem = teamNameProblem(d.teams(), d.department, d.area, name, t.team);
+            if (problem !== "") return refuse(problem);
+            d.setTeams(renameTeam(d.teams(), d.department, d.area, t.team, name));
+            d.redraw();
+          })();
+        })
+      );
+    }
+    const setOwners = (owners: TeamOwner[]) => d.setTeams(updateTeam(d.teams(), d.department, d.area, t.team, (x) => ({ ...x, owners })));
+    const sameOwner = (a: TeamOwner, b: TeamOwner) => a.whoId === b.whoId && a.who === b.who;
+    // one chip an owner, then one more to add a step-up
+    t.owners.forEach((o, oi) => {
+      row.appendChild(
+        d.ownerChip(o, (p) => {
+          const next = [...t.owners];
+          if (p) next[oi] = p;
+          else next.splice(oi, 1);
+          setOwners(next.filter((x, i) => next.findIndex((y) => sameOwner(x, y)) === i));
+        })
+      );
+    });
+    if (d.canEdit || t.owners.length === 0) {
+      row.appendChild(
+        d.ownerChip(undefined, (p) => {
+          if (p && !t.owners.some((x) => sameOwner(x, p))) setOwners([...t.owners, p]);
+        })
+      );
+    }
+    if (d.canEdit) {
+      row.appendChild(
+        d.removeBtn(() => {
+          d.setTeams(removeTeam(d.teams(), d.department, d.area, t.team));
+          d.redraw();
+        })
+      );
+    }
+    box.appendChild(row);
+  }
+  if (d.canEdit) {
+    const add = d.adder("Add team", (v) => {
+      const problem = teamNameProblem(d.teams(), d.department, d.area, v);
+      if (problem !== "") return refuse(problem);
+      d.setTeams(addTeam(d.teams(), d.department, d.area, v));
+      d.redraw();
+    });
+    add.classList.add("app-team-adder");
+    box.appendChild(add);
+  }
+  return box;
+}

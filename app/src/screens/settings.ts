@@ -26,7 +26,7 @@ import { statusChip } from "../../../shared/ui/format";
 import { boardHash, boardUrl } from "../links";
 import { bootFail, showLoading } from "../loading";
 import { setLeaveGuard } from "../navGuard";
-import { addTeam, removeTeam, renameTeam, teamNameProblem, teamsAfterAreaRemoved, teamsAfterAreaRename, teamsAfterDepartmentRemoved, teamsAfterDepartmentRename, teamsOf, updateTeam } from "../../../shared/schema/teams";
+import { teamsAfterAreaRemoved, teamsAfterAreaRename, teamsAfterDepartmentRemoved, teamsAfterDepartmentRename } from "../../../shared/schema/teams";
 import { confirmRemoval, progressNote, promptConfirm, promptText, promptUnsaved } from "../prompts";
 import { currentViewer, detectHost } from "../runtime";
 import { EmulatedRole, effectivePerson, setViewAsRole, viewAsRole } from "../viewAs";
@@ -2510,76 +2510,26 @@ async function renderOrg(
   };
 
   // ---- an area's TEAMS (2026-12-15, the fifth level) ------------------------
-  // Under their area, always. Each carries its owners — a leader, and a
-  // step-up if there is one — as every level carries an owner. (Its
-  // roster, a pattern and a place in it, is set with the site's rosters.)
-  // A name that cannot be given is refused with the reason.
-  const teamList = (site: string, department: string, area: string, canEdit: boolean, redraw: () => void): HTMLElement => {
-    const box = el("div", "app-team-list");
-    const mine = teamsOf(teamsBySite[site] ?? [], department, area);
-    const refuse = (problem: string) => void promptConfirm({ title: problem, confirmLabel: "Close", hideCancel: true });
-    for (const t of mine) {
-      const row = el("div", "app-team-row");
-      row.appendChild(el("span", "app-team-mark", "Team"));
-      row.appendChild(el("span", "app-team-name", t.team));
-      if (canEdit) {
-        row.appendChild(
-          editBtn("Rename team", () => {
-            void (async () => {
-              const name = ((await promptText({ title: "Rename team", initial: t.team, confirmLabel: "Rename" })) ?? "").trim();
-              if (name === "" || name === t.team) return;
-              const problem = teamNameProblem(teamsBySite[site] ?? [], department, area, name, t.team);
-              if (problem !== "") return refuse(problem);
-              teamsBySite[site] = renameTeam(teamsBySite[site] ?? [], department, area, t.team, name);
-              redraw();
-            })();
-          })
-        );
-      }
-      const setOwners = (owners: PersonRef[]) => {
-        teamsBySite[site] = updateTeam(teamsBySite[site] ?? [], department, area, t.team, (x) => ({ ...x, owners }));
+  // Drawn by screens/orgTeams.ts, loaded here on demand: the Settings
+  // chunk sits at its size ceiling, and the team level (and the rosters
+  // that follow it) must not be carried by everyone who opens Settings.
+  const { buildTeamList } = await import("./orgTeams");
+  const teamList = (site: string, department: string, area: string, canEdit: boolean, redraw: () => void): HTMLElement =>
+    buildTeamList({
+      department,
+      area,
+      canEdit,
+      teams: () => teamsBySite[site] ?? [],
+      setTeams: (next) => {
+        teamsBySite[site] = next;
         touched.add(site);
-      };
-      // one chip an owner, then one more to add a step-up
-      t.owners.forEach((o, oi) => {
-        row.appendChild(
-          ownerChip(o, canEdit, { site, department }, (p) => {
-            const next = [...t.owners];
-            if (p) next[oi] = p;
-            else next.splice(oi, 1);
-            setOwners(next.filter((x, i) => next.findIndex((y) => y.whoId === x.whoId && y.who === x.who) === i));
-          })
-        );
-      });
-      if (canEdit || t.owners.length === 0) {
-        row.appendChild(
-          ownerChip(undefined, canEdit, { site, department }, (p) => {
-            if (p && !t.owners.some((x) => x.whoId === p.whoId && x.who === p.who)) setOwners([...t.owners, p]);
-          })
-        );
-      }
-      if (canEdit) {
-        row.appendChild(
-          removeBtn(() => {
-            teamsBySite[site] = removeTeam(teamsBySite[site] ?? [], department, area, t.team);
-            redraw();
-          })
-        );
-      }
-      box.appendChild(row);
-    }
-    if (canEdit) {
-      const add = adder("Add team", (v) => {
-        const problem = teamNameProblem(teamsBySite[site] ?? [], department, area, v);
-        if (problem !== "") return refuse(problem);
-        teamsBySite[site] = addTeam(teamsBySite[site] ?? [], department, area, v);
-        redraw();
-      });
-      add.classList.add("app-team-adder");
-      box.appendChild(add);
-    }
-    return box;
-  };
+      },
+      redraw,
+      ownerChip: (current, apply) => ownerChip(current, canEdit, { site, department }, apply),
+      editBtn,
+      removeBtn,
+      adder,
+    });
 
   // ---- the hierarchy ----
 
