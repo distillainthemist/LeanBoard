@@ -1066,6 +1066,13 @@ will write them.
   its team's problem, and the categories list. **Not seen running:**
   anything on dev.
 
+##### Ben's test walk of piece 3, stage A on dev
+
+On dev `v0.106.0-23-g1a4e237` ("App pushed successfully", 2026-12-16).
+
+| # | Check | Result |
+|---|---|---|
+
 ## Lean principles applied
 
 | Principle | Where |
