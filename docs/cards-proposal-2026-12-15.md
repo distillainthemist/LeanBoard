@@ -1369,6 +1369,13 @@ A problem made an initiative: the top rung. No schema.
   its create step was moved; other organisations named on the form
   (the proposals road); anything on dev.
 
+##### Ben's test walk of piece 3, stage E on dev
+
+On dev `v0.106.0-48-g9540e05` ("App pushed successfully", 2026-12-16).
+
+| # | Check | Result |
+|---|---|---|
+
 ## Lean principles applied
 
 | Principle | Where |
