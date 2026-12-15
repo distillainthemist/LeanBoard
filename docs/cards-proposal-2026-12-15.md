@@ -329,6 +329,7 @@ Nothing in the Utilities app's Cadence tool reads crews or rosters.
 | Item | Decision | Ben |
 |---|---|---|
 | 1, where a crew can sit | UNDER AN AREA, ALWAYS. A strict tree with no gaps: company, site, department, area, crew. A department with no areas adds one first. (A crew with no area in its address is where a board would be misfiled.) | Choice 1 |
+| 2, a crew's leader | AN OWNER, LIKE EVERY OTHER LEVEL: set in Settings → Organisation on the crew's row; more than one allowed (a leader and a step-up). A crew's things — its problems, its messages' sign-off, its own board — are managed by its owners, the owners of the area, department and site above, and admins. **Found in the walk:** an area's owner is recorded today and governs nothing (`governingOrg` sends an area to its department). For the daily-management set an area's owner COUNTS; for priorities an area stays governed by its department, unchanged | Choice 1 |
 
 ## Lean principles applied
 
