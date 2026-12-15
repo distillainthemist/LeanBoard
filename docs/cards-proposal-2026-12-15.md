@@ -1487,6 +1487,13 @@ On dev `v0.106.0-67-gf13bf17` ("App pushed successfully", 2026-12-16).
 
 **Not in stage B, and why:** Past messages still lists only what was written at the card's organisation (a message that reached it joins in stage C, where sign-offs are read); the state colours are fixed greys until stage C takes them from the site palette; no message is offered on sending (stage E).
 
+On dev `v0.106.0-73-g9d1d23d` ("App pushed successfully", 2026-12-16). **Ben, the same day: "Down only is right."**
+
+##### Ben's test walk of piece 4, stage B, on dev
+
+| # | Check | Result |
+|---|---|---|
+
 ## Lean principles applied
 
 | Principle | Where |
