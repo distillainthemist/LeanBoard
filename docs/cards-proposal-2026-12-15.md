@@ -1,0 +1,311 @@
+# Crews, problems, cascaded messages and meeting metrics — review, decisions and design
+
+Source: Ben's two-page concept "Concept for New Cards.docx"
+(2026-12-15): a Cascaded Messages card, a Problem card, and a request
+for the Metrics card on cadence meetings. Reviewed the same day against
+v0.105.0. Each idea was checked in the code before any question was
+asked; Ben then answered twelve questions one at a time.
+
+**NOT YET APPROVED. Nothing is built.** This document is the proposal
+for approval. Each piece is walked item by item before it is built, as
+every tranche is.
+
+**The concept grew from three cards to five pieces of work**, because
+one answer added a level to the organisation: the crew. Four of the
+five carry a schema change.
+
+## Decisions of record (Ben, 2026-12-15)
+
+| # | Question | Decision |
+|---|---|---|
+| 1 | A problem elevated to an initiative | **It becomes the initiative**: one record that grows. It may stay on the problem list, with more detail behind it. |
+| 2 | Containment and countermeasure | **Words, with actions where needed.** Ordinary actions, marked with their problem. |
+| 3 | Moving a problem between levels | **No agreement either way.** A flag makes it visible above, is acknowledged in one tap, and can be cleared. Assigning down hands it over at once. |
+| 4 | The drag order | **One order and one backlog for each organisation.** Its managers reorder. |
+| 5 | An action elevated to a problem | **The action stays**, as the first containment action. |
+| 6 | A dot on the messages card | **An organisation one level down: a crew**, a new level under area. |
+| 6a | A crew's roster | **Both**: its people, and its shift pattern. |
+| 6b | What a crew can hold | **The daily-management set**: boards, messages, problems, people. An initiative grown from a crew's problem is **owned by the area**. |
+| 7 | What comes back from a message | **One thread** for questions and feedback, including a note on the leader's sign-off. Always available, not a switch. |
+| 8 | Files on a message | **A link or an attachment**, for the first build. |
+| 9 | A meeting's KPIs | **Entered on the card, or linked** to a value driver. |
+| 10 | Order | **The foundation first**: the crew level, then metrics, problems, messages, the shift pattern. |
+
+Defaults Ben was shown and did not change: a problem's organisation is
+the meeting board's own; its owner starts as the action's first
+assignee; its due date starts empty; its date raised is the day it is
+elevated; its category is required. Eight KPIs to a card. The single
+KPI card stays.
+
+## What the review found (before the questions)
+
+**The concept's strong idea is the ladder**: an action, then a problem,
+then an initiative, each a larger response to the same issue. The app
+has the two ends and nothing between them, and no road from an action
+to an initiative at all.
+
+**The criticism, the same for all three cards**: as written, each
+would add a second way to do something the app already does once.
+
+| The concept needs | Already in the app |
+|---|---|
+| Issue, Who, Due, PDCA state, comments, attachments on a problem | An action has every one of these |
+| "Sign off for each person, anyone on behalf, recorded" | A shared action's parts, and "Signed off by X for Y" (`mergeAssignees`, `doneBy`) |
+| A list scoped to an organisation, filtered per card | The Initiatives Gantt and Priorities cards |
+| Selective cascade down the org tree, with a take-back | The priority's Cascade tab (`cascadeRows.ts`) |
+| Flag upward for support | ⚑ on an action — but by board, through an Escalation viewer's configured sources, not up the org tree |
+| An acknowledgement of a flag | `Acknowledgement` on an escalated action |
+| Several KPIs on one card | `improvement/metricsCard.ts`, which today takes its list from an initiative and nothing else |
+| A light record with no board and no stages | A single-action initiative (`singleAction`, `boardId === ""`) |
+| Typed fields on a record, with a picklist | An initiative's template fields (`fieldValues`, `FieldKind`) |
+
+**Found while tracing the crew level:**
+
+- **A person already has a "Crew"**: a free-text box of 20 characters
+  in Settings → Users (`ben_crew` on `ben_ltkpeople`), used by My day
+  to put the viewer's own crew first. The app has the word and not the
+  thing.
+- **An area cannot hold anything.** In the tree it is a bare name in a
+  list under its department (`OrgSite.departments[].areas: string[]`).
+- **A cadence board's table stores site and department only.** Its
+  area lives inside the meeting's settings JSON.
+- **The address is written as text** — `company|site|department|area`
+  (`orgKey`) — in the owners list and in people's saved preferences.
+
+## 1. The crew level and its people — 5 to 8 days, schema
+
+The foundation. Nothing else in this proposal needs it except the
+messages card, and by Ben's order it comes first so that every card
+arrives already knowing about crews.
+
+**What it is.** A fifth level under area: company, site, department,
+area, crew. A crew is where a shift's work lives — its start-of-shift
+meeting, its problems, the messages it must be told.
+
+**What a crew can hold** (decision 6b): cadence boards, messages,
+problems, and people. Priorities, initiatives and documents stop at
+area. The address carries the crew everywhere from the start, so
+switching one of those on later is a decision about that screen, not
+another change to the data.
+
+| Part | Change |
+|---|---|
+| The address | `OrgRef` gains `crew`. `orgKey` writes five parts; **four-part text must still be read** (`orgFromKey`), since it is stored in the owners list and in preferences. `orgLevel`, `orgParent`, `isDescendant`, `orgPath`, `orgWithin`, `governingOrg` learn the level. 81 places build the key and 32 build an address. |
+| The tree | An area becomes a thing that holds crews. 48 reads of `.areas` across 13 files. |
+| Settings → Organisation | The editor gains a level under each area. |
+| Settings → Users | "Crew" is picked from the tree, in place of the typed box. |
+| Boards | A board records its area and crew as columns, so boards can be found by crew. The meeting wizard's organisation picker offers crews. |
+| Pickers | Each organisation picker offers crews only where crews are allowed. |
+| The SharePoint term set | **Stops at area.** One guard in the Organisation sync, so a crew is never pushed into the term set. |
+
+**Schema.** `ben_area` and `ben_crew` on `ben_ltkboard`; `ben_crew` on
+`ben_ltkpeople` widened from 20 characters. Solution-carrying.
+
+**Not changed:** `ben_ltkpriority`, `ben_ltkpriorityassignment`,
+`ben_ltkinitiative`. Their address always has an empty crew.
+
+**The risk is the text form of the address, not the amount of code.**
+A place that splits the key into four and drops the fifth part would
+file a crew's board under its area with no error. So the first step of
+the build is a gate, like the address gate: no code outside the model
+may split or join an organisation's key by hand.
+
+**Open design points, for the walk:**
+
+1. **The crews people have already typed.** Production has free-text
+   values in Users. Convert them to crews under each person's area, by
+   a button in Settings that shows what it will make first — or start
+   clean and re-pick.
+2. **A crew's leader.** An owner in the owners list, like every other
+   level, or a field on the crew.
+3. **What the level is called.** "Crew" everywhere, or a word each
+   company sets ("team", "shift").
+4. **A person in two crews**, such as a relief supervisor.
+5. **A department with no areas.** Whether a crew can sit directly
+   under a department.
+
+## 2. The Metrics card on a cadence board — small, no schema
+
+**Not a second card.** The one Metrics card takes its list of metrics
+from wherever it is mounted: an initiative's own metrics on an
+initiative's board, as today; **the card's own list** on a cadence
+board, held in the card's settings and edited with the same metrics
+editor an initiative's Edit details uses (`renderMetricsList`).
+
+Each metric is either the card's own, typed in at the meeting, or
+**linked to a value driver**, in which case every board showing that
+driver reads and writes the same numbers (decision 9). The linking and
+the per-row storage already exist (`metricLocation`: the driver's
+series when linked, else a place under the card).
+
+| Detail | As proposed |
+|---|---|
+| How many | Eight, the limit an initiative has (`INITIATIVE_METRIC_CAP`) |
+| The single KPI card | Stays: one large chart for a headline measure |
+| A closed meeting | Shows the card as it stood, by its stored picture, as every card does |
+| Between meetings | The numbers are the board's, shared by every meeting of it; they do not reset each meeting |
+
+**Open design point:** whether a metric on a meeting's card can also be
+linked to a metric that already lives on an initiative or on a
+priority, and not only to a value driver. Not asked for; left out
+unless Ben wants it.
+
+## 3. The problem card and the ladder — large, schema
+
+**A problem is a light kind of initiative.** This follows from decision
+1: if a problem becomes an initiative as the same record, it was one
+from the start. Checked against the code after the questions:
+
+| A problem needs | An initiative already has |
+|---|---|
+| An organisation, and other organisations that see it | `org`, `alsoOrgs` |
+| An owner | The owner role |
+| A flag, with a note | `flag`, `flagNote` |
+| Updates | The commentary trail |
+| Category, containment words, countermeasure words, due | Template fields of the right kinds: picklist, long text, date (`fieldValues`) |
+| Actions under it | `initiativeId` on an action, grouped by its issue |
+| A life with no board and no stages | The single-action kind |
+| Attachments | Built |
+
+So a problem is stored on `ben_ltkinitiative`, as a kind of its own.
+**Elevating it gives the same row a full template**: stages, a board, a
+charter, metrics. Nothing is copied and nothing is linked.
+
+**What is new:**
+
+| Part | Detail |
+|---|---|
+| The kind | A row says it is a problem. The Improvement tab lists problems only once elevated; the problem list shows both (decision 1). |
+| Where it was raised | Kept separately from who owns it. One idea doing three jobs: a crew's problem elevated to its area still shows on the crew's list (decision 6b); one assigned down says where it came from; one flagged says whose it is. |
+| The order | A rank and a backlog mark, one for each organisation (decision 4). A parent ranks its own list, in which a flagged problem from below takes a place. |
+| PDCA with no stages | A problem carries its own PDCA state until it has stages. |
+| The flag | The same ⚑ and the same one-tap acknowledgement an escalated action has, but by the org tree. Cleared by the parent or by the owner. |
+| The card | A window onto an organisation's list, like the Initiatives Gantt card: the board's organisation by default, with saved filters on the card (category, owner, flagged, raised here). "View past problems" lists the closed ones. |
+| The row | #, Date, Category, Issue, Containment, Countermeasure, Who, Due, Status, Updates, ⚑ — the paper board's columns. Containment and Countermeasure show their words and "2 of 3 done" (decision 2). The row opens the problem. |
+| Action → problem | On an action: "Elevate to a problem". The action stays and is listed under Containment; its Issue becomes the problem's issue (decision 5). |
+| Problem → initiative | On a problem: "Elevate to an initiative", choosing a template. The row gains its board and stages. A crew's problem moves to its area as it is elevated (decision 6b). |
+| Assign down | On a problem: "Assign to…", an organisation below. At once, and the new owner is told (decision 3). |
+| Categories | A defined list, in Settings. |
+
+**Schema.** Columns on `ben_ltkinitiative` for the kind, the raising
+organisation, the rank and the backlog mark; the crew column, since a
+problem may be a crew's. A problem-shaped template is seeded.
+Solution-carrying.
+
+**Risks, named:**
+
+- **Problems in initiative counts.** Every place that counts or lists
+  initiatives must decide whether an un-elevated problem counts: the
+  Improvement tab, a priority's tallies, the Gantt card, health checks,
+  the "Other" strip. The proposed answer is one rule, "an initiative
+  proper", read by all of them — and a gate so a new reader cannot
+  forget.
+- **Two escalations that look alike.** ⚑ on an action asks the level
+  above for help with that action. Elevating says "this needs a plan".
+  The words on the two buttons have to keep them apart.
+- **The existing ⚑ travels by board**, and a problem's by organisation.
+  This proposal does not change how an action's flag travels. It is
+  worth deciding, later, whether both should follow the tree.
+
+**Open design points, for the walk:** who may elevate an action; who
+may assign down (the managers of the assigning organisation, by
+analogy); whether closing a problem asks about its open actions, as
+completing a priority does; what the card shows on a phone.
+
+## 4. The cascaded messages card — medium to large, schema
+
+**What it is.** A message is written at a level and cascaded to chosen
+organisations below. At each level a leader signs off that it has been
+delivered to the level beneath. The card shows a row a message and a
+column for each child organisation, with a dot for each organisation
+one level further down (decision 6): at an area's meeting, a dot is a
+crew.
+
+| Part | As proposed |
+|---|---|
+| A message | Due, the words, and a link or attachment (decision 8). Written by whoever manages the organisation. |
+| Cascading | Ticks on the organisations below, as a priority's Cascade tab has; a level that receives one chooses which of ITS children get it. One message, however far it travels — never copied. No accept or decline. |
+| Delivery | A record for each organisation the message reaches: delivered or not, by whom, for whom, and when. "Signed off by X for Y", as an action's part records it. |
+| The dot | Filled when that organisation's delivery is signed off. The cell's colour: delivered, pending, overdue. |
+| The thread | Questions and feedback in one place, each marked as one or the other; a question is open until answered. A leader's sign-off can carry a note, which joins the thread as that crew's feedback (decision 7). Seen by everyone the message reached; the level that wrote it sees all of it, with where each came from. |
+| Leaving the card | A message past its due date with every delivery signed off moves to "Past messages". |
+| Telling people | The app can already send a Teams message. Whether cascading tells the receiving leaders is a walk decision. |
+
+**Reuse.** The sign-off record is the action's. The thread is the
+comment list's shape. The cascade ticks are the Cascade tab's. What is
+new is the message itself, its deliveries, and the matrix.
+
+**Schema.** A messages table and a deliveries table, both carrying the
+five-part address. Solution-carrying.
+
+**Not in the first build** (decision 8): filing an attachment into a
+working folder or the DMS; and the message's own delivery record filed
+as evidence. **That last one is a different requirement** — proof that
+a briefing reached every crew — and if it is ever the real need, it
+changes how carefully a sign-off on someone's behalf must be recorded.
+
+**Open design points, for the walk:** whether a lower level may add a
+note of its own to a message it passes on; whether a message can be
+withdrawn once cascaded, as a cascade can be taken back; how wide the
+matrix gets at a company with eighteen sites, and what the card shows
+on a phone.
+
+## 5. A crew's shift pattern — medium to large, schema
+
+**What it is.** When a crew is at work: days and nights, days on and
+off, from a start date. The second half of a crew's roster (decision
+6a), built after the people.
+
+**What uses it first.** "Overdue" on the messages card: a message is
+overdue for a crew when the crew has been on shift since the due date
+and it was not delivered — not merely when the date has passed while
+they were on days off.
+
+**Not designed yet.** It needs its own short set of questions, asked
+when it is reached: cycle lengths, days and nights, how a swap or
+leave is handled, public holidays, and what else should read it (due
+dates, meeting schedules, who is on site today). Each of those last
+would be a further piece of work and is not proposed here.
+
+## Lean principles applied
+
+| Principle | Where |
+|---|---|
+| Eliminate waste | A problem grows into an initiative; it is never re-entered. A KPI is typed once and read by every board. A message is one record however far it cascades. |
+| Standard work | One sign-off record, one ⚑, one metrics editor, one cascade pattern — each reused, none rebuilt. |
+| Visual management | The problem list's order is the organisation's, the same on every board. A flag shows above without being asked for. The dots show where a message has not landed. |
+| Error-proofing | Category is required. A gate forbids splitting an organisation's key by hand. One rule says what counts as an initiative. |
+| Small increments | Five pieces, each releasable. Links before the DMS. People before the shift pattern. |
+| Pull, not push | Crews hold only what daily management needs. Priorities, initiatives and documents for crews wait until asked for. |
+
+## Order and effort
+
+| Order | Piece | Size | Schema | Depends on |
+|---|---|---|---|---|
+| 1 | The crew level and its people | 5 to 8 days | Yes | — |
+| 2 | The Metrics card on a cadence board | Small | No | — |
+| 3 | The problem card and the ladder | Large | Yes | 1, for crews' problems |
+| 4 | The cascaded messages card | Medium to large | Yes | 1 |
+| 5 | A crew's shift pattern | Medium to large | Yes | 1 |
+
+**Only piece 1 has been sized against the code.** The others are
+estimates from the review and are sized properly as each is planned.
+
+## Release
+
+Each piece is its own release, cut on Ben's word. Pieces 1, 3, 4 and 5
+are solution-carrying: production imports the managed solution FIRST,
+then installs the app, then locks older builds. Piece 1 changes how an
+organisation's address is written, so an older build must not be left
+running beside it.
+
+## Not in this proposal
+
+| What | Why |
+|---|---|
+| Priorities, initiatives and documents for crews | Decision 6b. The address allows it later. |
+| Filing a message's attachment into the DMS | Decision 8. |
+| A message's delivery record filed as evidence | A different requirement; see piece 4. |
+| An action's ⚑ following the org tree | Not asked. Noted under piece 3. |
+| A metric on a meeting card linked to an initiative's or a priority's metric | Not asked. Noted under piece 2. |
+| Anything else reading a shift pattern | Not asked. Noted under piece 5. |
