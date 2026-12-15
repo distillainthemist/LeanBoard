@@ -6269,6 +6269,19 @@ button.app-docs-phonefield { min-height: 42px; width: 100%; }
 .app-pb-table td.app-pb-issue { min-width: 130px; }
 .app-pb-words { display: -webkit-box; -webkit-line-clamp: 3; -webkit-box-orient: vertical; overflow: hidden; white-space: pre-line; overflow-wrap: anywhere; }
 .app-pb-updmeta { font-size: 11px; color: #8b8478; margin-top: 2px; }
+.app-pb-tally { font-size: 11px; color: #6d675c; margin-top: 2px; white-space: nowrap; }
+.app-pb-tally-all { color: #2e7d32; }
+/* the actions under a part of a problem, in its dialog */
+.app-pb-actshost:empty { display: none; }
+.app-pb-acts { display: flex; flex-direction: column; gap: 2px; margin-top: -4px; }
+.app-pb-act { display: grid; grid-template-columns: auto minmax(0, 1fr) auto auto auto; align-items: center; gap: 8px; font-size: 12.5px; padding: 3px 6px; border-radius: 6px; cursor: pointer; }
+.app-pb-act:hover, .app-pb-act:focus-visible { background: #f3f0ea; outline: none; }
+.app-pb-act-text { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.app-pb-act-done .app-pb-act-text { color: #8b8478; text-decoration: line-through; }
+.app-pb-act-who, .app-pb-act-due { font-size: 11.5px; color: #6d675c; white-space: nowrap; }
+.app-pb-act-due.app-pb-late { color: #a4262c; }
+button.app-link.app-pb-addact { align-self: flex-start; font-size: 12.5px; padding: 2px 6px; }
+.app-quickadd-host.app-pb-actionhost { z-index: 10200; }
 .app-pb-upd .app-pb-words { -webkit-line-clamp: 2; }
 .app-pb-tools { width: 1%; padding-left: 0 !important; padding-right: 2px !important; }
 button.app-link.app-pb-more { font-size: 16px; line-height: 1; padding: 2px 6px; border-radius: 6px; color: #6d675c; text-decoration: none; }

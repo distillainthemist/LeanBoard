@@ -55,6 +55,21 @@ export interface ProblemData {
    *  itself is the row's events. */
   updates: number;
   lastUpdate: { text: string; at: string; who: string } | null;
+  /** The ACTIONS under it (stage C), each under its containment or its
+   *  countermeasure. The link is kept HERE and nowhere on the action:
+   *  an action stays where it was raised (its card, its people's My
+   *  day), and an action already on a meeting's card can be put under a
+   *  problem without becoming anything else. (The proposal had the
+   *  action's `initiativeId` carry it; the code reads that as "this is
+   *  an initiative's action, and no ritual's" — one link at most.) */
+  actions: ProblemActionRef[];
+}
+
+export type ProblemPart = "containment" | "countermeasure";
+export interface ProblemActionRef {
+  /** The action's id. */
+  id: string;
+  under: ProblemPart;
 }
 
 export interface ProblemCategory {
@@ -99,7 +114,21 @@ export function parseProblem(raw: string | null | undefined): ProblemData | null
     madeInitiativeOn: day(o.madeInitiativeOn),
     updates: Number.isInteger(Number(o.updates)) && Number(o.updates) > 0 ? Number(o.updates) : 0,
     lastUpdate: lastUpdateOf(o.lastUpdate),
+    actions: actionRefsOf(o.actions),
   };
+}
+
+function actionRefsOf(v: unknown): ProblemActionRef[] {
+  if (!Array.isArray(v)) return [];
+  const out: ProblemActionRef[] = [];
+  for (const x of v) {
+    if (!x || typeof x !== "object") continue;
+    const o = x as Record<string, unknown>;
+    const id = str(o.id);
+    if (id === "" || out.some((r) => r.id === id)) continue;
+    out.push({ id, under: o.under === "countermeasure" ? "countermeasure" : "containment" });
+  }
+  return out;
 }
 
 function lastUpdateOf(v: unknown): ProblemData["lastUpdate"] {
@@ -306,3 +335,58 @@ export function matchesSearch(i: Initiative, categories: ProblemCategory[], quer
 
 /** Late: open, with a due date before today. */
 export const problemLate = (i: Pick<Initiative, "kind" | "problem" | "status">, today: string): boolean => problemOpen(i) && (i.problem?.due ?? "") !== "" && (i.problem?.due ?? "") < today;
+
+// ---- the actions under a problem (stage C) ---------------------------------
+
+/** What a list of problems needs of an action: enough to say whether it
+ *  is done. (`LtkAction` fits; so does a test's plain object.) */
+export interface ActionState {
+  id: string;
+  status: string;
+}
+
+/** Done, for a problem's count and its closing question: finished,
+ *  awaiting endorsement, or cancelled — nothing is left to do on it. */
+export const actionSettled = (a: ActionState): boolean => a.status === "done" || a.status === "verify" || a.status === "cancelled";
+
+/** The problem's refs with an action put under a part — moved, if it was
+ *  already under the other. */
+export function withAction(refs: ProblemActionRef[], id: string, under: ProblemPart): ProblemActionRef[] {
+  return [...refs.filter((r) => r.id !== id), { id, under }];
+}
+
+export function withoutAction(refs: ProblemActionRef[], id: string): ProblemActionRef[] {
+  return refs.filter((r) => r.id !== id);
+}
+
+/** "2 of 3 done" for one part of a problem, over the actions that could
+ *  be read (one that no longer exists, or that the viewer may not see,
+ *  is not counted). "" = no actions under it. */
+export function partTally(refs: ProblemActionRef[], under: ProblemPart, byId: Map<string, ActionState>): { done: number; of: number; text: string } {
+  const mine = refs.filter((r) => r.under === under).flatMap((r) => (byId.has(r.id) ? [byId.get(r.id) as ActionState] : []));
+  const done = mine.filter(actionSettled).length;
+  return { done, of: mine.length, text: mine.length === 0 ? "" : `${done} of ${mine.length} done` };
+}
+
+/** The actions under a problem that are still open — what its closing
+ *  question asks about. */
+export function openActionsOf<T extends ActionState>(refs: ProblemActionRef[], byId: Map<string, T>): T[] {
+  return refs.flatMap((r) => (byId.has(r.id) ? [byId.get(r.id) as T] : [])).filter((a) => !actionSettled(a));
+}
+
+/** The problem an action is under, if any — an action is under one at most. */
+export function problemOfAction<T extends Pick<Initiative, "problem">>(all: T[], actionId: string): T | null {
+  return all.find((i) => (i.problem?.actions ?? []).some((r) => r.id === actionId)) ?? null;
+}
+
+/** May an action be made a problem, by what it carries? One on a meeting
+ *  board, or one with no board at all — never one that already belongs
+ *  to something larger: an initiative's, or one raised on a priority
+ *  (walk item 6). Whether it is already UNDER a problem is asked of the
+ *  problems themselves (`problemOfAction`). */
+export function mayBecomeProblem(a: { instanceId: string; initiativeId?: string; status: string }): boolean {
+  if ((a.initiativeId ?? "") !== "") return false;
+  if (a.status === "cancelled") return false;
+  const k = a.instanceId;
+  return !(k.startsWith("init-") || k.startsWith("improvement:") || k.startsWith("priority:"));
+}

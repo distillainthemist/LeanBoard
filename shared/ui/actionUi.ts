@@ -9,7 +9,7 @@
 
 import { ActionComment, ActionPdca, ACTION_PDCA, alignPdca, commentAudience, toldLine, reopenAction, assigneesLabel, signedOffWords, canEditComment, cleanSupporters, COMMENT_EDIT_HOURS, duplicateAction, editComment, holdOpenUntilAllParts, isOverdue, isShared, LtkAction, partsOutstanding, tickPart, MAX_ASSIGNEES, mergeAssignees, newAction, newComment, partsLabel, partsTitle, settleFromParts, Supporter, supportLabel, PDCA_LABELS, PDCA_QUARTERS, pdcaOf } from "../schema/actions";
 import { ActionLink, applyLink, boardOnlyTarget, currentLink, isCardKeyed, linkChanges, linkLabel, LinkTarget, searchLinkTargets } from "../schema/actionLinks";
-import { ACTION_MOVED_EVENT, actionAttachments, actionCommentTeller, actionDirectory, ActionDirectoryRoad, ActionLinkContext, actionLinkProvider, actionMessenger, actionTeam, ActionTeamRoad, actionViewer, endorsementFor } from "./actionLinkProvider";
+import { ACTION_MOVED_EVENT, actionAttachments, ActionProblemMark, actionProblemRoad, actionCommentTeller, actionDirectory, ActionDirectoryRoad, ActionLinkContext, actionLinkProvider, actionMessenger, actionTeam, ActionTeamRoad, actionViewer, endorsementFor } from "./actionLinkProvider";
 import { dueMove, dueMoves, isLaterMove, reasonChoices, recordDueMove, slipCount } from "../schema/reschedule";
 import { currentRescheduleSettings, rescheduleFields } from "./reschedulePrompt";
 import { applyEndorsementRule, awaitingEndorsement, endorse, sendBack } from "../schema/actionEndorsement";
@@ -2221,6 +2221,43 @@ export function openActionDialog(o: ActionDialogOptions): void {
       });
       wrap.append(kebab, menu);
       tools.appendChild(wrap);
+      // the problem ladder (cards proposal 2026-12-15, piece 3): a saved
+      // action under a problem carries its number, which opens it; one
+      // that may be made a problem is offered it HERE, apart from the
+      // flag in the title row. The host answers once its problems are read.
+      const road = o.isNew ? null : actionProblemRoad();
+      if (road !== null) {
+        const showMark = (m: ActionProblemMark) => {
+          const mark = el("button", "ltk-act-problemmark", m.label) as HTMLButtonElement;
+          mark.type = "button";
+          mark.title = `Under problem ${m.label}: ${m.title}. Open it.`;
+          mark.addEventListener("click", m.open);
+          tools.insertBefore(mark, tools.firstChild);
+        };
+        void road
+          .state(action)
+          .then((st) => {
+            if (st.under) return showMark(st.under);
+            if (!st.offered) return;
+            const mi = el("button", "ltk-kebab-item", "Make this a problem\u2026") as HTMLButtonElement;
+            mi.type = "button";
+            mi.setAttribute("role", "menuitem");
+            mi.title = "The issue needs a plan: a problem is raised, and this action stays as its first containment action";
+            mi.addEventListener("click", () => {
+              shut();
+              road.make({
+                action,
+                onMade: (m) => {
+                  mi.remove();
+                  showMark(m);
+                },
+              });
+            });
+            // above "Cancel this action…", which stays last
+            menu.insertBefore(mi, menu.lastElementChild);
+          })
+          .catch(() => undefined);
+      }
     }
     titleEl.appendChild(tools);
   }

@@ -208,6 +208,40 @@ export function actionAttachments(): ActionAttachmentsMount | null {
   return attachmentsProvider;
 }
 
+/** An action and the PROBLEM ladder (cards proposal 2026-12-15, piece
+ *  3): an action that did not resolve its issue is made a problem, and
+ *  stays as that problem's first containment action. The dialog is
+ *  shared with the controls and must not import the host's problems
+ *  code; it asks for this instead. null = no host: nothing is offered.
+ *
+ *  "Make this a problem…" stands in the ⋮ menu, APART from "⚑ Flag for
+ *  support" in the title row: the flag asks the level above for help
+ *  with this action; a problem says the issue needs a plan (walk item 6). */
+export interface ActionProblemMark {
+  /** "P-0142" */
+  label: string;
+  /** The problem's issue, for the hover. */
+  title: string;
+  open: () => void;
+}
+export interface ActionProblemRoad {
+  /** For a SAVED action: the problem it is under (shown as a mark that
+   *  opens it), or whether it may be made one. */
+  state: (action: LtkAction) => Promise<{ under: ActionProblemMark | null; offered: boolean }>;
+  /** Open the problem's dialog, filled from the action. `onMade` runs
+   *  once the problem exists; a cancel makes nothing and calls nothing. */
+  make: (req: { action: LtkAction; onMade: (mark: ActionProblemMark) => void }) => void;
+}
+let problemRoad: ActionProblemRoad | null = null;
+
+export function setActionProblemRoad(r: ActionProblemRoad | null): void {
+  problemRoad = r;
+}
+
+export function actionProblemRoad(): ActionProblemRoad | null {
+  return problemRoad;
+}
+
 /** Fired when the endorsement rule changed an action at the write (a
  *  closing road that could not apply it itself) — open lists refresh. */
 export const ACTION_RULED_EVENT = "ltk-action-ruled";

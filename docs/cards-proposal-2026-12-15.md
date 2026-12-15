@@ -1162,6 +1162,71 @@ On dev `v0.106.0-29-gc794266` ("App pushed successfully", 2026-12-16).
 
 **Stage B's test walk passed, four of four (2026-12-16)**, with O-3c, O-3d and O-3e built at Ben's word and O-3f, O-3g and O-3h found by him and fixed. Ben: "Pass, build stage C".
 
+#### Piece 3, stage C, as built (2026-12-16)
+
+Actions under a problem, the closing question, and an action made a
+problem. No schema.
+
+**One correction to the proposal, from the code.** The proposal tied
+an action to its problem by the action's `initiativeId`. The code
+reads that field as "this is an initiative's action, and no ritual's"
+(one link at most — `actionLinks.ts`), and `actionsForInitiatives`
+reads every such row for the roll-ups. An action on a meeting's card,
+made a problem's first containment action, would have stopped reading
+as the meeting's. **The link is kept on the PROBLEM**
+(`ProblemData.actions`: each action's id, under containment or
+countermeasure) and nothing is written to the action. Stage E decides
+what an action becomes when its problem is made an initiative.
+
+- **Under each part's words**, in the problem's popup
+  (`problems/problemActions.ts`): its actions — PDCA disc, words,
+  person, due — and "＋ Action". The standard action dialog, raised and
+  opened ABOVE the problem's popup (`app-pb-actionhost`). A new one
+  takes the problem's issue and its owner, has no "Linked to" field,
+  and lives on the card it was raised from (`actionHome`, the card's
+  own key) — so the meeting's action card and My day show it. ⋮ on a
+  row: move it to the other part, or take it off the problem (the
+  action stays).
+- **Read by id** (`actionsByIds`, twelve a request): a problem's
+  actions live wherever they were raised.
+- **"2 of 3 done"** under Containment and Countermeasure on the card
+  (`partTally`); one count on a narrow card's block. Read after the
+  list is drawn, and again on `ltk-actions-changed`. Done = finished,
+  awaiting endorsement or cancelled.
+- **Closing a problem with open actions ASKS** (walk item 3):
+  `promptChoice` — "Close the problem only", "Close them and the
+  problem", Cancel (the popup stays as it was). Closing them sets every
+  part done and settles each action by the one rule
+  (`closeForProblem` over `settleFromParts`); the store's write still
+  applies the endorsement rule.
+- **An action made a problem** (walk item 6): the shared dialog asks a
+  host hook (`setActionProblemRoad`, registered in `main.ts`, loaded on
+  first use; `problems/actionRoad.ts`). "Make this a problem…" stands
+  in the ⋮ menu, above "Cancel this action…", apart from the flag.
+  Offered by `mayBecomeProblem` (a meeting's card or no board; never an
+  initiative's, a priority's, or a cancelled one) and only when no
+  problem already holds it (`problemOfAction`). The problem's popup
+  opens over the action, at the board's organisation (or the raiser's
+  own place, for an action on no board), with the action's Issue and
+  its first person. Raise makes the action the first containment
+  action; Cancel makes nothing. **The mark:** the action's title row
+  then carries the problem's number, which opens it.
+- UAT-RIT-038, UAT-RIT-039. `problemsCard.test.ts` 25 tests.
+- **Seen in the harness:** the lists and "＋ Action"; an action opened
+  and raised above the popup; the tallies following; the closing
+  question, its Cancel, and all four actions closed by "Close them and
+  the problem"; "Make this a problem…" in the menu, its Cancel making
+  nothing, Raise making the problem (9 problems, 1 initiative), the
+  mark appearing and opening the problem with the action under it.
+  **Not seen running:** anything on dev; the mark and the menu line on
+  a REAL card's action dialog (the harness opens the app's own action
+  editor, not a card's); an action that needs endorsing being closed
+  with its problem; an action on no board.
+- **Not built, and said so:** the problem's number on an action's ROW
+  (the action card, My day). It shows in the action's dialog. A row
+  mark needs every list of actions to know the problems, which is a
+  read at each of them.
+
 ## Lean principles applied
 
 | Principle | Where |

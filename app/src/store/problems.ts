@@ -8,7 +8,7 @@ import { OrgRef, orgKey } from "../../../shared/schema/orgAddress";
 import { ActionPdca } from "../../../shared/schema/actions";
 import { Initiative, parseSnapshot } from "../improvement/initiativeModel";
 import { updatesFrom } from "../improvement/commentaryModel";
-import { nextProblemNo, problemNo, stampUpdate, titleOfIssue } from "../problems/model";
+import { nextProblemNo, ProblemActionRef, problemNo, stampUpdate, titleOfIssue } from "../problems/model";
 import { appendInitiativeEvent, listInitiativeEvents, listProblems, saveInitiative } from "./initiatives";
 
 type Actor = { whoId: string; who: string };
@@ -33,7 +33,7 @@ const raisedDay = (given: string | undefined, today: string): string => (given !
 /** Raise a problem at an organisation (a team's included). `raisedAt` is
  *  where it was raised when that differs from who owns it — a shared
  *  board's team on shift. */
-export async function raiseProblem(o: { org: OrgRef; draft: ProblemDraft; actor: Actor; raisedAt?: OrgRef }): Promise<Initiative> {
+export async function raiseProblem(o: { org: OrgRef; draft: ProblemDraft; actor: Actor; raisedAt?: OrgRef; firstAction?: string }): Promise<Initiative> {
   const all = await listProblems().catch(() => [] as Initiative[]);
   const today = todayIso();
   const i: Initiative = {
@@ -77,6 +77,7 @@ export async function raiseProblem(o: { org: OrgRef; draft: ProblemDraft; actor:
       madeInitiativeOn: "",
       updates: 0,
       lastUpdate: null,
+      actions: o.firstAction ? [{ id: o.firstAction, under: "containment" }] : [],
     },
   };
   if (i.problem && i.problem.pdca === "closed") i.status = "completed";
@@ -154,6 +155,18 @@ export async function levelUpdateStamp(i: Initiative, updates: ProblemUpdate[]):
   if (same) return i;
   const next: Initiative = { ...i, problem: latest ? stampUpdate(i.problem, latest, updates.length) : { ...i.problem, updates: 0, lastUpdate: null } };
   await saveInitiative(next).catch(() => undefined);
+  return next;
+}
+
+/** Save the list of actions under a problem. The problem is read
+ *  afresh first, so two people adding an action at once do not undo
+ *  each other, and only the list is replaced. Returns the row as saved. */
+export async function saveProblemActions(i: Initiative, change: (refs: ProblemActionRef[]) => ProblemActionRef[]): Promise<Initiative> {
+  if (!i.problem) return i;
+  const now = (await listProblems().catch(() => [] as Initiative[])).find((x) => x.id === i.id) ?? i;
+  if (!now.problem) return i;
+  const next: Initiative = { ...now, problem: { ...now.problem, actions: change(now.problem.actions) } };
+  await saveInitiative(next);
   return next;
 }
 

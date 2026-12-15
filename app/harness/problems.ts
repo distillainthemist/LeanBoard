@@ -19,7 +19,12 @@ import { parseFilters } from "../src/problems/model";
 import { listInitiatives, listProblems } from "../src/store/initiatives";
 import { saveSiteTeams, siteCompanies } from "../src/store/config";
 import { siteProblemOrder } from "../src/store/problemOrder";
-import { addProblemUpdate, raiseProblem } from "../src/store/problems";
+import { addProblemUpdate, raiseProblem, saveProblemActions } from "../src/store/problems";
+import { upsertActions } from "../src/store/actions";
+import { newAction } from "../../shared/schema/actions";
+import { setActionProblemRoad, setActionViewerProvider } from "../../shared/ui/actionLinkProvider";
+import { openActionEditor } from "../src/actions/quickAdd";
+import { makeProblem, problemStateOf } from "../src/problems/actionRoad";
 
 const q = new URLSearchParams(location.search);
 const host = document.getElementById("host")!;
@@ -75,6 +80,47 @@ void (async () => {
   await mk(RED, "Torque wrench out of calibration", { category: "quality", pdca: "do", who: { whoId: "u1", who: "Ben Pechey" } });
   await mk(AREA, "Leaking gland on pump 4", { category: "cost", pdca: "closed" });
   await mk(AREA, "Wrong labels on the sample bags", { category: "quality", pdca: "closed", who: { whoId: "u2", who: "Priya Deol" } });
+
+  // stage C: actions under P-0001 — one containment action done, one
+  // open, one countermeasure open — and a loose action on the board that
+  // is under no problem (the one to be made a problem)
+  const act = (id: string, text: string, who: { whoId: string; who: string }, done: boolean, due = "2026-12-20") => {
+    const a = newAction({ source: "problem", sourceId: p1.id });
+    a.id = id;
+    a.instanceId = "m-area:pc1";
+    a.issue = "Conveyor 3 trips on start";
+    a.description = text;
+    a.assignees = [{ whoId: who.whoId, who: who.who, done }];
+    a.due = due;
+    if (done) {
+      a.status = "done";
+      a.pdca = "closed";
+    }
+    return a;
+  };
+  const loose = act("a-loose", "Check the belt tension each shift", { whoId: "u3", who: "Sam Okafor" }, false, "2026-12-18");
+  loose.instanceId = "m-area:ab1";
+  loose.issue = "Belt 2 keeps tracking off";
+  await upsertActions([act("a-c1", "Fit the guard", { whoId: "u2", who: "Priya Deol" }, true), act("a-c2", "Brief every shift at start", { whoId: "u3", who: "Sam Okafor" }, false, "2026-12-10"), act("a-m1", "Order the sealed sensor", { whoId: "u2", who: "Priya Deol" }, false), loose]);
+  await saveProblemActions((await listProblems()).find((x) => x.id === p1.id)!, () => [
+    { id: "a-c1", under: "containment" },
+    { id: "a-c2", under: "containment" },
+    { id: "a-m1", under: "countermeasure" },
+  ]);
+  // the action dialog's hooks, as main.ts registers them
+  setActionViewerProvider(() => ben);
+  setActionProblemRoad({ state: problemStateOf, make: (req) => void makeProblem(req) });
+  const looseBtn = document.createElement("button");
+  looseBtn.className = "app-btn";
+  looseBtn.id = "loose";
+  looseBtn.textContent = "Open the loose action (on the board, under no problem)";
+  looseBtn.addEventListener("click", () => {
+    void import("../src/store/actions").then(async (m) => {
+      const a = (await m.actionsByIds(["a-loose"]))[0];
+      void openActionEditor(a, [ben], () => undefined);
+    });
+  });
+  host.appendChild(looseBtn);
 
   const tally = document.createElement("div");
   tally.id = "tally";

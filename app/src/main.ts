@@ -3,7 +3,7 @@
 // from the typed Dataverse store inside Power Apps, demo data on a bare
 // dev server.
 
-import { setActionAttachmentsProvider, setActionDirectoryProvider, setActionLinkProvider, setActionCommentTeller, setActionMessageProvider, setActionTeamProvider, setActionViewerProvider, setEndorsementLookup, setRescheduleProvider } from "../../shared/ui/actionLinkProvider";
+import { setActionAttachmentsProvider, setActionDirectoryProvider, setActionProblemRoad, setActionLinkProvider, setActionCommentTeller, setActionMessageProvider, setActionTeamProvider, setActionViewerProvider, setEndorsementLookup, setRescheduleProvider } from "../../shared/ui/actionLinkProvider";
 import { firstScreenMounted, whenFirstScreenLoaded } from "./store/reads";
 import { el, clear } from "../../shared/ui/dom";
 import { capDateYears } from "../../shared/ui/dateYear";
@@ -31,6 +31,13 @@ setActionDirectoryProvider(() =>
 // connectors — loaded on first use, never in the shell
 setActionTeamProvider(() => import("./actions/team").then((m) => m.teamRoad()));
 setActionMessageProvider((req) => void import("./actions/message").then((m) => m.openActionMessage(req)));
+// the problem ladder (cards proposal 2026-12-15, piece 3): an action's
+// mark when it is under a problem, and "Make this a problem…" in its ⋮
+// menu. The problems code loads when an action dialog first asks.
+setActionProblemRoad({
+  state: (action) => import("./problems/actionRoad").then((m) => m.problemStateOf(action)),
+  make: (req) => void import("./problems/actionRoad").then((m) => m.makeProblem(req)),
+});
 // "Tell the others" beside the comment box (report 17c, 2026-12-08):
 // the rules, the roster and the sender load on first use, never in the
 // shell (a static import of the rules put the action schema in it and

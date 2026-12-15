@@ -21,6 +21,8 @@ import type { Initiative } from "../improvement/initiativeModel";
 import { parseImprovementSettings } from "../improvement/templateModel";
 import { openMenu } from "../menu";
 import { saver } from "../saver";
+import type { ActionState } from "./model";
+import { partTally } from "./model";
 import { categoriesOf, categoryLabel, filtersSet, isProblem, parseFilters, passesFilters, placeMark, ProblemCategory, problemLate, problemNo, problemOpen, problemsOf, ProblemView, teamMark } from "./model";
 import { arrange, beforeFor, moveProblem, OrgProblemOrder, withHeld } from "./order";
 import { pictureMark, problemsSnapshotSvg, SNAPSHOT_PROBLEMS } from "./problemSnapshot";
@@ -78,6 +80,8 @@ export function mountProblemCard(opts: CardMount): () => void {
     /* no session storage: folded */
   }
   let dragging = "";
+  /** The actions under the listed problems, by id — for "2 of 3 done". */
+  let actionsById = new Map<string, ActionState>();
   const pic = saver(opts);
   /** The picture's mark as this meeting last held it: a reading that
    *  changes nothing saves nothing. */
@@ -117,6 +121,18 @@ export function mountProblemCard(opts: CardMount): () => void {
     full = withHeld(stored, held);
     paint();
     takePicture();
+    // the tallies arrive after the list: one read for every action
+    // under the problems shown, and the list never waits for it
+    const ids = open.flatMap((v) => (v.i.problem?.actions ?? []).map((r) => r.id));
+    if (ids.length === 0) {
+      actionsById = new Map();
+      return;
+    }
+    const { actionsByIds } = await import("../store/actions");
+    const got = await actionsByIds(ids).catch(() => null);
+    if (dead || got === null) return;
+    actionsById = new Map(got.map((a) => [a.id, { id: a.id, status: a.status }]));
+    paint();
   };
   const reload = () => void load().catch(() => undefined);
 
@@ -142,7 +158,7 @@ export function mountProblemCard(opts: CardMount): () => void {
     if (!org) return;
     const at = org;
     void import("./problemDialog").then((m) =>
-      m.openProblemDialog({ problem: i, org: at, raisedAt: i ? undefined : raisedAt, categories, people: opts.people.map((p) => ({ whoId: p.whoId, who: p.who })), actor: opts.viewer, canEdit, onChanged: reload })
+      m.openProblemDialog({ problem: i, org: at, raisedAt: i ? undefined : raisedAt, categories, people: opts.people.map((p) => ({ whoId: p.whoId, who: p.who })), actor: opts.viewer, canEdit, actionHome: opts.instanceKey, onChanged: reload })
     );
   };
 
@@ -284,6 +300,15 @@ export function mountProblemCard(opts: CardMount): () => void {
     if (text !== "") d.title = text;
     return d;
   };
+  /** A part's words, and "2 of 3 done" for the actions under it. */
+  const plan = (v: ProblemView, part: "containment" | "countermeasure"): HTMLElement[] => {
+    const p = v.i.problem;
+    if (!p) return [];
+    const out = [words(part === "containment" ? p.containment : p.countermeasure)];
+    const t = partTally(p.actions, part, actionsById);
+    if (t.of > 0) out.push(el("div", "app-pb-tally" + (t.done === t.of ? " app-pb-tally-all" : ""), t.text));
+    return out;
+  };
   const updatesCell = (v: ProblemView): HTMLElement => {
     const p = v.i.problem;
     const box = el("div", "app-pb-upd");
@@ -309,8 +334,8 @@ export function mountProblemCard(opts: CardMount): () => void {
     td("app-pb-catcell", categoryLabel(categories, p.category));
     const issue = td("app-pb-issue", el("span", undefined, i.title));
     issue.append(...marks(v));
-    td("app-pb-plan", words(p.containment));
-    td("app-pb-plan", words(p.countermeasure));
+    td("app-pb-plan", ...plan(v, "containment"));
+    td("app-pb-plan", ...plan(v, "countermeasure"));
     td("app-pb-who", (i.roles.owner ?? [])[0]?.who ?? "—");
     td("app-pb-due" + (problemLate(i, today) ? " app-pb-late" : ""), p.due !== "" ? shortDay(p.due) : "—");
     td("app-pb-status", statusCell(v, "app-pb-statusin"));
@@ -335,6 +360,10 @@ export function mountProblemCard(opts: CardMount): () => void {
     meta.append(el("span", undefined, categoryLabel(categories, p.category)), el("span", undefined, (i.roles.owner ?? [])[0]?.who ?? "No owner"));
     if (p.due !== "") meta.appendChild(el("span", problemLate(i, today) ? "app-pb-late" : undefined, `due ${shortDay(p.due)}`));
     meta.appendChild(statusCell(v, "app-pb-statusin"));
+    // every action under it, in one count
+    const tc = partTally(p.actions, "containment", actionsById);
+    const tm = partTally(p.actions, "countermeasure", actionsById);
+    if (tc.of + tm.of > 0) meta.appendChild(el("span", "app-pb-tally", `${tc.done + tm.done} of ${tc.of + tm.of} actions done`));
     b.append(top, meta);
     const ms = marks(v);
     if (ms.length > 0) {
@@ -456,7 +485,7 @@ export function mountProblemCard(opts: CardMount): () => void {
     past.addEventListener("click", () => {
       if (!org) return;
       const at = org;
-      void import("./pastProblems").then((m) => m.openPastProblems({ org: at, categories, people: opts.people.map((p) => ({ whoId: p.whoId, who: p.who })), actor: opts.viewer, canEdit, onChanged: reload }));
+      void import("./pastProblems").then((m) => m.openPastProblems({ org: at, categories, people: opts.people.map((p) => ({ whoId: p.whoId, who: p.who })), actor: opts.viewer, canEdit, actionHome: opts.instanceKey, onChanged: reload }));
     });
     tools.appendChild(past);
     if (canEdit) {
@@ -507,12 +536,16 @@ export function mountProblemCard(opts: CardMount): () => void {
       : null;
   ro?.observe(wrap);
 
+  // an action under a problem was changed somewhere: the tallies follow
+  window.addEventListener("ltk-actions-changed", reload);
+
   void load().catch((err) => {
     clear(wrap);
     wrap.appendChild(el("div", "app-board-note", `Problems could not load: ${err instanceof Error ? err.message : String(err)}`));
   });
   return () => {
     dead = true;
+    window.removeEventListener("ltk-actions-changed", reload);
     ro?.disconnect();
     wrap.remove();
   };

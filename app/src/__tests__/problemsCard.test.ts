@@ -6,7 +6,7 @@ import { orgKey, orgRef } from "../../../shared/schema/orgAddress";
 import { placeOfOccurrence } from "../../../shared/schema/recurrence";
 import type { Initiative } from "../improvement/initiativeModel";
 import { arrange, beforeFor, moveProblem, parseProblemOrder, pruneOrder, sameOrder, serializeProblemOrder, withHeld } from "../problems/order";
-import { filtersSet, matchesSearch, NO_FILTERS, parseFilters, parseProblem, passesFilters, pastProblems, placeMark, problemLate, problemsOf, stampUpdate, teamMark } from "../problems/model";
+import { actionSettled, filtersSet, matchesSearch, mayBecomeProblem, NO_FILTERS, openActionsOf, parseFilters, parseProblem, partTally, passesFilters, pastProblems, placeMark, problemLate, problemOfAction, problemsOf, stampUpdate, teamMark, withAction, withoutAction } from "../problems/model";
 import { problemsSnapshotSvg } from "../problems/problemSnapshot";
 
 const SITE = orgRef("Co", "Weipa");
@@ -233,5 +233,64 @@ describe("the card's picture", () => {
 
   it("says so when there are none", () => {
     expect(problemsSnapshotSvg({ org: "Bake", open: 0, late: 0, backlog: 0, rows: [] })).toContain("No open problems");
+  });
+});
+
+describe("the actions under a problem", () => {
+  const refs = parseProblem(JSON.stringify({ no: 1, category: "safety", actions: [{ id: "a1", under: "containment" }, { id: "a2", under: "containment" }, { id: "a3", under: "countermeasure" }, { id: "a1", under: "countermeasure" }, { id: "", under: "containment" }, { id: "a4" }] }))!.actions;
+  const byId = new Map([
+    ["a1", { id: "a1", status: "done" }],
+    ["a2", { id: "a2", status: "open" }],
+    ["a3", { id: "a3", status: "verify" }],
+    // a4 could not be read: gone, or not the viewer's to see
+  ]);
+
+  it("are parsed once each, and a part not named is containment", () => {
+    expect(refs).toEqual([
+      { id: "a1", under: "containment" },
+      { id: "a2", under: "containment" },
+      { id: "a3", under: "countermeasure" },
+      { id: "a4", under: "containment" },
+    ]);
+    expect(parseProblem(JSON.stringify({ no: 1 }))!.actions).toEqual([]);
+  });
+
+  it("are counted by part, over those that could be read", () => {
+    expect(partTally(refs, "containment", byId)).toEqual({ done: 1, of: 2, text: "1 of 2 done" });
+    // awaiting endorsement is done, for the count
+    expect(partTally(refs, "countermeasure", byId).text).toBe("1 of 1 done");
+    expect(partTally([], "containment", byId).text).toBe("");
+    expect(partTally(refs, "containment", new Map()).text).toBe("");
+  });
+
+  it("settled is done, awaiting endorsement or cancelled; the open ones are what closing asks about", () => {
+    expect(["done", "verify", "cancelled"].every((status) => actionSettled({ id: "x", status }))).toBe(true);
+    expect(actionSettled({ id: "x", status: "open" })).toBe(false);
+    expect(openActionsOf(refs, byId).map((a) => a.id)).toEqual(["a2"]);
+  });
+
+  it("move between the parts, and come off, without a second copy", () => {
+    expect(withAction(refs, "a2", "countermeasure").filter((r) => r.id === "a2")).toEqual([{ id: "a2", under: "countermeasure" }]);
+    expect(withAction(refs, "new", "containment").at(-1)).toEqual({ id: "new", under: "containment" });
+    expect(withoutAction(refs, "a1").some((r) => r.id === "a1")).toBe(false);
+  });
+
+  it("an action is under one problem at most, found from the problems", () => {
+    const p1 = row("p1", { actions: [{ id: "a1", under: "containment" }] });
+    const p2 = row("p2", { actions: [{ id: "a9", under: "countermeasure" }] });
+    expect(problemOfAction([p1, p2], "a9")?.id).toBe("p2");
+    expect(problemOfAction([p1, p2], "zz")).toBeNull();
+  });
+
+  it("an action may be made a problem from a meeting's card or from no board, never from something larger", () => {
+    expect(mayBecomeProblem({ instanceId: "m-area:ab1", status: "open" })).toBe(true);
+    expect(mayBecomeProblem({ instanceId: "m-area:board", status: "open" })).toBe(true);
+    expect(mayBecomeProblem({ instanceId: "hub:u1", status: "open" })).toBe(true);
+    expect(mayBecomeProblem({ instanceId: "m-area:ab1", status: "done" })).toBe(true); // done, and it still was not resolved
+    expect(mayBecomeProblem({ instanceId: "init-in1:c1", status: "open" })).toBe(false);
+    expect(mayBecomeProblem({ instanceId: "improvement:in1", status: "open" })).toBe(false);
+    expect(mayBecomeProblem({ instanceId: "priority:p1@abcd1234", status: "open" })).toBe(false);
+    expect(mayBecomeProblem({ instanceId: "m-area:ab1", initiativeId: "in1", status: "open" })).toBe(false);
+    expect(mayBecomeProblem({ instanceId: "m-area:ab1", status: "cancelled" })).toBe(false);
   });
 });

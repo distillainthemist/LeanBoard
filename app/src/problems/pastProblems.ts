@@ -15,6 +15,8 @@ export interface PastProblemsOpts {
   canEdit: boolean;
   /** Something was changed (a problem reopened): the card reads again. */
   onChanged: () => void;
+  /** Where an action raised under one of these lives (the card's key). */
+  actionHome?: string;
 }
 
 /** "16 Dec 2026": past problems span years. */
@@ -83,6 +85,7 @@ export function openPastProblems(o: PastProblemsOpts): void {
             people: o.people,
             actor: o.actor,
             canEdit: o.canEdit,
+            actionHome: o.actionHome,
             onChanged: () => {
               o.onChanged();
               void load();

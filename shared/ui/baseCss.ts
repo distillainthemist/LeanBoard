@@ -382,6 +382,8 @@ export const LTK_BASE_CSS = `
 /* the title row's tools, and "Flag for support": faint in the flag's
    colour until pressed, the full colour once flagged */
 .ltk-act-titletools { display: inline-flex; align-items: center; gap: 8px; }
+.ltk-act-problemmark { font: inherit; font-size: 12px; font-weight: 600; border: 1px solid var(--ltk-hairline); border-radius: 10px; padding: 1px 9px; background: transparent; color: var(--ltk-fg); cursor: pointer; white-space: nowrap; }
+.ltk-act-problemmark:hover { border-color: var(--ltk-accent); color: var(--ltk-accent); }
 /* the dialog's ⋮: Message, Duplicate, Cancel this action */
 .ltk-act-kebab { display: inline-flex; }
 .ltk-act-kebab .ltk-kebab-btn { width: 36px; height: 36px; min-width: 36px; min-height: 36px; border: 1px solid var(--ltk-hairline); border-radius: 6px; color: var(--ltk-fg); }

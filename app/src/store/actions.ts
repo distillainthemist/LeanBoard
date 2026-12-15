@@ -110,6 +110,20 @@ async function healInitiativeIds(actions: LtkAction[]): Promise<void> {
   }
 }
 
+/** The actions with these ids — a problem's (cards proposal 2026-12-15,
+ *  piece 3): its actions live wherever they were raised, and the problem
+ *  holds their ids. Asked twelve ids a request, so the address stays
+ *  short; an id that names nothing is simply not answered. */
+export async function actionsByIds(ids: string[]): Promise<LtkAction[]> {
+  const want = [...new Set(ids.filter((id) => id !== ""))];
+  if (want.length === 0) return [];
+  await whenSettled();
+  const chunks: string[][] = [];
+  for (let n = 0; n < want.length; n += 12) chunks.push(want.slice(n, n + 12));
+  const rows = (await Promise.all(chunks.map((c) => allWhere(Ben_ltkactionsService.getAll, c.map((id) => eq("ben_actionid", id)).join(" or "))))).flat();
+  return visible(rows.map(actionFromRow));
+}
+
 /** Every action linked to ANY initiative — one query for the cascade's
  *  R/A/G rollups and the Improvement rows (P6b). Reads the stamped id AND
  *  (2026-09-23) anything living on an initiative board, healing the id

@@ -31,6 +31,18 @@ export interface ProblemDialogOpts {
   canEdit: boolean;
   /** Something was saved: the list behind should read again. */
   onChanged: () => void;
+  /** Where an action raised under this problem lives: the card's own
+   *  key ("board:card"), so the meeting's board shows it. "" or absent =
+   *  the raiser's own list. */
+  actionHome?: string;
+  /** A NEW problem that arrives part filled — an action being made a
+   *  problem (walk item 6): its issue, its person. */
+  prefill?: { issue: string; who: { whoId: string; who: string } | null };
+  /** …and that action's id: it becomes the problem's first containment
+   *  action as the problem is raised. */
+  firstAction?: string;
+  /** A new problem was raised (before the dialog closes). */
+  onRaised?: (i: Initiative) => void;
 }
 
 const req = (): HTMLElement => {
@@ -44,6 +56,13 @@ const field = (label: string, control: HTMLElement, required = false): HTMLEleme
   if (required) l.appendChild(req());
   f.append(l, control);
   return f;
+};
+
+/** The LOCAL day of a moment, as the card shows it. */
+const localDay = (iso: string): string => {
+  const d = new Date(iso);
+  if (Number.isNaN(d.getTime())) return iso.slice(0, 10);
+  return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, "0")}-${String(d.getDate()).padStart(2, "0")}`;
 };
 
 export function openProblemDialog(o: ProblemDialogOpts): void {
@@ -80,7 +99,7 @@ export function openProblemDialog(o: ProblemDialogOpts): void {
     t.rows = rows;
     return t;
   };
-  const issue = area(i ? i.description || i.title : "", "What is going wrong?", 3);
+  const issue = area(i ? i.description || i.title : (o.prefill?.issue ?? ""), "What is going wrong?", 3);
   const containment = area(p?.containment ?? "", "What is being done to contain it", 3);
   const countermeasure = area(p?.countermeasure ?? "", "What will stop it happening again", 3);
   const due = el("input", "app-input") as HTMLInputElement;
@@ -94,7 +113,7 @@ export function openProblemDialog(o: ProblemDialogOpts): void {
   raised.value = p?.raisedOn || todayIso();
 
   // who: one person, by the app's one type-ahead
-  let who: { whoId: string; who: string } | null = i ? (i.roles.owner ?? [])[0] ?? null : null;
+  let who: { whoId: string; who: string } | null = i ? (i.roles.owner ?? [])[0] ?? null : (o.prefill?.who ?? null);
   const whoPick = buildTypeAhead({
     placeholder: "Type a name…",
     label: "Who owns this problem",
@@ -143,7 +162,34 @@ export function openProblemDialog(o: ProblemDialogOpts): void {
 
   const cols = el("div", "app-pb-cols");
   const left = el("div", "app-pb-col");
-  left.append(field("Issue", issue, true), field("Containment", containment), field("Countermeasure", countermeasure));
+  // each part's ACTIONS stand under its words (stage C), once the
+  // problem exists: an action needs a problem to be under
+  const containmentActs = el("div", "app-pb-actshost");
+  const countermeasureActs = el("div", "app-pb-actshost");
+  left.append(field("Issue", issue, true), field("Containment", containment), containmentActs, field("Countermeasure", countermeasure), countermeasureActs);
+  if (i && i.rowId) {
+    void import("./problemActions").then((m) => {
+      if (!scrim.isConnected || !i) return;
+      const reads: (() => void)[] = [];
+      const mount = (host: HTMLElement, part: "containment" | "countermeasure") =>
+        m.mountPartActions({
+          host,
+          part,
+          problem: () => i as Initiative,
+          onProblem: (next) => {
+            i = next;
+            // an action moved between the parts: both lists read again
+            for (const r of reads) r();
+          },
+          home: o.actionHome ?? "",
+          people: o.people,
+          actor: o.actor,
+          canEdit: o.canEdit,
+          onChanged: o.onChanged,
+        });
+      reads.push(mount(containmentActs, "containment"), mount(countermeasureActs, "countermeasure"));
+    });
+  }
   const right = el("div", "app-pb-col");
   const pair = el("div", "app-pb-pair");
   pair.append(field("Category", category, true), field("Who", whoPick.el));
@@ -187,7 +233,7 @@ export function openProblemDialog(o: ProblemDialogOpts): void {
       else if (ups.length === 0) list.appendChild(el("div", "app-cp-muted", "No updates yet."));
       for (const u of ups ?? []) {
         const row = el("div", "app-pb-update");
-        row.append(el("div", "app-pb-update-by", `${u.who || "Someone"} · ${u.at.slice(0, 10)}`), el("div", "app-pb-update-text", u.text));
+        row.append(el("div", "app-pb-update-by", `${u.who || "Someone"} · ${localDay(u.at)}`), el("div", "app-pb-update-text", u.text));
         list.appendChild(row);
       }
     };
@@ -245,14 +291,57 @@ export function openProblemDialog(o: ProblemDialogOpts): void {
   issue.addEventListener("input", hold);
   category.addEventListener("change", hold);
   hold();
+  const STAYED = Symbol("stayed");
+  const wasNew = () => o.problem === undefined;
+  /** Closing a problem whose actions are still open ASKS (walk item 3):
+   *  close them with it, close the problem only, or stay. Resolves false
+   *  when the person cancels; closes the actions itself when asked to. */
+  const closingAnswer = async (): Promise<boolean> => {
+    const p = i?.problem;
+    if (!i || !p || pdca !== "closed" || p.pdca === "closed" || p.actions.length === 0) return true;
+    const [{ actionsByIds, upsertActions }, { openActionsOf }, { closeForProblem }, { promptChoice }] = await Promise.all([import("../store/actions"), import("./model"), import("./problemActions"), import("../prompts")]);
+    const all = await actionsByIds(p.actions.map((r) => r.id)).catch(() => []);
+    const open = openActionsOf(p.actions, new Map(all.map((a) => [a.id, a])));
+    if (open.length === 0) return true;
+    const n = open.length;
+    const answer = await promptChoice({
+      title: `${n} ${n === 1 ? "action" : "actions"} under this problem ${n === 1 ? "is" : "are"} still open`,
+      note: open
+        .slice(0, 6)
+        .map((a) => `\u2022 ${a.description || a.issue}`)
+        .join("\n"),
+      choices: [
+        { key: "only", label: "Close the problem only" },
+        { key: "all", label: n === 1 ? "Close it and the problem" : "Close them and the problem", primary: true },
+      ],
+    });
+    if (answer === null) return false;
+    if (answer === "all") {
+      for (const a of open) closeForProblem(a);
+      await upsertActions(open);
+      const { bumpChange } = await import("../store/changes");
+      bumpChange("actions");
+      window.dispatchEvent(new CustomEvent("ltk-actions-changed"));
+    }
+    return true;
+  };
   save.addEventListener("click", () => {
     if (problemErrors({ issue: issue.value, category: category.value }).length > 0) return;
     save.disabled = true;
     note.textContent = "Saving…";
-    void import("../store/problems")
-      .then((m) => (i ? m.saveProblem(i, draft(), o.actor) : m.raiseProblem({ org: o.org, draft: draft(), actor: o.actor, raisedAt: o.raisedAt })))
+    void closingAnswer()
+      .then((go) => {
+        if (!go) {
+          note.textContent = "";
+          save.disabled = false;
+          return Promise.reject(STAYED);
+        }
+        return import("../store/problems");
+      })
+      .then((m) => (i ? m.saveProblem(i, draft(), o.actor) : m.raiseProblem({ org: o.org, draft: draft(), actor: o.actor, raisedAt: o.raisedAt, firstAction: o.firstAction })))
       .then(
         (saved) => {
+          if (wasNew()) o.onRaised?.(saved);
           // Raise and Save both CLOSE (Ben, stage A walk, 2026-12-16):
           // the card shows the new problem with its number, and its row
           // opens it again for updates and attachments
@@ -261,7 +350,8 @@ export function openProblemDialog(o: ProblemDialogOpts): void {
           teardown();
           close();
         },
-        () => {
+        (why) => {
+          if (why === STAYED) return; // the closing question was cancelled
           note.textContent = "Not saved. Check the connection and try again.";
           save.disabled = false;
         }

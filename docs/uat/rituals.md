@@ -456,3 +456,33 @@ steps:
 6. Open that team's own ritual and its Problems card.
 7. Back in the area card's setup, choose that team under Team and save. Read the card.
 expected: step 1 Common holds no filters; "Card specific" never stays on "Loading…", however long Common was shown first; it holds "Problems shown": Category ticks, an Owner box reading "Everyone", "Only problems raised here", and a Team select listing "Every team" and the area's teams; step 2 the card redraws a moment later with that category only; in the meeting its heading carries "filtered" and lists that category only; step 3 each choice narrows the card; "Show everything" clears them all and the button goes; step 4 the button's hover and the dialog's line name the team on shift ("on <team>'s shift"); step 5 the problem is the AREA's, and its issue carries the team's name as a mark; step 6 the team's own card lists the same problem, marked "with <area>"; step 7 the area's card lists only the problems marked with that team
+
+### UAT-RIT-038 — A problem's actions, and closing a problem that has them
+persona: participant
+modules: problems/problemActions.ts problems/problemDialog.ts problems/problemCard.ts problems/model.ts store/problems.ts store/actions.ts
+preconditions: a ritual with a Problems card and an action card (an Action board) on the same board; an open problem on the Problems card with a containment and a countermeasure written
+steps:
+1. Open the meeting and the Problems card. Open the problem and read under Containment and under Countermeasure.
+2. Press "＋ Action" under Containment. Read the dialog. Give it an action, a person and a due date, and press Raise.
+3. Raise a second action under Containment and one under Countermeasure. Close the problem's popup and read its row.
+4. Open the problem, open one containment action from its row, press Closed and Save. Read the list, then close the popup and read the row.
+5. Go to the meeting's action card (the Action board) and read it. Open My day as the action's assignee.
+6. Open the problem. Press ⋮ on a containment action and choose "Move under Countermeasure". Press ⋮ on another and choose "Take off this problem".
+7. Press Closed on the problem and Save. Read the question, and press Cancel.
+8. Press Save again and choose "Close the problem only". Reopen it from Past problems (press Do and Save), then press Closed and Save again and choose "Close them and the problem".
+9. Read the meeting's action card.
+expected: step 1 each part has a "＋ Action" under its words; step 2 the standard action dialog opens ABOVE the problem's popup, headed "Raise action", with the problem's issue as its Issue, the problem's owner ticked, and no "Linked to" field; step 3 each action is listed under its part with its PDCA disc, its person and its due date; on the card the row reads "0 of 2 done" under Containment and "0 of 1 done" under Countermeasure; step 4 the closed action is struck through; the row reads "1 of 2 done"; step 5 the actions raised under the problem are on the meeting's action card, as any action raised in the meeting is, and in the assignee's My day; step 6 the action moves to the other part; the one taken off leaves the problem and is STILL on the meeting's action card; step 7 the question reads "n actions under this problem are still open", names them, and offers "Close the problem only" and "Close them and the problem"; Cancel leaves the problem as it was, popup open; step 8 "Close the problem only" closes it and leaves its actions open; "Close them and the problem" closes every open action under it; step 9 those actions read done (or awaiting endorsement, where the board asks for it)
+
+### UAT-RIT-039 — An action made a problem
+persona: participant
+modules: problems/actionRoad.ts problems/model.ts problems/problemDialog.ts shared/ui/actionUi.ts shared/ui/actionLinkProvider.ts main.ts store/problems.ts
+preconditions: a ritual whose board belongs to an area or a team, with an action card and a Problems card; an open action on the action card with an Issue and one assignee; an initiative with an action on its board
+steps:
+1. Open the action on the meeting's action card. Read the title row, then press ⋮ and read the menu.
+2. Choose "Make this a problem…" and read the popup. Press Cancel. Read the action's dialog and press ⋮ again.
+3. Choose "Make this a problem…" again, choose a category and press Raise.
+4. Read the action's title row and press ⋮. Press the problem's number.
+5. Close both popups. Read the Problems card and the action card. Open My day as the assignee.
+6. Open the action again from the action card.
+7. Open an action on an initiative's board and press ⋮.
+expected: step 1 "⚑ Flag for support" stands in the title row; the ⋮ menu lists "Make this a problem…" above "Cancel this action…" — apart from the flag; step 2 the problem's popup opens ABOVE the action, headed "New problem" at the board's organisation, with the action's Issue as its issue and the action's person under Who; Raise is greyed until a category is chosen; after Cancel nothing was made: the menu still offers it; step 3 the popup closes; step 4 the action's title row carries the problem's number (hover: "Under problem P-…: <issue>. Open it."); the menu no longer offers "Make this a problem…"; the number opens the problem, whose FIRST containment action is this action; step 5 the Problems card lists the new problem, "0 of 1 done" under Containment; the action is unchanged on the action card and in My day; step 6 it still carries the problem's number; step 7 an initiative's action is not offered "Make this a problem…"
