@@ -1304,6 +1304,9 @@ On dev `v0.106.0-42-gd349cef` ("App pushed successfully", 2026-12-16).
 |---|---|---|
 | 1 | "⚑ Flag for support" and its question, an empty note refused; the flag's line, the ⚑ column and the heading's count on the team's card; the team's problem on the AREA's card with Acknowledge; one tap; the team's row following; the area ranking it in its own order — on `v0.106.0-42-gd349cef` | Pass 2026-12-16 |
 | 2 | "Flag onward" with the note filled; the line naming each level and its acknowledgement; the department's card listing it and the site's not; the team's row following; "Clear flag" from the top level taking it off both lists; the updates' three lines; no flag on a site's problem; the flagged-only filter | Pass 2026-12-16 |
+| 3 | "Assign to…" behind ⋮, listing only what is beneath; Assign held until a choice; the owners told by Teams, the assign made first; the area's card keeping the problem "with <team>"; the team's row "from <area>" and "No owner yet", then its owner; no ⋮ on a team's problem; an assign with the tick off | Pass 2026-12-16 |
+
+**Stage D's test walk passed, three of three (2026-12-16).** Ben: "Pass, build stage E".
 
 ## Lean principles applied
 
