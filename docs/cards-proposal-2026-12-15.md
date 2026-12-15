@@ -587,6 +587,7 @@ team; item 5, start clean).
 
 | # | Check | Result |
 |---|---|---|
+| 1 | Users: the Team column; Team greyed with no area; it offers the area's teams only; a changed area clears it; kept across a tab change; a team then its area renamed in Organisation and the person's row following both, and back. On `v0.105.0-32-g6a73ba2` | Pass 2026-12-15 |
 
 ## Lean principles applied
 
