@@ -797,6 +797,7 @@ linking a meeting to set of crews on the roster?"
 |---|---|---|
 | 1, the place on shift | The place's OWN NAME, with no word in front: the walk header "Day shift · Curtis", My day "Curtis", the scheduler's filter "Showing Curtis" / "Just Curtis" / "Show every shift". Not the team's name: one shift keeps one name on every board | Choice 1 |
 | 2, "＋ Cascade to team…" on an action | REWORD ONLY: the button "＋ Cascade to reports…", the panel "Cascade to a leader's reports". It reads a leader's reporting line from the directory and has nothing to do with a team in the tree. Cascading an action to a real team's members is NOT built here: a new capability, with its own question (assignees are named people and would stay after leaving the team); likely to come up in piece 3 | Choice 1 |
+| 3, two more labels that say "team" | The cascade floor option "Down to team (area)" → "Down to area" (it names an area; priorities stop there). The Improvement tab's group "Owned by my team · n" → "Owned by my organisations · n" (the initiatives of the organisations a person owns; reads the same to a site manager and, later, to a team's owner) | Choice 1 |
 | Rewordings made without a question | The wizard's review "Places"; the roster preview "at least one place" and "The first place starts the sequence…"; the scheduler card's settings "Places" / "Place names in roster order"; the older People screen loses its "Crew" box and lists a person's team | Stated with item 1; not objected to |
 
 ## Lean principles applied
