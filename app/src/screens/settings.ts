@@ -26,7 +26,6 @@ import { statusChip } from "../../../shared/ui/format";
 import { boardHash, boardUrl } from "../links";
 import { bootFail, showLoading } from "../loading";
 import { setLeaveGuard } from "../navGuard";
-import { teamsAfterAreaRemoved, teamsAfterAreaRename, teamsAfterDepartmentRemoved, teamsAfterDepartmentRename } from "../../../shared/schema/teams";
 import { confirmRemoval, progressNote, promptConfirm, promptText, promptUnsaved } from "../prompts";
 import { currentViewer, detectHost } from "../runtime";
 import { EmulatedRole, effectivePerson, setViewAsRole, viewAsRole } from "../viewAs";
@@ -2472,7 +2471,7 @@ async function renderOrg(
           delete owners.areas[k];
         }
       }
-      teamsBySite[site] = teamsAfterDepartmentRename(teamsBySite[site] ?? [], d.department, name);
+      teamsEd.departmentRenamed(site, d.department, name);
       d.department = name;
       redraw();
     })();
@@ -2503,33 +2502,16 @@ async function renderOrg(
         owners.areas[`${d.department}/${name}`] = owners.areas[oldKey];
         delete owners.areas[oldKey];
       }
-      teamsBySite[site] = teamsAfterAreaRename(teamsBySite[site] ?? [], d.department, a, name);
+      teamsEd.areaRenamed(site, d.department, a, name);
       d.areas[ai] = name;
       redraw();
     })();
   };
 
   // ---- an area's TEAMS (2026-12-15, the fifth level) ------------------------
-  // Drawn by screens/orgTeams.ts, loaded here on demand: the Settings
-  // chunk sits at its size ceiling, and the team level (and the rosters
-  // that follow it) must not be carried by everyone who opens Settings.
-  const { buildTeamList } = await import("./orgTeams");
-  const teamList = (site: string, department: string, area: string, canEdit: boolean, redraw: () => void): HTMLElement =>
-    buildTeamList({
-      department,
-      area,
-      canEdit,
-      teams: () => teamsBySite[site] ?? [],
-      setTeams: (next) => {
-        teamsBySite[site] = next;
-        touched.add(site);
-      },
-      redraw,
-      ownerChip: (current, apply) => ownerChip(current, canEdit, { site, department }, apply),
-      editBtn,
-      removeBtn,
-      adder,
-    });
+  // screens/orgTeams.ts, loaded on demand: the Settings chunk sits at
+  // its size ceiling, so the team level lives outside it.
+  const teamsEd = (await import("./orgTeams")).teamsEditor({ teams: teamsBySite, touched, ownerChip, editBtn, removeBtn, adder });
 
   // ---- the hierarchy ----
 
@@ -2736,7 +2718,7 @@ async function renderOrg(
             for (const k of Object.keys(owners.areas)) {
               if (k.startsWith(`${d.department}/`)) delete owners.areas[k];
             }
-            teamsBySite[site] = teamsAfterDepartmentRemoved(teamsBySite[site] ?? [], d.department);
+            teamsEd.departmentRemoved(site, d.department);
             redraw();
           })
         );
@@ -2772,14 +2754,13 @@ async function renderOrg(
               d.areas = d.areas.filter((x) => x !== a);
               pendingRemovals.push([site, d.department, a]);
               delete owners.areas[`${d.department}/${a}`];
-              // a team is never left without an area: they go with it
-              teamsBySite[site] = teamsAfterAreaRemoved(teamsBySite[site] ?? [], d.department, a);
+              teamsEd.areaRemoved(site, d.department, a);
               redraw();
             })
           );
         }
         areaBox.appendChild(ar);
-        areaBox.appendChild(teamList(site, d.department, a, canEdit, redraw));
+        areaBox.appendChild(teamsEd.list(site, d.department, a, canEdit, redraw));
       });
       if (d.areas.length === 0) areaBox.appendChild(el("div", "app-org-empty", "No areas"));
       if (canEdit) {

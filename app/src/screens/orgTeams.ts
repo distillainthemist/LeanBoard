@@ -9,7 +9,7 @@
 // Settings chunk sits at its size ceiling.
 
 import { el } from "../../../shared/ui/dom";
-import { addTeam, removeTeam, renameTeam, TeamDef, TeamOwner, teamNameProblem, teamsOf, updateTeam } from "../../../shared/schema/teams";
+import { addTeam, removeTeam, renameTeam, TeamDef, TeamOwner, teamNameProblem, teamsAfterAreaRemoved, teamsAfterAreaRename, teamsAfterDepartmentRemoved, teamsAfterDepartmentRename, teamsOf, updateTeam } from "../../../shared/schema/teams";
 import { promptConfirm, promptText } from "../prompts";
 
 export interface TeamListDeps {
@@ -28,6 +28,53 @@ export interface TeamListDeps {
   editBtn: (title: string, onClick: () => void) => HTMLElement;
   removeBtn: (onClick: () => void) => HTMLElement;
   adder: (placeholder: string, onAdd: (v: string) => void) => HTMLElement;
+}
+
+/** What the Organisation editor asks of this module: an area's team
+ *  rows, and what happens to teams when the tree above them changes. */
+export interface TeamsEditor {
+  list: (site: string, department: string, area: string, canEdit: boolean, redraw: () => void) => HTMLElement;
+  departmentRenamed: (site: string, from: string, to: string) => void;
+  areaRenamed: (site: string, department: string, from: string, to: string) => void;
+  /** A team is never left without an area: they go with it. */
+  areaRemoved: (site: string, department: string, area: string) => void;
+  departmentRemoved: (site: string, department: string) => void;
+}
+
+export function teamsEditor(o: {
+  /** Each site's teams, as the editor holds them (changed in place). */
+  teams: Record<string, TeamDef[]>;
+  /** The sites with unsaved changes. */
+  touched: Set<string>;
+  ownerChip: (current: TeamOwner | undefined, canEdit: boolean, at: { site: string; department: string }, apply: (p: TeamOwner | null) => void) => HTMLElement;
+  editBtn: TeamListDeps["editBtn"];
+  removeBtn: TeamListDeps["removeBtn"];
+  adder: TeamListDeps["adder"];
+}): TeamsEditor {
+  const of = (site: string) => o.teams[site] ?? [];
+  const set = (site: string, next: TeamDef[]) => {
+    o.teams[site] = next;
+    o.touched.add(site);
+  };
+  return {
+    list: (site, department, area, canEdit, redraw) =>
+      buildTeamList({
+        department,
+        area,
+        canEdit,
+        teams: () => of(site),
+        setTeams: (next) => set(site, next),
+        redraw,
+        ownerChip: (current, apply) => o.ownerChip(current, canEdit, { site, department }, apply),
+        editBtn: o.editBtn,
+        removeBtn: o.removeBtn,
+        adder: o.adder,
+      }),
+    departmentRenamed: (site, from, to) => set(site, teamsAfterDepartmentRename(of(site), from, to)),
+    areaRenamed: (site, department, from, to) => set(site, teamsAfterAreaRename(of(site), department, from, to)),
+    areaRemoved: (site, department, area) => set(site, teamsAfterAreaRemoved(of(site), department, area)),
+    departmentRemoved: (site, department) => set(site, teamsAfterDepartmentRemoved(of(site), department)),
+  };
 }
 
 export function buildTeamList(d: TeamListDeps): HTMLElement {
