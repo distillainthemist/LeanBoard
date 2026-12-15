@@ -148,9 +148,13 @@ export function openAssignDialog(o: AssignDialogOpts): void {
           (next) => {
             o.onAssigned(next);
             close();
-            // the receiving owners, other than whoever assigned it, who
-            // can be reached: offered the message. Nobody = no panel.
-            const refs = ownersOf(to);
+            // the receiving owners who can be reached, other than whoever
+            // assigned it: offered the message. Nobody = no panel.
+            // …and the person named as the problem's owner there: it is
+            // theirs now, whether or not they own the organisation (Ben,
+            // 2026-12-16: with himself the team's only owner, nobody was
+            // left to tell and no panel opened)
+            const refs = [...ownersOf(to), ...(who ? [who] : [])];
             const people = stepRecipients(
               refs.map((r) => r.whoId),
               (id) => refs.find((r) => r.whoId === id)?.who ?? "",
