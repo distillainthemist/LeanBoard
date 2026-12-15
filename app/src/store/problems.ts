@@ -8,7 +8,9 @@ import { OrgRef, orgKey } from "../../../shared/schema/orgAddress";
 import { ActionPdca } from "../../../shared/schema/actions";
 import { Initiative, parseSnapshot } from "../improvement/initiativeModel";
 import { updatesFrom } from "../improvement/commentaryModel";
-import { nextProblemNo, ProblemActionRef, problemNo, stampUpdate, titleOfIssue } from "../problems/model";
+import { nextProblemNo, ProblemActionRef, problemNo, problemOrg, stampUpdate, titleOfIssue } from "../problems/model";
+import { acknowledged, assignedTo, flagCleared, flaggedUp, nextFlagTarget } from "../problems/flag";
+import { orgName } from "../../../shared/schema/orgAddress";
 import { appendInitiativeEvent, listInitiativeEvents, listProblems, saveInitiative } from "./initiatives";
 
 type Actor = { whoId: string; who: string };
@@ -78,6 +80,8 @@ export async function raiseProblem(o: { org: OrgRef; draft: ProblemDraft; actor:
       updates: 0,
       lastUpdate: null,
       actions: o.firstAction ? [{ id: o.firstAction, under: "containment" }] : [],
+      flag: null,
+      passedBy: [],
     },
   };
   if (i.problem && i.problem.pdca === "closed") i.status = "completed";
@@ -168,6 +172,69 @@ export async function saveProblemActions(i: Initiative, change: (refs: ProblemAc
   const next: Initiative = { ...now, problem: { ...now.problem, actions: change(now.problem.actions) } };
   await saveInitiative(next);
   return next;
+}
+
+// ---- the flag, and assigning down (stage D) ---------------------------------
+
+/** Change a problem from the row as it stands NOW (two people acting on
+ *  one problem must not undo each other), with ONE save. `line`, when
+ *  given, is written to its updates and stamped as its latest. Returns
+ *  the row as saved, or the row unchanged when `change` gives nothing. */
+async function changeProblem(i: Initiative, change: (now: Initiative) => Partial<Initiative> | null, line: string, actor: Actor): Promise<Initiative> {
+  const now = (await listProblems().catch(() => [] as Initiative[])).find((x) => x.id === i.id) ?? i;
+  const patch = change(now);
+  if (!patch || !now.problem) return now;
+  let next: Initiative = { ...now, ...patch };
+  if (line !== "" && next.rowId && next.problem) {
+    await appendInitiativeEvent(next, "comment", { high: line, low: "", next: "", support: "" }, actor).catch(() => undefined);
+    next = { ...next, problem: stampUpdate(next.problem, { text: line, at: nowIso(), who: actor.who }, next.problem.updates + 1) };
+  }
+  await saveInitiative(next);
+  return next;
+}
+
+/** Flag a problem for support, one level up — or onward, when it is
+ *  already flagged. The row's own flag is set with it, so the flag is
+ *  the initiative's the day the problem is made one. */
+export function flagProblem(i: Initiative, note: string, actor: Actor): Promise<Initiative> {
+  return changeProblem(
+    i,
+    (now) => {
+      const problem = flaggedUp(now, note, actor, nowIso());
+      return problem ? { problem, flag: "flag", flagNote: problem.flag?.note ?? "" } : null;
+    },
+    (() => {
+      const to = nextFlagTarget(i);
+      return to ? `\u2691 Flagged to ${orgName(to)}: ${note.trim()}` : "";
+    })(),
+    actor
+  );
+}
+
+/** Acknowledge a flag at the level it was flagged to: one tap, no line. */
+export function acknowledgeFlag(i: Initiative, org: string, actor: Actor): Promise<Initiative> {
+  return changeProblem(i, (now) => (now.problem ? { problem: acknowledged(now.problem, org, actor, nowIso()) } : null), "", actor);
+}
+
+/** Clear the flag — by anyone who can use either board. */
+export function clearProblemFlag(i: Initiative, actor: Actor): Promise<Initiative> {
+  return changeProblem(i, (now) => (now.problem?.flag ? { problem: flagCleared(now.problem), flag: "", flagNote: "" } : null), "\u2691 Flag cleared", actor);
+}
+
+/** Assign a problem to an organisation beneath its own. It is theirs at
+ *  once: its organisation, its team, its owner (none = "No owner yet").
+ *  Any flag is dropped — the level above has acted. */
+export function assignProblem(i: Initiative, target: OrgRef, owner: { whoId: string; who: string } | null, note: string, actor: Actor): Promise<Initiative> {
+  const from = orgName(problemOrg(i));
+  return changeProblem(
+    i,
+    (now) => {
+      const moved = assignedTo(now, target);
+      return moved ? { org: moved.org, problem: moved.problem, roles: { ...now.roles, owner: owner ? [owner] : [] }, flag: "", flagNote: "" } : null;
+    },
+    `Assigned to ${orgName(target)} by ${from}${note.trim() !== "" ? `: ${note.trim()}` : ""}`,
+    actor
+  );
 }
 
 export { nowIso };

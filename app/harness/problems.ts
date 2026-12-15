@@ -17,7 +17,7 @@ import { mountProblemCard } from "../src/problems/problemCard";
 import { mountProblemFilters } from "../src/problems/cardFilterSettings";
 import { parseFilters } from "../src/problems/model";
 import { listInitiatives, listProblems } from "../src/store/initiatives";
-import { saveSiteTeams, siteCompanies } from "../src/store/config";
+import { saveSiteDepartments, saveSiteOwners, saveSiteTeams, siteCompanies } from "../src/store/config";
 import { siteProblemOrder } from "../src/store/problemOrder";
 import { addProblemUpdate, raiseProblem, saveProblemActions } from "../src/store/problems";
 import { upsertActions } from "../src/store/actions";
@@ -55,10 +55,14 @@ void (async () => {
     } as never);
   await board("m-team", "Red crew huddle", { site: "Weipa", department: "Mining", area: "Bake", team: "Red" });
   await board("m-area", "Bake start of shift", { site: "Weipa", department: "Mining", area: "Bake" });
+  await board("m-dept", "Mining weekly", { site: "Weipa", department: "Mining" });
 
-  // the area's teams, so the card's settings can offer one
+  // the tree beneath the site, its teams and their owners: what a
+  // problem can be assigned down to, and who would be told (stage D)
+  await saveSiteDepartments("Weipa", JSON.stringify([{ department: "Mining", areas: ["Bake", "Haul"] }, { department: "Processing", areas: [] }]));
+  await saveSiteOwners("Weipa", { site: { whoId: "u1", who: "Ben Pechey" }, departments: { Mining: { whoId: "u2", who: "Priya Deol" } }, areas: { "Mining/Bake": { whoId: "u2", who: "Priya Deol" } } });
   await saveSiteTeams("Weipa", [
-    { department: "Mining", area: "Bake", team: "Red", owners: [], pattern: "", place: "" },
+    { department: "Mining", area: "Bake", team: "Red", owners: [{ whoId: "u2", who: "Priya Deol" }], pattern: "", place: "" },
     { department: "Mining", area: "Bake", team: "Blue", owners: [], pattern: "", place: "" },
   ]);
   const ben = { whoId: "u1", who: "Ben Pechey" };
@@ -207,5 +211,7 @@ void (async () => {
   }
   mount(panel("Its area's board (Weipa › Mining › Bake)", "", 460), "m-area", q.get("filters") === "1" ? { problemFilters: { categories: ["quality"] } } : {});
   mount(panel("A team's own board (Weipa › Mining › Bake › Red)", "", 240), "m-team");
+  // stage D: the level above the area, where an area's flag is seen
+  if (q.get("dept") === "1") mount(panel("The department's board (Weipa › Mining)", "", 260), "m-dept");
   if (q.get("closed") === "1") mount(panel("A closed meeting: read-only", "", 260), "m-area", {}, true);
 })();

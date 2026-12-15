@@ -8,6 +8,7 @@ import type { Initiative } from "../improvement/initiativeModel";
 import { arrange, beforeFor, moveProblem, parseProblemOrder, pruneOrder, sameOrder, serializeProblemOrder, withHeld } from "../problems/order";
 import { actionSettled, filtersSet, matchesSearch, mayBecomeProblem, NO_FILTERS, openActionsOf, parseFilters, parseProblem, partTally, passesFilters, pastProblems, placeMark, problemLate, problemOfAction, problemsOf, stampUpdate, teamMark, withAction, withoutAction } from "../problems/model";
 import { problemsSnapshotSvg } from "../problems/problemSnapshot";
+import { acknowledged, assignedTo, flagCleared, flaggedTo, flaggedUp, flagWords, isBeneath, levelAbove, nextFlagTarget, orgsBeneath, parseFlag } from "../problems/flag";
 
 const SITE = orgRef("Co", "Weipa");
 const AREA = orgRef("Co", "Weipa", "Ops", "Bake");
@@ -99,7 +100,7 @@ describe("the card's filters and marks", () => {
 
   it("parses filters, and knows when none is set", () => {
     expect(parseFilters(undefined)).toEqual(NO_FILTERS);
-    expect(parseFilters({ categories: ["a", "a", 1], owners: "x", raisedHere: true, team: " Red " })).toEqual({ categories: ["a"], owners: [], raisedHere: true, team: "Red" });
+    expect(parseFilters({ categories: ["a", "a", 1], owners: "x", raisedHere: true, team: " Red " })).toEqual({ categories: ["a"], owners: [], raisedHere: true, team: "Red", flagged: false });
     expect(filtersSet(NO_FILTERS)).toBe(false);
     expect(filtersSet({ ...NO_FILTERS, team: "Red" })).toBe(true);
   });
@@ -292,5 +293,130 @@ describe("the actions under a problem", () => {
     expect(mayBecomeProblem({ instanceId: "priority:p1@abcd1234", status: "open" })).toBe(false);
     expect(mayBecomeProblem({ instanceId: "m-area:ab1", initiativeId: "in1", status: "open" })).toBe(false);
     expect(mayBecomeProblem({ instanceId: "m-area:ab1", status: "cancelled" })).toBe(false);
+  });
+});
+
+describe("the flag: up the tree, one level at a time", () => {
+  const DEPT = orgRef("Co", "Weipa", "Ops");
+  const ben = { whoId: "u1", who: "Ben" };
+  const priya = { whoId: "u2", who: "Priya" };
+  const reds = row("reds", { team: "Red", raisedAt: orgKey(RED) });
+
+  it("a level above is one with boards of its own: a site is the top", () => {
+    expect(levelAbove(RED)).toEqual(AREA);
+    expect(levelAbove(AREA)).toEqual(DEPT);
+    expect(levelAbove(DEPT)).toEqual(SITE);
+    expect(levelAbove(SITE)).toBeNull();
+  });
+
+  it("flags a team's problem to its area, then onward by hand, then no further than the site", () => {
+    expect(nextFlagTarget(reds)).toEqual(AREA);
+    const one = { ...reds, problem: flaggedUp(reds, " needs a fitter ", ben, "2026-12-16T01:00:00Z")! };
+    expect(one.problem.flag).toEqual({ note: "needs a fitter", steps: [{ org: orgKey(AREA), by: ben, at: "2026-12-16T01:00:00Z", ack: null }] });
+    expect(flaggedTo(one, orgKey(AREA))).toBe(true);
+    expect(flaggedTo(one, orgKey(DEPT))).toBe(false);
+    expect(nextFlagTarget(one)).toEqual(DEPT);
+    const two = { ...one, problem: flaggedUp(one, "needs a fitter and a crane", priya, "2026-12-17T01:00:00Z")! };
+    expect(two.problem.flag!.steps.map((s) => s.org)).toEqual([orgKey(AREA), orgKey(DEPT)]);
+    expect(two.problem.flag!.note).toBe("needs a fitter and a crane");
+    const three = { ...two, problem: flaggedUp(two, "still", ben, "2026-12-18T01:00:00Z")! };
+    expect(nextFlagTarget(three)).toBeNull();
+    expect(flaggedUp(three, "more", ben, "x")).toBeNull();
+    // a note is required
+    expect(flaggedUp(reds, "  ", ben, "x")).toBeNull();
+  });
+
+  it("each level it reached lists it; it is acknowledged a level at a time; cleared, it is nobody's but its owner's", () => {
+    const one = { ...reds, problem: flaggedUp(reds, "needs a fitter", ben, "t1")! } as Initiative;
+    const two = { ...one, problem: flaggedUp(one, "needs a fitter", ben, "t2")! } as Initiative;
+    expect(problemsOf([two], AREA).map((v) => v.why)).toEqual(["flagged"]);
+    expect(problemsOf([two], DEPT).map((v) => v.why)).toEqual(["flagged"]);
+    expect(problemsOf([two], SITE)).toEqual([]);
+    expect(problemsOf([two], RED).map((v) => v.why)).toEqual(["own"]);
+    // the ⚑ column, from each side
+    expect(flagWords(two, AREA)).toEqual({ text: "from Red", ack: "", mine: true, canAck: true, title: "needs a fitter" });
+    expect(flagWords(two, RED)).toMatchObject({ text: "to Ops", mine: false, canAck: false });
+    const acked = { ...two, problem: acknowledged(two.problem!, orgKey(AREA), priya, "t3") } as Initiative;
+    expect(flagWords(acked, AREA)).toMatchObject({ ack: "acknowledged by Priya", canAck: false });
+    // the owner's row speaks of the level it has reached, which has not
+    expect(flagWords(acked, RED)).toMatchObject({ text: "to Ops", ack: "" });
+    expect(flagWords(acked, DEPT)).toMatchObject({ canAck: true });
+    const cleared = { ...acked, problem: flagCleared(acked.problem!) } as Initiative;
+    expect(flagWords(cleared, AREA)).toBeNull();
+    expect(problemsOf([cleared], AREA)).toEqual([]);
+    // flagged to this level: the ⚑ column says whose, not a "from" mark
+    expect(placeMark(problemsOf([two], AREA)[0], AREA)).toBeNull();
+  });
+
+  it("a stored flag is read back, and a broken one is none", () => {
+    const one = flaggedUp(reds, "needs a fitter", ben, "t1")!;
+    expect(parseProblem(JSON.stringify(one))!.flag).toEqual(one.flag);
+    expect(parseFlag({ note: "x", steps: [] })).toBeNull();
+    expect(parseFlag("nonsense")).toBeNull();
+    expect(parseProblem(JSON.stringify({ no: 1 }))!.flag).toBeNull();
+  });
+
+  it("the flagged-only filter keeps what carries a flag", () => {
+    const one = { ...reds, problem: flaggedUp(reds, "needs a fitter", ben, "t1")! } as Initiative;
+    const plain = row("plain", { raisedAt: orgKey(AREA) });
+    const list = problemsOf([one, plain], AREA);
+    expect(list.filter((v) => passesFilters(v, { ...NO_FILTERS, flagged: true }, AREA)).map((v) => v.i.id)).toEqual(["reds"]);
+    expect(filtersSet({ ...NO_FILTERS, flagged: true })).toBe(true);
+    expect(parseFilters({ flagged: true }).flagged).toBe(true);
+  });
+});
+
+describe("assigning down", () => {
+  const DEPT = orgRef("Co", "Weipa", "Ops");
+  const OTHER = orgRef("Co", "Weipa", "Maint", "Shop");
+  const sites = row("s1", { raisedAt: orgKey(SITE) }, { org: { company: "Co", site: "Weipa", department: "", area: "" } } as Partial<Initiative>);
+
+  it("only to an organisation beneath: never itself, above or beside", () => {
+    expect(isBeneath(RED, AREA)).toBe(true);
+    expect(isBeneath(RED, SITE)).toBe(true);
+    expect(isBeneath(AREA, AREA)).toBe(false);
+    expect(isBeneath(SITE, AREA)).toBe(false);
+    expect(isBeneath(OTHER, AREA)).toBe(false);
+  });
+
+  it("lists every organisation beneath, in tree order, with its teams", () => {
+    const tree = [
+      { department: "Ops", areas: ["Bake", "Haul"] },
+      { department: "Maint", areas: ["Shop"] },
+    ];
+    const teams = [{ department: "Ops", area: "Bake", team: "Red" }];
+    expect(orgsBeneath(SITE, tree, teams).map((o) => orgKey(o))).toEqual([orgKey(DEPT), orgKey(AREA), orgKey(RED), orgKey(orgRef("Co", "Weipa", "Ops", "Haul")), orgKey(orgRef("Co", "Weipa", "Maint")), orgKey(OTHER)]);
+    expect(orgsBeneath(AREA, tree, teams).map((o) => orgKey(o))).toEqual([orgKey(RED)]);
+    expect(orgsBeneath(RED, tree, teams)).toEqual([]);
+  });
+
+  it("it is theirs at once: its organisation, its team; whoever passed it on still follows it", () => {
+    const moved = assignedTo(sites, RED)!;
+    expect(moved.org).toEqual({ company: "Co", site: "Weipa", department: "Ops", area: "Bake" });
+    expect(moved.problem.team).toBe("Red");
+    expect(moved.problem.passedBy).toEqual([orgKey(SITE)]);
+    const after = { ...sites, org: moved.org, problem: moved.problem } as Initiative;
+    expect(problemsOf([after], RED).map((v) => v.why)).toEqual(["own"]);
+    expect(problemsOf([after], SITE).map((v) => v.why)).toEqual(["raised"]);
+    // on the receiver's list it says where it came from; on the giver's, who has it
+    expect(placeMark(problemsOf([after], RED)[0], RED)).toEqual({ kind: "from", org: SITE });
+    expect(placeMark(problemsOf([after], SITE)[0], SITE)).toEqual({ kind: "with", org: RED });
+    // upward, or sideways, is not an assignment
+    expect(assignedTo(after, SITE)).toBeNull();
+  });
+
+  it("a department that passed a site's problem on keeps sight of it", () => {
+    const toDept = assignedTo(sites, DEPT)!;
+    const atDept = { ...sites, org: toDept.org, problem: toDept.problem } as Initiative;
+    const toArea = assignedTo(atDept, AREA)!;
+    const atArea = { ...atDept, org: toArea.org, problem: toArea.problem } as Initiative;
+    expect(atArea.problem!.passedBy).toEqual([orgKey(SITE), orgKey(DEPT)]);
+    expect(problemsOf([atArea], DEPT).map((v) => v.why)).toEqual(["raised"]);
+  });
+
+  it("a flag is dropped when the level above assigns it on", () => {
+    const areas = row("a1", { raisedAt: orgKey(AREA) });
+    const up = { ...areas, problem: flaggedUp(areas, "help", { whoId: "u1", who: "Ben" }, "t")! } as Initiative;
+    expect(assignedTo(up, RED)!.problem.flag).toBeNull();
   });
 });

@@ -1239,6 +1239,63 @@ On dev `v0.106.0-37-g4242ba8` ("App pushed successfully", 2026-12-16).
 
 **Stage C's test walk passed, three of three (2026-12-16).** Ben: "Pass, build stage D".
 
+#### Piece 3, stage D, as built (2026-12-16)
+
+The flag, and assigning down. No schema.
+
+**One thing I told Ben in the walk was wrong.** Under item 5 I said a
+Teams message to the receiving organisation's owners would be offered
+"as it is when a priority is proposed". Nothing sends a message when a
+priority is proposed. The nearest thing the app has is the notice on an
+initiative's flag (`improvement/escalate.ts`), whose rule this follows:
+the change is made FIRST, and a message that fails never reads as the
+change failing.
+
+- **The flag** (`problems/flag.ts`, pure): `ProblemData.flag` holds
+  the note and each level it has reached, nearest first, with who
+  flagged it there and who acknowledged. `levelAbove` stops at the
+  SITE — a company holds no meeting, so nothing above a site could
+  show a flag, and a site's problem is offered none. The row's own
+  `flag` / `flagNote` are set with it, so the flag is the initiative's
+  the day the problem is made one.
+- **Seen from each side** (`problemsOf` gains `why: "flagged"`): every
+  level a flag has reached lists the problem on its own card, takes it
+  into its own order, and may open and change it. `flagWords` is what
+  the ⚑ column says: "⚑ from <whose>" with a one-tap Acknowledge on a
+  level it was flagged to; "⚑ to <how far>" on its own list.
+- **In the popup** (`problems/problemHead.ts`): "⚑ Flag for support"
+  at the top right (a required one-line note, asked by `promptText`);
+  once flagged, a line under the title — how far, the note, each
+  level's acknowledgement — with Acknowledge, "Flag onward to <level>"
+  (offered on the level it has reached; the note comes filled) and
+  "Clear flag". A line is written to the problem's updates when it is
+  flagged and when it is cleared; acknowledging writes none.
+- **Assigning down** (`problems/assignDialog.ts`; `orgsBeneath`,
+  `assignedTo`): "Assign to…" behind ⋮ in the popup, to any
+  organisation beneath — departments, areas and teams in tree order,
+  indented. Who is optional ("No owner yet", amber, on the receiving
+  list); a note; "Tell <owners> by Teams", shown only where an owner
+  has a mail address (a team's owners; an area's; a department's). It
+  is theirs at once; the flag is dropped; `passedBy` remembers every
+  organisation that passed it on, and each still lists it "with
+  <whom>". A team's problem has no ⋮: nowhere is lower.
+- **One save a change** (`changeProblem` in `store/problems.ts`): the
+  row is read afresh, changed, its update line stamped, and saved once.
+- **A filter**, "Only flagged problems"; the heading counts "⚑ n"; the
+  picture counts and marks them.
+- **Every Problems card on a page reads again** when one changes a
+  problem (`ltk-problems-changed`): one problem is on several lists.
+- UAT-RIT-040, UAT-RIT-041. `problemsCard.test.ts` 35 tests.
+- **Seen in the harness:** a team's flag, its empty note refused; the
+  area's card listing it with Acknowledge; one tap; "Flag onward" to
+  the department with the note filled; the department listing it and
+  the site's rule holding in the tests; "Clear flag" taking it off both
+  lists; "Assign to…" listing the area's teams; an assign with no
+  owner ("No owner yet", "from Bake" / "with Red"); an assign with an
+  owner; and the Teams message FAILING (the harness has no Teams) with
+  the assign made and said so. **Not seen running:** a Teams message
+  that is delivered; anything on dev.
+
 ## Lean principles applied
 
 | Principle | Where |

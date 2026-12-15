@@ -18,6 +18,7 @@
 import { ActionPdca, ACTION_PDCA } from "../../../shared/schema/actions";
 import { OrgRef, orgFromKey, orgKey, orgRef, orgWithin, sameOrg } from "../../../shared/schema/orgAddress";
 import type { Initiative } from "../improvement/initiativeModel";
+import { parseFlag, ProblemFlag } from "./flag";
 
 export interface ProblemData {
   /** Its number for life, counted per site; 0 = not numbered yet. */
@@ -63,6 +64,12 @@ export interface ProblemData {
    *  action's `initiativeId` carry it; the code reads that as "this is
    *  an initiative's action, and no ritual's" — one link at most.) */
   actions: ProblemActionRef[];
+  /** Its flag: a request for support that has gone up the tree, a level
+   *  at a time (stage D, `flag.ts`). null = not flagged. */
+  flag: ProblemFlag | null;
+  /** The organisations that assigned it DOWN (keys), oldest first — each
+   *  still follows it on its own list. */
+  passedBy: string[];
 }
 
 export type ProblemPart = "containment" | "countermeasure";
@@ -115,6 +122,8 @@ export function parseProblem(raw: string | null | undefined): ProblemData | null
     updates: Number.isInteger(Number(o.updates)) && Number(o.updates) > 0 ? Number(o.updates) : 0,
     lastUpdate: lastUpdateOf(o.lastUpdate),
     actions: actionRefsOf(o.actions),
+    flag: parseFlag(o.flag),
+    passedBy: Array.isArray(o.passedBy) ? [...new Set(o.passedBy.filter((x): x is string => typeof x === "string" && x !== ""))] : [],
   };
 }
 
@@ -191,20 +200,24 @@ export function raisedOrg(i: Pick<Initiative, "org" | "problem">): OrgRef {
 
 export interface ProblemView {
   i: Initiative;
-  /** Why it is on this organisation's list. */
-  why: "own" | "raised";
+  /** Why it is on this organisation's list: it owns it; it was FLAGGED
+   *  to it from below; or it raised it, or passed it on, and another
+   *  owns it now. */
+  why: "own" | "flagged" | "raised";
 }
 
-/** An organisation's list: what it OWNS, and what it RAISED that is now
- *  another's (assigned down, or made an initiative at its area) — one
- *  problem seen from two places. Stage D adds what is flagged to it. */
+/** An organisation's list: what it OWNS; what is FLAGGED to it from the
+ *  level below; and what it RAISED or assigned down that is now
+ *  another's — one problem seen from more than one place. */
 export function problemsOf(all: Initiative[], org: OrgRef): ProblemView[] {
   const key = orgKey(org);
   const out: ProblemView[] = [];
   for (const i of all) {
-    if (!i.problem) continue;
+    const p = i.problem;
+    if (!p) continue;
     if (orgKey(problemOrg(i)) === key) out.push({ i, why: "own" });
-    else if (orgKey(raisedOrg(i)) === key) out.push({ i, why: "raised" });
+    else if ((p.flag?.steps ?? []).some((s) => s.org === key)) out.push({ i, why: "flagged" });
+    else if (orgKey(raisedOrg(i)) === key || p.passedBy.includes(key)) out.push({ i, why: "raised" });
   }
   return out;
 }
@@ -272,18 +285,20 @@ export interface ProblemFilters {
   raisedHere: boolean;
   /** On a board several teams share: one team's only ("" = all). */
   team: string;
+  /** Only what carries a flag. */
+  flagged: boolean;
 }
 
-export const NO_FILTERS: ProblemFilters = { categories: [], owners: [], raisedHere: false, team: "" };
+export const NO_FILTERS: ProblemFilters = { categories: [], owners: [], raisedHere: false, team: "", flagged: false };
 
 export function parseFilters(v: unknown): ProblemFilters {
   if (!v || typeof v !== "object" || Array.isArray(v)) return { ...NO_FILTERS };
   const o = v as Record<string, unknown>;
   const list = (x: unknown): string[] => (Array.isArray(x) ? [...new Set(x.filter((y): y is string => typeof y === "string" && y !== ""))] : []);
-  return { categories: list(o.categories), owners: list(o.owners), raisedHere: o.raisedHere === true, team: str(o.team) };
+  return { categories: list(o.categories), owners: list(o.owners), raisedHere: o.raisedHere === true, team: str(o.team), flagged: o.flagged === true };
 }
 
-export const filtersSet = (f: ProblemFilters): boolean => f.categories.length > 0 || f.owners.length > 0 || f.raisedHere || f.team !== "";
+export const filtersSet = (f: ProblemFilters): boolean => f.categories.length > 0 || f.owners.length > 0 || f.raisedHere || f.team !== "" || f.flagged;
 
 /** The team a problem is MARKED with on an organisation's list: the
  *  team that owns it, or the team on shift where it was raised on a
@@ -301,6 +316,7 @@ export function passesFilters(v: ProblemView, f: ProblemFilters, at: OrgRef): bo
   if (f.owners.length > 0 && !(v.i.roles.owner ?? []).some((o) => f.owners.includes(o.whoId))) return false;
   if (f.raisedHere && !orgWithin(raisedOrg(v.i), at)) return false;
   if (f.team !== "" && teamMark(v.i, at).toLowerCase() !== f.team.toLowerCase()) return false;
+  if (f.flagged && p.flag === null) return false;
   return true;
 }
 
@@ -310,6 +326,8 @@ export function passesFilters(v: ProblemView, f: ProblemFilters, at: OrgRef): bo
  *  own, raised here. */
 export function placeMark(v: ProblemView, at: OrgRef): { kind: "with" | "from"; org: OrgRef } | null {
   if (v.why === "raised") return { kind: "with", org: problemOrg(v.i) };
+  // flagged to this level: the ⚑ column says whose it is
+  if (v.why === "flagged") return null;
   const raised = raisedOrg(v.i);
   if (sameOrg(raised, problemOrg(v.i)) || orgWithin(raised, at)) return null;
   return { kind: "from", org: raised };

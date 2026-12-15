@@ -24,6 +24,7 @@ import { saver } from "../saver";
 import type { ActionState } from "./model";
 import { partTally } from "./model";
 import { categoriesOf, categoryLabel, filtersSet, isProblem, parseFilters, passesFilters, placeMark, ProblemCategory, problemLate, problemNo, problemOpen, problemsOf, ProblemView, teamMark } from "./model";
+import { flagWords } from "./flag";
 import { arrange, beforeFor, moveProblem, OrgProblemOrder, withHeld } from "./order";
 import { pictureMark, problemsSnapshotSvg, SNAPSHOT_PROBLEMS } from "./problemSnapshot";
 
@@ -49,6 +50,8 @@ const localDay = (iso: string): string => {
   if (Number.isNaN(d.getTime())) return iso.slice(0, 10);
   return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, "0")}-${String(d.getDate()).padStart(2, "0")}`;
 };
+
+const PROBLEMS_CHANGED = "ltk-problems-changed";
 
 export function mountProblemCard(opts: CardMount): () => void {
   const wrap = el("div", "app-pb");
@@ -135,6 +138,18 @@ export function mountProblemCard(opts: CardMount): () => void {
     paint();
   };
   const reload = () => void load().catch(() => undefined);
+  /** A change made from THIS card: it reads again, and so does any other
+   *  Problems card on the page (one problem is seen from several lists —
+   *  its owner's, the level it is flagged to, whoever raised it). */
+  const me = {};
+  const changed = () => {
+    reload();
+    window.dispatchEvent(new CustomEvent(PROBLEMS_CHANGED, { detail: me }));
+  };
+  const onOthers = (e: Event) => {
+    if ((e as CustomEvent).detail !== me) reload();
+  };
+  window.addEventListener(PROBLEMS_CHANGED, onOthers);
 
   const shownIds = () => ({ working: stored.working.map((v) => v.i.id), backlog: stored.backlog.map((v) => v.i.id) });
   const visible = (list: ProblemView[]): ProblemView[] => (org && filtersSet(filters) ? list.filter((v) => passesFilters(v, filters, org as OrgRef)) : list);
@@ -158,7 +173,7 @@ export function mountProblemCard(opts: CardMount): () => void {
     if (!org) return;
     const at = org;
     void import("./problemDialog").then((m) =>
-      m.openProblemDialog({ problem: i, org: at, raisedAt: i ? undefined : raisedAt, categories, people: opts.people.map((p) => ({ whoId: p.whoId, who: p.who })), actor: opts.viewer, canEdit, actionHome: opts.instanceKey, onChanged: reload })
+      m.openProblemDialog({ problem: i, org: at, raisedAt: i ? undefined : raisedAt, categories, people: opts.people.map((p) => ({ whoId: p.whoId, who: p.who })), actor: opts.viewer, canEdit, actionHome: opts.instanceKey, onChanged: changed })
     );
   };
 
@@ -174,8 +189,9 @@ export function mountProblemCard(opts: CardMount): () => void {
       org: orgName(org),
       open: working.length + backlog.length,
       late: [...working, ...backlog].filter((v) => problemLate(v.i, today)).length,
+      flagged: [...working, ...backlog].filter((v) => v.i.problem?.flag).length,
       backlog: backlog.length,
-      rows: working.slice(0, SNAPSHOT_PROBLEMS).map((v) => ({ no: problemNo(v.i.problem?.no ?? 0), issue: v.i.title, who: (v.i.roles.owner ?? [])[0]?.who ?? "", due: shortDay(v.i.problem?.due ?? ""), pdca: v.i.problem?.pdca ?? "plan", late: problemLate(v.i, today) })),
+      rows: working.slice(0, SNAPSHOT_PROBLEMS).map((v) => ({ no: problemNo(v.i.problem?.no ?? 0), issue: v.i.title, who: (v.i.roles.owner ?? [])[0]?.who ?? "", due: shortDay(v.i.problem?.due ?? ""), pdca: v.i.problem?.pdca ?? "plan", late: problemLate(v.i, today), flagged: v.i.problem?.flag !== null && v.i.problem?.flag !== undefined })),
     });
     pic.onSnapshot(svg);
     if (!canEdit) return;
@@ -189,7 +205,8 @@ export function mountProblemCard(opts: CardMount): () => void {
   const marks = (v: ProblemView): HTMLElement[] => {
     if (!org) return [];
     const out: HTMLElement[] = [];
-    const team = teamMark(v.i, org);
+    // "with <whom>" already names the team that has it
+    const team = v.why === "raised" ? "" : teamMark(v.i, org);
     if (team !== "") out.push(el("span", "app-pb-mark", team));
     const place = placeMark(v, org);
     if (place) out.push(el("span", "app-pb-mark", `${place.kind} ${orgName(place.org)}`));
@@ -300,6 +317,37 @@ export function mountProblemCard(opts: CardMount): () => void {
     if (text !== "") d.title = text;
     return d;
   };
+  /** Who owns it. One that was passed on to this organisation with
+   *  nobody named reads "No owner yet", in amber (walk item 5). */
+  const whoCell = (v: ProblemView): HTMLElement | string => {
+    const owner = (v.i.roles.owner ?? [])[0]?.who ?? "";
+    if (owner !== "") return owner;
+    return v.why === "own" && (v.i.problem?.passedBy.length ?? 0) > 0 ? el("span", "app-pb-noowner", "No owner yet") : "—";
+  };
+  /** The ⚑ column: whose flag it is and whether it is acknowledged —
+   *  and, on the level it was flagged to, the one tap that does so. */
+  const flagCell = (v: ProblemView): HTMLElement[] => {
+    if (!org) return [];
+    const f = flagWords(v.i, org);
+    if (!f) return [];
+    const mark = el("div", "app-pb-flag", `⚑ ${f.text}`);
+    mark.title = f.title;
+    const out: HTMLElement[] = [mark];
+    if (f.canAck && canEdit) {
+      const b = el("button", "app-btn app-pb-ackbtn", "Acknowledge") as HTMLButtonElement;
+      b.type = "button";
+      b.title = `Say ${orgName(org)} has seen it`;
+      b.addEventListener("click", (e) => {
+        e.stopPropagation();
+        b.disabled = true;
+        const at = orgKey(org as OrgRef);
+        void import("../store/problems").then((m) => m.acknowledgeFlag(v.i, at, opts.viewer)).then(changed, changed);
+      });
+      out.push(b);
+    } else if (f.ack !== "") out.push(el("div", "app-pb-flagack", f.ack));
+    else out.push(el("div", "app-pb-flagack", "not yet acknowledged"));
+    return out;
+  };
   /** A part's words, and "2 of 3 done" for the actions under it. */
   const plan = (v: ProblemView, part: "containment" | "countermeasure"): HTMLElement[] => {
     const p = v.i.problem;
@@ -336,10 +384,11 @@ export function mountProblemCard(opts: CardMount): () => void {
     issue.append(...marks(v));
     td("app-pb-plan", ...plan(v, "containment"));
     td("app-pb-plan", ...plan(v, "countermeasure"));
-    td("app-pb-who", (i.roles.owner ?? [])[0]?.who ?? "—");
+    td("app-pb-who", whoCell(v));
     td("app-pb-due" + (problemLate(i, today) ? " app-pb-late" : ""), p.due !== "" ? shortDay(p.due) : "—");
     td("app-pb-status", statusCell(v, "app-pb-statusin"));
     td("app-pb-updcell", updatesCell(v));
+    td("app-pb-flagcell", ...flagCell(v));
     const tools = td("app-pb-tools");
     if (canEdit) tools.appendChild(moreMenu(v, list));
     openOn(tr, v);
@@ -358,6 +407,8 @@ export function mountProblemCard(opts: CardMount): () => void {
     if (canEdit) top.appendChild(moreMenu(v, list));
     const meta = el("div", "app-pb-blockmeta");
     meta.append(el("span", undefined, categoryLabel(categories, p.category)), el("span", undefined, (i.roles.owner ?? [])[0]?.who ?? "No owner"));
+    const fw = org ? flagWords(i, org) : null;
+    if (fw) meta.appendChild(el("span", "app-pb-flag", `⚑ ${fw.text}${fw.ack !== "" ? `, ${fw.ack}` : ""}`));
     if (p.due !== "") meta.appendChild(el("span", problemLate(i, today) ? "app-pb-late" : undefined, `due ${shortDay(p.due)}`));
     meta.appendChild(statusCell(v, "app-pb-statusin"));
     // every action under it, in one count
@@ -375,7 +426,7 @@ export function mountProblemCard(opts: CardMount): () => void {
     wireDrag(b, v, list);
     return b;
   };
-  const HEADS = ["#", "Date", "Category", "Issue", "Containment", "Countermeasure", "Who", "Due", "Status", "Updates", ""];
+  const HEADS = ["#", "Date", "Category", "Issue", "Containment", "Countermeasure", "Who", "Due", "Status", "Updates", "⚑", ""];
   const foldButton = (count: number): HTMLButtonElement => {
     const fold = el("button", "app-link app-pb-fold", `${backlogOpen ? "▾" : "▸"} Backlog · ${count}`) as HTMLButtonElement;
     fold.type = "button";
@@ -473,6 +524,8 @@ export function mountProblemCard(opts: CardMount): () => void {
     const bar = el("div", "app-pb-bar");
     const count = el("span", "app-pb-count", `${orgName(org)} · ${working.length + backlog.length} open`);
     if (late > 0) count.appendChild(el("span", "app-pb-late", ` · ${late} late`));
+    const flagged = [...working, ...backlog].filter((v) => v.i.problem?.flag).length;
+    if (flagged > 0) count.appendChild(el("span", "app-pb-flagcount", ` · ⚑ ${flagged}`));
     if (filtersSet(filters)) {
       const f = el("span", "app-pb-mark", "filtered");
       f.title = "This card is set to show some of the organisation’s problems. Its filters are in the card’s settings.";
@@ -485,7 +538,7 @@ export function mountProblemCard(opts: CardMount): () => void {
     past.addEventListener("click", () => {
       if (!org) return;
       const at = org;
-      void import("./pastProblems").then((m) => m.openPastProblems({ org: at, categories, people: opts.people.map((p) => ({ whoId: p.whoId, who: p.who })), actor: opts.viewer, canEdit, actionHome: opts.instanceKey, onChanged: reload }));
+      void import("./pastProblems").then((m) => m.openPastProblems({ org: at, categories, people: opts.people.map((p) => ({ whoId: p.whoId, who: p.who })), actor: opts.viewer, canEdit, actionHome: opts.instanceKey, onChanged: changed }));
     });
     tools.appendChild(past);
     if (canEdit) {
@@ -546,6 +599,7 @@ export function mountProblemCard(opts: CardMount): () => void {
   return () => {
     dead = true;
     window.removeEventListener("ltk-actions-changed", reload);
+    window.removeEventListener(PROBLEMS_CHANGED, onOthers);
     ro?.disconnect();
     wrap.remove();
   };

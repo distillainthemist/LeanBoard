@@ -6270,6 +6270,22 @@ button.app-docs-phonefield { min-height: 42px; width: 100%; }
 .app-pb-words { display: -webkit-box; -webkit-line-clamp: 3; -webkit-box-orient: vertical; overflow: hidden; white-space: pre-line; overflow-wrap: anywhere; }
 .app-pb-updmeta { font-size: 11px; color: #8b8478; margin-top: 2px; }
 .app-pb-tally { font-size: 11px; color: #6d675c; margin-top: 2px; white-space: nowrap; }
+/* the flag: its column on the card, its tools and its line in the popup */
+.app-pb-flag { color: #a15c00; font-weight: 600; white-space: nowrap; }
+.app-pb-flagack { font-size: 11px; color: #6d675c; margin-top: 2px; }
+.app-pb-flagcount { color: #a15c00; font-weight: 600; }
+.app-pb-noowner { color: #a15c00; font-weight: 600; white-space: nowrap; }
+button.app-btn.app-pb-ackbtn { font-size: 11.5px; padding: 2px 8px; margin-top: 3px; }
+.app-pb-headtools { margin-left: auto; display: flex; align-items: center; gap: 6px; }
+button.app-btn.app-pb-flagbtn { font-size: 12.5px; padding: 4px 10px; }
+.app-pb-flagstrip:empty { display: none; }
+.app-pb-flagstrip { display: flex; align-items: center; justify-content: space-between; gap: 10px 16px; flex-wrap: wrap; border: 1px solid #ecd9b8; background: #fdf6e8; border-radius: 10px; padding: 7px 12px; }
+.app-pb-flagline { display: flex; align-items: baseline; gap: 4px 10px; flex-wrap: wrap; font-size: 13px; min-width: 0; }
+.app-pb-flagmark { color: #a15c00; font-weight: 700; }
+.app-pb-flagto { font-weight: 600; }
+.app-pb-flagline .app-pb-flagack { margin-top: 0; font-size: 12px; }
+.app-pb-flagbtns { display: flex; align-items: center; gap: 12px; flex: none; }
+.app-pb-assign { width: min(640px, calc(100% - 32px)); }
 .app-pb-tally-all { color: #2e7d32; }
 /* the actions under a part of a problem, in its dialog */
 .app-pb-actshost:empty { display: none; }

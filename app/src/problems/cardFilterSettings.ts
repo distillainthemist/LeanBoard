@@ -62,6 +62,7 @@ export function mountProblemFilters(o: ProblemFiltersMount): void {
         f.owners = [];
         f.raisedHere = false;
         f.team = "";
+        f.flagged = false;
         o.onChanged();
         paint();
       });
@@ -122,6 +123,11 @@ export function mountProblemFilters(o: ProblemFiltersMount): void {
     rest.appendChild(
       tick("Only problems raised here", f.raisedHere, (on) => {
         f.raisedHere = on;
+      })
+    );
+    rest.appendChild(
+      tick("Only flagged problems", f.flagged, (on) => {
+        f.flagged = on;
       })
     );
     box.appendChild(rest);

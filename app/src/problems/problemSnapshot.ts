@@ -17,12 +17,16 @@ export interface SnapshotProblem {
   due: string;
   pdca: ActionPdca;
   late: boolean;
+  /** It carries a flag: ⚑ before its number. */
+  flagged?: boolean;
 }
 
 export interface ProblemsSnapshot {
   org: string;
   open: number;
   late: number;
+  /** How many carry a flag (0 or absent = none said). */
+  flagged?: number;
   backlog: number;
   /** The working list's first rows, in its order. */
   rows: SnapshotProblem[];
@@ -52,7 +56,7 @@ export function problemsSnapshotSvg(s: ProblemsSnapshot): string {
   const H = 320;
   const font = 'font-family="system-ui, sans-serif"';
   const parts: string[] = [`<rect width="${W}" height="${H}" fill="#ffffff"/>`];
-  const counts = [`${s.open} open`, ...(s.late > 0 ? [`${s.late} late`] : []), ...(s.backlog > 0 ? [`${s.backlog} in backlog`] : [])].join(" · ");
+  const counts = [`${s.open} open`, ...(s.late > 0 ? [`${s.late} late`] : []), ...((s.flagged ?? 0) > 0 ? [`⚑ ${s.flagged}`] : []), ...(s.backlog > 0 ? [`${s.backlog} in backlog`] : [])].join(" · ");
   parts.push(`<text x="16" y="28" font-size="17" font-weight="700" fill="#26241f" ${font}>${esc(fit(s.org, 22))}</text>`);
   parts.push(`<text x="${W - 16}" y="28" text-anchor="end" font-size="13" fill="${s.late > 0 ? "#a4262c" : "#6d675c"}" ${font}>${esc(counts)}</text>`);
   parts.push(`<line x1="16" y1="40" x2="${W - 16}" y2="40" stroke="#d9d3c8"/>`);
@@ -66,7 +70,7 @@ export function problemsSnapshotSvg(s: ProblemsSnapshot): string {
       if (n > 0) parts.push(`<line x1="16" y1="${y}" x2="${W - 16}" y2="${y}" stroke="#eceae5"/>`);
       parts.push(disc(27, y + 22, r.pdca));
       parts.push(`<text x="44" y="${y + 19}" font-size="14" font-weight="600" fill="#26241f" ${font}>${esc(fit(r.issue, 50))}</text>`);
-      const sub = [r.no, ...(r.who !== "" ? [r.who] : []), ...(r.due !== "" ? [`due ${r.due}`] : [])].join(" · ");
+      const sub = [`${r.flagged === true ? "⚑ " : ""}${r.no}`, ...(r.who !== "" ? [r.who] : []), ...(r.due !== "" ? [`due ${r.due}`] : [])].join(" · ");
       parts.push(`<text x="44" y="${y + 35}" font-size="11.5" fill="${r.late ? "#a4262c" : "#6d675c"}" ${font}>${esc(fit(sub, 62))}</text>`);
     });
     const more = s.open - s.backlog - shown.length;

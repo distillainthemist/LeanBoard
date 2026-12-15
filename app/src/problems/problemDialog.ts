@@ -73,6 +73,7 @@ export function openProblemDialog(o: ProblemDialogOpts): void {
   const dlg = el("div", "app-modal app-modal-wide app-pb-dialog");
   const close = () => scrim.remove();
 
+  let teardown: () => void = () => undefined;
   const head = el("div", "app-pb-head");
   const title = el("div", "app-modal-title", i ? `${problemNo(i.problem?.no ?? 0) || "Problem"}` : "New problem");
   const sub = el("div", "app-pb-sub", orgPath(i ? problemOrg(i) : o.org).slice(1).map(orgName).join(" › "));
@@ -80,8 +81,33 @@ export function openProblemDialog(o: ProblemDialogOpts): void {
   if (!i && o.raisedAt && o.raisedAt.team !== "") sub.textContent += ` · on ${o.raisedAt.team}’s shift`;
   if (i?.problem) sub.textContent += ` · raised ${i.problem.raisedOn}${i.problem.raisedBy.who !== "" ? ` by ${i.problem.raisedBy.who}` : ""}`;
   if (made) sub.textContent += " · now an initiative";
-  head.append(title, sub);
-  dlg.appendChild(head);
+  // the flag and, behind ⋮, assigning down (stage D) — for a problem
+  // that exists; the flag's own line stands under the title
+  const tools = el("div", "app-pb-headtools");
+  const flagStrip = el("div", "app-pb-flagstrip");
+  head.append(title, sub, tools);
+  dlg.append(head, flagStrip);
+  if (i && i.rowId) {
+    void import("./problemHead").then((m) => {
+      if (!scrim.isConnected || !i) return;
+      m.mountProblemTools({
+        tools,
+        strip: flagStrip,
+        problem: () => i as Initiative,
+        onProblem: (next) => {
+          i = next;
+        },
+        viewOrg: o.org,
+        actor: o.actor,
+        canEdit: editable,
+        onChanged: o.onChanged,
+        closeDialog: () => {
+          teardown();
+          close();
+        },
+      });
+    });
+  }
 
   // ---- the fields, two columns --------------------------------------------
   const p = i?.problem;
@@ -200,7 +226,6 @@ export function openProblemDialog(o: ProblemDialogOpts): void {
   dlg.appendChild(cols);
 
   // ---- updates and attachments: once the problem exists -------------------
-  let teardown: () => void = () => undefined;
   const extras = el("div", "app-pb-cols app-pb-extras");
   const mountExtras = () => {
     clear(extras);
