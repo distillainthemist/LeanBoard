@@ -533,6 +533,17 @@ Ben's word. Stages 0 to 2 need no schema change.
 
 | # | Check | Result |
 |---|---|---|
+| 1 | The tab holds still (a box keeps the cursor); "＋ Add an area" opens its menu on the first press and adds the row; teams go onto places; the roster shows in words on the Organisation rows; a team taken off joins "No roster". On `v0.105.0-29-gd954854` | Pass 2026-12-15, with "layout is clunky?" |
+
+**O-S2a, the layout (Ben, with a picture: the grid ran past the right
+edge of its card; a note, the table, a second note and a button were
+stacked).** Rebuilt: the pattern list uses the width (980 px), its four
+fields sit in one row, the grid lies inside the card at full width and
+scrolls sideways by itself when narrow; ONE bar above the grid holds
+"n teams follow this pattern · n places have no team" at the left (the
+warning about changing a pattern is its hover text) and "＋ Add an
+area" at the right; an empty cell a person can fill holds only "＋
+Team" on its hatch, and a filled one a small ＋. Seen in the harness.
 
 ## Lean principles applied
 

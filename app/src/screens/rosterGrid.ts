@@ -45,22 +45,55 @@ export interface RosterGridDeps {
 
 const plural = (n: number, one: string, many: string): string => `${n} ${n === 1 ? one : many}`;
 
-/** The line under a pattern's fields: who follows it. "" with nobody. */
-export function followersLine(teams: TeamDef[], patternId: string): string {
-  const n = followersOf(teams, patternId);
-  return n === 0 ? "" : `Followed by ${plural(n, "team", "teams")}. A change to the pattern, its base date or its places moves ${n === 1 ? "it" : "them all"}.`;
+/** A pattern's roster in one line: who follows it, and its gaps.
+ *  "" with nobody on it. */
+export function rosterStatus(followers: number, gaps: number): string {
+  if (followers === 0) return "";
+  const parts = [plural(followers, "team follows", "teams follow") + " this pattern"];
+  if (gaps > 0) parts.push(plural(gaps, "place has", "places have") + " no team");
+  return parts.join(" \u00b7 ");
 }
 
 export function buildRosterGrid(d: RosterGridDeps): HTMLElement {
   const box = el("div", "app-roster");
   const rows = rosterGrid(d.patternId, d.places, d.teams(), d.areas, d.shown);
-  const follow = followersLine(d.teams(), d.patternId);
-  if (follow !== "") box.appendChild(el("div", "app-settings-note app-roster-follow", follow));
 
   if (d.places.length === 0) {
-    if (d.canEdit) box.appendChild(el("div", "app-org-empty", "Name the pattern’s places to put teams on it"));
+    if (d.canEdit) box.appendChild(el("div", "app-org-empty", "Name the pattern\u2019s places to put teams on it"));
     return box;
   }
+
+  // ONE bar above the grid (Ben, 2026-12-15: a note, a table, a second
+  // note and a button stacked read as clunky): what follows the pattern
+  // and its gaps at the left, "Add an area" at the right.
+  const bar = el("div", "app-roster-bar");
+  const followers = followersOf(d.teams(), d.patternId);
+  const status = el("span", "app-roster-status", rosterStatus(followers, gapsIn(rows)) || "No team is on this pattern");
+  if (followers > 0) status.title = "A change to the pattern, its base date or its places moves every team on it";
+  bar.appendChild(status);
+  if (d.canEdit) {
+    const more = areasToAdd(rows, d.teams(), d.areas, d.patternIds);
+    if (more.length > 0) {
+      const add = el("button", "app-btn app-roster-addarea", "\uFF0B Add an area") as HTMLButtonElement;
+      add.type = "button";
+      add.title = "Start an area on this pattern: it becomes a row, and its teams are put on the places";
+      add.addEventListener("click", () => {
+        openMenu(
+          add,
+          more.map((a) => ({
+            label: `${a.department} \u203a ${a.area}`,
+            run: () => {
+              d.shown.add(areaKey(a));
+              d.redraw();
+            },
+          })),
+          { align: "right" }
+        );
+      });
+      bar.appendChild(add);
+    }
+  }
+  box.appendChild(bar);
 
   if (rows.length > 0) {
     const strays = rows.some((r) => r.strays.length > 0);
@@ -94,9 +127,12 @@ export function buildRosterGrid(d: RosterGridDeps): HTMLElement {
       for (const cell of r.cells) {
         const td = el("td", cell.teams.length === 0 ? "app-roster-gap" : "");
         for (const t of cell.teams) td.appendChild(chip(r, t, t));
-        if (cell.teams.length === 0) td.appendChild(el("span", "app-roster-none", "No team"));
-        if (d.canEdit && free.length > 0) {
-          const pick = el("button", "app-btn app-roster-pick", "\uFF0B Team") as HTMLButtonElement;
+        // an empty place a person can fill shows the button alone, on the
+        // hatch that already says "gap"; one they cannot fill says so
+        const canPlace = d.canEdit && free.length > 0;
+        if (cell.teams.length === 0 && !canPlace) td.appendChild(el("span", "app-roster-none", "No team"));
+        if (canPlace) {
+          const pick = el("button", "app-btn app-roster-pick", cell.teams.length === 0 ? "\uFF0B Team" : "\uFF0B") as HTMLButtonElement;
           pick.type = "button";
           pick.title = `Put a team of ${r.area} on ${cell.place}`;
           pick.addEventListener("click", () => {
@@ -122,33 +158,10 @@ export function buildRosterGrid(d: RosterGridDeps): HTMLElement {
       }
       table.appendChild(tr);
     }
-    box.appendChild(table);
-    const gaps = gapsIn(rows);
-    if (gaps > 0) box.appendChild(el("div", "app-settings-note app-roster-gaps", `${plural(gaps, "place has", "places have")} no team.`));
-  }
-
-  if (d.canEdit) {
-    const more = areasToAdd(rows, d.teams(), d.areas, d.patternIds);
-    if (more.length > 0) {
-      const add = el("button", "app-btn app-roster-addarea", "\uFF0B Add an area") as HTMLButtonElement;
-      add.type = "button";
-      add.title = "Start an area on this pattern: it becomes a row, and its teams are put on the places";
-      add.addEventListener("click", () => {
-        openMenu(
-          add,
-          more.map((a) => ({
-            label: `${a.department} \u203a ${a.area}`,
-            run: () => {
-              d.shown.add(areaKey(a));
-              d.redraw();
-            },
-          }))
-        );
-      });
-      box.appendChild(add);
-    } else if (rows.length === 0) {
-      box.appendChild(el("div", "app-org-empty", "No team is on this pattern"));
-    }
+    // a pattern of many places on a narrow screen scrolls here, never the page
+    const scroller = el("div", "app-roster-scroll");
+    scroller.appendChild(table);
+    box.appendChild(scroller);
   }
   return box;
 }

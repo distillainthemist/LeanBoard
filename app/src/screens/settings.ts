@@ -2317,7 +2317,7 @@ async function renderSiteCadence(
 
     // --- roster patterns (editable cards) ---
     pane.appendChild(sectionTitle("Shift roster patterns"));
-    const patBox = el("div", "app-dept-list");
+    const patBox = el("div", "app-dept-list app-pattern-list");
     pane.appendChild(patBox);
     // each pattern's grid of TEAMS (2026-12-15): screens/rosterGrid.ts,
     // loaded with the tab. A team's roster is set here and saved with
