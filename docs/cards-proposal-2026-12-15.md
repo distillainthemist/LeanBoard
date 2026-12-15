@@ -875,6 +875,57 @@ the code: two to three days** (the wiring under a day).
 |---|---|---|
 | 1, where a meeting's metrics are set | IN THE CARD'S SETTINGS (⚙), beside its title, where a single KPI card's target and unit are set — reached through the ritual's settings, by its owner or an admin. Not a button on the card. Entering VALUES stays with anyone who can use the meeting's cards | Choice 2 (I recommended the button on the card) |
 | 2, what a past meeting shows | AS AT THE MEETING: each row's latest value, state and trend end at the meeting's date, and "Update values" opens on that period — as the single KPI card's trailing window does; the card stores a picture of itself for its tile and a closed meeting. On an initiative's board (no meeting date) it keeps drawing around today. Only a PAST meeting is cut off; today's and a future one read up to today | Choice 1 |
+| 3, the smaller points | One catalogue entry, "Metrics"; on an initiative's board unchanged; on a meeting board the card's own list, up to eight, typed or from the value driver tree (the board's site's), linkable or promotable later; NO star (a meeting's metrics feed no tile, status or summary); rows in the order added; removing a typed metric asks with its count and deletes its readings, a linked one's stay with the driver; a copy starts with no readings of its own; two cards allowed; the stale mark applies. Not settled from the code and left as it is: a card REMOVED from a board leaves its typed metrics' readings behind, as every card does. Not included: showing an initiative's or a priority's metric on a meeting card | "Yes, build it" |
+
+#### Piece 2, as built (2026-12-15, unreleased, no schema)
+
+- **The card on a meeting board** (`improvement/metricsCard.ts`): where
+  there is no initiative and the board is not an initiative's or a
+  template's (`isInitiativeBoard`), the list is the card's own
+  (`ownMetrics(settings)`, `settings.metrics`). A typed metric's
+  readings live under the card (`<cardId>/<metricKey>`, the rule
+  `metricLocation` already had); a linked one reads its driver's.
+- **As at the meeting** (`asAtDay` in `improvement/metricsSnapshot.ts`):
+  a PAST meeting reads around, and no later than, its own date — the
+  page, the chart's window, the latest value, the stale mark. Today's
+  meeting and one not yet held read up to today. Meeting cards only.
+- **Its picture** (`metricsSnapshotSvg`, hand-built SVG, pure): each
+  metric's state dot, name, latest value, target and trend tail, with
+  "As at <date>" on a past meeting. It rides the card's save
+  (`saver`), and a save is made only when the picture differs from the
+  one THIS occurrence holds (`pictureMark`), so opening the card writes
+  nothing; a read-only mount and the card studio never write. The state
+  is by the one rule for a reading (`metricRag`) — the grid's own cell
+  colour ignores "lower is better", found in the harness.
+- **The list, in the card's settings** (`improvement/
+  cardMetricsSettings.ts`, hosted by `screens/cardStudio.ts` under the
+  properties, in the one scroller): `renderMetricsList` with noun
+  "card", no star, cap `CARD_METRIC_CAP` 8. The studio buffers, so
+  readings are deleted (a metric removed for good) or moved into a
+  driver (a typed metric linked) only AFTER its Save (`afterSave`); a
+  Cancel leaves everything. On an initiative's board the section says
+  the metrics are set in Edit details.
+- The catalogue entry reads "Metrics".
+- **One rule shared on the way:** who may promote a metric into the
+  value driver tree (`mayPromoteDrivers` in `templateModel.ts`) — the
+  Improvement tab and Edit details each carried a copy.
+- UAT-RIT-034. `metricsSnapshot.test.ts` 9 tests. A harness,
+  `app/harness/meetingmetrics.html`.
+- **Seen in the harness:** today's meeting beside a past one (54 t
+  against 48 t "As at 2026-11-24"), a closed one saving nothing, a card
+  with no metrics, the pictures, the settings list with no star, the
+  removal question with its count ("…and its 8 readings?") and the
+  readings deleted at the save. **Not seen running:** the card in a
+  real meeting; the card studio hosting the list; the tile on a real
+  board; a linked metric; a typed metric linked later.
+- **A limit, said plainly:** an occurrence nobody opens the card in has
+  no picture of its own, so its tile is the catalogue's generic art
+  until someone does.
+
+##### Ben's test walk of piece 2 on dev
+
+| # | Check | Result |
+|---|---|---|
 
 ## Lean principles applied
 

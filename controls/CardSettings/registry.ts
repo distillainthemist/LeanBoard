@@ -409,11 +409,11 @@ export const CARDS: CardSpec[] = [
     type: "MetricsCard",
     standardContent: "preview",
     standardContentNote:
-      "This card lists the initiative's metrics from its definition — there is nothing to pre-fill.",
-    label: "Initiative metrics",
+      "This card lists its metrics from their definition — the initiative's on an initiative board, the card's own on a meeting board. There is nothing to pre-fill.",
+    label: "Metrics",
     group: "Performance",
     description:
-      "Every metric on the initiative, ★ first: latest value, this period's target, state and a sparkline; a row expands into the chart, readings and the grid.",
+      "Several KPIs on one card, each with its trend, target and state. On a meeting board the list is set here in the card's settings; on an initiative board it is the initiative's.",
     config: [],
     appBound: ["instanceId"],
     seriesBacked: true,

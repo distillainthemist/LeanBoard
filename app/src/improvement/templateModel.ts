@@ -269,6 +269,16 @@ export function roleFillersAt(role: StandardRole, site: string): RolePerson[] {
   return role.people[site] ?? [];
 }
 
+/** Who may promote a metric into the value driver tree: a super admin,
+ *  or someone filling the Value-drivers editor role at that site. ONE
+ *  rule (2026-12-15: the Improvement tab and Edit details each carried
+ *  a copy, and a card's metrics would have been the third). */
+export function mayPromoteDrivers(imp: ImprovementSettings, viewerRole: string | undefined, site: string, whoId: string): boolean {
+  if (viewerRole === "superadmin") return true;
+  const role = imp.standardRoles.find((r) => r.key === imp.vdtEditorRole);
+  return role !== undefined && whoId !== "" && roleFillersAt(role, site).some((p) => p.whoId === whoId);
+}
+
 export function parseImprovementSettings(raw: string): ImprovementSettings {
   try {
     const o = JSON.parse(raw || "{}") as { methods?: unknown; standardRoles?: unknown };

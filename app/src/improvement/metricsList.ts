@@ -37,7 +37,7 @@ export interface MetricsListOpts {
   onChanged?: () => void;
   /** What the metrics belong to, in the words shown: "initiative" (the
    *  default) or "priority" (its own metrics, 2026-11-18). */
-  noun?: "initiative" | "priority";
+  noun?: "initiative" | "priority" | "card";
   /** No ★: every metric shows (a priority's own). */
   noStar?: boolean;
   /** No value driver tree to pick from (a company-level priority has no
@@ -121,7 +121,7 @@ export function renderMetricsList(o: MetricsListOpts): { refresh: () => void } {
   const paint = () => {
     clear(box);
     if (o.metrics.length === 0) {
-      box.appendChild(el("div", "app-cp-muted", o.noTree === true || noun === "priority" ? `No metrics on this ${noun} yet.` : `No metrics yet — pick one from the value driver tree, or propose one for this ${noun}.`));
+      box.appendChild(el("div", "app-cp-muted", o.noTree === true || noun !== "initiative" ? `No metrics on this ${noun} yet.` : `No metrics yet — pick one from the value driver tree, or propose one for this ${noun}.`));
     }
     o.metrics.forEach((m, idx) => {
       const row = el("div", "app-im-metricrow");
@@ -272,14 +272,14 @@ export function renderMetricsList(o: MetricsListOpts): { refresh: () => void } {
     const adders = el("div", "app-im-metricadders");
     const fromTree = btn("＋ From the value driver tree");
     fromTree.addEventListener("click", () => void addFromTree());
-    const own = btn(noun === "priority" ? "＋ Add metric" : "＋ Initiative-specific metric");
+    const own = btn(noun !== "initiative" ? "＋ Add metric" : "＋ Initiative-specific metric");
     own.addEventListener("click", () => openOwnForm());
     const max = typeof o.max === "function" ? o.max() : o.max;
     const full = max !== undefined && o.metrics.length >= max;
     if (full) {
       fromTree.disabled = true;
       own.disabled = true;
-      fromTree.title = own.title = o.fullWords ?? `A ${noun} carries up to ${max} metrics${noun === "priority" ? " of its own" : ""}`;
+      fromTree.title = own.title = o.fullWords ?? `A ${noun} carries up to ${max} metrics${noun !== "initiative" ? " of its own" : ""}`;
     }
     if (o.noTree !== true) adders.appendChild(fromTree);
     adders.appendChild(own);
@@ -294,7 +294,7 @@ export function renderMetricsList(o: MetricsListOpts): { refresh: () => void } {
     const n = drivers.find((d) => d.id === r.driverId) ?? null;
     if (!n) return;
     if (n.kind === "driver" && !isLeaf(drivers, n)) {
-      await promptConfirm({ title: `${n.name} comes from its formula`, note: `A computed driver can't be ${noun === "priority" ? "a priority's" : "an initiative's"} metric — the ${noun} can't own its actuals. Pick one of the drivers beneath it.`, confirmLabel: "OK" });
+      await promptConfirm({ title: `${n.name} comes from its formula`, note: `A computed driver can't be ${noun === "priority" ? "a priority's" : noun === "card" ? "a card's" : "an initiative's"} metric — the ${noun} can't own its actuals. Pick one of the drivers beneath it.`, confirmLabel: "OK" });
       return;
     }
     if (o.metrics.some((m) => m.driverId === n.id)) return;
@@ -317,7 +317,7 @@ export function renderMetricsList(o: MetricsListOpts): { refresh: () => void } {
   const openOwnForm = (existing?: TemplateMetric) => {
     const scrim = el("div", "app-modal-overlay");
     const dlg = el("div", "app-modal");
-    dlg.appendChild(el("div", "app-modal-title", existing ? `Edit metric — ${existing.name}` : noun === "priority" ? "Add metric" : "Initiative-specific metric"));
+    dlg.appendChild(el("div", "app-modal-title", existing ? `Edit metric — ${existing.name}` : noun !== "initiative" ? "Add metric" : "Initiative-specific metric"));
     if (noun === "initiative") dlg.appendChild(el("div", "app-modal-note", "Measured on this initiative's own KPI card. It can be linked to, or promoted into, the value driver tree later."));
     const field = (label: string, control: HTMLElement) => {
       const f = el("div", "app-field");
@@ -369,7 +369,7 @@ export function renderMetricsList(o: MetricsListOpts): { refresh: () => void } {
     const rowsField = el("div", "app-field");
     // on a priority the three hints are tooltips, not sentences under
     // the fields (lean dialog chrome, Ben, 2026-11-17)
-    const lean = noun === "priority";
+    const lean = noun !== "initiative";
     const rowsLabel = el("span", "app-field-label", "Rows");
     rowsField.append(rowsLabel, rowsBox);
     if (lean) rowsLabel.title = "What the grid enters per period, besides Actual.";

@@ -216,6 +216,11 @@ export function openCardStudio(opts: StudioOptions): Promise<StudioResult> {
     const rightLabel = el("div", "app-studio-panelabel");
     rightLabel.append(el("span", "app-studio-panelabel-t", "Properties"));
     const settingsHost = el("div", "app-studio-props");
+    // the properties editor draws into a box of its own, so a card's own
+    // section (a meeting card's metrics) can sit under it in the ONE
+    // scroller and is not swept away when the editor redraws
+    const propsHost = el("div");
+    settingsHost.appendChild(propsHost);
     rightWrap.append(rightLabel, settingsHost);
 
     body.append(leftWrap, rightWrap);
@@ -236,6 +241,8 @@ export function openCardStudio(opts: StudioOptions): Promise<StudioResult> {
     let unmountCard: () => void = () => undefined;
     let settings: CardSettingsEditor | null = null;
     let remountTimer: ReturnType<typeof setTimeout> | null = null;
+    /** Work a card's own settings pane defers to the studio's Save. */
+    const afterSave: (() => Promise<void>)[] = [];
 
     const close = (result: StudioResult) => {
       if (remountTimer !== null) clearTimeout(remountTimer);
@@ -324,6 +331,8 @@ export function openCardStudio(opts: StudioOptions): Promise<StudioResult> {
       try {
         applyDraft(opts.slot, draft);
         await opts.persist(opts.slot);
+        // what a card's own settings pane left to do once it is written
+        for (const fn of afterSave) await fn();
         // the document is written only when this card HAS standard content
         // and the maker actually touched it (a read-only pane never emits)
         if (authorable && pendingDoc !== null) {
@@ -431,7 +440,7 @@ export function openCardStudio(opts: StudioOptions): Promise<StudioResult> {
       });
     };
 
-    const settingsEditor = new CardSettingsEditor(settingsHost, {
+    const settingsEditor = new CardSettingsEditor(propsHost, {
       // inspector → card: the maker picked a field block in the pane
       onSelectField: (id) => selectOnCard?.(id),
       onChange: () => {
@@ -493,6 +502,35 @@ export function openCardStudio(opts: StudioOptions): Promise<StudioResult> {
           /* the select falls back to a typed key */
         }
       })();
+    }
+    if (opts.slot.cardType === "MetricsCard") {
+      // a meeting card's own metrics (cards proposal piece 2): the list
+      // editor under the properties, over the draft — loaded lazily
+      const list = Array.isArray(draft.extraTop.metrics) ? (draft.extraTop.metrics as import("../improvement/templateModel").TemplateMetric[]).map((m) => ({ ...m })) : [];
+      const metricsHost = el("div");
+      settingsHost.appendChild(metricsHost);
+      void import("../improvement/cardMetricsSettings")
+        .then((m) =>
+          m.mountCardMetrics({
+            host: metricsHost,
+            boardId: opts.boardId,
+            cardId: opts.slot.cardId,
+            metrics: list,
+            canEdit: editable(),
+            onChanged: () => {
+              if (list.length > 0) draft.extraTop.metrics = list.map((x) => ({ ...x }));
+              else delete draft.extraTop.metrics;
+              markDirty();
+              if (remountTimer !== null) clearTimeout(remountTimer);
+              remountTimer = setTimeout(() => {
+                remountTimer = null;
+                mountCard();
+              }, REMOUNT_QUIET_MS);
+            },
+          })
+        )
+        .then((h) => afterSave.push(h.afterSave))
+        .catch((err) => console.warn("card metrics settings failed to load", err));
     }
     settingsEditor.setDraft(draft, true); // type is fixed: chosen at add time
     settings = settingsEditor;

@@ -22,7 +22,7 @@ import { Ben_ltkboardsService } from "../generated/services/Ben_ltkboardsService
 import { eq, upsertWhere } from "../store/dv";
 import { promptConfirm } from "../prompts";
 import { Initiative } from "./initiativeModel";
-import { parseImprovementSettings, roleFillersAt, TemplateMetric, TemplateRole, activeRoles } from "./templateModel";
+import { mayPromoteDrivers, parseImprovementSettings, TemplateMetric, TemplateRole, activeRoles } from "./templateModel";
 import { metricLocation } from "./metricLocation";
 import { hasOwnReadings, removedForGood } from "./metricRemoval";
 import { renderInitiativeForm } from "./initiativeForm";
@@ -87,11 +87,7 @@ export function openEditDetails(o: EditDetailsOpts): void {
         timeCommitment: false,
       }));
     const meRow = roster.find((p) => p.whoId === o.actor.whoId) ?? null;
-    const canPromote = (() => {
-      if (meRow?.role === "superadmin") return true;
-      const role = imp.standardRoles.find((r) => r.key === imp.vdtEditorRole);
-      return role !== undefined && roleFillersAt(role, i.org.site).some((p) => p.whoId === o.actor.whoId);
-    })();
+    const canPromote = mayPromoteDrivers(imp, meRow?.role, i.org.site, o.actor.whoId);
 
     // where an own metric's readings live on this initiative's board
     // (programme C8, 2026-11-24): read once, when a metric is first

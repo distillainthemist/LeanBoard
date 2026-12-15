@@ -393,3 +393,19 @@ steps:
 4. Open the meeting's settings and read its Review page.
 5. Settings → Site cadence. Press Preview on a pattern with no places, then on one with places, and read the note.
 expected: step 1 each occurrence carries the place by its own name — "Curtis" — with no "Crew" in front; step 2 the line reads "Showing Curtis" with the button "Show every shift", and after the press "Showing every shift" with the button "Just Curtis"; step 3 the header ends "· Day shift · Curtis"; step 4 the roster's line is labelled "Places"; step 5 the incomplete pattern says it needs "at least one place", and the note speaks of "the first place" and "the second place"; nowhere on these screens does the word "crew" stand for a place
+
+### UAT-RIT-034 — The Metrics card on a meeting board
+persona: owner
+modules: improvement/metricsCard.ts improvement/metricsSnapshot.ts improvement/cardMetricsSettings.ts improvement/metricsList.ts improvement/metricRemoval.ts improvement/templateModel.ts screens/cardStudio.ts controls/CardSettings/registry.ts
+preconditions: you own a weekly or daily ritual at a site that has a value driver tree; you can edit its board; an initiative with metrics exists, to compare
+steps:
+1. Edit the ritual's board and add a card. Read the catalogue's Performance group, and add "Metrics".
+2. In the card's setup, read the right-hand pane under the properties. Press "＋ Add metric", name it, give it a unit, a target and a weekly cadence, and add it. Add a second from "＋ From the value driver tree". Save the card and the board.
+3. Open the ritual's current meeting and open the card. Press "Update values" on the first metric, enter values for the last four weeks, and close the grid.
+4. Go back to the board and read the card's tile.
+5. Open a PAST meeting of the same ritual (two weeks back) and open the card. Read each chart and its tile.
+6. Close the current meeting, reopen the board on it, and read the tile and the opened card.
+7. Edit the card's setup again. Press × on the typed metric; read the question; answer Remove; press Cancel on the setup. Open the card.
+8. Edit the card's setup, remove the typed metric again, and this time Save. Open the card.
+9. Open the initiative's board, open its Metrics card, and edit that card's setup.
+expected: step 1 the catalogue lists "Metrics" (not "Initiative metrics"), and one card only; step 2 under the properties a "Metrics" section holds the same list editor an initiative uses, with no star on a row; "＋ Add metric" and "＋ From the value driver tree" close at eight; the card on the left redraws with each change; step 3 each metric is a chart with its name, cadence and "Update values"; the values entered show at once; the linked metric shows the driver's readings; step 4 the tile is a picture of the card: each metric's state dot, name, latest value with its unit, target and the tail of its trend; step 5 the charts END at that meeting's date — readings entered since are not on them — and the tile reads "As at" that date; step 6 the closed meeting shows the picture as it stood, and the opened card is read-only; step 7 the question names the metric and says how many readings go with it; after Cancel the metric and its readings are still there; step 8 the metric is gone from the card, and its readings with it; the linked metric's readings, which are the driver's, are untouched; step 9 the initiative's card is unchanged — its list is the initiative's — and its setup says the metrics are set in Edit details and offers no list

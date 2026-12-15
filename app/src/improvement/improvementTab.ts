@@ -51,17 +51,7 @@ import { mountCentralPicker, mountProcessPicker } from "../../../shared/ui/proce
 import { mountOrgCascade } from "../priorities/orgCascade";
 import { allSiteProcessRoots, listProcessNodes } from "../store/processes";
 import { improvementView, rememberImprovement, rememberSharedOrg, sharedView } from "../sessionView";
-import {
-  primaryMetric,
-  normalizeMetrics,
-  TemplateMetric,
-  ImprovementSettings,
-  InitiativeTemplate,
-  parseImprovementSettings,
-  PDCA_TOKENS,
-  roleFillersAt,
-  STANDARD_ROLES,
-  stepperChips, activeRoles } from "./templateModel";
+import { primaryMetric, normalizeMetrics, TemplateMetric, ImprovementSettings, InitiativeTemplate, parseImprovementSettings, PDCA_TOKENS, roleFillersAt, STANDARD_ROLES, stepperChips, activeRoles, mayPromoteDrivers } from "./templateModel";
 import { buildTree, childOrgs, orgInTree, pickOrg, pickOwner, siblingOrgs } from "../priorities/dialogs";
 import { MenuEntry, openMenu } from "../menu";
 import { orgMenuEntries } from "../orgMenu";
@@ -823,11 +813,7 @@ export function mountImprovement(parent: HTMLElement, _opts: ImprovementMountOpt
 
     const actor = () => ({ whoId: viewer.whoId, who: me?.who ?? who?.name ?? "" });
     /** Promote-to-tree (metric rework): superadmin or the Value-drivers editor role's site fillers. */
-    const canPromoteDrivers = (): boolean => {
-      if (me?.role === "superadmin") return true;
-      const role = imp.standardRoles.find((r) => r.key === imp.vdtEditorRole);
-      return role !== undefined && roleFillersAt(role, scope.site || (me?.site ?? "")).some((p) => p.whoId === viewer.whoId);
-    };
+    const canPromoteDrivers = (): boolean => mayPromoteDrivers(imp, me?.role, scope.site || (me?.site ?? ""), viewer.whoId);
 
     // ---- create flow (design 1.3): three steps in one modal ---------------------
 
