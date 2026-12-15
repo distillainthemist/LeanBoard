@@ -1140,6 +1140,13 @@ first used here).
   rostered board (the rotation is tested; the board read is not), the
   filters inside the real card setup, and anything on dev.
 
+##### Ben's test walk of piece 3, stage B on dev
+
+On dev `v0.106.0-29-gc794266` ("App pushed successfully", 2026-12-16).
+
+| # | Check | Result |
+|---|---|---|
+
 ## Lean principles applied
 
 | Principle | Where |
