@@ -741,11 +741,16 @@ export async function saveSiteTeams(site: string, teams: TeamDef[]): Promise<voi
 }
 
 export async function saveSiteDepartments(site: string, departmentsJson: string): Promise<void> {
-  await upsertWhere(
-    Ben_ltksitesettingsesService,
-    eq("ben_site", site),
-    (row) => row.ben_ltksitesettingsid,
-    { ben_site: site, ben_name: site, ben_departments: departmentsJson }
+  // through writing(): `store/siteTree.ts` caches one site's tree under
+  // "orgtree", and a change in Organisation must drop it as it lands
+  await writing(
+    "orgtree",
+    upsertWhere(
+      Ben_ltksitesettingsesService,
+      eq("ben_site", site),
+      (row) => row.ben_ltksitesettingsid,
+      { ben_site: site, ben_name: site, ben_departments: departmentsJson }
+    )
   );
 }
 

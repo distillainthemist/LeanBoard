@@ -1464,6 +1464,29 @@ On dev `v0.106.0-67-gf13bf17` ("App pushed successfully", 2026-12-16).
 
 **Stage A's walk passed, three of three (2026-12-16).** One observed item, O-4a, built in the walk.
 
+#### Piece 4, stage B, as built (2026-12-16; no schema beyond stage A's)
+
+**Sending a message down, and the card's columns.** Sign-off is stage C: every cell reads "To do" until then.
+
+| Part | As built |
+|---|---|
+| A mark | `messages/marks.ts` (pure, 21 tests) and `store/messageMarks.ts`. A SEND is one row of kind `to` with its organisations in the detail, written FROM the organisation that sent it; a take-off is one row of kind `off`. Where a message stands sent (`reachOf`) is folded from them in time order, with who sent it where. The organisation that WROTE a message is always reached: it owes a sign-off too |
+| "Send down…" | `messages/sendDialog.ts`, over the app's ONE tick tree (`docs/tickTree.ts`, loaded by a dynamic import: it lives under `src/docs/`). A parent's tick takes everything under it; its "only" row sends to it alone; a search appears past twelve organisations. `sendPlan` works out what to add and what to take off |
+| A level in between | `lockedBeneath`: at an organisation that received a message, what a level ABOVE sent stays ticked — the tick is put back as it is pressed, and the foot says "n sent from above stay". It adds its own; the writer can take off anything, the in-between level's additions included |
+| Which cards list a message | `showsAt`: its writer's while it runs; any organisation it reaches, or that has something reached beneath it, once it has STARTED |
+| The columns | `columnsFor`: the card's own organisation, then one column for each organisation ONE LEVEL DOWN that a listed message reaches, then "All" where there is more than one. A column nothing was sent to is not drawn |
+| A cell | `messages/cells.ts`, one drawing at every level: "n of m" with a bar — a segment an organisation up to eight, a plain bar above — or, for one organisation, "To do" / "Signed". A cell where nothing is owed is empty. `owedIn` counts the column's organisation and everything reached under it |
+| Behind a cell | `messages/branchList.ts`: the organisations of that branch that owe a sign-off, indented by level. Pressing a cell opens it and does NOT open the message |
+| The popup | "Add and send down…" on a new message (where something is beneath); "Send down…" at the top right of one that exists, at any organisation it shows at. Away from where it was written a message is READ: its details as text, its dates in a line. The line under the title ends "sent to n". "Delete…" is offered only for a message never sent (`everSent`) and takes its marks with it |
+| Narrow | The card MEASURES its table, as the Problems card does: where the columns do not fit, a message is a block with a cell for each column wrapped beneath. Always blocks under 460 px |
+| One site's tree | `store/siteTree.ts`: a site's departments, areas and teams in one cached read (topic `orgtree`). `orgJson()` reads every site's row on each call, and a card on a board must not. `saveSiteDepartments` now goes through `writing("orgtree", …)`, so a change in Organisation drops it as it lands |
+
+**One thing I decided while building, told to Ben: messages travel DOWN only.** As first written, the site's card listed every message its areas and teams had written for themselves ("Crew barbecue Friday", from a team, on the site's card), because a writer is always among those its message reaches. `showsAt` now leaves out a message written BENEATH the card's organisation. The walk never asked for visibility upward, and a site's card is not a list of every note its teams wrote.
+
+**Seen in the harness** (`app/harness/messages.html`: a site, a department, an area and two teams; `?width=N` for a narrow pane): each level's headings and counts ("0 of 6" under a department of six); a cell opening its list, indented, without opening the message; the read view at the area with "Send down…"; ticks from above springing back with "2 sent from above stay" and Send held; the site adding a department and its area and taking a team off in one send (three marks: `to`, `off`, `to`), every card on the page following; "Add and send down…" from the area, sent to one team only, that team's card listing it and the other's not; a team's board offering "Add" only; "Delete…" offered for an unsent message and not for a sent one; a message loaded for later greyed on its writer's card with its cells counted, and absent beneath; nothing written beneath listed above; blocks at 400 and 520 px with no sideways scroll, and the table back at 760. **Not seen anywhere:** a write to `ben_ltkmessagemark` on the hosted app; the tick tree inside this popup on the hosted app (it is the Documents filter's tree, and its styles are the app's own).
+
+**Not in stage B, and why:** Past messages still lists only what was written at the card's organisation (a message that reached it joins in stage C, where sign-offs are read); the state colours are fixed greys until stage C takes them from the site palette; no message is offered on sending (stage E).
+
 ## Lean principles applied
 
 | Principle | Where |

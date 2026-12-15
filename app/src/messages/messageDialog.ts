@@ -11,12 +11,19 @@
 // message is read AFRESH as it opens, so a save never writes back words
 // a list read a minute ago.
 //
+// SENDING (stage B, walk item 3): "Send down…" stands in the title row
+// of a message that exists, at any organisation it shows at that has
+// something beneath; a new message can be added and sent in one go.
+// Away from where it was written a message is READ, not shown as a
+// greyed form: its words as text, its dates in a line.
+//
 // The form wears the problem dialog's own classes (`app-pb-*`): one
 // look for a card's form, written once.
 
 import { el, clear } from "../../../shared/ui/dom";
 import { todayIso } from "../../../shared/schema/id";
 import { OrgRef, orgName, orgPath } from "../../../shared/schema/orgAddress";
+import { allBeneath, everSent, keyWithin, reachOf, SiteTree } from "./marks";
 import { dueFollowingStarts, hasStarted, isEnded, isRunning, Message, messageErrors, newMessage, Who, writtenAt } from "./model";
 
 export interface MessageDialogOpts {
@@ -155,10 +162,17 @@ export function openMessageDialog(o: MessageDialogOpts): void {
 
     const cols = el("div", "app-pb-cols");
     const left = el("div", "app-pb-col");
-    left.append(field("Message", line, true), field("Details", details));
     const right = el("div", "app-pb-col");
     const dates = el("div", "app-pb-pair");
-    dates.append(field("Starts", starts, true), field("Due", due, true));
+    if (editable) {
+      left.append(field("Message", line, true), field("Details", details));
+      dates.append(field("Starts", starts, true), field("Due", due, true));
+    } else {
+      // read, not edited: the words as words
+      const words = el("div", "app-msg-words" + (m.details === "" ? " app-cp-muted" : ""), m.details === "" ? "No details." : m.details);
+      left.appendChild(field("Details", words));
+      dates.append(field("Starts", el("div", "app-msg-read", niceDay(m.starts))), field("Due", el("div", "app-msg-read", niceDay(m.due))));
+    }
     right.appendChild(dates);
     const attach = el("div", "app-msg-attach");
     if (isNew) {
@@ -213,9 +227,14 @@ export function openMessageDialog(o: MessageDialogOpts): void {
           return made;
         })
         .then(
-          () => {
+          (saved) => {
             o.onChanged();
             close();
+            if (thenSend && tree) {
+              const made = saved;
+              const t = tree;
+              void import("./sendDialog").then((d) => d.openSendDialog({ message: made, here: o.org, reach: reachOf(made, []), tree: t, actor: o.actor, onSent: o.onChanged }));
+            }
           },
           () => failed("Not saved. Check the connection and try again.")
         );
@@ -223,6 +242,63 @@ export function openMessageDialog(o: MessageDialogOpts): void {
     foot.append(note, cancel);
     if (editable) foot.appendChild(save);
     dlg.appendChild(foot);
+
+    // ---- sending it down ---------------------------------------------------------
+    /** Add, then go on to "Send down…" (a new message). */
+    let thenSend = false;
+    let tree: SiteTree | null = null;
+    /** Not until its marks are read and show it was never sent. */
+    let deletable = false;
+    if (o.canEdit && running) {
+      void Promise.all([import("../store/siteTree"), import("../store/messageMarks")])
+        .then(async ([t, k]) => [await t.siteTree(o.org.site), isNew ? [] : await k.listMarks([m.rowId])] as const)
+        .then(([t, marks]) => {
+          if (!scrim.isConnected) return;
+          tree = t;
+          const reach = reachOf(m, marks);
+          deletable = !everSent(m, marks);
+          const sentTo = reach.size - 1;
+          if (sentTo > 0) sub.textContent += ` · sent to ${sentTo}`;
+          const beneath = allBeneath(o.org, t).length > 0;
+          // it shows here: written here, or it reaches this organisation or something under it
+          const here = home || [...reach.keys()].some((key) => keyWithin(key, o.org));
+          if (!beneath || !here) return;
+          if (isNew) {
+            const both = el("button", "app-btn", "Add and send down…") as HTMLButtonElement;
+            both.type = "button";
+            both.disabled = save.disabled;
+            const follow = () => (both.disabled = save.disabled);
+            for (const c of [line, due, starts]) c.addEventListener("input", follow);
+            starts.addEventListener("change", follow);
+            both.addEventListener("click", () => {
+              thenSend = true;
+              save.click();
+            });
+            foot.insertBefore(both, save);
+            return;
+          }
+          const send = el("button", "app-btn app-msg-sendbtn", "Send down…") as HTMLButtonElement;
+          send.type = "button";
+          send.title = `Send it to organisations beneath ${orgName(o.org)}`;
+          send.addEventListener("click", () => {
+            void import("./sendDialog").then((d) =>
+              d.openSendDialog({
+                message: m,
+                here: o.org,
+                reach,
+                tree: t,
+                actor: o.actor,
+                onSent: () => {
+                  o.onChanged();
+                  close();
+                },
+              })
+            );
+          });
+          tools.insertBefore(send, tools.firstChild);
+        })
+        .catch(() => undefined);
+    }
 
     // ---- behind ⋮: ending it, bringing it back, deleting it --------------------
     if (!isNew && o.canEdit && home) {
@@ -257,15 +333,19 @@ export function openMessageDialog(o: MessageDialogOpts): void {
                         if (yes) run(() => import("../store/messages").then((s) => s.endMessage(m, o.actor)), "Not ended. Check the connection and try again.");
                       }),
                 },
-            {
-              label: "Delete…",
-              run: () =>
-                void import("../prompts")
-                  .then((p) => p.confirmRemoval(`“${m.line}”`, "The message goes, with its links and files. This cannot be undone."))
-                  .then((yes) => {
-                    if (yes) run(() => import("../store/messages").then((s) => s.deleteMessage(m)), "Not deleted. Check the connection and try again.");
-                  }),
-            },
+            // a message that was ever sent is ENDED, never deleted: what was
+            // signed stays on record
+            !deletable
+              ? null
+              : {
+                  label: "Delete…",
+                  run: () =>
+                    void import("../prompts")
+                      .then((p) => p.confirmRemoval(`“${m.line}”`, "The message goes, with its links and files. This cannot be undone."))
+                      .then((yes) => {
+                        if (yes) run(() => import("../store/messages").then((s) => s.deleteMessage(m)), "Not deleted. Check the connection and try again.");
+                      }),
+                },
           ])
         );
       });

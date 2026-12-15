@@ -1,0 +1,128 @@
+// "Send down…" (cards proposal 2026-12-15, piece 4, stage B; walk item
+// 3): the organisations beneath, as the app's ONE tick tree. A parent's
+// tick takes everything under it, a branch can be unticked, and the
+// parent's "only" row sends to it and no further.
+//
+// A level IN BETWEEN adds organisations of its own and cannot take away
+// what a level above sent: those ticks are put back as soon as they are
+// pressed, and the popup says how many there are.
+//
+// The tree lives under src/docs/, which the board path must not reach
+// statically: it is loaded here by a dynamic import.
+
+import { clear, el } from "../../../shared/ui/dom";
+import { OrgRef, orgKey, orgName, orgPath } from "../../../shared/schema/orgAddress";
+import { allBeneath, lockedBeneath, sendPlan, SiteTree, ticksBeneath } from "./marks";
+import type { Message, Who } from "./model";
+
+export interface SendDialogOpts {
+  message: Message;
+  /** The organisation it is being sent FROM: the card's own. */
+  here: OrgRef;
+  /** Where the message stands sent. */
+  reach: ReadonlyMap<string, string>;
+  tree: SiteTree;
+  actor: Who;
+  /** The send was saved. */
+  onSent: (plan: { add: string[]; remove: string[] }) => void;
+}
+
+export function openSendDialog(o: SendDialogOpts): void {
+  const scrim = el("div", "app-modal-overlay");
+  const dlg = el("div", "app-modal app-pb-dialog app-msg-send");
+  const close = () => scrim.remove();
+  const head = el("div", "app-pb-head");
+  head.append(el("div", "app-modal-title", "Send down"), el("div", "app-pb-sub", `${o.message.line} · from ${orgName(o.here)}`));
+  const search = el("input", "app-input app-pb-search") as HTMLInputElement;
+  search.type = "search";
+  search.placeholder = "Find an organisation";
+  search.setAttribute("aria-label", "Find an organisation");
+  const body = el("div", "app-msg-sendtree");
+  body.appendChild(el("div", "app-cp-muted", "Loading…"));
+  const foot = el("div", "app-modal-footer");
+  const note = el("span", "app-pb-note");
+  const cancel = el("button", "app-link", "Cancel") as HTMLButtonElement;
+  cancel.type = "button";
+  cancel.addEventListener("click", close);
+  const go = el("button", "app-btn app-btn-primary", "Send") as HTMLButtonElement;
+  go.type = "button";
+  go.disabled = true;
+  foot.append(note, cancel, go);
+  dlg.append(head, body, foot);
+  scrim.appendChild(dlg);
+  document.body.appendChild(scrim);
+  // a form never closes on a click outside it; Escape leaves
+  scrim.addEventListener("keydown", (e) => {
+    if (e.key === "Escape" && search.value === "") close();
+  });
+
+  const beneath = allBeneath(o.here, o.tree);
+  if (beneath.length === 0) {
+    clear(body);
+    body.appendChild(el("div", "app-cp-muted", `${orgName(o.here)} has no organisation beneath it to send this to.`));
+    cancel.textContent = "Close";
+    go.remove();
+    cancel.focus();
+    return;
+  }
+  // an organisation as the tree's node: its key, and its path of names
+  // from just under where the send is made
+  const base = orgPath(o.here).length;
+  const nodes = beneath.map((b) => ({ id: orgKey(b), labels: orgPath(b).slice(base).map(orgName) }));
+  const locked = lockedBeneath(o.reach, o.here);
+  let ticks = ticksBeneath(o.reach, o.here);
+  const open = new Set(nodes.map((n) => n.id));
+  // a long tree gets a search; a short one is read at a glance
+  if (nodes.length > 12) head.appendChild(search);
+
+  void Promise.all([import("../docs/tickTree"), import("../docs/filterModel")]).then(([{ tickTree }, { picksOf, toggleTick }]) => {
+    if (!scrim.isConnected) return;
+    const hold = () => {
+      const plan = sendPlan(o.reach, o.here, ticks, beneath);
+      const n = ticks.size;
+      note.textContent = `${n} ${n === 1 ? "organisation" : "organisations"}${locked.size > 0 ? ` · ${locked.size} sent from above ${locked.size === 1 ? "stays" : "stay"}` : ""}`;
+      go.disabled = plan.add.length === 0 && plan.remove.length === 0;
+    };
+    const tree = tickTree({
+      host: body,
+      nodes,
+      picks: () => picksOf(nodes, ticks),
+      query: () => search.value,
+      open,
+      onTick: (node, onlyRow) => {
+        ticks = toggleTick(nodes, ticks, node.id, onlyRow);
+        // what a level above sent is not this level's to take away
+        for (const key of locked) ticks.add(key);
+        tree.paint();
+        hold();
+      },
+      words: {
+        whole: " — ticking it sends to everything under it",
+        part: " — part of it is ticked; ticking it sends to everything under it",
+        only: (name) => `${name} itself, and nothing under it`,
+      },
+    });
+    search.addEventListener("input", () => tree.paint());
+    tree.paint();
+    hold();
+    go.addEventListener("click", () => {
+      const plan = sendPlan(o.reach, o.here, ticks, beneath);
+      if (plan.add.length === 0 && plan.remove.length === 0) return;
+      go.disabled = true;
+      note.textContent = "Sending…";
+      void import("../store/messageMarks")
+        .then((s) => s.sendMessage(o.message.rowId, o.here, plan, o.actor))
+        .then(
+          () => {
+            o.onSent(plan);
+            close();
+          },
+          () => {
+            note.textContent = "Not sent. Check the connection and try again.";
+            go.disabled = false;
+          }
+        );
+    });
+    (body.querySelector("input") as HTMLElement | null)?.focus();
+  });
+}

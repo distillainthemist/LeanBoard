@@ -129,7 +129,8 @@ export async function resumeMessage(m: Message): Promise<Message> {
  *  was never sent (the screen's rule): a sent message is ENDED, so what
  *  was signed stays on record. */
 export async function deleteMessage(m: Message): Promise<void> {
-  const { removeAttachmentsOf } = await import("./attachments");
+  const [{ removeAttachmentsOf }, { removeMarksOf }] = await Promise.all([import("./attachments"), import("./messageMarks")]);
   await removeAttachmentsOf({ kind: "message", id: m.rowId });
+  await removeMarksOf(m.rowId);
   await writing(MESSAGES_TOPIC, Ben_ltkmessagesService.delete(m.rowId));
 }

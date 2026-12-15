@@ -6390,3 +6390,37 @@ button.app-link.app-pb-fold { align-self: flex-start; font-size: 12.5px; font-we
 .app-msg-table tr.app-msg-waiting td.app-msg-line { font-weight: 400; }
 .app-msg-attach { min-width: 0; }
 .app-msg-loading { padding: 24px 4px; }
+/* stage B: the columns, a cell, the blocks, the branch list, Send down */
+.app-msg-table th.app-msg-col, .app-msg-table td.app-msg-col, .app-msg-table th.app-msg-owncol, .app-msg-table td.app-msg-owncol { width: 1%; white-space: nowrap; text-align: left; }
+.app-msg-table th.app-msg-owncol, .app-msg-table td.app-msg-owncol { border-left: 2px solid #e0dbd0; }
+.app-msg-lineq { display: inline-flex; flex-wrap: wrap; align-items: baseline; gap: 2px 0; }
+.app-msg-cell { display: inline-flex; flex-direction: column; gap: 3px; min-width: 62px; padding: 3px 8px; border-radius: 6px; font-size: 12.5px; font-weight: 600; line-height: 1.25; text-align: left; }
+.app-msg-cell-none { min-width: 0; padding: 0; }
+.app-msg-cell-todo { background: #f1eee8; color: #57534a; }
+.app-msg-cell-done { background: #e3f1e5; color: #1d6b2f; }
+.app-msg-cell-late { background: #fbe6e4; color: #a4262c; }
+.app-msg-bar { display: flex; gap: 2px; height: 5px; min-width: 46px; }
+.app-msg-seg { flex: 1; border-radius: 2px; background: rgba(0, 0, 0, 0.14); }
+.app-msg-cell-done .app-msg-seg-on, .app-msg-cell-todo .app-msg-seg-on { background: #2e8540; }
+.app-msg-cell-late .app-msg-seg-on { background: #a4262c; }
+button.app-link.app-msg-cellbtn { padding: 0; border-radius: 6px; text-decoration: none; font: inherit; }
+button.app-link.app-msg-cellbtn:hover .app-msg-cell, button.app-link.app-msg-cellbtn:focus-visible .app-msg-cell { box-shadow: inset 0 0 0 1px rgba(0, 0, 0, 0.28); }
+.app-msg-block { border: 1px solid #e0dbd0; border-radius: 8px; padding: 8px 10px; cursor: pointer; display: flex; flex-direction: column; gap: 6px; }
+.app-msg-block:hover, .app-msg-block:focus-visible { background: #f7f4ee; outline: none; }
+.app-msg-blocktop { display: flex; align-items: baseline; gap: 10px; font-size: 13px; }
+.app-msg-blocktop .app-msg-due { flex: none; color: #6d675c; white-space: nowrap; }
+.app-msg-blocktop .app-msg-linetext { font-weight: 600; }
+.app-msg-block.app-msg-waiting { color: #8a8478; }
+.app-msg-block.app-msg-waiting .app-msg-linetext { font-weight: 400; }
+.app-msg-chips { display: flex; flex-wrap: wrap; gap: 6px 10px; }
+.app-msg-chip { display: inline-flex; align-items: center; gap: 5px; font-size: 12px; color: #6d675c; }
+.app-msg-words { white-space: pre-wrap; font-size: 14px; line-height: 1.5; min-height: 80px; overflow-wrap: anywhere; }
+.app-msg-read { font-size: 14px; padding: 6px 0; }
+.app-msg-sendtree { min-height: 120px; padding: 4px 0 8px; }
+.app-msg-branchlist { display: flex; flex-direction: column; padding: 2px 0 8px; }
+.app-msg-branchrow { display: flex; align-items: baseline; gap: 8px; padding: 6px 2px; border-top: 1px solid #f0ece4; font-size: 13px; flex-wrap: wrap; }
+.app-msg-branchtick { flex: none; width: 16px; color: #a4a096; }
+.app-msg-branchrow-done .app-msg-branchtick { color: #2e8540; }
+.app-msg-branchname { flex: none; min-width: 150px; font-weight: 600; }
+.app-msg-branchwords { color: #6d675c; }
+.app-msg-branchnote { flex-basis: 100%; padding-left: 24px; color: #57534a; font-style: italic; }

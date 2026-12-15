@@ -3,11 +3,14 @@
 // its teams', with messages seeded so the list, the "starts" mark, a
 // late due date and Past messages all have something to show.
 //
-//   ?ro=1   the area's card read-only (a closed meeting)
+//   ?ro=1     the area's card read-only (a closed meeting)
+//   ?width=N  the site's card in a pane N px wide (blocks where it does not fit)
+// Stage B: a site, a department, an area and two teams, with messages
+// sent down, so every level's columns have something to count.
 import "../src/style.css";
 import { detectHost } from "../src/runtime";
 import { defaultTheme } from "../../shared/tokens";
-import { orgRef } from "../../shared/schema/orgAddress";
+import { orgKey, orgRef } from "../../shared/schema/orgAddress";
 import { todayIso } from "../../shared/schema/id";
 import { seed } from "./prioritiesSeed";
 import { Ben_ltkboardsService } from "../src/generated/services/Ben_ltkboardsService";
@@ -15,11 +18,13 @@ import { mountMessageCard } from "../src/messages/messageCard";
 import { addDaysIso } from "../src/improvement/ganttWindow";
 import { saveSiteDepartments, saveSiteTeams, siteCompanies } from "../src/store/config";
 import { createMessage, endMessage, listSiteMessages } from "../src/store/messages";
+import { listMarks, sendMessage } from "../src/store/messageMarks";
 
 const q = new URLSearchParams(location.search);
 const host = document.getElementById("host")!;
-const panel = (label: string, height = 300): HTMLElement => {
+const panel = (label: string, height = 300, width = ""): HTMLElement => {
   const cell = document.createElement("div");
+  if (width !== "") cell.style.width = width;
   const cap = document.createElement("div");
   cap.textContent = label;
   cap.style.cssText = "font-size:12px;color:#57534a;margin-bottom:4px";
@@ -44,8 +49,20 @@ void (async () => {
     } as never);
   await board("m-team", "Red crew huddle", { site: "Weipa", department: "Mining", area: "Bake", team: "Red" });
   await board("m-area", "Bake start of shift", { site: "Weipa", department: "Mining", area: "Bake" });
-  await saveSiteDepartments("Weipa", JSON.stringify([{ department: "Mining", areas: ["Bake", "Haul"] }]));
-  await saveSiteTeams("Weipa", [{ department: "Mining", area: "Bake", team: "Red", owners: [], pattern: "", place: "" }]);
+  await board("m-dept", "Mining weekly", { site: "Weipa", department: "Mining" });
+  await board("m-site", "Weipa site meeting", { site: "Weipa" });
+  await saveSiteDepartments(
+    "Weipa",
+    JSON.stringify([
+      { department: "Mining", areas: ["Bake", "Haul"] },
+      { department: "Processing", areas: ["Crush"] },
+    ])
+  );
+  await saveSiteTeams("Weipa", [
+    { department: "Mining", area: "Bake", team: "Red", owners: [], pattern: "", place: "" },
+    { department: "Mining", area: "Bake", team: "Blue", owners: [], pattern: "", place: "" },
+    { department: "Mining", area: "Haul", team: "Days", owners: [], pattern: "", place: "" },
+  ]);
 
   const ben = { whoId: "u1", who: "Ben Pechey" };
   const co = (await siteCompanies().catch(() => ({}) as Record<string, string>))["Weipa"] ?? "";
@@ -59,6 +76,21 @@ void (async () => {
   await endMessage(await createMessage(AREA, { line: "Old site notice", details: "", starts: day(-30), due: day(-20) }, ben), ben);
   await createMessage(AREA, { line: "Winter driving reminder", details: "", starts: day(-140), due: day(-130) }, { whoId: "u2", who: "Priya Deol" });
   await createMessage(RED, { line: "Crew barbecue Friday", details: "", starts: day(0), due: day(3) }, ben);
+  // from the site: one to everyone, one to Mining's Bake branch only, one loaded for later
+  const SITE = orgRef(co, "Weipa");
+  const o = (d = "", a = "", t = "") => orgKey(orgRef(co, "Weipa", d, a, t));
+  const everyone = [o("Mining"), o("Mining", "Bake"), o("Mining", "Bake", "Red"), o("Mining", "Bake", "Blue"), o("Mining", "Haul"), o("Mining", "Haul", "Days"), o("Processing"), o("Processing", "Crush")];
+  const all = await createMessage(SITE, { line: "Site safety stand-down", details: "Stop work at 10 for the stand-down.\nEvery crew attends.", starts: day(-1), due: day(6) }, ben);
+  await sendMessage(all.rowId, SITE, { add: everyone, remove: [] }, ben);
+  const some = await createMessage(SITE, { line: "Bake oven rebuild dates", details: "", starts: day(-4), due: day(-1) }, ben);
+  await sendMessage(some.rowId, SITE, { add: [o("Mining", "Bake"), o("Mining", "Bake", "Red")], remove: [] }, ben);
+  const later = await createMessage(SITE, { line: "New year start-up plan", details: "", starts: day(12), due: day(19) }, ben);
+  await sendMessage(later.rowId, SITE, { add: everyone, remove: [] }, ben);
+  (window as unknown as { marks: () => Promise<string> }).marks = async () => {
+    const ms = await listSiteMessages(co, "Weipa");
+    const ks = await listMarks(ms.map((m) => m.rowId));
+    return JSON.stringify(ks.map((x) => ({ m: ms.find((y) => y.rowId === x.messageId)?.line, kind: x.kind, from: x.org.team || x.org.area || x.org.department || x.org.site, orgs: (x.detail.orgs as string[]).map((key) => key.split("|").filter((p) => p !== "").pop()) })));
+  };
 
   (window as unknown as { list: () => Promise<string> }).list = async () =>
     JSON.stringify((await listSiteMessages(co, "Weipa")).map((m) => ({ line: m.line, org: m.org.team || m.org.area, starts: m.starts, due: m.due, ended: m.endedAt !== "" })));
@@ -87,6 +119,9 @@ void (async () => {
       onTile: () => undefined,
       onActions: () => undefined,
     });
-  mount(panel("The area's board: Bake start of shift"), "m-area", q.get("ro") === "1");
+  const w = q.get("width");
+  mount(panel("The site's board: Weipa site meeting", 240, w ? `${w}px` : ""), "m-site");
+  mount(panel("The department's board: Mining weekly", 240), "m-dept");
+  mount(panel("The area's board: Bake start of shift", 300), "m-area", q.get("ro") === "1");
   mount(panel("The team's own board: Red crew huddle", 220), "m-team");
 })();
