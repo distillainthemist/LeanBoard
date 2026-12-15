@@ -390,6 +390,43 @@ Ben's word. Stages 0 to 2 need no schema change.
 
 **Passed. Stage 0 is built and tested on dev, unreleased.**
 
+#### Stage 1, as built (2026-12-15, on dev `v0.105.0-21-g50523a8`, unreleased)
+
+- **Schema, deployed to dev 2026-12-15 for ALL of piece 1** (one
+  sign-in): `ben_teams` (memo) on `ben_ltksitesettings`; `ben_team` on
+  `ben_ltkpeople`; `ben_area` and `ben_team` on `ben_ltkboard`. The
+  stage table said stages 0 to 2 needed none: a site's teams could not
+  safely share `ben_departments` (10,000 characters). A column of their
+  own also keeps the tree's stored shape as every build reads it.
+- `shared/schema/teams.ts` (new, pure): `TeamDef` (department, area,
+  team, owners, pattern, place); `parseTeams` / `serializeTeams`;
+  `teamNameProblem` (blank, too long, a second of the name under the
+  area, a "|"); `addTeam`, `renameTeam`, `removeTeam`, `updateTeam`;
+  `teamsAfter…` for a department or area renamed or removed;
+  `strandedTeams`.
+- `store/config.ts`: `allSiteTeams`, `saveSiteTeams`.
+- The Organisation editor draws an area's teams
+  (`screens/orgTeams.ts`: `teamsEditor`, `buildTeamList`), with owners,
+  rename and remove, saved with the tree.
+- **The Settings chunk hit its ceiling, twice; nothing was pushed over
+  it.** It stood within 0.5 kB of the ceiling at v0.105.0, and stage 0
+  had landed the address module in it. The Organisation editor was
+  moved UNCHANGED into `screens/settingsOrg.ts`, loaded with its tab
+  (settings 83.0 → 67.3 kB, ceiling 82.9). A new harness,
+  `app/harness/orgsettings.html`, mounts Settings on the in-memory
+  Dataverse and was used to check the editor before and after the move.
+- UAT-SET-033. `teams.test.ts`, 16 tests; 2,163 in all.
+- **Seen in the harness:** add, refuse, rename an area (teams follow),
+  save and return, remove an area (teams go). **Not seen running:** the
+  hosted app; a site admin's view; an older build beside it.
+- **Noted for stage 4:** the cascade floor select already says "Down to
+  team (area)".
+
+##### Ben's test walk of stage 1 on dev
+
+| # | Check | Result |
+|---|---|---|
+
 ## Lean principles applied
 
 | Principle | Where |
