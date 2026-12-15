@@ -386,6 +386,9 @@ Ben's word. Stages 0 to 2 need no schema change.
 
 | # | Check | Result |
 |---|---|---|
+| 1 | Nothing has changed: the org menu and crumbs, visions and owners, "Owned by my team", other organisations, the meeting wizard's organisations, the health check's organisation select | Pass 2026-12-15 |
+
+**Passed. Stage 0 is built and tested on dev, unreleased.**
 
 ## Lean principles applied
 
