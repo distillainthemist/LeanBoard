@@ -652,6 +652,9 @@ brought to Ben in 4d.
 | # | Check | Result |
 |---|---|---|
 | 1 | A meeting set up on the site's pattern shows the pattern's places; Site cadence counts and names it; a renamed place and a moved base date reach its scheduler and My day with nothing done to the meeting. On `v0.105.0-35-g4cf0daf` | Pass 2026-12-15 |
+| 2 | The wizard names the roster a meeting follows and says it follows; saving changes nothing; a second pattern picked moves the meeting and both counts; a removed pattern's question names the meeting; "On a roster of their own" lists it and opens its settings ("Its own (…)"); picked back, it leaves the list | Pass 2026-12-15 |
+
+**Both passed. Stage 4a is built and tested on dev, unreleased.**
 
 ## Lean principles applied
 
