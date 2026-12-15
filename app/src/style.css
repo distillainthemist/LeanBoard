@@ -6263,10 +6263,10 @@ button.app-docs-phonefield { min-height: 42px; width: 100%; }
 .app-pb-empty { padding: 18px 4px; }
 .app-pb-table { border-collapse: collapse; width: 100%; font-size: 13px; table-layout: auto; }
 .app-pb-table thead th { position: sticky; top: 0; background: #fff; z-index: 1; }
-.app-pb-date, .app-pb-due, .app-pb-catcell, .app-pb-who { white-space: nowrap; }
-.app-pb-plan { width: 19%; min-width: 120px; }
-.app-pb-updcell { width: 17%; min-width: 110px; }
-.app-pb-table td.app-pb-issue { min-width: 160px; }
+.app-pb-date, .app-pb-due { white-space: nowrap; }
+.app-pb-plan { width: 19%; min-width: 104px; }
+.app-pb-updcell { width: 17%; min-width: 96px; }
+.app-pb-table td.app-pb-issue { min-width: 130px; }
 .app-pb-words { display: -webkit-box; -webkit-line-clamp: 3; -webkit-box-orient: vertical; overflow: hidden; white-space: pre-line; overflow-wrap: anywhere; }
 .app-pb-updmeta { font-size: 11px; color: #8b8478; margin-top: 2px; }
 .app-pb-upd .app-pb-words { -webkit-line-clamp: 2; }

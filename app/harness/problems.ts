@@ -130,11 +130,21 @@ void (async () => {
     out.id = "filters";
     out.style.cssText = "font-size:12px";
     host.appendChild(out);
-    mountProblemFilters({ host: box, boardId: "m-area", filters, canEdit: true, onChanged: () => (out.textContent = JSON.stringify(filters)) });
+    // ?detached=1: the box is OFF the page while the filters load, as it
+    // is in the card's setup while the Common tab shows
+    const inner = document.createElement("div");
+    if (q.get("detached") !== "1") box.appendChild(inner);
+    else setTimeout(() => box.appendChild(inner), 4000);
+    mountProblemFilters({ host: inner, boardId: "m-area", filters, canEdit: true, onChanged: () => (out.textContent = JSON.stringify(filters)) });
     return;
   }
   if (q.get("narrow") === "1") {
     mount(panel("The area's board, in a narrow pane", "420px", 520), "m-area");
+    return;
+  }
+  // ?width=880: a pane the table's columns may not fit — it must never scroll sideways
+  if (q.get("width")) {
+    mount(panel(`The area's board, in a ${q.get("width")} px pane`, `${q.get("width")}px`, 460), "m-area", {}, q.get("ro") === "1");
     return;
   }
   mount(panel("Its area's board (Weipa › Mining › Bake)", "", 460), "m-area", q.get("filters") === "1" ? { problemFilters: { categories: ["quality"] } } : {});

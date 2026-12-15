@@ -179,7 +179,10 @@ export function mountProblemFilters(o: ProblemFiltersMount): void {
             .map((t) => t.team)
             .filter((t, n, list) => list.findIndex((x) => x.toLowerCase() === t.toLowerCase()) === n)
             .sort((a, b) => a.localeCompare(b));
-    if (box.isConnected || o.host.isConnected) paint();
+    // ALWAYS drawn, on screen or not: the properties editor keeps this
+    // box off the page while another tab shows, and a load that ended
+    // then left "Loading…" for good (Ben, 2026-12-16)
+    paint();
   })().catch(() => {
     clear(box);
     box.appendChild(el("div", "app-cp-muted", "The filters could not load."));

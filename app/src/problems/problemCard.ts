@@ -25,9 +25,14 @@ import { categoriesOf, categoryLabel, filtersSet, isProblem, parseFilters, passe
 import { arrange, beforeFor, moveProblem, OrgProblemOrder, withHeld } from "./order";
 import { pictureMark, problemsSnapshotSvg, SNAPSHOT_PROBLEMS } from "./problemSnapshot";
 
-/** Narrower than this, a problem is a block and not a row of columns —
- *  by the CARD's own width (the hub can split the screen). */
-const NARROW_PX = 760;
+/** Narrower than this, a problem is always a block and not a row of
+ *  columns — by the CARD's own width (the hub can split the screen).
+ *  Above it the table is tried, and MEASURED: where its columns do not
+ *  fit, the card says how wide it needs to be and draws blocks until it
+ *  is (never a sideways scroll — Ben's picture, 2026-12-16; and a width
+ *  guessed for eleven columns of other people's words is wrong for
+ *  someone). */
+const FLOOR_PX = 560;
 
 const shortDay = (iso: string): string => {
   if (!/^\d{4}-\d{2}-\d{2}/.test(iso)) return "";
@@ -52,6 +57,8 @@ export function mountProblemCard(opts: CardMount): () => void {
   const foldKey = `ltk-pb-backlog:${opts.boardId}:${opts.cardId}`;
   let dead = false;
   let narrow = false;
+  /** The card width the table last needed; 0 = it has always fitted. */
+  let tableNeeds = 0;
   let org: OrgRef | null = null;
   /** Where a new problem is raised, when not at `org`: the team on shift. */
   let raisedAt: OrgRef | undefined;
@@ -470,15 +477,30 @@ export function mountProblemCard(opts: CardMount): () => void {
     if (working.length === 0 && !showFold) scroll.appendChild(el("div", "app-cp-muted app-pb-empty", empty));
     else scroll.appendChild((narrow ? asBlocks : asTable)(working, backlog, showFold, empty, today));
     wrap.appendChild(scroll);
+    fit();
+  };
+  /** The table is kept only where its columns fit: MEASURED, as it is
+   *  drawn and as the card is resized. Where they do not, the card notes
+   *  the width it needs and draws blocks until it has it. */
+  const fit = () => {
+    const scroll = wrap.querySelector<HTMLElement>(".app-pb-scroll");
+    if (narrow || !scroll || scroll.clientWidth === 0 || scroll.scrollWidth <= scroll.clientWidth + 1) return;
+    tableNeeds = wrap.clientWidth + (scroll.scrollWidth - scroll.clientWidth);
+    narrow = true;
+    paint();
   };
 
   // a block a problem where the CARD is narrow — its own width, watched
   const ro =
     typeof ResizeObserver !== "undefined"
-      ? new ResizeObserver((entries) => {
-          const w = entries[0]?.contentRect.width ?? 0;
-          const next = w > 0 && w < NARROW_PX;
-          if (next === narrow) return;
+      ? new ResizeObserver(() => {
+          const w = wrap.clientWidth;
+          const next = w > 0 && w < Math.max(FLOOR_PX, tableNeeds);
+          if (next === narrow) {
+            // still a table: does it still fit at this width?
+            if (org) fit();
+            return;
+          }
           narrow = next;
           if (org) paint();
         })
