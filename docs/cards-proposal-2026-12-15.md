@@ -791,6 +791,13 @@ linking a meeting to set of crews on the roster?"
   people. **Not seen running:** the members appearing in a real
   scheduler and My day.
 
+##### Stage 4d, walked before the build (2026-12-15)
+
+| Item | Decision | Ben |
+|---|---|---|
+| 1, the place on shift | The place's OWN NAME, with no word in front: the walk header "Day shift · Curtis", My day "Curtis", the scheduler's filter "Showing Curtis" / "Just Curtis" / "Show every shift". Not the team's name: one shift keeps one name on every board | Choice 1 |
+| Rewordings made without a question | The wizard's review "Places"; the roster preview "at least one place" and "The first place starts the sequence…"; the scheduler card's settings "Places" / "Place names in roster order"; the older People screen loses its "Crew" box and lists a person's team | Stated with item 1; not objected to |
+
 ## Lean principles applied
 
 | Principle | Where |
