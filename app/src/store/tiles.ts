@@ -36,7 +36,7 @@ export function joinTiles(
     // so nothing was ever saved here and the fallback art is generic
     // action / metrics / gantt cards keep their data in other tables — the
     // document says nothing about them (2026-09-23)
-    const dataElsewhere = ["ActionBoard", "MetricsCard", "GanttCard", "EscalationViewer", "PrioritiesCard", "ProblemCard"].includes(slot.cardType);
+    const dataElsewhere = ["ActionBoard", "MetricsCard", "GanttCard", "EscalationViewer", "PrioritiesCard", "ProblemCard", "MessageCard"].includes(slot.cardType);
     const noData = !dataElsewhere && own === "" && live === "";
     return {
       pos: slot.pos,

@@ -110,6 +110,20 @@ export const dataSourcesInfo = {
     "dataSourceType": "Dataverse",
     "apis": {}
   },
+  "ben_ltkmessagemarks": {
+    "tableId": "",
+    "version": "",
+    "primaryKey": "ben_ltkmessagemarkid",
+    "dataSourceType": "Dataverse",
+    "apis": {}
+  },
+  "ben_ltkmessages": {
+    "tableId": "",
+    "version": "",
+    "primaryKey": "ben_ltkmessageid",
+    "dataSourceType": "Dataverse",
+    "apis": {}
+  },
   "ben_ltkpillars": {
     "tableId": "",
     "version": "",

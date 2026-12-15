@@ -207,6 +207,29 @@ model section) — the canvas/PCF sections there are historical.
   formula, cadence, aggregate, format incl. grid rows, `ben_sourceurl`,
   `ben_trackingjson` = numeric | good/bad | picklist) and
   `ben_ltkvdtscenario` (parked Simulate scenarios).
+  **Problems** (cards proposal 2026-12-15, piece 3): a problem is a
+  ROW OF `ben_ltkinitiative` marked `ben_kind = "problem"`, its fixed
+  fields in `ben_problemjson`, because a problem BECOMES an initiative
+  as the same record. `listInitiatives` leaves out a row that is still
+  a problem, so the thirty-odd readers of initiatives never see one;
+  `listProblems` is the same cached read. Each organisation's order and
+  backlog are in `ben_problemorder` on the site settings row. Code:
+  `app/src/problems/`, `store/problems.ts`, `store/problemOrder.ts`.
+  **Cascaded messages** (the same proposal, piece 4): `ben_ltkmessage`,
+  one row a message, holds only what its WRITER sets (the line, the
+  details, Starts, Due, the five-part address of the organisation that
+  wrote it, whether it was ended). `ben_ltkmessagemark` holds one row
+  for each thing that happens to a message at an organisation (sent,
+  signed off, a question, an answer); rows are only ever ADDED and what
+  stands is read by folding them, so two sign-offs in the same minute
+  never overwrite each other. Its links and files are `ben_ltkattachment`
+  rows of parent kind `message`. A card reads every message of its site
+  in one cached read without the details; whether a message has
+  started, is running or is past is worked out from its dates, and
+  nothing is written on the day. Code: `app/src/messages/`,
+  `store/messages.ts`. Where a board stands (its organisation, and the
+  team on shift on a board teams share) is `store/boardPlace.ts`, asked
+  by both cards.
   All of these are solution-carrying (the managed LeanToolKitData
   solution); every column is declared in `data/schema.mjs`.
   Design of record: [leanboard-cascade-improvement-plan.md](leanboard-cascade-improvement-plan.md)

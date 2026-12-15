@@ -14,8 +14,7 @@ import type { CardMount } from "../cardRegistry";
 import { clear, el } from "../../../shared/ui/dom";
 import { ACTION_PDCA, ActionPdca, PDCA_LABELS } from "../../../shared/schema/actions";
 import { todayIso } from "../../../shared/schema/id";
-import { parseMeetingInfo } from "../../../shared/schema/meeting";
-import { OrgRef, orgKey, orgName, orgRef } from "../../../shared/schema/orgAddress";
+import { OrgRef, orgKey, orgName } from "../../../shared/schema/orgAddress";
 import { pdcaDisc } from "../../../shared/ui/actionUi";
 import type { Initiative } from "../improvement/initiativeModel";
 import { parseImprovementSettings } from "../improvement/templateModel";
@@ -102,28 +101,13 @@ export function mountProblemCard(opts: CardMount): () => void {
   let savedDoc = opts.outputJson;
 
   const load = async () => {
-    const [{ getBoard, teamsOnShift }, { listProblems }, { improvementSettingsJson, siteCompanies }, { siteProblemOrder }] = await Promise.all([import("../store/boards"), import("../store/initiatives"), import("../store/config"), import("../store/problemOrder")]);
-    const [board, list, impRaw, companies] = await Promise.all([getBoard(opts.boardId).catch(() => null), listProblems(), improvementSettingsJson().catch(() => ""), siteCompanies().catch(() => ({}) as Record<string, string>)]);
-    // the board's own organisation: its meeting settings say it down to
-    // its team; an older board's row knows site and department only
-    const at = board ? parseMeetingInfo(board.occurrenceSettingsRaw)?.org : undefined;
-    const site = at?.site || board?.site || "";
-    const here = site === "" ? null : orgRef(companies[site] ?? "", site, at?.department ?? board?.department ?? "", at?.area ?? board?.area ?? "", at?.team ?? board?.team ?? "");
+    const [{ boardPlace }, { listProblems }, { improvementSettingsJson }, { siteProblemOrder }] = await Promise.all([import("../store/boardPlace"), import("../store/initiatives"), import("../store/config"), import("../store/problemOrder")]);
+    // where the board stands — its own organisation, and on a board
+    // several teams share the team on shift — is asked in ONE place
+    const [place, list, impRaw] = await Promise.all([boardPlace(opts.boardId, opts.instanceWhen, opts.viewer.whoId), listProblems(), improvementSettingsJson().catch(() => "")]);
+    const here = place.org;
+    const shift = place.shift;
     const order = here ? await siteProblemOrder(here.site).catch(() => ({}) as Record<string, OrgProblemOrder>) : {};
-    // a board several teams share: a problem raised in an occurrence
-    // carries the team on shift — the one team on its place, or, where
-    // two hold it, the raiser's own (piece 1 walk, item 7)
-    let shift: OrgRef | undefined;
-    if (here && board && here.team === "" && opts.instanceWhen !== "") {
-      const on = await teamsOnShift(board, opts.instanceWhen).catch(() => ({ place: "", teams: [] }));
-      let pick = on.teams.length === 1 ? on.teams[0] : undefined;
-      if (on.teams.length > 1) {
-        const { teamMembers } = await import("../store/people");
-        const seat = (await teamMembers().catch(() => new Map())).get(opts.viewer.whoId) as { site: string; department: string; area: string; team: string } | undefined;
-        pick = seat && seat.site === here.site ? on.teams.find((t) => t.department === seat.department && t.area === seat.area && t.team.toLowerCase() === seat.team.toLowerCase()) : undefined;
-      }
-      if (pick) shift = orgRef(here.company, here.site, pick.department, pick.area, pick.team);
-    }
     if (dead) return;
     org = here;
     raisedAt = shift;

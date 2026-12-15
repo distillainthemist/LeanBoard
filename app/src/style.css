@@ -6379,3 +6379,14 @@ button.app-link.app-pb-fold { align-self: flex-start; font-size: 12.5px; font-we
 .app-pb-cat-retired .app-pb-cat-name { color: #8b8478; font-weight: 400; }
 .app-pb-cat-add { display: flex; gap: 6px; }
 .app-pb-cat-add .app-input { flex: 1; min-width: 0; }
+
+/* ---- The Messages card (cards proposal 2026-12-15, piece 4) ------------
+   It wears the Problems card's shell and table (.app-pb, .app-pb-table)
+   and the problem dialog's form (.app-pb-cols …): one look for a card
+   that is a window onto an organisation. Only what differs is here. */
+.app-msg-table td.app-msg-due { width: 1%; white-space: nowrap; }
+.app-msg-table td.app-msg-line { font-weight: 600; }
+.app-msg-table tr.app-msg-waiting td { color: #8a8478; }
+.app-msg-table tr.app-msg-waiting td.app-msg-line { font-weight: 400; }
+.app-msg-attach { min-width: 0; }
+.app-msg-loading { padding: 24px 4px; }

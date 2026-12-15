@@ -420,6 +420,19 @@ export const CARDS: CardSpec[] = [
     seriesBacked: true,
   },
   {
+    type: "MessageCard",
+    standardContent: "preview",
+    standardContentNote: "This card lists the organisation's messages as they stand. There is nothing to pre-fill.",
+    label: "Messages",
+    group: "Rituals",
+    description:
+      "The messages this organisation is passing on: each with its due date, sent to the organisations beneath and signed off as delivered. Write one here.",
+    config: [],
+    appBound: ["instanceId"],
+    // its data lives in the messages' own rows, not in a document a meeting carries
+    seriesBacked: true,
+  },
+  {
     type: "MetricsCard",
     standardContent: "preview",
     standardContentNote:

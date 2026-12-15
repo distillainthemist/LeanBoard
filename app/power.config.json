@@ -213,6 +213,14 @@
         "leanboarddocumentinterfaces": {
           "entitySetName": "ben_ltkdocinterfaces",
           "logicalName": "ben_ltkdocinterface"
+        },
+        "leanboardmessages": {
+          "entitySetName": "ben_ltkmessages",
+          "logicalName": "ben_ltkmessage"
+        },
+        "leanboardmessagemarks": {
+          "entitySetName": "ben_ltkmessagemarks",
+          "logicalName": "ben_ltkmessagemark"
         }
       },
       "environmentVariableName": ""

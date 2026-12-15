@@ -24,6 +24,11 @@ export async function removeAttachment(a: Attachment): Promise<void> {
   await pause();
   rows = rows.filter((r) => r.rowId !== a.rowId);
 }
+export async function removeAttachmentsOf(parent: AttachmentParent): Promise<number> {
+  const before = rows.length;
+  rows = rows.filter((r) => !(r.parent.kind === parent.kind && r.parent.id === parent.id));
+  return before - rows.length;
+}
 export async function downloadAttachment(a: Attachment): Promise<void> {
   console.log("download", a.fileName);
 }

@@ -8,14 +8,16 @@
 /** "docapproval" (2026-11-27, report 12): the evidence for an approval
  *  made on someone's behalf — its parent id is "<file id>/<version>"
  *  (docs/onBehalfModel.ts). */
-export type AttachmentParentKind = "initiative" | "action" | "docapproval" | "priority";
+export type AttachmentParentKind = "initiative" | "action" | "docapproval" | "priority" | "message";
 
 /** The kind as a stored row names it. A kind this build does not know
  *  reads as an initiative's, as it always has — and is never asked for
  *  by that name, since every read filters by kind. "priority" joined on
- *  2026-12-13 (report 1): the column is free text, so no schema change. */
+ *  2026-12-13 (report 1): the column is free text, so no schema change.
+ *  "message" joined on 2026-12-16 (cards proposal, piece 4): a cascaded
+ *  message's links and files, its parent id the message row's id. */
 export function parentKindOf(stored: string | null | undefined): AttachmentParentKind {
-  return stored === "action" || stored === "docapproval" || stored === "priority" ? stored : "initiative";
+  return stored === "action" || stored === "docapproval" || stored === "priority" || stored === "message" ? stored : "initiative";
 }
 
 export interface AttachmentParent {

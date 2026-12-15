@@ -320,6 +320,24 @@ function problemCardMounter(): CardMounter {
   };
 }
 
+/** The Messages card (cards proposal 2026-12-15, piece 4) lives in
+ *  src/messages/ (lazy chunk) — the board pays only for this wrapper. */
+function messageCardMounter(): CardMounter {
+  return (opts) => {
+    let dead = false;
+    let inner: (() => void) | null = null;
+    const chromed = screenCardChrome(opts);
+    void import("./messages/messageCard").then((m) => {
+      if (!dead) inner = m.mountMessageCard({ ...opts, host: chromed });
+    });
+    return () => {
+      dead = true;
+      inner?.();
+      opts.host.replaceChildren();
+    };
+  };
+}
+
 /** The initiative Metrics card (2026-09-08) lives in src/improvement/
  *  (lazy chunk) — the board pays only for this wrapper. */
 function metricsCardMounter(): CardMounter {
@@ -1565,6 +1583,7 @@ const REGISTRY: Record<string, CardMounter> = {
   // Actions Gantt in the ritual (P8) — same lazy pattern.
   GanttCard: ganttCardMounter(),
   ProblemCard: problemCardMounter(),
+  MessageCard: messageCardMounter(),
   MetricsCard: metricsCardMounter(),
 
   // A live, read-only window onto ANOTHER board's card: resolves the source
