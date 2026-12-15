@@ -19,6 +19,8 @@ import {
   teamsAfterDepartmentRename,
   teamsOf,
   updateTeam,
+  placeAfterRenames,
+  PlaceRename,
 } from "../../../shared/schema/teams";
 import { orgKey, orgLevel, orgParent, orgRef } from "../../../shared/schema/orgAddress";
 
@@ -135,3 +137,35 @@ describe("the tree itself never carries a team", () => {
   });
 });
 
+describe("the people in a renamed place follow it, in the order the renames were made", () => {
+  const sits = (department: string, area: string, team: string) => ({ site: "Weipa", department, area, team, who: "x" });
+  const dept = (oldName: string, newName: string): PlaceRename => ({ kind: "dept", site: "Weipa", department: "", area: "", oldName, newName });
+  const area = (department: string, oldName: string, newName: string): PlaceRename => ({ kind: "area", site: "Weipa", department, area: "", oldName, newName });
+  const team = (department: string, a: string, oldName: string, newName: string): PlaceRename => ({ kind: "team", site: "Weipa", department, area: a, oldName, newName });
+
+  it("a team renamed: its people follow, and nobody else", () => {
+    const rn = [team("Ops", "Bake", "red", "Scarlet")];
+    expect(placeAfterRenames(sits("Ops", "Bake", "Red"), rn).team).toBe("Scarlet");
+    expect(placeAfterRenames(sits("Ops", "Pack", "Red"), rn).team).toBe("Red"); // another area's Red
+    const other = sits("Ops", "Bake", "Blue");
+    expect(placeAfterRenames(other, rn)).toBe(other); // the same object: nothing to write
+  });
+  it("a team renamed AFTER its area was renamed", () => {
+    const rn = [area("Ops", "Bake", "Baking"), team("Ops", "Baking", "Red", "Scarlet")];
+    expect(placeAfterRenames(sits("Ops", "Bake", "Red"), rn)).toMatchObject({ area: "Baking", team: "Scarlet" });
+  });
+  it("a team renamed BEFORE its area was renamed", () => {
+    const rn = [team("Ops", "Bake", "Red", "Scarlet"), area("Ops", "Bake", "Baking")];
+    expect(placeAfterRenames(sits("Ops", "Bake", "Red"), rn)).toMatchObject({ area: "Baking", team: "Scarlet" });
+  });
+  it("a department, then its area, then its team", () => {
+    const rn = [dept("Ops", "Operations"), area("Operations", "Bake", "Baking"), team("Operations", "Baking", "Red", "Scarlet")];
+    expect(placeAfterRenames(sits("Ops", "Bake", "Red"), rn)).toMatchObject({ department: "Operations", area: "Baking", team: "Scarlet" });
+  });
+  it("another site is not touched, and a person with no team stays without one", () => {
+    const rn = [team("Ops", "Bake", "Red", "Scarlet")];
+    const elsewhere = { ...sits("Ops", "Bake", "Red"), site: "Gove" };
+    expect(placeAfterRenames(elsewhere, rn)).toBe(elsewhere);
+    expect(placeAfterRenames(sits("Ops", "Bake", ""), rn).team).toBe("");
+  });
+});

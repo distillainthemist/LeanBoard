@@ -59,6 +59,7 @@ export async function upsertPerson(
         ben_name: person.who,
         ben_email: person.email,
         ben_crew: person.crew ?? "",
+        ben_team: person.team ?? "",
         ben_site: person.site,
         ben_department: person.department,
         ben_area: person.area,

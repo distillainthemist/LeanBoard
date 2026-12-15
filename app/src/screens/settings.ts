@@ -29,6 +29,7 @@ import { setLeaveGuard } from "../navGuard";
 import { confirmRemoval, promptConfirm, promptText, promptUnsaved } from "../prompts";
 import { newId } from "../../../shared/schema/id";
 import { placesOf, teamsAfterPatternRemoved } from "../../../shared/schema/teamRosters";
+import { TeamDef, teamsOf } from "../../../shared/schema/teams";
 import { currentViewer, detectHost } from "../runtime";
 import { EmulatedRole, effectivePerson, setViewAsRole, viewAsRole } from "../viewAs";
 import {
@@ -53,7 +54,6 @@ import {
   saveReleasePolicy,
   meetingCategories,
   orgJson,
-  rosterPatternLibrary,
   allSiteTeams,
   saveSiteTeams,
   saveMeetingCategories,
@@ -62,7 +62,6 @@ import {
   saveProtectedTimes,
   saveSiteSettings,
   siteSettings,
-  SiteRosterPattern,
 } from "../store/config";
 import { CustomiseLevel, parseSiteCascadeSettings, serializeSiteCascadeSettings } from "../priorities/model";
 import { capDirectoryMatches } from "../people/directoryAdd";
@@ -618,16 +617,12 @@ export function openRosterPreview(pat: {
   document.addEventListener("keydown", onKey, true);
 }
 
-/** Union of crew names across a site's roster patterns, pattern order. */
-function crewsForSite(
-  lib: Record<string, SiteRosterPattern[]>,
-  site: string
-): string[] {
-  const out: string[] = [];
-  for (const p of lib[site] ?? []) {
-    for (const c of p.crews) if (c !== "" && !out.includes(c)) out.push(c);
-  }
-  return out;
+/** What a person's Team select offers: the teams under their area, by
+ *  name (2026-12-15). No area, no teams — a team sits under an area,
+ *  always. */
+function teamsForArea(lib: Record<string, TeamDef[]>, site: string, department: string, area: string): string[] {
+  if (site === "" || department === "" || area === "") return [];
+  return teamsOf(lib[site] ?? [], department, area).map((t) => t.team);
 }
 
 /** Swap a select's option list in place, keeping the value when it survives. */
@@ -667,7 +662,7 @@ async function renderProfile(
 ): Promise<void> {
   clear(body);
   const tree = parseOrgTree(await orgJson());
-  const crewLib = await rosterPatternLibrary();
+  const teamLib = await allSiteTeams();
   const sites = tree.map((s) => s.site);
   const deptsFor = (site: string) =>
     tree.find((s) => s.site === site)?.departments.map((d) => d.department) ?? [];
@@ -679,7 +674,7 @@ async function renderProfile(
   const site = select(sites, me.site);
   const dept = select(deptsFor(me.site), me.department);
   const area = select(areasFor(me.site, me.department), me.area);
-  const crew = select(crewsForSite(crewLib, me.site), me.crew ?? "");
+  const team = select(teamsForArea(teamLib, me.site, me.department, me.area), me.team);
   const rebuild = (sel: HTMLSelectElement, opts: string[]) => {
     const v = sel.value;
     sel.replaceChildren();
@@ -693,15 +688,19 @@ async function renderProfile(
   site.addEventListener("change", () => {
     rebuild(dept, deptsFor(site.value));
     rebuild(area, []);
-    rebuild(crew, crewsForSite(crewLib, site.value)); // crews are per site
+    rebuild(team, []); // a team sits under an area
     ctx.markDirty();
   });
   dept.addEventListener("change", () => {
     rebuild(area, areasFor(site.value, dept.value));
+    rebuild(team, []);
     ctx.markDirty();
   });
-  area.addEventListener("change", () => ctx.markDirty());
-  crew.addEventListener("change", () => ctx.markDirty());
+  area.addEventListener("change", () => {
+    rebuild(team, teamsForArea(teamLib, site.value, dept.value, area.value));
+    ctx.markDirty();
+  });
+  team.addEventListener("change", () => ctx.markDirty());
 
   const doSave = async () => {
     // spread the STORED row, not `me` — under view-as, `me` carries the
@@ -712,13 +711,13 @@ async function renderProfile(
       site: site.value,
       department: dept.value,
       area: area.value,
-      crew: crew.value || undefined,
+      team: team.value,
     });
     const siteChanged = me.site !== site.value;
     me.site = site.value;
     me.department = dept.value;
     me.area = area.value;
-    me.crew = crew.value || undefined;
+    me.team = team.value;
     ctx.markClean();
     // the hub, the accent and the priorities roster listen; a changed
     // site then takes the person HOME so the main interface repaints
@@ -745,11 +744,7 @@ async function renderProfile(
     field("Site", site),
     field("Department", dept),
     field("Area", area),
-    field(
-      "Crew",
-      crew,
-      "From your site's roster patterns — crew-linked meetings only show when your crew is on shift."
-    )
+    field("Team", team)
   );
 
   // ---- access diagnostics (5G0, kept as a support tool) ----------------
@@ -1038,6 +1033,7 @@ function accessControlCard(
           site: "",
           department: "",
           area: "",
+          team: "",
           role: "user",
           active: true,
         });
@@ -1116,7 +1112,7 @@ interface DirectoryAddOpts {
   onAdded: (p: RosterPerson) => void;
   orgTree: ReturnType<typeof parseOrgTree>;
   sites: string[];
-  crewLib: Awaited<ReturnType<typeof rosterPatternLibrary>>;
+  teamLib: Record<string, TeamDef[]>;
   /** A SITE ADMIN adds into their own site only (Ben, 2026-10-27): the
    *  site is fixed and the role stays "user" — roles are a super admin's. */
   fixedSite?: string;
@@ -1128,7 +1124,7 @@ interface DirectoryAddOpts {
  * search the roster, set their site" — five steps for one person). The
  * card has no search of its own: `run(query)` takes the roster box's
  * text. A hit's ＋ Add opens an inline placement row — site, department,
- * area, crew, role — and "Add to roster" writes the person ONCE, placed.
+ * area, team, role — and "Add to roster" writes the person ONCE, placed.
  */
 function directoryAddCard(o: DirectoryAddOpts): { card: HTMLElement; run: (q: string) => void; hide: () => void } {
   const card = el("div", "app-access-card app-dir-card");
@@ -1156,35 +1152,39 @@ function directoryAddCard(o: DirectoryAddOpts): { card: HTMLElement; run: (q: st
     const site = select(fixed !== "" ? [fixed] : o.sites, fixed);
     const dept = select(fixed !== "" ? deptsOf(fixed) : [], "");
     const area = select([], "");
-    const crew = select(fixed !== "" ? crewsForSite(o.crewLib, fixed) : [], "");
+    const team = select([], "");
     const role = roleSelect("user");
-    dept.disabled = area.disabled = crew.disabled = true;
+    dept.disabled = area.disabled = team.disabled = true;
     if (fixed !== "") {
       site.disabled = true;
       site.title = "A site admin adds people into their own site";
       role.disabled = true;
       role.title = "Roles are set by a super admin";
       dept.disabled = false;
-      crew.disabled = false;
     }
     site.addEventListener("change", () => {
       rebuildSelect(dept, deptsOf(site.value));
       rebuildSelect(area, []);
-      rebuildSelect(crew, crewsForSite(o.crewLib, site.value));
+      rebuildSelect(team, []);
       dept.disabled = site.value === "";
-      crew.disabled = site.value === "";
-      area.disabled = true;
+      area.disabled = team.disabled = true;
     });
     dept.addEventListener("change", () => {
       rebuildSelect(area, areasOf(site.value, dept.value));
+      rebuildSelect(team, []);
       area.disabled = dept.value === "";
+      team.disabled = true;
+    });
+    area.addEventListener("change", () => {
+      rebuildSelect(team, teamsForArea(o.teamLib, site.value, dept.value, area.value));
+      team.disabled = area.value === "";
     });
     const fields = el("div", "app-user-controls");
     fields.append(
       labelledControl("Site", site),
       labelledControl("Department", dept),
       labelledControl("Area", area),
-      labelledControl("Crew", crew),
+      labelledControl("Team", team),
       labelledControl("Role", role)
     );
     const acts = el("div", "app-dir-placeacts");
@@ -1206,7 +1206,7 @@ function directoryAddCard(o: DirectoryAddOpts): { card: HTMLElement; run: (q: st
         site: site.value,
         department: dept.value,
         area: area.value,
-        crew: crew.value || undefined,
+        team: team.value,
         role: role.value || "user",
         active: true,
       };
@@ -1257,7 +1257,7 @@ function directoryAddCard(o: DirectoryAddOpts): { card: HTMLElement; run: (q: st
           } else {
             const add = el("button", "app-btn", "＋ Add…") as HTMLButtonElement;
             add.type = "button";
-            add.title = "Place them (site, department, crew, role) and add";
+            add.title = "Place them (site, department, area, team, role) and add";
             add.addEventListener("click", () => {
               add.disabled = true;
               placementRow(hit, r, add);
@@ -1512,7 +1512,7 @@ async function renderUsers(body: HTMLElement, me: RosterPerson): Promise<void> {
     .then(({ loadDocGroups }) => loadDocGroups(me.whoId))
     .catch(() => null);
   // the three reads side by side (2026-11-01: the tab opened in series)
-  const [orgRaw, crewLib, firstPeople] = await Promise.all([orgJson(), rosterPatternLibrary(), listPeople(true)]);
+  const [orgRaw, teamLib, firstPeople] = await Promise.all([orgJson(), allSiteTeams(), listPeople(true)]);
   const orgTree = parseOrgTree(orgRaw);
   const sites = orgTree.map((s) => s.site);
   let people = firstPeople;
@@ -1620,7 +1620,7 @@ async function renderUsers(body: HTMLElement, me: RosterPerson): Promise<void> {
       onAdded: () => void reloadPeople(),
       orgTree,
       sites,
-      crewLib,
+      teamLib,
       fixedSite: canEdit ? undefined : me.site,
     });
     body.appendChild(dir.card);
@@ -1665,7 +1665,7 @@ async function renderUsers(body: HTMLElement, me: RosterPerson): Promise<void> {
     el("span", "app-user-head-col", "Site"),
     el("span", "app-user-head-col", "Department"),
     el("span", "app-user-head-col", "Area"),
-    el("span", "app-user-head-col", "Crew"),
+    el("span", "app-user-head-col", "Team"),
     el("span", "app-user-head-col", "Role"),
     el("span", "app-user-head-col", "Access"),
     el("span", "app-user-head-col", "Document roles")
@@ -1700,7 +1700,7 @@ async function renderUsers(body: HTMLElement, me: RosterPerson): Promise<void> {
       `${shown.length} of ${people.length} ${people.length === 1 ? "person" : "people"}` +
       (pages > 1 ? ` · ${pageLabel(shown.length, page, USERS_PAGE_SIZE)}` : "") +
       (revoked > 0 ? ` · ${revoked} revoked` : "");
-    for (const p of slice) list.appendChild(userRow(p, sites, crewLib, canEdit, me, dir, draw, orgTree, docGroups));
+    for (const p of slice) list.appendChild(userRow(p, sites, teamLib, canEdit, me, dir, draw, orgTree, docGroups));
     if (pages > 1) {
       const prev = el("button", "app-btn", "‹ Previous") as HTMLButtonElement;
       prev.type = "button";
@@ -1807,7 +1807,7 @@ function roleLegend(): HTMLElement {
 function userRow(
   p: RosterPerson,
   sites: string[],
-  crewLib: Record<string, SiteRosterPattern[]>,
+  teamLib: Record<string, TeamDef[]>,
   canEdit: boolean,
   me: RosterPerson,
   dir: DirectoryLookup,
@@ -1876,9 +1876,9 @@ function userRow(
   const siteAdmin = !canEdit && me.role === "siteadmin" && me.site !== "" && p.active;
   const canPlace = siteAdmin && p.site === "";
   const canSubPlace = editable || (siteAdmin && (p.site === "" || p.site === me.site));
-  // crew: from the site's roster patterns; a site with none offers only —
-  const crew = select(crewsForSite(crewLib, p.site), p.crew ?? "");
-  crew.disabled = !canSubPlace || p.site === "";
+  // team: one of the teams under their area; no area, none to offer
+  const team = select(teamsForArea(teamLib, p.site, p.department, p.area), p.team);
+  team.disabled = !canSubPlace || p.area === "";
   const deptsOf = (siteName: string) => orgTree.find((x) => x.site === siteName)?.departments.map((d) => d.department) ?? [];
   const areasOf = (siteName: string, d: string) => orgTree.find((x) => x.site === siteName)?.departments.find((x) => x.department === d)?.areas ?? [];
   const dept = select(deptsOf(p.site), p.department);
@@ -1888,18 +1888,27 @@ function userRow(
   dept.addEventListener("change", () => {
     if (dept.value !== p.department) {
       p.area = "";
+      p.team = "";
       rebuildSelect(area, areasOf(p.site, dept.value));
+      rebuildSelect(team, []);
     }
     p.department = dept.value;
     area.disabled = !canSubPlace || p.department === "";
+    team.disabled = !canSubPlace || p.area === "";
     void upsertPerson({ ...p });
   });
   area.addEventListener("change", () => {
+    // a team belongs to its area: a new area starts with none
+    if (area.value !== p.area) {
+      p.team = "";
+      rebuildSelect(team, teamsForArea(teamLib, p.site, p.department, area.value));
+    }
     p.area = area.value;
+    team.disabled = !canSubPlace || p.area === "";
     void upsertPerson({ ...p });
   });
-  crew.addEventListener("change", () => {
-    p.crew = crew.value || undefined;
+  team.addEventListener("change", () => {
+    p.team = team.value;
     void upsertPerson({ ...p });
   });
   // editable site (clearing department/area/crew when the site changes so
@@ -1912,13 +1921,13 @@ function userRow(
     if (site.value !== p.site) {
       p.department = "";
       p.area = "";
-      p.crew = undefined;
-      rebuildSelect(crew, crewsForSite(crewLib, site.value));
+      p.team = "";
       rebuildSelect(dept, deptsOf(site.value));
       rebuildSelect(area, []);
+      rebuildSelect(team, []);
     }
     p.site = site.value;
-    crew.disabled = !canSubPlace || p.site === "";
+    team.disabled = !canSubPlace || p.area === "";
     dept.disabled = !canSubPlace || p.site === "";
     area.disabled = !canSubPlace || p.department === "";
     void upsertPerson({ ...p });
@@ -1956,7 +1965,7 @@ function userRow(
     // say WHY it is disabled (Phase 5.3)
     roleCell.appendChild(el("span", "app-user-selfhint", "You can't change your own role"));
   }
-  controls.append(labelledControl("Site", site), labelledControl("Department", dept), labelledControl("Area", area), labelledControl("Crew", crew), roleCell);
+  controls.append(labelledControl("Site", site), labelledControl("Department", dept), labelledControl("Area", area), labelledControl("Team", team), roleCell);
 
   // revoke / restore app access (removes them from meeting rosters and
   // people pickers while keeping the row so it can be restored). Revoke

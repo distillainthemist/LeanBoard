@@ -27,6 +27,8 @@ export interface TeamListDeps {
   ownerChip: (current: TeamOwner | undefined, apply: (p: TeamOwner | null) => void) => HTMLElement;
   /** The team's roster in words, "" with none. */
   rosterWords: (t: TeamDef) => string;
+  /** A team was renamed: the people in it follow when the page is saved. */
+  renamed: (from: string, to: string) => void;
   editBtn: (title: string, onClick: () => void) => HTMLElement;
   removeBtn: (onClick: () => void) => HTMLElement;
   adder: (placeholder: string, onAdd: (v: string) => void) => HTMLElement;
@@ -46,6 +48,8 @@ export interface TeamsEditor {
 export function teamsEditor(o: {
   /** A team's roster in words ("4-crew rotating · A"), "" with none. */
   rosterWords: (site: string, t: TeamDef) => string;
+  /** A team was renamed (staged, like the tree's renames). */
+  teamRenamed: (site: string, department: string, area: string, from: string, to: string) => void;
   /** Each site's teams, as the editor holds them (changed in place). */
   teams: Record<string, TeamDef[]>;
   /** The sites with unsaved changes. */
@@ -71,6 +75,7 @@ export function teamsEditor(o: {
         redraw,
         ownerChip: (current, apply) => o.ownerChip(current, canEdit, { site, department }, apply),
         rosterWords: (t) => o.rosterWords(site, t),
+        renamed: (from, to) => o.teamRenamed(site, department, area, from, to),
         editBtn: o.editBtn,
         removeBtn: o.removeBtn,
         adder: o.adder,
@@ -105,6 +110,7 @@ export function buildTeamList(d: TeamListDeps): HTMLElement {
             const problem = teamNameProblem(d.teams(), d.department, d.area, name, t.team);
             if (problem !== "") return refuse(problem);
             d.setTeams(renameTeam(d.teams(), d.department, d.area, t.team, name));
+            d.renamed(t.team, name); // its people follow at the save
             d.redraw();
           })();
         })

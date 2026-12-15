@@ -109,6 +109,7 @@ async function fetchHubData(viewer: {
       site: "",
       department: "",
       area: "",
+      team: "",
       role: "user",
       active: true,
     };

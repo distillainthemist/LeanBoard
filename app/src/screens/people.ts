@@ -87,6 +87,7 @@ export function mountPeople(parent: HTMLElement): () => void {
                 site: "",
                 department: hit.department,
                 area: "",
+                team: "",
                 role: "user",
                 active: true,
               });
@@ -155,6 +156,7 @@ export function mountPeople(parent: HTMLElement): () => void {
           site: site.value.trim(),
           department: department.value.trim(),
           area: "",
+          team: "",
           role: "user",
           active: true,
         });

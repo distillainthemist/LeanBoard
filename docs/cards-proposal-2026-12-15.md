@@ -548,6 +548,46 @@ warning about changing a pattern is its hover text) and "＋ Add an
 area" at the right; an empty cell a person can fill holds only "＋
 Team" on its hatch, and a filled one a small ＋. Seen in the harness.
 
+#### Stage 3, as built (2026-12-15, unreleased)
+
+No walk before this build: the two decisions it rests on were made in
+the piece 1 walk (item 4, membership is the fact and a person has one
+team; item 5, start clean).
+
+- A person carries a TEAM (`RosterPerson.team`, stored in
+  `ben_ltkpeople.ben_team`): one of the teams under their area, by name.
+- **Three places set it,** each a select that offers the area's teams
+  and is greyed until an area is chosen (`teamsForArea`): a Users row
+  (the "Crew" column reads "Team"), the add-from-directory placement
+  row, and My profile. Changing the site, department or area clears it.
+  Who may set it is who may set the area today: the person themselves,
+  a site admin for their site's people, a super admin.
+- **The older Crew pick is gone from all three.** `ben_crew` is no
+  longer written by them and its stored values are left as they are;
+  My day and the scheduler still READ it until stage 4.
+- **Renames reach the people.** A team renamed in Organisation moves
+  its members at the save, as a renamed department or area always has.
+  All three kinds go through ONE ordered log (`peopleRenames`,
+  `placeAfterRenames` in `shared/schema/teams.ts`), because a team
+  renamed after its area was staged under the area's new name and one
+  renamed before it under the old.
+- A team REMOVED leaves its members pointing at a name that no longer
+  exists; it reads as no team. Not cleared, as a removed area never
+  cleared its people either.
+- The team import (`people/importTeam.ts`) keeps a person's team only
+  when their area is unchanged.
+- UAT-SET-036; UAT-SET-001 reworded. `teams.test.ts` 21 tests.
+- **Seen in the harness:** the Users row (area then team, a changed
+  area clearing it, kept across a tab change), a team then its area
+  renamed and the row following both, and My profile's four fields.
+  **Not seen running:** the hosted app; a site admin's own view; the
+  add-from-directory row, which needs the directory.
+
+##### Ben's test walk of stage 3 on dev
+
+| # | Check | Result |
+|---|---|---|
+
 ## Lean principles applied
 
 | Principle | Where |

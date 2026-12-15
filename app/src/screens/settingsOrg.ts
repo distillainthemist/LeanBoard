@@ -11,6 +11,7 @@
 import { HUB_TABS, effectiveTabs } from "../../../shared/schema/hubTabs";
 import { parseOrgTree } from "../../../shared/schema/meeting";
 import { rosterWords } from "../../../shared/schema/teamRosters";
+import { PlaceRename, placeAfterRenames } from "../../../shared/schema/teams";
 import { clear, el } from "../../../shared/ui/dom";
 import { draggableRow } from "../../../shared/ui/dragList";
 import { CustomiseLevel, parseSiteCascadeSettings, serializeSiteCascadeSettings } from "../priorities/model";
@@ -86,6 +87,12 @@ export async function renderOrg(
     oldName: string;
     newName: string;
   }[] = [];
+  /** Every rename since the last save, IN ORDER, for the people who sit
+   *  there (2026-12-15): a department, an area or a team. One log, so a
+   *  team renamed before or after its area comes out right
+   *  (`placeAfterRenames`). `pendingRenames` above stays the list for
+   *  boards, action stamps and SharePoint terms — a team has none yet. */
+  const peopleRenames: PlaceRename[] = [];
   /** Units removed since the last save, as label paths — write-through
    *  retires their terms (term-store-proposal §8). */
   const pendingRemovals: string[][] = [];
@@ -284,6 +291,7 @@ export async function renderOrg(
         oldName: d.department,
         newName: name,
       });
+      peopleRenames.push({ kind: "dept", site, department: "", area: "", oldName: d.department, newName: name });
       const owners = ownersBySite[site];
       if (owners.departments[d.department]) {
         owners.departments[name] = owners.departments[d.department];
@@ -320,6 +328,7 @@ export async function renderOrg(
         oldName: a,
         newName: name,
       });
+      peopleRenames.push({ kind: "area", site, department: d.department, area: "", oldName: a, newName: name });
       const owners = ownersBySite[site];
       const oldKey = `${d.department}/${a}`;
       if (owners.areas[oldKey]) {
@@ -341,6 +350,7 @@ export async function renderOrg(
     touched,
     ownerChip,
     rosterWords: (site, t) => rosterWords(t, patternLib[site] ?? []),
+    teamRenamed: (site, department, area, oldName, newName) => peopleRenames.push({ kind: "team", site, department, area, oldName, newName }),
     editBtn,
     removeBtn,
     adder,
@@ -770,28 +780,15 @@ export async function renderOrg(
       await saveSiteTeams(site, teamsBySite[site] ?? []);
     }
     if (coOwnersTouched) await saveCompanyOwners(coOwners);
-    if (pendingRenames.length > 0) {
-      const roster = await listPeople(true);
-      for (const person of roster) {
-        const upd = { ...person };
-        let changed = false;
-        for (const rn of pendingRenames) {
-          if (person.site !== rn.site) continue;
-          if (rn.kind === "dept" && upd.department === rn.oldName) {
-            upd.department = rn.newName;
-            changed = true;
-          }
-          if (
-            rn.kind === "area" &&
-            upd.department === rn.department &&
-            upd.area === rn.oldName
-          ) {
-            upd.area = rn.newName;
-            changed = true;
-          }
-        }
-        if (changed) await upsertPerson(upd, undefined, { skipActionRestamp: true });
+    if (peopleRenames.length > 0) {
+      // the people who sit in a renamed department, area or team follow
+      for (const person of await listPeople(true)) {
+        const moved = placeAfterRenames(person, peopleRenames);
+        if (moved !== person) await upsertPerson(moved, undefined, { skipActionRestamp: true });
       }
+      peopleRenames.length = 0;
+    }
+    if (pendingRenames.length > 0) {
       // the open actions stamped with the old names follow (programme E13)
       await moveActionStamps(
         pendingRenames.map((rn) =>

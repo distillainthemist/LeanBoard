@@ -271,8 +271,15 @@ export function openTeamImport(o: TeamImportOptions): void {
     for (const r of picked) {
       const existing = byId.get(r.whoId);
       const person: RosterPerson = existing
-        ? { ...existing, site, department: r.proposedDepartment, area: r.proposedArea }
-        : { whoId: r.whoId, who: r.name, email: r.mail, site, department: r.proposedDepartment, area: r.proposedArea, role: "user", active: true };
+        ? {
+            ...existing,
+            site,
+            department: r.proposedDepartment,
+            area: r.proposedArea,
+            // a team belongs to its area: moved to another, they start with none
+            team: existing.site === site && existing.department === r.proposedDepartment && existing.area === r.proposedArea ? existing.team : "",
+          }
+        : { whoId: r.whoId, who: r.name, email: r.mail, site, department: r.proposedDepartment, area: r.proposedArea, team: "", role: "user", active: true };
       try {
         await upsertPerson(person, undefined, { skipAccessSync: true });
         if (existing) moved++;

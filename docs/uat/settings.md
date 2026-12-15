@@ -10,9 +10,9 @@ modules: screens/settings.ts store/people.ts
 preconditions: signed in as a site admin; someone in the directory who is not yet on the roster
 steps:
 1. Settings → People; type the person's name in the search box; "Search directory & add".
-2. On the hit, ＋ Add; read the placement row; pick a department and crew; "Add to roster".
+2. On the hit, ＋ Add; read the placement row; pick a department, an area and a team; "Add to roster".
 3. Search the roster for them.
-expected: the note at the top says site admins add people from the directory into their site; the directory matches show; the placement row's Site is fixed to the admin's own site and Role to User (both greyed, with a tooltip saying why), department and crew offer the site's own; the person lands on the roster placed in that site; a super admin sees the full placement row with every site and role
+expected: the note at the top says site admins add people from the directory into their site; the directory matches show; the placement row's Site is fixed to the admin's own site and Role to User (both greyed, with a tooltip saying why), Department offers the site's own, Area the department's, and Team the area's (greyed until an area is chosen); the person lands on the roster placed in that site; a super admin sees the full placement row with every site and role
 
 ## Journey 2 — Access control
 
@@ -428,3 +428,16 @@ steps:
 4. Press each button on the tab once: Preview, "＋ Add an area", "＋ Add roster pattern".
 5. Settings → Health checks. Type slowly in one of its boxes, and open one of its dropdowns for three seconds.
 expected: steps 1 and 2 the box keeps the cursor between letters, and every letter lands; step 3 the list stays open until you choose or dismiss it; step 4 each button acts on its first press; step 5 the same on Health checks; on both tabs each section is a card of its own, as on the other Settings tabs
+
+### UAT-SET-036 — A person's team
+persona: siteadmin
+modules: screens/settings.ts screens/settingsOrg.ts screens/orgTeams.ts shared/schema/teams.ts store/people.ts store/mappers.ts people/importTeam.ts
+preconditions: you are a site admin of a site with a department that has two areas; the first area has two teams, the second has one; one person of your site sits in no area
+steps:
+1. Settings → Users. Read the column headings, and that person's row.
+2. On their row choose the department, then the first area, then one of its teams.
+3. Change their Area to the second area.
+4. Put them back in the first area and its team. Open another Settings tab and come back to Users.
+5. Settings → Organisation. Rename that team with its pencil, then rename its area. Save. Open Users.
+6. Settings → My profile. Read the fields, and choose an area and a team for yourself. Save.
+expected: step 1 the column that read "Crew" reads "Team"; with no area chosen the Team select is greyed and empty; step 2 Team offers the teams of the chosen area and no others; the choice is kept as it is made; step 3 the team is cleared, and Team now offers the second area's team; step 4 the row is as you left it; step 5 the person's row shows the area's new name and the team's new name, whichever was renamed first; step 6 the fourth field reads "Team", with nothing written under it; it offers the teams of the area chosen above it and empties when the site, department or area changes

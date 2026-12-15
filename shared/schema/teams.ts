@@ -157,3 +157,35 @@ export function teamsAfterDepartmentRemoved(list: TeamDef[], department: string)
 export function strandedTeams(list: TeamDef[], departments: { department: string; areas: string[] }[]): TeamDef[] {
   return list.filter((t) => !departments.some((d) => d.department === t.department && d.areas.includes(t.area)));
 }
+
+/** A rename made in the Organisation editor, in the order it was made:
+ *  a department, an area (under `department`), or a team (under
+ *  `department` and `area`) — each under the names its parents had AT
+ *  THAT MOMENT. */
+export interface PlaceRename {
+  kind: "dept" | "area" | "team";
+  site: string;
+  department: string;
+  area: string;
+  oldName: string;
+  newName: string;
+}
+
+/** Where a person sits after a run of renames, applied IN ORDER: a team
+ *  renamed after its area was renamed was staged under the area's new
+ *  name, and one renamed before it under the old — only the order makes
+ *  both come out right. Returns the same object when nothing moved. */
+export function placeAfterRenames<T extends { site: string; department: string; area: string; team: string }>(p: T, renames: PlaceRename[]): T {
+  let { department, area, team } = p;
+  for (const rn of renames) {
+    if (rn.site !== p.site) continue;
+    if (rn.kind === "dept") {
+      if (department === rn.oldName) department = rn.newName;
+    } else if (rn.kind === "area") {
+      if (department === rn.department && area === rn.oldName) area = rn.newName;
+    } else if (department === rn.department && area === rn.area && team !== "" && same(team, rn.oldName)) {
+      team = rn.newName;
+    }
+  }
+  return department === p.department && area === p.area && team === p.team ? p : { ...p, department, area, team };
+}

@@ -274,7 +274,12 @@ export interface RosterPerson {
   whoId: string;
   who: string;
   email: string;
+  /** The older free pick from the site's rotation places; no longer
+   *  set since 2026-12-15 (a person's TEAM replaced it). */
   crew?: string;
+  /** The team they belong to, under their area ("" = none): one of the
+   *  area's teams, by name (cards proposal 2026-12-15, piece 1). */
+  team: string;
   site: string;
   department: string;
   area: string;
@@ -294,6 +299,7 @@ export function personFromRow(row: Ben_ltkpeoples): RosterPerson {
     site: row.ben_site ?? "",
     department: row.ben_department ?? "",
     area: row.ben_area ?? "",
+    team: row.ben_team ?? "",
     role: row.ben_role || "user",
     active: row.ben_active !== false,
     lastBuild: row.ben_lastbuild ?? "",

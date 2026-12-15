@@ -169,6 +169,7 @@ export function mountWizard(parent: HTMLElement, editBoardId = ""): () => void {
             site: "",
             department: "",
             area: "",
+            team: "",
             role: "user",
             active: true,
           });
