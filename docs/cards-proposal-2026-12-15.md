@@ -1243,13 +1243,24 @@ On dev `v0.106.0-37-g4242ba8` ("App pushed successfully", 2026-12-16).
 
 The flag, and assigning down. No schema.
 
-**One thing I told Ben in the walk was wrong.** Under item 5 I said a
+**I WRONGLY told Ben the walk was wrong, and built beside a precedent
+(found 2026-12-16, building stage E).** Under item 5 the walk said a
 Teams message to the receiving organisation's owners would be offered
-"as it is when a priority is proposed". Nothing sends a message when a
-priority is proposed. The nearest thing the app has is the notice on an
-initiative's flag (`improvement/escalate.ts`), whose rule this follows:
-the change is made FIRST, and a message that fails never reads as the
-change failing.
+"as it is when a priority is proposed". Building stage D I searched
+`src/priorities` for `sendNotifyTeams`, found nothing, and told Ben
+that no such message exists. It does: `priorities/stepMessage.ts`
+`offerStepMessage` opens the SHARED message panel
+(`actions/message` `openMessagePanel`: the people, removable; the
+words, editable; Teams or email; "Skip"), and reaches the sender
+through that module's own dynamic import — so a search for the
+sender's name in one folder could not find it. The lesson is already
+in CLAUDE.md, word for word: a claim that something "is read nowhere"
+is only as good as the search behind it. What stage D built is a tick
+of its own on the Assign popup that sends by Teams directly. Ben
+tested and passed it; it is LEFT AS TESTED until he chooses between
+it and the shared panel (the choice is owed to him after stage E).
+Its one rule is sound either way: the assign is made FIRST, and a
+message that fails never reads as the assign failing.
 
 - **The flag** (`problems/flag.ts`, pure): `ProblemData.flag` holds
   the note and each level it has reached, nearest first, with who
