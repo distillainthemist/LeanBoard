@@ -588,6 +588,9 @@ team; item 5, start clean).
 | # | Check | Result |
 |---|---|---|
 | 1 | Users: the Team column; Team greyed with no area; it offers the area's teams only; a changed area clears it; kept across a tab change; a team then its area renamed in Organisation and the person's row following both, and back. On `v0.105.0-32-g6a73ba2` | Pass 2026-12-15 |
+| 2 | My profile's four fields with nothing under Team; Team following the area; the saved team on the person's own Users row; the add-from-directory placement row with Team greyed until an area is chosen, and the person landing placed | Pass 2026-12-15 (Ben answered "Pass" to the whole test and did not say the directory steps were skipped) |
+
+**Both passed. Stage 3 is built and tested on dev, unreleased.**
 
 ## Lean principles applied
 
