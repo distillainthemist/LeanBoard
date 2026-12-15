@@ -1296,6 +1296,13 @@ change failing.
   the assign made and said so. **Not seen running:** a Teams message
   that is delivered; anything on dev.
 
+##### Ben's test walk of piece 3, stage D on dev
+
+On dev `v0.106.0-42-gd349cef` ("App pushed successfully", 2026-12-16).
+
+| # | Check | Result |
+|---|---|---|
+
 ## Lean principles applied
 
 | Principle | Where |
