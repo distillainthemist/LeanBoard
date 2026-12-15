@@ -26,6 +26,7 @@ import { statusChip } from "../../../shared/ui/format";
 import { boardHash, boardUrl } from "../links";
 import { bootFail, showLoading } from "../loading";
 import { setLeaveGuard } from "../navGuard";
+import { addTeam, removeTeam, renameTeam, teamNameProblem, teamsAfterAreaRemoved, teamsAfterAreaRename, teamsAfterDepartmentRemoved, teamsAfterDepartmentRename, teamsOf, updateTeam } from "../../../shared/schema/teams";
 import { confirmRemoval, progressNote, promptConfirm, promptText, promptUnsaved } from "../prompts";
 import { currentViewer, detectHost } from "../runtime";
 import { EmulatedRole, effectivePerson, setViewAsRole, viewAsRole } from "../viewAs";
@@ -70,6 +71,8 @@ import {
   saveSiteCompany,
   saveSiteDepartments,
   saveSiteOwners,
+  allSiteTeams,
+  saveSiteTeams,
   saveSiteSettings,
   siteCompanies,
   siteSettings,
@@ -2229,6 +2232,10 @@ async function renderOrg(
   const ownersBySite = await allSiteOwners();
   const coOwners = await companyOwners();
   for (const s of sites) ownersBySite[s] ??= { departments: {}, areas: {} };
+  // each site's TEAMS, under their areas (2026-12-15, the fifth level):
+  // held beside the tree, saved with it
+  const teamsBySite = await allSiteTeams();
+  for (const s of sites) teamsBySite[s] ??= [];
   const editableSites = isSuper ? sites : sites.filter((s) => s === me.site);
   // a site admin sees ONLY their site (Ben, 2026-10-02); a superadmin
   // sees every site collapsed to its head, a site admin every
@@ -2285,8 +2292,8 @@ async function renderOrg(
       "div",
       "app-settings-note",
       isSuper
-        ? "The whole organisation, top to bottom \u2014 every level can carry an owner. Sites open on their heads; expand one to work in it."
-        : "Your site, top to bottom \u2014 departments and areas, each able to carry an owner. Expand a department to work in it."
+        ? "The whole organisation, top to bottom \u2014 every level can carry an owner, and an area can hold teams. Sites open on their heads; expand one to work in it."
+        : "Your site, top to bottom \u2014 departments, areas and their teams, each able to carry an owner. Expand a department to work in it."
     )
   );
   const treeBox = el("div", "app-org-tree");
@@ -2465,6 +2472,7 @@ async function renderOrg(
           delete owners.areas[k];
         }
       }
+      teamsBySite[site] = teamsAfterDepartmentRename(teamsBySite[site] ?? [], d.department, name);
       d.department = name;
       redraw();
     })();
@@ -2495,9 +2503,82 @@ async function renderOrg(
         owners.areas[`${d.department}/${name}`] = owners.areas[oldKey];
         delete owners.areas[oldKey];
       }
+      teamsBySite[site] = teamsAfterAreaRename(teamsBySite[site] ?? [], d.department, a, name);
       d.areas[ai] = name;
       redraw();
     })();
+  };
+
+  // ---- an area's TEAMS (2026-12-15, the fifth level) ------------------------
+  // Under their area, always. Each carries its owners — a leader, and a
+  // step-up if there is one — as every level carries an owner. (Its
+  // roster, a pattern and a place in it, is set with the site's rosters.)
+  // A name that cannot be given is refused with the reason.
+  const teamList = (site: string, department: string, area: string, canEdit: boolean, redraw: () => void): HTMLElement => {
+    const box = el("div", "app-team-list");
+    const mine = teamsOf(teamsBySite[site] ?? [], department, area);
+    const refuse = (problem: string) => void promptConfirm({ title: problem, confirmLabel: "Close", hideCancel: true });
+    for (const t of mine) {
+      const row = el("div", "app-team-row");
+      row.appendChild(el("span", "app-team-mark", "Team"));
+      row.appendChild(el("span", "app-team-name", t.team));
+      if (canEdit) {
+        row.appendChild(
+          editBtn("Rename team", () => {
+            void (async () => {
+              const name = ((await promptText({ title: "Rename team", initial: t.team, confirmLabel: "Rename" })) ?? "").trim();
+              if (name === "" || name === t.team) return;
+              const problem = teamNameProblem(teamsBySite[site] ?? [], department, area, name, t.team);
+              if (problem !== "") return refuse(problem);
+              teamsBySite[site] = renameTeam(teamsBySite[site] ?? [], department, area, t.team, name);
+              redraw();
+            })();
+          })
+        );
+      }
+      const setOwners = (owners: PersonRef[]) => {
+        teamsBySite[site] = updateTeam(teamsBySite[site] ?? [], department, area, t.team, (x) => ({ ...x, owners }));
+        touched.add(site);
+      };
+      // one chip an owner, then one more to add a step-up
+      t.owners.forEach((o, oi) => {
+        row.appendChild(
+          ownerChip(o, canEdit, { site, department }, (p) => {
+            const next = [...t.owners];
+            if (p) next[oi] = p;
+            else next.splice(oi, 1);
+            setOwners(next.filter((x, i) => next.findIndex((y) => y.whoId === x.whoId && y.who === x.who) === i));
+          })
+        );
+      });
+      if (canEdit || t.owners.length === 0) {
+        row.appendChild(
+          ownerChip(undefined, canEdit, { site, department }, (p) => {
+            if (p && !t.owners.some((x) => x.whoId === p.whoId && x.who === p.who)) setOwners([...t.owners, p]);
+          })
+        );
+      }
+      if (canEdit) {
+        row.appendChild(
+          removeBtn(() => {
+            teamsBySite[site] = removeTeam(teamsBySite[site] ?? [], department, area, t.team);
+            redraw();
+          })
+        );
+      }
+      box.appendChild(row);
+    }
+    if (canEdit) {
+      const add = adder("Add team", (v) => {
+        const problem = teamNameProblem(teamsBySite[site] ?? [], department, area, v);
+        if (problem !== "") return refuse(problem);
+        teamsBySite[site] = addTeam(teamsBySite[site] ?? [], department, area, v);
+        redraw();
+      });
+      add.classList.add("app-team-adder");
+      box.appendChild(add);
+    }
+    return box;
   };
 
   // ---- the hierarchy ----
@@ -2705,6 +2786,7 @@ async function renderOrg(
             for (const k of Object.keys(owners.areas)) {
               if (k.startsWith(`${d.department}/`)) delete owners.areas[k];
             }
+            teamsBySite[site] = teamsAfterDepartmentRemoved(teamsBySite[site] ?? [], d.department);
             redraw();
           })
         );
@@ -2740,11 +2822,14 @@ async function renderOrg(
               d.areas = d.areas.filter((x) => x !== a);
               pendingRemovals.push([site, d.department, a]);
               delete owners.areas[`${d.department}/${a}`];
+              // a team is never left without an area: they go with it
+              teamsBySite[site] = teamsAfterAreaRemoved(teamsBySite[site] ?? [], d.department, a);
               redraw();
             })
           );
         }
         areaBox.appendChild(ar);
+        areaBox.appendChild(teamList(site, d.department, a, canEdit, redraw));
       });
       if (d.areas.length === 0) areaBox.appendChild(el("div", "app-org-empty", "No areas"));
       if (canEdit) {
@@ -2918,6 +3003,7 @@ async function renderOrg(
       if (!node) continue;
       await saveSiteDepartments(site, JSON.stringify(node.departments));
       await saveSiteOwners(site, ownersBySite[site]);
+      await saveSiteTeams(site, teamsBySite[site] ?? []);
     }
     if (coOwnersTouched) await saveCompanyOwners(coOwners);
     if (pendingRenames.length > 0) {

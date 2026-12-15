@@ -387,3 +387,17 @@ steps:
 5. Empty the name of Neutral and save. Open the list again.
 6. Hover the × on Info or a custom colour, then remove a custom colour that a card uses and save.
 expected: step 1 the dot or chip is amber, not grey, with nothing done by hand; step 2 At risk is back in the list after Issue, named "At risk" in the toolkit's amber, and every other colour is where it was; step 3 none of the five has a ×; the hover says the app paints with this colour, so it can be renamed and recoloured but not removed; step 4 the new name and colour show wherever At risk painted; step 5 Neutral is still in the list, named "Neutral"; step 6 the × says cards that use the colour paint grey and say "Colour removed", and the card that used it does
+
+### UAT-SET-033 — An area holds teams
+persona: siteadmin
+modules: shared/schema/teams.ts shared/schema/orgAddress.ts store/config.ts screens/settings.ts
+preconditions: you are a site admin of a site with a department that has two areas; an older build of the app is still open in another window, if one is to hand
+steps:
+1. Settings → Organisation. Expand the department and read under each area.
+2. Under the first area, type "A shift" in "Add team" and press ＋. Add "B shift" the same way. Then try to add "a shift" again, and "Day|Night".
+3. Press ＋ Owner on "A shift" and pick a person. Press ＋ Owner again and pick a second.
+4. Rename the area with its pencil. Rename "B shift" to "Days". Save.
+5. Leave Settings and come back to Organisation.
+6. Remove the second area's only team with its ×, then remove the first AREA with its ×. Read the page, then leave without saving and come back.
+7. Open Priorities and use ▾ on the department, then on an area. Open any organisation select in the app.
+expected: step 1 each area has an "Add team" box beneath it and no teams; step 2 the two teams list under their area, each marked "Team", with a pencil, "＋ Owner" and ×; the third is refused with "<area> already has a team called “a shift”" and the fourth with "A team's name cannot contain “|”"; another area may have its own "A shift"; step 3 the team shows both owners as chips, and a further "＋ Owner"; clicking an owner's chip changes or clears that one; step 4 the teams stay under the renamed area with their owners; step 5 everything is as saved; step 6 removing the area removes its teams with it — a team is never left without an area; unsaved, it all comes back; step 7 NO team appears anywhere outside Settings yet: the Priorities menu stops at areas and no select offers a team (teams reach boards, people and the new cards in later stages). An older build shows the organisation exactly as before, with no teams

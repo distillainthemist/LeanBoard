@@ -1347,6 +1347,12 @@ input[type="color"].app-color:disabled { opacity: 0.4; cursor: default; }
 }
 .app-area-name { flex: 1; font-size: 13px; }
 .app-area-adder { margin-left: 18px; }
+/* an area's teams (2026-12-15): indented under their area, quieter than it */
+.app-team-list { display: flex; flex-direction: column; gap: 3px; margin: 0 0 4px 34px; }
+.app-team-row { display: flex; align-items: center; gap: 8px; padding: 2px 8px; border-left: 2px solid #e4dfd6; }
+.app-team-mark { font-size: 10.5px; text-transform: uppercase; letter-spacing: 0.04em; color: #8b8478; flex: none; }
+.app-team-name { flex: 1; font-size: 12.5px; }
+.app-team-adder .app-input { font-size: 12.5px; padding: 3px 8px; max-width: 220px; }
 .app-org-edit {
   border: none;
   background: none;

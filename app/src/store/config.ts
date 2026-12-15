@@ -3,6 +3,7 @@
 // per-user preferences.
 
 import { companyKey, orgKey, orgRef } from "../../../shared/schema/orgAddress";
+import { parseTeams, serializeTeams, TeamDef } from "../../../shared/schema/teams";
 import { memoRead, writing } from "./changes";
 import { Ben_ltksitesettingsesService } from "../generated/services/Ben_ltksitesettingsesService";
 import { Ben_ltkuserprefsesService } from "../generated/services/Ben_ltkuserprefsesService";
@@ -685,6 +686,29 @@ export async function saveProtectedTimes(site: string, timesJson: string): Promi
     eq("ben_site", site),
     (row) => row.ben_ltksitesettingsid,
     { ben_site: site, ben_name: site, ben_protectedtimes: timesJson }
+  );
+}
+
+// ---- a site's teams (2026-12-15, cards proposal piece 1) -------------------
+// Held BESIDE the tree, in a column of their own: `ben_departments` keeps
+// the shape every build reads, so a build from before teams sees none.
+
+/** Every real site's teams in one read. */
+export async function allSiteTeams(): Promise<Record<string, TeamDef[]>> {
+  const rows = await allWhere(Ben_ltksitesettingsesService.getAll);
+  const out: Record<string, TeamDef[]> = {};
+  for (const r of rows) {
+    if (r.ben_site && r.ben_site !== APP_ROW) out[r.ben_site] = parseTeams(r.ben_teams ?? "");
+  }
+  return out;
+}
+
+export async function saveSiteTeams(site: string, teams: TeamDef[]): Promise<void> {
+  await upsertWhere(
+    Ben_ltksitesettingsesService,
+    eq("ben_site", site),
+    (row) => row.ben_ltksitesettingsid,
+    { ben_site: site, ben_name: site, ben_teams: serializeTeams(teams) }
   );
 }
 

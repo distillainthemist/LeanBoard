@@ -121,3 +121,17 @@ describe("a team's address", () => {
     expect(orgParent(ref)).toEqual(orgRef("Pechey", "Bendigo", "Carbon", "Bake"));
   });
 });
+
+describe("the tree itself never carries a team", () => {
+  it("what the pickers, the priorities screen and the SharePoint term set are built from stops at area", async () => {
+    // Teams are stored BESIDE the tree. Even a tree that had been handed
+    // team-shaped entries reads as sites, departments and area NAMES.
+    const { parseOrgTree } = await import("../../../shared/schema/meeting");
+    const raw = JSON.stringify([
+      { site: "Bendigo", teams: [{ department: "Carbon", area: "Bake", team: "A" }], departments: [{ department: "Carbon", areas: ["Bake", { area: "Green", teams: ["A"] }], teams: ["A"] }] },
+    ]);
+    const tree = parseOrgTree(raw);
+    expect(tree).toEqual([{ site: "Bendigo", departments: [{ department: "Carbon", areas: ["Bake"] }] }]);
+  });
+});
+
