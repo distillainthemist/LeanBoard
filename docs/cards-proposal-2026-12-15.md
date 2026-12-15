@@ -1302,6 +1302,7 @@ On dev `v0.106.0-42-gd349cef` ("App pushed successfully", 2026-12-16).
 
 | # | Check | Result |
 |---|---|---|
+| 1 | "⚑ Flag for support" and its question, an empty note refused; the flag's line, the ⚑ column and the heading's count on the team's card; the team's problem on the AREA's card with Acknowledge; one tap; the team's row following; the area ranking it in its own order — on `v0.106.0-42-gd349cef` | Pass 2026-12-16 |
 
 ## Lean principles applied
 
