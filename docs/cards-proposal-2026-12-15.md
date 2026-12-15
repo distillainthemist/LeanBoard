@@ -1005,6 +1005,7 @@ E problem → initiative. Solution-carrying.
 | Item | Decision | Ben |
 |---|---|---|
 | 1, a problem's fields | The concept's, FIXED, the same at every site: date raised, category, issue, containment, countermeasure, who, due, status, updates, flag. With it, stated and not objected to: a number each problem keeps for life, per site ("P-0142"); categories one list for the company, in Settings, retired and never deleted once used | Choice 1 |
+| 2, who may raise, change and close | ANYONE who can use the meeting's board raises one. Changing it, flagging, assigning down and closing are for its owner (Who), the owners of its organisation and of the levels above (a team's leader and step-up, the area's superintendent — the first reader of those owners, left by piece 1), their direct reports, and admins. Anyone who can see it adds an update, and anyone raises an action under it. Reordering stays the organisation's owners' | Choice 1 |
 
 ## Lean principles applied
 
