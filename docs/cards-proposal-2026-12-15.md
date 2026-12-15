@@ -1151,6 +1151,7 @@ On dev `v0.106.0-29-gc794266` ("App pushed successfully", 2026-12-16).
 | **O-3d, asked by Ben in test 1** | "And also drag and drop to move to the backlog?" **It was already built** (a row dropped on the Backlog line) and he had not reached the test that says so — the target was not obvious. Now, while a row is carried, the Backlog line is outlined and reads "Drop here to move it to the backlog". Seen with a REAL pointer drag in the harness, not only scripted events. |  |
 | **O-3e, asked by Ben in test 1** | "Can we make the raised date editable." **Built:** a "Raised" date in the dialog, beside Due; today for a new problem; never a day to come (`raisedDay` in `store/problems.ts`). The right-hand column is now Category and Who, Raised and Due, Status. |  |
 | 2 | Drag onto a row; the ⋮ menu's moves; the Backlog line's words while a row is carried, and a drop on it; a drag back out; On hold standing in the backlog, not dragged, and back at its own place off hold (O-3c); the Raised date (O-3e); the order kept across a visit; another organisation's card untouched — on `v0.106.0-31-gb06c513` | Pass 2026-12-16 |
+| 3 | Past problems newest first, its search and its count; a closed problem reopened to the end of the list; the tile as a picture; a closed meeting keeping its picture while its opened card lists today's problems with nothing to change; a block a problem when narrow, with the same menu | Pass 2026-12-16 |
 
 ## Lean principles applied
 
