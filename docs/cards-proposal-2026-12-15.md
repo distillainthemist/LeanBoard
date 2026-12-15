@@ -1460,6 +1460,9 @@ On dev `v0.106.0-67-gf13bf17` ("App pushed successfully", 2026-12-16).
 | **O-4a, asked by Ben in test 1** | "Why is GM update: competitive edge in the prefill text for the message?" | It was the box's grey hint: I had used a line from his own picture as an example, and it read as a message already typed. Now "What is the message?", as the problem popup asks "What is going wrong?". A hint says what a box is for and is never a made-up entry |
 | 1 | "Messages" under Rituals; the empty card; the popup with its asterisks, two columns and Add held; Starts today, Due a week on and following Starts; a Due before Starts refused with its reason; a link taken with a new message; the greyed row with its "starts" mark and the heading's counts. The first writes to `ben_ltkmessage` on the hosted app, on `v0.106.0-69-g2b4c993` (the hint fix pushed, "App pushed successfully") | Pass 2026-12-16 |
 | 2 | A message opened afresh with its place, day and writer; a FILE attached to a message (unseen until now) and the link from test 1 listed; a change of words saved; End asking and the row leaving; Past messages with its search and its empty words; an ended message read-only; "Bring it back" returning it with its words | Pass 2026-12-16 |
+| 3 | Delete asking and the message gone from the card and from Past messages; a team's own card listing only its own, and the area's only its own; a closed meeting's card live, read-only, with no "＋ Message" and no ⋮; **the Problems card unchanged after `boardPlace` moved out of it** — its heading, its list, a new problem's place and the team on shift | Pass 2026-12-16 |
+
+**Stage A's walk passed, three of three (2026-12-16).** One observed item, O-4a, built in the walk.
 
 ## Lean principles applied
 
