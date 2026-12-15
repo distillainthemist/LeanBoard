@@ -304,6 +304,24 @@ and the people table. Rosters live with the cadence settings and the
 meeting recurrence engine, and "crew" was only searched for where it
 touched a person.
 
+## The cadence side, read before the piece 1 walk (2026-12-15)
+
+Read because the first trace never looked here: the meeting wizard, the
+recurrence engine, the scheduler, My day and the settings.
+
+| Finding | Where | What it means for crews |
+|---|---|---|
+| A meeting holds a COPY of its roster | The wizard's "site roster" pick writes the pattern, the crew list and the base date into the meeting's own settings (`MeetingWizard/editor.ts` ~1053–1100; matched back by the pattern's text) | A site's pattern corrected in Settings does not reach its meetings. With crews pointing at the same pattern there would be three copies of one roster |
+| A person's crew is held in THREE places | On the person (`ben_crew`: Users, My profile); on each meeting's participant entry (`participants[].crew`, a select beside each person, "Every meeting" = always attends); and read from the person again by the scheduler's "my crew" filter | They can disagree. One of them has to become the fact |
+| An occurrence is stamped with ONE crew name and a shift | `crewOnShift` returns the first listed crew on that shift (`shared/schema/recurrence.ts`); the walk header reads "Day shift · Crew A" | The name is a PLACE in the rotation, which is what decision 11 makes it |
+| My day shows a crew-linked person only their crew's occurrences | `LeanHub/types.ts` ~198: participant's crew equals the occurrence's crew | Becomes: the person's crew is on the place on shift |
+| The scheduler filters to the viewer's crew by default | `MeetingScheduler/editor.ts`: a crew badge on each occurrence, coloured by rotation order, a one-tap "every crew" | Unchanged in look; reads membership |
+| Card content carries from the previous occurrence, whatever crew held it | `store/instances.ts` `createInstance`: "the carry chain follows the meeting, never the crew" | Already what decision 13 wants: a shared board hands over |
+| A site admin sets department and crew for their own site's people; changing a person's site clears their crew | `screens/settings.ts`, Users | The rule carries over to picking a crew from the tree |
+| The pattern editor draws a 28-day preview, crew by day | `screens/settings.ts` ~537 | Kept; its rows become places |
+
+Nothing in the Utilities app's Cadence tool reads crews or rosters.
+
 ## Lean principles applied
 
 | Principle | Where |
