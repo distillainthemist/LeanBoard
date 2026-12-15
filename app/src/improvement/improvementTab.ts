@@ -23,7 +23,7 @@ import { improvementSettingsJson, orgJson, orgOwnersMap, prioritySettingsJson, s
 import { effectivePerson } from "../viewAs";
 import { loadCascade } from "../store/priorities";
 import { listTemplates } from "../store/templates";
-import { appendInitiativeEvent, createInitiative, listInitiatives, saveInitiative } from "../store/initiatives";
+import { appendInitiativeEvent, listInitiatives, saveInitiative } from "../store/initiatives";
 import { actionsForInitiatives, upsertActions } from "../store/actions";
 import { listBoards } from "../store/boards";
 import { rowsForInitiativeBoards } from "../store/cards";
@@ -33,7 +33,6 @@ import { actionCircles, statusChip } from "./statusUi";
 import { initiativeRow, InitiativeRowData, initiativeRowHead } from "./initiativeRow";
 import { actionBelongsTo, newAction } from "../../../shared/schema/actions";
 import type { LtkAction } from "../../../shared/schema/actions";
-import { promptConfirm } from "../prompts";
 import { parseOrgTree } from "../../../shared/schema/meeting";
 import { effectiveEnd, groupPrioritiesForPicker, isDescendant, isNoOrg, orgFromKey, orgKey, orgName, orgOf, orgWithin, OrgRef, orgRef, orgLevel, orgPath, periodFor, periodsOnOffer, periodWindow, parsePrioritySettings, ragPaletteKey, sameOrg, spanLiveIn } from "../priorities/model";
 import { paletteMap } from "../../../shared/palette";
@@ -46,12 +45,13 @@ import { fieldInput } from "./fieldInput";
 import { isFieldEmpty } from "./fieldCodec";
 import { assigneePeople } from "../../../shared/schema/people";
 import { renderInitiativeForm } from "./initiativeForm";
+import { templatePickCard } from "./templateCard";
 import { buildProcessTree, flatProcessOptions, inCentralSubtree, inSubtree, processPathLabel, siteRootOf } from "../processes/model";
 import { mountCentralPicker, mountProcessPicker } from "../../../shared/ui/processPicker";
 import { mountOrgCascade } from "../priorities/orgCascade";
 import { allSiteProcessRoots, listProcessNodes } from "../store/processes";
 import { improvementView, rememberImprovement, rememberSharedOrg, sharedView } from "../sessionView";
-import { primaryMetric, normalizeMetrics, TemplateMetric, ImprovementSettings, InitiativeTemplate, parseImprovementSettings, PDCA_TOKENS, roleFillersAt, STANDARD_ROLES, stepperChips, activeRoles, mayPromoteDrivers } from "./templateModel";
+import { primaryMetric, normalizeMetrics, TemplateMetric, ImprovementSettings, InitiativeTemplate, parseImprovementSettings, PDCA_TOKENS, roleFillersAt, STANDARD_ROLES, activeRoles, mayPromoteDrivers } from "./templateModel";
 import { buildTree, childOrgs, orgInTree, pickOrg, pickOwner, siblingOrgs } from "../priorities/dialogs";
 import { MenuEntry, openMenu } from "../menu";
 import { orgMenuEntries } from "../orgMenu";
@@ -833,28 +833,7 @@ export function mountImprovement(parent: HTMLElement, _opts: ImprovementMountOpt
         const usable = templates.filter((t) => t.active && (t.company === "" || t.company === (scope.company || siteCo[me?.site ?? ""] || "")));
         const ordered = [...usable.filter((t) => !t.singleAction), ...usable.filter((t) => t.singleAction)];
         for (const t of ordered) {
-          const used = list.filter((x) => x.templateId === t.id).length;
-          const card = el("button", "app-im-tplcard") as HTMLButtonElement;
-          card.type = "button";
-          const head = el("div", "app-im-tplcard-head");
-          head.appendChild(el("span", "app-tw-card-name", t.name));
-          head.appendChild(el("span", "app-tw-card-method" + (t.singleAction ? " app-tw-card-method-single" : ""), t.singleAction ? `${t.method} · no board` : t.method));
-          card.appendChild(head);
-          if (t.singleAction) card.appendChild(el("div", "ltk-mw-help", "One action instead — no board, no stages"));
-          else {
-            const strip = el("div", "app-tw-stepper app-tw-stepper-small");
-            for (const c of stepperChips(t)) {
-              const chip = el("span", "app-tw-step" + (c.pdca === null ? " app-tw-step-complete" : ""), `${c.gated ? "⚑ " : ""}${c.label}`);
-              if (c.pdca !== null) {
-                chip.style.color = PDCA_TOKENS[c.pdca].fg;
-                chip.style.background = PDCA_TOKENS[c.pdca].bg;
-              }
-              strip.appendChild(chip);
-            }
-            card.appendChild(strip);
-          }
-          if (t.description !== "") card.appendChild(el("div", "ltk-mw-help", t.description));
-          card.appendChild(el("div", "app-cp-muted app-im-tplused", `used ${used} time${used === 1 ? "" : "s"}`));
+          const card = templatePickCard(t, list.filter((x) => x.templateId === t.id).length);
           card.addEventListener("click", () => {
             chosen = t;
             paintHeaderForm();
@@ -934,45 +913,27 @@ export function mountImprovement(parent: HTMLElement, _opts: ImprovementMountOpt
           void (async () => {
             if (form.validate().length > 0) return;
             const v = form.read();
-            const draft = {
-              title: v.title,
-              description: v.description,
-              org: v.org,
-              alsoOrgs: v.alsoOrgs,
-              processNodeId: v.processNodeId ?? "",
-              confidential: v.confidential,
-              flag: "" as const,
-              flagNote: "",
-              endorsement: v.endorsement,
-              // the form's Start year (report 7, 2026-12-13); it opens on
-              // the year the filter shows, else the current one
-              period: v.period !== undefined && v.period !== "" ? v.period : f.period !== "" ? f.period : currentPeriod,
-              toPeriod: "",
-              roles: v.roles,
-              priorities: v.priorities.map((l) => ({ priorityId: l.priorityId, primary: l.primary })),
-              fieldValues: v.fieldValues,
-              metrics: v.metrics,
-            };
-            // other organisations named as it is made: its primary priority
-            // is proposed to each that does not hold it (report 4,
-            // 2026-12-13) — asked BEFORE anything is written
-            const proposals = draft.alsoOrgs.length > 0 ? await import("../store/initiativeProposals") : null;
-            const plans = proposals ? await proposals.planProposals([], { alsoOrgs: draft.alsoOrgs, priorities: draft.priorities }) : [];
-            if (proposals && plans.length > 0 && !(await promptConfirm(proposals.proposalQuestion(plans)))) return;
-            create.disabled = true;
-            const made = await createInitiative(t, draft, actor());
-            if (proposals && plans.length > 0) {
-              const waiting = await proposals.raiseProposals(plans, made.title, actor()).catch(() => []);
-              // one organisation now waits on its owner: offer to tell them
-              if (waiting.length === 1 && waiting[0].deciderId !== "") {
-                const { offerStepMessage } = await import("../priorities/stepMessage");
-                offerStepMessage({ step: "proposed", statement: waiting[0].priority.statement, org: waiting[0].org, to: [waiting[0].deciderId], linkOrg: waiting[0].org, period: currentPeriod }, actor(), roster);
-              }
-            }
+            // the ONE road for "Create" (improvement/createSubmit.ts): the
+            // proposals asked first, the row made, the proposals raised.
+            // The start year opens on the year the filter shows, else
+            // the current one.
+            const { createFromForm } = await import("./createSubmit");
+            const made = await createFromForm({
+              t,
+              v,
+              period: f.period !== "" ? f.period : currentPeriod,
+              currentPeriod,
+              actor: actor(),
+              roster,
+              onWriting: () => {
+                create.disabled = true;
+              },
+            });
+            if (!made) return;
             if (t.singleAction) {
               // the lightweight variant writes ONE action linked to the header
               const a = newAction({ source: "initiative", sourceId: made.id });
-              a.description = draft.title;
+              a.description = v.title;
               const owner = (v.roles.owner ?? [])[0];
               if (owner) a.assignees = [{ whoId: owner.whoId, who: owner.who, done: false }];
               a.initiativeId = made.id;

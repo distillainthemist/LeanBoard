@@ -24,6 +24,8 @@ import { upsertActions } from "../src/store/actions";
 import { newAction } from "../../shared/schema/actions";
 import { setActionProblemRoad, setActionViewerProvider } from "../../shared/ui/actionLinkProvider";
 import { openActionEditor } from "../src/actions/quickAdd";
+import { newTemplate } from "../src/improvement/templateModel";
+import { ensureTemplateBoard, saveTemplate } from "../src/store/templates";
 import { makeProblem, problemStateOf } from "../src/problems/actionRoad";
 
 const q = new URLSearchParams(location.search);
@@ -111,6 +113,12 @@ void (async () => {
     { id: "a-c2", under: "containment" },
     { id: "a-m1", under: "countermeasure" },
   ]);
+  // stage E: two templates — one with a board, one a single action
+  // (which a problem must never be offered)
+  const a3 = { ...newTemplate("t-a3"), name: "A3 problem solving", method: "A3", description: "Plan, do, check, act on one page", active: true };
+  a3.boardId = await ensureTemplateBoard(a3);
+  await saveTemplate(a3);
+  await saveTemplate({ ...newTemplate("t-single"), name: "Just do it", method: "Single action", singleAction: true, active: true });
   // the action dialog's hooks, as main.ts registers them
   setActionViewerProvider(() => ben);
   setActionProblemRoad({ state: problemStateOf, make: (req) => void makeProblem(req) });
@@ -136,6 +144,14 @@ void (async () => {
   };
   (window as unknown as { count: () => Promise<void> }).count = count;
   (window as unknown as { order: () => Promise<string> }).order = async () => JSON.stringify(await siteProblemOrder("Weipa"));
+  // what became of a problem's actions, and of the row, once it is an initiative
+  (window as unknown as { rowOf: (no: number) => Promise<string> }).rowOf = async (no) => {
+    const i = (await listProblems()).find((x) => x.problem?.no === no);
+    if (!i) return "none";
+    const { actionsByIds } = await import("../src/store/actions");
+    const acts = await actionsByIds((i.problem?.actions ?? []).map((r) => r.id));
+    return JSON.stringify({ kind: i.kind ?? "", status: i.status, method: i.method, boardId: i.boardId, stageId: i.stageId, org: i.org, team: i.problem?.team, made: i.problem?.madeInitiativeOn, passedBy: i.problem?.passedBy, flag: i.flag, treeFlag: i.problem?.flag, acts: acts.map((a) => `${a.id}@${a.instanceId}#${a.initiativeId ?? ""}`) });
+  };
   await count();
 
   const saves: string[] = [];

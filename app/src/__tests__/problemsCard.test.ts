@@ -6,6 +6,7 @@ import { orgKey, orgRef } from "../../../shared/schema/orgAddress";
 import { placeOfOccurrence } from "../../../shared/schema/recurrence";
 import type { Initiative } from "../improvement/initiativeModel";
 import { arrange, beforeFor, moveProblem, parseProblemOrder, pruneOrder, sameOrder, serializeProblemOrder, withHeld } from "../problems/order";
+import { madeInitiative, problemOpen } from "../problems/model";
 import { actionSettled, filtersSet, matchesSearch, mayBecomeProblem, NO_FILTERS, openActionsOf, parseFilters, parseProblem, partTally, passesFilters, pastProblems, placeMark, problemLate, problemOfAction, problemsOf, stampUpdate, teamMark, withAction, withoutAction } from "../problems/model";
 import { problemsSnapshotSvg } from "../problems/problemSnapshot";
 import { acknowledged, assignedTo, flagCleared, flaggedTo, flaggedUp, flagWords, isBeneath, levelAbove, nextFlagTarget, orgsBeneath, parseFlag } from "../problems/flag";
@@ -418,5 +419,42 @@ describe("assigning down", () => {
     const areas = row("a1", { raisedAt: orgKey(AREA) });
     const up = { ...areas, problem: flaggedUp(areas, "help", { whoId: "u1", who: "Ben" }, "t")! } as Initiative;
     expect(assignedTo(up, RED)!.problem.flag).toBeNull();
+  });
+});
+
+describe("a problem made an initiative", () => {
+  const ben = { whoId: "u1", who: "Ben" };
+  const reds = row("reds", { team: "Red", raisedAt: orgKey(RED), containment: "guard fitted", actions: [{ id: "a1", under: "containment" }] });
+  const flagged = { ...reds, problem: flaggedUp(reds, "needs a fitter", ben, "t1")! } as Initiative;
+  const fields = madeInitiative(flagged, { company: "Co", site: "Weipa", department: "Ops", area: "Bake" }, "2026-12-16")!;
+  const made = { ...flagged, kind: undefined, status: "active", problem: fields } as unknown as Initiative;
+
+  it("keeps its own plan as history, marks the day, and is its area's", () => {
+    expect(fields.madeInitiativeOn).toBe("2026-12-16");
+    expect(fields.containment).toBe("guard fitted");
+    expect(fields.actions).toEqual([{ id: "a1", under: "containment" }]);
+    expect(fields.no).toBe(reds.problem!.no);
+    expect(fields.team).toBe("");
+    // the flag that travelled the tree ends: the row's own flag carries it
+    expect(fields.flag).toBeNull();
+  });
+
+  it("is still on the team's list, though its area owns it, and on the area's as its own", () => {
+    expect(fields.passedBy).toEqual([orgKey(RED)]);
+    expect(problemsOf([made], RED).map((v) => v.why)).toEqual(["raised"]);
+    expect(problemsOf([made], AREA).map((v) => v.why)).toEqual(["own"]);
+    expect(placeMark(problemsOf([made], RED)[0], RED)).toEqual({ kind: "with", org: AREA });
+  });
+
+  it("is open while the initiative is active, and past once it is not", () => {
+    expect(problemOpen(made)).toBe(true);
+    expect(problemOpen({ ...made, status: "completed" } as Initiative)).toBe(false);
+    expect(pastProblems([{ ...made, status: "completed" } as Initiative], AREA).length).toBe(1);
+  });
+
+  it("an area's own problem made an initiative is passed on by nobody", () => {
+    const areas = row("a1", { raisedAt: orgKey(AREA) });
+    expect(madeInitiative(areas, { company: "Co", site: "Weipa", department: "Ops", area: "Bake" }, "2026-12-16")!.passedBy).toEqual([]);
+    expect(madeInitiative({ org: areas.org, problem: null }, areas.org, "x")).toBeNull();
   });
 });

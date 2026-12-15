@@ -408,3 +408,20 @@ export function mayBecomeProblem(a: { instanceId: string; initiativeId?: string;
   const k = a.instanceId;
   return !(k.startsWith("init-") || k.startsWith("improvement:") || k.startsWith("priority:"));
 }
+
+// ---- a problem made an initiative (stage E) ---------------------------------
+
+/** A problem's own fields on the day it is made an initiative: they are
+ *  its HISTORY from then on — the board runs the work. The day is
+ *  marked; its team is dropped (an initiative stops at area); the
+ *  organisation that owned it until now is remembered, so a team's
+ *  problem still shows on the team's list though its area owns the
+ *  initiative; and the flag that travelled the tree ends — the row's own
+ *  flag, which the initiative keeps, carries it. */
+export function madeInitiative(i: Pick<Initiative, "org" | "problem">, org: Initiative["org"], day: string): ProblemData | null {
+  const p = i.problem;
+  if (!p) return null;
+  const was = orgKey(problemOrg(i));
+  const now = orgKey(orgRef(org.company, org.site, org.department, org.area));
+  return { ...p, madeInitiativeOn: day, team: "", flag: null, passedBy: was !== now && !p.passedBy.includes(was) ? [...p.passedBy, was] : p.passedBy };
+}

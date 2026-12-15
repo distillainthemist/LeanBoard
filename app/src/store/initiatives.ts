@@ -16,7 +16,7 @@ import { Ben_ltkboardsService } from "../generated/services/Ben_ltkboardsService
 import { allWhere, eq, upsertWhere } from "./dv";
 import { getBoard } from "./boards";
 import { parseManifest } from "./mappers";
-import { newId, nowIso } from "../../../shared/schema/id";
+import { newId, nowIso, todayIso } from "../../../shared/schema/id";
 import {
   Initiative,
   parsePendingGate,
@@ -27,7 +27,7 @@ import {
   snapshotOf,
   stageTargetsFrom, parseAlsoOrgs } from "../improvement/initiativeModel";
 import { TemplateMetric, InitiativeTemplate, parseMetrics, slotFlags } from "../improvement/templateModel";
-import { parseProblem, serializeProblem } from "../problems/model";
+import { madeInitiative, parseProblem, problemNo, serializeProblem } from "../problems/model";
 
 function fromRow(r: Ben_ltkinitiatives): Initiative {
   const snapshot = parseSnapshot(r.ben_snapshotjson ?? "");
@@ -284,7 +284,12 @@ export async function createInitiative(
     Initiative,
     "rowId" | "id" | "templateId" | "method" | "singleAction" | "snapshot" | "stageId" | "boardId" | "gate" | "stageTargets" | "status"
   >,
-  actor: { whoId: string; who: string }
+  actor: { whoId: string; who: string },
+  /** A PROBLEM being made an initiative (cards proposal 2026-12-15,
+   *  piece 3, stage E): the row it already is takes the template. Its
+   *  id, its number, its updates and attachments are the same row's; its
+   *  own plan stays in `problem`, as its history. Nothing is copied. */
+  adopt?: Initiative
 ): Promise<Initiative> {
   // the link rule BEFORE anything is written — the board included
   const { assertNewLinksAllowed } = await import("./linkRule");
@@ -292,7 +297,10 @@ export async function createInitiative(
   const created = nowIso();
   const i: Initiative = {
     ...header,
-    id: newId("in"),
+    id: adopt ? adopt.id : newId("in"),
+    ...(adopt?.rowId ? { rowId: adopt.rowId } : {}),
+    // no longer a problem — and marked with the day it stopped being one
+    ...(adopt?.problem ? { problem: madeInitiative(adopt, header.org, todayIso()) ?? adopt.problem } : {}),
     templateId: t.id,
     method: t.method,
     singleAction: t.singleAction,
@@ -330,7 +338,7 @@ export async function createInitiative(
     }
   }
   i.rowId = await saveInitiative(i);
-  await appendInitiativeEvent(i, "created", { template: t.name, method: t.method }, actor);
+  await appendInitiativeEvent(i, "created", { template: t.name, method: t.method, ...(adopt?.problem ? { fromProblem: problemNo(adopt.problem.no) } : {}) }, actor);
   return i;
 }
 

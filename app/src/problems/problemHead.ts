@@ -81,36 +81,56 @@ export function mountProblemTools(o: ProblemToolsMount): () => void {
     const next = nextFlagTarget(i);
     if (o.canEdit) {
       if (!flag && next) o.tools.appendChild(link("⚑ Flag for support", "app-btn app-pb-flagbtn", () => void flagUp(false), `Ask ${orgName(next)} for support. It sees this problem on its own list.`));
-      // secondary actions behind ⋮: assigning down (a team's problem has nowhere lower to go)
-      if (orgLevel(problemOrg(i)) !== "team") {
-        const more = link("⋮", "app-link app-pb-more", () =>
-          openMenu(
-            more,
-            [
-              {
-                label: "Assign to…",
-                title: "Give this problem to an organisation beneath this one",
-                run: () =>
-                  void import("./assignDialog").then((m) =>
-                    m.openAssignDialog({
-                      problem: o.problem(),
-                      actor: o.actor,
-                      onAssigned: (nextRow) => {
-                        o.onProblem(nextRow);
-                        o.onChanged();
-                        o.closeDialog();
-                      },
-                    })
-                  ),
-              },
-            ],
-            { align: "right" }
-          )
-        );
-        more.title = "More about this problem";
-        more.setAttribute("aria-label", "More about this problem");
-        o.tools.appendChild(more);
-      }
+      // secondary actions behind ⋮: assigning down (a team's problem has
+      // nowhere lower to go), and the top rung of the ladder
+      const more = link("⋮", "app-link app-pb-more", () =>
+        openMenu(
+          more,
+          [
+            orgLevel(problemOrg(o.problem())) !== "team" && {
+              label: "Assign to…",
+              title: "Give this problem to an organisation beneath this one",
+              run: () =>
+                void import("./assignDialog").then((m) =>
+                  m.openAssignDialog({
+                    problem: o.problem(),
+                    actor: o.actor,
+                    onAssigned: (nextRow) => {
+                      o.onProblem(nextRow);
+                      o.onChanged();
+                      o.closeDialog();
+                    },
+                  })
+                ),
+            },
+            {
+              label: "Make this an initiative…",
+              title: "It needs more than a plan: a board, stages and a charter. It cannot be made a problem again.",
+              run: () =>
+                void import("./makeInitiative").then((m) =>
+                  m.openMakeInitiative({
+                    problem: o.problem(),
+                    actor: o.actor,
+                    onMade: (made) => {
+                      o.onProblem(made);
+                      o.onChanged();
+                      o.closeDialog();
+                      // as "Create initiative" does: on to its board
+                      if (made.boardId !== "") void Promise.all([import("../links"), import("../improvement/boardOrigin")]).then(([l, b]) => {
+                        b.rememberBoardOrigin(window.location.hash);
+                        window.location.hash = l.boardHash(made.boardId);
+                      });
+                    },
+                  })
+                ),
+            },
+          ],
+          { align: "right" }
+        )
+      );
+      more.title = "More about this problem";
+      more.setAttribute("aria-label", "More about this problem");
+      o.tools.appendChild(more);
     }
     if (!flag) return;
     // ---- the flag line ------------------------------------------------------

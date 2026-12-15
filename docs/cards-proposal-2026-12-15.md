@@ -1319,6 +1319,56 @@ On dev `v0.106.0-42-gd349cef` ("App pushed successfully", 2026-12-16).
 
 **Stage D's test walk passed, three of three (2026-12-16).** Ben: "Pass, build stage E".
 
+#### Piece 3, stage E, as built (2026-12-16)
+
+A problem made an initiative: the top rung. No schema.
+
+- **The same three steps as "＋ Initiative"** (`problems/makeInitiative.ts`,
+  from "Make this an initiative…" behind ⋮ in the problem's popup):
+  pick how it will be run — every active template that has a board,
+  never a single action — then the ONE header form
+  (`renderInitiativeForm`), filled from the problem: the issue as its
+  title and description, its AREA as the organisation, its owner, this
+  year. "It cannot be made a problem again." stands at the foot.
+- **Create is one road, moved out so both can call it**
+  (`improvement/createSubmit.ts` `createFromForm`): the Improvement
+  tab's own create step was inline; it and this now run the same
+  function — proposals asked first, the row made, proposals raised, the
+  waiting owner offered a message. **This changed the Improvement
+  tab's "＋ Initiative"**, which therefore needs seeing again (UAT step
+  10). The template's card is drawn in one place too
+  (`improvement/templateCard.ts`).
+- **Nothing is copied** (`createInitiative(…, adopt)`): the row the
+  problem already is takes the template — its stages, its board, its
+  method — and keeps its id, its number, its updates, its attachments
+  and its flag. It stops being `kind: "problem"`, so the one read
+  (`listInitiatives`) lists it from that moment.
+- **Its own plan is history** (`madeInitiative`): the fields stay, the
+  day is marked, the team is dropped (an initiative stops at area),
+  whoever owned it until then is remembered — so a team's problem
+  stays on the team's list, "with <area>" — and the flag that
+  travelled the tree ends; the row's own flag carries it.
+- **Its actions MOVE** by the one rule that links an action to an
+  initiative (`applyLink`): onto the initiative's board, off the
+  meeting card they were raised on. They stay in their people's My day.
+- **On the card**: the row stays, marked "initiative"; its words as
+  they stood; Status is the initiative's stage and Due the end its last
+  stage is planned for; the row opens the BOARD. It is never "on hold"
+  in the backlog by the problem's old status.
+- UAT-RIT-042. `problemsCard.test.ts` 39 tests.
+- **Seen in the harness:** the menu line; the picker over the popup
+  with the single-action template left out; the form filled (issue,
+  Weipa › Mining › Bake, the owner, 2026); Create opening the new
+  board; the row no longer a problem (method A3, a board, a stage);
+  its three actions moved onto the board; "2 initiatives and 8
+  problems"; the card's row reading "initiative" and its stage, and
+  opening the board. **The harness also caught a fault of mine before
+  it left the machine:** a search-and-replace made `lateOf` call
+  itself, and both cards read "Maximum call stack size exceeded".
+  **Not seen running:** the Improvement tab's own "＋ Initiative" after
+  its create step was moved; other organisations named on the form
+  (the proposals road); anything on dev.
+
 ## Lean principles applied
 
 | Principle | Where |

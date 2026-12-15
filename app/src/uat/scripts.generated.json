@@ -4955,8 +4955,41 @@
         "On the team's card, open the problem and read the top right.",
         "Assign another of the area's problems to the team with the Teams tick OFF."
        ],
-       "expected": "step 1 ⋮ offers \"Assign to…\"; step 2 the popup is headed \"Assign P-…\" with the issue; \"Assign to\" lists every organisation BENEATH the area — its teams — and nothing above or beside; Assign is greyed until one is chosen; a tick reads \"Tell <the team's owner> by Teams\", shown only when the owner can be reached; step 3 the assign is made first; step 4 the popup says \"Assigned, and <owner> told by Teams.\" — or, if the message could not be sent, \"Assigned. The message was not sent: …\", and the problem is assigned all the same; the problem's own popup has closed; the area's card still lists the problem, marked \"with <team>\"; step 5 the team's row is marked \"from <area>\", and Who reads \"No owner yet\" in amber; the popup's line gives the team's place; Updates reads \"Assigned to <team> by <area>: <note>\"; step 6 the row shows the owner; step 7 a team's problem has no ⋮: there is nowhere lower; \"⚑ Flag for support\" is how the team asks for help with it; step 8 the popup closes at once, with no message sent",
-       "hash": "3d64bdfa",
+       "expected": "step 1 ⋮ offers \"Assign to…\"; step 2 the popup is headed \"Assign P-…\" with the issue; \"Assign to\" lists every organisation BENEATH the area — its teams — and nothing above or beside; Assign is greyed until one is chosen; a tick reads \"Tell <the team's owner> by Teams\", shown only when the owner can be reached; step 3 the assign is made first; step 4 the popup says \"Assigned, and <owner> told by Teams.\" — or, if the message could not be sent, \"Assigned. The message was not sent: …\", and the problem is assigned all the same; the problem's own popup has closed; the area's card still lists the problem, marked \"with <team>\"; step 5 the team's row is marked \"from <area>\", and Who reads \"No owner yet\" in amber; the popup's line gives the team's place; Updates reads \"Assigned to <team> by <area>: <note>\"; step 6 the row shows the owner; step 7 a team's problem is not offered \"Assign to…\": there is nowhere lower (its ⋮ holds \"Make this an initiative…\" only); \"⚑ Flag for support\" is how the team asks for help with it; step 8 the popup closes at once, with no message sent",
+       "hash": "b9153737",
+       "changed": "2026-12-16"
+      },
+      {
+       "id": "UAT-RIT-042",
+       "title": "A problem made an initiative",
+       "journey": "Journey 7 — The Initiatives Gantt card (issue review 2026-12-08)",
+       "persona": "participant",
+       "modules": [
+        "problems/makeInitiative.ts",
+        "problems/problemHead.ts",
+        "problems/problemCard.ts",
+        "problems/model.ts",
+        "improvement/createSubmit.ts",
+        "improvement/templateCard.ts",
+        "improvement/improvementTab.ts",
+        "store/initiatives.ts"
+       ],
+       "preconditions": "an active initiative template with a board, and an active single-action template; a TEAM's own ritual and its AREA's, each with a Problems card and an action card; on the team's card an open problem with an owner, a containment, a countermeasure, two actions under it, two updates and a link attached; note how many initiatives the Improvement tab lists for the area",
+       "steps": [
+        "On the team's card open the problem. Press ⋮ at the top right and read the menu. Choose \"Make this an initiative…\".",
+        "Read the popup: its title, the templates and the foot. Press Cancel, and read the card.",
+        "Choose it again and pick a template. Read the form: title, description, organisation, owner, start year.",
+        "Press \"‹ Back\", pick the template again, and press \"Make it an initiative\".",
+        "Read where the app has gone. Read the board's action card.",
+        "Go back to the team's Problems card and read the problem's row. Press the row.",
+        "Open the area's Problems card and read the row.",
+        "Open the team's action card, and My day as one of the actions' people.",
+        "Open the Improvement tab at the area. Open the initiative's updates and attachments.",
+        "On the Improvement tab press \"＋ Initiative\", pick a template, fill the form and create one in the ordinary way.",
+        "Complete the initiative made from the problem (or archive it). Read both Problems cards and \"Past problems\"."
+       ],
+       "expected": "step 1 the menu offers \"Make this an initiative…\" (and \"Assign to…\" only where something is beneath); step 2 the popup is headed \"Make P-… an initiative: pick how you'll run it\"; it lists the templates that have a board and NOT the single-action one; its foot says \"It cannot be made a problem again.\"; Cancel makes nothing: the row is unchanged; step 3 the form is the one \"＋ Initiative\" uses; its title is the problem's issue (first line) and its description the issue in full; its organisation is the team's AREA — site, department and area, no team; its owner is the problem's owner; its start year is this year; step 4 Back returns to the templates; the button reads \"Make it an initiative\"; step 5 the app opens the new initiative's BOARD, with the template's cards and stages; the problem's two actions are on the board's action card; step 6 the row is still on the team's card, marked \"with <area>\" and \"initiative\"; its number, date, category, issue, containment and countermeasure are as they stood; Status is the initiative's current STAGE and Due its planned end; the row opens the BOARD, not the problem's popup; step 7 the area's card lists it as its own, marked \"initiative\"; step 8 the two actions have LEFT the team's action card (they are the initiative's now) and are still in My day; step 9 the Improvement tab lists one more initiative than before, under the area; its updates hold the problem's two updates and its attachments the link — it is the same record; step 10 an ordinary initiative is created exactly as before — the same picker, form and outcome; step 11 the problem leaves both cards and is under \"Past problems\" on each",
+       "hash": "1ee49ed5",
        "changed": "2026-12-16"
       }
      ]

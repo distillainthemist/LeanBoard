@@ -12,7 +12,7 @@
 
 import type { CardMount } from "../cardRegistry";
 import { clear, el } from "../../../shared/ui/dom";
-import { PDCA_LABELS } from "../../../shared/schema/actions";
+import { ACTION_PDCA, ActionPdca, PDCA_LABELS } from "../../../shared/schema/actions";
 import { todayIso } from "../../../shared/schema/id";
 import { parseMeetingInfo } from "../../../shared/schema/meeting";
 import { OrgRef, orgKey, orgName, orgRef } from "../../../shared/schema/orgAddress";
@@ -75,7 +75,17 @@ export function mountProblemCard(opts: CardMount): () => void {
   /** …and as it is SHOWN: a problem on hold stands in the backlog
    *  (Ben, 2026-12-16), with nothing saved to put it there. */
   let full: { working: ProblemView[]; backlog: ProblemView[] } = { working: [], backlog: [] };
-  const held = (v: ProblemView): boolean => v.i.problem?.pdca === "hold";
+  const held = (v: ProblemView): boolean => isProblem(v.i) && v.i.problem?.pdca === "hold";
+  /** A problem that is an INITIATIVE now (stage E): its own plan is its
+   *  history, and its Status and Due are the initiative's — its stage,
+   *  and the end its last stage is planned for. */
+  const stageOf = (i: Initiative) => i.snapshot.stages.find((x) => x.id === i.stageId);
+  const dueOf = (i: Initiative): string => {
+    if (isProblem(i)) return i.problem?.due ?? "";
+    const last = i.snapshot.stages[i.snapshot.stages.length - 1];
+    return last ? (i.stageTargets[last.id] ?? "").slice(0, 10) : "";
+  };
+  const lateOf = (i: Initiative, today: string): boolean => (isProblem(i) ? problemLate(i, today) : i.status === "active" && dueOf(i) !== "" && dueOf(i) < today);
   let backlogOpen = false;
   try {
     backlogOpen = sessionStorage.getItem(foldKey) === "1";
@@ -171,6 +181,15 @@ export function mountProblemCard(opts: CardMount): () => void {
 
   const open = (i?: Initiative) => {
     if (!org) return;
+    // an initiative now: its row opens its BOARD, where the work is run
+    if (i && !isProblem(i) && i.boardId !== "") {
+      const boardId = i.boardId;
+      void Promise.all([import("../links"), import("../improvement/boardOrigin")]).then(([l, b]) => {
+        b.rememberBoardOrigin(window.location.hash);
+        window.location.hash = l.boardHash(boardId);
+      });
+      return;
+    }
     const at = org;
     void import("./problemDialog").then((m) =>
       m.openProblemDialog({ problem: i, org: at, raisedAt: i ? undefined : raisedAt, categories, people: opts.people.map((p) => ({ whoId: p.whoId, who: p.who })), actor: opts.viewer, canEdit, actionHome: opts.instanceKey, onChanged: changed })
@@ -188,10 +207,10 @@ export function mountProblemCard(opts: CardMount): () => void {
     const svg = problemsSnapshotSvg({
       org: orgName(org),
       open: working.length + backlog.length,
-      late: [...working, ...backlog].filter((v) => problemLate(v.i, today)).length,
+      late: [...working, ...backlog].filter((v) => lateOf(v.i, today)).length,
       flagged: [...working, ...backlog].filter((v) => v.i.problem?.flag).length,
       backlog: backlog.length,
-      rows: working.slice(0, SNAPSHOT_PROBLEMS).map((v) => ({ no: problemNo(v.i.problem?.no ?? 0), issue: v.i.title, who: (v.i.roles.owner ?? [])[0]?.who ?? "", due: shortDay(v.i.problem?.due ?? ""), pdca: v.i.problem?.pdca ?? "plan", late: problemLate(v.i, today), flagged: v.i.problem?.flag !== null && v.i.problem?.flag !== undefined })),
+      rows: working.slice(0, SNAPSHOT_PROBLEMS).map((v) => ({ no: problemNo(v.i.problem?.no ?? 0), issue: v.i.title, who: (v.i.roles.owner ?? [])[0]?.who ?? "", due: shortDay(dueOf(v.i)), pdca: isProblem(v.i) ? (v.i.problem?.pdca ?? "plan") : ((stageOf(v.i)?.pdca as ActionPdca | undefined) ?? "plan"), late: lateOf(v.i, today), flagged: v.i.problem?.flag !== null && v.i.problem?.flag !== undefined })),
     });
     pic.onSnapshot(svg);
     if (!canEdit) return;
@@ -215,6 +234,14 @@ export function mountProblemCard(opts: CardMount): () => void {
   };
   const statusCell = (v: ProblemView, cls: string): HTMLElement => {
     const st = el("span", cls);
+    if (!isProblem(v.i)) {
+      // an initiative now: the stage it is in
+      const stage = stageOf(v.i);
+      const p = stage && (ACTION_PDCA as string[]).includes(stage.pdca) ? (stage.pdca as ActionPdca) : null;
+      if (p) st.appendChild(pdcaDisc(p, 14));
+      st.appendChild(el("span", undefined, stage?.name ?? "Initiative"));
+      return st;
+    }
     const pdca = v.i.problem?.pdca ?? "plan";
     st.append(pdcaDisc(pdca, 14), el("span", undefined, PDCA_LABELS[pdca]));
     return st;
@@ -385,7 +412,7 @@ export function mountProblemCard(opts: CardMount): () => void {
     td("app-pb-plan", ...plan(v, "containment"));
     td("app-pb-plan", ...plan(v, "countermeasure"));
     td("app-pb-who", whoCell(v));
-    td("app-pb-due" + (problemLate(i, today) ? " app-pb-late" : ""), p.due !== "" ? shortDay(p.due) : "—");
+    td("app-pb-due" + (lateOf(i, today) ? " app-pb-late" : ""), dueOf(i) !== "" ? shortDay(dueOf(i)) : "—");
     td("app-pb-status", statusCell(v, "app-pb-statusin"));
     td("app-pb-updcell", updatesCell(v));
     td("app-pb-flagcell", ...flagCell(v));
@@ -409,7 +436,7 @@ export function mountProblemCard(opts: CardMount): () => void {
     meta.append(el("span", undefined, categoryLabel(categories, p.category)), el("span", undefined, (i.roles.owner ?? [])[0]?.who ?? "No owner"));
     const fw = org ? flagWords(i, org) : null;
     if (fw) meta.appendChild(el("span", "app-pb-flag", `⚑ ${fw.text}${fw.ack !== "" ? `, ${fw.ack}` : ""}`));
-    if (p.due !== "") meta.appendChild(el("span", problemLate(i, today) ? "app-pb-late" : undefined, `due ${shortDay(p.due)}`));
+    if (dueOf(i) !== "") meta.appendChild(el("span", lateOf(i, today) ? "app-pb-late" : undefined, `due ${shortDay(dueOf(i))}`));
     meta.appendChild(statusCell(v, "app-pb-statusin"));
     // every action under it, in one count
     const tc = partTally(p.actions, "containment", actionsById);
@@ -520,7 +547,7 @@ export function mountProblemCard(opts: CardMount): () => void {
     const today = todayIso();
     const working = visible(full.working);
     const backlog = visible(full.backlog);
-    const late = [...working, ...backlog].filter((v) => problemLate(v.i, today)).length;
+    const late = [...working, ...backlog].filter((v) => lateOf(v.i, today)).length;
     const bar = el("div", "app-pb-bar");
     const count = el("span", "app-pb-count", `${orgName(org)} · ${working.length + backlog.length} open`);
     if (late > 0) count.appendChild(el("span", "app-pb-late", ` · ${late} late`));
