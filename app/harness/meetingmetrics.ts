@@ -11,6 +11,8 @@ import { Ben_ltkboardsService } from "../src/generated/services/Ben_ltkboardsSer
 import { mountMetricsCard } from "../src/improvement/metricsCard";
 import { mountCardMetrics, cardMetricSeries } from "../src/improvement/cardMetricsSettings";
 import type { TemplateMetric } from "../src/improvement/templateModel";
+import { saveDriver } from "../src/store/valueDrivers";
+import { newNode } from "../src/improvement/vdt/model";
 import { CardSettingsEditor } from "../../controls/CardSettings/editor";
 import { parseDraft } from "../../controls/CardSettings/types";
 
@@ -48,6 +50,11 @@ void (async () => {
   await detectHost();
   await seed();
   await Ben_ltkboardsService.create({ ben_boardid: BOARD, ben_name: "Start of shift", ben_boardkind: "meeting", ben_site: "Weipa", ben_occurrencesettings: "{}" } as never);
+  // a small value driver tree at the site: a computed driver over two leaves
+  const top = { ...newNode("Weipa", "", "Production"), cadence: "weekly" as const };
+  await saveDriver(top);
+  await saveDriver({ ...newNode("Weipa", top.id, "Yield"), cadence: "weekly" as const, unit: "%" });
+  await saveDriver({ ...newNode("Weipa", top.id, "Flow"), cadence: "monthly" as const, unit: "kL" });
   METRICS.forEach((m, mi) => {
     seedSeries(
       BOARD,

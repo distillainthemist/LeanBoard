@@ -290,7 +290,12 @@ export function renderMetricsList(o: MetricsListOpts): { refresh: () => void } {
   /** Pick a leaf or leading node; the metric IS the driver. */
   const addFromTree = async () => {
     await loadDrivers();
-    const r = await openDriverLinkPicker(document.body, o.site(), { name: `this ${noun}'s metric`, unit: "" }, null);
+    // a PICK, not a link: one "Add" a row (the Drives / Leads of the
+    // link dialog said nothing here and was ignored)
+    const r = await openDriverLinkPicker(document.body, o.site(), { name: `this ${noun}'s metric`, unit: "" }, null, {
+      noun,
+      taken: o.metrics.flatMap((m) => (m.driverId ? [m.driverId] : [])),
+    });
     if (r === null || r === "clear") return;
     const n = drivers.find((d) => d.id === r.driverId) ?? null;
     if (!n) return;

@@ -21,18 +21,33 @@ const btn = (label: string, cls = "app-btn"): HTMLButtonElement => {
   return b;
 };
 
+/** PICKING a driver to add as a metric, not linking a metric to one
+ *  (Ben, 2026-12-15: "why does it force me to choose drives / leads?").
+ *  It did not need to: "＋ From the value driver tree" opened the LINK
+ *  dialog, whose Drives and Leads say how an EXISTING metric relates to
+ *  a driver — and then ignored which was pressed, since a metric taken
+ *  from the tree IS that driver. A pick has one button a row, "Add". */
+export interface DriverPick {
+  /** What the metrics belong to, in the words shown ("card"). */
+  noun: string;
+  /** Drivers already on the list: shown, not offered again. */
+  taken: string[];
+}
+
 /** Resolves a link, "clear", or null (cancelled). */
 export function openDriverLinkPicker(
   host: HTMLElement,
   site: string,
   metric: { name: string; unit: string },
-  current: DriverLink | null
+  current: DriverLink | null,
+  pick?: DriverPick
 ): Promise<DriverLink | "clear" | null> {
   return new Promise((resolve) => {
     const scrim = el("div", "app-modal-overlay");
     const box = el("div", "app-modal app-modal-wide");
-    box.appendChild(el("div", "app-modal-title", `Link “${metric.name}” to a value driver`));
-    box.appendChild(
+    box.appendChild(el("div", "app-modal-title", pick ? "Add a metric from the value driver tree" : `Link “${metric.name}” to a value driver`));
+    if (pick) box.appendChild(el("div", "app-modal-note", `${site}\u2019s tree. The ${pick.noun} shows the driver\u2019s own readings, and a value entered there is the driver\u2019s.`));
+    else box.appendChild(
       el("div", "app-modal-note", `${site}'s tree. Drives = the metric's number moves this leaf (units must match: ${metric.unit || "any"}). Leads = an influence without a formula — shown dashed, never summed.`)
     );
     const search = el("input", "app-input") as HTMLInputElement;
@@ -70,6 +85,18 @@ export function openDriverLinkPicker(
         row.appendChild(main);
         const acts = el("div", "app-vd-pickacts");
         const leaf = isLeaf(nodes, n);
+        if (pick) {
+          // one way to take a driver: as itself
+          const has = pick.taken.includes(n.id);
+          const add = btn(has ? "Added" : "Add", "app-btn app-btn-primary");
+          add.disabled = !leaf || has;
+          add.title = has ? `Already on this ${pick.noun}` : !leaf ? "A computed driver comes from its formula — pick one of the drivers beneath it" : "";
+          add.addEventListener("click", () => finish({ driverId: n.id, mode: "drives" }));
+          acts.appendChild(add);
+          row.appendChild(acts);
+          list.appendChild(row);
+          continue;
+        }
         const unitOk = !isNumeric(n) || metric.unit.trim() === "" || metric.unit.trim().toLowerCase() === n.unit.trim().toLowerCase();
         const drives = btn("Drives", "app-btn app-btn-primary");
         drives.disabled = !leaf || !unitOk;

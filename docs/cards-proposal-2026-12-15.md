@@ -955,6 +955,23 @@ the editor, are gone: neither is needed. Seen in the harness inside the
 real properties editor: nothing under Common, the list under Card
 specific, a removal kept across a change of tab.
 
+**O-P2c, the picker's Drives / Leads (Ben, with a picture: "When I am
+selecting a metric from the value driver tree, why does it force me to
+choose drives / leads?").** It should not, and the choice did nothing.
+"＋ From the value driver tree" opened the LINK dialog — built for
+saying how an EXISTING metric relates to a driver (Drives: its number
+is the driver's; Leads: an influence only) — and then ignored which
+button was pressed: a metric taken from the tree IS that driver. Its
+title read "Link “this card's metric” to a value driver", which was
+never what was being done. Not new with the card: an initiative's and
+a priority's lists open the same dialog the same way. Fixed for all
+three, since it is one component: the picker takes a PICK
+(`DriverPick` in `vdt/linkPicker.ts`) — titled "Add a metric from the
+value driver tree", one "Add" a row, greyed with its reason on a
+computed driver, "Added" on one already on the list. "Link…" on a
+typed metric still asks Drives or Leads, where the answer matters. Seen
+in the harness over a seeded tree.
+
 
 ## Lean principles applied
 
