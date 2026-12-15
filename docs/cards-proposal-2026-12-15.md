@@ -1227,6 +1227,13 @@ what an action becomes when its problem is made an initiative.
   mark needs every list of actions to know the problems, which is a
   read at each of them.
 
+##### Ben's test walk of piece 3, stage C on dev
+
+On dev `v0.106.0-37-g4242ba8` ("App pushed successfully", 2026-12-16).
+
+| # | Check | Result |
+|---|---|---|
+
 ## Lean principles applied
 
 | Principle | Where |
