@@ -11,6 +11,8 @@ import { Ben_ltkboardsService } from "../src/generated/services/Ben_ltkboardsSer
 import { mountMetricsCard } from "../src/improvement/metricsCard";
 import { mountCardMetrics, cardMetricSeries } from "../src/improvement/cardMetricsSettings";
 import type { TemplateMetric } from "../src/improvement/templateModel";
+import { CardSettingsEditor } from "../../controls/CardSettings/editor";
+import { parseDraft } from "../../controls/CardSettings/types";
 
 const BOARD = "m-sos";
 const CARD = "mc1";
@@ -94,7 +96,15 @@ void (async () => {
   s.box.style.padding = "10px";
   s.box.style.width = "360px"; // the card studio's properties pane
   const draft = METRICS.map((m) => ({ ...m }));
-  const h = await mountCardMetrics({ host: s.box, boardId: BOARD, cardId: CARD, metrics: draft, canEdit: true, onChanged: () => (s.note.textContent = `draft: ${draft.map((m) => m.name).join(", ") || "(none)"}`) });
+  // inside the REAL properties editor, as the studio hosts it: the list
+  // is handed over as the card's own section, under "Card specific"
+  const settings = new CardSettingsEditor(s.box, { onChange: () => undefined });
+  settings.setTheme(defaultTheme());
+  settings.setChrome("", "");
+  const slot = document.createElement("div");
+  settings.setCardSpecificSlot(slot);
+  settings.setDraft(parseDraft(JSON.stringify({ cardType: "MetricsCard", title: "Metrics" })), true);
+  const h = await mountCardMetrics({ host: slot, boardId: BOARD, cardId: CARD, metrics: draft, canEdit: true, onChanged: () => (s.note.textContent = `draft: ${draft.map((m) => m.name).join(", ") || "(none)"}`) });
   (window as unknown as { afterSave: () => Promise<void>; draft: TemplateMetric[] }).afterSave = h.afterSave;
   (window as unknown as { draft: TemplateMetric[] }).draft = draft;
   const i = panel("On an initiative's board: nothing to set", 120);

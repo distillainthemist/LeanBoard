@@ -216,11 +216,6 @@ export function openCardStudio(opts: StudioOptions): Promise<StudioResult> {
     const rightLabel = el("div", "app-studio-panelabel");
     rightLabel.append(el("span", "app-studio-panelabel-t", "Properties"));
     const settingsHost = el("div", "app-studio-props");
-    // the properties editor draws into a box of its own, so a card's own
-    // section (a meeting card's metrics) can sit under it in the ONE
-    // scroller and is not swept away when the editor redraws
-    const propsHost = el("div");
-    settingsHost.appendChild(propsHost);
     rightWrap.append(rightLabel, settingsHost);
 
     body.append(leftWrap, rightWrap);
@@ -440,7 +435,7 @@ export function openCardStudio(opts: StudioOptions): Promise<StudioResult> {
       });
     };
 
-    const settingsEditor = new CardSettingsEditor(propsHost, {
+    const settingsEditor = new CardSettingsEditor(settingsHost, {
       // inspector → card: the maker picked a field block in the pane
       onSelectField: (id) => selectOnCard?.(id),
       onChange: () => {
@@ -505,10 +500,13 @@ export function openCardStudio(opts: StudioOptions): Promise<StudioResult> {
     }
     if (opts.slot.cardType === "MetricsCard") {
       // a meeting card's own metrics (cards proposal piece 2): the list
-      // editor under the properties, over the draft — loaded lazily
+      // editor over the draft, loaded lazily. It is the card's OWN
+      // setting, so it stands under "Card specific" and nowhere else
+      // (Ben, 2026-12-15: it showed under Common too) — the properties
+      // editor is handed the box and places it in that tab.
       const list = Array.isArray(draft.extraTop.metrics) ? (draft.extraTop.metrics as import("../improvement/templateModel").TemplateMetric[]).map((m) => ({ ...m })) : [];
       const metricsHost = el("div");
-      settingsHost.appendChild(metricsHost);
+      settingsEditor.setCardSpecificSlot(metricsHost);
       void import("../improvement/cardMetricsSettings")
         .then((m) =>
           m.mountCardMetrics({

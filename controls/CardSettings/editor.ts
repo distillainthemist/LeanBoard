@@ -89,6 +89,9 @@ export class CardSettingsEditor {
   private bindings: BindingContext | null = null;
   /** Which properties tab is showing. */
   private tab = "Common";
+  /** A section the host draws itself, shown under "Card specific" and
+   *  nowhere else (a meeting Metrics card's list of metrics). */
+  private cardSlot: HTMLElement | null = null;
   /** The selected layout field (canvasFields builder) — the selection
    *  bridge's inspector side. null = none. */
   private selectedField: string | null = null;
@@ -154,6 +157,15 @@ export class CardSettingsEditor {
   }
 
   /** Boards manifest (board-composer mode); null switches the section off. */
+  /** The host's own section for this card, under "Card specific" — after
+   *  the card's fields, or in place of "no settings of its own". The
+   *  element is the host's: it is moved into the tab when the tab shows
+   *  and keeps its state across a redraw. */
+  setCardSpecificSlot(node: HTMLElement | null): void {
+    this.cardSlot = node;
+    this.render();
+  }
+
   setBoards(boards: BoardRef[] | null): void {
     if (JSON.stringify(boards) === JSON.stringify(this.boards)) return;
     this.boards = boards;
@@ -392,7 +404,9 @@ export class CardSettingsEditor {
     const fillConfig = (sec: HTMLElement): void => {
       if (spec.config.length === 0) {
         sec.appendChild(
-          el("div", "ltk-cs-note", spec.noConfigNote ?? "This card has no settings of its own.")
+          // a card whose own settings the HOST draws (the Metrics card's
+          // list) is not settingless: its section stands here instead
+          this.cardSlot ?? el("div", "ltk-cs-note", "This card has no settings of its own.")
         );
         return;
       }
@@ -411,6 +425,7 @@ export class CardSettingsEditor {
         );
       }
       sec.appendChild(cfgGrid);
+      if (this.cardSlot) sec.appendChild(this.cardSlot);
     };
 
     // ---- the tab bar ----

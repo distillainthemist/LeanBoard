@@ -1663,8 +1663,8 @@ input[type="color"].app-color:disabled { opacity: 0.4; cursor: default; }
 .app-studio-card > * { flex: 1; min-width: 0; }
 .app-studio-props { overflow-y: auto; display: block; }
 /* a meeting card's own metrics, under its properties (2026-12-15) */
-.app-studio-metrics { padding: 4px 14px 16px; border-top: 1px solid #eceae5; margin-top: 6px; }
-.app-studio-section { font-size: 11px; font-weight: 700; text-transform: uppercase; letter-spacing: 0.05em; color: #4a4a4a; margin: 12px 0 8px; }
+.app-studio-metrics { padding: 0 0 12px; }
+.app-studio-section { font-size: 11px; font-weight: 700; text-transform: uppercase; letter-spacing: 0.05em; color: #4a4a4a; margin: 2px 0 8px; }
 /* …in a NARROW pane (Ben, 2026-12-15: the row was built for a wide form
    and collapsed here — the name a word a line, the buttons cut off).
    The row stacks: name and what it measures, then lower / plan / upper

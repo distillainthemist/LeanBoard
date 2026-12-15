@@ -941,6 +941,20 @@ metrics are set below." in place of "This card has no settings of its
 own." (`noConfigNote` on the card's registry entry). Seen in the
 harness at the pane's 360 px: every part of a row inside it.
 
+**O-P2b, the list showed under both tabs (Ben, with a picture:
+"Metrics appearing under both common and card specific?").** I had put
+the section UNDER the properties editor, outside its tabs, so it stood
+there whichever tab showed. It is the card's own setting and belongs
+under "Card specific" only. The editor now takes a section the host
+draws (`CardSettingsEditor.setCardSpecificSlot`) and places it in that
+tab — after the card's fields, or in place of "This card has no
+settings of its own." — and the studio hands it the list. The box is
+the host's, so it keeps its state when the tab is left and returned to.
+The `noConfigNote` of the fix before, and the wrapper I had put round
+the editor, are gone: neither is needed. Seen in the harness inside the
+real properties editor: nothing under Common, the list under Card
+specific, a removal kept across a change of tab.
+
 
 ## Lean principles applied
 

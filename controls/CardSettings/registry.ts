@@ -87,10 +87,6 @@ export interface CardSpec {
   description: string;
   /** Card-specific config keys (settings config:{...}). May be empty. */
   config: FieldSpec[];
-  /** What the pane says when `config` is empty, in place of "This card
-   *  has no settings of its own." — a card whose settings the host draws
-   *  itself (the Metrics card's list) must not be called settingless. */
-  noConfigNote?: string;
   /** Runtime-bound config keys the app supplies live (not edited here). */
   appBound: string[];
   /**
@@ -415,7 +411,6 @@ export const CARDS: CardSpec[] = [
     standardContentNote:
       "This card lists its metrics from their definition — the initiative's on an initiative board, the card's own on a meeting board. There is nothing to pre-fill.",
     label: "Metrics",
-    noConfigNote: "Its metrics are set below.",
     group: "Performance",
     description:
       "Several KPIs on one card, each with its trend, target and state. On a meeting board the list is set here in the card's settings; on an initiative board it is the initiative's.",
