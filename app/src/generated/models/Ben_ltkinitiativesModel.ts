@@ -15,8 +15,6 @@ export type Ben_ltkinitiativesstatuscode = keyof typeof Ben_ltkinitiativesstatus
 
 export interface Ben_ltkinitiativesBase {
   ben_alsoorgsjson?: string;
-  ben_kind?: string;
-  ben_problemjson?: string;
   ben_area?: string;
   ben_boardid?: string;
   ben_company?: string;
@@ -29,6 +27,7 @@ export interface Ben_ltkinitiativesBase {
   ben_flagnote?: string;
   ben_gatejson?: string;
   ben_initiativeid: string;
+  ben_kind?: string;
   ben_lastupdateat?: string;
   ben_ltkinitiativeid: string;
   ben_method?: string;
@@ -36,6 +35,7 @@ export interface Ben_ltkinitiativesBase {
   ben_name?: string;
   ben_period?: string;
   ben_prioritiesjson?: string;
+  ben_problemjson?: string;
   ben_processnodeid?: string;
   ben_rolesjson?: string;
   ben_singleaction?: boolean;

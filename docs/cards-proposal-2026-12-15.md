@@ -1015,9 +1015,9 @@ E problem → initiative. Solution-carrying.
 | The order, settled after the walk (Ben, 2026-12-16) | **ANYONE who can use the board reorders, and moves a problem into or out of the backlog.** I had left reordering with the organisation's owners, from his review answer, and told him it was the one loose end after item 2 was reversed; his answer: "anyone should be able to reorder". So NOTHING about a problem or its card asks who owns the organisation. A team's and an area's owners (piece 1) are read by this piece only for the Teams message when a problem is assigned down. |
 
 
-#### Piece 3, stage A, as built (2026-12-15, NOT ON DEV: the schema is not deployed)
+#### Piece 3, stage A, as built (2026-12-15; schema deployed to dev 2026-12-16)
 
-**The schema waits on a sign-in.** Three columns are in
+**Deployed 2026-12-16** after Ben's sign-in: the log reads "column … created" for all three and "schema deploy complete"; both data models regenerated with `pac` (the same three fields my hand edits had held). What follows is the record of the wait. **The schema waited on a sign-in.** Three columns are in
 `data/schema.mjs` — `ben_kind` and `ben_problemjson` on
 `ben_ltkinitiative`, `ben_problemorder` on `ben_ltksitesettings` (all
 of piece 3's, so stages B to E need no more). The morning's token had

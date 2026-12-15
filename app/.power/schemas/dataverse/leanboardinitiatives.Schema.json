@@ -161,6 +161,14 @@
           "required": true,
           "maxLength": 40
         },
+        "ben_kind": {
+          "type": "string",
+          "title": "Kind",
+          "x-ms-dataverse-attribute": "ben_kind",
+          "x-ms-dataverse-type": "StringType",
+          "x-ms-schema-name": "ben_kind",
+          "maxLength": 40
+        },
         "ben_lastupdateat": {
           "type": "string",
           "title": "Last update at (ISO)",
@@ -219,6 +227,14 @@
           "x-ms-dataverse-type": "MemoType",
           "x-ms-schema-name": "ben_prioritiesjson",
           "maxLength": 4000
+        },
+        "ben_problemjson": {
+          "type": "string",
+          "title": "Problem (JSON)",
+          "x-ms-dataverse-attribute": "ben_problemjson",
+          "x-ms-dataverse-type": "MemoType",
+          "x-ms-schema-name": "ben_problemjson",
+          "maxLength": 100000
         },
         "ben_processnodeid": {
           "type": "string",

@@ -31,6 +31,7 @@ export interface Ben_ltksitesettingsesBase {
   ben_orgowners?: string;
   ben_orgvisions?: string;
   ben_prioritysettings?: string;
+  ben_problemorder?: string;
   ben_processtype?: string;
   ben_protectedtimes?: string;
   ben_releasepolicy?: string;
@@ -39,7 +40,6 @@ export interface Ben_ltksitesettingsesBase {
   ben_siteorder?: number;
   ben_statepalette?: string;
   ben_teams?: string;
-  ben_problemorder?: string;
   ben_timezone?: string;
   ben_titlepalette?: string;
   importsequencenumber?: number;

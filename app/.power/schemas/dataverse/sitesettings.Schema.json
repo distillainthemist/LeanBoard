@@ -172,6 +172,14 @@
           "x-ms-schema-name": "ben_prioritysettings",
           "maxLength": 4000
         },
+        "ben_problemorder": {
+          "type": "string",
+          "title": "Problem order (JSON)",
+          "x-ms-dataverse-attribute": "ben_problemorder",
+          "x-ms-dataverse-type": "MemoType",
+          "x-ms-schema-name": "ben_problemorder",
+          "maxLength": 100000
+        },
         "ben_processtype": {
           "type": "string",
           "title": "Process type (process node id)",
