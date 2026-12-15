@@ -122,7 +122,9 @@ export function openMessageDialog(o: MessageDialogOpts): void {
     const line = el("input", "app-input") as HTMLInputElement;
     line.value = m.line;
     line.maxLength = 200;
-    line.placeholder = "GM update: competitive edge";
+    // what the box is FOR, never an example: a made-up message in grey
+    // read as one already typed (Ben, stage A walk, 2026-12-16)
+    line.placeholder = "What is the message?";
     const details = el("textarea", "app-input app-pb-text") as HTMLTextAreaElement;
     details.value = m.details;
     details.rows = 9;
