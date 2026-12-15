@@ -7,6 +7,12 @@
 // what a level above sent: those ticks are put back as soon as they are
 // pressed, and the popup says how many there are.
 //
+// A FIRST send opens with EVERYONE ticked (Ben, stage B walk,
+// 2026-12-16: most messages go to everyone, and the popup's job is to
+// take the few out). One row above the tree, "Everyone beneath …",
+// ticks and unticks the lot. A message already sent beneath opens on
+// what stands.
+//
 // The tree lives under src/docs/, which the board path must not reach
 // statically: it is loaded here by a dynamic import.
 
@@ -37,6 +43,10 @@ export function openSendDialog(o: SendDialogOpts): void {
   search.type = "search";
   search.placeholder = "Find an organisation";
   search.setAttribute("aria-label", "Find an organisation");
+  const everyone = el("label", "app-docs-ftree-item app-msg-everyone");
+  const everyBox = el("input") as HTMLInputElement;
+  everyBox.type = "checkbox";
+  everyone.append(everyBox, el("span", undefined, `Everyone beneath ${orgName(o.here)}`));
   const body = el("div", "app-msg-sendtree");
   body.appendChild(el("div", "app-cp-muted", "Loading…"));
   const foot = el("div", "app-modal-footer");
@@ -48,7 +58,7 @@ export function openSendDialog(o: SendDialogOpts): void {
   go.type = "button";
   go.disabled = true;
   foot.append(note, cancel, go);
-  dlg.append(head, body, foot);
+  dlg.append(head, everyone, body, foot);
   scrim.appendChild(dlg);
   document.body.appendChild(scrim);
   // a form never closes on a click outside it; Escape leaves
@@ -61,6 +71,7 @@ export function openSendDialog(o: SendDialogOpts): void {
     clear(body);
     body.appendChild(el("div", "app-cp-muted", `${orgName(o.here)} has no organisation beneath it to send this to.`));
     cancel.textContent = "Close";
+    everyone.remove();
     go.remove();
     cancel.focus();
     return;
@@ -70,7 +81,9 @@ export function openSendDialog(o: SendDialogOpts): void {
   const base = orgPath(o.here).length;
   const nodes = beneath.map((b) => ({ id: orgKey(b), labels: orgPath(b).slice(base).map(orgName) }));
   const locked = lockedBeneath(o.reach, o.here);
-  let ticks = ticksBeneath(o.reach, o.here);
+  const stands = ticksBeneath(o.reach, o.here);
+  // nothing sent beneath here yet: everyone, unless some are taken out
+  let ticks = stands.size === 0 ? new Set(nodes.map((n) => n.id)) : stands;
   const open = new Set(nodes.map((n) => n.id));
   // a long tree gets a search; a short one is read at a glance
   if (nodes.length > 12) head.appendChild(search);
@@ -82,6 +95,8 @@ export function openSendDialog(o: SendDialogOpts): void {
       const n = ticks.size;
       note.textContent = `${n} ${n === 1 ? "organisation" : "organisations"}${locked.size > 0 ? ` · ${locked.size} sent from above ${locked.size === 1 ? "stays" : "stay"}` : ""}`;
       go.disabled = plan.add.length === 0 && plan.remove.length === 0;
+      everyBox.checked = n === nodes.length;
+      everyBox.indeterminate = n > 0 && n < nodes.length;
     };
     const tree = tickTree({
       host: body,
@@ -101,6 +116,12 @@ export function openSendDialog(o: SendDialogOpts): void {
         part: " — part of it is ticked; ticking it sends to everything under it",
         only: (name) => `${name} itself, and nothing under it`,
       },
+    });
+    // all of them, or none (what a level above sent stays)
+    everyBox.addEventListener("change", () => {
+      ticks = ticks.size === nodes.length ? new Set(locked) : new Set(nodes.map((n) => n.id));
+      tree.paint();
+      hold();
     });
     search.addEventListener("input", () => tree.paint());
     tree.paint();

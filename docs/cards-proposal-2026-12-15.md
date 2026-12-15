@@ -1493,6 +1493,8 @@ On dev `v0.106.0-73-g9d1d23d` ("App pushed successfully", 2026-12-16). **Ben, th
 
 | # | Check | Result |
 |---|---|---|
+| 1 | "Add and send down…" and Add, held until a message is typed; the tick tree in this popup on the hosted app; a send saved to `ben_ltkmessagemark` and read back on another board; the area's columns and cells; a cell opening its list and not the message; the team's row "from Truckingyall"; the read view with "sent to 1"; a team's board offering Add only | Pass 2026-12-16 |
+| **O-4b, asked by Ben in test 1** | "I think we need an easy select all option (in fact this should be default)?" | Built as asked. A FIRST send from an organisation opens with EVERYONE beneath ticked, and a row above the tree, "Everyone beneath <organisation>", ticks and unticks the lot (a dash when some are). A message already sent beneath opens on what stands. What a level above sent still stays when everyone is unticked. **Told to Ben:** Send is live as the popup opens, so "Add and send down…" then Send reaches everyone in two presses; the foot's count is what says how many |
 
 ## Lean principles applied
 

@@ -6424,3 +6424,4 @@ button.app-link.app-msg-cellbtn:hover .app-msg-cell, button.app-link.app-msg-cel
 .app-msg-branchname { flex: none; min-width: 150px; font-weight: 600; }
 .app-msg-branchwords { color: #6d675c; }
 .app-msg-branchnote { flex-basis: 100%; padding-left: 24px; color: #57534a; font-style: italic; }
+.app-msg-everyone { font-weight: 600; padding: 2px 0 6px 18px; border-bottom: 1px solid #f0ece4; }
