@@ -746,6 +746,13 @@ brought to Ben in 4d.
 
 | # | Check | Result |
 |---|---|---|
+| 1 | A team's own board: the Team select under Area; "Shift roster" as the pattern and the team's place, not a select; the scheduler listing only that place's shifts; the pattern counting the meeting; the team moved to another place in the grid and the board following. On `v0.105.0-41-g525f8ab` | Pass 2026-12-15 |
+
+**O-4c, raised by Ben with the pass:** "How do we handle explicitly
+linking a meeting to set of crews on the roster?" As built a board is
+every place of its pattern or ONE team's place; there is no way to say
+"two of the four". Checked against the code and offered as choices
+before test 2, since the answer changes the screen test 2 reads.
 
 ## Lean principles applied
 
