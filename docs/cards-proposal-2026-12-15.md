@@ -1074,6 +1074,8 @@ On dev `v0.106.0-23-g1a4e237` ("App pushed successfully", 2026-12-16).
 |---|---|---|
 | 1 | "Problems" in the catalogue; the card's heading and empty list; the dialog's two columns, the asterisks and Raise held; a problem raised, numbered and listed — the first writes to the new columns, on `v0.106.0-23-g1a4e237` | Pass 2026-12-16, with O-3a |
 | **O-3a, observed by Ben in test 1** | "When I raise the problem, it doesn't close the popup?" As built, a problem just raised stayed open so updates and attachments could be added. **Changed: Raise closes**, as Raise does on an action and Save does here; the row opens the problem again. |  |
+| 2 | Raise closes the popup (O-3a); the row reopens it with its number, place, day and raiser; an update and a link; who, due and Do; Closed leaving the list; no problem among the Improvement tab's initiatives — on `v0.106.0-25-g3d495d1` | Pass 2026-12-16, with O-3b |
+| **O-3b, asked by Ben in test 2** | "Rather than the plain rows, can we have a card style format that is reasonably consistent with cards for improvement initiatives?" This CHANGES walk item 8 (the paper board's eleven columns). Checked against the code and brought to him as one decision before stage B is built. |  |
 
 ## Lean principles applied
 
