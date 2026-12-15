@@ -1390,6 +1390,8 @@ Offered: the app's shared message panel, as the walk said (recommended), or the 
 
 On dev `v0.106.0-54-g880df88` at the SECOND push. The first printed "Network request failed … DNS lookup failed" and still ended `push exit 0` — no "App pushed successfully". The exit code of a push says nothing; the line does (the standing rule, and the reason for it).
 
+**Ben's test, second run (2026-12-16, `v0.106.0-54-g880df88`): Pass.** The panel opens when another person is named under Who, and the problem stays assigned whether the message is sent or skipped. Ben did not say whether the team of the first run was owned only by him, so the reading of that run stands as a reading. **Piece 3 is built and test-walked on dev in full; unreleased, solution-carrying.**
+
 ## Lean principles applied
 
 | Principle | Where |
