@@ -1,0 +1,123 @@
+// A site's teams (2026-12-15, cards proposal piece 1, stage 1): under an
+// area, always; stored beside the tree; each with its owners and,
+// optionally, its roster.
+
+import { describe, expect, it } from "vitest";
+import {
+  addTeam,
+  parseTeams,
+  removeTeam,
+  renameTeam,
+  serializeTeams,
+  strandedTeams,
+  TeamDef,
+  teamNameProblem,
+  teamRef,
+  teamsAfterAreaRemoved,
+  teamsAfterAreaRename,
+  teamsAfterDepartmentRemoved,
+  teamsAfterDepartmentRename,
+  teamsOf,
+  updateTeam,
+} from "../../../shared/schema/teams";
+import { orgKey, orgLevel, orgParent, orgRef } from "../../../shared/schema/orgAddress";
+
+const T = (department: string, area: string, team: string, over: Partial<TeamDef> = {}): TeamDef => ({ department, area, team, owners: [], pattern: "", place: "", ...over });
+const list = [T("Carbon", "Bake", "A"), T("Carbon", "Bake", "B"), T("Carbon", "Green", "A"), T("Casting", "Furnace", "Days")];
+
+describe("a site's teams, as stored", () => {
+  it("reads what it wrote", () => {
+    const full = [T("Carbon", "Bake", "A", { owners: [{ whoId: "u1", who: "Jo Hughes" }, { whoId: "u2", who: "Sam Patel" }], pattern: "p1", place: "A" })];
+    expect(parseTeams(serializeTeams(full))).toEqual(full);
+    expect(serializeTeams([])).toBe("");
+  });
+
+  it("never throws, and drops what is not a team under an area", () => {
+    expect(parseTeams("")).toEqual([]);
+    expect(parseTeams("not json")).toEqual([]);
+    expect(parseTeams("{}")).toEqual([]);
+    const raw = JSON.stringify([
+      { department: "Carbon", area: "Bake", team: "A" },
+      { department: "Carbon", area: "", team: "No area" }, // a team sits under an area, always
+      { department: "", area: "Bake", team: "No department" },
+      { department: "Carbon", area: "Bake", team: "  " },
+      { department: "Carbon", area: "Bake", team: "a" }, // the same name again, case-blind
+      null,
+      "x",
+    ]);
+    expect(parseTeams(raw).map((t) => t.team)).toEqual(["A"]);
+  });
+
+  it("a place means nothing without a pattern", () => {
+    expect(parseTeams(JSON.stringify([{ department: "Carbon", area: "Bake", team: "A", pattern: "", place: "A" }]))[0].place).toBe("");
+  });
+
+  it("keeps each owner once", () => {
+    const raw = JSON.stringify([{ department: "Carbon", area: "Bake", team: "A", owners: [{ whoId: "u1", who: "Jo" }, { whoId: "u1", who: "Jo Hughes" }, {}, { whoId: "", who: "Sam" }] }]);
+    expect(parseTeams(raw)[0].owners).toEqual([{ whoId: "u1", who: "Jo" }, { whoId: "", who: "Sam" }]);
+  });
+});
+
+describe("a team's name", () => {
+  it("is unique within its area, and only there", () => {
+    expect(teamNameProblem(list, "Carbon", "Bake", "a")).toContain("already has a team");
+    expect(teamNameProblem(list, "Carbon", "Rod", "A")).toBe(""); // another area may have its own A
+    expect(teamNameProblem(list, "Carbon", "Bake", "A", "A")).toBe(""); // renamed to itself
+  });
+  it("cannot be blank, too long, or hold the character that separates a key's parts", () => {
+    expect(teamNameProblem(list, "Carbon", "Bake", "  ")).not.toBe("");
+    expect(teamNameProblem(list, "Carbon", "Bake", "x".repeat(101))).not.toBe("");
+    expect(teamNameProblem(list, "Carbon", "Bake", "Day|Night")).toContain("|");
+  });
+});
+
+describe("adding, renaming, removing", () => {
+  it("a new team is last under its area, with no owners and no roster", () => {
+    const next = addTeam(list, "Carbon", "Bake", " C ");
+    expect(teamsOf(next, "Carbon", "Bake").map((t) => t.team)).toEqual(["A", "B", "C"]);
+    expect(next[next.length - 1]).toEqual(T("Carbon", "Bake", "C"));
+  });
+  it("a name that cannot be given changes nothing", () => {
+    expect(addTeam(list, "Carbon", "Bake", "A")).toBe(list);
+    expect(addTeam(list, "Carbon", "", "X")).toBe(list);
+    expect(renameTeam(list, "Carbon", "Bake", "A", "B")).toBe(list);
+  });
+  it("a rename keeps the team's owners and roster", () => {
+    const owned = updateTeam(list, "Carbon", "Bake", "A", (t) => ({ ...t, owners: [{ whoId: "u1", who: "Jo" }], pattern: "p1", place: "A" }));
+    const renamed = renameTeam(owned, "Carbon", "Bake", "A", "Red");
+    expect(teamsOf(renamed, "Carbon", "Bake")[0]).toEqual(T("Carbon", "Bake", "Red", { owners: [{ whoId: "u1", who: "Jo" }], pattern: "p1", place: "A" }));
+    // Green's A is another team and is untouched
+    expect(teamsOf(renamed, "Carbon", "Green")[0].team).toBe("A");
+  });
+  it("removes one team only", () => {
+    expect(removeTeam(list, "Carbon", "Bake", "A").map((t) => `${t.area}/${t.team}`)).toEqual(["Bake/B", "Green/A", "Furnace/Days"]);
+  });
+});
+
+describe("the tree changes above a team", () => {
+  it("a department renamed takes its teams with it", () => {
+    expect(teamsAfterDepartmentRename(list, "Carbon", "Carbon Plant").filter((t) => t.department === "Carbon Plant")).toHaveLength(3);
+  });
+  it("an area renamed takes its teams with it", () => {
+    const next = teamsAfterAreaRename(list, "Carbon", "Bake", "Baking");
+    expect(teamsOf(next, "Carbon", "Baking").map((t) => t.team)).toEqual(["A", "B"]);
+    expect(teamsOf(next, "Carbon", "Bake")).toEqual([]);
+  });
+  it("an area removed takes its teams: a team is never left without an area", () => {
+    expect(teamsAfterAreaRemoved(list, "Carbon", "Bake").map((t) => t.area)).toEqual(["Green", "Furnace"]);
+    expect(teamsAfterDepartmentRemoved(list, "Carbon").map((t) => t.area)).toEqual(["Furnace"]);
+  });
+  it("teams whose area has gone from the tree are found, not dropped", () => {
+    const tree = [{ department: "Carbon", areas: ["Bake"] }];
+    expect(strandedTeams(list, tree).map((t) => `${t.department}/${t.area}/${t.team}`)).toEqual(["Carbon/Green/A", "Casting/Furnace/Days"]);
+  });
+});
+
+describe("a team's address", () => {
+  it("is five parts, under its area", () => {
+    const ref = teamRef("Pechey", "Bendigo", list[0]);
+    expect(orgLevel(ref)).toBe("team");
+    expect(orgKey(ref)).toBe("Pechey|Bendigo|Carbon|Bake|A");
+    expect(orgParent(ref)).toEqual(orgRef("Pechey", "Bendigo", "Carbon", "Bake"));
+  });
+});

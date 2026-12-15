@@ -116,6 +116,14 @@
           "x-ms-schema-name": "ben_site",
           "maxLength": 100
         },
+        "ben_team": {
+          "type": "string",
+          "title": "Team",
+          "x-ms-dataverse-attribute": "ben_team",
+          "x-ms-dataverse-type": "StringType",
+          "x-ms-schema-name": "ben_team",
+          "maxLength": 100
+        },
         "ben_whoid": {
           "type": "string",
           "title": "Who Id (Entra object id)",

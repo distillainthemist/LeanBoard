@@ -24,6 +24,7 @@ export interface Ben_ltkpeoplesBase {
   ben_name?: string;
   ben_role?: string;
   ben_site?: string;
+  ben_team?: string;
   ben_whoid: string;
   importsequencenumber?: number;
   overriddencreatedon?: string;

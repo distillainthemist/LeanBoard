@@ -228,6 +228,14 @@
           "x-ms-schema-name": "ben_statepalette",
           "maxLength": 10000
         },
+        "ben_teams": {
+          "type": "string",
+          "title": "Teams (JSON)",
+          "x-ms-dataverse-attribute": "ben_teams",
+          "x-ms-dataverse-type": "MemoType",
+          "x-ms-schema-name": "ben_teams",
+          "maxLength": 100000
+        },
         "ben_timezone": {
           "type": "string",
           "title": "Time zone (IANA)",

@@ -14,6 +14,7 @@ export const Ben_ltkboardsstatuscode = {
 export type Ben_ltkboardsstatuscode = keyof typeof Ben_ltkboardsstatuscode;
 
 export interface Ben_ltkboardsBase {
+  ben_area?: string;
   ben_boardid: string;
   ben_boardkind?: string;
   ben_category?: string;
@@ -27,6 +28,7 @@ export interface Ben_ltkboardsBase {
   ben_peoplejson?: string;
   ben_processnodeid?: string;
   ben_site?: string;
+  ben_team?: string;
   importsequencenumber?: number;
   overriddencreatedon?: string;
   statecode: Ben_ltkboardsstatecode;

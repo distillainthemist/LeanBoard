@@ -10,6 +10,14 @@
       "x-ms-dataverse-primary-id": "ben_ltkboardid",
       "x-ms-dataverse-primary-name": "ben_name",
       "properties": {
+        "ben_area": {
+          "type": "string",
+          "title": "Area",
+          "x-ms-dataverse-attribute": "ben_area",
+          "x-ms-dataverse-type": "StringType",
+          "x-ms-schema-name": "ben_area",
+          "maxLength": 100
+        },
         "ben_boardid": {
           "type": "string",
           "title": "Board Id",
@@ -162,6 +170,14 @@
           "x-ms-dataverse-attribute": "ben_site",
           "x-ms-dataverse-type": "StringType",
           "x-ms-schema-name": "ben_site",
+          "maxLength": 100
+        },
+        "ben_team": {
+          "type": "string",
+          "title": "Team",
+          "x-ms-dataverse-attribute": "ben_team",
+          "x-ms-dataverse-type": "StringType",
+          "x-ms-schema-name": "ben_team",
           "maxLength": 100
         },
         "createdby": {
