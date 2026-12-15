@@ -1376,6 +1376,7 @@ On dev `v0.106.0-48-g9540e05` ("App pushed successfully", 2026-12-16).
 | # | Check | Result |
 |---|---|---|
 | 1 | The Improvement tab's own "＋ Initiative" after its create step was moved into `createFromForm`: the picker, the form, a board template opening its board, a single action making its one action, and the proposals question asked first (Ben did not say he skipped step 6) — on `v0.106.0-48-g9540e05` | Pass 2026-12-16 |
+| 2 | "Make this an initiative…" behind ⋮; the picker with only templates that have a board, and its foot; Cancel making nothing; the form filled from the problem (issue, its AREA, its owner, this year); Back; the new board opened with the problem's actions on its action card; the Improvement tab listing one more, with the problem's updates and its link | Pass 2026-12-16 |
 
 ## Lean principles applied
 
