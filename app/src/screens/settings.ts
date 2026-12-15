@@ -28,7 +28,7 @@ import { bootFail, showLoading } from "../loading";
 import { setLeaveGuard } from "../navGuard";
 import { confirmRemoval, promptConfirm, promptText, promptUnsaved } from "../prompts";
 import { newId } from "../../../shared/schema/id";
-import { placesOf, teamsAfterPatternRemoved } from "../../../shared/schema/teamRosters";
+import { followSitePatternInBlob, patternIdAt, placesOf, teamsAfterPatternRemoved } from "../../../shared/schema/teamRosters";
 import { TeamDef, teamsOf } from "../../../shared/schema/teams";
 import { currentViewer, detectHost } from "../runtime";
 import { EmulatedRole, effectivePerson, setViewAsRole, viewAsRole } from "../viewAs";
@@ -56,6 +56,7 @@ import {
   orgJson,
   allSiteTeams,
   saveSiteTeams,
+  rosterPatternLibrary,
   saveMeetingCategories,
   protectedTimesJson,
   saveBranding,
@@ -2277,9 +2278,9 @@ async function renderSiteCadence(
       /* fresh */
     }
     interface RosterPatternRow {
-      /** Its identity (2026-12-15): what a team's roster points at, so a
-       *  rename breaks nothing. Minted here for a pattern stored before
-       *  it had one, and written at the next save. */
+      /** Its identity (2026-12-15): what a team's or a meeting's roster
+       *  points at, so a rename breaks nothing. `patternIdAt` for a
+       *  pattern stored before it had one; written at the next save. */
       id: string;
       name: string;
       pattern: string;
@@ -2291,8 +2292,8 @@ async function renderSiteCadence(
     try {
       const arr = JSON.parse(s.rosterPatternsJson || "[]");
       if (Array.isArray(arr)) {
-        patterns = arr.map((o: Record<string, unknown>) => ({
-          id: typeof o.id === "string" && o.id !== "" ? o.id : newId("rp"),
+        patterns = arr.map((o: Record<string, unknown>, index: number) => ({
+          id: patternIdAt(o.id, index),
           name: typeof o.name === "string" ? o.name : "",
           pattern: typeof o.pattern === "string" ? o.pattern : "",
           baseDate: typeof o.baseDate === "string" ? o.baseDate : "",
@@ -2331,7 +2332,17 @@ async function renderSiteCadence(
     // each pattern's grid of TEAMS (2026-12-15): screens/rosterGrid.ts,
     // loaded with the tab. A team's roster is set here and saved with
     // the site's cadence.
-    const [rosterUi, teamsBySite] = await Promise.all([import("./rosterGrid"), allSiteTeams()]);
+    const [rosterUi, teamsBySite, siteBoards] = await Promise.all([
+      import("./rosterGrid"),
+      allSiteTeams(),
+      listBoards().then((all) => all.filter((b) => b.site === currentSite)),
+    ]);
+    // which pattern each of the site's meetings follows — as SAVED (the
+    // boards come back already following the saved patterns), so a
+    // pattern added or removed in this sitting counts after its save
+    const savedPatterns = (await rosterPatternLibrary())[currentSite] ?? [];
+    const meetingLinks = siteBoards.map((b) => ({ b, link: followSitePatternInBlob(b.occurrenceSettingsRaw, savedPatterns).link }));
+    const meetingsOn = (patternId: string): string[] => meetingLinks.filter((m) => m.link.state === "follows" && m.link.id === patternId).map((m) => m.b.name);
     let teams = teamsBySite[currentSite] ?? [];
     let teamsTouched = false;
     const setTeams = (next: typeof teams) => {
@@ -2365,6 +2376,7 @@ async function renderSiteCadence(
             setTeams,
             areas: siteAreas,
             shown,
+            meetings: meetingsOn(pat.id),
             redraw: drawRosters,
           })
         );
@@ -2373,6 +2385,13 @@ async function renderSiteCadence(
       clear(noRosterHost);
       const none = rosterUi.buildNoRoster(teams, patternIds, siteAreas);
       if (none) noRosterHost.appendChild(none);
+      // the meetings no change here reaches: each on a roster of its own
+      const own = rosterUi.buildOwnRosters(
+        meetingLinks.flatMap((m) =>
+          m.link.state === "own" ? [{ name: m.b.name, pattern: m.link.pattern, open: () => (window.location.hash = `#/wizard/${m.b.boardId}`) }] : []
+        )
+      );
+      if (own) noRosterHost.appendChild(own);
     };
     const patInput = (
       value: string,
@@ -2406,9 +2425,14 @@ async function renderSiteCadence(
           headRow.appendChild(
             removeBtn(() => {
               void (async () => {
-                // a pattern teams follow is not dropped in one click
+                // a pattern teams or meetings follow is not dropped in one click
                 const n = teams.filter((t) => t.pattern === pat.id).length;
-                if (n > 0 && !(await confirmRemoval(`the roster pattern \u201c${pat.name || "unnamed"}\u201d`, `${n} ${n === 1 ? "team follows" : "teams follow"} it and will have no roster.`))) return;
+                const m = meetingsOn(pat.id).length;
+                const losers = [
+                  n > 0 ? `${n} ${n === 1 ? "team follows" : "teams follow"} it and will have no roster.` : "",
+                  m > 0 ? `${m} ${m === 1 ? "meeting follows" : "meetings follow"} it and will keep the roster as it stands today.` : "",
+                ].filter((x) => x !== "");
+                if (losers.length > 0 && !(await confirmRemoval(`the roster pattern \u201c${pat.name || "unnamed"}\u201d`, losers.join(" ")))) return;
                 patterns = patterns.filter((x) => x !== pat);
                 if (n > 0) setTeams(teamsAfterPatternRemoved(teams, pat.id));
                 drawPatterns();

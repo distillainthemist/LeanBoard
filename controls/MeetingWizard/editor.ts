@@ -80,7 +80,7 @@ export class MeetingWizardView {
   /** Named roster patterns per site (site settings library). */
   private rosterPatterns: Record<
     string,
-    { name: string; pattern: string; baseDate?: string; crews?: string[]; dayStart?: string }[]
+    { id?: string; name: string; pattern: string; baseDate?: string; crews?: string[]; dayStart?: string }[]
   > = {};
   /** Admin-managed meeting categories ([] = field hidden). */
   private meetingCategories: string[] = [];
@@ -198,7 +198,7 @@ export class MeetingWizardView {
   setRosterPatterns(
     lib: Record<
       string,
-      { name: string; pattern: string; baseDate?: string; crews?: string[]; dayStart?: string }[]
+      { id?: string; name: string; pattern: string; baseDate?: string; crews?: string[]; dayStart?: string }[]
     >
   ): void {
     if (JSON.stringify(lib) === JSON.stringify(this.rosterPatterns)) return;
@@ -1078,13 +1078,16 @@ export class MeetingWizardView {
     };
     mk("", "Select a roster…");
     sitePatterns.forEach((sp, i) => mk(String(i), `${sp.name} (${sp.pattern})`));
-    const matchIdx = sitePatterns.findIndex((sp) => sp.pattern === d.rosterPattern);
+    // the pattern the meeting FOLLOWS: by its identity; by its text for a
+    // meeting from before patterns had one
+    const byId = d.rosterPatternId !== "" ? sitePatterns.findIndex((sp) => (sp.id ?? "") === d.rosterPatternId) : -1;
+    const matchIdx = byId >= 0 ? byId : sitePatterns.findIndex((sp) => sp.pattern === d.rosterPattern);
     if (matchIdx >= 0) {
       pick.value = String(matchIdx);
     } else if (d.rosterPattern !== "") {
       // an older meeting saved a pattern the site no longer offers —
       // keep it visible until a real roster is picked
-      mk("__current__", `Current (${d.rosterPattern})`);
+      mk("__current__", `Its own (${d.rosterPattern})`);
       pick.value = "__current__";
     }
     pick.disabled = this.readOnly;
@@ -1092,6 +1095,7 @@ export class MeetingWizardView {
       const sp = sitePatterns[Number(pick.value)];
       if (!sp) return;
       d.rosterPattern = sp.pattern;
+      d.rosterPatternId = sp.id ?? "";
       if (sp.crews && sp.crews.length > 0) d.crewList = csvJoin(sp.crews);
       if (sp.baseDate) d.baseStartDate = sp.baseDate;
       this.commit();
@@ -1101,7 +1105,7 @@ export class MeetingWizardView {
       this.row(
         "Shift roster",
         pick,
-        "From this site's settings — sets the rotation pattern, crews and anchor date."
+        "The meeting follows this roster: a change to it in Settings reaches the meeting."
       )
     );
   }

@@ -99,6 +99,11 @@ export interface WizardDraft {
   daysAhead: string; // future days listed; "" = none
   crewList: string; // CSV, roster order
   rosterPattern: string; // e.g. 2D-2N-5O
+  /** WHICH of the site's roster patterns the meeting follows ("" = a
+   *  roster of its own, from before patterns had an identity). The
+   *  pattern, crew list and base date beside it are a copy the store
+   *  refreshes from the site's settings as the meeting is read. */
+  rosterPatternId: string;
   baseStartDate: string; // yyyy-mm-dd
   /** Fortnightly only: every N weeks, 2–12 (2 = a plain fortnight). */
   intervalWeeks: number;
@@ -144,6 +149,7 @@ export function emptyDraft(): WizardDraft {
     daysAhead: "",
     crewList: "",
     rosterPattern: "",
+    rosterPatternId: "",
     baseStartDate: "",
     intervalWeeks: 2,
     columns: "",
@@ -171,6 +177,7 @@ const MANAGED_CONFIG = [
   "daysAhead",
   "crewList",
   "rosterPattern",
+  "rosterPatternId",
   "baseStartDate",
   "intervalWeeks",
   "columns",
@@ -212,6 +219,7 @@ export function parseWizardDraft(raw: string | null | undefined): WizardDraft {
     draft.daysAhead = s(config.daysAhead);
     draft.crewList = s(config.crewList);
     draft.rosterPattern = s(config.rosterPattern);
+    draft.rosterPatternId = s(config.rosterPatternId);
     draft.baseStartDate = s(config.baseStartDate);
     draft.intervalWeeks = parseIntervalWeeks(config.intervalWeeks);
     draft.columns = s(config.columns);
@@ -293,6 +301,7 @@ export function serializeWizardDraft(draft: WizardDraft): string {
   if (isRostered(draft.category)) {
     if (draft.crewList !== "") config.crewList = draft.crewList;
     if (draft.rosterPattern !== "") config.rosterPattern = draft.rosterPattern;
+    if (draft.rosterPattern !== "" && draft.rosterPatternId !== "") config.rosterPatternId = draft.rosterPatternId;
   }
   // the recurrence anchor: rostered cadences anchor the roster, anchored
   // cadences project the recurrence (nth weekday / week parity) from it

@@ -6,6 +6,11 @@ import {
   areasToAdd,
   clearRoster,
   followersOf,
+  followSitePattern,
+  followSitePatternInBlob,
+  LibraryPattern,
+  patternIdAt,
+  sitePatternFor,
   gapsIn,
   parseSitePatterns,
   placesOf,
@@ -29,7 +34,7 @@ const PLACES = ["A", "B", "C", "D"];
 describe("a site's patterns", () => {
   it("reads a pattern stored before it had an identity, and its crews as places", () => {
     const [p] = parseSitePatterns(JSON.stringify([{ name: "4-crew", pattern: "2D-2N-4O", baseDate: "2026-01-05", crews: ["A", "B", " C ", "a"], dayStart: "06:00" }]));
-    expect(p).toEqual({ id: "", name: "4-crew", pattern: "2D-2N-4O", baseDate: "2026-01-05", places: ["A", "B", "C"], dayStart: "06:00" });
+    expect(p).toEqual({ id: "rp-first-0", name: "4-crew", pattern: "2D-2N-4O", baseDate: "2026-01-05", places: ["A", "B", "C"], dayStart: "06:00" });
   });
   it("keeps the identity, and stores the places under the key every build reads", () => {
     const stored = JSON.parse(serializeSitePatterns([{ id: "rp1", name: " Days ", pattern: "5D-2O", baseDate: "", places: ["1", "2"], dayStart: "" }]));
@@ -131,5 +136,74 @@ describe("a pattern's grid", () => {
     expect(rosterWords(teams[0], pats)).toBe("4-crew rotating · A");
     expect(rosterWords(teams[5], pats)).toBe("");
     expect(rosterWords(teams[3], pats)).toBe(""); // a pattern this list does not hold
+  });
+});
+
+describe("a pattern's identity", () => {
+  it("is the stored one, or one from its position that every reader agrees on", () => {
+    expect(patternIdAt("rp1", 3)).toBe("rp1");
+    expect(patternIdAt("", 3)).toBe("rp-first-3");
+    expect(patternIdAt(undefined, 0)).toBe("rp-first-0");
+    const stored = JSON.stringify([{ name: "a", pattern: "2D" }, { id: "x", name: "b", pattern: "2N" }]);
+    expect(parseSitePatterns(stored).map((p) => p.id)).toEqual(["rp-first-0", "x"]);
+  });
+});
+
+describe("a meeting follows the site's pattern", () => {
+  const CONT: LibraryPattern = { id: "cont", name: "Continuous", pattern: "2D-2N-4O", baseDate: "2026-07-13", crews: ["Curtis", "Quion", "Keppel", "Heron"] };
+  const DAYS: LibraryPattern = { id: "days", name: "Days", pattern: "5D-2O", baseDate: "", crews: ["1", "2"] };
+  const old = { category: "shiftly", rosterPattern: "2D-2N-4O", crewList: "A,B,C,D", baseStartDate: "2026-01-05" };
+
+  it("a meeting saved before identities follows the site's ONLY pattern of that text, and takes its places and base date", () => {
+    const { config, link } = followSitePattern(old, [CONT, DAYS], true);
+    expect(link).toEqual({ state: "follows", id: "cont", name: "Continuous" });
+    expect(config).toMatchObject({ rosterPattern: "2D-2N-4O", crewList: "Curtis,Quion,Keppel,Heron", baseStartDate: "2026-07-13", rosterPatternId: "cont" });
+    expect(old.crewList).toBe("A,B,C,D"); // the input is not changed
+  });
+  it("a meeting that names its pattern follows it through a change of the pattern's text", () => {
+    const named = { ...old, rosterPatternId: "cont" };
+    const changed = { ...CONT, pattern: "4D-4O" };
+    expect(followSitePattern(named, [changed], true).config).toMatchObject({ rosterPattern: "4D-4O", rosterPatternId: "cont" });
+  });
+  it("comes back unchanged — the same object — when the copy is already the site's", () => {
+    const current = { category: "shiftly", rosterPattern: "2D-2N-4O", crewList: "Curtis,Quion,Keppel,Heron", baseStartDate: "2026-07-13", rosterPatternId: "cont" };
+    expect(followSitePattern(current, [CONT], true).config).toBe(current);
+  });
+  it("a pattern with no base date leaves the meeting's own", () => {
+    const m = { category: "daily", rosterPattern: "5D-2O", crewList: "1,2", baseStartDate: "2026-03-02" };
+    expect(followSitePattern(m, [DAYS], true).config).toMatchObject({ baseStartDate: "2026-03-02", rosterPatternId: "days" });
+  });
+  it("where two of the site's patterns share the text, only an exact copy of one follows it", () => {
+    const twin: LibraryPattern = { ...CONT, id: "cont2", name: "Continuous B", baseDate: "2026-07-20" };
+    expect(sitePatternFor(old, [CONT, twin])).toBeNull(); // neither is the meeting's own copy
+    const copyOfTwin = { ...old, crewList: "Curtis, Quion, Keppel, Heron", baseStartDate: "2026-07-20" };
+    expect(sitePatternFor(copyOfTwin, [CONT, twin])?.id).toBe("cont2");
+  });
+  it("a meeting whose pattern the site does not have keeps its own, and says so", () => {
+    const out = followSitePattern({ ...old, rosterPattern: "7D-7O" }, [CONT], true);
+    expect(out.link).toEqual({ state: "own", pattern: "7D-7O" });
+    expect(out.config.crewList).toBe("A,B,C,D");
+  });
+  it("a meeting that named a pattern since removed falls back to its text, then to its own", () => {
+    const named = { ...old, rosterPatternId: "gone" };
+    expect(followSitePattern(named, [CONT], true).link).toMatchObject({ state: "follows", id: "cont" });
+    expect(followSitePattern(named, [DAYS], true).link).toEqual({ state: "own", pattern: "2D-2N-4O" });
+  });
+  it("a meeting that is not rostered is left alone", () => {
+    const weekly = { category: "weekly", rosterPattern: "2D-2N-4O" };
+    expect(followSitePattern(weekly, [CONT], false)).toEqual({ config: weekly, link: { state: "none" } });
+    expect(followSitePattern({ category: "daily" }, [CONT], true).link).toEqual({ state: "none" });
+  });
+  it("over a whole settings blob: the rest of the blob is kept, and an unchanged or unreadable one comes back as it was", () => {
+    const raw = JSON.stringify({ title: "Start of shift", config: old, org: { site: "Weipa" } });
+    const out = followSitePatternInBlob(raw, [CONT]);
+    const blob = JSON.parse(out.raw);
+    expect(blob.title).toBe("Start of shift");
+    expect(blob.org).toEqual({ site: "Weipa" });
+    expect(blob.config.crewList).toBe("Curtis,Quion,Keppel,Heron");
+    expect(followSitePatternInBlob(out.raw, [CONT]).raw).toBe(out.raw);
+    expect(followSitePatternInBlob("{not json", [CONT])).toEqual({ raw: "{not json", link: { state: "none" } });
+    const weekly = JSON.stringify({ config: { category: "weekly", rosterPattern: "2D-2N-4O" } });
+    expect(followSitePatternInBlob(weekly, [CONT]).raw).toBe(weekly);
   });
 });

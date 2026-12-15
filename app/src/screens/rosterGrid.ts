@@ -40,6 +40,8 @@ export interface RosterGridDeps {
   areas: AreaRef[];
   /** Areas added to this grid in this sitting, before a team is placed. */
   shown: Set<string>;
+  /** The meetings that follow this pattern, by name. */
+  meetings: string[];
   redraw: () => void;
 }
 
@@ -47,9 +49,10 @@ const plural = (n: number, one: string, many: string): string => `${n} ${n === 1
 
 /** A pattern's roster in one line: who follows it, and its gaps.
  *  "" with nobody on it. */
-export function rosterStatus(followers: number, gaps: number): string {
-  if (followers === 0) return "";
-  const parts = [plural(followers, "team follows", "teams follow") + " this pattern"];
+export function rosterStatus(teams: number, gaps: number, meetings = 0): string {
+  const who = [teams > 0 ? plural(teams, "team", "teams") : "", meetings > 0 ? plural(meetings, "meeting", "meetings") : ""].filter((x) => x !== "");
+  if (who.length === 0) return "";
+  const parts = [`${who.join(" and ")} ${teams + meetings === 1 ? "follows" : "follow"} this pattern`];
   if (gaps > 0) parts.push(plural(gaps, "place has", "places have") + " no team");
   return parts.join(" \u00b7 ");
 }
@@ -68,8 +71,12 @@ export function buildRosterGrid(d: RosterGridDeps): HTMLElement {
   // and its gaps at the left, "Add an area" at the right.
   const bar = el("div", "app-roster-bar");
   const followers = followersOf(d.teams(), d.patternId);
-  const status = el("span", "app-roster-status", rosterStatus(followers, gapsIn(rows)) || "No team is on this pattern");
-  if (followers > 0) status.title = "A change to the pattern, its base date or its places moves every team on it";
+  const status = el("span", "app-roster-status", rosterStatus(followers, gapsIn(rows), d.meetings.length) || "No team is on this pattern");
+  if (followers + d.meetings.length > 0) {
+    status.title =
+      "A change to the pattern, its base date or its places moves every team and meeting on it" +
+      (d.meetings.length > 0 ? `\nMeetings: ${d.meetings.join(", ")}` : "");
+  }
   bar.appendChild(status);
   if (d.canEdit) {
     const more = areasToAdd(rows, d.teams(), d.areas, d.patternIds);
@@ -179,6 +186,26 @@ export function buildNoRoster(teams: TeamDef[], patternIds: string[], areas: Are
   box.appendChild(el("span", "app-roster-nohead", "No roster"));
   for (const t of [...none].sort((a, b) => order(a) - order(b))) {
     box.appendChild(el("span", "app-roster-team app-roster-team-plain", `${t.area} · ${t.team}`));
+  }
+  return box;
+}
+
+/** The rostered meetings that follow NONE of the site's patterns: each
+ *  keeps the copy it was saved with, and no change in Settings reaches
+ *  it. Listed so a person can open each and pick a roster. Null with
+ *  none. */
+export function buildOwnRosters(meetings: { name: string; pattern: string; open: () => void }[]): HTMLElement | null {
+  if (meetings.length === 0) return null;
+  const box = el("div", "app-roster-nolist");
+  const head = el("span", "app-roster-nohead", "On a roster of their own");
+  head.title = "These meetings follow none of this site's patterns. Open one and pick a roster for it to follow.";
+  box.appendChild(head);
+  for (const m of meetings) {
+    const b = el("button", "app-link", `${m.name} (${m.pattern})`) as HTMLButtonElement;
+    b.type = "button";
+    b.title = `Open ${m.name}'s settings`;
+    b.addEventListener("click", m.open);
+    box.appendChild(b);
   }
   return box;
 }

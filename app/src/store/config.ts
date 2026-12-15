@@ -4,6 +4,7 @@
 
 import { companyKey, orgKey, orgRef } from "../../../shared/schema/orgAddress";
 import { parseTeams, serializeTeams, TeamDef } from "../../../shared/schema/teams";
+import { patternIdAt } from "../../../shared/schema/teamRosters";
 import { memoRead, writing } from "./changes";
 import { Ben_ltksitesettingsesService } from "../generated/services/Ben_ltksitesettingsesService";
 import { Ben_ltkuserprefsesService } from "../generated/services/Ben_ltkuserprefsesService";
@@ -552,17 +553,25 @@ export async function siteSettings(site: string): Promise<SiteSettings> {
 }
 
 export async function saveSiteSettings(site: string, s: SiteSettings): Promise<void> {
-  await upsertWhere(
-    Ben_ltksitesettingsesService,
-    eq("ben_site", site),
-    (row) => row.ben_ltksitesettingsid,
-    {
-      ben_site: site,
-      ben_name: site,
-      ben_timezone: s.timezone,
-      ben_accent: s.accent,
-      ben_rosterpatterns: s.rosterPatternsJson,
-    }
+  // "rosters" AND "boards": a meeting's roster is read from here, so a
+  // changed pattern must reach the boards already cached
+  await writing(
+    "rosters",
+    writing(
+      "boards",
+      upsertWhere(
+        Ben_ltksitesettingsesService,
+        eq("ben_site", site),
+        (row) => row.ben_ltksitesettingsid,
+        {
+          ben_site: site,
+          ben_name: site,
+          ben_timezone: s.timezone,
+          ben_accent: s.accent,
+          ben_rosterpatterns: s.rosterPatternsJson,
+        }
+      )
+    )
   );
 }
 
@@ -640,7 +649,7 @@ export async function saveReleasePolicy(p: ReleasePolicy): Promise<void> {
 }
 
 export interface SiteRosterPattern {
-  /** Its identity (2026-12-15); "" for one no build has saved since. */
+  /** Its identity (2026-12-15; `patternIdAt`). */
   id: string;
   name: string;
   pattern: string;
@@ -649,8 +658,14 @@ export interface SiteRosterPattern {
   dayStart: string;
 }
 
-/** Named roster patterns for every real site, with their full setup. */
-export async function rosterPatternLibrary(): Promise<
+/** Named roster patterns for every real site, with their full setup.
+ *  Cached (60 s, topic "rosters"): every board read asks, since a
+ *  rostered meeting follows its site's pattern (2026-12-15). */
+export function rosterPatternLibrary(): Promise<Record<string, SiteRosterPattern[]>> {
+  return memoRead("rosters", "all", rosterPatternLibraryUncached);
+}
+
+async function rosterPatternLibraryUncached(): Promise<
   Record<string, SiteRosterPattern[]>
 > {
   const rows = await allWhere(Ben_ltksitesettingsesService.getAll);
@@ -661,9 +676,12 @@ export async function rosterPatternLibrary(): Promise<
       const arr = JSON.parse(r.ben_rosterpatterns ?? "[]");
       if (Array.isArray(arr) && arr.length > 0) {
         out[r.ben_site] = arr
+          // the identity is read by POSITION in the stored list, before
+          // anything is filtered out (`patternIdAt`)
+          .map((x, index) => (x && typeof x === "object" ? { ...x, id: patternIdAt(x.id, index) } : x))
           .filter((x) => x && typeof x.name === "string" && typeof x.pattern === "string")
           .map((x) => ({
-            id: typeof x.id === "string" ? x.id : "",
+            id: x.id as string,
             name: x.name,
             pattern: x.pattern,
             baseDate: typeof x.baseDate === "string" ? x.baseDate : "",

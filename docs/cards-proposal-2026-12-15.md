@@ -592,6 +592,66 @@ team; item 5, start clean).
 
 **Both passed. Stage 3 is built and tested on dev, unreleased.**
 
+#### Stage 4, in four parts (2026-12-15)
+
+Stage 4 is the largest of the piece, so it is built, pushed and
+test-walked in parts. Its decisions were made in the piece 1 walk
+(items 3, 4, 6, 7 and 8); the words of the "Crew" → "Team" pass are
+brought to Ben in 4d.
+
+| Part | What it is |
+|---|---|
+| 4a | A rostered meeting FOLLOWS its site's pattern; the wizard records which; Site cadence counts a pattern's meetings and lists the meetings on a roster of their own |
+| 4b | Membership: the wizard's per-participant crew select becomes one tick, "attends every occurrence"; My day and the scheduler read a person's team; the read-only list of meetings that had participant crews |
+| 4c | A board records its area and team; the wizard offers them; a team's own board runs on its team's shifts |
+| 4d | "Crew" → "Team" in every label, the rotation's places shown as places, "＋ Cascade to team…" and "Down to team (area)" reworded |
+
+##### Stage 4a, as built (2026-12-15, unreleased)
+
+- **One read path.** `followSitePatternInBlob`
+  (`shared/schema/teamRosters.ts`) is applied where a board is read —
+  `listBoards` and `getBoard` (`store/boards.ts`), the only two
+  readers — so the board pane, the card editor, the hub, the wizard and
+  Settings see the site's pattern, places and base date, and
+  `cadenceFromConfig` and its four callers are untouched.
+- **Which pattern (`sitePatternFor`):** the one the meeting names
+  (`config.rosterPatternId`, written when a roster is picked in the
+  wizard); else, for a meeting saved before patterns had an identity,
+  the site's ONLY pattern with the same pattern text; where several
+  share the text, only an exact copy of one. A meeting that matches
+  none keeps its own copy.
+- **A pattern's identity before its first save** is made from its
+  position (`patternIdAt`), the same by every reader, so a team or a
+  meeting can follow a pattern nobody has saved since 2026-12-15. This
+  replaced the id minted afresh on each read in stage 2, which no other
+  reader could have known.
+- The pattern library is cached (topic "rosters"); saving Site cadence
+  drops it and the cached boards.
+- Site cadence: the line above a grid counts meetings beside teams
+  ("2 teams and 1 meeting follow this pattern"), its hover names them;
+  removing a pattern says how many meetings will "keep the roster as it
+  stands today"; "On a roster of their own" lists the meetings that
+  follow none, each a link to its settings.
+- The wizard's "Shift roster" select matches by identity first, reads
+  "Its own (…)" for a copy, and its hint says the meeting follows.
+- UAT-SET-037. `teamRosters.test.ts` 27 tests.
+- **What existing meetings will do at release, said plainly:** a
+  rostered meeting whose pattern text is one of its site's patterns
+  takes that pattern's places and base date from the first read. Where
+  a pattern's places were renamed after the meeting was set up, the
+  meeting's occurrences change their crew names at that moment. That is
+  the decision (walk item 3), and it is the fix for a base date
+  corrected in Settings reaching no meeting.
+- **Seen in the harness:** two seeded meetings — the count, the hover,
+  the removal question, "On a roster of their own". **Not seen
+  running:** a real meeting's scheduler or My day following a changed
+  pattern, which is the point of the part and is Ben's check.
+
+##### Ben's test walk of stage 4a on dev
+
+| # | Check | Result |
+|---|---|---|
+
 ## Lean principles applied
 
 | Principle | Where |

@@ -5,6 +5,22 @@ import { Ben_ltkboardsService } from "../generated/services/Ben_ltkboardsService
 import { allWhere, eq, firstWhere, upsertWhere } from "./dv";
 import { memoRead, writing } from "./changes";
 import { BoardManifest, BoardSummary, boardFromRow, parseManifest, serializeManifest } from "./mappers";
+import { rosterPatternLibrary } from "./config";
+import { followSitePatternInBlob } from "../../../shared/schema/teamRosters";
+
+/** A rostered meeting FOLLOWS its site's roster pattern (2026-12-15,
+ *  cards proposal piece 1, stage 4a): its stored copy of the pattern,
+ *  the places and the base date is refreshed from the site's settings
+ *  HERE, as the board is read — the one read path — so the board pane,
+ *  the card editor, the hub, the wizard and Settings all see the site's
+ *  roster and none carries the rule. A meeting that matches none of the
+ *  site's patterns keeps its own. */
+async function followingRoster(b: BoardSummary): Promise<BoardSummary> {
+  if (b.occurrenceSettingsRaw === "" || !b.occurrenceSettingsRaw.includes("rosterPattern")) return b;
+  const lib = await rosterPatternLibrary();
+  const { raw } = followSitePatternInBlob(b.occurrenceSettingsRaw, lib[b.site] ?? []);
+  return raw === b.occurrenceSettingsRaw ? b : { ...b, occurrenceSettingsRaw: raw };
+}
 
 export async function listBoards(includeArchived = false): Promise<BoardSummary[]> {
   const rows = await allWhere(
@@ -13,7 +29,7 @@ export async function listBoards(includeArchived = false): Promise<BoardSummary[
     undefined,
     ["ben_name asc"]
   );
-  return rows.map(boardFromRow);
+  return Promise.all(rows.map((r) => followingRoster(boardFromRow(r))));
 }
 
 /** Archive (or restore) a ritual — archived boards leave every list. */
@@ -24,7 +40,7 @@ export async function setBoardArchived(boardGuid: string, archived: boolean): Pr
 export async function getBoard(boardId: string): Promise<BoardSummary | null> {
   // cached 60s; every board write here bumps "boards"
   const row = await memoRead("boards", boardId, () => firstWhere(Ben_ltkboardsService.getAll, eq("ben_boardid", boardId)));
-  return row ? boardFromRow(row) : null;
+  return row ? followingRoster(boardFromRow(row)) : null;
 }
 
 /**

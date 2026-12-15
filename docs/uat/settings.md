@@ -441,3 +441,17 @@ steps:
 5. Settings → Organisation. Rename that team with its pencil, then rename its area. Save. Open Users.
 6. Settings → My profile. Read the fields, and choose an area and a team for yourself. Save.
 expected: step 1 the column that read "Crew" reads "Team"; with no area chosen the Team select is greyed and empty; step 2 Team offers the teams of the chosen area and no others; the choice is kept as it is made; step 3 the team is cleared, and Team now offers the second area's team; step 4 the row is as you left it; step 5 the person's row shows the area's new name and the team's new name, whichever was renamed first; step 6 the fourth field reads "Team", with nothing written under it; it offers the teams of the area chosen above it and empties when the site, department or area changes
+
+### UAT-SET-037 — A rostered meeting follows the site's roster
+persona: siteadmin
+modules: shared/schema/teamRosters.ts store/boards.ts store/config.ts screens/rosterGrid.ts screens/settings.ts controls/MeetingWizard/editor.ts controls/MeetingWizard/types.ts
+preconditions: you are a site admin; your site has one roster pattern, and a shiftly meeting that was set up on it; note the pattern's places and base date, and which place the meeting shows for today's occurrence
+steps:
+1. Settings → Site cadence. Read the line above the pattern's grid, and hover it.
+2. Change the pattern's Places to four other names, keeping their order. Save.
+3. Open the meeting's board and read its scheduler. Open My day and read the meeting's occurrences.
+4. Open the meeting's settings (the wizard), go to its cadence page, and read "Shift roster". Save the meeting without changing anything, and read the scheduler again.
+5. Back in Site cadence, move the pattern's Base date on by one day. Save. Read the meeting's scheduler.
+6. Put the base date and the places back, and save.
+7. If the site has a rostered meeting on a pattern the site does not list: read the foot of the pattern list, and press the meeting's name.
+expected: step 1 the line counts the meeting, as "1 meeting follows this pattern" or with the teams beside it; the hover names the meeting; step 3 the occurrences carry the NEW place names, with nothing done to the meeting; step 4 the select shows the site's pattern by name; its hint reads "The meeting follows this roster: a change to it in Settings reaches the meeting."; saving changes nothing; step 5 each occurrence's place has moved by a day, on the board and in My day; step 6 everything is as it began; step 7 "On a roster of their own" lists the meeting with its pattern, and its name opens the meeting's settings, where "Shift roster" reads "Its own (…)" until one of the site's rosters is picked

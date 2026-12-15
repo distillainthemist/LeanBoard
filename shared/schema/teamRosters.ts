@@ -20,9 +20,18 @@
 
 import { TeamDef } from "./teams";
 
+/** A pattern's identity: the one stored with it, or — for a pattern
+ *  stored before 2026-12-15 that no build has saved since — one made
+ *  from its position in the site's list. EVERY reader makes the same
+ *  one (the Site cadence editor, the library, this parser), so a team
+ *  or a meeting can follow such a pattern before the site's cadence is
+ *  next saved; the save then stores it for good. */
+export function patternIdAt(stored: unknown, index: number): string {
+  return typeof stored === "string" && stored.trim() !== "" ? stored.trim() : `rp-first-${index}`;
+}
+
 export interface SitePattern {
-  /** Its identity; "" only for a pattern stored before 2026-12-15 that
-   *  no build has saved since. */
+  /** Its identity (`patternIdAt`). */
   id: string;
   name: string;
   pattern: string;
@@ -56,11 +65,11 @@ export function parseSitePatterns(raw: string | null | undefined): SitePattern[]
   }
   if (!Array.isArray(arr)) return [];
   const out: SitePattern[] = [];
-  for (const item of arr) {
+  for (const [index, item] of arr.entries()) {
     if (!item || typeof item !== "object") continue;
     const o = item as Record<string, unknown>;
     out.push({
-      id: str(o.id),
+      id: patternIdAt(o.id, index),
       name: str(o.name),
       pattern: str(o.pattern),
       baseDate: str(o.baseDate),
@@ -172,4 +181,100 @@ export function rosterWords(t: TeamDef, patterns: { id?: string; name: string }[
   const p = patterns.find((x) => (x.id ?? "") === t.pattern);
   if (!p) return "";
   return t.place === "" ? p.name : `${p.name} · ${t.place}`;
+}
+
+// ---- a MEETING follows the site's pattern (stage 4a) ------------------------
+//
+// A rostered meeting used to COPY the pattern, the crew list and the base
+// date into its own settings: a base date corrected in Settings reached
+// no meeting. Now the copy is refreshed from the site's pattern every
+// time the meeting is read (`followSitePattern`, applied in
+// store/boards.ts — the one read path), so every reader of a meeting's
+// cadence sees the site's roster and none of them had to change.
+
+/** A site pattern as the store's library gives it. */
+export interface LibraryPattern {
+  id: string;
+  name: string;
+  pattern: string;
+  baseDate: string;
+  crews: string[];
+}
+
+const csvKey = (csv: string): string => placesOf(csv).map(key).join("\u0001");
+
+/** Which of the site's patterns a meeting's roster IS, or null: the one
+ *  it names (`rosterPatternId`, written when a roster is picked); else,
+ *  for a meeting from before patterns had an identity, the site's ONLY
+ *  pattern with the same pattern text; and where several share that
+ *  text, the one whose places and base date are the meeting's own. A
+ *  meeting that matches none keeps its own copy. */
+export function sitePatternFor(config: Record<string, unknown>, patterns: LibraryPattern[]): LibraryPattern | null {
+  const text = str(config.rosterPattern);
+  const id = str(config.rosterPatternId);
+  if (id !== "") {
+    const named = patterns.find((p) => p.id === id);
+    if (named) return named;
+  }
+  if (text === "") return null;
+  const same = patterns.filter((p) => p.pattern.trim() === text);
+  if (same.length === 1) return same[0];
+  return (
+    same.find((p) => csvKey(p.crews.join(",")) === csvKey(str(config.crewList)) && (p.baseDate === "" || p.baseDate === str(config.baseStartDate))) ?? null
+  );
+}
+
+/** The cadences that run on a roster (the wizard's `isRostered`). */
+const ROSTERED = ["daily", "shiftly"];
+
+export type RosterLink =
+  /** Not on a roster. */
+  | { state: "none" }
+  /** Follows one of the site's patterns. */
+  | { state: "follows"; id: string; name: string }
+  /** On a roster of its own: a pattern the site does not have. */
+  | { state: "own"; pattern: string };
+
+/** A meeting's roster settings as they stand TODAY: the site's pattern,
+ *  places and base date where it follows one, its own otherwise. The
+ *  config comes back unchanged (the same object) when nothing differs. */
+export function followSitePattern(
+  config: Record<string, unknown>,
+  patterns: LibraryPattern[],
+  rostered: boolean
+): { config: Record<string, unknown>; link: RosterLink } {
+  if (!rostered || (str(config.rosterPattern) === "" && str(config.rosterPatternId) === "")) return { config, link: { state: "none" } };
+  const sp = sitePatternFor(config, patterns);
+  if (sp === null) return { config, link: { state: "own", pattern: str(config.rosterPattern) } };
+  const link: RosterLink = { state: "follows", id: sp.id, name: sp.name };
+  const crewList = sp.crews.join(",");
+  const baseStartDate = sp.baseDate !== "" ? sp.baseDate : str(config.baseStartDate);
+  if (
+    str(config.rosterPattern) === sp.pattern &&
+    csvKey(str(config.crewList)) === csvKey(crewList) &&
+    str(config.crewList).split(",").length === sp.crews.length &&
+    str(config.baseStartDate) === baseStartDate &&
+    str(config.rosterPatternId) === sp.id
+  ) {
+    return { config, link };
+  }
+  return { config: { ...config, rosterPattern: sp.pattern, crewList, baseStartDate, rosterPatternId: sp.id }, link };
+}
+
+/** The same, over a meeting's whole settings blob (the board row's
+ *  occurrence settings). Returns the SAME string when nothing differs,
+ *  or the blob cannot be read. */
+export function followSitePatternInBlob(raw: string, patterns: LibraryPattern[]): { raw: string; link: RosterLink } {
+  let blob: unknown;
+  try {
+    blob = JSON.parse(raw || "{}");
+  } catch {
+    return { raw, link: { state: "none" } };
+  }
+  if (!blob || typeof blob !== "object" || Array.isArray(blob)) return { raw, link: { state: "none" } };
+  const o = blob as Record<string, unknown>;
+  const config = o.config && typeof o.config === "object" && !Array.isArray(o.config) ? (o.config as Record<string, unknown>) : null;
+  if (config === null) return { raw, link: { state: "none" } };
+  const out = followSitePattern(config, patterns, ROSTERED.includes(str(config.category)));
+  return out.config === config ? { raw, link: out.link } : { raw: JSON.stringify({ ...o, config: out.config }), link: out.link };
 }
