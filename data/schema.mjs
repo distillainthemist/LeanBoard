@@ -52,6 +52,11 @@ export const TABLES = [
       ben_site: { ...text(100), display: "Site" },
       ben_processnodeid: { ...text(40), display: "Process (node id)" }, // optional, term-store-proposal §6
       ben_department: { ...text(100), display: "Department" },
+      // a board's area and team as COLUMNS (2026-12-15): the area lived
+      // only in the meeting's settings JSON, and a team's board must be
+      // found by its team
+      ben_area: { ...text(100), display: "Area" },
+      ben_team: { ...text(100), display: "Team" },
     },
     key: ["ben_boardid"],
   },
@@ -181,6 +186,11 @@ export const TABLES = [
       ben_timezone: { ...text(60), display: "Time zone (IANA)" },
       ben_accent: { ...text(20), display: "Accent colour" },
       ben_rosterpatterns: { ...memo(10000), display: "Roster Patterns (JSON)" },
+      // the team level (2026-12-15, cards proposal piece 1): a site's
+      // teams, each under an area, with its owners and its roster — a
+      // column of its own so `ben_departments` keeps the shape every
+      // build reads, and so forty teams cannot outgrow a 10,000 memo
+      ben_teams: { ...memo(100000), display: "Teams (JSON)" },
       // cascade P0: vision statements per org node on the site row
       // ({site, departments:{name}}; the company's on the APP_ROW as
       // {companies:{name}}), and the app-level priorities settings on the
@@ -285,6 +295,10 @@ export const TABLES = [
       ben_site: { ...text(100), display: "Site" },
       ben_department: { ...text(100), display: "Department" },
       ben_area: { ...text(100), display: "Area" },
+      // the person's TEAM, under their area (2026-12-15). `ben_crew` — a
+      // place name in a roster, 20 characters — is left as it was and is
+      // no longer read once teams are in use
+      ben_team: { ...text(100), display: "Team" },
       ben_role: { ...text(20), display: "Role (user|siteadmin|superadmin)" },
       ben_active: { kind: "bool", display: "Active", default: true },
       // the build the person last booted on (release gate, 2026-10-31)
