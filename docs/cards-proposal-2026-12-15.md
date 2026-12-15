@@ -1449,6 +1449,15 @@ On dev `v0.106.0-54-g880df88` at the SECOND push. The first printed "Network req
 
 **Also corrected:** `docs/architecture.md` had no word of problems. Piece 3's columns went in without it, against the standing rule that a table change updates that page in the same commit. It now records both pieces.
 
+On dev `v0.106.0-67-gf13bf17` ("App pushed successfully", 2026-12-16).
+
+**The release (Ben, 2026-12-16: "Release once piece 4 is finished").** Pieces 2, 3 and 4 go out together, in one solution-carrying release, on his word once piece 4 is built and tested. Offered and not taken: releasing pieces 2 and 3 now with the Messages card hidden.
+
+##### Ben's test walk of piece 4, stage A, on dev
+
+| # | Check | Result |
+|---|---|---|
+
 ## Lean principles applied
 
 | Principle | Where |
