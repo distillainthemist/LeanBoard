@@ -1380,6 +1380,12 @@ On dev `v0.106.0-48-g9540e05` ("App pushed successfully", 2026-12-16).
 | 3 | The row on the team's card "with <area>" and "initiative", its words as they stood, Status its stage and Due its planned end, opening the BOARD; the area's card listing it as its own; its actions gone from the team's action card and still in My day; ordered like any row; Status following a stage; both cards dropping it when the initiative is finished, and "Past problems" holding it | Pass 2026-12-16, with O-3i |
 | **O-3i, asked by Ben in test 3** | "For a past problem that was an initiative, why wouldn't it take me to the closed initiative board?" It opened the problem's own popup, read-only — the one place its row did not open the board. **Fixed:** one function does the going (`problems/openBoard.ts` `openInitiativeBoard`), used by the card's row, by "Make this an initiative…" and now by "Past problems", where the row is also marked "initiative". A past problem that never became an initiative still opens its popup. Seen in the harness. **A gap left, and said:** such a row shows no day under Closed and sorts after the dated ones — the day a problem was closed is the problem's own, and an initiative's row holds no day it was completed. |  |
 
+**Stage E's test walk passed, three of three (2026-12-16)**, with O-3i fixed. Every stage of piece 3 is built and test-walked on dev; nothing is released.
+
+##### The message on "Assign to…", settled (Ben, 2026-12-16: "Choice 1, build it")
+
+Offered: the app's shared message panel, as the walk said (recommended), or the tick he had tested. **The shared panel.** `problems/assignDialog.ts` no longer has a tick or a sender of its own: once the assign is made and both popups have closed, `openMessagePanel` (`actions/message`) opens headed "Tell <organisation>", addressed by `stepRecipients` (`priorities/stepMessageModel.ts` — the receiving organisation's owners who have a mail address, never the person assigning), with the words written and editable, Teams or email, and "Skip". Nobody to tell = no panel, as for a priority's steps. Seen in the harness: the panel addressed to the team's owner with Skip, Send email and Send by Teams; Skip leaving the problem assigned; no panel for a team with no owner. **Not seen running:** a message sent from it (the harness has no Teams or mail). UAT-RIT-041 rewritten for it.
+
 ## Lean principles applied
 
 | Principle | Where |

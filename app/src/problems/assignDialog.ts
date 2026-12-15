@@ -2,15 +2,22 @@
 // (cards proposal 2026-12-15, piece 3, stage D; walk item 5). Picked
 // from the tree, in one step. It is theirs at once; its owner is
 // optional ("No owner yet" on the receiving list until someone is
-// named); a note says why. Its owners can be told by Teams — the assign
-// is made FIRST, and a message that fails to send never reads as the
-// assign failing.
+// named); a note says why.
+//
+// Its owners are then OFFERED a message, by the app's one message panel
+// (`actions/message` `openMessagePanel`): the people, removable, and
+// anyone else added; the words, editable; Teams or email; "Skip" — as
+// when a priority is proposed (Ben, 2026-12-16; the walk's item 5. A
+// tick of this popup's own that sent by Teams directly was built first,
+// beside that precedent, and replaced). The assign is made FIRST: a
+// message skipped, or one that fails, never undoes it.
 
 import { clear, el } from "../../../shared/ui/dom";
 import { parseOrgTree } from "../../../shared/schema/meeting";
 import { OrgRef, orgKey, orgLevel, orgName, orgPath, orgWithin } from "../../../shared/schema/orgAddress";
 import { buildTypeAhead } from "../../../shared/ui/typeAhead";
 import type { Initiative } from "../improvement/initiativeModel";
+import { stepRecipients } from "../priorities/stepMessageModel";
 import { orgsBeneath } from "./flag";
 import { problemNo, problemOrg } from "./model";
 
@@ -109,32 +116,16 @@ export function openAssignDialog(o: AssignDialogOpts): void {
       if (who && whoPick.input.value.trim() !== who.who) who = null;
     });
 
-    // ---- tell its owners: only where they can be reached ----------------------
-    const tell = el("label", "app-pb-tick");
-    const tellBox = el("input") as HTMLInputElement;
-    tellBox.type = "checkbox";
-    const tellWords = el("span");
-    tell.append(tellBox, tellWords);
-    const ownersOf = (t: OrgRef): { name: string; email: string }[] => {
-      const refs: Who[] =
-        orgLevel(t) === "team"
-          ? (siteTeams.find((x) => x.department === t.department && x.area === t.area && x.team.toLowerCase() === t.team.toLowerCase())?.owners ?? [])
-          : orgLevel(t) === "area"
-            ? [owners?.areas[`${t.department}/${t.area}`]].filter((x): x is Who => x !== undefined)
-            : [owners?.departments[t.department]].filter((x): x is Who => x !== undefined);
-      return refs.flatMap((r) => {
-        const email = roster.find((p) => p.whoId === r.whoId)?.email ?? "";
-        return email !== "" ? [{ name: r.who, email }] : [];
-      });
-    };
-    let recipients: { name: string; email: string }[] = [];
+    // ---- whose it becomes: its owners, to be offered a message -----------------
+    const ownersOf = (t: OrgRef): Who[] =>
+      orgLevel(t) === "team"
+        ? (siteTeams.find((x) => x.department === t.department && x.area === t.area && x.team.toLowerCase() === t.team.toLowerCase())?.owners ?? [])
+        : orgLevel(t) === "area"
+          ? [owners?.areas[`${t.department}/${t.area}`]].filter((x): x is Who => x !== undefined)
+          : [owners?.departments[t.department]].filter((x): x is Who => x !== undefined);
     const onTarget = () => {
       target = targets.find((t) => orgKey(t) === sel.value) ?? null;
       go.disabled = target === null;
-      recipients = target ? ownersOf(target) : [];
-      tell.style.display = recipients.length > 0 ? "" : "none";
-      tellBox.checked = recipients.length > 0;
-      tellWords.textContent = `Tell ${recipients.map((r) => r.name).join(" and ")} by Teams`;
     };
     sel.addEventListener("change", onTarget);
     onTarget();
@@ -142,7 +133,7 @@ export function openAssignDialog(o: AssignDialogOpts): void {
     const left = el("div", "app-pb-col");
     left.append(field("Assign to", sel), field("Note", why));
     const right = el("div", "app-pb-col");
-    right.append(field("Who", whoPick.el), tell);
+    right.append(field("Who", whoPick.el));
     body.append(left, right);
 
     go.addEventListener("click", () => {
@@ -154,23 +145,31 @@ export function openAssignDialog(o: AssignDialogOpts): void {
       void import("../store/problems")
         .then((m) => m.assignProblem(i, to, who, why.value, o.actor))
         .then(
-          async (next) => {
+          (next) => {
             o.onAssigned(next);
-            if (!tellBox.checked || recipients.length === 0) return close();
-            // assigned FIRST; a message that fails never reads as the assign failing
-            note.textContent = "Assigned. Telling its owners…";
-            let outcome = "";
-            try {
-              const [{ sendNotifyTeams }, { appLinkUrl }] = await Promise.all([import("../docs/notify"), import("../links")]);
-              const r = await sendNotifyTeams(recipients, `A problem has been assigned to ${orgName(to)}`, `${o.actor.who || "Someone"} assigned ${problemNo(next.problem?.no ?? 0)} “${next.title}” to ${orgName(to)}${why.value.trim() !== "" ? `: ${why.value.trim()}` : "."}`, appLinkUrl());
-              outcome = r.error === "" ? `Assigned, and ${recipients.map((x) => x.name).join(" and ")} told by Teams.` : `Assigned. The message was not sent: ${r.error.slice(0, 160)}`;
-            } catch (e) {
-              outcome = `Assigned. The message was not sent: ${e instanceof Error ? e.message : String(e)}`;
-            }
-            note.textContent = outcome;
-            cancel.textContent = "Close";
-            cancel.disabled = false;
-            go.remove();
+            close();
+            // the receiving owners, other than whoever assigned it, who
+            // can be reached: offered the message. Nobody = no panel.
+            const refs = ownersOf(to);
+            const people = stepRecipients(
+              refs.map((r) => r.whoId),
+              (id) => refs.find((r) => r.whoId === id)?.who ?? "",
+              (id) => roster.find((x) => x.whoId === id)?.email ?? "",
+              o.actor.whoId
+            );
+            if (people.length === 0) return;
+            const said = why.value.trim();
+            void Promise.all([import("../actions/message"), import("../links")]).then(([m, l]) =>
+              m.openMessagePanel({
+                title: `Tell ${orgName(to)}`,
+                note: "",
+                recipients: () => people,
+                subject: `A problem has been assigned to ${orgName(to)}`,
+                body: `${o.actor.who || "Someone"} assigned ${problemNo(next.problem?.no ?? 0)} \u201c${next.title}\u201d to ${orgName(to)}${said !== "" ? `: ${said}` : "."}`,
+                link: l.appLinkUrl(),
+                cancelLabel: "Skip",
+              })
+            );
           },
           () => {
             note.textContent = "Not assigned. Check the connection and try again.";

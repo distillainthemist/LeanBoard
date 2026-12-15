@@ -507,17 +507,17 @@ expected: step 1 "⚑ Flag for support" stands at the top right; its hover names
 ### UAT-RIT-041 — A problem assigned down
 persona: participant
 modules: problems/assignDialog.ts problems/flag.ts problems/problemHead.ts problems/problemCard.ts problems/model.ts store/problems.ts
-preconditions: an AREA with at least one team that has an owner with a mail address; rituals with a Problems card for the area and for that team; an open problem on the area's card; you can use both boards
+preconditions: an AREA with two teams: one whose owner is ANOTHER person with a mail address, one with no owner; rituals with a Problems card for the area and for the first team; two open problems on the area's card; you can use both boards
 steps:
 1. On the area's card open the problem. Press ⋮ at the top right and choose "Assign to…".
 2. Read the popup. Read the Assign button. Choose the team under "Assign to".
-3. Leave Who empty, type a note, leave the Teams tick on, and press Assign.
-4. Read the outcome, and press Close. Read the area's card.
+3. Leave Who empty, type a note, and press Assign.
+4. Read the panel that opens: who it is to, its words, its buttons. Remove the person, add someone else, change a word, and press "Send by Teams". Read the outcome and close it. Read the area's card.
 5. Open the team's card and read the problem's row. Open it and read the line under the title, and its Updates.
 6. Name an owner under Who and save. Read the row.
 7. On the team's card, open the problem and read the top right.
-8. Assign another of the area's problems to the team with the Teams tick OFF.
-expected: step 1 ⋮ offers "Assign to…"; step 2 the popup is headed "Assign P-…" with the issue; "Assign to" lists every organisation BENEATH the area — its teams — and nothing above or beside; Assign is greyed until one is chosen; a tick reads "Tell <the team's owner> by Teams", shown only when the owner can be reached; step 3 the assign is made first; step 4 the popup says "Assigned, and <owner> told by Teams." — or, if the message could not be sent, "Assigned. The message was not sent: …", and the problem is assigned all the same; the problem's own popup has closed; the area's card still lists the problem, marked "with <team>"; step 5 the team's row is marked "from <area>", and Who reads "No owner yet" in amber; the popup's line gives the team's place; Updates reads "Assigned to <team> by <area>: <note>"; step 6 the row shows the owner; step 7 a team's problem is not offered "Assign to…": there is nowhere lower (its ⋮ holds "Make this an initiative…" only); "⚑ Flag for support" is how the team asks for help with it; step 8 the popup closes at once, with no message sent
+8. Assign another of the area's problems to the same team, and press Skip on the panel. Then assign one to the team that has no owner.
+expected: step 1 ⋮ offers "Assign to…"; step 2 the popup is headed "Assign P-…" with the issue; "Assign to" lists every organisation BENEATH the area — its teams — and nothing above or beside; Assign is greyed until one is chosen; the popup has no tick about telling anyone; step 3 the assign is made first, and both popups close; step 4 the app's message panel opens, headed "Tell <team>", addressed to the team's owner (never to you), with words naming the problem, the team and your note, and Skip, "Send email" and "Send by Teams"; a person can be removed and another added, and the words changed; the outcome is said in place; whatever the message does, the problem is assigned: the area's card still lists it, marked "with <team>"; step 5 the team's row is marked "from <area>", and Who reads "No owner yet" in amber; the popup's line gives the team's place; Updates reads "Assigned to <team> by <area>: <note>"; step 6 the row shows the owner; step 7 a team's problem is not offered "Assign to…": there is nowhere lower (its ⋮ holds "Make this an initiative…" only); "⚑ Flag for support" is how the team asks for help with it; step 8 Skip closes the panel and the problem is assigned all the same; assigning to a team with no owner (or whose only owner is you) opens no panel
 
 ### UAT-RIT-042 — A problem made an initiative
 persona: participant
