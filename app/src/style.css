@@ -6252,3 +6252,50 @@ button.app-fb-entry:hover, button.app-fb-entry:focus-visible { border-color: #b9
 button.app-docs-phonefield { min-height: 42px; width: 100%; }
 .app-fi-scannote { font-size: 12.5px; line-height: 1.45; color: #6d675c; overflow-wrap: anywhere; }
 .app-fb-linknote { font-size: 12px; color: #6d675c; text-align: center; max-width: 30ch; }
+
+/* ---- problems (cards proposal 2026-12-15, piece 3) ---------------------- */
+.app-pb { display: flex; flex-direction: column; gap: 8px; padding: 10px 12px; min-height: 0; overflow: auto; flex: 1; }
+.app-pb-bar { display: flex; align-items: center; justify-content: space-between; gap: 10px; }
+.app-pb-count { font-size: 13px; color: #6d675c; }
+.app-pb-empty { padding: 18px 4px; }
+.app-pb-table { border-collapse: collapse; width: 100%; font-size: 13px; }
+.app-pb-table th { text-align: left; font-size: 11px; font-weight: 700; text-transform: uppercase; letter-spacing: 0.04em; color: #6d675c; padding: 4px 8px; border-bottom: 1px solid #e0dbd0; white-space: nowrap; }
+.app-pb-table td { padding: 7px 8px; border-bottom: 1px solid #f0ece4; vertical-align: top; }
+.app-pb-row { cursor: pointer; }
+.app-pb-row:hover, .app-pb-row:focus-visible { background: #f7f4ee; outline: none; }
+.app-pb-no { white-space: nowrap; font-variant-numeric: tabular-nums; color: #6d675c; }
+.app-pb-issue { font-weight: 600; }
+.app-pb-mark { display: inline-block; margin-left: 8px; font-size: 11px; font-weight: 400; color: #6d675c; border: 1px solid #e0dbd0; border-radius: 10px; padding: 0 7px; white-space: nowrap; }
+.app-pb-status { white-space: nowrap; }
+.app-pb-status svg { vertical-align: -2px; margin-right: 5px; }
+/* the dialog: the form fills the popup's width in two columns */
+.app-pb-dialog { display: flex; flex-direction: column; gap: 12px; max-height: 88vh; overflow: auto; }
+.app-pb-head { display: flex; align-items: baseline; gap: 12px; flex-wrap: wrap; }
+.app-pb-sub { font-size: 12.5px; color: #6d675c; }
+.app-pb-cols { display: grid; grid-template-columns: minmax(0, 1.15fr) minmax(0, 1fr); gap: 14px 18px; }
+.app-pb-col { display: flex; flex-direction: column; gap: 10px; min-width: 0; }
+.app-pb-pair { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); gap: 10px; }
+.app-pb-field { display: flex; flex-direction: column; gap: 4px; min-width: 0; }
+.app-pb-label { font-size: 11px; font-weight: 700; text-transform: uppercase; letter-spacing: 0.04em; color: #4a4a4a; }
+.app-pb-req { color: #a4262c; margin-left: 3px; }
+.app-pb-field .app-input, .app-pb-field .app-ta { width: 100%; box-sizing: border-box; }
+.app-pb-text { resize: vertical; font: inherit; }
+.app-pb-states { display: flex; flex-wrap: wrap; gap: 6px; }
+.app-pb-state { display: inline-flex; align-items: center; gap: 6px; font-size: 12.5px; padding: 4px 10px; }
+.app-pb-state-on { border-color: var(--app-accent); box-shadow: inset 0 0 0 1px var(--app-accent); font-weight: 600; }
+.app-pb-extras { border-top: 1px solid #eceae5; padding-top: 12px; }
+.app-pb-extras:empty { display: none; }
+.app-pb-addupdate { display: flex; gap: 6px; }
+.app-pb-addupdate .app-input { flex: 1; min-width: 0; }
+.app-pb-updates { display: flex; flex-direction: column; gap: 6px; }
+.app-pb-update-by { font-size: 11.5px; color: #6d675c; }
+.app-pb-update-text { font-size: 13px; }
+.app-pb-note { margin-right: auto; font-size: 12.5px; color: #6d675c; }
+@media (max-width: 720px) { .app-pb-cols { grid-template-columns: minmax(0, 1fr); } }
+/* Settings: the company's categories */
+.app-pb-cats { display: flex; flex-direction: column; gap: 6px; max-width: 520px; }
+.app-pb-cat { display: flex; align-items: center; gap: 12px; border: 1px solid #e4dfd6; border-radius: 10px; padding: 5px 10px; background: #fff; }
+.app-pb-cat-name { font-weight: 600; font-size: 13px; margin-right: auto; }
+.app-pb-cat-retired .app-pb-cat-name { color: #8b8478; font-weight: 400; }
+.app-pb-cat-add { display: flex; gap: 6px; }
+.app-pb-cat-add .app-input { flex: 1; min-width: 0; }

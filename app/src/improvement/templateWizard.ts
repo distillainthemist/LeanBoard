@@ -894,6 +894,11 @@ export async function renderImprovementSettings(body: HTMLElement, isSuper: bool
     paintMethods();
     mBox.appendChild(chips);
 
+    // ---- problem categories (cards proposal 2026-12-15, piece 3): one
+    // list for the company; its editor is the problems' own, loaded here
+    const pcBox = section("Problem categories", "One list for the whole company. A category that problems carry is retired, never deleted.");
+    void import("../problems/categoriesSettings").then((m) => m.mountProblemCategories(pcBox, imp, persist));
+
     // ---- due-date moves (Ben, 2026-11-16): who is asked why, and the
     // organisation's reasons — one list for every site, so moves compare
     const dBox = section(

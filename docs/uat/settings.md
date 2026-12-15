@@ -455,3 +455,16 @@ steps:
 6. Put the base date and the places back, and save.
 7. If the site has a rostered meeting on a pattern the site does not list: read the foot of the pattern list, and press the meeting's name.
 expected: step 1 the line counts the meeting, as "1 meeting follows this pattern" or with the teams beside it; the hover names the meeting; step 3 the occurrences carry the NEW place names, with nothing done to the meeting; step 4 the select shows the site's pattern by name; its hint reads "The meeting follows this roster: a change to it in Settings reaches the meeting."; saving changes nothing; step 5 each occurrence's place has moved by a day, on the board and in My day; step 6 everything is as it began; step 7 "On a roster of their own" lists the meeting with its pattern, and its name opens the meeting's settings, where "Shift roster" reads "Its own (…)" until one of the site's rosters is picked
+
+### UAT-SET-038 — Problem categories
+persona: superadmin
+modules: problems/categoriesSettings.ts problems/model.ts improvement/templateWizard.ts improvement/templateModel.ts
+preconditions: you are a super admin; a problem exists that carries the category "Safety"
+steps:
+1. Settings → Improvement. Read the "Problem categories" section.
+2. Add a category "Environment". Rename it. Press Retire on another, then Restore.
+3. Press × on "Safety".
+4. Retire "Safety". Raise a new problem, and open the one that carries Safety.
+5. Press × on a category no problem carries, and answer Remove.
+6. Leave Settings and come back.
+expected: step 1 a company that has set none sees Safety, Quality, Delivery, Cost and People; step 2 each change is kept at once; a retired category is greyed and marked "retired"; step 3 it is refused: the notice says how many problems carry it and to retire it instead; step 4 a new problem is not offered Safety; the problem that carries it still shows and may keep it; step 5 the question names the category and says no problem carries it; it goes; step 6 the list is as you left it

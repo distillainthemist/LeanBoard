@@ -1,0 +1,266 @@
+// A problem's own dialog (cards proposal 2026-12-15, piece 3, stage A):
+// raise one, or open one — category, issue, containment, countermeasure,
+// who, due, status, and (once it exists) its updates and attachments.
+// The form fills the popup's width in two columns (Ben's "use the
+// space"); Category and Issue carry the red asterisk and Save is held
+// until both are given — the standing way to mark a required field.
+// Anyone who can use the board may raise, change and close a problem
+// (walk item 2, Ben's second answer): the dialog asks nothing of rights
+// beyond `canEdit`, which is the board's own read-only switch.
+
+import { el, clear } from "../../../shared/ui/dom";
+import { ActionPdca, ACTION_PDCA, PDCA_LABELS } from "../../../shared/schema/actions";
+import { OrgRef, orgName, orgPath } from "../../../shared/schema/orgAddress";
+import { pdcaDisc } from "../../../shared/ui/actionUi";
+import { buildTypeAhead } from "../../../shared/ui/typeAhead";
+import type { Initiative } from "../improvement/initiativeModel";
+import { categoriesOnOffer, isProblem, ProblemCategory, problemErrors, problemNo, problemOrg } from "./model";
+
+export interface ProblemDialogOpts {
+  /** The problem to open; absent = raise a new one at `org`. */
+  problem?: Initiative;
+  org: OrgRef;
+  categories: ProblemCategory[];
+  /** Who may be named as its owner: the meeting's people first. */
+  people: { whoId: string; who: string }[];
+  actor: { whoId: string; who: string };
+  canEdit: boolean;
+  /** Something was saved: the list behind should read again. */
+  onChanged: () => void;
+}
+
+const req = (): HTMLElement => {
+  const s = el("span", "app-pb-req", "*");
+  s.title = "Required";
+  return s;
+};
+const field = (label: string, control: HTMLElement, required = false): HTMLElement => {
+  const f = el("label", "app-pb-field");
+  const l = el("span", "app-pb-label", label);
+  if (required) l.appendChild(req());
+  f.append(l, control);
+  return f;
+};
+
+export function openProblemDialog(o: ProblemDialogOpts): void {
+  let i = o.problem;
+  const made = i !== undefined && !isProblem(i); // an initiative now: its plan is history
+  const editable = o.canEdit && !made;
+  const scrim = el("div", "app-modal-overlay");
+  const dlg = el("div", "app-modal app-modal-wide app-pb-dialog");
+  const close = () => scrim.remove();
+
+  const head = el("div", "app-pb-head");
+  const title = el("div", "app-modal-title", i ? `${problemNo(i.problem?.no ?? 0) || "Problem"}` : "New problem");
+  const sub = el("div", "app-pb-sub", orgPath(i ? problemOrg(i) : o.org).slice(1).map(orgName).join(" › "));
+  if (i?.problem) sub.textContent += ` · raised ${i.problem.raisedOn}${i.problem.raisedBy.who !== "" ? ` by ${i.problem.raisedBy.who}` : ""}`;
+  if (made) sub.textContent += " · now an initiative";
+  head.append(title, sub);
+  dlg.appendChild(head);
+
+  // ---- the fields, two columns --------------------------------------------
+  const p = i?.problem;
+  const category = el("select", "app-input") as HTMLSelectElement;
+  for (const c of [{ key: "", label: "Choose…" }, ...categoriesOnOffer(o.categories, p?.category ?? "")]) {
+    const opt = el("option", undefined, c.label) as HTMLOptionElement;
+    opt.value = c.key;
+    category.appendChild(opt);
+  }
+  category.value = p?.category ?? "";
+  const area = (value: string, placeholder: string, rows: number): HTMLTextAreaElement => {
+    const t = el("textarea", "app-input app-pb-text") as HTMLTextAreaElement;
+    t.value = value;
+    t.placeholder = placeholder;
+    t.rows = rows;
+    return t;
+  };
+  const issue = area(i ? i.description || i.title : "", "What is going wrong?", 3);
+  const containment = area(p?.containment ?? "", "What is being done to contain it", 3);
+  const countermeasure = area(p?.countermeasure ?? "", "What will stop it happening again", 3);
+  const due = el("input", "app-input") as HTMLInputElement;
+  due.type = "date";
+  due.value = p?.due ?? "";
+
+  // who: one person, by the app's one type-ahead
+  let who: { whoId: string; who: string } | null = i ? (i.roles.owner ?? [])[0] ?? null : null;
+  const whoPick = buildTypeAhead({
+    placeholder: "Type a name…",
+    label: "Who owns this problem",
+    inputClass: "app-input",
+    keepText: true,
+    listOnFocus: o.people.length <= 50,
+    noneWords: "No one matches.",
+    local: (q) =>
+      o.people
+        .filter((x) => q === "" || x.who.toLowerCase().includes(q))
+        .map((x) => ({
+          label: x.who,
+          run: () => {
+            who = { whoId: x.whoId, who: x.who };
+            whoPick.input.value = x.who;
+          },
+        })),
+  });
+  whoPick.input.value = who?.who ?? "";
+  // a name typed away from a pick is no owner
+  whoPick.input.addEventListener("input", () => {
+    if (who && whoPick.input.value.trim() !== who.who) who = null;
+  });
+
+  // status: the action's six states and the same disc, set by hand
+  let pdca: ActionPdca = p?.pdca ?? "plan";
+  const states = el("div", "app-pb-states");
+  const paintStates = () => {
+    clear(states);
+    for (const s of ACTION_PDCA) {
+      const b = el("button", "app-btn app-pb-state" + (s === pdca ? " app-pb-state-on" : "")) as HTMLButtonElement;
+      b.type = "button";
+      b.disabled = !editable;
+      b.setAttribute("aria-pressed", String(s === pdca));
+      b.append(pdcaDisc(s, 14), el("span", undefined, PDCA_LABELS[s]));
+      b.addEventListener("click", () => {
+        pdca = s;
+        paintStates();
+      });
+      states.appendChild(b);
+    }
+  };
+  paintStates();
+
+  for (const c of [category, issue, containment, countermeasure, due, whoPick.input]) (c as HTMLInputElement).disabled = !editable;
+
+  const cols = el("div", "app-pb-cols");
+  const left = el("div", "app-pb-col");
+  left.append(field("Issue", issue, true), field("Containment", containment), field("Countermeasure", countermeasure));
+  const right = el("div", "app-pb-col");
+  const pair = el("div", "app-pb-pair");
+  pair.append(field("Category", category, true), field("Due", due));
+  right.append(pair, field("Who", whoPick.el), field("Status", states));
+  cols.append(left, right);
+  dlg.appendChild(cols);
+
+  // ---- updates and attachments: once the problem exists -------------------
+  let teardown: () => void = () => undefined;
+  const extras = el("div", "app-pb-cols app-pb-extras");
+  const mountExtras = () => {
+    clear(extras);
+    teardown();
+    teardown = () => undefined;
+    const cur = i;
+    if (!cur || !cur.rowId) return;
+    const ub = el("div", "app-pb-col");
+    ub.appendChild(el("span", "app-pb-label", "Updates"));
+    const list = el("div", "app-pb-updates");
+    const add = el("div", "app-pb-addupdate");
+    const box = el("input", "app-input") as HTMLInputElement;
+    box.placeholder = "Add an update…";
+    const send = el("button", "app-btn", "Add") as HTMLButtonElement;
+    send.type = "button";
+    add.append(box, send);
+    ub.append(add, list);
+    const load = async () => {
+      const { listProblemUpdates } = await import("../store/problems");
+      const ups = await listProblemUpdates(cur).catch(() => []);
+      clear(list);
+      if (ups.length === 0) list.appendChild(el("div", "app-cp-muted", "No updates yet."));
+      for (const u of ups) {
+        const row = el("div", "app-pb-update");
+        row.append(el("div", "app-pb-update-by", `${u.who || "Someone"} · ${u.at.slice(0, 10)}`), el("div", "app-pb-update-text", u.text));
+        list.appendChild(row);
+      }
+    };
+    const post = () => {
+      const text = box.value.trim();
+      if (text === "") return;
+      send.disabled = true;
+      void import("../store/problems")
+        .then((m) => m.addProblemUpdate(cur, text, o.actor))
+        .then(() => {
+          box.value = "";
+          return load();
+        })
+        .finally(() => {
+          send.disabled = false;
+          o.onChanged();
+        });
+    };
+    send.addEventListener("click", post);
+    box.addEventListener("keydown", (e) => {
+      if (e.key === "Enter") post();
+    });
+    void load();
+    const ab = el("div", "app-pb-col");
+    extras.append(ub, ab);
+    void import("../attachments/list").then((m) => {
+      if (!scrim.isConnected) return;
+      const h = m.mountAttachments({ host: ab, parent: { kind: "initiative", id: cur.id }, actor: o.actor, canAdd: o.canEdit, managesParent: o.canEdit });
+      teardown = h.teardown;
+    });
+  };
+  dlg.appendChild(extras);
+  mountExtras();
+
+  // ---- foot ----------------------------------------------------------------
+  const foot = el("div", "app-modal-footer");
+  const note = el("span", "app-pb-note");
+  const cancel = el("button", "app-link", editable ? "Cancel" : "Close") as HTMLButtonElement;
+  cancel.type = "button";
+  cancel.addEventListener("click", () => {
+    teardown();
+    close();
+  });
+  const save = el("button", "app-btn app-btn-primary", i ? "Save" : "Raise") as HTMLButtonElement;
+  save.type = "button";
+  const draft = () => ({ issue: issue.value, category: category.value, containment: containment.value, countermeasure: countermeasure.value, due: due.value, pdca, who });
+  const hold = () => {
+    const errs = problemErrors({ issue: issue.value, category: category.value });
+    save.disabled = errs.length > 0;
+    save.title = errs.join(" ");
+  };
+  issue.addEventListener("input", hold);
+  category.addEventListener("change", hold);
+  hold();
+  save.addEventListener("click", () => {
+    if (problemErrors({ issue: issue.value, category: category.value }).length > 0) return;
+    save.disabled = true;
+    note.textContent = "Saving…";
+    void import("../store/problems")
+      .then((m) => (i ? m.saveProblem(i, draft(), o.actor) : m.raiseProblem({ org: o.org, draft: draft(), actor: o.actor })))
+      .then(
+        (saved) => {
+          const wasNew = i === undefined;
+          i = saved;
+          o.onChanged();
+          if (!wasNew) {
+            teardown();
+            close();
+            return;
+          }
+          // a problem just raised stays open: its number shows, and its
+          // updates and attachments can now be added
+          title.textContent = problemNo(saved.problem?.no ?? 0) || "Problem";
+          save.textContent = "Save";
+          note.textContent = "Raised.";
+          save.disabled = false;
+          mountExtras();
+        },
+        () => {
+          note.textContent = "Not saved. Check the connection and try again.";
+          save.disabled = false;
+        }
+      );
+  });
+  foot.append(note, cancel);
+  if (editable) foot.appendChild(save);
+  dlg.appendChild(foot);
+  scrim.appendChild(dlg);
+  // a form never closes on a click outside it; Escape leaves
+  scrim.addEventListener("keydown", (e) => {
+    if (e.key === "Escape" && !(e.target instanceof HTMLTextAreaElement && e.target.value !== "")) {
+      teardown();
+      close();
+    }
+  });
+  document.body.appendChild(scrim);
+  (i ? containment : issue).focus();
+}

@@ -199,5 +199,11 @@ export function categoryKey(label: string, taken: string[]): string {
   return k;
 }
 
+/** The company's categories as stored — or the starters, for a company
+ *  that has never set any (absent, not an empty list it chose). */
+export function categoriesOf(stored: unknown): ProblemCategory[] {
+  return stored === undefined || stored === null ? STARTER_CATEGORIES.map((c) => ({ ...c })) : parseCategories(stored);
+}
+
 /** Where the list starts for a company with none set. */
 export const STARTER_CATEGORIES: ProblemCategory[] = ["Safety", "Quality", "Delivery", "Cost", "People"].map((label) => ({ key: label.toLowerCase(), label }));

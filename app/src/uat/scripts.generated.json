@@ -4754,6 +4754,36 @@
        "expected": "step 1 the catalogue lists \"Metrics\" (not \"Initiative metrics\"), and one card only; step 2 the Common tab holds the title, strip and prompts and NO metrics; \"Card specific\" holds a \"Metrics\" section and nothing saying the card has no settings; it is the same list editor an initiative uses, with no star and no objective box on a row; in the narrow pane each row is stacked — its name and what it measures, then lower / plan / upper across the width, then Edit… / Link… / Promote… / × — with nothing cut off; \"＋ From the value driver tree\" opens \"Add a metric from the value driver tree\", with ONE button a row, \"Add\" — no Drives or Leads to choose — greyed with the reason on a computed driver and reading \"Added\" on one already on the card; both add buttons close at eight; the card on the left redraws with each change; step 3 each metric is a chart with its name, cadence and \"Update values\"; the values entered show at once; the linked metric shows the driver's readings; step 4 the tile is a picture of the card: each metric's state dot, name, latest value with its unit, target and the tail of its trend; step 5 the charts END at that meeting's date — readings entered since are not on them — and the tile reads \"As at\" that date; step 6 the closed meeting shows the picture as it stood, and the opened card is read-only; step 7 the question names the metric and says how many readings go with it; after Cancel the metric and its readings are still there; step 8 the metric is gone from the card, and its readings with it; the linked metric's readings, which are the driver's, are untouched; step 9 the initiative's card is unchanged — its list is the initiative's — and its setup says the metrics are set in Edit details and offers no list",
        "hash": "b327fa84",
        "changed": "2026-12-15"
+      },
+      {
+       "id": "UAT-RIT-035",
+       "title": "The Problems card: raise, change and close a problem",
+       "journey": "Journey 7 — The Initiatives Gantt card (issue review 2026-12-08)",
+       "persona": "participant",
+       "modules": [
+        "problems/model.ts",
+        "problems/problemCard.ts",
+        "problems/problemDialog.ts",
+        "store/problems.ts",
+        "store/initiatives.ts",
+        "improvement/initiativeModel.ts",
+        "cardRegistry.ts",
+        "controls/CardSettings/registry.ts"
+       ],
+       "preconditions": "a ritual whose board belongs to an area that has a team, and a second ritual that is that team's own; you may edit both boards; note how many initiatives the Improvement tab lists",
+       "steps": [
+        "Edit the area's board and add a card. Read the \"Problem solving\" group, and add \"Problems\". Do the same on the team's own board.",
+        "Open the team's meeting and the Problems card. Press \"＋ Problem\" and read the dialog. Type an issue only, and read the Raise button.",
+        "Choose a category, type a containment, and press Raise. Read the dialog.",
+        "Add an update, and attach a link. Press Cancel, and read the card.",
+        "Open the row. Type a name under Who and pick the person, set a due date, press Do, and Save.",
+        "Open the area's meeting and its Problems card.",
+        "Back on the team's card, open the problem, press Closed and Save.",
+        "Open the Improvement tab."
+       ],
+       "expected": "step 1 the catalogue lists \"Problems\" under Problem solving; step 2 the dialog reads \"New problem\" with the team's place beneath (site › department › area › team); Issue and Category carry a red asterisk; the form is two columns — Issue, Containment and Countermeasure at the left; Category and Due side by side, Who, and the six PDCA states at the right; Raise is greyed until both an issue and a category are given; step 3 the title becomes the problem's number, \"P-0001\" or the site's next; the button reads Save; Updates and Attachments appear beneath; step 4 the update is listed with your name and the date; the card lists the problem — its number, category, issue, who, due and status — and its heading counts it; step 5 the row shows the person, the date and \"Do\"; step 6 the area's card does NOT list the team's problem (a team's problem reaches its area by a flag); step 7 the problem leaves the list, and the heading counts one fewer; step 8 the Improvement tab lists exactly as many initiatives as before — a problem is not one",
+       "hash": "019f8090",
+       "changed": "2026-12-15"
       }
      ]
     }
@@ -8156,6 +8186,30 @@
        ],
        "expected": "step 1 the line counts the meeting, as \"1 meeting follows this pattern\" or with the teams beside it; the hover names the meeting; step 3 the occurrences carry the NEW place names, with nothing done to the meeting; step 4 the select shows the site's pattern by name; its hint reads \"The meeting follows this roster: a change to it in Settings reaches the meeting.\"; saving changes nothing; step 5 each occurrence's place has moved by a day, on the board and in My day; step 6 everything is as it began; step 7 \"On a roster of their own\" lists the meeting with its pattern, and its name opens the meeting's settings, where \"Shift roster\" reads \"Its own (…)\" until one of the site's rosters is picked",
        "hash": "92bf69b3",
+       "changed": "2026-12-15"
+      },
+      {
+       "id": "UAT-SET-038",
+       "title": "Problem categories",
+       "journey": "Journey 9 — Master colours the app paints with (issue review 2026-12-08)",
+       "persona": "superadmin",
+       "modules": [
+        "problems/categoriesSettings.ts",
+        "problems/model.ts",
+        "improvement/templateWizard.ts",
+        "improvement/templateModel.ts"
+       ],
+       "preconditions": "you are a super admin; a problem exists that carries the category \"Safety\"",
+       "steps": [
+        "Settings → Improvement. Read the \"Problem categories\" section.",
+        "Add a category \"Environment\". Rename it. Press Retire on another, then Restore.",
+        "Press × on \"Safety\".",
+        "Retire \"Safety\". Raise a new problem, and open the one that carries Safety.",
+        "Press × on a category no problem carries, and answer Remove.",
+        "Leave Settings and come back."
+       ],
+       "expected": "step 1 a company that has set none sees Safety, Quality, Delivery, Cost and People; step 2 each change is kept at once; a retired category is greyed and marked \"retired\"; step 3 it is refused: the notice says how many problems carry it and to retire it instead; step 4 a new problem is not offered Safety; the problem that carries it still shows and may keep it; step 5 the question names the category and says no problem carries it; it goes; step 6 the list is as you left it",
+       "hash": "fb9bfa91",
        "changed": "2026-12-15"
       }
      ]

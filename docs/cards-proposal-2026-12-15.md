@@ -1014,6 +1014,57 @@ E problem → initiative. Solution-carrying.
 | 8, the card | A window onto ONE organisation's problems (the board's, by default): what it owns; what it raised and is now with another ("with <whom>"); what is flagged to it from the level below (⚑ and where from); on a shared board, each with the team that raised it. Columns: #, Date, Category, Issue, Containment, Countermeasure, Who, Due, Status, Updates, ⚑ (Containment and Countermeasure with "2 of 3 done"; Updates the latest line and a count). "＋ Problem" top right; rows drag for the organisation's owners; a Backlog fold at the foot; "Past problems" with a search; FILTERS IN THE CARD'S SETTINGS, under "Card specific" (category, owner, flagged only, raised here only, one team on a shared board); a picture for its tile; on a phone a block a problem. A PAST MEETING: the list is LIVE — today's problems — and the tile and a closed meeting show the picture taken in that meeting. Not "as at": nothing records how each field stood on a past day | Choice 1 |
 
 
+#### Piece 3, stage A, as built (2026-12-15, NOT ON DEV: the schema is not deployed)
+
+**The schema waits on a sign-in.** Three columns are in
+`data/schema.mjs` — `ben_kind` and `ben_problemjson` on
+`ben_ltkinitiative`, `ben_problemorder` on `ben_ltksitesettings` (all
+of piece 3's, so stages B to E need no more). The morning's token had
+expired; the device code asked of Ben ran out unused. Until they are
+deployed and the data models regenerated with `pac`, this stage is
+built and seen in the harness only, and MUST NOT be pushed: the app
+would send two columns dev does not have with every problem saved. The
+two generated model files carry the three fields by hand, as `pac`
+will write them.
+
+- **A problem is a row of `ben_ltkinitiative`** with `kind: "problem"`
+  and its own fixed fields in `problem` (`problems/model.ts`,
+  `ProblemData`): number, category, containment, countermeasure, due,
+  PDCA, the day and person that raised it, WHERE it was raised
+  (`raisedAt`, an organisation's key), its owning team, the day it
+  closed. The issue is the row's title (its first line) and
+  description; its owner is `roles.owner`; its updates are the row's
+  status updates; its attachments the row's.
+- **Kept out at the one read.** `listInitiatives()` leaves out a row
+  that is still a problem; `listProblems()` is the same cached read,
+  for what is a problem or began as one. The 31 readers of initiatives
+  are untouched. Seen in the harness: "1 initiatives and 1 problems",
+  before and after.
+- `store/problems.ts`: `raiseProblem`, `saveProblem` (Closed stamps the
+  day and completes the row; any other state reopens it),
+  `addProblemUpdate`, `listProblemUpdates`.
+- **The number** is the site's highest plus one (`nextProblemNo`); two
+  raised in the same moment could share one. Told to Ben.
+- **Categories** (`problems/categoriesSettings.ts`, Settings →
+  Improvement): one list for the company in the improvement settings;
+  starters Safety, Quality, Delivery, Cost, People until a company sets
+  its own; rename, retire and restore; × refused while a problem
+  carries it.
+- **The dialog** (`problems/problemDialog.ts`): two columns; Issue and
+  Category required with the red asterisk and Raise held until both; a
+  problem just raised stays open with its number, for updates and
+  attachments. Who is the app's type-ahead over the meeting's people.
+- **A plain card** (`problems/problemCard.ts`, card type
+  `ProblemCard`, "Problems" under Problem solving) — added to this
+  stage so the dialog can be reached and tested: the board's own
+  organisation (to its team), its open problems, "＋ Problem". Stage B
+  rebuilds its list.
+- UAT-RIT-035, UAT-SET-038. `problemsModel.test.ts` 13 tests.
+- **Seen in the harness:** raise, the number, an update, the row,
+  who / due / Do, Closed leaving the list, the area's card not showing
+  its team's problem, and the categories list. **Not seen running:**
+  anything on dev.
+
 ## Lean principles applied
 
 | Principle | Where |

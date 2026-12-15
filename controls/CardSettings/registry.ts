@@ -406,6 +406,20 @@ export const CARDS: CardSpec[] = [
     seriesBacked: true,
   },
   {
+    type: "ProblemCard",
+    standardContent: "preview",
+    standardContentNote:
+      "This card lists the organisation's problems as they stand — there is nothing to pre-fill.",
+    label: "Problems",
+    group: "Problem solving",
+    description:
+      "The problems this organisation is solving: each with its category, issue, owner, due date and PDCA status. Raise one here, or make an action a problem.",
+    config: [],
+    appBound: ["instanceId"],
+    // its data lives in the problems' own rows, not in a document a meeting carries
+    seriesBacked: true,
+  },
+  {
     type: "MetricsCard",
     standardContent: "preview",
     standardContentNote:
