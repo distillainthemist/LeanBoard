@@ -392,7 +392,7 @@ export class CardSettingsEditor {
     const fillConfig = (sec: HTMLElement): void => {
       if (spec.config.length === 0) {
         sec.appendChild(
-          el("div", "ltk-cs-note", "This card has no settings of its own.")
+          el("div", "ltk-cs-note", spec.noConfigNote ?? "This card has no settings of its own.")
         );
         return;
       }

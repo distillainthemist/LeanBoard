@@ -929,6 +929,19 @@ the code: two to three days** (the wiring under a day).
 | 1 | The catalogue's "Metrics"; the "Metrics" section under the properties in the card's setup; a typed metric and one from the value driver tree added, with no star; the card redrawing with each change; the card and the board saved. On `v0.106.0-4-g64f6487` | Pass 2026-12-15 |
 | 2 | Values entered and shown at once; the linked metric showing the driver's readings; the tile a picture of the card; a past meeting's charts stopping at its date and its tile reading "As at"; a closed meeting showing the picture, the card read-only | Pass 2026-12-15, with "the edit metrics in card settings section is poorly layed out" |
 
+**O-P2a, the settings list's layout (Ben, with a picture).** The list's
+row was built for a wide form; in the studio's properties pane the name
+broke a word a line, an empty box stood under it, and "Promote…" was
+cut off. Fixed: in that pane a row STACKS — its name and what it
+measures, then lower / plan / upper across the width, then its actions
+(`.app-studio-metrics` in `style.css`); the objective box is not drawn
+for a card's metric (it is the sentence for a priority's Objectives
+row, which a meeting's metric never reaches); and the pane reads "Its
+metrics are set below." in place of "This card has no settings of its
+own." (`noConfigNote` on the card's registry entry). Seen in the
+harness at the pane's 360 px: every part of a row inside it.
+
+
 ## Lean principles applied
 
 | Principle | Where |

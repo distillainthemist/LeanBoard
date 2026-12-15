@@ -158,7 +158,8 @@ export function renderMetricsList(o: MetricsListOpts): { refresh: () => void } {
         else m.objective = v;
         o.onChanged?.();
       });
-      main.appendChild(obj);
+      // …which a meeting card's metric never reaches
+      if (noun !== "card") main.appendChild(obj);
       const dir = directionOf(m);
       main.appendChild(el("div", "app-im-metricmeta", [m.unit || "no unit", ...(m.tracking === "value" ? [dir === "down" ? "lower is better" : dir === "range" ? "within limits" : "higher is better", "value vs target"] : m.tracking === "goodbad" ? ["good / bad"] : [`picklist: ${(m.options ?? []).map((x) => x.label).join(" / ") || "no options"}`]), ...(kindOf(m) === "own" ? [m.cadence ?? "weekly"] : [])].join(" · ")));
       row.appendChild(main);

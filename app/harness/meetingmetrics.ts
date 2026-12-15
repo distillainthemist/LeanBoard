@@ -92,6 +92,7 @@ void (async () => {
   const s = panel("The card's settings: its metrics", 420);
   s.box.style.overflow = "auto";
   s.box.style.padding = "10px";
+  s.box.style.width = "360px"; // the card studio's properties pane
   const draft = METRICS.map((m) => ({ ...m }));
   const h = await mountCardMetrics({ host: s.box, boardId: BOARD, cardId: CARD, metrics: draft, canEdit: true, onChanged: () => (s.note.textContent = `draft: ${draft.map((m) => m.name).join(", ") || "(none)"}`) });
   (window as unknown as { afterSave: () => Promise<void>; draft: TemplateMetric[] }).afterSave = h.afterSave;
