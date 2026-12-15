@@ -4600,6 +4600,38 @@
        "expected": "step 1 the file opens as the card's picture; it is not an error page (from v0.85.0 to v0.104.0 it read \"Qualified name is invalid\"); step 2 a PNG downloads and shows the card (in those versions nothing happened); step 3 the same for each; step 4 every tile is the card's stored picture, none is a card type's name such as \"RaciCard\"; step 5 each thumbnail is a picture, none is blank. If a picture ever cannot be made, a message says \"The picture could not be made\" and nothing downloads",
        "hash": "e4acd684",
        "changed": "2026-12-14"
+      },
+      {
+       "id": "UAT-RIT-030",
+       "title": "A person's team decides which occurrences are theirs",
+       "journey": "Journey 7 — The Initiatives Gantt card (issue review 2026-12-08)",
+       "persona": "owner",
+       "modules": [
+        "shared/schema/teamRosters.ts",
+        "shared/schema/meeting.ts",
+        "store/boards.ts",
+        "store/people.ts",
+        "store/config.ts",
+        "controls/MeetingWizard/editor.ts",
+        "controls/LeanHub/types.ts",
+        "controls/MeetingScheduler/editor.ts",
+        "screens/board.ts",
+        "screens/rosterGrid.ts"
+       ],
+       "preconditions": "your site has a roster pattern with a team on each of two places; you own a shiftly meeting that follows that pattern, with three participants: one in the first team, one in a team with no roster, and yourself; you belong to the first team",
+       "steps": [
+        "Open the meeting's settings and go to Participants. Read each person's row, and the line under the box.",
+        "Save the meeting, and open its board. Read the people listed in the scheduler's panel.",
+        "Open My day as the participant in the first team (or \"View as\" them), and read the meeting's occurrences across a full turn of the roster.",
+        "Do the same as the participant whose team has no roster.",
+        "Back in the meeting's settings, tick \"Every occurrence\" for the first-team participant and save. Read their My day again.",
+        "In Settings → Users move that person to the team on the second place. Untick \"Every occurrence\" in the meeting and save. Read their My day.",
+        "On the meeting's board, as yourself, read the scheduler's \"my shifts\" filter.",
+        "Settings → Site cadence. Read the foot of the pattern list."
+       ],
+       "expected": "step 1 no row has a crew select; a person whose team is on this roster shows the team's place beside their name; every row has one tick, \"Every occurrence\", unticked; the line reads \"People attend when their team is on shift. Tick anyone who comes to every occurrence.\"; step 2 the scheduler shows each person's place as a coloured badge, the same places as the wizard; step 3 they see only the occurrences when the first place is on shift; step 4 they see every occurrence; step 5 they see every occurrence, and no place shows beside their name in the wizard; step 6 they see only the occurrences of the second place — changed once, in Users, with nothing set in the meeting; step 7 the filter is offered and shows the occurrences of your own team's place; step 8 a meeting that still carries crews picked by hand before this build is listed under \"Crews once set by hand\" with who had which, and leaves the list once it has been saved",
+       "hash": "e40fac40",
+       "changed": "2026-12-15"
       }
      ]
     }

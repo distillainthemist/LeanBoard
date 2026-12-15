@@ -5,8 +5,9 @@ import { Ben_ltkboardsService } from "../generated/services/Ben_ltkboardsService
 import { allWhere, eq, firstWhere, upsertWhere } from "./dv";
 import { memoRead, writing } from "./changes";
 import { BoardManifest, BoardSummary, boardFromRow, parseManifest, serializeManifest } from "./mappers";
-import { rosterPatternLibrary } from "./config";
-import { followSitePatternInBlob } from "../../../shared/schema/teamRosters";
+import { allSiteTeams, rosterPatternLibrary } from "./config";
+import { teamMembers } from "./people";
+import { followSitePatternInBlob, placeOnPattern, storedParticipantCrews, withMemberPlaces } from "../../../shared/schema/teamRosters";
 
 /** A rostered meeting FOLLOWS its site's roster pattern (2026-12-15,
  *  cards proposal piece 1, stage 4a): its stored copy of the pattern,
@@ -18,8 +19,42 @@ import { followSitePatternInBlob } from "../../../shared/schema/teamRosters";
 async function followingRoster(b: BoardSummary): Promise<BoardSummary> {
   if (b.occurrenceSettingsRaw === "" || !b.occurrenceSettingsRaw.includes("rosterPattern")) return b;
   const lib = await rosterPatternLibrary();
-  const { raw } = followSitePatternInBlob(b.occurrenceSettingsRaw, lib[b.site] ?? []);
+  const followed = followSitePatternInBlob(b.occurrenceSettingsRaw, lib[b.site] ?? []);
+  // …and each participant's place on that roster comes from their TEAM
+  // (stage 4b): worked out here, so My day, the scheduler and the
+  // expected attendees read membership without knowing it. A meeting on
+  // a roster of its own has no pattern a team could be on: every
+  // occurrence is everyone's.
+  let raw = followed.raw;
+  if (raw.includes('"participants"')) {
+    const placeOf = followed.link.state === "follows" ? await memberPlaces(b.site, followed.link.id) : () => "";
+    raw = withMemberPlaces(raw, placeOf);
+  }
   return raw === b.occurrenceSettingsRaw ? b : { ...b, occurrenceSettingsRaw: raw };
+}
+
+/** A person's place on one of a site's roster patterns, from their team
+ *  — "" for no team, a team with no roster, or one on another pattern. */
+export async function memberPlaces(site: string, patternId: string): Promise<(whoId: string) => string> {
+  if (patternId === "") return () => "";
+  const [members, teams] = await Promise.all([teamMembers(), allSiteTeams()]);
+  const siteTeams = teams[site] ?? [];
+  return (whoId) => {
+    const seat = members.get(whoId);
+    return seat && seat.site === site ? placeOnPattern(seat, siteTeams, patternId) : "";
+  };
+}
+
+/** The rostered meetings of a site whose participants were given a crew
+ *  BY HAND, as stored (read from the rows, not through the read path
+ *  above). The one list in Settings that says whom to put in a team
+ *  first; a meeting leaves it when it is next saved. */
+export async function handSetCrews(site: string): Promise<{ boardId: string; name: string; people: { who: string; crew: string }[] }[]> {
+  const rows = await allWhere(Ben_ltkboardsService.getAll, `ben_istemplate ne true and ben_isarchived ne true and ${eq("ben_site", site)}`);
+  return rows
+    .map(boardFromRow)
+    .map((b) => ({ boardId: b.boardId, name: b.name, people: storedParticipantCrews(b.occurrenceSettingsRaw) }))
+    .filter((m) => m.people.length > 0);
 }
 
 export async function listBoards(includeArchived = false): Promise<BoardSummary[]> {

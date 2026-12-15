@@ -309,7 +309,8 @@ export function personFromRow(row: Ben_ltkpeoples): RosterPerson {
 /** The peopleJSON shape every control consumes. */
 export function toPeopleJson(people: RosterPerson[]): string {
   return JSON.stringify(
-    people.map((p) => ({ whoId: p.whoId, who: p.who, crew: p.crew }))
+    // no crew (2026-12-15): the older free pick is read nowhere now
+    people.map((p) => ({ whoId: p.whoId, who: p.who }))
   );
 }
 

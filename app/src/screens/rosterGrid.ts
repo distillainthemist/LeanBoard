@@ -209,3 +209,26 @@ export function buildOwnRosters(meetings: { name: string; pattern: string; open:
   }
   return box;
 }
+
+/** The meetings whose participants were given a crew BY HAND, before a
+ *  person's team decided it (stage 4b). Those crews are no longer read:
+ *  listed once, with who had which, so an admin knows whom to put in a
+ *  team first. A meeting leaves the list when it is next saved. Null
+ *  with none. */
+export function buildHandSetCrews(meetings: { name: string; people: { who: string; crew: string }[]; open: () => void }[]): HTMLElement | null {
+  if (meetings.length === 0) return null;
+  const box = el("div", "app-roster-handset");
+  const head = el("div", "app-roster-nohead", "Crews once set by hand");
+  head.title = "A person's team now decides which occurrences are theirs. These picks are no longer read: put each person in a team under Users.";
+  box.appendChild(head);
+  for (const m of meetings) {
+    const line = el("div", "app-roster-handline");
+    const b = el("button", "app-link", m.name) as HTMLButtonElement;
+    b.type = "button";
+    b.title = `Open ${m.name}'s settings`;
+    b.addEventListener("click", m.open);
+    line.append(b, el("span", "app-roster-handwho", m.people.map((p) => `${p.who} (${p.crew})`).join(", ")));
+    box.appendChild(line);
+  }
+  return box;
+}

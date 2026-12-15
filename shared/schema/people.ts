@@ -9,6 +9,8 @@ export interface Person {
   initials: string;
   colour?: string;
   crew?: string;
+  /** The team they belong to, by name (2026-12-15). */
+  team?: string;
   /** Not shown as an assignee chip up front — reachable via the "search
    *  everyone" box in the action form (the wider roster behind a
    *  meeting's own participants). */
@@ -71,6 +73,7 @@ export function parsePeople(raw: string | null | undefined): Person[] {
         colour: typeof p.colour === "string" ? p.colour : undefined,
         ...(p.secondary === true ? { secondary: true } : {}),
         crew,
+        ...(typeof p.team === "string" && p.team.trim() !== "" ? { team: p.team.trim() } : {}),
         secondary: p.secondary === true ? true : undefined,
       });
     }

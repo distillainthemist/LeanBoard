@@ -24,6 +24,8 @@ void (async () => {
         title: name,
         config: { category: "shiftly", rosterPattern: pattern, crewList: "A,B,C,D", baseStartDate: "2026-01-05", timeOfDay: "06:00" },
         org: { site: "Weipa", department: "", area: "" },
+        // crews set by hand, as a meeting saved before stage 4b carries them
+        meeting: { org: { site: "Weipa", department: "", area: "" }, participants: [{ whoId: "u2", who: "Priya Deol", crew: "B" }, { whoId: "u3", who: "Sam Okafor", crew: "C" }, { whoId: "u4", who: "No Crew" }] },
       }),
     } as never);
   await meeting("m-sos", "Start of shift", "2D-2N-4O");

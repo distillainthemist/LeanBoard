@@ -1134,7 +1134,7 @@ export class MeetingWizardView {
   }
 
   /**
-   * Participants: the chosen people pinned on top (crew select + remove),
+   * Participants: the chosen people pinned on top (place, tick + remove),
    * one type-ahead under them for the roster and the directory.
    */
   private renderPeople(body: HTMLElement): void {
@@ -1155,16 +1155,29 @@ export class MeetingWizardView {
         const row = el("div", "ltk-mw-person");
         row.appendChild(el("span", "ltk-mw-person-name", p.who));
         if (crews.length > 0) {
-          const crewSel = this.selectInput(
-            p.crew,
-            [
-              { value: "", label: "Every meeting" },
-              ...crews.map((c) => ({ value: c, label: `Crew ${c}` })),
-            ],
-            (v) => (p.crew = v)
-          );
-          crewSel.classList.add("ltk-mw-person-crew");
-          row.appendChild(crewSel);
+          // a person's place on the roster comes from their TEAM, set
+          // once in Settings — not picked here (2026-12-15). The one
+          // thing a meeting says for itself: this person comes to every
+          // occurrence, whatever their team's roster.
+          if (p.crew !== "" && p.always !== true) {
+            const place = el("span", "ltk-mw-person-place", p.crew);
+            place.title = "Their team's place on this roster: they attend when it is on shift";
+            row.appendChild(place);
+          }
+          const tick = el("label", "ltk-mw-person-always");
+          const box = el("input") as HTMLInputElement;
+          box.type = "checkbox";
+          box.checked = p.always === true;
+          box.disabled = this.readOnly;
+          box.addEventListener("change", () => {
+            if (box.checked) p.always = true;
+            else delete p.always;
+            this.commit();
+            refreshSelected();
+          });
+          tick.append(box, el("span", "", "Every occurrence"));
+          tick.title = "Attends every occurrence, whatever their team's roster";
+          row.appendChild(tick);
         }
         if (!this.readOnly) {
           const remove = el("button", "ltk-mw-person-x", "×") as HTMLButtonElement;
@@ -1192,7 +1205,8 @@ export class MeetingWizardView {
       const taken = () => d.participants.map((x) => x.whoId);
       const add = (p: Person, fromDirectory: boolean) => {
         if (d.participants.some((x) => x.whoId === p.whoId)) return;
-        d.participants.push({ whoId: p.whoId, who: p.who, crew: fromDirectory ? "" : (p.crew ?? "") });
+        // no place yet: it is worked out from their team once the meeting is saved and read
+        d.participants.push({ whoId: p.whoId, who: p.who, crew: "" });
         if (fromDirectory) this.cb.onDirectoryAdd?.(p);
         this.commit();
         refreshSelected();
@@ -1205,7 +1219,7 @@ export class MeetingWizardView {
         local: (ql) =>
           this.people
             .filter((p) => !taken().includes(p.whoId) && p.who.toLowerCase().includes(ql))
-            .map((p) => ({ label: p.who, sub: p.crew ? `Crew ${p.crew}` : "", run: () => add(p, false) })),
+            .map((p) => ({ label: p.who, sub: p.team ?? "", run: () => add(p, false) })),
         remote: this.directoryRemote(taken, (p) => add(p, true)),
       });
       body.appendChild(this.row("Add a person", search.el));
@@ -1233,7 +1247,7 @@ export class MeetingWizardView {
         el(
           "div",
           "ltk-mw-help",
-          "Crew-linked participants attend when their crew is on; Every meeting = always attends."
+          "People attend when their team is on shift. Tick anyone who comes to every occurrence."
         )
       );
     }

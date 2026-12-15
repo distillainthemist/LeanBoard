@@ -99,7 +99,7 @@ export function mountWizard(parent: HTMLElement, editBoardId = ""): () => void {
     const org = hosted ? await orgJson() : "[]";
     const peopleRaw = hosted
       ? JSON.stringify(
-          (await listPeople()).map((p) => ({ whoId: p.whoId, who: p.who, crew: p.crew }))
+          (await listPeople()).map((p) => (p.team !== "" ? { whoId: p.whoId, who: p.who, team: p.team } : { whoId: p.whoId, who: p.who }))
         )
       : "[]";
 

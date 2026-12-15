@@ -278,3 +278,81 @@ export function followSitePatternInBlob(raw: string, patterns: LibraryPattern[])
   const out = followSitePattern(config, patterns, ROSTERED.includes(str(config.category)));
   return out.config === config ? { raw, link: out.link } : { raw: JSON.stringify({ ...o, config: out.config }), link: out.link };
 }
+
+// ---- MEMBERSHIP decides who a rostered occurrence is for (stage 4b) ---------
+//
+// A participant used to carry a crew picked by hand in each meeting, so
+// moving someone between crews meant editing every meeting they attend.
+// Now a person's TEAM is the fact, set once: a participant's place on a
+// meeting's roster is their team's place — when their team is on the
+// pattern the meeting follows — and it is worked out as the meeting is
+// read (`withMemberPlaces`, applied in store/boards.ts beside
+// `followSitePatternInBlob`). The readers of `participant.crew` (My day,
+// the scheduler, the expected attendees) are untouched. A crew stored by
+// hand is ignored from here on, never rewritten by a read.
+
+/** Where a person sits, as the roster of people gives it. */
+export interface MemberSeat {
+  department: string;
+  area: string;
+  team: string;
+}
+
+/** A person's place on a pattern: their team's, when their team is on
+ *  THAT pattern. "" otherwise — no team, a team with no roster (a plain
+ *  Monday to Friday team), or a team on another pattern — and "" means
+ *  every occurrence is theirs. */
+export function placeOnPattern(seat: MemberSeat | undefined, teams: TeamDef[], patternId: string): string {
+  if (!seat || seat.team === "" || patternId === "") return "";
+  const t = teams.find((x) => sameTeam(x, seat.department, seat.area, seat.team));
+  return t && t.pattern === patternId ? t.place : "";
+}
+
+const participantsOf = (blob: Record<string, unknown>): Record<string, unknown>[] | null => {
+  const meeting = blob.meeting;
+  if (!meeting || typeof meeting !== "object" || Array.isArray(meeting)) return null;
+  const list = (meeting as Record<string, unknown>).participants;
+  return Array.isArray(list) ? (list.filter((p) => p && typeof p === "object") as Record<string, unknown>[]) : null;
+};
+
+/** A meeting's settings blob with each participant's place worked out
+ *  from their team: "" for one who attends every occurrence (the tick),
+ *  else `placeOf(whoId)`. A crew stored by hand is replaced. Returns the
+ *  SAME string when nothing differs. */
+export function withMemberPlaces(raw: string, placeOf: (whoId: string) => string): string {
+  let blob: unknown;
+  try {
+    blob = JSON.parse(raw || "{}");
+  } catch {
+    return raw;
+  }
+  if (!blob || typeof blob !== "object" || Array.isArray(blob)) return raw;
+  const o = blob as Record<string, unknown>;
+  const list = participantsOf(o);
+  if (list === null || list.length === 0) return raw;
+  let changed = false;
+  const next = list.map((p) => {
+    const place = p.always === true ? "" : placeOf(str(p.whoId));
+    if (str(p.crew) === place) return p;
+    changed = true;
+    const { crew: _was, ...rest } = p;
+    void _was;
+    return place === "" ? rest : { ...rest, crew: place };
+  });
+  if (!changed) return raw;
+  return JSON.stringify({ ...o, meeting: { ...(o.meeting as Record<string, unknown>), participants: next } });
+}
+
+/** The crews a meeting's participants were given BY HAND, as stored —
+ *  read from the row, before `withMemberPlaces`. For the one list in
+ *  Settings that says whom to put in a team first. */
+export function storedParticipantCrews(raw: string): { who: string; crew: string }[] {
+  let blob: unknown;
+  try {
+    blob = JSON.parse(raw || "{}");
+  } catch {
+    return [];
+  }
+  if (!blob || typeof blob !== "object" || Array.isArray(blob)) return [];
+  return (participantsOf(blob as Record<string, unknown>) ?? []).flatMap((p) => (str(p.crew) !== "" && str(p.who) !== "" ? [{ who: str(p.who), crew: str(p.crew) }] : []));
+}

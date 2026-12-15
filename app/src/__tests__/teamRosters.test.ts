@@ -1,6 +1,7 @@
 // A team's roster (cards proposal 2026-12-15, piece 1, stage 2).
 import { describe, expect, it } from "vitest";
 import { TeamDef } from "../../../shared/schema/teams";
+import { buildMeetingSection, parseMeetingInfo } from "../../../shared/schema/meeting";
 import {
   areaKey,
   areasToAdd,
@@ -10,7 +11,10 @@ import {
   followSitePatternInBlob,
   LibraryPattern,
   patternIdAt,
+  placeOnPattern,
   sitePatternFor,
+  storedParticipantCrews,
+  withMemberPlaces,
   gapsIn,
   parseSitePatterns,
   placesOf,
@@ -205,5 +209,59 @@ describe("a meeting follows the site's pattern", () => {
     expect(followSitePatternInBlob("{not json", [CONT])).toEqual({ raw: "{not json", link: { state: "none" } });
     const weekly = JSON.stringify({ config: { category: "weekly", rosterPattern: "2D-2N-4O" } });
     expect(followSitePatternInBlob(weekly, [CONT]).raw).toBe(weekly);
+  });
+});
+
+describe("a participant's place comes from their team", () => {
+  const teams = [team("Ops", "Bake", "Red", "cont", "Curtis"), team("Ops", "Bake", "Fitters", "days", "1"), team("Ops", "Bake", "Office")];
+  const seat = (name: string) => ({ department: "Ops", area: "Bake", team: name });
+
+  it("their team's place, when the team is on the meeting's pattern", () => {
+    expect(placeOnPattern(seat("Red"), teams, "cont")).toBe("Curtis");
+    expect(placeOnPattern(seat("red"), teams, "cont")).toBe("Curtis"); // a team is matched case-blind
+  });
+  it("none — every occurrence is theirs — with no team, a team with no roster, or one on another pattern", () => {
+    expect(placeOnPattern(undefined, teams, "cont")).toBe("");
+    expect(placeOnPattern(seat(""), teams, "cont")).toBe("");
+    expect(placeOnPattern(seat("Office"), teams, "cont")).toBe("");
+    expect(placeOnPattern(seat("Fitters"), teams, "cont")).toBe(""); // on the days pattern
+    expect(placeOnPattern(seat("Gone"), teams, "cont")).toBe(""); // a team since removed
+    expect(placeOnPattern(seat("Red"), teams, "")).toBe(""); // a meeting on a roster of its own
+  });
+
+  const blob = (participants: unknown[]) => JSON.stringify({ title: "Start of shift", meeting: { owner: { whoId: "o", who: "Owner" }, participants } });
+  const placeOf = (whoId: string) => ({ a: "Curtis", b: "" })[whoId] ?? "";
+
+  it("replaces a crew set by hand with the team's place, and drops it where there is none", () => {
+    const out = JSON.parse(withMemberPlaces(blob([{ whoId: "a", who: "Ann", crew: "B" }, { whoId: "b", who: "Bob", crew: "A" }]), placeOf));
+    expect(out.meeting.participants).toEqual([{ whoId: "a", who: "Ann", crew: "Curtis" }, { whoId: "b", who: "Bob" }]);
+    expect(out.meeting.owner).toEqual({ whoId: "o", who: "Owner" });
+    expect(out.title).toBe("Start of shift");
+  });
+  it("the tick wins: every occurrence, whatever their team's roster", () => {
+    const out = JSON.parse(withMemberPlaces(blob([{ whoId: "a", who: "Ann", always: true }]), placeOf));
+    expect(out.meeting.participants).toEqual([{ whoId: "a", who: "Ann", always: true }]);
+  });
+  it("comes back as it was — the same string — when nothing differs, or there is nobody", () => {
+    const current = blob([{ whoId: "a", who: "Ann", crew: "Curtis" }, { whoId: "b", who: "Bob" }]);
+    expect(withMemberPlaces(current, placeOf)).toBe(current);
+    const empty = JSON.stringify({ title: "x", meeting: {} });
+    expect(withMemberPlaces(empty, placeOf)).toBe(empty);
+    expect(withMemberPlaces("{not json", placeOf)).toBe("{not json");
+  });
+  it("the crews once set by hand are read from the stored blob, for the list in Settings", () => {
+    expect(storedParticipantCrews(blob([{ whoId: "a", who: "Ann", crew: "B" }, { whoId: "b", who: "Bob" }]))).toEqual([{ who: "Ann", crew: "B" }]);
+    expect(storedParticipantCrews("{not json")).toEqual([]);
+  });
+});
+
+describe("a participant as stored (shared/schema/meeting.ts)", () => {
+  it("is written with the tick and never with a crew, and read back", () => {
+    const info = parseMeetingInfo(
+      JSON.stringify({ meeting: { org: { site: "Weipa", department: "", area: "" }, participants: [{ whoId: "a", who: "Ann", crew: "Curtis" }, { whoId: "b", who: "Bob", always: true }] } })
+    )!;
+    expect(info.participants).toEqual([{ whoId: "a", who: "Ann", crew: "Curtis" }, { whoId: "b", who: "Bob", crew: "", always: true }]);
+    const section = buildMeetingSection(info)!;
+    expect(section.participants).toEqual([{ whoId: "a", who: "Ann" }, { whoId: "b", who: "Bob", always: true }]);
   });
 });

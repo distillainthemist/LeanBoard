@@ -43,6 +43,7 @@ import {
 import {
   isConfidentialBoard,
   listBoards,
+  handSetCrews,
   replicateBoard,
   setBoardArchived,
 } from "../store/boards";
@@ -2332,10 +2333,11 @@ async function renderSiteCadence(
     // each pattern's grid of TEAMS (2026-12-15): screens/rosterGrid.ts,
     // loaded with the tab. A team's roster is set here and saved with
     // the site's cadence.
-    const [rosterUi, teamsBySite, siteBoards] = await Promise.all([
+    const [rosterUi, teamsBySite, siteBoards, handSet] = await Promise.all([
       import("./rosterGrid"),
       allSiteTeams(),
       listBoards().then((all) => all.filter((b) => b.site === currentSite)),
+      handSetCrews(currentSite),
     ]);
     // which pattern each of the site's meetings follows — as SAVED (the
     // boards come back already following the saved patterns), so a
@@ -2392,6 +2394,9 @@ async function renderSiteCadence(
         )
       );
       if (own) noRosterHost.appendChild(own);
+      // …and the crews once picked by hand in a meeting, now unread
+      const hand = rosterUi.buildHandSetCrews(handSet.map((m) => ({ name: m.name, people: m.people, open: () => (window.location.hash = `#/wizard/${m.boardId}`) })));
+      if (hand) noRosterHost.appendChild(hand);
     };
     const patInput = (
       value: string,

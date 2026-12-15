@@ -715,7 +715,12 @@ export async function saveProtectedTimes(site: string, timesJson: string): Promi
 // the shape every build reads, so a build from before teams sees none.
 
 /** Every real site's teams in one read. */
-export async function allSiteTeams(): Promise<Record<string, TeamDef[]>> {
+/** Cached (60 s, topic "teams"): a rostered meeting read asks. */
+export function allSiteTeams(): Promise<Record<string, TeamDef[]>> {
+  return memoRead("teams", "all", allSiteTeamsUncached);
+}
+
+async function allSiteTeamsUncached(): Promise<Record<string, TeamDef[]>> {
   const rows = await allWhere(Ben_ltksitesettingsesService.getAll);
   const out: Record<string, TeamDef[]> = {};
   for (const r of rows) {
@@ -725,11 +730,13 @@ export async function allSiteTeams(): Promise<Record<string, TeamDef[]>> {
 }
 
 export async function saveSiteTeams(site: string, teams: TeamDef[]): Promise<void> {
-  await upsertWhere(
-    Ben_ltksitesettingsesService,
-    eq("ben_site", site),
-    (row) => row.ben_ltksitesettingsid,
-    { ben_site: site, ben_name: site, ben_teams: serializeTeams(teams) }
+  await writing(
+    "teams",
+    upsertWhere(Ben_ltksitesettingsesService, eq("ben_site", site), (row) => row.ben_ltksitesettingsid, {
+      ben_site: site,
+      ben_name: site,
+      ben_teams: serializeTeams(teams),
+    })
   );
 }
 

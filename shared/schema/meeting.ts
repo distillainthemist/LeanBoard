@@ -15,8 +15,14 @@ import { placeKey } from "./orgAddress";
 export interface MeetingPerson {
   whoId: string;
   who: string;
-  /** Links the person to a roster crew; "" = always attends. */
+  /** Their place on the meeting's roster ("" = every occurrence is
+   *  theirs). Since 2026-12-15 WORKED OUT from the person's team as the
+   *  meeting is read (store/boards.ts), never set by hand and never
+   *  written. */
   crew: string;
+  /** Attends every occurrence, whatever their team's roster (the
+   *  wizard's tick). Absent = false. */
+  always?: boolean;
 }
 
 export interface MeetingOrg {
@@ -73,6 +79,7 @@ function asPerson(v: unknown): MeetingPerson | null {
     whoId: whoId !== "" ? whoId : who.toLowerCase().replace(/\s+/g, "-"),
     who,
     crew: asStr(o.crew),
+    ...(o.always === true ? { always: true } : {}),
   };
 }
 
@@ -172,9 +179,9 @@ export function buildMeetingSection(info: MeetingInfo): Record<string, unknown> 
   if (also.length > 0) out.alsoOrgs = also;
   if ((info.processNodeId ?? "") !== "") out.processNodeId = info.processNodeId;
   if (info.participants.length > 0) {
-    out.participants = info.participants.map((p) =>
-      p.crew !== "" ? { whoId: p.whoId, who: p.who, crew: p.crew } : { whoId: p.whoId, who: p.who }
-    );
+    // no crew is written (2026-12-15): a participant's place comes from
+    // their team, as the meeting is read
+    out.participants = info.participants.map((p) => (p.always === true ? { whoId: p.whoId, who: p.who, always: true } : { whoId: p.whoId, who: p.who }));
   }
   return Object.keys(out).length > 0 ? out : null;
 }

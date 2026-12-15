@@ -656,6 +656,47 @@ brought to Ben in 4d.
 
 **Both passed. Stage 4a is built and tested on dev, unreleased.**
 
+##### Stage 4b, as built (2026-12-15, unreleased)
+
+- **A participant's place comes from their team, worked out where a
+  meeting is read** (`withMemberPlaces`, applied in
+  `store/boards.ts` beside `followSitePatternInBlob`). My day
+  (`instanceForPerson`), the scheduler's badges and the expected
+  attendees read `participant.crew` as before and are untouched.
+- **The rule (`placeOnPattern`):** a person's place on a meeting's
+  roster is their team's place WHEN their team is on the pattern the
+  meeting follows. No team, a team with no roster, a team on another
+  pattern, or a meeting on a roster of its own: no place, and every
+  occurrence is theirs. It fails toward seeing more.
+- **The wizard:** the per-participant crew select is gone. A person
+  whose team is on the roster shows its place beside their name; each
+  row has one tick, "Every occurrence" (`MeetingPerson.always`). A
+  meeting is saved with the ticks and NEVER with a crew.
+- **A clean break (walk item 6):** crews picked by hand are ignored
+  from the first read. Settings → Site cadence lists the meetings that
+  still carry them, with who had which ("Crews once set by hand",
+  `handSetCrews`, read from the rows); a meeting leaves the list when
+  it is next saved.
+- The scheduler's "my shifts" default is the viewer's team's place on
+  THIS meeting's pattern (`memberPlaces`), not a crew from their
+  profile. The hub's people order puts "my team" second, by team.
+- **Two cached reads:** `teamMembers` (the people who have a team,
+  asked of the server for those rows only, topic "people") and
+  `allSiteTeams` (topic "teams"). A board read does not read the whole
+  roster.
+- UAT-RIT-030. `teamRosters.test.ts` 34 tests.
+- **Seen in the harness:** the wizard's Participants page (place, tick,
+  what is stored) and the "Crews once set by hand" list. **Not seen
+  running:** My day, the scheduler's badges and its filter following a
+  team — the point of the part, and Ben's check; "View as" a
+  participant is the way to see another person's My day from one
+  account.
+
+##### Ben's test walk of stage 4b on dev
+
+| # | Check | Result |
+|---|---|---|
+
 ## Lean principles applied
 
 | Principle | Where |

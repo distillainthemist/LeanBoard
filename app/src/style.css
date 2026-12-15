@@ -1380,6 +1380,9 @@ input[type="color"].app-color:disabled { opacity: 0.4; cursor: default; }
 .app-roster-team + .app-roster-pick { margin-left: 2px; }
 .app-roster-nolist { display: flex; flex-wrap: wrap; align-items: center; gap: 4px 6px; margin-top: 4px; font-size: 13px; }
 .app-roster-nohead { font-weight: 600; margin-right: 4px; }
+.app-roster-handset { margin-top: 8px; font-size: 13px; display: flex; flex-direction: column; gap: 3px; }
+.app-roster-handline { display: flex; gap: 8px; align-items: baseline; flex-wrap: wrap; }
+.app-roster-handwho { color: #6d675c; }
 .app-org-edit {
   border: none;
   background: none;

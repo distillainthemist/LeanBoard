@@ -27,7 +27,7 @@ import { bootFail, showLoading } from "../loading";
 import { appTheme } from "../cardHost";
 import { currentViewer, detectHost } from "../runtime";
 import { paletteMap, resolvePaletteColor, titleStripColor } from "../../../shared/palette";
-import { canViewBoard, getBoard } from "../store/boards";
+import { canViewBoard, getBoard, memberPlaces } from "../store/boards";
 import { appPalettes, meetingCategories } from "../store/config";
 import {
   markReopenedForEdit,
@@ -1079,8 +1079,9 @@ async function renderBoard(
   schedulerView.setMeetingInfo(parseMeetingInfo(blobRaw));
   schedulerView.setColumns(parseMeetingColumns(s("columns")));
   // the viewer's roster crew defaults the schedule to their own meetings
-  const viewerRow = await viewerPerson(currentViewer()?.objectId ?? "");
-  schedulerView.setViewerCrew(viewerRow?.crew ?? "");
+  // …by their TEAM's place on the pattern this meeting follows (2026-12-15)
+  const viewerId = currentViewer()?.objectId ?? "";
+  schedulerView.setViewerCrew(viewerId === "" ? "" : (await memberPlaces(board.site, String(config.rosterPatternId ?? "")))(viewerId));
   refreshScheduler();
   if (selectIso !== "") {
     schedulerView.selectByIso(selectIso);
