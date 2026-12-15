@@ -223,6 +223,11 @@ export const WIZARD_CSS = `
 .ltk-mw-person-name { flex: 1; min-width: 0; font-size: 13px; }
 .ltk-mw-person-crew { padding: 4px 8px; font-size: 12px; width: auto; max-width: 170px; }
 .ltk-mw-fixed { font-size: 13px; padding: 6px 0; font-weight: 600; }
+.ltk-mw-covers { display: flex; flex-wrap: wrap; gap: 6px; padding: 4px 0; }
+.ltk-mw-cover { font-size: 12.5px; border: 1px solid var(--ltk-hairline); border-radius: 10px; padding: 2px 10px; white-space: nowrap; }
+.ltk-mw-cover b { font-weight: 600; margin-right: 2px; }
+.ltk-mw-cover-gap { border-style: dashed; color: var(--ltk-muted); }
+.ltk-mw-teamsattend { display: inline-flex; align-items: center; gap: 6px; font-size: 13px; cursor: pointer; padding: 4px 0; }
 .ltk-mw-person-place { font-size: 12px; color: var(--ltk-muted); border: 1px solid var(--ltk-hairline); border-radius: 10px; padding: 1px 8px; white-space: nowrap; }
 .ltk-mw-person-always { display: inline-flex; align-items: center; gap: 5px; font-size: 12px; white-space: nowrap; cursor: pointer; }
 .ltk-mw-person-x {

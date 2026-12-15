@@ -749,10 +749,43 @@ brought to Ben in 4d.
 | 1 | A team's own board: the Team select under Area; "Shift roster" as the pattern and the team's place, not a select; the scheduler listing only that place's shifts; the pattern counting the meeting; the team moved to another place in the grid and the board following. On `v0.105.0-41-g525f8ab` | Pass 2026-12-15 |
 
 **O-4c, raised by Ben with the pass:** "How do we handle explicitly
-linking a meeting to set of crews on the roster?" As built a board is
-every place of its pattern or ONE team's place; there is no way to say
-"two of the four". Checked against the code and offered as choices
-before test 2, since the answer changes the screen test 2 reads.
+linking a meeting to set of crews on the roster?"
+
+- **I misread it first** as wanting a SUBSET of a roster's places, and
+  offered that. Ben: "No, what I meant was more within an area, there
+  might be four teams on continuous, two on dayshift - how do I
+  explicitly link to all crews in say the continuous roster?"
+- **What was already so:** the roster pick IS the link. An area's
+  board on Continuous plans Continuous's shifts and never the day-shift
+  teams'. **What was missing:** the meeting did not name the teams it
+  covers, and their people were still added one at a time.
+- **Ben chose both remedies ("Choice 3, build it"):** the line that
+  shows what a meeting covers, and one tick that makes the covered
+  teams' members attendees.
+- **As built.** `coveredTeams` (`shared/schema/teamRosters.ts`): the
+  teams on the meeting's pattern, under its own organisation — a team's
+  own board's one team, an area's teams, a department's, a site's. The
+  wizard's Cadence step shows them place by place under "Shift roster"
+  ("Covers", `coverByPlace`), with "no team" on a dashed chip for a
+  gap. On Participants, "Everyone in <area>'s teams on <pattern>
+  attends" (`MeetingInfo.teamsAttend`); the people under it are headed
+  "Other participants".
+- **The members are worked out as the meeting is read**
+  (`withTeamMembers`, third step of the read path in
+  `store/boards.ts`), each with their team's place and marked
+  `viaTeam`. My day, the scheduler, the expected attendees, a
+  confidential meeting's view rule and the action pickers all read
+  `participants` and follow untouched. A member is NEVER saved into the
+  meeting: the wizard lists and writes only the people added by hand,
+  and anything marked `viaTeam` in a stored blob is dropped on read.
+- **Limits, said plainly:** rostered meetings only (a weekly meeting
+  has no roster to cover); the teams under the meeting's own
+  organisation only; the owner is not listed twice.
+- UAT-RIT-032. `teamRosters.test.ts` 49 tests.
+- **Seen in the harness:** the Covers line for both patterns of Ben's
+  case, the tick, its hover, and that ticking stores the flag and no
+  people. **Not seen running:** the members appearing in a real
+  scheduler and My day.
 
 ## Lean principles applied
 

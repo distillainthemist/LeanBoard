@@ -386,3 +386,82 @@ export function storedParticipantCrews(raw: string): { who: string; crew: string
   if (!blob || typeof blob !== "object" || Array.isArray(blob)) return [];
   return (participantsOf(blob as Record<string, unknown>) ?? []).flatMap((p) => (str(p.crew) !== "" && str(p.who) !== "" ? [{ who: str(p.who), crew: str(p.crew) }] : []));
 }
+
+// ---- THE TEAMS ATTEND (O-4c, Ben 2026-12-15) --------------------------------
+//
+// "Within an area there might be four teams on continuous, two on
+// dayshift — how do I explicitly link to all crews in the continuous
+// roster?" The roster pick already says WHICH roster; what was missing
+// is the teams' people. One tick on a meeting (`meeting.teamsAttend`)
+// makes every member of the teams the meeting COVERS an attendee: the
+// teams on the meeting's pattern, under the meeting's own organisation.
+// They are worked out as the meeting is read and marked `viaTeam`, so
+// they are never saved as people added by hand, and a person who joins
+// or leaves a team is picked up with nothing done to the meeting.
+
+/** What a covered team needs to be: where it sits and its roster. */
+export interface RosteredTeam {
+  department: string;
+  area: string;
+  team: string;
+  pattern: string;
+  place: string;
+}
+
+/** The teams a meeting covers: those on its pattern, under its own
+ *  organisation — the one team of a team's own board, an area's teams,
+ *  a department's, or (no department) the whole site's. */
+export function coveredTeams<T extends RosteredTeam>(teams: T[], org: { department: string; area: string; team?: string }, patternId: string): T[] {
+  if (patternId === "") return [];
+  const name = key(org.team ?? "");
+  return teams.filter(
+    (t) =>
+      t.pattern === patternId &&
+      (org.department === "" || t.department === org.department) &&
+      (org.area === "" || t.area === org.area) &&
+      (name === "" || key(t.team) === name)
+  );
+}
+
+/** The covered teams by place, in the pattern's order — for the line
+ *  that says what a meeting covers, and where a place has no team. */
+export function coverByPlace<T extends RosteredTeam>(covered: T[], places: string[]): { place: string; teams: string[] }[] {
+  return places.map((place) => ({ place, teams: covered.filter((t) => key(t.place) === key(place)).map((t) => t.team) }));
+}
+
+/** A meeting's settings blob with the members of its covered teams as
+ *  attendees, when the meeting says its teams attend. `membersOf` is
+ *  given the meeting's own organisation. A person already added by hand
+ *  keeps their own row (and their tick); anything marked `viaTeam` in
+ *  the stored blob is dropped first, so nothing derived is ever kept.
+ *  Returns the SAME string when nothing differs. */
+export function withTeamMembers(
+  raw: string,
+  membersOf: (org: { department: string; area: string; team?: string }) => { whoId: string; who: string; place: string }[]
+): string {
+  let blob: unknown;
+  try {
+    blob = JSON.parse(raw || "{}");
+  } catch {
+    return raw;
+  }
+  if (!blob || typeof blob !== "object" || Array.isArray(blob)) return raw;
+  const o = blob as Record<string, unknown>;
+  const meeting = o.meeting && typeof o.meeting === "object" && !Array.isArray(o.meeting) ? (o.meeting as Record<string, unknown>) : null;
+  if (meeting === null) return raw;
+  const stored = participantsOf(o) ?? [];
+  const byHand = stored.filter((p) => p.viaTeam !== true);
+  let derived: Record<string, unknown>[] = [];
+  if (meeting.teamsAttend === true) {
+    const orgRaw = meeting.org && typeof meeting.org === "object" && !Array.isArray(meeting.org) ? (meeting.org as Record<string, unknown>) : {};
+    const team = str(orgRaw.team);
+    const members = membersOf({ department: str(orgRaw.department), area: str(orgRaw.area), ...(team !== "" ? { team } : {}) });
+    const taken = new Set(byHand.map((p) => str(p.whoId)));
+    const ownerId = meeting.owner && typeof meeting.owner === "object" ? str((meeting.owner as Record<string, unknown>).whoId) : "";
+    derived = members
+      .filter((m) => m.whoId !== "" && !taken.has(m.whoId) && m.whoId !== ownerId)
+      .map((m) => ({ whoId: m.whoId, who: m.who, ...(m.place !== "" ? { crew: m.place } : {}), viaTeam: true }));
+  }
+  if (derived.length === 0 && byHand.length === stored.length) return raw;
+  return JSON.stringify({ ...o, meeting: { ...meeting, participants: [...byHand, ...derived] } });
+}

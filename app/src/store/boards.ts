@@ -7,7 +7,7 @@ import { memoRead, writing } from "./changes";
 import { BoardManifest, BoardSummary, boardFromRow, parseManifest, serializeManifest } from "./mappers";
 import { allSiteTeams, rosterPatternLibrary } from "./config";
 import { teamMembers } from "./people";
-import { followSitePatternInBlob, placeOnPattern, storedParticipantCrews, withMemberPlaces } from "../../../shared/schema/teamRosters";
+import { coveredTeams, followSitePatternInBlob, placeOnPattern, storedParticipantCrews, withMemberPlaces, withTeamMembers } from "../../../shared/schema/teamRosters";
 import { PlaceRename, boardAfterRenames } from "../../../shared/schema/teams";
 
 /** A rostered meeting FOLLOWS its site's roster pattern (2026-12-15,
@@ -32,6 +32,24 @@ async function followingRoster(b: BoardSummary): Promise<BoardSummary> {
   if (raw.includes('"participants"')) {
     const placeOf = followed.link.state === "follows" ? await memberPlaces(b.site, followed.link.id) : () => "";
     raw = withMemberPlaces(raw, placeOf);
+  }
+  // …and where the meeting says its TEAMS attend, their members are
+  // attendees: the teams on its pattern, under its own organisation
+  if (raw.includes('"teamsAttend"') || raw.includes('"viaTeam"')) {
+    const patternId = followed.link.state === "follows" ? followed.link.id : "";
+    const members = patternId === "" ? null : await teamMembers();
+    const siteTeams = teams[b.site] ?? [];
+    raw = withTeamMembers(raw, (org) => {
+      if (members === null) return [];
+      const covered = coveredTeams(siteTeams, org, patternId);
+      const out: { whoId: string; who: string; place: string }[] = [];
+      for (const [whoId, seat] of members) {
+        if (seat.site !== b.site) continue;
+        const t = covered.find((x) => x.department === seat.department && x.area === seat.area && x.team.toLowerCase() === seat.team.toLowerCase());
+        if (t) out.push({ whoId, who: seat.who, place: t.place });
+      }
+      return out.sort((a, c) => a.who.localeCompare(c.who));
+    });
   }
   return raw === b.occurrenceSettingsRaw ? b : { ...b, occurrenceSettingsRaw: raw };
 }

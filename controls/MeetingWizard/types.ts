@@ -128,7 +128,11 @@ export interface WizardDraft {
   /** Daily: further sessions on each day — check-ins on the same board and
    *  the same day's record (Ben, 2026-10-01), each with its label. */
   checkIns: { time: string; label: string }[];
+  /** The people added BY HAND; those who attend through their team are
+   *  not listed here and never saved. */
   participants: MeetingPerson[];
+  /** Every member of the teams the meeting covers attends. */
+  teamsAttend: boolean;
   /** Unmanaged top-level keys (theme, prompts, board, …), kept verbatim. */
   extraTop: Record<string, unknown>;
   /** Unmanaged config keys, kept verbatim. */
@@ -164,6 +168,7 @@ export function emptyDraft(): WizardDraft {
     timeLabel: "",
     checkIns: [],
     participants: [],
+    teamsAttend: false,
     extraTop: {},
     extraConfig: {},
   };
@@ -262,7 +267,8 @@ export function parseWizardDraft(raw: string | null | undefined): WizardDraft {
     draft.owner = info.owner;
     draft.org = { ...info.org };
     draft.alsoOrgs = info.alsoOrgs.map((o) => ({ ...o }));
-    draft.participants = info.participants;
+    draft.participants = info.participants.filter((p) => p.viaTeam !== true);
+    draft.teamsAttend = info.teamsAttend === true;
     draft.processNodeId = info.processNodeId;
   }
   for (const key of Object.keys(o)) {
@@ -352,6 +358,7 @@ export function serializeWizardDraft(draft: WizardDraft): string {
     org: draft.org,
     alsoOrgs: draft.alsoOrgs,
     participants: draft.participants,
+    ...(draft.teamsAttend ? { teamsAttend: true } : {}),
     processNodeId: draft.processNodeId,
   });
   if (meeting) out.meeting = meeting;

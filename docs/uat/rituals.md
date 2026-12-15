@@ -366,3 +366,18 @@ steps:
 6. In the ritual's settings set Team back to "Whole area" and save. Read the scheduler.
 7. Set Team to the team with no roster, and read "Shift roster" on Cadence.
 expected: step 1 a Team select appears once an area that has teams is chosen, reading "Whole area" with the area's teams under it; changing the area clears it; step 2 "Shift roster" is not a select: it reads the pattern's name and the team's place, and says the board is the team's own and runs on the team's shifts; step 3 only the occurrences when that team's place is on shift are listed; step 4 the pattern counts the meeting; after the move the scheduler lists the occurrences of the team's NEW place, with nothing changed in the meeting; an occurrence already held stays listed whatever its place; step 5 Organisation shows the new area and the new team name, and the scheduler is unchanged — the board kept its team through both renames; step 6 the scheduler lists every place's occurrences, as a board the area's teams share; step 7 "Shift roster" is the ordinary select of the site's rosters
+
+### UAT-RIT-032 — The teams on a meeting's roster attend
+persona: owner
+modules: shared/schema/teamRosters.ts shared/schema/meeting.ts store/boards.ts store/people.ts controls/MeetingWizard/editor.ts controls/MeetingWizard/types.ts controls/LeanHub/types.ts controls/MeetingScheduler/editor.ts
+preconditions: an area with teams on two different roster patterns — say three on a four-place pattern and two on a day-shift pattern — each team with at least one member; you own a shiftly meeting at that area ("Whole area") that follows the four-place pattern, with one participant added by hand who is in none of those teams
+steps:
+1. Open the meeting's settings. On Cadence read the line under "Shift roster".
+2. Pick the day-shift pattern under Shift roster and read the line again. Pick the four-place pattern back.
+3. On Participants read the row above the people, and hover it. Tick it and save.
+4. Open the meeting's board and read the people in the scheduler's panel.
+5. Open My day as a member of one of the three teams (or "View as" them), and as a member of a day-shift team.
+6. Settings → Users. Move one member to another of the three teams, and take a second member out of their team. Read the scheduler's people and the first member's My day.
+7. Open the meeting's settings and read Participants. Save without changing anything, and read the scheduler's people.
+8. Untick the row and save.
+expected: step 1 a "Covers" line lists each place of the pattern with the team on it, and "no team" on a dashed chip for the place without one; the two day-shift teams are not on it; step 2 the line lists the day-shift pattern's places and its two teams; step 3 the row reads "Everyone in <area>'s teams on <pattern> attends"; its hover names the three teams and their places; the people under it are headed "Other participants"; step 4 every member of the three teams is listed, each with their team's place as a badge, with the person added by hand; no day-shift team member is listed; step 5 the member sees only the occurrences of their own team's place; the day-shift member does not see the meeting; step 6 the moved member is listed with the new place and sees its occurrences; the member taken out is no longer listed — nothing was changed in the meeting; step 7 Participants lists ONLY the person added by hand; after the save the scheduler lists the same people as before — nobody from a team was written into the meeting; step 8 only the person added by hand attends

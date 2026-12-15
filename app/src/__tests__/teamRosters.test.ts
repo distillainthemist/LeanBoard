@@ -6,6 +6,8 @@ import {
   areaKey,
   areasToAdd,
   clearRoster,
+  coverByPlace,
+  coveredTeams,
   followersOf,
   followSitePattern,
   followSitePatternInBlob,
@@ -16,6 +18,7 @@ import {
   storedParticipantCrews,
   teamOfBlob,
   withMemberPlaces,
+  withTeamMembers,
   withTeamsOwnRoster,
   gapsIn,
   parseSitePatterns,
@@ -304,5 +307,89 @@ describe("a team's own board takes its roster from the team", () => {
   it("…and with the team taken off its roster, the board plans every place of the pattern it last had", () => {
     const raw = JSON.stringify({ config: { category: "shiftly", rosterPattern: "2D-2N-4O", crewList: "Curtis,Quion,Keppel,Heron", baseStartDate: "2026-07-13", rosterPatternId: "cont", onlyCrew: "Quion" }, meeting: { org: { site: "Weipa", department: "Ops", area: "Bake", team: "Red" } } });
     expect(JSON.parse(followSitePatternInBlob(raw, [CONT], [{ ...red, pattern: "", place: "" }]).raw).config.onlyCrew).toBeUndefined();
+  });
+});
+
+describe("the teams a meeting covers, and their people attending (O-4c)", () => {
+  // Ben's case: an area with four teams on Continuous and two on day shift
+  const teams = [
+    team("Ops", "Bake", "Curtis crew", "cont", "Curtis"),
+    team("Ops", "Bake", "Quion crew", "cont", "Quion"),
+    team("Ops", "Bake", "Keppel crew", "cont", "Keppel"),
+    team("Ops", "Bake", "Heron crew", "cont", "Heron"),
+    team("Ops", "Bake", "Fitters", "days", "1"),
+    team("Ops", "Bake", "Sparkies", "days", "2"),
+    team("Ops", "Pack", "Pack Curtis", "cont", "Curtis"),
+    team("Maint", "Shop", "Shop Curtis", "cont", "Curtis"),
+  ];
+  const names = (org: { department: string; area: string; team?: string }, id: string) => coveredTeams(teams, org, id).map((t) => t.team);
+
+  it("an area's board on Continuous covers its four Continuous teams, not its two day-shift teams", () => {
+    expect(names({ department: "Ops", area: "Bake" }, "cont")).toEqual(["Curtis crew", "Quion crew", "Keppel crew", "Heron crew"]);
+    expect(names({ department: "Ops", area: "Bake" }, "days")).toEqual(["Fitters", "Sparkies"]);
+  });
+  it("a department's board covers its areas' teams; a site's, every department's; a team's own, that team", () => {
+    expect(names({ department: "Ops", area: "" }, "cont")).toHaveLength(5);
+    expect(names({ department: "", area: "" }, "cont")).toHaveLength(6);
+    expect(names({ department: "Ops", area: "Bake", team: "quion crew" }, "cont")).toEqual(["Quion crew"]);
+  });
+  it("a meeting on no site pattern covers nobody", () => {
+    expect(names({ department: "Ops", area: "Bake" }, "")).toEqual([]);
+  });
+  it("place by place, in the pattern's order, with a gap where no team is", () => {
+    const three = coveredTeams(teams, { department: "Ops", area: "Bake" }, "cont").filter((t) => t.place !== "Heron");
+    expect(coverByPlace(three, ["Curtis", "Quion", "Keppel", "Heron"])).toEqual([
+      { place: "Curtis", teams: ["Curtis crew"] },
+      { place: "Quion", teams: ["Quion crew"] },
+      { place: "Keppel", teams: ["Keppel crew"] },
+      { place: "Heron", teams: [] },
+    ]);
+  });
+
+  const blob = (meeting: object) => JSON.stringify({ title: "Start of shift", meeting });
+  const members = [
+    { whoId: "a", who: "Ann", place: "Curtis" },
+    { whoId: "b", who: "Bob", place: "Quion" },
+    { whoId: "o", who: "Owner", place: "Curtis" },
+    { whoId: "h", who: "Hand", place: "Keppel" },
+  ];
+  const ORG = { site: "Weipa", department: "Ops", area: "Bake" };
+
+  it("with the tick, the members attend — each on their team's place, marked as coming through a team", () => {
+    const raw = blob({ org: ORG, owner: { whoId: "o", who: "Owner" }, teamsAttend: true, participants: [{ whoId: "h", who: "Hand", always: true }] });
+    let asked: unknown = null;
+    const out = JSON.parse(withTeamMembers(raw, (org) => ((asked = org), members)));
+    expect(asked).toEqual({ department: "Ops", area: "Bake" });
+    expect(out.meeting.participants).toEqual([
+      { whoId: "h", who: "Hand", always: true }, // added by hand: their own row and tick stand
+      { whoId: "a", who: "Ann", crew: "Curtis", viaTeam: true },
+      { whoId: "b", who: "Bob", crew: "Quion", viaTeam: true },
+      // the owner attends everything already and is not listed twice
+    ]);
+  });
+  it("without the tick nobody is added, and the same string comes back", () => {
+    const raw = blob({ org: ORG, participants: [{ whoId: "h", who: "Hand" }] });
+    expect(withTeamMembers(raw, () => members)).toBe(raw);
+    const none = blob({ org: ORG, teamsAttend: true });
+    expect(withTeamMembers(none, () => [])).toBe(none);
+  });
+  it("anything derived that found its way into the stored blob is dropped, never kept", () => {
+    const raw = blob({ org: ORG, participants: [{ whoId: "x", who: "Left the team", viaTeam: true }, { whoId: "h", who: "Hand" }] });
+    expect(JSON.parse(withTeamMembers(raw, () => members)).meeting.participants).toEqual([{ whoId: "h", who: "Hand" }]);
+  });
+  it("a team's own board asks for that team's members", () => {
+    let asked: unknown = null;
+    withTeamMembers(blob({ org: { ...ORG, team: "Quion crew" }, teamsAttend: true }), (org) => ((asked = org), []));
+    expect(asked).toEqual({ department: "Ops", area: "Bake", team: "Quion crew" });
+  });
+  it("as stored: the tick is written, and nobody who came through a team", () => {
+    const info = parseMeetingInfo(blob({ org: ORG, teamsAttend: true, participants: [{ whoId: "h", who: "Hand" }, { whoId: "a", who: "Ann", crew: "Curtis", viaTeam: true }] }))!;
+    expect(info.teamsAttend).toBe(true);
+    expect(info.participants.map((p) => p.who)).toEqual(["Hand", "Ann"]); // every reader sees both
+    const section = buildMeetingSection(info)!;
+    expect(section.participants).toEqual([{ whoId: "h", who: "Hand" }]);
+    expect(section.teamsAttend).toBe(true);
+    // a meeting whose only attendees come through its teams is still a meeting with settings
+    expect(parseMeetingInfo(blob({ teamsAttend: true }))).not.toBeNull();
   });
 });

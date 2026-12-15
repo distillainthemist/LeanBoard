@@ -25,13 +25,13 @@ export async function listPeople(includeInactive = false): Promise<RosterPerson[
  *  department, area, team (2026-12-15). Asked of the server for those
  *  rows only, and cached (topic "people"): every rostered meeting read
  *  wants it, and it must not cost a read of the whole roster. */
-export function teamMembers(): Promise<Map<string, { site: string; department: string; area: string; team: string }>> {
+export function teamMembers(): Promise<Map<string, { who: string; site: string; department: string; area: string; team: string }>> {
   return memoRead("people", "team-members", async () => {
     const rows = await allWhere(Ben_ltkpeoplesService.getAll, "ben_active ne false and ben_team ne null");
-    const out = new Map<string, { site: string; department: string; area: string; team: string }>();
+    const out = new Map<string, { who: string; site: string; department: string; area: string; team: string }>();
     for (const r of rows) {
       const p = personFromRow(r);
-      if (p.team !== "") out.set(p.whoId, { site: p.site, department: p.department, area: p.area, team: p.team });
+      if (p.team !== "") out.set(p.whoId, { who: p.who, site: p.site, department: p.department, area: p.area, team: p.team });
     }
     return out;
   });

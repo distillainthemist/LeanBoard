@@ -23,6 +23,9 @@ export interface MeetingPerson {
   /** Attends every occurrence, whatever their team's roster (the
    *  wizard's tick). Absent = false. */
   always?: boolean;
+  /** An attendee because their TEAM attends (`MeetingInfo.teamsAttend`),
+   *  not added by hand: worked out as the meeting is read, never saved. */
+  viaTeam?: boolean;
 }
 
 export interface MeetingOrg {
@@ -44,6 +47,10 @@ export interface MeetingInfo {
    *  view) — Ben, 2026-09-08. Never the primary. */
   alsoOrgs: MeetingOrg[];
   participants: MeetingPerson[];
+  /** Every member of the teams the meeting covers attends (2026-12-15):
+   *  the teams on its roster, under its own organisation. Their people
+   *  join `participants` as the meeting is read, marked `viaTeam`. */
+  teamsAttend?: boolean;
   /** The process the ritual governs (a process node id) — optional
    *  (term-store-proposal §6, 2026-10-12). */
   processNodeId: string;
@@ -83,6 +90,7 @@ function asPerson(v: unknown): MeetingPerson | null {
     who,
     crew: asStr(o.crew),
     ...(o.always === true ? { always: true } : {}),
+    ...(o.viaTeam === true ? { viaTeam: true } : {}),
   };
 }
 
@@ -129,6 +137,7 @@ export function parseMeetingInfo(raw: string | null | undefined): MeetingInfo | 
     org: primary,
     alsoOrgs,
     participants,
+    ...(m.teamsAttend === true ? { teamsAttend: true } : {}),
     processNodeId: asStr(m.processNodeId),
   };
   const empty =
@@ -139,6 +148,7 @@ export function parseMeetingInfo(raw: string | null | undefined): MeetingInfo | 
     info.org.area === "" &&
     info.alsoOrgs.length === 0 &&
     info.participants.length === 0 &&
+    info.teamsAttend !== true &&
     info.processNodeId === "";
   return empty ? null : info;
 }
@@ -183,11 +193,14 @@ export function buildMeetingSection(info: MeetingInfo): Record<string, unknown> 
     });
   if (also.length > 0) out.alsoOrgs = also;
   if ((info.processNodeId ?? "") !== "") out.processNodeId = info.processNodeId;
-  if (info.participants.length > 0) {
-    // no crew is written (2026-12-15): a participant's place comes from
-    // their team, as the meeting is read
-    out.participants = info.participants.map((p) => (p.always === true ? { whoId: p.whoId, who: p.who, always: true } : { whoId: p.whoId, who: p.who }));
+  // only the people added BY HAND are written: no crew (a participant's
+  // place comes from their team, as the meeting is read), and nobody who
+  // attends through their team
+  const byHand = info.participants.filter((p) => p.viaTeam !== true);
+  if (byHand.length > 0) {
+    out.participants = byHand.map((p) => (p.always === true ? { whoId: p.whoId, who: p.who, always: true } : { whoId: p.whoId, who: p.who }));
   }
+  if (info.teamsAttend === true) out.teamsAttend = true;
   return Object.keys(out).length > 0 ? out : null;
 }
 

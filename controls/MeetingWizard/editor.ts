@@ -19,6 +19,7 @@ import { TypeAheadRemote, buildTypeAhead } from "../../shared/ui/typeAhead";
 import { parsePrompts, Prompts, renderTitleBar } from "../../shared/ui/chrome";
 import { OrgSite } from "../../shared/schema/meeting";
 import { Person } from "../../shared/schema/people";
+import { coverByPlace, coveredTeams } from "../../shared/schema/teamRosters";
 import {
   CADENCE_CHOICES,
   CADENCES,
@@ -210,6 +211,21 @@ export class MeetingWizardView {
     const name = (o.team ?? "").toLowerCase();
     if (name === "" || o.area === "") return undefined;
     return (this.teams[o.site] ?? []).find((t) => t.department === o.department && t.area === o.area && t.team.toLowerCase() === name);
+  }
+
+  /** The site pattern the draft follows, or undefined (a roster of its
+   *  own, or none). */
+  private followedPattern(): { id?: string; name: string; pattern: string; crews?: string[] } | undefined {
+    const d = this.draft;
+    const list = this.rosterPatterns[d.org.site] ?? [];
+    return (d.rosterPatternId !== "" ? list.find((sp) => (sp.id ?? "") === d.rosterPatternId) : undefined) ?? (d.rosterPattern !== "" ? list.find((sp) => sp.pattern === d.rosterPattern) : undefined);
+  }
+
+  /** The teams the draft's meeting covers: those on its roster, under
+   *  its own organisation (2026-12-15). */
+  private covered(): { department: string; area: string; team: string; pattern: string; place: string }[] {
+    const sp = this.followedPattern();
+    return sp ? coveredTeams(this.teams[this.draft.org.site] ?? [], this.draft.org, sp.id ?? "") : [];
   }
 
   /** The site-settings roster-pattern library ({site: [{name, pattern}]}). */
@@ -1179,6 +1195,24 @@ export class MeetingWizardView {
         "The meeting follows this roster: a change to it in Settings reaches the meeting."
       )
     );
+    this.renderCovers(body);
+  }
+
+  /** What the meeting covers: the teams on its roster under its own
+   *  organisation, place by place, and where a place has no team (Ben,
+   *  2026-12-15: an area may have four teams on one roster and two on
+   *  another — the meeting should say which it is for). */
+  private renderCovers(body: HTMLElement): void {
+    const sp = this.followedPattern();
+    if (!sp || !sp.crews || sp.crews.length === 0) return;
+    if ((this.teams[this.draft.org.site] ?? []).length === 0) return; // a site with no teams yet: nothing to say
+    const line = el("div", "ltk-mw-covers");
+    for (const c of coverByPlace(this.covered(), sp.crews)) {
+      const cell = el("span", c.teams.length === 0 ? "ltk-mw-cover ltk-mw-cover-gap" : "ltk-mw-cover");
+      cell.append(el("b", "", c.place), document.createTextNode(c.teams.length === 0 ? " no team" : ` ${c.teams.join(", ")}`));
+      line.appendChild(cell);
+    }
+    body.appendChild(this.row("Covers", line));
   }
 
   /** The directory as a type-ahead's slow source, null when the host
@@ -1265,7 +1299,29 @@ export class MeetingWizardView {
       }
     };
 
-    body.appendChild(this.row("Participants", selectedBox));
+    // THE TEAMS ATTEND (2026-12-15): one tick brings every member of the
+    // teams the meeting covers, each on their own team's shifts — worked
+    // out as the meeting is read, so a person who joins or leaves a team
+    // is picked up with nothing done here. The box below is for people
+    // OUTSIDE those teams.
+    const covered = this.covered();
+    if (crews.length > 0 && (covered.length > 0 || d.teamsAttend)) {
+      const sp = this.followedPattern();
+      const whose = (d.org.team ?? "") !== "" ? (d.org.team as string) : `${d.org.area || d.org.department || d.org.site}\u2019s teams on ${sp?.name ?? "this roster"}`;
+      const tick = el("label", "ltk-mw-teamsattend");
+      const box = el("input") as HTMLInputElement;
+      box.type = "checkbox";
+      box.checked = d.teamsAttend;
+      box.disabled = this.readOnly;
+      box.addEventListener("change", () => {
+        d.teamsAttend = box.checked;
+        this.commit();
+      });
+      tick.append(box, el("span", "", `Everyone in ${whose} attends`));
+      tick.title = covered.length > 0 ? covered.map((t) => `${t.team} (${t.place})`).join(", ") : "No team is on this roster here yet";
+      body.appendChild(this.row("Teams", tick));
+    }
+    body.appendChild(this.row(covered.length > 0 || d.teamsAttend ? "Other participants" : "Participants", selectedBox));
 
     // ONE box for the roster and the directory (tranche 5, F3): the
     // roster matches at once, the directory follows under its own
