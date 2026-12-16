@@ -116,6 +116,75 @@ text stood in `CLAUDE.md` until 2026-12-10 and is unchanged from it.
   review's summary tiles and the task banner heading removed) is
   SOLUTION-CARRYING for the Utilities app only: prod imports the managed
   solution; the LeanBoard app is unchanged. No schema change.
+  v0.107.0 (2026-12-16, SOLUTION-CARRYING: two tables,
+  `ben_ltkmessage` and `ben_ltkmessagemark`; `ben_kind` and
+  `ben_problemjson` on `ben_ltkinitiative`; `ben_problemorder` on
+  `ben_ltksitesettings`; Utilities unchanged: PIECES 2, 3 AND 4 of the
+  cards proposal, `docs/cards-proposal-2026-12-15.md`, cut as ONE
+  release at Ben's word — each piece walked item by item, built in
+  stages, each stage pushed to dev and test-walked. WHAT IT CARRIED:
+  (1) **the Metrics card on a meeting board** (piece 2): the ONE
+  Metrics card takes its list from where it is mounted — the
+  initiative's on an initiative board, the card's own on a meeting
+  board, set under "Card specific" in the card's setup; a metric typed
+  there or picked from the value driver tree by one Add a row; a past
+  meeting shows it as at its own date. (2) **problems** (piece 3): a
+  problem is a ROW OF `ben_ltkinitiative` marked `ben_kind = "problem"`
+  with fixed fields in `ben_problemjson`, which `listInitiatives`
+  leaves out, so none of the readers of initiatives sees one until it
+  is made one; the Problems card (the paper board's columns, each
+  organisation's own order and backlog, on hold standing in the
+  backlog, filters under "Card specific", Past problems, a picture);
+  actions under containment and countermeasure, the link kept on the
+  problem; closing with open actions asks; a flag up the organisation
+  tree one level at a time, acknowledged in one tap; assigning down to
+  any organisation beneath, with the shared message panel; "Make this
+  a problem…" on an action and "Make this an initiative…" on a
+  problem, the same record growing through the one create road
+  (`improvement/createSubmit.ts`). (3) **cascaded messages** (piece
+  4): a message is one row, however far it travels; what happens to it
+  at an organisation — sent, signed off, a question, an answer — is a
+  MARK, rows only ever added and folded in time order, so two
+  sign-offs in the same minute never overwrite each other; "Send
+  down…" by the app's one tick tree, a first send opening on everyone;
+  the Messages card, a row a message and a column for each
+  organisation one level down, a cell counting its branch; sign-off in
+  one tap for the board's own organisation and the team on shift, and
+  by the circle in the list behind a cell, recorded "by X for Y";
+  overdue for a rostered team only once it has worked a shift since
+  the message started; the state colours from the site palette; one
+  thread of questions and feedback, read by everyone the message
+  reached, an entry its writer's to edit and delete; a change of a
+  signed message's words asks whether to keep the sign-offs; Past
+  messages; a picture. (4) **found on the way and fixed for both
+  cards:** the popups' footers are pinned by the app's own rule
+  (`.app-modal-pinned`), which I had not looked for; where a board
+  stands is one function (`store/boardPlace.ts`); one site's tree is a
+  narrow cached read (`store/siteTree.ts`). PRODUCTION: import the
+  managed solution FIRST; install the app; "Lock every older build" —
+  an older build lists every PROBLEM among the initiatives, because
+  only the new build's read leaves them out. THEN: Settings →
+  Improvement → "Problem categories" (five to start: Safety, Quality,
+  Delivery, Cost, People); add "Problems", "Messages" (under Rituals)
+  and "Metrics" to the boards that want them; give teams and areas
+  their owners in Organisation, since a sign-off says "for" them and
+  a send tells them. WENT OUT UNSEEN, and recorded as unseen, not as
+  tested: **piece 4, stage C, test 2 — Ben: "Test in prod"** —
+  overdue on real rosters, the one-tap button following the team on
+  shift, the popup's "Sign off for…", the palette colour; anything
+  needing a SECOND PERSON (dev has one): no ⋮ on another person's
+  thread entry, the "for" in a sign-off, the message panel after a
+  send or an assign (it never addresses the sender) and a message
+  actually sent from it, two people writing or signing at once; an
+  action that needs endorsing closed with its problem; a site admin's
+  or a plain user's view of any of it; a phone. KNOWN AND LEFT: a
+  problem's number can be given twice when two are raised at one site
+  in the same instant; a problem's number shows in an action's popup
+  and not on action rows; Past problems shows no closing day for one
+  that became an initiative; the last sign-off on an overdue message
+  takes its row off the card at once; a message 90 days past its due
+  date leaves every card, and Past messages reads one year back for
+  messages sent from above.)
   v0.106.0 (2026-12-15, SOLUTION-CARRYING: `ben_teams` on
   `ben_ltksitesettings`, `ben_team` on `ben_ltkpeople`, `ben_area` and
   `ben_team` on `ben_ltkboard`; Utilities unchanged — it shares two
@@ -169,8 +238,8 @@ text stood in `CLAUDE.md` until 2026-12-10 and is unchanged from it.
   one; the grid and the wizard's rows on a phone; "Crews once set by
   hand" over real meetings; a held occurrence staying listed after its
   team's place is moved; the people-in-a-team read
-  (`ben_team ne null`) against production's roster. PIECES 2 TO 4 of
-  the proposal are not built.)
+  (`ben_team ne null`) against production's roster. Pieces 2 to 4 of
+  the proposal followed in v0.107.0.)
   v0.105.0 (2026-12-14, app-only, no schema; Utilities unchanged — it
   reaches none of the shared files that changed: the 2026-12-13 issue
   round, 10 reports in six tranches —

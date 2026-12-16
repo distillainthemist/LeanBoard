@@ -631,6 +631,44 @@ workflow (the asset is replaced) and import again.
     Organisation editor, its team rows and the roster grids are modules
     of their own, loaded with their tab — the `settings` chunk is at
     its ceiling.
+  - **Problems and cascaded messages** (the cards proposal, v0.107.0).
+    A PROBLEM is a row of `ben_ltkinitiative` with `kind: "problem"`
+    and its fixed fields in `problem` (`problems/model.ts`): the ONE
+    read `listInitiatives` leaves it out and `listProblems` is the
+    same cached read — never read the initiatives table another way,
+    or every problem becomes an initiative on that screen. A problem,
+    its order and a message are OPEN to anyone who can use the board
+    (Ben, twice): nothing about them asks who owns an organisation. A
+    problem's actions are linked ON THE PROBLEM (`problem.actions`),
+    never on the action; an action reaches an initiative by `applyLink`
+    alone. An initiative is created in ONE place,
+    `improvement/createSubmit.ts` `createFromForm`, for the Improvement
+    tab and for a problem made one. Each organisation's order and
+    backlog are saved by reading the site's afresh and replacing its
+    own entry (`store/problemOrder.ts`); on hold stands in the backlog
+    by `withHeld`, nothing saved. A MESSAGE's row (`ben_ltkmessage`)
+    holds only what its writer sets; what happens to it at an
+    organisation is a MARK (`ben_ltkmessagemark`), and a send or a
+    sign-off is only ever ADDED and folded in time order
+    (`messages/marks.ts`: `reachOf`, `signedOf`) — never keep a
+    delivery on the message's row, where two sign-offs in one minute
+    would overwrite each other. Asking again is a new `rev`, nothing
+    deleted. The one exception is a thread entry, its writer's to edit
+    and delete (`messages/thread.ts`). Messages travel DOWN only
+    (`concernsAt`); overdue is `messages/overdue.ts` over the site's
+    own roster engine; started, running and stale are READ from a
+    message's dates and nothing is written on the day. Where a board
+    stands — its organisation, and the team on shift on a board teams
+    share — is `store/boardPlace.ts`; one site's tree, rosters and
+    owners are `store/siteTree.ts` (narrow, cached; `orgJson()` reads
+    every site's row). Telling people after a step is the ONE panel,
+    `openMessagePanel` with `stepRecipients` and "Skip", the step made
+    first. A card's own settings go under "Card specific"
+    (`CardSettingsEditor.setCardSpecificSlot`); the studio's
+    `editable()` is about STANDARD CONTENT and is never a settings
+    switch. A card popup's footer is pinned: `.app-modal-pinned` with
+    a scrolling `.app-cp-modal-body`. A card's table is kept only
+    where its columns fit, MEASURED (`fit`), and is blocks otherwise.
   - **Issues, load and the second app.** `issues/status.ts` is the
     one status list; `issues/answersCsv.ts`, `answersApply.ts` and
     `importAnswers.ts` are the CSV round trip. The warm-up waits for
@@ -670,6 +708,19 @@ workflow (the asset is replaced) and import again.
   through `orgsOf`). List every reader before saying none. "View as" a
   plain user is a way to see a road that needs someone without rights,
   from one account.
+  From the cards proposal's last three pieces (2026-12-15 to 16): a
+  harness's made-up HOST must have the real one's shape — two faults
+  in a card's settings could not show until the harness opened the
+  real card studio. A push's exit code says nothing: one failed on a
+  DNS error and still ended 0; only "App pushed successfully" in the
+  log counts. Before saying "the app does not do that", look: I told
+  Ben no message was offered when a priority is proposed, and it is.
+  Before building a popup, a list or a picker, find the app's own
+  (`.app-modal-pinned`, the tick tree, the message panel) — I built
+  six popups whose footers scrolled away, beside the rule for it. A
+  grey hint in a box says what the box is FOR, never a made-up entry.
+  A table change updates `docs/architecture.md` in the SAME commit;
+  piece 3's columns went in without it.
 - **One rule, applied everywhere it matters.** A rule that must hold
   for every action or every card lives in ONE pure function and is
   applied at the screen for an honest picture AND at the store's

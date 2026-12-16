@@ -1130,6 +1130,42 @@ boards, in their settings and their columns (`boardAfterRenames`,
 (`screens/orgTeams.ts`) and the roster grids (`screens/rosterGrid.ts`)
 beside it: the `settings` chunk had reached its size ceiling.
 
+
+### 3.10 Problems and cascaded messages (2026-12-16, v0.107.0)
+
+Two cards that are each a WINDOW ONTO AN ORGANISATION — the board's
+own, worked out by `store/boardPlace.ts` — and the records behind them.
+
+**Problems** (`app/src/problems/`, `store/problems.ts`,
+`store/problemOrder.ts`). The middle rung of a ladder: an action that
+did not resolve an issue is made a problem, with a plan; a problem too
+large for that is made an initiative. A problem is a row of
+`ben_ltkinitiative` marked `ben_kind = "problem"`, so it becomes an
+initiative as the SAME record; `listInitiatives` leaves it out until
+then. It remembers where it was raised (`raisedAt`) apart from who owns
+it, which is how a team's problem still shows on the team's list once
+its area owns the initiative, how one assigned down says where it came
+from, and how one raised on a shared board carries the team on shift.
+Its flag travels up the organisation tree a level at a time; assigning
+down goes to any organisation beneath in one step.
+
+**Cascaded messages** (`app/src/messages/`, `store/messages.ts`,
+`store/messageMarks.ts`). A message is written at one organisation and
+sent to chosen organisations beneath; each one it reaches owes a
+sign-off. The message's row holds what its writer sets. Everything
+else is a mark, and what stands is folded from the marks: where it is
+sent (`reachOf`), who has signed (`signedOf`, under the message's
+current asking), its thread (`thread.ts`). A card reads every message
+of its site in one cached read without the details, then the marks of
+those still running in one more; a message's popup reads it afresh.
+Whether a rostered team is overdue is asked of the site's own roster
+engine (`overdue.ts`). Visibility of a thread is app-level: everyone
+the message reached may read all of it.
+
+Both are open to anyone who can use the board they are on. Nothing in
+either asks who owns an organisation; owners are read only to say "for
+whom" a sign-off was given and whom to tell.
+
 ## 4. The document management system
 
 The DMS treats **SharePoint as the source of truth** — documents,

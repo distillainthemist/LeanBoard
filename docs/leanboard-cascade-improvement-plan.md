@@ -1604,6 +1604,36 @@ reschedule/cancel history with a reason picklist.
   roster, so its crew names may change; a person's team, set once in
   Users, decides which shifts' meetings are theirs; until someone is in
   a team they see every occurrence. Pieces 2 to 4 are not built.
+- **2026-12-16 — released as v0.107.0** (SOLUTION-CARRYING: two
+  tables, three columns; Utilities unchanged). **Pieces 2, 3 and 4 of
+  the cards proposal** (`cards-proposal-2026-12-15.md`), cut as one
+  release at Ben's word ("Release once piece 4 is finished"). Piece 2,
+  the Metrics card on a meeting board, walked in three items and
+  test-walked three of three. Piece 3, problems, walked in eight items
+  and built in stages A to E, test-walked three, four, three, three and
+  three. Piece 4, cascaded messages, walked in eight items and built in
+  stages A to E, test-walked three, three, two (one to production),
+  two and two. Decided by Ben in the walks, several against my
+  recommendation: a problem is open to anyone who can use its board,
+  its order included; the Problems card keeps the paper board's table;
+  on hold stands in the backlog; a message is open the same way; every
+  organisation a message is sent to owes a sign-off; one cell that
+  counts its branch, not dots; overdue for a rostered team once it has
+  had a shift; everyone sees the whole thread; a first send opens on
+  everyone; messages travel down only; the sign-off tick is the action
+  card's circle, in the popup only; a thread entry is its writer's,
+  and the message's own organisation deletes any. Raised by Ben in the
+  test walks and built: O-3a to O-3i and O-4a to O-4g in the proposal.
+  Mine to own: I told him no message was offered when a priority is
+  proposed, when it is; I passed the card studio's "standard content"
+  switch to two settings panels and greyed them; I built six popups
+  whose footers scrolled away, against a rule the app already had;
+  piece 3's columns went in without the architecture page.
+  **Production:** import the solution FIRST, install the app, "Lock
+  every older build" (an older build lists problems as initiatives),
+  then Problem categories, the cards on the boards, and owners for
+  teams and areas. **Owed in production:** piece 4 stage C test 2, and
+  everything that needs a second person. The cards proposal is closed.
 - **2026-12-09 — released as v0.104.0** (app-only, no schema;
   Utilities unchanged). **The 2026-12-08 issue round**, 17 reports
   filed against v0.103.1 in production (`issue-review-2026-12-08.md`,
