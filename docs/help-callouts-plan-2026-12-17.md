@@ -477,3 +477,9 @@ any later work in the shell must watch. Fetched on a press: the engine
 in the harness:
 [pictures/stage1-popup-harness.jpg](help/pictures/stage1-popup-harness.jpg).
 Ben's one test walk follows.
+
+#### Stage 1 test walk (Ben, on dev, 2026-12-17)
+
+| Test | Result |
+|---|---|
+| 1, a priority's popup (UAT-PRI-056): the "?" left of ✕, the header's callouts then the tab's, one initiative row carrying its parts, Escape leaving the popup open, Commentary, Charter and History, the "?" key in front of and behind the popup | **PASS** ("Pass, next test") |
