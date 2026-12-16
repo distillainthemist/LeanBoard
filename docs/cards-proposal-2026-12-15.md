@@ -1554,6 +1554,13 @@ On dev `v0.106.0-78-gfb4f624` ("App pushed successfully", 2026-12-16).
 
 **Seen in the harness** (a thread seeded: an answered question, an open one from another department, feedback with a sign-off): the section and its two buttons held until something is typed; a question asked from a team, marked "Open question", the box cleared; the site's card then reading "1 open question" and the team's too; the site answering it and the mark going from every card; feedback added and counted ("2 feedback" at the site and the department, "1 feedback" at the area and the team, each its own branch); a team's popup opening on "This branch (3)" of "Everyone (5)"; the site's with no switch; a sign-off from the list, "Add a note", the note under the row and the department's count going to "3 feedback". **Not seen anywhere:** the thread in a closed meeting; two people writing at once.
 
+On dev `v0.106.0-84-g309e666` ("App pushed successfully", 2026-12-16).
+
+##### Ben's test walk of piece 4, stage D, on dev
+
+| # | Check | Result |
+|---|---|---|
+
 ## Lean principles applied
 
 | Principle | Where |
