@@ -529,3 +529,63 @@ opens a small panel under its button that closes on a press outside.
 | 5, the size, and how it is built | **ALL OF IT, THEN ONE TEST WALK** (Ben, 2026-12-17: "All of it, then one test walk, build it"; recommended this time — the stage is half stage 1's size and uses nothing new). Told to him: about 63 new callouts (the list ~15, the form with the Add metric popup ~34, the board 14); stage 2 about 4 days where the plan said 2.5; the whole piece still about 20. And what changes after the summary: any button a person must find and press is checked by a picture and a press at its place, not by a script |
 
 **Walk closed 2026-12-17; build begun on his word.**
+
+#### Stage 2 built (2026-12-17), in one piece as he chose
+
+| Part | Where |
+|---|---|
+| The words | `docs/help/improvement.md` (prefix `imp`): `imp.list`, `imp.create`, `imp.edit`, `imp.metric`, `imp.board`. New shared pieces in `shared.md`: the initiative form (`shared.initform`, then `shared.initend` for the groups under its metrics), the metric editor (`shared.metrics`), a card on a board (`shared.board.card`) |
+| The list | `helpSurface("imp.list", wrap)` and names in `improvement/improvementTab.ts` |
+| A new initiative | one "?" for the popup, placed by each of its two steps; `imp.create` |
+| Edit details | `improvement/editDetails.ts`; the form names its own parts in `improvement/initiativeForm.ts` |
+| The metric editor and the Add metric popup | `improvement/metricsList.ts`; a priority's Objectives tab now takes `shared.metrics` too (stage 1's gap) |
+| The board | `screens/board.ts` says `helpSurface("imp.board", parent)` for an initiative's board and takes it back on leaving; names in `improvement/boardHeader.ts` and `statusBand.ts`; a card's tile in `controls/BoardGrid/editor.ts` |
+| A harness page | `app/harness/improvement.html` (`?board=1` for the board), under a top bar of the app's shape |
+| Tests | UAT-IMP-034 to 037 |
+
+**The figures, all of help so far.** Ten surfaces; 267 callouts placed,
+206 written; the writing figure 196 of 196.
+
+**Wrong in what I told Ben at the walk — to tell him.**
+
+- *The action card and the Gantt do NOT show their callouts on the
+  board.* A card on a board is a PICTURE of its content (`BoardGrid`
+  draws a snapshot), so nothing inside it is in the page to mark. I
+  said at item 4 they would appear "at no extra cost". The board has
+  the one callout for "a card", as he chose.
+- *"Its template" is not a callout in the List view.* The template is
+  part of the row's grey line there, not a thing of its own. It is one
+  on a tile.
+
+**Changed from the walk, and why.**
+
+- *The Add metric popup's lines follow the fields down the popup*
+  (Name, Tracking, Unit, Rows, Plan, the limits, Cadence), which is
+  not the order the code makes them in.
+- *The form's Rules and Process are a piece of their own*
+  (`shared.initend`): they stand under the metrics on the screen, and a
+  shared piece's callouts come as a block.
+- *Lower limit and Upper limit are one callout,* "The limits".
+- *The band's own "View all stage details" and "＋ Add update" have
+  callouts*; the pane's Add update takes the band's words.
+- *Support needed and Confidential are two callouts,* not one.
+
+**Seen in the harness, each button found by a picture and pressed at
+its place.** The Improvement list: the top bar in view, Help live,
+"The Improvement list" with 16 lines and one row carrying its parts;
+Tiles (5 lines on one tile); Gantt (the window and its ⋮ — no actions
+in the sample data). Edit details: the top bar's Help is "covered by"
+the popup, the popup's "?" reachable, 21 lines with each field headed
+by its own label, Escape leaving the popup open. The Add metric popup:
+its own "?" reachable over Edit details, 8 lines, Escape leaving both
+popups open. An initiative's board: the top bar in view, Help live,
+"An initiative's board" with 9 lines.
+[pictures/stage2-list-harness.jpg](help/pictures/stage2-list-harness.jpg),
+[pictures/stage2-board-harness.jpg](help/pictures/stage2-board-harness.jpg).
+
+**NOT seen anywhere.** The create popup (the sample data has no
+template, so neither step could be shown); the board's side pane open;
+the gate's buttons with a real gate; Support needed, Confidential and
+the working folder on a board; a metric linked to a driver; the Gantt
+with rows; Options on the Add metric popup; the metric editor under a
+priority's own measures; Help greyed on a meeting board.

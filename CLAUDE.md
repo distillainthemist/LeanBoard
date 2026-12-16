@@ -745,10 +745,12 @@ press, look at a picture of the screen and press it by its place
 
 "Help" in the app's top bar, and a "?" in a popup's own header:
 numbered markers on the live screen and a list of what each thing is.
-Stage 0 (the engine, on the Priorities matrix) and stage 1 (the rest of
+Stage 0 (the engine, on the Priorities matrix), stage 1 (the rest of
 Priorities: a priority's popup and all its tabs, adding and pulling a
-priority, the decision zone, the executive summary) built 2026-12-17;
-the plan document holds every decision.
+priority, the decision zone, the executive summary) and stage 2
+(Improvement: the list in its three views, a new initiative and Edit
+details with the Add metric popup, an initiative's board) built
+2026-12-17; the plan document holds every decision.
 
 - **A SCREEN is opened from the top bar, a POPUP from its own header**
   (Ben, 2026-12-17, after testing a "?" in the matrix's toolbar: "Could
@@ -822,7 +824,18 @@ the plan document holds every decision.
   held still; a popup's help is its own "?" — do not make help follow
   the person from surface to surface without asking Ben (he was offered
   it and chose held still, stage 0 walk item 1).
-- Not built: phones, board cards, the Improvement tab (stage 2), a
+- **A card on a board shows a PICTURE of its content** (`BoardGrid`'s
+  snapshot), so nothing inside a card can be marked from the board:
+  an initiative's board has one callout for "a card"
+  (`shared.board.card`). I told Ben the action card's and the Gantt's
+  callouts would show on the board for nothing; they do not. Help on a
+  board is for an INITIATIVE's board only (`screens/board.ts` says
+  `helpSurface("imp.board", parent)` and takes it back on leaving).
+- **Where a shared piece's parts are split by another piece on the
+  screen, split the piece**: the initiative form is `shared.initform`,
+  then `shared.metrics`, then `shared.initend`, so the numbers run down
+  the form.
+- Not built: phones, meeting boards and the inside of board cards, a
   company's own words and each screen's link (stage 3), the dot and
   "seen" (stage 4).
 

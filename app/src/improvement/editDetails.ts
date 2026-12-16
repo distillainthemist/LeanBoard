@@ -7,6 +7,9 @@
 // the spread keeps the record's start period as it is.
 
 import { el, clear } from "../../../shared/ui/dom";
+// help callouts: Edit details is the surface "imp.edit" (docs/help/improvement.md)
+import { helpButton, helpName } from "../help/help";
+import { modalHelp } from "../priorities/dialogs";
 import { parseOrgTree } from "../../../shared/schema/meeting";
 import { appPalettes, improvementSettingsJson, orgJson, prioritySettingsJson, siteCompanies } from "../store/config";
 import { comparePeriods, parsePrioritySettings, periodFor, periodsOnOffer } from "../priorities/model";
@@ -53,6 +56,7 @@ export function openEditDetails(o: EditDetailsOpts): void {
   // the way out (Ben, 2026-10-07: an edit lost to a click off the box)
 
   box.appendChild(el("div", "app-modal-title", "Edit details"));
+  modalHelp({ box }, helpButton("imp.edit", box));
   const body = el("div", "app-cp-modal-body");
   box.appendChild(body);
   body.appendChild(el("div", "app-settings-note", "Loading…"));
@@ -186,7 +190,7 @@ export function openEditDetails(o: EditDetailsOpts): void {
     const footer = el("div", "app-modal-footer");
     const cancel = btn("Cancel", "app-link");
     cancel.addEventListener("click", close);
-    const save = btn("Save details", "app-btn app-btn-primary");
+    const save = helpName("imp.edit.save", btn("Save details", "app-btn app-btn-primary"));
     save.addEventListener("click", () => {
       void (async () => {
         if (form.validate().length > 0) return;

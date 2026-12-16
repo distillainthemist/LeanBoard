@@ -1,0 +1,562 @@
+{
+ "surfaces": [
+  {
+   "id": "imp.list",
+   "title": "The Improvement list",
+   "rev": "1d73067a",
+   "callouts": [
+    {
+     "id": "imp.list.org",
+     "title": "Whose initiatives",
+     "text": "These names show whose initiatives are on screen. Press one to go up, or the last one to switch."
+    },
+    {
+     "id": "imp.list.add",
+     "title": "{label}",
+     "text": "Press this to start a new initiative."
+    },
+    {
+     "id": "imp.list.search",
+     "title": "Search",
+     "text": "Type here to find an initiative by its name."
+    },
+    {
+     "id": "imp.list.filters",
+     "title": "{label}",
+     "text": "Press this to narrow the list, by status and more. A number counts the filters in use."
+    },
+    {
+     "id": "imp.list.views",
+     "title": "List, Tiles and Gantt",
+     "text": "Press one to change how the screen shows the initiatives."
+    },
+    {
+     "id": "imp.list.more",
+     "title": "The ⋮ menu",
+     "text": "This menu holds a report of how often due dates moved."
+    },
+    {
+     "id": "shared.inithead",
+     "title": "The columns",
+     "text": "These headings name the columns. Done, Future and Late sit over the three action circles."
+    },
+    {
+     "id": "shared.initrow",
+     "title": "An initiative",
+     "text": "Each row is one initiative. Press it to open its board."
+    },
+    {
+     "id": "shared.initrow.status",
+     "title": "Its status",
+     "text": "The coloured edge and the tag show how the initiative is going."
+    },
+    {
+     "id": "shared.initrow.why",
+     "title": "The reasons",
+     "text": "Press this to read why the initiative has its status."
+    },
+    {
+     "id": "shared.initrow.owner",
+     "title": "Its owner",
+     "text": "This line names the owner of the initiative."
+    },
+    {
+     "id": "shared.initrow.stage",
+     "title": "The stage",
+     "text": "This shows the stage the initiative has reached."
+    },
+    {
+     "id": "shared.initrow.actions",
+     "title": "The action circles",
+     "text": "The circles count its actions: done, future and late."
+    },
+    {
+     "id": "shared.initrow.metrics",
+     "title": "Key metrics",
+     "text": "Each small chart is one key metric. Point at one to read its latest reading and its plan."
+    },
+    {
+     "id": "shared.initrow.support",
+     "title": "Support needed",
+     "text": "This column shows the note that someone wrote when they asked for support."
+    },
+    {
+     "id": "imp.list.row.org",
+     "title": "Its organisation",
+     "text": "This names the organisation that owns the initiative.",
+     "in": "shared.initrow"
+    },
+    {
+     "id": "imp.list.row.role",
+     "title": "Your role",
+     "text": "This shows your role on the initiative, where you have one.",
+     "in": "shared.initrow"
+    },
+    {
+     "id": "imp.list.row.menu",
+     "title": "The row's ⋮",
+     "text": "This menu opens the initiative, edits its details, flags it or archives it.",
+     "in": "shared.initrow"
+    },
+    {
+     "id": "imp.list.tile",
+     "title": "A tile",
+     "text": "Each tile is one initiative, and its coloured edge shows how it is going. Press it to open its board."
+    },
+    {
+     "id": "imp.list.tile.template",
+     "title": "Its template",
+     "text": "This names the template the initiative follows."
+    },
+    {
+     "id": "imp.list.tile.stage",
+     "title": "Its stage",
+     "text": "This shows the stage the initiative has reached."
+    },
+    {
+     "id": "imp.list.tile.metric",
+     "title": "Its first metric",
+     "text": "This is its first key metric, with the latest reading.",
+     "at": "left"
+    },
+    {
+     "id": "imp.list.tile.actions",
+     "title": "The action circles",
+     "text": "The circles count its actions: done, future and late."
+    },
+    {
+     "id": "shared.gantt.range",
+     "title": "The window",
+     "text": "Choose how many weeks the Gantt shows. The arrows move the window."
+    },
+    {
+     "id": "shared.gantt.more",
+     "title": "The Gantt's ⋮",
+     "text": "This menu exports the Gantt."
+    },
+    {
+     "id": "shared.gantt.today",
+     "title": "Today",
+     "text": "This line marks today."
+    },
+    {
+     "id": "shared.gantt.row",
+     "title": "An action's bar",
+     "text": "Each row is one action. Its bar runs from its start date to its due date."
+    },
+    {
+     "id": "shared.gantt.stage",
+     "title": "An initiative's stages",
+     "text": "These bars show the stages of the initiative and their dates."
+    }
+   ]
+  },
+  {
+   "id": "imp.create",
+   "title": "A new initiative",
+   "rev": "eea59344",
+   "callouts": [
+    {
+     "id": "imp.create.template",
+     "title": "A template",
+     "text": "Each tile is one way to run an initiative. Press one to choose it."
+    },
+    {
+     "id": "shared.initform.title",
+     "title": "{label}",
+     "text": "The title names the initiative wherever the app lists it."
+    },
+    {
+     "id": "shared.initform.start",
+     "title": "{label}",
+     "text": "This is the year the initiative starts. It shows from that year until it is complete."
+    },
+    {
+     "id": "shared.initform.desc",
+     "title": "{label}",
+     "text": "The description says what the initiative sets out to do."
+    },
+    {
+     "id": "shared.initform.org",
+     "title": "{label}",
+     "text": "This is the organisation that owns the initiative."
+    },
+    {
+     "id": "shared.initform.others",
+     "title": "{label}",
+     "text": "The initiative also shows in each organisation you add here."
+    },
+    {
+     "id": "shared.initform.priorities",
+     "title": "{label}",
+     "text": "These are the priorities the initiative serves. One of them is its primary."
+    },
+    {
+     "id": "shared.initform.roles",
+     "title": "{label}",
+     "text": "Each role names the people who hold it on this initiative."
+    },
+    {
+     "id": "shared.initform.details",
+     "title": "The template's fields",
+     "text": "These fields come from the template of the initiative."
+    },
+    {
+     "id": "shared.metrics.row",
+     "title": "A metric",
+     "text": "Each row is one metric."
+    },
+    {
+     "id": "shared.metrics.row.star",
+     "title": "Its star",
+     "text": "The star makes it a key metric. Key metrics show on the initiative's row."
+    },
+    {
+     "id": "shared.metrics.row.objective",
+     "title": "Its objective",
+     "text": "The objective says in words what the metric should reach.",
+     "at": "top"
+    },
+    {
+     "id": "shared.metrics.row.plan",
+     "title": "Its plan and limits",
+     "text": "These numbers are the plan and the limits. A reading beyond a limit shows red.",
+     "at": "bottom"
+    },
+    {
+     "id": "shared.metrics.row.edit",
+     "title": "{label}",
+     "text": "Press this to change the metric's name, unit, plan, limits or cadence."
+    },
+    {
+     "id": "shared.metrics.row.link",
+     "title": "{label}",
+     "text": "Press this to link the metric to a value driver. Both then share one set of readings."
+    },
+    {
+     "id": "shared.metrics.row.promote",
+     "title": "{label}",
+     "text": "Press this to make the metric a value driver of its own."
+    },
+    {
+     "id": "shared.metrics.row.remove",
+     "title": "Remove",
+     "text": "Press this to remove the metric.",
+     "at": "right"
+    },
+    {
+     "id": "shared.metrics.fromtree",
+     "title": "{label}",
+     "text": "Press this to add a metric that a value driver already holds."
+    },
+    {
+     "id": "shared.metrics.own",
+     "title": "{label}",
+     "text": "Press this to define a new metric here."
+    },
+    {
+     "id": "shared.initend.rules",
+     "title": "The rules",
+     "text": "Confidential hides the initiative from all but its own people. Endorsement makes a closed action wait for approval."
+    },
+    {
+     "id": "shared.initend.process",
+     "title": "The process",
+     "text": "This names the process the work improves. You can leave it empty."
+    },
+    {
+     "id": "imp.create.back",
+     "title": "{label}",
+     "text": "Press this to pick a different template."
+    },
+    {
+     "id": "imp.create.save",
+     "title": "{label}",
+     "text": "Press this to create the initiative. The form points at anything it still needs."
+    }
+   ]
+  },
+  {
+   "id": "imp.edit",
+   "title": "An initiative's details",
+   "rev": "96a4389d",
+   "callouts": [
+    {
+     "id": "shared.initform.title",
+     "title": "{label}",
+     "text": "The title names the initiative wherever the app lists it."
+    },
+    {
+     "id": "shared.initform.start",
+     "title": "{label}",
+     "text": "This is the year the initiative starts. It shows from that year until it is complete."
+    },
+    {
+     "id": "shared.initform.desc",
+     "title": "{label}",
+     "text": "The description says what the initiative sets out to do."
+    },
+    {
+     "id": "shared.initform.org",
+     "title": "{label}",
+     "text": "This is the organisation that owns the initiative."
+    },
+    {
+     "id": "shared.initform.others",
+     "title": "{label}",
+     "text": "The initiative also shows in each organisation you add here."
+    },
+    {
+     "id": "shared.initform.priorities",
+     "title": "{label}",
+     "text": "These are the priorities the initiative serves. One of them is its primary."
+    },
+    {
+     "id": "shared.initform.roles",
+     "title": "{label}",
+     "text": "Each role names the people who hold it on this initiative."
+    },
+    {
+     "id": "shared.initform.details",
+     "title": "The template's fields",
+     "text": "These fields come from the template of the initiative."
+    },
+    {
+     "id": "shared.metrics.row",
+     "title": "A metric",
+     "text": "Each row is one metric."
+    },
+    {
+     "id": "shared.metrics.row.star",
+     "title": "Its star",
+     "text": "The star makes it a key metric. Key metrics show on the initiative's row."
+    },
+    {
+     "id": "shared.metrics.row.objective",
+     "title": "Its objective",
+     "text": "The objective says in words what the metric should reach.",
+     "at": "top"
+    },
+    {
+     "id": "shared.metrics.row.plan",
+     "title": "Its plan and limits",
+     "text": "These numbers are the plan and the limits. A reading beyond a limit shows red.",
+     "at": "bottom"
+    },
+    {
+     "id": "shared.metrics.row.edit",
+     "title": "{label}",
+     "text": "Press this to change the metric's name, unit, plan, limits or cadence."
+    },
+    {
+     "id": "shared.metrics.row.link",
+     "title": "{label}",
+     "text": "Press this to link the metric to a value driver. Both then share one set of readings."
+    },
+    {
+     "id": "shared.metrics.row.promote",
+     "title": "{label}",
+     "text": "Press this to make the metric a value driver of its own."
+    },
+    {
+     "id": "shared.metrics.row.remove",
+     "title": "Remove",
+     "text": "Press this to remove the metric.",
+     "at": "right"
+    },
+    {
+     "id": "shared.metrics.fromtree",
+     "title": "{label}",
+     "text": "Press this to add a metric that a value driver already holds."
+    },
+    {
+     "id": "shared.metrics.own",
+     "title": "{label}",
+     "text": "Press this to define a new metric here."
+    },
+    {
+     "id": "shared.initend.rules",
+     "title": "The rules",
+     "text": "Confidential hides the initiative from all but its own people. Endorsement makes a closed action wait for approval."
+    },
+    {
+     "id": "shared.initend.process",
+     "title": "The process",
+     "text": "This names the process the work improves. You can leave it empty."
+    },
+    {
+     "id": "imp.edit.save",
+     "title": "{label}",
+     "text": "Press this to save your changes."
+    }
+   ]
+  },
+  {
+   "id": "imp.metric",
+   "title": "A metric",
+   "rev": "211b3c93",
+   "callouts": [
+    {
+     "id": "imp.metric.name",
+     "title": "{label}",
+     "text": "The name is what people see on charts and rows."
+    },
+    {
+     "id": "imp.metric.tracking",
+     "title": "{label}",
+     "text": "Tracking sets how people record the metric: a number, good or bad, or a choice from a list."
+    },
+    {
+     "id": "imp.metric.options",
+     "title": "{label}",
+     "text": "These are the choices people pick from."
+    },
+    {
+     "id": "imp.metric.unit",
+     "title": "{label}",
+     "text": "The unit follows each number, such as min or %."
+    },
+    {
+     "id": "imp.metric.rows",
+     "title": "Rows",
+     "text": "Tick the rows the grid should take for each period, besides the actual reading."
+    },
+    {
+     "id": "imp.metric.plan",
+     "title": "{label}",
+     "text": "The plan is the number the metric should reach."
+    },
+    {
+     "id": "imp.metric.limits",
+     "title": "The limits",
+     "text": "A reading beyond a limit shows red. Leave a limit empty to have none."
+    },
+    {
+     "id": "imp.metric.cadence",
+     "title": "{label}",
+     "text": "Cadence sets how often people enter a reading: by day, week, month, quarter or year."
+    },
+    {
+     "id": "imp.metric.save",
+     "title": "{label}",
+     "text": "Press this to save the metric."
+    }
+   ]
+  },
+  {
+   "id": "imp.board",
+   "title": "An initiative's board",
+   "rev": "af6dc9c1",
+   "callouts": [
+    {
+     "id": "imp.board.stage",
+     "title": "The stage",
+     "text": "This shows the stage the initiative has reached."
+    },
+    {
+     "id": "imp.board.flag",
+     "title": "Support needed",
+     "text": "This marks an initiative that has asked for support. Point at it to read what it needs."
+    },
+    {
+     "id": "imp.board.conf",
+     "title": "Confidential",
+     "text": "Only the initiative's people and its organisation's owners can see it."
+    },
+    {
+     "id": "imp.board.attach",
+     "title": "Attachments and links",
+     "text": "This counts the initiative's attachments and links. Press it to go to them."
+    },
+    {
+     "id": "imp.board.folder",
+     "title": "{label}",
+     "text": "Press this to open the initiative's working folder in a new tab."
+    },
+    {
+     "id": "imp.board.stages",
+     "title": "Current stage, or all",
+     "text": "Choose to see the cards of the current stage, or of every stage."
+    },
+    {
+     "id": "imp.board.more",
+     "title": "The ⋮ menu",
+     "text": "This menu holds Edit details, a link to copy, and more."
+    },
+    {
+     "id": "imp.board.band",
+     "title": "The status band",
+     "text": "The band shows the current stage, its gate and the latest update."
+    },
+    {
+     "id": "imp.board.band.stage",
+     "title": "Stage and gate",
+     "text": "This shows every stage in order, and what the current gate needs.",
+     "at": "top"
+    },
+    {
+     "id": "imp.board.band.gate",
+     "title": "The gate's buttons",
+     "text": "Press these to request the gate, approve it or decline it."
+    },
+    {
+     "id": "imp.board.band.all",
+     "title": "{label}",
+     "text": "Press this to open the side pane at the list of stages."
+    },
+    {
+     "id": "imp.board.band.update",
+     "title": "The latest update",
+     "text": "This is the latest update on the initiative.",
+     "at": "top"
+    },
+    {
+     "id": "imp.board.band.add",
+     "title": "{label}",
+     "text": "Press this to write an update on the initiative."
+    },
+    {
+     "id": "shared.board.card",
+     "title": "A card",
+     "text": "Each card holds one part of the work. Press it to open it.",
+     "at": "top"
+    },
+    {
+     "id": "imp.board.details",
+     "title": "Key details",
+     "text": "These lines give the organisation, the year, the priority and the people."
+    },
+    {
+     "id": "imp.board.rail",
+     "title": "The stages",
+     "text": "Each line is one stage, with its target date and its gate's approvals."
+    },
+    {
+     "id": "imp.board.rail.gate",
+     "title": "A gate's buttons",
+     "text": "Press these to request the gate, approve it or decline it."
+    },
+    {
+     "id": "imp.board.rail.revert",
+     "title": "{label}",
+     "text": "Press this to take the initiative back to an earlier stage."
+    },
+    {
+     "id": "imp.board.updates",
+     "title": "Updates",
+     "text": "Every update on the initiative is here, the newest first."
+    },
+    {
+     "id": "imp.board.updates.add",
+     "title": "{label}",
+     "text": "Press this to write an update on the initiative."
+    },
+    {
+     "id": "imp.board.files",
+     "title": "Attachments and links",
+     "text": "Files and links that belong to the initiative sit here."
+    }
+   ]
+  }
+ ]
+}

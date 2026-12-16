@@ -5,6 +5,11 @@
 // Link… / Promote… an own metric into the tree later · ×.
 
 import { el, clear } from "../../../shared/ui/dom";
+// help callouts: the editor sits in the initiative form and under a
+// priority's own measures, so it names its parts under "shared."; its Add
+// metric popup is the surface "imp.metric" (docs/help/improvement.md)
+import { helpButton, helpName } from "../help/help";
+import { modalHelp } from "../priorities/dialogs";
 import { promptConfirm } from "../prompts";
 import { listDrivers, saveDriver } from "../store/valueDrivers";
 import { listSpecSeries, putDriverSpec, seedDriverSpecIfEmpty } from "../store/driverSeries";
@@ -124,10 +129,10 @@ export function renderMetricsList(o: MetricsListOpts): { refresh: () => void } {
       box.appendChild(el("div", "app-cp-muted", o.noTree === true || noun !== "initiative" ? `No metrics on this ${noun} yet.` : `No metrics yet — pick one from the value driver tree, or propose one for this ${noun}.`));
     }
     o.metrics.forEach((m, idx) => {
-      const row = el("div", "app-im-metricrow");
+      const row = helpName("shared.metrics.row", el("div", "app-im-metricrow"));
       // ★ starred (several may be): the starred set headlines the
       // priorities Objectives row; the first starred is the register's
-      const star = btn(m.primary ? "★" : "☆", "app-im-metricstar" + (m.primary ? " app-im-metricstar-on" : ""));
+      const star = helpName("shared.metrics.row.star", btn(m.primary ? "★" : "☆", "app-im-metricstar" + (m.primary ? " app-im-metricstar-on" : "")));
       // the star marks a KEY metric; it no longer puts one on a
       // priority's tile (the one list of measures, 2026-11-27), and the
       // old words promised that it did (report 2, 2026-12-08)
@@ -148,7 +153,7 @@ export function renderMetricsList(o: MetricsListOpts): { refresh: () => void } {
       } else name.appendChild(el("span", "app-im-metrickind", `· ${noun}-specific`));
       main.appendChild(name);
       // objective: a short sentence, edited in place
-      const obj = el("input", "app-input app-im-metricobj") as HTMLInputElement;
+      const obj = helpName("shared.metrics.row.objective", el("input", "app-input app-im-metricobj") as HTMLInputElement);
       obj.value = m.objective ?? "";
       obj.placeholder = "Objective — e.g. lift first-pass yield to 95% by December";
       obj.title = "Shown as “Name: objective” on the priority's Objectives row";
@@ -208,21 +213,21 @@ export function renderMetricsList(o: MetricsListOpts): { refresh: () => void } {
         if (rows.plan) spec.appendChild(numIn("plan", m.target, (v) => (m.target = v), "app-im-target"));
         if (rows.usl) spec.appendChild(numIn("upper", m.usl, (v) => (m.usl = v), "app-im-limit"));
       }
-      row.appendChild(spec);
+      row.appendChild(helpName("shared.metrics.row.plan", spec));
       // own metrics: into the tree
       const acts = el("div", "app-im-metricacts");
       if (kindOf(m) === "own") {
-        const edit = btn("Edit…", "app-link");
+        const edit = helpName("shared.metrics.row.edit", btn("Edit…", "app-link"));
         edit.title = "Change the name, unit, plan and limits, tracking, cadence or rows";
         edit.addEventListener("click", () => openOwnForm(m));
         acts.appendChild(edit);
       }
       if (kindOf(m) === "own" && o.noRelink !== true) {
-        const link = btn("Link…", "app-link");
+        const link = helpName("shared.metrics.row.link", btn("Link…", "app-link"));
         link.title = "Link to an existing driver — its series takes this metric's points";
         link.addEventListener("click", () => void linkOwn(m));
         acts.appendChild(link);
-        const promote = btn("Promote…", "app-link");
+        const promote = helpName("shared.metrics.row.promote", btn("Promote…", "app-link"));
         promote.disabled = !o.canPromote;
         promote.title = o.canPromote ? "Create a driver in the tree from this metric" : "Promoting needs the Value-drivers editor role";
         promote.addEventListener("click", () => void promoteOwn(m));
@@ -230,7 +235,7 @@ export function renderMetricsList(o: MetricsListOpts): { refresh: () => void } {
       }
       // a linked metric can be re-linked or set free again (2026-11-25)
       if (kindOf(m) === "driver" && o.noRelink !== true) {
-        const change = btn("Change link…", "app-link");
+        const change = helpName("shared.metrics.row.link", btn("Change link…", "app-link"));
         change.title = "Link to another driver, or change between Drives and Leads";
         change.addEventListener("click", () => void linkOwn(m));
         acts.appendChild(change);
@@ -240,7 +245,7 @@ export function renderMetricsList(o: MetricsListOpts): { refresh: () => void } {
         acts.appendChild(un);
       }
       for (const tool of o.rowTools?.(m) ?? []) acts.appendChild(tool);
-      const x = btn("×", "app-im-link-x");
+      const x = helpName("shared.metrics.row.remove", btn("×", "app-im-link-x"));
       x.title = "Remove metric";
       x.addEventListener("click", () => {
         void (async () => {
@@ -271,9 +276,9 @@ export function renderMetricsList(o: MetricsListOpts): { refresh: () => void } {
       box.appendChild(row);
     });
     const adders = el("div", "app-im-metricadders");
-    const fromTree = btn("＋ From the value driver tree");
+    const fromTree = helpName("shared.metrics.fromtree", btn("＋ From the value driver tree"));
     fromTree.addEventListener("click", () => void addFromTree());
-    const own = btn(noun !== "initiative" ? "＋ Add metric" : "＋ Initiative-specific metric");
+    const own = helpName("shared.metrics.own", btn(noun !== "initiative" ? "＋ Add metric" : "＋ Initiative-specific metric"));
     own.addEventListener("click", () => openOwnForm());
     const max = typeof o.max === "function" ? o.max() : o.max;
     const full = max !== undefined && o.metrics.length >= max;
@@ -324,15 +329,17 @@ export function renderMetricsList(o: MetricsListOpts): { refresh: () => void } {
     const scrim = el("div", "app-modal-overlay");
     const dlg = el("div", "app-modal");
     dlg.appendChild(el("div", "app-modal-title", existing ? `Edit metric — ${existing.name}` : noun !== "initiative" ? "Add metric" : "Initiative-specific metric"));
+    modalHelp({ box: dlg }, helpButton("imp.metric", dlg));
     if (noun === "initiative") dlg.appendChild(el("div", "app-modal-note", "Measured on this initiative's own KPI card. It can be linked to, or promoted into, the value driver tree later."));
     const field = (label: string, control: HTMLElement) => {
       const f = el("div", "app-field");
       f.append(el("span", "app-field-label", label), control);
       dlg.appendChild(f);
+      return f;
     };
     const nameIn = el("input", "app-input") as HTMLInputElement;
     nameIn.placeholder = "e.g. Changeover time";
-    field("Name", nameIn);
+    helpName("imp.metric.name", field("Name", nameIn));
     // required: a small red asterisk, and the primary button waits for it
     const star = el("sup", "app-req-star", "*");
     star.title = "Required";
@@ -340,7 +347,7 @@ export function renderMetricsList(o: MetricsListOpts): { refresh: () => void } {
     nameIn.closest(".app-field")?.querySelector(".app-field-label")?.appendChild(star);
     const unitIn = el("input", "app-input") as HTMLInputElement;
     unitIn.placeholder = "min, %, $, kL";
-    field("Unit", unitIn);
+    helpName("imp.metric.unit", field("Unit", unitIn));
     const numField = (label: string, hint: string) => {
       const inp = el("input", "app-input") as HTMLInputElement;
       inp.type = "number";
@@ -356,9 +363,9 @@ export function renderMetricsList(o: MetricsListOpts): { refresh: () => void } {
     const tgtIn = numField("Plan (target)", "the number to reach");
     const lslIn = numField("Lower limit", "below this = red (blank = none)");
     const uslIn = numField("Upper limit", "above this = red (blank = none)");
-    rowInputs.plan = tgtIn.closest(".app-field") as HTMLElement;
-    rowInputs.lsl = lslIn.closest(".app-field") as HTMLElement;
-    rowInputs.usl = uslIn.closest(".app-field") as HTMLElement;
+    rowInputs.plan = helpName("imp.metric.plan", tgtIn.closest(".app-field") as HTMLElement);
+    rowInputs.lsl = helpName("imp.metric.limits", lslIn.closest(".app-field") as HTMLElement);
+    rowInputs.usl = helpName("imp.metric.limits", uslIn.closest(".app-field") as HTMLElement);
     for (const [k, l] of [["plan", "Plan"], ["forecast", "Forecast"], ["lsl", "Lower limit"], ["usl", "Upper limit"]] as [keyof SpecRows, string][]) {
       const lab = el("label", "app-im-rowchk");
       const cb = el("input") as HTMLInputElement;
@@ -372,7 +379,7 @@ export function renderMetricsList(o: MetricsListOpts): { refresh: () => void } {
       lab.append(cb, el("span", undefined, l));
       rowsBox.appendChild(lab);
     }
-    const rowsField = el("div", "app-field");
+    const rowsField = helpName("imp.metric.rows", el("div", "app-field"));
     // on a priority the three hints are tooltips, not sentences under
     // the fields (lean dialog chrome, Ben, 2026-11-17)
     const lean = noun !== "initiative";
@@ -394,10 +401,10 @@ export function renderMetricsList(o: MetricsListOpts): { refresh: () => void } {
       op.value = v;
       trk.appendChild(op);
     }
-    field("Tracking", trk);
+    helpName("imp.metric.tracking", field("Tracking", trk));
     // picklist: the options and the state each means
     const optBox = el("div", "app-im-optlist");
-    const optField = el("div", "app-field");
+    const optField = helpName("imp.metric.options", el("div", "app-field"));
     optField.append(el("span", "app-field-label", "Options"), optBox);
     optField.hidden = true;
     dlg.appendChild(optField);
@@ -419,7 +426,7 @@ export function renderMetricsList(o: MetricsListOpts): { refresh: () => void } {
       if (c === (existing?.cadence ?? "weekly")) op.selected = true;
       cad.appendChild(op);
     }
-    field("Cadence", cad);
+    helpName("imp.metric.cadence", field("Cadence", cad));
     if (lean) cad.title = "The period values are entered by: a column per day, week, month, quarter or year.";
     else dlg.appendChild(el("div", "app-field-hint", "The period the KPI card's grid enters values by — a column per day, week, month, quarter or year."));
     // editing: the form opens on the metric as it stands
@@ -457,7 +464,7 @@ export function renderMetricsList(o: MetricsListOpts): { refresh: () => void } {
     const foot = el("div", "app-modal-footer");
     const cancel = btn("Cancel", "app-link");
     cancel.addEventListener("click", () => scrim.remove());
-    const add = btn(existing ? "Save" : "Add metric", "app-btn app-btn-primary");
+    const add = helpName("imp.metric.save", btn(existing ? "Save" : "Add metric", "app-btn app-btn-primary"));
     add.addEventListener("click", () => {
       const nm = nameIn.value.trim();
       if (nm === "") {

@@ -379,3 +379,48 @@ steps:
 3. Scroll to the foot of the form.
 4. Press ＋ New and choose a template. Read the same two places.
 expected: step 1 the card's line reads "Where it is owned. It is also shown in each other organisation you add."; under Site · department · area a row labelled "Other organisations" holds Site, Department and "＋ Add other organisation" on one line, in view with no click — there is no "Also shown in" fold, and no line saying "Only its own organisation"; Process is not in this card; step 2 the site appears as a chip above the row and goes again; step 3 "Process" is the last card, after Rules, and follows the site chosen at the top; step 4 the same layout on a new initiative
+
+## Journey 4 — Help callouts on Improvement (help callouts plan 2026-12-17, stage 2)
+
+### UAT-IMP-034 — Help on the Improvement list, in its three views
+persona: member
+modules: improvement/improvementTab.ts improvement/initiativeRow.ts help/help.ts help/helpEngine.ts
+preconditions: a desktop window at least 900 px wide; an Improvement tab with several initiatives, some with actions and key metrics, at least one where the viewer has a role
+steps:
+1. Improvement tab, on List. Press Help in the app's top bar.
+2. Close help. Switch to Tiles and press Help.
+3. Close help. Switch to Gantt and press Help.
+4. Close help. Press Filters, then try to press Help.
+expected: step 1 the list is headed "The Improvement list": "Whose initiatives", "＋ Initiative", "Search", "Filters", "List, Tiles and Gantt", "The ⋮ menu", then "The columns" and ONE row carrying "An initiative", "Its status", "The reasons" where it has any, "Its owner", "The stage", "The action circles" where it has actions, "Key metrics", "Its organisation", "Your role" and "The row's ⋮" — the row's words are the ones a priority's Initiatives tab shows; step 2 the row's lines give way to ONE tile's: "A tile", "Its template", "Its stage", "Its first metric", "The action circles"; step 3 the Gantt's: "The window", "The Gantt's ⋮", "Today", "An action's bar", "An initiative's stages"; step 4 pressing Help closes the Filters panel first, and help then shows the list's callouts — the panel has no help of its own (its callout is on its button)
+
+### UAT-IMP-035 — Help on a new initiative and on Edit details: one form, one set of words
+persona: lead
+modules: improvement/improvementTab.ts improvement/editDetails.ts improvement/initiativeForm.ts improvement/metricsList.ts help/help.ts
+preconditions: an active template with its own fields; an initiative the viewer may edit, with two metrics, one linked to a value driver
+steps:
+1. Press ＋ Initiative. In the popup, press the "?" at the right end of its title row.
+2. Close help, choose a template, and press the "?" again.
+3. Press Escape once with help open. Cancel the popup.
+4. Open an initiative's ⋮ and choose Edit details…. Press its "?".
+5. Compare the lines with those of step 2.
+expected: step 1 "A template" on ONE of the template tiles; step 2 the form's lines in the order they stand on the screen, each field headed by its OWN label read off the screen: Title, Start year, Description, Site · department · area, Other organisations, Linked priorities, Roles, "The template's fields", then the metrics ("A metric" with "Its star", "Its objective", "Its plan and limits", "Edit…", "Link…" or "Change link…", "Promote…" and "Remove" on ONE row; the two buttons that add a metric), then "The rules" and "The process", then "‹ Back" and "Create initiative"; step 3 Escape closes help and the popup stays open; step 4 the same lines for the same form, ending in "Save details" and with no "‹ Back"; step 5 the words of every shared line are identical in the two popups
+
+### UAT-IMP-036 — Help on the Add metric popup, and under a priority's own measures
+persona: lead
+modules: improvement/metricsList.ts priorities/measuresTab.ts help/help.ts
+preconditions: as UAT-IMP-035; a priority the viewer manages whose measures have been converted
+steps:
+1. In Edit details press the button that adds a metric of the initiative's own. In the popup that opens, press its "?".
+2. Close help. Change Tracking to a choice from a list and press "?" again.
+3. Close both popups. Open the priority, its Objectives tab, press Edit objectives, and press the priority's "?".
+expected: step 1 the popup's own "?" sits at the right end of its title row; the lines follow the fields down the popup: Name, Tracking, Unit, Rows, Plan (target), "The limits", Cadence, and the save button by its own word; step 2 "Options" joins them, after Tracking; step 3 under "Its own measures" the metric editor's lines show as they do in Edit details ("A metric" and what is on its row, and the button that adds one)
+
+### UAT-IMP-037 — Help on an initiative's board
+persona: lead
+modules: improvement/boardHeader.ts improvement/statusBand.ts screens/board.ts help/help.ts
+preconditions: an initiative with stages and a gate, a working folder, at least one update, and cards on its board; a meeting board
+steps:
+1. Open the initiative's board. Look at Help in the top bar, and press it.
+2. Close help. Open the side pane with the handle at the board's right edge, and press Help.
+3. Close help. Go back to the Improvement tab, then open a MEETING board.
+expected: step 1 the top bar is in view on the board and Help is live; the list is headed "An initiative's board": "The stage", "Support needed" and "Confidential" where set, "Attachments and links", "📁 Working folder" where one is set, "Current stage, or all", "The ⋮ menu", "The status band" with "Stage and gate", "View all stage details", "The gate's buttons" for someone who may act, "The latest update" and "＋ Add update" for someone with a role, and "A card" on ONE of the cards; a card shows a picture of its content, so nothing INSIDE a card is marked; step 2 the pane's lines join them: "Key details", "The stages" with "A gate's buttons" and the revert link for those who may, "Updates" with "Add update", and "Attachments and links"; step 3 Help is live again on the Improvement tab, and GREYED on a meeting board (boards other than an initiative's have no help yet)

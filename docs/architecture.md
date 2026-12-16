@@ -1214,9 +1214,11 @@ screen and one list of what each thing is
   title row, by `modalHelp`). The engine catches its keys at the
   window, so Escape closes help and not the popup beneath.
 
-Stage 1 (2026-12-17) added the rest of Priorities: five surfaces, 155
-callouts placed, 138 written. Stages 2 to 4 (Improvement, a company's
-own words and links, the dot) are not built. No table yet: the override
+Stage 1 (2026-12-17) added the rest of Priorities; stage 2 (the same
+day) added Improvement: the list, a new initiative, Edit details, the
+Add metric popup and an initiative's board. Ten surfaces in all, 267
+callouts placed, 206 written. Stages 3 and 4 (a company's own words and
+links, the dot) are not built. No table yet: the override
 table arrives with stage 3.
 
 ## 4. The document management system

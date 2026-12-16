@@ -17,6 +17,9 @@ import { applyHostTier } from "../../shared/ui/tier";
 import { applyThemeVars, defaultTheme, parseColor, textOn, Theme } from "../../shared/tokens";
 import { LTK_BASE_CSS } from "../../shared/ui/baseCss";
 import { clear, el, ensureStylesheet } from "../../shared/ui/dom";
+// help callouts: a card's tile on a board, named once for every board
+// (docs/help/shared.md)
+import { helpName } from "../../shared/ui/helpName";
 import { parsePrompts, Prompts, renderTitleBar, renderGhost } from "../../shared/ui/chrome";
 import { makeInteractive } from "../../shared/interact/drag";
 import {
@@ -504,7 +507,7 @@ export class BoardGridView {
     const slot = el("div", "ltk-bg-slot");
     this.placeSlot(slot, placed.col, placed.row, placed.w, placed.h);
     const anchorPos = cellPos(this.cols, placed.col, placed.row);
-    const card = el("div", "ltk-bg-tile" + (tile.ring === true ? " ltk-bg-tile-ring" : ""));
+    const card = helpName("shared.board.card", el("div", "ltk-bg-tile" + (tile.ring === true ? " ltk-bg-tile-ring" : "")));
     slot.appendChild(card);
 
     const snap = el("div", "ltk-bg-snap");

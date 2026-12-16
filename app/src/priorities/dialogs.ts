@@ -202,7 +202,7 @@ export function field(label: string, control: HTMLElement, hint?: string): HTMLE
 /** A popup's own "?" (help callouts, docs/help-callouts-plan-2026-12-17.md):
  *  at the right end of its title row — a popup covers the app's top
  *  bar, where a screen's Help lives. Pass `helpButton("<surface>", m.box)`. */
-export function modalHelp(m: ModalHandle, button: HTMLButtonElement): void {
+export function modalHelp(m: { box: HTMLElement }, button: HTMLButtonElement): void {
   const title = m.box.querySelector<HTMLElement>(":scope > .app-modal-title");
   if (!title) return;
   const row = el("div", "app-modal-titlerow");

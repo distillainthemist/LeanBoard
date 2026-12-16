@@ -14,6 +14,9 @@
 // harness mounts it with stubs.
 
 import { el, clear, onEscape } from "../../../shared/ui/dom";
+// help callouts: this form is drawn by the create popup and by Edit
+// details, so it names its own parts under "shared." (docs/help/shared.md)
+import { helpName } from "../help/help";
 import { listKeys } from "../../../shared/ui/typeAhead";
 import type { OrgSite } from "../../../shared/schema/meeting";
 import { settingsSection } from "../settingsSection";
@@ -179,11 +182,11 @@ export function renderInitiativeForm(o: InitiativeFormOpts): InitiativeFormHandl
       startYear.appendChild(opt);
     }
     startYear.title = "The year this initiative starts in. It is listed from that year until it is completed.";
-    const titleRow = row(field("Title", title), field("Start year", startYear));
+    const titleRow = row(helpName("shared.initform.title", field("Title", title)), helpName("shared.initform.start", field("Start year", startYear)));
     titleRow.classList.add("app-if-row-title");
-    about.append(titleRow, row(field("Description", desc)));
+    about.append(titleRow, row(helpName("shared.initform.desc", field("Description", desc))));
   } else {
-    about.append(row(field("Title", title)), row(field("Description", desc)));
+    about.append(row(helpName("shared.initform.title", field("Title", title))), row(helpName("shared.initform.desc", field("Description", desc))));
   }
 
   // ---- Organisation -------------------------------------------------------------
@@ -230,7 +233,7 @@ export function renderInitiativeForm(o: InitiativeFormOpts): InitiativeFormHandl
   rebuildOrg(true);
   const orgRow = el("div", "app-im-orgrow");
   orgRow.append(siteSel, deptSel, areaSel);
-  orgCard.appendChild(row(field("Site · department · area", orgRow)));
+  orgCard.appendChild(row(helpName("shared.initform.org", field("Site · department · area", orgRow))));
   // the process the initiative improves — optional, under the site's
   // type. Built here, where the site select is; SHOWN in a card of its
   // own at the foot of the form (Ben, 2026-12-13, report 4): it sat
@@ -258,7 +261,7 @@ export function renderInitiativeForm(o: InitiativeFormOpts): InitiativeFormHandl
   // priority to that organisation (store/initiativeProposals.ts).
   const others = el("div", "app-if-others");
   renderAlsoOrgs({ host: others, sites: o.sites, siteCo: o.siteCo, list: d.alsoOrgs, primary: primaryOrg });
-  orgCard.appendChild(row(field("Other organisations", others)));
+  orgCard.appendChild(row(helpName("shared.initform.others", field("Other organisations", others))));
 
   // ---- Priorities & people ------------------------------------------------------
   const ppCard = group(
@@ -391,7 +394,7 @@ export function renderInitiativeForm(o: InitiativeFormOpts): InitiativeFormHandl
       })
       .catch(() => undefined);
   }
-  ppCard.appendChild(row(field("Linked priorities", priBox)));
+  ppCard.appendChild(row(helpName("shared.initform.priorities", field("Linked priorities", priBox))));
 
   const rolesBox = el("div", "app-im-roles");
   const paintRoles = () => {
@@ -442,12 +445,12 @@ export function renderInitiativeForm(o: InitiativeFormOpts): InitiativeFormHandl
   };
   paintRoles();
   if (o.mode === "create") siteSel.addEventListener("change", paintRoles);
-  ppCard.appendChild(row(field("Roles", rolesBox)));
+  ppCard.appendChild(row(helpName("shared.initform.roles", field("Roles", rolesBox))));
 
   // ---- Details ------------------------------------------------------------------
   const controls = new Map<string, HTMLElement>();
   if (o.fields.length > 0) {
-    const det = group("Details");
+    const det = helpName("shared.initform.details", group("Details"));
     for (const pair of pairFields(o.fields)) {
       det.appendChild(
         row(
@@ -478,7 +481,7 @@ export function renderInitiativeForm(o: InitiativeFormOpts): InitiativeFormHandl
   }
 
   // ---- Rules --------------------------------------------------------------------
-  const rules = group("Rules");
+  const rules = helpName("shared.initend.rules", group("Rules"));
   const rule = (label: string, checked: boolean, note: string): HTMLInputElement => {
     const wrap = el("div", "app-if-rule");
     const lab = el("label", "app-cp-cascade-row") as HTMLLabelElement;
@@ -496,7 +499,7 @@ export function renderInitiativeForm(o: InitiativeFormOpts): InitiativeFormHandl
   const err = el("div", "app-cp-err", "");
   // ---- Process: a card of its own, last (report 4, 2026-12-13) -------------
   if (procHost) {
-    const proc = group("Process", "Optional. The process this work improves; a parent level is a valid choice.");
+    const proc = helpName("shared.initend.process", group("Process", "Optional. The process this work improves; a parent level is a valid choice."));
     proc.appendChild(row(procHost));
   }
   body.appendChild(err);

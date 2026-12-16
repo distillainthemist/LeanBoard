@@ -21,6 +21,7 @@ import {
 import { parseMeetingInfo } from "../../../shared/schema/meeting";
 import { openDialog } from "../../../shared/ui/dialog";
 import { clear, el } from "../../../shared/ui/dom";
+import { helpNone, helpSurface } from "../help/help";
 import { statusChip } from "../../../shared/ui/format";
 import { boardUrl, LATEST, latestInstanceIso } from "../links";
 import { bootFail, showLoading } from "../loading";
@@ -1008,6 +1009,11 @@ async function renderBoard(
       split.classList.add("app-board-hashandle");
       scheduleBtn.style.display = "none";
       setScheduleHidden(true); // always collapsed on open (Ben)
+      // help callouts: an INITIATIVE's board has them (meeting boards do
+      // not, yet), opened from Help in the top bar. `parent` outlives
+      // this screen, so leaving the board says it has none.
+      helpSurface("imp.board", parent);
+      cleanups.push(() => helpNone(parent));
       void import("../improvement/boardHeader").then(({ mountInitiativePane }) => {
         const handle = mountInitiativePane({
           paneHost,

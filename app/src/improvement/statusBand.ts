@@ -10,6 +10,7 @@
 // part nobody should have to open a pane to see. Data in, callbacks out.
 
 import { el } from "../../../shared/ui/dom";
+import { helpName } from "../help/help";
 import { pdcaQuadrant } from "../../../shared/ui/actionUi";
 import { dayLabel } from "../linkTitle";
 import { renderUpdateBody, updateMeta } from "./commentary";
@@ -108,7 +109,7 @@ const toggleBtn = (o: BandOpts): HTMLButtonElement => {
 };
 
 export function renderStatusBand(o: BandOpts): HTMLElement {
-  const band = el("div", "app-sb" + (o.collapsed ? " app-sb-collapsed" : ""));
+  const band = helpName("imp.board.band", el("div", "app-sb" + (o.collapsed ? " app-sb-collapsed" : "")));
 
   if (o.collapsed) {
     // one line: the stage, the gate in words, the latest update's first line
@@ -139,7 +140,7 @@ export function renderStatusBand(o: BandOpts): HTMLElement {
   // rail. Then the labelled bar (done = full colour, current = tinted
   // and outlined, future = grey). Then the gate in words with its
   // buttons on the same row, right-aligned under the bar (2026-10-01).
-  const left = el("div", "app-sb-block app-sb-stage");
+  const left = helpName("imp.board.band.stage", el("div", "app-sb-block app-sb-stage"));
   const lhead = el("div", "app-sb-head");
   lhead.appendChild(el("span", "app-sb-h", "Stage and gate"));
   if (o.stage && !o.completed) {
@@ -156,7 +157,7 @@ export function renderStatusBand(o: BandOpts): HTMLElement {
     lhead.appendChild(el("span", "app-sb-caption", "All stages complete"));
   }
   lhead.appendChild(el("span", "app-bar-gap"));
-  const rail = btn("View all stage details", "app-cp-ov-link");
+  const rail = helpName("imp.board.band.all", btn("View all stage details", "app-cp-ov-link"));
   rail.title = "Open the details pane at the stages";
   rail.addEventListener("click", o.onOpenStages);
   lhead.appendChild(rail);
@@ -199,7 +200,7 @@ export function renderStatusBand(o: BandOpts): HTMLElement {
       g.appendChild(el("span", `app-ib-appr app-ib-appr-${a.state}`, `${a.state === "ok" ? "✓" : a.state === "no" ? "✕" : "◐"} ${a.label}`));
     }
     if (o.gate.actions.length > 0) {
-      const acts = el("div", "app-ib-gatebtns app-sb-gatebtns");
+      const acts = helpName("imp.board.band.gate", el("div", "app-ib-gatebtns app-sb-gatebtns"));
       for (const a of o.gate.actions) {
         const b = btn(a.label, "app-btn app-ib-gatebtn" + (a.kind === "primary" ? " app-btn-primary" : a.kind === "danger" ? " app-btn-danger" : ""));
         b.addEventListener("click", a.onClick);
@@ -228,7 +229,7 @@ export function renderStatusBand(o: BandOpts): HTMLElement {
   band.appendChild(left);
 
   // ---- right: the latest update -------------------------------------------------
-  const right = el("div", "app-sb-block app-sb-update");
+  const right = helpName("imp.board.band.update", el("div", "app-sb-block app-sb-update"));
   const rhead = el("div", "app-sb-head");
   rhead.appendChild(el("span", "app-sb-h", "Latest update"));
   if (o.latest) rhead.appendChild(el("span", "app-cm-meta", updateMeta(o.latest, o.today)));
@@ -242,7 +243,7 @@ export function renderStatusBand(o: BandOpts): HTMLElement {
       rhead.appendChild(edit);
     }
     // outline, not primary: the band's one solid button is the gate decision
-    const add = btn("＋ Add update", "app-btn app-sb-btn");
+    const add = helpName("imp.board.band.add", btn("＋ Add update", "app-btn app-sb-btn"));
     add.addEventListener("click", o.onAdd);
     rhead.appendChild(add);
   }

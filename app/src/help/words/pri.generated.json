@@ -145,7 +145,7 @@
   {
    "id": "pri.popup",
    "title": "A priority",
-   "rev": "6e22e23d",
+   "rev": "c5267d37",
    "callouts": [
     {
      "id": "pri.popup.pillar",
@@ -504,6 +504,59 @@
      "id": "pri.popup.obj.own",
      "title": "Its own measures",
      "text": "The priority's own measures and their readings sit here."
+    },
+    {
+     "id": "shared.metrics.row",
+     "title": "A metric",
+     "text": "Each row is one metric."
+    },
+    {
+     "id": "shared.metrics.row.star",
+     "title": "Its star",
+     "text": "The star makes it a key metric. Key metrics show on the initiative's row."
+    },
+    {
+     "id": "shared.metrics.row.objective",
+     "title": "Its objective",
+     "text": "The objective says in words what the metric should reach.",
+     "at": "top"
+    },
+    {
+     "id": "shared.metrics.row.plan",
+     "title": "Its plan and limits",
+     "text": "These numbers are the plan and the limits. A reading beyond a limit shows red.",
+     "at": "bottom"
+    },
+    {
+     "id": "shared.metrics.row.edit",
+     "title": "{label}",
+     "text": "Press this to change the metric's name, unit, plan, limits or cadence."
+    },
+    {
+     "id": "shared.metrics.row.link",
+     "title": "{label}",
+     "text": "Press this to link the metric to a value driver. Both then share one set of readings."
+    },
+    {
+     "id": "shared.metrics.row.promote",
+     "title": "{label}",
+     "text": "Press this to make the metric a value driver of its own."
+    },
+    {
+     "id": "shared.metrics.row.remove",
+     "title": "Remove",
+     "text": "Press this to remove the metric.",
+     "at": "right"
+    },
+    {
+     "id": "shared.metrics.fromtree",
+     "title": "{label}",
+     "text": "Press this to add a metric that a value driver already holds."
+    },
+    {
+     "id": "shared.metrics.own",
+     "title": "{label}",
+     "text": "Press this to define a new metric here."
     },
     {
      "id": "shared.fields.statement",

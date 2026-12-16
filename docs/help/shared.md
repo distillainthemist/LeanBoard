@@ -139,3 +139,83 @@ Each row is one action. Its bar runs from its start date to its due date.
 
 ### shared.gantt.stage — An initiative's stages
 These bars show the stages of the initiative and their dates.
+
+## shared.initiativeform — An initiative's form
+covers: improvement/initiativeForm.ts
+
+### shared.initform.title — {label}
+The title names the initiative wherever the app lists it.
+
+### shared.initform.start — {label}
+This is the year the initiative starts. It shows from that year until it is complete.
+
+### shared.initform.desc — {label}
+The description says what the initiative sets out to do.
+
+### shared.initform.org — {label}
+This is the organisation that owns the initiative.
+
+### shared.initform.others — {label}
+The initiative also shows in each organisation you add here.
+
+### shared.initform.priorities — {label}
+These are the priorities the initiative serves. One of them is its primary.
+
+### shared.initform.roles — {label}
+Each role names the people who hold it on this initiative.
+
+### shared.initform.details — The template's fields
+These fields come from the template of the initiative.
+
+> The form's last groups sit under its metrics on the screen, so they
+> are a piece of their own: a surface takes shared.initform, then
+> shared.metrics, then shared.initend, and the numbers run down the form.
+
+### shared.initend.rules — The rules
+Confidential hides the initiative from all but its own people. Endorsement makes a closed action wait for approval.
+
+### shared.initend.process — The process
+This names the process the work improves. You can leave it empty.
+
+## shared.metriceditor — The metric editor
+covers: improvement/metricsList.ts
+
+### shared.metrics.row — A metric
+Each row is one metric.
+
+### shared.metrics.row.star — Its star
+The star makes it a key metric. Key metrics show on the initiative's row.
+
+### shared.metrics.row.objective — Its objective
+at: top
+The objective says in words what the metric should reach.
+
+### shared.metrics.row.plan — Its plan and limits
+at: bottom
+These numbers are the plan and the limits. A reading beyond a limit shows red.
+
+### shared.metrics.row.edit — {label}
+Press this to change the metric's name, unit, plan, limits or cadence.
+
+### shared.metrics.row.link — {label}
+Press this to link the metric to a value driver. Both then share one set of readings.
+
+### shared.metrics.row.promote — {label}
+Press this to make the metric a value driver of its own.
+
+### shared.metrics.row.remove — Remove
+at: right
+Press this to remove the metric.
+
+### shared.metrics.fromtree — {label}
+Press this to add a metric that a value driver already holds.
+
+### shared.metrics.own — {label}
+Press this to define a new metric here.
+
+## shared.boards — A board
+covers: screens/board.ts
+
+### shared.board.card — A card
+at: top
+Each card holds one part of the work. Press it to open it.

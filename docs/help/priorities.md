@@ -246,6 +246,10 @@ Press this to define a measure that the priority keeps itself.
 ### pri.popup.obj.own — Its own measures
 The priority's own measures and their readings sit here.
 
+> The metric editor under them is the one an initiative's form uses.
+
+### use shared.metrics
+
 > The Details tab.
 
 ### use shared.fields

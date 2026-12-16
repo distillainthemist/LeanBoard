@@ -16,6 +16,9 @@
 // gate; this module is itself a lazy chunk off the board path).
 
 import { el, clear } from "../../../shared/ui/dom";
+// help callouts: an initiative's board is the surface "imp.board"
+// (docs/help/improvement.md; the board screen says so, screens/board.ts)
+import { helpName } from "../help/help";
 import { initialsFor } from "../../../shared/schema/people";
 import { nowIso, todayIso } from "../../../shared/schema/id";
 import { currentViewer } from "../runtime";
@@ -204,7 +207,7 @@ export function mountInitiativePane(o: InitiativePaneOpts): InitiativePaneHandle
         const pill = el("span", "app-im-stagechip app-ib-titlepill", stage.name);
         pill.style.color = PDCA_TOKENS[stage.pdca].fg;
         pill.style.background = PDCA_TOKENS[stage.pdca].bg;
-        o.titleHost.appendChild(pill);
+        o.titleHost.appendChild(helpName("imp.board.stage", pill));
       }
       if (i.flag !== "") {
         // one flag (2026-11-17), in the Flagged state's colour, saying
@@ -214,9 +217,9 @@ export function mountInitiativePane(o: InitiativePaneOpts): InitiativePaneHandle
         chip.style.border = `1px solid ${c}`;
         chip.style.color = c;
         chip.title = i.flagNote !== "" ? `Support needed: ${i.flagNote}` : "This initiative has asked for support";
-        o.titleHost.appendChild(chip);
+        o.titleHost.appendChild(helpName("imp.board.flag", chip));
       }
-      if (i.confidential) o.titleHost.appendChild(el("span", "app-im-chip app-im-chip-conf", "◈ Confidential"));
+      if (i.confidential) o.titleHost.appendChild(helpName("imp.board.conf", el("span", "app-im-chip app-im-chip-conf", "◈ Confidential")));
       if (i.status !== "active" && i.status !== "completed") o.titleHost.appendChild(el("span", "app-status-badge", i.status));
 
       // ---- controls: [Working folder] Current | All (accent seg) + ⋮ ---------
@@ -229,7 +232,7 @@ export function mountInitiativePane(o: InitiativePaneOpts): InitiativePaneHandle
         openFolder.target = "_blank";
         openFolder.rel = "noopener noreferrer";
         openFolder.title = `Open the working folder in a new tab\n${folderUrl}`;
-        o.controlsHost.appendChild(openFolder);
+        o.controlsHost.appendChild(helpName("imp.board.folder", openFolder));
       }
       const seg = el("div", "app-docs-seg");
       for (const [v, l] of [["current", "Current stage"], ["all", "All stages"]] as const) {
@@ -240,16 +243,16 @@ export function mountInitiativePane(o: InitiativePaneOpts): InitiativePaneHandle
         });
         seg.appendChild(b);
       }
-      o.controlsHost.appendChild(seg);
+      o.controlsHost.appendChild(helpName("imp.board.stages", seg));
       const more = btn("⋮", "app-btn app-cp-more");
       more.addEventListener("click", () => openBoardMenu(more));
-      (o.kebabHost ?? o.controlsHost).appendChild(more);
+      (o.kebabHost ?? o.controlsHost).appendChild(helpName("imp.board.more", more));
 
       // ---- pane -------------------------------------------------------------
-      pane.appendChild(renderKeyDetails());
-      pane.appendChild(renderStageRail());
-      pane.appendChild(renderCommentary());
-      pane.appendChild(renderAttachments());
+      pane.appendChild(helpName("imp.board.details", renderKeyDetails()));
+      pane.appendChild(helpName("imp.board.rail", renderStageRail()));
+      pane.appendChild(helpName("imp.board.updates", renderCommentary()));
+      pane.appendChild(helpName("imp.board.files", renderAttachments()));
     };
 
     // ---- attachments & links (issue 5, 2026-11-17) ---------------------------------
@@ -276,7 +279,7 @@ export function mountInitiativePane(o: InitiativePaneOpts): InitiativePaneHandle
       // the chip sits with the title's other chips; a render rebuilt them
       attachmentChip = btn("", "app-im-chip app-ib-attachchip");
       attachmentChip.addEventListener("click", () => openPaneAt(() => attachmentsEl?.scrollIntoView({ block: "start", behavior: "smooth" })));
-      o.titleHost.appendChild(attachmentChip);
+      o.titleHost.appendChild(helpName("imp.board.attach", attachmentChip));
       paintAttachmentChip();
       void import("../attachments/list").then(({ mountAttachments }) => {
         if (dead || !box.isConnected) return;
@@ -388,7 +391,7 @@ export function mountInitiativePane(o: InitiativePaneOpts): InitiativePaneHandle
         if (!gate.enabled) {
           box.appendChild(el("div", "app-cp-muted", `→ ${toName} · no approval needed`));
           if (isCurrent && mine()) {
-            const move = btn(`Move to ${toName}`, "app-btn app-ib-gatebtn");
+            const move = helpName("imp.board.rail.gate", btn(`Move to ${toName}`, "app-btn app-ib-gatebtn"));
             move.addEventListener("click", () => openMoveDialog(isLast ? "" : stages[stageIdx + 1].id));
             box.appendChild(move);
           }
@@ -415,7 +418,7 @@ export function mountInitiativePane(o: InitiativePaneOpts): InitiativePaneHandle
         if (isCurrent) {
           if (pending === null) {
             if (mine()) {
-              const req = btn("Request gate", "app-btn app-btn-primary app-ib-gatebtn");
+              const req = helpName("imp.board.rail.gate", btn("Request gate", "app-btn app-btn-primary app-ib-gatebtn"));
               req.addEventListener("click", () => requestGate(isLast ? "" : stages[stageIdx + 1].id, toName, gate.approverRoles));
               box.appendChild(req);
             }
@@ -423,20 +426,20 @@ export function mountInitiativePane(o: InitiativePaneOpts): InitiativePaneHandle
             box.appendChild(el("div", "app-cp-muted", `requested by ${pending.requestedByName} · ${pending.requestedAt.slice(0, 10)}`));
             const line = el("div", "app-ib-gatebtns");
             if (iAmApprover(gate.approverRoles.filter((r) => !pending.decisions[r]))) {
-              const approve = btn("Approve", "app-btn app-btn-primary app-ib-gatebtn");
-              const decline = btn("Decline", "app-btn app-btn-danger app-ib-gatebtn");
+              const approve = helpName("imp.board.rail.gate", btn("Approve", "app-btn app-btn-primary app-ib-gatebtn"));
+              const decline = helpName("imp.board.rail.gate", btn("Decline", "app-btn app-btn-danger app-ib-gatebtn"));
               approve.addEventListener("click", () => void decide(pending, true));
               decline.addEventListener("click", () => void decide(pending, false));
               line.append(approve, decline);
             }
             // a declined gate can be asked again; a waiting one withdrawn
             if (gateDeclined(i) && mine()) {
-              const again = btn("Request again", "app-btn app-btn-primary app-ib-gatebtn");
+              const again = helpName("imp.board.rail.gate", btn("Request again", "app-btn app-btn-primary app-ib-gatebtn"));
               again.addEventListener("click", () => requestGate(isLast ? "" : stages[stageIdx + 1].id, toName, gate.approverRoles));
               line.appendChild(again);
             }
             if (mayWithdraw(i, stageViewer())) {
-              const wd = btn("Withdraw request", "app-btn app-ib-gatebtn");
+              const wd = helpName("imp.board.rail.gate", btn("Withdraw request", "app-btn app-ib-gatebtn"));
               wd.addEventListener("click", () => void withdrawGate());
               line.appendChild(wd);
             }
@@ -476,7 +479,7 @@ export function mountInitiativePane(o: InitiativePaneOpts): InitiativePaneHandle
             row.appendChild(h);
           }
           if (mayRevert(i, stageViewer())) {
-            const back = btn(i.status === "completed" ? "↩ Reopen into this stage…" : "↩ Revert to this stage…", "app-cp-ov-link app-ib-revert");
+            const back = helpName("imp.board.rail.revert", btn(i.status === "completed" ? "↩ Reopen into this stage…" : "↩ Revert to this stage…", "app-cp-ov-link app-ib-revert"));
             back.addEventListener("click", () => openRevert(s.id));
             row.appendChild(back);
           }
@@ -489,7 +492,7 @@ export function mountInitiativePane(o: InitiativePaneOpts): InitiativePaneHandle
       const doneRow = el("div", "app-ib-railstage app-ib-railstage-" + (i.status === "completed" ? "done" : "future"));
       doneRow.appendChild(el("div", "app-ib-railhead")).appendChild(el("span", "app-ib-railname", `${i.status === "completed" ? "✓ " : ""}Complete`));
       if (i.status === "completed" && mayRevert(i, stageViewer())) {
-        const reopen = btn("↩ Reopen…", "app-cp-ov-link app-ib-revert");
+        const reopen = helpName("imp.board.rail.revert", btn("↩ Reopen…", "app-cp-ov-link app-ib-revert"));
         reopen.addEventListener("click", () => openRevert());
         doneRow.appendChild(reopen);
       }
@@ -707,7 +710,7 @@ export function mountInitiativePane(o: InitiativePaneOpts): InitiativePaneHandle
       head.appendChild(el("span", "app-tw-preview-h", list.length > 0 ? `Commentary · ${list.length}` : "Commentary"));
       head.appendChild(el("span", "app-bar-gap"));
       if (canComment()) {
-        const add = btn("Add update", "app-cp-ov-link");
+        const add = helpName("imp.board.updates.add", btn("Add update", "app-cp-ov-link"));
         add.addEventListener("click", openAdd);
         head.appendChild(add);
       }

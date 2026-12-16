@@ -8,6 +8,10 @@
 // header band arrive with P6 — the columns say so plainly.
 
 import { el, clear } from "../../../shared/ui/dom";
+// help callouts (docs/help-callouts-plan-2026-12-17.md): the list is the
+// surface "imp.list", the create popup "imp.create" (docs/help/improvement.md)
+import { helpButton, helpName, helpSurface } from "../help/help";
+import { modalHelp } from "../priorities/dialogs";
 import { isPhoneWindow } from "../phone";
 import { showLoading } from "../loading";
 import { currentViewer } from "../runtime";
@@ -229,6 +233,7 @@ export function mountImprovement(parent: HTMLElement, _opts: ImprovementMountOpt
       rememberSharedOrg(orgKey(scope));
       rememberImprovement({ period: f.period, pdca: f.pdca, status: f.status, flagOnly: f.flagOnly, method: f.method, teamScope: f.teamScope, process: f.process, viewMode, search });
       clear(wrap);
+      helpSurface("imp.list", wrap);
       wrap.appendChild(renderHeader());
       if (filterPop) paintFilterPop();
       ganttUnmount?.();
@@ -422,9 +427,9 @@ export function mountImprovement(parent: HTMLElement, _opts: ImprovementMountOpt
         });
         crumbs.appendChild(b);
       });
-      title.appendChild(crumbs);
+      title.appendChild(helpName("imp.list.org", crumbs));
       head.appendChild(title);
-      const add = btn("＋ Initiative", "app-btn app-btn-primary app-cp-tvbtn");
+      const add = helpName("imp.list.add", btn("＋ Initiative", "app-btn app-btn-primary app-cp-tvbtn"));
       add.addEventListener("click", () => openCreate());
       head.appendChild(add);
       // search sits between ＋ Initiative and Filters (Ben, 2026-08-20)
@@ -440,7 +445,7 @@ export function mountImprovement(parent: HTMLElement, _opts: ImprovementMountOpt
         fresh?.focus();
         if (fresh && at !== null) fresh.setSelectionRange(at, at);
       });
-      head.appendChild(input);
+      head.appendChild(helpName("imp.list.search", input));
       const filters = btn(
         activeFilterCount() > 0 ? `Filters · ${activeFilterCount()}` : "Filters",
         "app-btn app-docs-filtersbtn app-cp-tvbtn" + (activeFilterCount() > 0 ? " app-docs-filtersbtn-on" : "")
@@ -453,7 +458,7 @@ export function mountImprovement(parent: HTMLElement, _opts: ImprovementMountOpt
         }
         openFilters(filters);
       });
-      head.appendChild(filters);
+      head.appendChild(helpName("imp.list.filters", filters));
       // the Documents-tab segmented control (accent fill on the active side)
       const seg = el("div", "app-docs-seg");
       for (const [v, l] of [["list", "List"], ["tiles", "Tiles"], ["gantt", "Gantt"]] as const) {
@@ -465,7 +470,7 @@ export function mountImprovement(parent: HTMLElement, _opts: ImprovementMountOpt
         });
         seg.appendChild(b);
       }
-      head.appendChild(seg);
+      head.appendChild(helpName("imp.list.views", seg));
       // ⋮ — what is asked of the whole register, not of one initiative
       const more = btn("⋮", "app-btn app-cp-more");
       more.title = "More";
@@ -476,7 +481,7 @@ export function mountImprovement(parent: HTMLElement, _opts: ImprovementMountOpt
         ]);
         cleanups.push(() => menu.close());
       });
-      head.appendChild(more);
+      head.appendChild(helpName("imp.list.more", more));
       return head;
     };
 
@@ -698,11 +703,11 @@ export function mountImprovement(parent: HTMLElement, _opts: ImprovementMountOpt
       const sub = [ownersLabel(i, 3), priorityText, processText(i), tpl?.textContent ?? ""].filter((x) => x !== "").join(" · ");
       // org column: department (or site), full chain on hover
       const also = i.alsoOrgs ?? [];
-      const orgCell = el("div", "app-im-cell", (i.org.department || i.org.site) + (also.length > 0 ? ` +${also.length}` : ""));
+      const orgCell = helpName("imp.list.row.org", el("div", "app-im-cell", (i.org.department || i.org.site) + (also.length > 0 ? ` +${also.length}` : "")));
       orgCell.title = [[i.org.company, i.org.site, i.org.department, i.org.area].filter((x) => x !== "").join(" › "), ...also.map((o) => `also: ${[o.site, o.department, o.area].filter((x) => x !== "").join(" › ")}`)].join("\n");
       // your role(s) on this initiative
       const roleKeys = myRoles(i, viewer.whoId);
-      const rolesCell = el("div", "app-im-cell" + (roleKeys.length === 0 ? " app-cp-muted" : ""));
+      const rolesCell = helpName("imp.list.row.role", el("div", "app-im-cell" + (roleKeys.length === 0 ? " app-cp-muted" : "")));
       rolesCell.textContent = roleKeys.length > 0 ? roleKeys.map((k) => i.snapshot.roleLabels[k] ?? k).join(", ") : "—";
       // under the stage: who an open gate waits on, else the next gate's
       // date (Ben, 2026-08-26: replaces "Next gate")
@@ -721,7 +726,7 @@ export function mountImprovement(parent: HTMLElement, _opts: ImprovementMountOpt
         }
       }
       const kebabCell = el("span", "app-ir-kebabcell");
-      const kebab = btn("⋮", "app-cp-kebab app-im-kebab");
+      const kebab = helpName("imp.list.row.menu", btn("⋮", "app-cp-kebab app-im-kebab"));
       kebab.addEventListener("click", (e) => {
         e.stopPropagation();
         openRowMenu(kebab, i);
@@ -752,19 +757,19 @@ export function mountImprovement(parent: HTMLElement, _opts: ImprovementMountOpt
     // (the working folder is NOT a shortcut on the list or tiles — Ben,
     // 2026-10-08; it lives on the initiative's pane and the links card)
     const tileFor = (i: Initiative): HTMLElement => {
-      const tile = el("div", "app-im-tile");
+      const tile = helpName("imp.list.tile", el("div", "app-im-tile"));
       tile.style.borderTopColor = edgeOf(i);
       tile.appendChild(el("div", "app-im-tile-title", i.title));
       const stage = i.snapshot.stages.find((s) => s.id === i.stageId) ?? null;
       const line = el("div", "app-im-tile-line");
       const tileTpl = templateChip(i);
-      if (tileTpl) line.appendChild(tileTpl);
+      if (tileTpl) line.appendChild(helpName("imp.list.tile.template", tileTpl));
       if (i.singleAction) line.appendChild(el("span", "app-cp-muted", "single action"));
       else if (stage) {
         const chip = el("span", "app-im-stagechip", stage.name);
         chip.style.color = PDCA_TOKENS[stage.pdca].fg;
         chip.style.background = PDCA_TOKENS[stage.pdca].bg;
-        line.appendChild(chip);
+        line.appendChild(helpName("imp.list.tile.stage", chip));
       }
       const tileChip = stateChip(i, true);
       if (tileChip) line.appendChild(tileChip);
@@ -773,10 +778,10 @@ export function mountImprovement(parent: HTMLElement, _opts: ImprovementMountOpt
       const metricLine = el("div", "app-im-tile-metric" + (mv && mv.display !== "" ? "" : " app-cp-muted"), mv && mv.display !== "" ? `${mv.name} ${mv.display}${mv.target !== null ? ` / ${mv.target}${mv.unit}` : ""}` : "No metric value");
       // a stale metric says so beside its value (programme D1)
       if (mv && mv.display !== "" && mv.stale !== "") metricLine.appendChild(staleTag(mv.stale, "app-im-tile-stale"));
-      tile.appendChild(metricLine);
+      tile.appendChild(helpName("imp.list.tile.metric", metricLine));
       tile.appendChild(el("div", "app-im-tile-owner", [ownersLabel(i) || "no owner", i.org.department || i.org.site, processText(i)].filter((x) => x !== "").join(" · ")));
       // the same action circles as the list's column
-      if (i.status === "active") tile.appendChild(actionCountsCell(i, "app-im-tile-actions"));
+      if (i.status === "active") tile.appendChild(helpName("imp.list.tile.actions", actionCountsCell(i, "app-im-tile-actions")));
       tile.addEventListener("click", () => openInitiative(i));
       return tile;
     };
@@ -825,15 +830,18 @@ export function mountImprovement(parent: HTMLElement, _opts: ImprovementMountOpt
       const close = () => scrim.remove();
       // a form never closes on a click outside it (Ben, 2026-10-07)
       let chosen: InitiativeTemplate | null = null;
+      // the popup's own "?": each step repaints the box, so each places it
+      const createHelp = () => modalHelp({ box }, helpButton("imp.create", box));
 
       const paintPicker = () => {
         clear(box);
         box.appendChild(el("div", "app-modal-title", "Pick how you'll run this"));
+        createHelp();
         const grid = el("div", "app-im-tplgrid");
         const usable = templates.filter((t) => t.active && (t.company === "" || t.company === (scope.company || siteCo[me?.site ?? ""] || "")));
         const ordered = [...usable.filter((t) => !t.singleAction), ...usable.filter((t) => t.singleAction)];
         for (const t of ordered) {
-          const card = templatePickCard(t, list.filter((x) => x.templateId === t.id).length);
+          const card = helpName("imp.create.template", templatePickCard(t, list.filter((x) => x.templateId === t.id).length));
           card.addEventListener("click", () => {
             chosen = t;
             paintHeaderForm();
@@ -859,6 +867,7 @@ export function mountImprovement(parent: HTMLElement, _opts: ImprovementMountOpt
         box.classList.remove("app-modal-wide");
         box.classList.add("app-modal-form");
         box.appendChild(el("div", "app-modal-title", `New ${t.name}`));
+        createHelp();
         const body = el("div", "app-cp-modal-body");
         box.appendChild(body);
         const defaultSite = scope.site || (me?.site ?? "") || sites[0]?.site || "";
@@ -900,7 +909,7 @@ export function mountImprovement(parent: HTMLElement, _opts: ImprovementMountOpt
           linkRule: () => import("../store/linkRule").then((m) => m.linkRuleForViewer()),
         });
         const foot = el("div", "app-modal-footer");
-        const back = btn("‹ Back", "app-link");
+        const back = helpName("imp.create.back", btn("‹ Back", "app-link"));
         back.addEventListener("click", () => {
           box.classList.remove("app-modal-form");
           box.classList.add("app-modal-wide");
@@ -908,7 +917,7 @@ export function mountImprovement(parent: HTMLElement, _opts: ImprovementMountOpt
         });
         const cancel = btn("Cancel", "app-link");
         cancel.addEventListener("click", close);
-        const create = btn("Create initiative", "app-btn app-btn-primary");
+        const create = helpName("imp.create.save", btn("Create initiative", "app-btn app-btn-primary"));
         create.addEventListener("click", () => {
           void (async () => {
             if (form.validate().length > 0) return;
