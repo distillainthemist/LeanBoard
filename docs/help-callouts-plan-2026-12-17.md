@@ -47,6 +47,8 @@ one at a time, and — once they are all in — the plan.
 
 | 2 | How help is opened | **A "?" that belongs to whatever is in front** (Ben, 2026-12-17: "Choice 1"; recommended): at the end of a tab's toolbar, and on a popup's top-right corner just outside the box, drawn by the help layer itself so no screen or popup is changed to carry it; shown only where callouts exist. With it, the "?" key when no box is being typed in (offered with the choice, not objected to). Offered and not taken: one floating "?" in a corner (it collides with Save at the bottom right of popups and ⋮ at the top right), and a key alone |
 
+| 3 | Which screens come first | **THE READING PATH, as the first release; other screens later** (Ben, 2026-12-17: "The reading path first - this would be the first release; we'll come back later to other screens."; recommended): the Priorities matrix, a priority's popup on its Initiatives and Objectives tabs, the executive summary, the Improvement list, an initiative's board overview — about 35 callouts on 6 screens, the words largely those of training session 1. Offered and not taken for now: everything the training covers (about 110 on 16 screens), and the Problems and Messages cards (meeting boards are built differently, so the engine would need more first) |
+
 ## The writing standard (decision 1a)
 
 Shown to Ben 2026-12-17 and not corrected.
