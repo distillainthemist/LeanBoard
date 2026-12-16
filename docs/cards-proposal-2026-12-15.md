@@ -1608,6 +1608,8 @@ On dev `v0.106.0-91-g48d34dc` ("App pushed successfully", 2026-12-16).
 
 | # | Check | Result |
 |---|---|---|
+| 1 | A change of date saving with no question; a change of words asking, with the count; Cancel leaving the form as typed; "Keep their sign-offs" keeping the cell signed and the thread's line ("3 sign-offs kept" in his picture); "Ask them again" owing them again; a change with nothing signed asking nothing | Pass 2026-12-16 |
+| **O-4g, from Ben's picture in test 1** | "the layout of the question area is wonky; also it isn't immediately visible that you need to scroll to get to the save button" | Two faults of mine. The selection, the box and Add were three different heights on one line. And the popup scrolled as ONE piece, so its foot — Save — went below the fold with nothing to say so, against the standing rule that a dialog's footer is pinned |
 
 ## Lean principles applied
 
