@@ -1584,6 +1584,9 @@ On dev `v0.106.0-88-g36deca4` ("App pushed successfully", 2026-12-16).
 
 | # | Check of O-4e and O-4f on dev | Result |
 |---|---|---|
+| 1 | The selection with its two prompts and one Add; Edit in place, the "edited" mark, Cancel leaving it; a question with an answer offering Delete only; a delete asking, the answer going with its question; the row's counts following. The first edits and deletes of a mark on the hosted app | Pass 2026-12-16 |
+
+**Stage D is complete on dev (2026-12-16): its walk two of two, and O-4e and O-4f built and passed.**
 
 
 ## Lean principles applied
