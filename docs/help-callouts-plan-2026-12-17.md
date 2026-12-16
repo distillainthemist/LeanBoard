@@ -1,6 +1,6 @@
 # Help callouts on the live screen — plan
 
-**NOT YET APPROVED. Nothing is built.** Ben asked (2026-12-17) how hard
+**APPROVED by Ben 2026-12-17 ("Approve, walk me through stage 0"). Nothing is built yet.** Ben asked (2026-12-17) how hard
 an in-app help guide by overlay would be, was given four options, and
 chose to plan the first: callouts on the live screen. This document
 records what the code showed, his answers to seven clarifying
