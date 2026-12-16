@@ -512,3 +512,15 @@ open. **All five tests of stage 1 have passed; stage 1 is closed.**
 Still unseen by anyone: a person who cannot manage (the reader's
 Details was in test 2 and not singled out); a tablet's touch; the list
 changing sides; Health check's callout.
+
+### Stage 2 — Improvement (walk begun 2026-12-17)
+
+**Read against the code first.** The list's row is stage 1's shared
+initiative row; the list has three views (List, Tiles, Gantt — the
+Gantt already written); the tab is an ordinary screen with the top bar
+in view (checked against its styling, not by a scripted press); Filters
+opens a small panel under its button that closes on a press outside.
+
+| Item | Decision |
+|---|---|
+| 1, the Improvement list | **FILTERS IS EXPLAINED ON ITS BUTTON** (Ben, 2026-12-17: "On its button, next item"; recommended): one callout on the Filters button says what the list can be narrowed by (process across sites folded in); the panel has no help, as a ⋮ menu has none. Shown with draft words and not corrected — the toolbar, six: whose initiatives; ＋ Initiative; Search; Filters; List, Tiles and Gantt; the ⋮ menu (the due-date moves report). The List view, four new beside the shared header row and shared row: its template; its organisation; your role; the row's ⋮ (the popup's words). The Tiles view, about four, to be written against the code: a tile, its status edge, its template, its stage. The Gantt: written once. About fifteen new. Offered and not taken: a "?" inside the Filters panel with a callout a group |
