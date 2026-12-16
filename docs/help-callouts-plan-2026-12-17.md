@@ -291,3 +291,4 @@ Ben's test walk follows, one test a message.
 | Test | Result |
 |---|---|
 | 1, opening help on the matrix: the list under the "?", a dark numbered marker on each thing, one tile carrying the tile's markers, pointing lights line, marker and ring, a press through the veil changes nothing | **PASS** ("Pass, next test") |
+| 2, the callouts follow the screen: no "The charts" with Objectives off, no "The short description" with Description off, no gap in the numbers, the two "waiting" lines only while something waits | **PASS** ("Pass, next test"). I asked whether the Health check line was there and its marker on the button; his answer did not say, so that callout stays UNSEEN |
