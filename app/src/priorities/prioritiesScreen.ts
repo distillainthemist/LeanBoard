@@ -838,8 +838,9 @@ export function mountPriorities(parent: HTMLElement, opts: PrioritiesMountOpts =
       persist();
       wrap.classList.toggle("app-cp-phone", phone());
       // help callouts (docs/help-callouts-plan-2026-12-17.md): the matrix
-      // has them, and "Help" in the top bar opens them. Its phone layout,
-      // the executive summary and a board's card have none.
+      // has them, and "Help" in the top bar opens them. Its phone layout
+      // and a board's card have none; the executive summary covers the
+      // top bar, so it carries a "?" of its own (walk.ts).
       helpNone(wrap);
       if (phone()) {
         renderPhone();
@@ -847,7 +848,6 @@ export function mountPriorities(parent: HTMLElement, opts: PrioritiesMountOpts =
       }
       if (walkOpen) {
         renderWalk();
-        if (card === null) helpSurface("pri.summary", wrap);
         return;
       }
       if (card === null) helpSurface("pri.matrix", wrap);
@@ -1255,6 +1255,7 @@ export function mountPriorities(parent: HTMLElement, opts: PrioritiesMountOpts =
         startStep: walkStep,
         zone: { any: zoneAny, count: awaitingCount, render: renderZoneStack },
         className: card ? "" : "app-cp-walk-fixed",
+        help: card === null,
         onStep: (i) => {
           walkStep = i;
           rememberWalk();

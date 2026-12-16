@@ -486,3 +486,18 @@ Ben's one test walk follows.
 | 2, the Details, Cascade and Objectives tabs (UAT-PRI-057): each field headed by its own label, the Cascade rows with tick and answer on one row, Objectives reading and editing, Add measure | **PASS** ("Pass, next test"). I asked about Objectives' editing rows and the reader's Details, both unseen by me; his answer did not single either out |
 | 3, the Actions tab (UAT-PRI-058): the action card's callouts INSIDE the popup in List, Kanban and Gantt — the test I had seen none of through the popup | **PASS** ("Pass, next test"): the card in a popup and the Gantt's callouts are now SEEN, by him |
 | 4, adding a priority, the decision zone and answering (UAT-PRI-059): the pull popup and the Add form each with "?" in the title row, Escape leaving the popup open, the waiting tiles at the foot of the matrix, the answering buttons in a waiting priority's header, no "?" on the small prompt that asks why | **PASS** ("Pass, next test") |
+| 5, the executive summary (UAT-PRI-060) | **FAILED at step 1** ("I can't see help in the exec summary?"). **My error.** The summary is `position: fixed; inset: 0; z-index: 8000` (`.app-cp-walk-fixed`): it fills the window and COVERS the app's top bar. At item 11 I told him it "is a screen, not a popup, so Help in the top bar opens it", and after building I reported it "seen in the harness" — I had pressed the covered button by script, which a person cannot do. The same was wrong in stage 0's re-test step 5 ("greyed in the summary"), which he passed without being able to see the bar. |
+
+**The fix (2026-12-17), on his existing decision** — a popup, which
+covers the top bar, carries its own "?" beside its ✕: the summary has
+`helpButton("pri.summary", root)` in its header between Expand all and
+✕ Exit summary, wearing those buttons' style; `helpSurface` for the
+summary is gone. Only where the summary fills the window (`help: card
+=== null`), not as a board's card. UAT-PRI-060 reworded; UAT-PRI-054
+no longer asks for a greyed Help in the summary. **Seen this time by a
+picture and a press at the button's place:** the top bar's Help is
+"covered by" the summary (asked of the page what is on top); the
+summary's own "?" is reachable; a real click on it opens "The executive
+summary" with eleven lines; a real Escape closes help and leaves the
+summary open. [pictures/stage1-summary-harness.jpg](help/pictures/stage1-summary-harness.jpg).
+The lesson is in CLAUDE.md.

@@ -705,7 +705,7 @@ steps:
 2. Press a marker; press another; press a marked thing.
 3. Press "Close help" at the foot.
 4. Open help in a wide window and narrow the window with help open.
-5. Open ▶ Executive summary; exit it. Open another tab of the hub, then Settings. Open the meeting board with the Cascaded Priorities card.
+5. Open another tab of the hub, then Settings. Open the meeting board with the Cascaded Priorities card.
 6. Open the Priorities tab on a phone.
 expected: step 1 the markers show and there is no list; step 2 a small bubble opens beside the marker with its number, its heading and its words, one bubble at a time, kept inside the window; step 3 help closes; step 4 the list gives way to the markers alone without help closing; step 5 Help stays in the top bar on every one of them, greyed, and the "?" key does nothing there; back on the matrix it is live again; step 6 the phone's top bar has no Help (phones are outside this release)
 
@@ -771,8 +771,8 @@ persona: viewer
 modules: priorities/walk.ts priorities/prioritiesScreen.ts help/help.ts
 preconditions: a wall with priorities that have initiatives, and something waiting for a decision
 steps:
-1. Open ▶ Executive summary and look at Help in the top bar. Press it.
-2. Close help. Open one priority to its initiatives and press Help.
-3. Close help, go to the last page and press Help.
-4. Exit the summary and press Help.
-expected: step 1 Help is live, and the list is headed "The executive summary": "Where you are", "The pages", "Expand all", "✕ Exit summary", "PREV and NEXT", and ONE card carrying "A priority", "Its name", "Its owner", "Initiatives", "Priority actions" where it has its own, "Key metrics", "The card's ⋮" for a manager and "Show its initiatives"; step 2 "The columns" and ONE initiative row with the same lines as in a priority's popup, plus "Support needed" for its last column; step 3 "The last page" marks the list of priorities that wait; step 4 the matrix's own callouts again
+1. Open ▶ Executive summary. Find the "?" in its header, between Expand all and ✕ Exit summary, and press it.
+2. Close help. Open one priority to its initiatives and press the "?".
+3. Close help, go to the last page and press the "?".
+4. With help open press Escape once; then exit the summary and press Help in the top bar.
+expected: step 1 the summary fills the window and covers the app's top bar, so it carries its own "?", styled like the buttons beside it; the list is headed "The executive summary": "Where you are", "The pages", "Expand all", "✕ Exit summary", "PREV and NEXT", and ONE card carrying "A priority", "Its name", "Its owner", "Initiatives", "Priority actions" where it has its own, "Key metrics", "The card's ⋮" for a manager and "Show its initiatives"; step 2 "The columns" and ONE initiative row with the same lines as in a priority's popup, plus "Support needed" for its last column; step 3 "The last page" marks the list of priorities that wait; step 4 Escape closes help and the SUMMARY STAYS OPEN; back on the matrix, Help in the top bar shows the matrix's own callouts

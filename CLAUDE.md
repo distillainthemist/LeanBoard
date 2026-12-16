@@ -734,6 +734,15 @@ workflow (the asset is replaced) and import again.
 
 ## Help callouts (docs/help-callouts-plan-2026-12-17.md)
 
+**Lesson (2026-12-17): a scripted click proves nothing about whether a
+person can reach a button.** I sent the executive summary's help to
+Help in the top bar, "tested" it by calling `.click()` on that button
+from the harness, and told Ben it was seen. The summary is
+`position: fixed; inset: 0` and lies over the bar: he could not press
+it. When the thing under test is a control a person must find and
+press, look at a picture of the screen and press it by its place
+(`computer` click), or at least ask `elementFromPoint` what is on top.
+
 "Help" in the app's top bar, and a "?" in a popup's own header:
 numbered markers on the live screen and a list of what each thing is.
 Stage 0 (the engine, on the Priorities matrix) and stage 1 (the rest of
@@ -749,7 +758,11 @@ the plan document holds every decision.
   shell's one Help button (`helpBarButton`, left of Add action) opens
   the screen on show and is GREYED where there is none. A popup covers
   the top bar, so it carries `helpButton("pri.popup", root)` beside its
-  ✕. Never put a "?" in a screen's own toolbar.
+  ✕. Never put a "?" in a screen's own toolbar. ANYTHING THAT FILLS
+  THE WINDOW COVERS THE TOP BAR and is a popup for this purpose: the
+  executive summary (`.app-cp-walk-fixed`) has its own "?" beside
+  ✕ Exit summary. Before sending a screen's help to the top bar, check
+  that the bar is still on show there.
 - **A screen imports ONLY `app/src/help/help.ts`** (so does the shell —
   about 1 kB of the `index` chunk's ceiling): `helpName("pri.matrix.year", el)`
   on a thing a callout points at. The engine (`helpEngine.ts`), its rules (`model.ts`), its

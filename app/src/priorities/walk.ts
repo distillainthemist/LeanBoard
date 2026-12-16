@@ -19,7 +19,7 @@
 
 import { el, clear } from "../../../shared/ui/dom";
 // help callouts: the summary is the surface "pri.summary" (docs/help/priorities.md)
-import { helpName } from "../help/help";
+import { helpButton, helpName } from "../help/help";
 import { rememberBoardOrigin } from "../improvement/boardOrigin";
 import type { MetricValue } from "../improvement/metricValues";
 import { initiativeRow, initiativeRowHead, metricTiles, rowRank } from "../improvement/initiativeRow";
@@ -69,6 +69,9 @@ export interface WalkOpts {
   onOpen: (p: Priority) => void;
   /** Step changed (the screen remembers it across repaints). */
   onStep?: (i: number) => void;
+  /** The summary carries its own "?" (help callouts): true where it
+   *  fills the window and so covers the top bar's Help. */
+  help?: boolean;
   /** Extra class on the walk root (e.g. "app-cp-walk-fixed"). */
   className?: string;
   /** The phone (mobile review M3): the walk IS the page — no ✕ Exit, no
@@ -154,6 +157,10 @@ export function mountWalk(o: WalkOpts): () => void {
       });
       prog.appendChild(helpName("pri.summary.all", all));
     }
+    // the summary fills the window, the app's top bar included, so its
+    // "?" is its own, beside the way out — as a popup's is (Ben found
+    // Help unreachable here, 2026-12-17: I had sent it to the top bar)
+    if (o.help === true) prog.appendChild(helpButton("pri.summary", root, "app-cp-walk-exit"));
     if (o.inline !== true) {
       const exit = btn("✕ Exit summary", "app-btn app-cp-walk-exit");
       exit.title = "Leave the executive summary and return to all pillars (Esc)";
