@@ -504,3 +504,11 @@ The lesson is in CLAUDE.md.
 
 **The fix on dev:** build `v0.107.0-44-g56309a06`, the log printing
 "App pushed successfully" (2026-12-17). Test 5 is given to Ben again.
+
+**Test 5 PASSED on the second go** (Ben, on dev, 2026-12-17: "Pass,
+walk me through stage 2"): the summary's own "?", its lines, an open
+card's initiative rows, the last page, Escape leaving the summary
+open. **All five tests of stage 1 have passed; stage 1 is closed.**
+Still unseen by anyone: a person who cannot manage (the reader's
+Details was in test 2 and not singled out); a tablet's touch; the list
+changing sides; Health check's callout.
