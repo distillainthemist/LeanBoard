@@ -1602,6 +1602,13 @@ On dev `v0.106.0-88-g36deca4` ("App pushed successfully", 2026-12-16).
 
 **Seen in the harness:** each of four boards' pictures parsing as well-formed SVG with the right counts, and one save a board; the site's and the area's pictures drawn; a change of words on a message with three sign-offs asking, Cancel leaving the form as typed with Save live, "Ask them again" turning every cell back to owed on the site's card and the department's, and the thread's line "Ben Pechey changed the words · 3 sign-offs asked for again · 16 Dec"; a change with nothing signed asking nothing; a send from the site opening "Tell Mining, Processing" addressed to Mining's owner, with Skip, Send email and Send by Teams. **Not seen anywhere:** a message actually sent from the panel (the harness has no Teams or mail); the tile on a real board and in a closed meeting.
 
+On dev `v0.106.0-91-g48d34dc` ("App pushed successfully", 2026-12-16).
+
+##### Ben's test walk of piece 4, stage E, on dev
+
+| # | Check | Result |
+|---|---|---|
+
 ## Lean principles applied
 
 | Principle | Where |
