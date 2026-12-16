@@ -354,3 +354,11 @@ and what a screen calls); the Priorities chunk 119,137 (118,345 before
 help). A picture in the harness:
 [pictures/stage0-topbar-harness.jpg](help/pictures/stage0-topbar-harness.jpg).
 Ben's re-test follows.
+
+**Re-test PASSED** (Ben, on dev, 2026-12-17: "Pass, walk me through
+stage 1"): Help in the real top bar left of Add action, the list under
+the bar and the toolbar, the dark Help closing it, greyed on the other
+tabs, in Settings and in the executive summary, nothing on the "?" key
+over a priority's popup. **Stage 0 is closed.** Still unseen: a
+tablet's touch; the list changing sides; Health check's callout; a
+person who cannot manage.
