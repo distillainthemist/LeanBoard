@@ -1530,6 +1530,8 @@ On dev `v0.106.0-78-gfb4f624` ("App pushed successfully", 2026-12-16).
 | # | Check | Result |
 |---|---|---|
 | 1 | One tap on a team's own cell and on the area's; "All" counting and never a button; the list's circle signing for another team, with who and the day; the department's cell and bar; a take-back asking, the list drawn again from what was read back, and the card counting one fewer. The first sign-offs saved on the hosted app | Pass 2026-12-16 |
+| 2 | Overdue by roster on real rosters; the one-tap button following the team on shift; the popup's "Sign off for…"; the palette colour | **TO PRODUCTION, unseen on dev (Ben, 2026-12-16: "Test in prod").** Seen in the harness only |
+| **O-4d, asked by Ben at test 2** | "can we make the signoff ticks the same format as action card completion ticks?" | Built. The list's tick is drawn as the action card's completion circle: empty and outlined while owed, filled with the palette's good colour and a tick once signed, outlined in the issue colour when overdue. `.app-msg-tick` carries `.ltk-action-circle`'s measurements. **Told to Ben:** the card's own cells ("Sign off", "Signed", "To do") are unchanged, and could take the same circle if he wants |
 
 ## Lean principles applied
 

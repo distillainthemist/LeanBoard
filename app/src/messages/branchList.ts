@@ -8,10 +8,18 @@
 // organisation, recorded with who did it and for whom; a press on a
 // tick takes the sign-off back, after asking. The list is LIVE: it is
 // drawn again from what was read back after each press.
+//
+// The tick is DRAWN AS THE ACTION CARD'S COMPLETION CIRCLE (Ben, stage C
+// walk, 2026-12-16): empty and outlined while it is owed, filled with
+// the palette's good colour and a tick once signed — one look for "this
+// is done" across the app (`.ltk-action-circle`, `shared/ui/baseCss.ts`;
+// `.app-msg-tick` carries the same measurements, since a popup opened
+// from a card is not always under the toolkit's stylesheet).
 
 import { clear, el } from "../../../shared/ui/dom";
 import { todayIso } from "../../../shared/schema/id";
 import { OrgRef, orgFromKey, orgName, orgPath } from "../../../shared/schema/orgAddress";
+import { textOn } from "../../../shared/tokens";
 import type { SignOff } from "./marks";
 import type { Message } from "./model";
 import { nextShift, TeamRoster } from "./overdue";
@@ -86,8 +94,14 @@ export function openBranchList(o: BranchListOpts): void {
       const s = now.signed.get(key);
       const late = now.late.has(key);
       const row = el("div", "app-msg-branchrow" + (s ? " app-msg-branchrow-done" : late ? " app-msg-branchrow-late" : ""));
-      const tick = el("button", "app-link app-msg-branchtick", s ? "✓" : "○") as HTMLButtonElement;
+      const tick = el("button", "app-link app-msg-tick", s ? "✓" : "") as HTMLButtonElement;
       tick.type = "button";
+      // the action card's circle: filled with the good colour when done
+      if (s) {
+        tick.style.background = o.colours.good;
+        tick.style.borderColor = o.colours.good;
+        tick.style.color = textOn(o.colours.good);
+      } else if (late) tick.style.borderColor = o.colours.issue;
       tick.dataset.key = key;
       tick.setAttribute("role", "checkbox");
       tick.setAttribute("aria-checked", String(!!s));
