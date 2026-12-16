@@ -220,9 +220,11 @@ model section) — the canvas/PCF sections there are historical.
   details, Starts, Due, the five-part address of the organisation that
   wrote it, whether it was ended). `ben_ltkmessagemark` holds one row
   for each thing that happens to a message at an organisation (sent,
-  signed off, a question, an answer); rows are only ever ADDED and what
-  stands is read by folding them, so two sign-offs in the same minute
-  never overwrite each other. Its links and files are `ben_ltkattachment`
+  signed off, a question, an answer, a change of its words); a send
+  and a sign-off are only ever ADDED and what stands is read by folding
+  them, so two sign-offs in the same minute never overwrite each other.
+  The one exception is a thread entry, which its WRITER may edit or
+  delete (and the message's own organisation delete). Its links and files are `ben_ltkattachment`
   rows of parent kind `message`. A card reads every message of its site
   in one cached read without the details; whether a message has
   started, is running or is past is worked out from its dates, and

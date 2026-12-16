@@ -218,3 +218,15 @@ export function forWhoOf(owners: Who[], actor: Who): string {
  *  message past its due date leaves that card once it has (walk item
  *  8) — a team's after its own sign-off, a site's when every branch is. */
 export const allSignedAt = (reach: ReadonlyMap<string, string>, signed: ReadonlyMap<string, SignOff>, here: OrgRef): boolean => owedIn(reach, here).every((key) => signed.has(key));
+
+/** Who is TOLD of a send (walk item 8): the organisations ONE LEVEL
+ *  DOWN from where it was sent that the send reaches — into, or
+ *  beneath. The levels below them hear at their own meetings; a site
+ *  message must not open a panel addressed to a hundred people. */
+export function toTell(added: string[], here: OrgRef, tree: SiteTree): OrgRef[] {
+  return oneLevelDown(here, tree).filter((c) => added.some((key) => keyWithin(key, c)));
+}
+
+/** How many sign-offs stand on a message, under its current asking:
+ *  what a change of its words asks about (walk item 8). */
+export const signedCount = (m: Pick<Message, "rowId" | "data">, marks: MessageMark[]): number => signedOf(m, marks).size;

@@ -1589,6 +1589,19 @@ On dev `v0.106.0-88-g36deca4` ("App pushed successfully", 2026-12-16).
 **Stage D is complete on dev (2026-12-16): its walk two of two, and O-4e and O-4f built and passed.**
 
 
+#### Piece 4, stage E, as built (2026-12-16; no schema)
+
+**Telling people, changing a message once it is signed, and the picture.** Ending a message, taking an organisation off a send and the narrow layout were built in stages A and B.
+
+| Part | As built |
+|---|---|
+| Telling people | Once a send is saved, the app's ONE message panel (`openMessagePanel`, as for a priority's step and a problem assigned) is offered from `sendDialog.ts`: addressed to the owners of the organisations ONE LEVEL DOWN that the send newly reaches (`toTell`; `siteOwnersByKey`, the roster's mail addresses through `stepRecipients`), never the sender; the words written and editable — the message, from where to where, its due date, and its start day when it has not started; Teams or email; "Skip". Nobody to tell is no panel. The send is made FIRST |
+| A change of words | Saving a change to the line or the details (`wordsChanged`) reads the message's marks afresh; where sign-offs stand (`signedCount`) it ASKS — "n organisations have signed off": "Keep their sign-offs" (the primary one: a typing fix is the common case) or "Ask them again", with Cancel returning to the form as typed. "Ask them again" raises the message's `rev`, so earlier sign-offs no longer count and NOTHING is deleted. A change of date, or of words nobody has signed, asks nothing |
+| The record of it | A mark of kind `changed` (who, when, how many stood, whether they were asked again), shown in the thread at its own moment as a line: "Ben changed the words · 3 sign-offs asked for again · 16 Dec" (`changesOf`, `changeWords`). Never an entry, never counted as feedback |
+| The picture | `messages/messageSnapshot.ts` (pure, hand-built SVG, 5 tests incl. escaping): the organisation, "n messages · n overdue · n not started", then up to six messages each with its due date and "n of m" with a bar, in the site palette's colours. Taken after every load, shown as the tile, and saved with the card's document only when its mark has changed (`saver`), so opening a card writes nothing |
+
+**Seen in the harness:** each of four boards' pictures parsing as well-formed SVG with the right counts, and one save a board; the site's and the area's pictures drawn; a change of words on a message with three sign-offs asking, Cancel leaving the form as typed with Save live, "Ask them again" turning every cell back to owed on the site's card and the department's, and the thread's line "Ben Pechey changed the words · 3 sign-offs asked for again · 16 Dec"; a change with nothing signed asking nothing; a send from the site opening "Tell Mining, Processing" addressed to Mining's owner, with Skip, Send email and Send by Teams. **Not seen anywhere:** a message actually sent from the panel (the harness has no Teams or mail); the tile on a real board and in a closed meeting.
+
 ## Lean principles applied
 
 | Principle | Where |

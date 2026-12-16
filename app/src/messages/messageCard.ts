@@ -18,6 +18,10 @@
 // PALETTE (good, neutral, issue; no amber): signed, to do, overdue —
 // overdue by the team's own roster (`overdue.ts`). A message past its
 // due date leaves a card once everything that card shows is signed.
+//
+// THE PICTURE (stage E): what the tile and a closed meeting show — the
+// counts and the first few messages with how much of each is signed —
+// saved with the card's document only when it has changed.
 
 import type { CardMount } from "../cardRegistry";
 import { clear, el } from "../../../shared/ui/dom";
@@ -26,6 +30,8 @@ import { OrgRef, orgFromKey, orgKey, orgName, sameOrg } from "../../../shared/sc
 import { defaultPalette, paintPaletteColor, paletteMap } from "../../../shared/palette";
 import { cellBody, stateOf } from "./cells";
 import { allSignedAt, cellOf, columnsFor, forWhoOf, MessageMark, owedAt, owedIn, reachOf, showsAt, signedOf, SignOff, SiteTree } from "./marks";
+import { saver } from "../saver";
+import { messagesSnapshotSvg, pictureMark, SNAPSHOT_MESSAGES } from "./messageSnapshot";
 import { isOverdue, TeamRoster } from "./overdue";
 import { threadCounts, threadOf } from "./thread";
 import { fromMark, hasStarted, isPastDue, isRunning, Message, orderMessages } from "./model";
@@ -87,6 +93,10 @@ export function mountMessageCard(opts: CardMount): () => void {
    *  behind a cell still reads a message whose last sign-off has just
    *  taken it off this card. */
   let every: Row[] = [];
+  const pic = saver(opts);
+  /** The picture's mark as this meeting last held it: a reading that
+   *  changes nothing saves nothing. */
+  let savedDoc = opts.outputJson;
 
   const load = async () => {
     const [{ boardPlace }, { listSiteMessages }, { siteTree, siteRosters, siteOwnersByKey }, { listMarks }] = await Promise.all([import("../store/boardPlace"), import("../store/messages"), import("../store/siteTree"), import("../store/messageMarks")]);
@@ -123,6 +133,35 @@ export function mountMessageCard(opts: CardMount): () => void {
     const order = new Map(orderMessages(shown.map((r) => r.m), today).map((m, i) => [m.rowId, i]));
     rows = shown.sort((a, b) => (order.get(a.m.rowId) ?? 0) - (order.get(b.m.rowId) ?? 0));
     paint();
+    takePicture();
+  };
+
+  /** The picture, for the tile and a closed meeting: saved with the
+   *  card's document only when it differs from the one this meeting
+   *  holds, so opening the card writes nothing. */
+  const takePicture = () => {
+    if (!org) return;
+    const here = org;
+    const today = todayIso();
+    const lateOf = (r: Row): boolean => owedIn(r.reach, here).some((key) => r.late.has(key));
+    const started = rows.filter((r) => hasStarted(r.m, today));
+    const svg = messagesSnapshotSvg({
+      org: orgName(here),
+      count: started.length,
+      overdue: rows.filter(lateOf).length,
+      waiting: rows.length - started.length,
+      rows: rows.slice(0, SNAPSHOT_MESSAGES).map((r) => {
+        const owed = owedIn(r.reach, here);
+        return { due: shortDay(r.m.due), line: r.m.line, signed: owed.filter((key) => r.signed.has(key)).length, owed: owed.length, late: lateOf(r), starts: hasStarted(r.m, today) ? "" : shortDay(r.m.starts) };
+      }),
+      colours: stateColours(opts.palette),
+    });
+    pic.onSnapshot(svg);
+    if (!canEdit) return;
+    const doc = JSON.stringify({ messagesPicture: pictureMark(svg), of: opts.instanceWhen });
+    if (doc === savedDoc) return;
+    savedDoc = doc;
+    pic.save(doc);
   };
   const reload = () => void load().catch(() => undefined);
   /** A change made from THIS card: it reads again, and so does any other

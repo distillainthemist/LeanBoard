@@ -103,3 +103,31 @@ export function threadCounts(entries: ThreadEntry[], here: OrgRef): { open: numb
   const mine = branchOf(entries, here);
   return { open: mine.filter(isOpenQuestion).length, feedback: mine.filter((e) => e.kind === "feedback").length };
 }
+
+/** A change of the message's WORDS, as the thread records it (walk item
+ *  8): who, when, and whether the sign-offs were asked for again. */
+export interface WordsChange {
+  id: string;
+  by: Who;
+  at: string;
+  /** The sign-offs were asked for again; false = they were kept (or
+   *  there were none). */
+  asked: boolean;
+  /** How many stood when it was changed. */
+  signed: number;
+}
+
+export function changesOf(messageId: string, marks: MessageMark[]): WordsChange[] {
+  return marks
+    .filter((k) => k.messageId === messageId && k.kind === "changed")
+    .map((k) => ({ id: k.rowId, by: k.by, at: k.at, asked: k.detail.asked === true, signed: typeof k.detail.signed === "number" ? k.detail.signed : 0 }))
+    .sort((a, b) => (a.at < b.at ? 1 : a.at > b.at ? -1 : 0));
+}
+
+/** "Ben changed the words · 4 sign-offs asked for again". */
+export function changeWords(c: WordsChange): string {
+  const who = c.by.who || "Someone";
+  if (c.signed === 0) return `${who} changed the words`;
+  const n = `${c.signed} ${c.signed === 1 ? "sign-off" : "sign-offs"}`;
+  return `${who} changed the words · ${n} ${c.asked ? "asked for again" : "kept"}`;
+}

@@ -123,6 +123,9 @@ void (async () => {
   (window as unknown as { list: () => Promise<string> }).list = async () =>
     JSON.stringify((await listSiteMessages(co, "Weipa")).map((m) => ({ line: m.line, org: m.org.team || m.org.area, starts: m.starts, due: m.due, ended: m.endedAt !== "" })));
 
+  const saves: string[] = [];
+  (window as unknown as { saves: string[] }).saves = saves;
+  (window as unknown as { lastSvg: Record<string, string> }).lastSvg = {};
   const mount = (box: HTMLElement, boardId: string, readOnly = false) =>
     mountMessageCard({
       host: box,
@@ -143,8 +146,13 @@ void (async () => {
       ...(q.get("palette") === "1" ? { palette: { good: "#0b6fa4", issue: "#b8005c", neutral: "#5b5b5b" } } : {}),
       sources: [],
       viewer: ben,
-      onSave: () => undefined,
-      onTile: () => undefined,
+      onSave: (doc, svg) => {
+        saves.push(`${boardId} ${doc} svg:${svg.length}`);
+        (window as unknown as { lastSvg: Record<string, string> }).lastSvg[boardId] = svg;
+      },
+      onTile: (svg) => {
+        (window as unknown as { lastSvg: Record<string, string> }).lastSvg[boardId] = svg;
+      },
       onActions: () => undefined,
     });
   const w = q.get("width");

@@ -6462,3 +6462,5 @@ button.app-link.app-msg-addnote { font-size: 12.5px; flex: none; }
 .app-msg-editbox { display: flex; gap: 8px; align-items: flex-start; }
 .app-msg-editbox textarea { flex: 1; min-width: 0; }
 .app-msg-editbtns { display: flex; flex-direction: column; gap: 6px; align-items: flex-start; flex: none; }
+/* stage E: a change of the message's words, as a line of its thread */
+.app-msg-changeline { font-size: 12px; color: #6d675c; padding: 2px 4px; border-left: 2px solid #d9d3c8; margin-left: 2px; }

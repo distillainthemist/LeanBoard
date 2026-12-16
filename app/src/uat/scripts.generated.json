@@ -5152,6 +5152,38 @@
        "expected": "step 1 the menu offers \"Edit\" and \"Delete…\"; step 2 the words open in place with Save and Cancel; saved, the entry shows the corrected words and \"edited\" after the day; Cancel leaves it as it was; step 3 the second person sees the question with no ⋮: it is not theirs, and the team is not the organisation that wrote the message; step 4 the menu now offers \"Delete…\" only: a question that has an answer can no longer be edited; step 5 you see their question with no ⋮; step 6 from the board of the organisation that wrote the message the menu offers \"Delete…\" on anyone's entry, and never \"Edit\"; step 7 the question says its answer goes with it and that it cannot be undone; the question and its answer are gone, and the row's counts follow on every card; step 8 the feedback is gone and the row counts one fewer",
        "hash": "c65496b3",
        "changed": "2026-12-16"
+      },
+      {
+       "id": "UAT-RIT-048",
+       "title": "A message: telling people, changing its words once signed, and its picture",
+       "journey": "Journey 7 — The Initiatives Gantt card (issue review 2026-12-08)",
+       "persona": "participant",
+       "modules": [
+        "messages/sendDialog.ts",
+        "messages/messageDialog.ts",
+        "messages/messageSnapshot.ts",
+        "messages/messageCard.ts",
+        "messages/threadPanel.ts",
+        "messages/thread.ts",
+        "messages/marks.ts"
+       ],
+       "preconditions": "a department with an area and a team beneath; the area has an owner who is not you and who has a mail address on the roster; a Messages card for the department and the area; a message from the department sent to the area and the team, started, which the area has signed off",
+       "steps": [
+        "On the department's card add a message with \"Add and send down…\", leave everyone ticked and press Send. Read the panel that opens.",
+        "Remove a person, change a word of the message, and press Skip. Read the card.",
+        "Send another message the same way and press \"Send by Teams\". Read the outcome.",
+        "Send a message to an organisation that has no owner but you.",
+        "Open the message the area has signed off. Change a date only and press Save.",
+        "Open it again, change a word of its line and press Save. Read the question, and press Cancel.",
+        "Press Save again and choose \"Keep their sign-offs\". Read the row, then open the message and read its thread.",
+        "Change its details and press Save. Choose \"Ask them again\". Read the row on the department's card and on the area's. Open the message and read its thread.",
+        "Change the words of a message nobody has signed off.",
+        "Go back to the board and read the card's tile.",
+        "Close the meeting. Open the board on it again, read the tile, then open the card."
+       ],
+       "expected": "step 1 once the send is saved a panel opens, headed \"Tell\" and the organisations one level down that the send reaches; it is addressed to their owners and never to you; its words name the message, where it was sent from and to, and its due date; it offers Skip, \"Send email\" and \"Send by Teams\"; step 2 the person goes and the words take the change; Skip closes the panel, and the message is sent all the same; step 3 the panel says how the message went; step 4 no panel opens, and the message is sent; step 5 a change of date saves with no question; step 6 the question reads \"1 organisation has signed off\" and asks whether to keep the sign-offs or ask again; Cancel returns to the form with what was typed still in it, nothing saved; step 7 the area's cell still reads \"Signed\"; the thread carries a line with your name, \"changed the words\", \"1 sign-off kept\" and the day; step 8 the area's cell is owed again on both cards — a \"Sign off\" button on the area's own; the thread carries a second line, \"1 sign-off asked for again\"; step 9 no question is asked; the thread still records the change; step 10 the tile is a picture: the organisation's name, \"n messages\" with the overdue count in the issue colour and the count not started, then up to six messages, each with its due date and \"n of m\" with a bar; step 11 the closed meeting's tile is the picture taken in it; the opened card shows the messages as they stand today, read-only",
+       "hash": "f6198b17",
+       "changed": "2026-12-16"
       }
      ]
     }

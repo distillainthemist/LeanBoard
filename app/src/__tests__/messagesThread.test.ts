@@ -1,7 +1,7 @@
 import { describe, expect, it } from "vitest";
 import { orgRef } from "../../../shared/schema/orgAddress";
 import type { MessageMark } from "../messages/marks";
-import { branchOf, cleanEntry, inBranch, isOpenQuestion, mayDeleteEntry, mayEditEntry, threadCounts, threadOf, wroteIt } from "../messages/thread";
+import { branchOf, changesOf, changeWords, cleanEntry, inBranch, isOpenQuestion, mayDeleteEntry, mayEditEntry, threadCounts, threadOf, wroteIt } from "../messages/thread";
 
 const SITE = orgRef("Co", "Weipa");
 const MINING = orgRef("Co", "Weipa", "Mining");
@@ -102,5 +102,21 @@ describe("whose an entry is", () => {
   it("says when its words were changed", () => {
     expect(t.find((e) => e.id === "e1")?.edited).toBe(true);
     expect(q1.edited).toBe(false);
+  });
+});
+
+describe("a change of the message's words", () => {
+  const cs = changesOf("m1", [...marks, k("c1", "changed", SITE, "t11", { asked: true, signed: 4 }), k("c2", "changed", SITE, "t12", { asked: false, signed: 1 }), k("c3", "changed", SITE, "t13", {}), k("c4", "changed", SITE, "t14", { asked: true, signed: 2 }, "m2")]);
+  it("is listed newest first, and only this message's", () => {
+    expect(cs.map((c) => c.id)).toEqual(["c3", "c2", "c1"]);
+  });
+  it("says what became of the sign-offs", () => {
+    expect(changeWords(cs[2])).toBe("Ben changed the words · 4 sign-offs asked for again");
+    expect(changeWords(cs[1])).toBe("Ben changed the words · 1 sign-off kept");
+    expect(changeWords(cs[0])).toBe("Ben changed the words");
+  });
+  it("is never an entry of the thread, nor counted as feedback", () => {
+    const t = threadOf("m1", [...marks, k("c1", "changed", SITE, "t11", { asked: true, signed: 4 })]);
+    expect(t.some((e) => e.id === "c1")).toBe(false);
   });
 });

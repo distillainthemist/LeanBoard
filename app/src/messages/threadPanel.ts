@@ -18,7 +18,7 @@ import { clear, el } from "../../../shared/ui/dom";
 import { OrgRef, orgName, sameOrg } from "../../../shared/schema/orgAddress";
 import type { MessageMark } from "./marks";
 import type { Who } from "./model";
-import { branchOf, cleanEntry, isOpenQuestion, MAX_ENTRY, mayDeleteEntry, mayEditEntry, ThreadEntry, threadOf } from "./thread";
+import { branchOf, changesOf, changeWords, cleanEntry, isOpenQuestion, MAX_ENTRY, mayDeleteEntry, mayEditEntry, ThreadEntry, threadOf, WordsChange } from "./thread";
 
 export interface ThreadOpts {
   host: HTMLElement;
@@ -45,6 +45,9 @@ export function mountThread(o: ThreadOpts): () => void {
   o.host.appendChild(wrap);
   let dead = false;
   let all: ThreadEntry[] = [];
+  /** Each change of the message's words: a line of the thread, seen in
+   *  either view (stage E). */
+  let changes: WordsChange[] = [];
   /** Each mark as read: an edit writes its whole detail back. */
   let byId = new Map<string, MessageMark>();
   let scope: "branch" | "everyone" = "branch";
@@ -101,10 +104,12 @@ export function mountThread(o: ThreadOpts): () => void {
     if (marks === null) {
       failed = "The questions and feedback could not be read.";
       all = [];
+      changes = [];
       byId = new Map();
     } else {
       failed = "";
       all = threadOf(o.messageId, marks);
+      changes = changesOf(o.messageId, marks);
       byId = new Map(marks.map((k) => [k.rowId, k]));
     }
     paint();
@@ -255,11 +260,15 @@ export function mountThread(o: ThreadOpts): () => void {
       list.appendChild(el("div", "app-cp-muted", failed));
       return;
     }
-    if (shown.length === 0) {
+    if (shown.length === 0 && changes.length === 0) {
       list.appendChild(el("div", "app-cp-muted", all.length === 0 ? "No questions or feedback yet." : "Nothing from this branch yet."));
       return;
     }
+    // a change of the words stands in the thread at its own moment
+    const pending = changes.slice();
+    const changeLine = (c: WordsChange) => list.appendChild(el("div", "app-msg-changeline", `${changeWords(c)}${when(c.at) !== "" ? ` · ${when(c.at)}` : ""}`));
     for (const e of shown) {
+      while (pending.length > 0 && pending[0].at >= e.at) changeLine(pending.shift() as WordsChange);
       const open = isOpenQuestion(e);
       const row = el("div", "app-msg-entry" + (open ? " app-msg-entry-open" : ""));
       const top = el("div", "app-msg-entryby");
@@ -328,6 +337,7 @@ export function mountThread(o: ThreadOpts): () => void {
       if (sameOrg(e.org, o.here)) row.classList.add("app-msg-entry-here");
       list.appendChild(row);
     }
+    for (const c of pending) changeLine(c);
   };
 
   void load();

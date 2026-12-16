@@ -23,8 +23,8 @@
 import { el, clear } from "../../../shared/ui/dom";
 import { todayIso } from "../../../shared/schema/id";
 import { OrgRef, orgName, orgPath } from "../../../shared/schema/orgAddress";
-import { allBeneath, everSent, keyWithin, reachOf, SiteTree } from "./marks";
-import { dueFollowingStarts, hasStarted, isEnded, isRunning, Message, messageErrors, newMessage, Who, writtenAt } from "./model";
+import { allBeneath, everSent, keyWithin, reachOf, signedCount, SiteTree } from "./marks";
+import { dueFollowingStarts, hasStarted, isEnded, isRunning, Message, messageErrors, newMessage, Who, wordsChanged, writtenAt } from "./model";
 
 export interface MessageDialogOpts {
   /** The message to open (a list's copy is enough); absent = a new one. */
@@ -231,6 +231,7 @@ export function openMessageDialog(o: MessageDialogOpts): void {
     }
     for (const c of [line, due]) c.addEventListener("input", hold);
     hold();
+    const STAYED = Symbol("stayed");
     const failed = (words: string) => {
       note.textContent = words;
       save.disabled = false;
@@ -241,7 +242,34 @@ export function openMessageDialog(o: MessageDialogOpts): void {
       note.textContent = "Saving…";
       void import("../store/messages")
         .then(async (s) => {
-          if (!isNew) return s.saveMessage(m, draft());
+          if (!isNew) {
+            const d = draft();
+            if (!wordsChanged(m, d)) return s.saveMessage(m, d);
+            // its WORDS are changing (walk item 8): where organisations
+            // have signed off, the person changing it says whether that
+            // still stands — a typing fix keeps them, a change of
+            // substance asks again. Either way the thread records it.
+            const k = await import("../store/messageMarks");
+            const marks = await k.listMarks([m.rowId]);
+            const n = signedCount(m, marks);
+            let again = false;
+            if (n > 0) {
+              const { promptChoice } = await import("../prompts");
+              const answer = await promptChoice({
+                title: `${n} ${n === 1 ? "organisation has" : "organisations have"} signed off`,
+                note: "The words of this message are changing. Keep their sign-offs, or ask them again?",
+                choices: [
+                  { key: "again", label: "Ask them again" },
+                  { key: "keep", label: "Keep their sign-offs", primary: true },
+                ],
+              });
+              if (answer === null) throw STAYED;
+              again = answer === "again";
+            }
+            const saved = await s.saveMessage(m, d, again ? { ...m.data, rev: m.data.rev + 1 } : undefined);
+            await k.addMark(m.rowId, "changed", o.org, { asked: again, signed: n }, o.actor).catch(() => undefined);
+            return saved;
+          }
           const made = await s.createMessage(o.org, draft(), o.actor);
           const url = linkOf(link.value);
           if (url !== "") {
@@ -261,7 +289,15 @@ export function openMessageDialog(o: MessageDialogOpts): void {
               void import("./sendDialog").then((d) => d.openSendDialog({ message: made, here: o.org, reach: reachOf(made, []), tree: t, actor: o.actor, onSent: o.onChanged }));
             }
           },
-          () => failed("Not saved. Check the connection and try again.")
+          (why) => {
+            if (why === STAYED) {
+              // the question was cancelled: the form stands as typed
+              note.textContent = "";
+              save.disabled = false;
+              return;
+            }
+            failed("Not saved. Check the connection and try again.");
+          }
         );
     });
     foot.append(note, cancel);

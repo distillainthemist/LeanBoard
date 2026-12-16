@@ -13,13 +13,23 @@
 // ticks and unticks the lot. A message already sent beneath opens on
 // what stands.
 //
+// TELLING PEOPLE (stage E, walk item 8): once a send is saved, the
+// app's ONE message panel is offered (`actions/message`
+// `openMessagePanel` — as when a priority is proposed or a problem
+// assigned), addressed to the owners of the organisations ONE LEVEL
+// DOWN that the send reaches, never the sender; the words editable,
+// Teams or email, "Skip". Nobody to tell is no panel. The send is made
+// FIRST: a message skipped, or one that fails, never undoes it.
+//
 // The tree lives under src/docs/, which the board path must not reach
 // statically: it is loaded here by a dynamic import.
 
 import { clear, el } from "../../../shared/ui/dom";
 import { OrgRef, orgKey, orgName, orgPath } from "../../../shared/schema/orgAddress";
-import { allBeneath, lockedBeneath, sendPlan, SiteTree, ticksBeneath } from "./marks";
-import type { Message, Who } from "./model";
+import { stepRecipients } from "../priorities/stepMessageModel";
+import { allBeneath, lockedBeneath, sendPlan, SiteTree, ticksBeneath, toTell } from "./marks";
+import { hasStarted, Message, Who } from "./model";
+import { todayIso } from "../../../shared/schema/id";
 
 export interface SendDialogOpts {
   message: Message;
@@ -137,6 +147,7 @@ export function openSendDialog(o: SendDialogOpts): void {
           () => {
             o.onSent(plan);
             close();
+            void offerMessage(o, plan.add);
           },
           () => {
             note.textContent = "Not sent. Check the connection and try again.";
@@ -146,4 +157,43 @@ export function openSendDialog(o: SendDialogOpts): void {
     });
     (body.querySelector("input") as HTMLElement | null)?.focus();
   });
+}
+
+const niceDay = (iso: string): string => {
+  if (!/^\d{4}-\d{2}-\d{2}/.test(iso)) return iso;
+  return new Date(Number(iso.slice(0, 4)), Number(iso.slice(5, 7)) - 1, Number(iso.slice(8, 10))).toLocaleDateString(undefined, { day: "numeric", month: "short" });
+};
+
+/** Offer the message panel to the owners of the organisations one
+ *  level down that a send newly reaches. Never throws: the send stands
+ *  whatever becomes of the message. */
+async function offerMessage(o: SendDialogOpts, added: string[]): Promise<void> {
+  try {
+    const told = toTell(added, o.here, o.tree);
+    if (told.length === 0) return;
+    const [{ siteOwnersByKey }, { listPeople }] = await Promise.all([import("../store/siteTree"), import("../store/people")]);
+    const [owners, roster] = await Promise.all([siteOwnersByKey(o.here.company, o.here.site), listPeople().catch(() => [])]);
+    const refs = told.flatMap((t) => owners.get(orgKey(t)) ?? []);
+    const people = stepRecipients(
+      refs.map((r) => r.whoId),
+      (id) => refs.find((r) => r.whoId === id)?.who ?? "",
+      (id) => roster.find((x) => x.whoId === id)?.email ?? "",
+      o.actor.whoId
+    );
+    if (people.length === 0) return;
+    const names = told.length <= 3 ? told.map(orgName).join(", ") : `${told.length} organisations`;
+    const starts = hasStarted(o.message, todayIso()) ? "" : ` It starts ${niceDay(o.message.starts)}.`;
+    const [m, l] = await Promise.all([import("../actions/message"), import("../links")]);
+    m.openMessagePanel({
+      title: `Tell ${names}`,
+      note: "",
+      recipients: () => people,
+      subject: `A message to pass on: ${o.message.line}`,
+      body: `${o.actor.who || "Someone"} sent \u201c${o.message.line}\u201d from ${orgName(o.here)} to ${names}, to be passed on and signed off by ${niceDay(o.message.due)}.${starts}`,
+      link: l.appLinkUrl(),
+      cancelLabel: "Skip",
+    });
+  } catch {
+    /* the send stands; nothing is offered */
+  }
 }

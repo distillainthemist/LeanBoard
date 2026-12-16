@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 import { orgKey, orgRef } from "../../../shared/schema/orgAddress";
-import { allBeneath, allSignedAt, cellOf, columnsFor, everSent, forWhoOf, lockedBeneath, MessageMark, oneLevelDown, owedAt, owedIn, reachOf, sendPlan, showsAt, signedOf, ticksBeneath } from "../messages/marks";
+import { allBeneath, allSignedAt, cellOf, columnsFor, everSent, forWhoOf, signedCount, toTell, lockedBeneath, MessageMark, oneLevelDown, owedAt, owedIn, reachOf, sendPlan, showsAt, signedOf, ticksBeneath } from "../messages/marks";
 import type { Message } from "../messages/model";
 
 const SITE = orgRef("Co", "Weipa");
@@ -184,5 +184,21 @@ describe("for whom, and when a card is done with a message", () => {
     expect(allSignedAt(reach, one, BAKE)).toBe(false);
     expect(allSignedAt(reach, signedOf(msg(), [sign(RED, "t1"), sign(BAKE, "t2")]), BAKE)).toBe(true);
     expect(allSignedAt(reach, signedOf(msg(), [sign(RED, "t1"), sign(BAKE, "t2")]), SITE)).toBe(false);
+  });
+});
+
+describe("who is told of a send, and what a change of words asks about", () => {
+  it("tells the organisations one level down that the send reaches, not those below them", () => {
+    expect(toTell([k(MINING), k(BAKE), k(RED), k(PROC)], SITE, tree).map(k)).toEqual([k(MINING), k(PROC)]);
+    expect(toTell([k(RED)], SITE, tree).map(k)).toEqual([k(MINING)]); // reached beneath its head
+    expect(toTell([k(RED), k(BLUE)], BAKE, tree).map(k)).toEqual([k(RED), k(BLUE)]);
+    expect(toTell([], SITE, tree)).toEqual([]);
+    expect(toTell([k(RED)], RED, tree)).toEqual([]); // nothing under a team
+  });
+  it("counts the sign-offs standing under the current asking", () => {
+    const sign = (org: typeof SITE, at: string, rev: number): MessageMark => ({ rowId: `c${at}`, messageId: "m1", kind: "signed", org, detail: { rev }, by: ben, at });
+    const marks = [sign(RED, "t1", 0), sign(BLUE, "t2", 0), sign(BAKE, "t3", 1)];
+    expect(signedCount(msg(), marks)).toBe(2);
+    expect(signedCount(msg(SITE, { data: { rev: 1, endedBy: null } }), marks)).toBe(1);
   });
 });
