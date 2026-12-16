@@ -346,3 +346,11 @@ it closes; Escape closes and the keyboard is back on Help; the "?" key
 opens; greyed in the executive summary, where the key does nothing,
 and live again on leaving it; with a priority's popup open the scrim
 lies over Help and the key does nothing.
+
+**On dev:** build `v0.107.0-25-ga4ecbc9`, the log printing "App pushed
+successfully" (2026-12-17). The shell is 26,261 bytes of a 27,669
+ceiling (it was 25,098: +1,163 for the bar's button, the key listener
+and what a screen calls); the Priorities chunk 119,137 (118,345 before
+help). A picture in the harness:
+[pictures/stage0-topbar-harness.jpg](help/pictures/stage0-topbar-harness.jpg).
+Ben's re-test follows.
