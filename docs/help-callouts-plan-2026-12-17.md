@@ -3,8 +3,8 @@
 **NOT YET APPROVED. Nothing is built.** Ben asked (2026-12-17) how hard
 an in-app help guide by overlay would be, was given four options, and
 chose to plan the first: callouts on the live screen. This document
-records what the code showed, his answers to the clarifying questions
-one at a time, and — once they are all in — the plan.
+records what the code showed, his answers to seven clarifying
+questions taken one at a time, and the plan that follows from them.
 
 ## What the code showed (2026-12-17)
 
@@ -54,6 +54,9 @@ one at a time, and — once they are all in — the plan.
 
 | 6 | Phones | **LEFT OUT** (Ben, 2026-12-17: "Leave phones out - not needed at all at this stage. Add it to the backlog as a potential idea for the future."; recommended): no "?" on a phone. A tablet or a narrow desktop window still gets help, as markers with a bubble on a press. Offered and not taken: full callouts on the phone's own layout (every screen named twice, about 3 days and double the upkeep), and a plain list with no markers (it cannot tell what is on the phone's version of a screen). On the backlog as an idea |
 
+| 7 | Links to the training material | **ONE LINK FOR EACH SCREEN** (Ben, 2026-12-17: "One link for each screen, write the plan."; recommended): at the foot of the list, "More about this screen", going wherever the company points it; set in the Settings editor; not shown where none is set. The shipped help carries no links: each tenant keeps its training somewhere else. Offered and not taken: a link on any callout (up to 110 to keep, and a link breaks without any change to the app), and none |
+| 8 | Load | **Raised by Ben with decision 7: "how do we ensure the help doesn't slow down general load - i.e. does the help text only get called/loaded when the feature is selected?"** Yes, and the plan is built round it: see "What loads, and when" |
+
 ## The writing standard (decision 1a)
 
 Shown to Ben 2026-12-17 and not corrected.
@@ -73,3 +76,110 @@ limits told to him: I cannot certify against the standard's dictionary
 would work from his copy); the figure means nothing until it is
 defined, hence the above; a company's override is its own and gets a
 warning in the editor at most, never a refusal.
+
+## What loads, and when (decision 8)
+
+The rule: **nothing of help is fetched, parsed or run until a person
+presses "?"** — and it is checked by the build, not promised.
+
+| Moment | What help costs |
+|---|---|
+| The app starts | Nothing. No help code in the opening bundle, no request, no listener |
+| A screen that has callouts opens | Its "?" button: a few hundred bytes that are part of that screen's own code, and one attribute on each named element. No request. Nothing watches the page |
+| The dot on the "?" | Read from the preferences the hub has ALREADY loaded at start. Where they are not in memory (a screen opened by a link, without the hub) the dot is simply not shown: a dot never causes a read |
+| "?" is pressed for the first time | Three things, together: the engine (a chunk of its own, about 5 kB), the words for that TAB (Priorities' and Improvement's are separate chunks), and ONE read of the company's overrides. Then they are held for the session |
+| "?" is pressed again | Nothing is fetched |
+| Help is closed | Its layer is removed and its watchers stop. Nothing runs at rest |
+
+**How it is kept that way.**
+
+- The "?" is placed by ONE line where a screen or popup is built
+  (`helpButton(surface)`), not by something that watches for popups
+  opening. *This corrects what I told Ben at question 2* — that the
+  help layer would draw the button "so no screen or popup has to be
+  changed". Drawing it from outside needs a watcher that runs for
+  everyone all the time, which is the cost he is asking me to avoid;
+  and every screen is being touched anyway, to name its elements. The
+  button looks and sits exactly as he chose.
+- The engine and the words are reached ONLY by a dynamic import. A
+  rule in `tools/import-gate.mjs` refuses a static import of
+  `src/help/engine` or of a words file from anywhere.
+- The chunk report gets a line for the engine and for each words
+  chunk, and the `index` line must not move.
+- While help is ON it follows a redraw with a watcher on the surface
+  in front alone, and scroll and resize listeners; all are removed as
+  it closes.
+- **Measured, not assumed:** Priorities has a load readout for super
+  admins (`priorities/loadTiming.ts`). It is read before and after
+  stage 0 on dev, and the two figures go in this document.
+
+## The plan
+
+### The parts
+
+| Part | What it is |
+|---|---|
+| A name | `data-help="pri.tile.circles"` on an element, set where it is made by `helpName(el, "…")`. A SURFACE (a tab, a popup, a tab inside a popup) is named the same way with `helpSurface(el, "pri.matrix")` |
+| The words | `docs/help/priorities.md` and `docs/help/improvement.md`: a heading a surface (its name, its title, the files it covers), then a heading a callout (its name, a short title) and one or two sentences. Their order is the numbering. Compiled by `tools/help-compile.mjs` into one generated chunk a tab, as the UAT scripts are |
+| `{label}` | In a callout's words, replaced when shown by the text of the element it points at: a renamed button cannot make the words wrong |
+| The build check | `tools/help-gate.mjs`, in `npm run gate` and CI. Every name in the words is in the code and every name in the code has words; names are unique; the writing rules are measured and the build fails under 80% |
+| The button | `helpButton(surface)`: the "?" and its dot, a few hundred bytes, static. Pressing it (or the "?" key, when no box is being typed in) loads the engine |
+| The engine | `app/src/help/engine.ts`, loaded on demand. Finds the surface in front; takes its callouts whose elements are on screen, in the words' order, and numbers them; draws a marker on each and the list at the side with fewer markers under it (a bubble on a press where there is no room); follows a redraw, a scroll and a resize; Escape or "?" closes. Its own layer, above the popups: it never alters a screen's elements, and a stored picture never holds it |
+| An override | A company's own words for a callout, and each screen's link. One row a company a screen in a new table, `ben_ltkhelpoverride`, read once, on the first press of "?". Each override records which shipped words it replaced |
+| The editor | Settings → Help, for super admins, a module of its own (the `settings` chunk is at its ceiling). A screen is chosen; its callouts are listed with the shipped words beside a box for the company's; "Use the shipped words" clears one; "the shipped words have changed since this was written" where they have; the screen's link; a gentle warning where an override breaks a writing rule, never a refusal |
+| Seen | For each person and each screen, in the preferences the app already saves: the revision of the screen's callouts they last opened. The dot shows while that is behind the build's |
+
+### Defaults I am assuming, for Ben to correct
+
+| Point | As planned |
+|---|---|
+| Who edits overrides | Super admins, as for the other company-wide settings |
+| An override's scope | The company. Not a site, and not a person |
+| What an override can change | A callout's words and a screen's link. Not which elements have callouts, nor their order: those are the build's |
+| Whether help is used | The editor shows, for each screen, how many people have opened help there (from the "seen" marks). It is the only way to learn whether the work was worth it |
+| A menu or a hover tip | Its callout is on the button that opens it |
+| Language | English only |
+
+### Stages
+
+Each is built, pushed to dev and test-walked before the next, and all
+go out as ONE release.
+
+| Stage | Holds | Days |
+|---|---|---|
+| 0 | The engine, the button, the words pipeline, the build check and its writing rules, the import and chunk rules. Proven on the Priorities matrix. The load readout before and after | 4 |
+| 1 | Priorities: a priority's popup tab by tab, the Add priority dialog, the decision zone, the executive summary | 3 |
+| 2 | Improvement: the list, the new-initiative form, Edit details, an initiative's board overview and header | 2.5 |
+| 3 | Overrides: the table, the editor in Settings, each screen's link, the "shipped words have changed" mark, the count of people who opened help | 4.5 |
+| 4 | The dot, and "seen" | 0.5 |
+
+**About 14 to 15 days.** Solution-carrying: one table. No change to
+the Utilities app.
+
+### What is checked, and by whom
+
+| Check | How |
+|---|---|
+| Parsing the words, numbering, which callouts show, the list's side, `{label}`, an override over shipped words, the stale mark, the revision | vitest |
+| Names and words in step; the writing rules | `tools/help-gate.mjs` |
+| Nothing of help in the opening bundle | the import gate and the chunk report |
+| The layer over a real screen and a real popup | the harness (Priorities already runs there), then Ben on dev |
+| Load unchanged | the readout, before and after |
+| A second company's overrides; a plain user's view | production, recorded as unseen until then |
+
+### Not in this release
+
+Phones; the Problems and Messages cards and every screen outside
+Priorities and Improvement; guided tours that step with Next and Back;
+a link on a single callout; any language but English. The first three
+are on the backlog.
+
+### The risks I see
+
+| Risk | What is done about it |
+|---|---|
+| A callout's words fall behind a changed behaviour | The same-commit rule, and a list at each release of the screens that changed. The build cannot catch this one |
+| An override goes stale under corrected shipped words | It records what it replaced, and Settings marks it |
+| The writing figure is gamed by short empty sentences | It is a floor, not a target; Ben reads the words of each stage in its test walk |
+| The standard's dictionary | Not enforced, and not certifiable from here: said to Ben at decision 1a |
+| 110 names added across two large screens | Each is one line and changes nothing a person sees; stage 0 proves the pattern on one screen first |
