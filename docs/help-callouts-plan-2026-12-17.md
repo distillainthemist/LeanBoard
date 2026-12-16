@@ -589,3 +589,9 @@ the gate's buttons with a real gate; Support needed, Confidential and
 the working folder on a board; a metric linked to a driver; the Gantt
 with rows; Options on the Add metric popup; the metric editor under a
 priority's own measures; Help greyed on a meeting board.
+
+**On dev:** build `v0.107.0-51-gb77fb29b`, the log printing "App pushed
+successfully" (2026-12-17). The shell is unchanged at 26,660 bytes.
+Fetched on a press: the engine 13.2 kB, and the words of the tab in
+hand (Priorities 19.9 kB, Improvement 12.0 kB). Ben's one test walk
+follows.
