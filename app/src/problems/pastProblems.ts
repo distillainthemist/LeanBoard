@@ -34,7 +34,7 @@ const issueCell = (i: Initiative): HTMLElement => {
 
 export function openPastProblems(o: PastProblemsOpts): void {
   const scrim = el("div", "app-modal-overlay");
-  const dlg = el("div", "app-modal app-modal-wide app-pb-dialog app-pb-past");
+  const dlg = el("div", "app-modal app-modal-wide app-modal-pinned app-pb-dialog app-pb-past");
   const close = () => scrim.remove();
   const head = el("div", "app-pb-head");
   head.append(el("div", "app-modal-title", "Past problems"), el("div", "app-pb-sub", orgName(o.org)));
@@ -43,7 +43,7 @@ export function openPastProblems(o: PastProblemsOpts): void {
   search.placeholder = "Search number, issue, category or owner";
   search.setAttribute("aria-label", "Search past problems");
   head.appendChild(search);
-  const body = el("div", "app-pb-pastlist");
+  const body = el("div", "app-cp-modal-body app-pb-pastlist");
   body.appendChild(el("div", "app-cp-muted app-pb-empty", "Loading…"));
   const foot = el("div", "app-modal-footer");
   const done = el("button", "app-btn", "Close") as HTMLButtonElement;

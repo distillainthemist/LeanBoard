@@ -6441,7 +6441,9 @@ button.app-link.app-msg-tick:disabled { cursor: default; }
 button.app-link.app-msg-scope { padding: 2px 9px; border-radius: 12px; font-size: 12.5px; text-decoration: none; color: #6d675c; }
 button.app-link.app-msg-scope-on { background: #ece8df; color: #1f1d1a; font-weight: 600; }
 .app-msg-compose { display: flex; gap: 8px; align-items: flex-start; }
-.app-msg-compose textarea { flex: 1; min-width: 0; }
+/* three controls of ONE height on one line (Ben's picture, 2026-12-16) */
+.app-msg-compose textarea { flex: 1; min-width: 0; box-sizing: border-box; height: 44px; min-height: 44px; margin: 0; line-height: 1.4; padding-top: 11px; }
+.app-msg-compose select.app-msg-kindpick, .app-msg-compose > button.app-btn { box-sizing: border-box; height: 44px; margin: 0; }
 .app-msg-compose select.app-msg-kindpick { flex: none; width: auto; min-width: 118px; }
 .app-msg-compose > button { flex: none; }
 .app-msg-threadnote:empty { display: none; }
@@ -6464,3 +6466,6 @@ button.app-link.app-msg-addnote { font-size: 12.5px; flex: none; }
 .app-msg-editbtns { display: flex; flex-direction: column; gap: 6px; align-items: flex-start; flex: none; }
 /* stage E: a change of the message's words, as a line of its thread */
 .app-msg-changeline { font-size: 12px; color: #6d675c; padding: 2px 4px; border-left: 2px solid #d9d3c8; margin-left: 2px; }
+/* a card popup with a pinned footer: its body scrolls, its head and its Cancel / Save row stay */
+.app-pb-dialog.app-modal-pinned { overflow: hidden; }
+.app-pb-dialog > .app-cp-modal-body.app-pb-body { display: flex; flex-direction: column; gap: 12px; padding-right: 6px; }

@@ -70,7 +70,10 @@ export function openProblemDialog(o: ProblemDialogOpts): void {
   const made = i !== undefined && !isProblem(i); // an initiative now: its plan is history
   const editable = o.canEdit && !made;
   const scrim = el("div", "app-modal-overlay");
-  const dlg = el("div", "app-modal app-modal-wide app-pb-dialog");
+  // pinned footer (`.app-modal-pinned`): the body scrolls, Save stays
+  // in view — found on the message's popup, which copied this one
+  const dlg = el("div", "app-modal app-modal-wide app-modal-pinned app-pb-dialog");
+  const body = el("div", "app-cp-modal-body app-pb-body");
   const close = () => scrim.remove();
 
   let teardown: () => void = () => undefined;
@@ -86,7 +89,7 @@ export function openProblemDialog(o: ProblemDialogOpts): void {
   const tools = el("div", "app-pb-headtools");
   const flagStrip = el("div", "app-pb-flagstrip");
   head.append(title, sub, tools);
-  dlg.append(head, flagStrip);
+  dlg.append(head, flagStrip, body);
   if (i && i.rowId) {
     void import("./problemHead").then((m) => {
       if (!scrim.isConnected || !i) return;
@@ -223,7 +226,7 @@ export function openProblemDialog(o: ProblemDialogOpts): void {
   dates.append(field("Raised", raised), field("Due", due));
   right.append(pair, dates, field("Status", states));
   cols.append(left, right);
-  dlg.appendChild(cols);
+  body.appendChild(cols);
 
   // ---- updates and attachments: once the problem exists -------------------
   const extras = el("div", "app-pb-cols app-pb-extras");
@@ -293,7 +296,7 @@ export function openProblemDialog(o: ProblemDialogOpts): void {
       teardown = h.teardown;
     });
   };
-  dlg.appendChild(extras);
+  body.appendChild(extras);
   mountExtras();
 
   // ---- foot ----------------------------------------------------------------

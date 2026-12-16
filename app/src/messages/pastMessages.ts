@@ -40,7 +40,7 @@ interface Past {
 
 export function openPastMessages(o: PastMessagesOpts): void {
   const scrim = el("div", "app-modal-overlay");
-  const dlg = el("div", "app-modal app-modal-wide app-pb-dialog app-pb-past");
+  const dlg = el("div", "app-modal app-modal-wide app-modal-pinned app-pb-dialog app-pb-past");
   const close = () => scrim.remove();
   const head = el("div", "app-pb-head");
   head.append(el("div", "app-modal-title", "Past messages"), el("div", "app-pb-sub", orgName(o.org)));
@@ -49,7 +49,7 @@ export function openPastMessages(o: PastMessagesOpts): void {
   search.placeholder = "Search message or who wrote it";
   search.setAttribute("aria-label", "Search past messages");
   head.appendChild(search);
-  const body = el("div", "app-pb-pastlist");
+  const body = el("div", "app-cp-modal-body app-pb-pastlist");
   body.appendChild(el("div", "app-cp-muted app-pb-empty", "Loading…"));
   const foot = el("div", "app-modal-footer");
   const done = el("button", "app-btn", "Close") as HTMLButtonElement;

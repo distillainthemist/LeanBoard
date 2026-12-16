@@ -71,7 +71,10 @@ const linkOf = (raw: string): string => {
 
 export function openMessageDialog(o: MessageDialogOpts): void {
   const scrim = el("div", "app-modal-overlay");
-  const dlg = el("div", "app-modal app-modal-wide app-pb-dialog app-msg-dialog");
+  // the app's pinned footer (`.app-modal-pinned`): the BODY scrolls, the
+  // title and the Cancel / Save row stay in view (Ben's picture, stage E
+  // walk: Save was below the fold with nothing to say so)
+  const dlg = el("div", "app-modal app-modal-wide app-modal-pinned app-pb-dialog app-msg-dialog");
   scrim.appendChild(dlg);
   let teardown: () => void = () => undefined;
   const close = () => {
@@ -128,6 +131,8 @@ export function openMessageDialog(o: MessageDialogOpts): void {
     const tools = el("div", "app-pb-headtools");
     head.append(title, sub, tools);
     dlg.appendChild(head);
+    const body = el("div", "app-cp-modal-body app-pb-body");
+    dlg.appendChild(body);
 
     // ---- the fields, two columns ----------------------------------------------
     const line = el("input", "app-input") as HTMLInputElement;
@@ -196,14 +201,14 @@ export function openMessageDialog(o: MessageDialogOpts): void {
       });
     }
     cols.append(left, right);
-    dlg.appendChild(cols);
+    body.appendChild(cols);
 
     // ---- the thread: questions and feedback (stage D) --------------------------
     // for a message that exists — read by everyone it reached, written
     // to wherever the board is not read-only, a past message included
     if (!isNew) {
       const threadHost = el("div", "app-msg-threadhost");
-      dlg.appendChild(threadHost);
+      body.appendChild(threadHost);
       void import("./threadPanel").then((t) => {
         if (!scrim.isConnected) return;
         const stop = t.mountThread({ host: threadHost, messageId: m.rowId, messageOrg: m.org, here: o.org, actor: o.actor, canPost: o.canEdit, onChanged: o.onChanged });

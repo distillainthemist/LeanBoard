@@ -73,7 +73,9 @@ export function mountThread(o: ThreadOpts): () => void {
     kind.appendChild(opt);
   }
   const box = el("textarea", "app-input app-pb-text") as HTMLTextAreaElement;
-  box.rows = 2;
+  // one line, the height of the selection and of Add beside it; it can
+  // be pulled taller for a long entry
+  box.rows = 1;
   box.maxLength = MAX_ENTRY;
   const hint = () => {
     box.placeholder = kind.value === "question" ? "What do you want to ask?" : "What are you hearing?";

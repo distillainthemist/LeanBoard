@@ -56,7 +56,7 @@ export const signedWords = (s: SignOff): string => `Signed off by ${s.by.who || 
 
 export function openBranchList(o: BranchListOpts): void {
   const scrim = el("div", "app-modal-overlay");
-  const dlg = el("div", "app-modal app-pb-dialog app-msg-branch");
+  const dlg = el("div", "app-modal app-modal-pinned app-pb-dialog app-msg-branch");
   dlg.style.setProperty("--msg-good", o.colours.good);
   dlg.style.setProperty("--msg-issue", o.colours.issue);
   dlg.style.setProperty("--msg-neutral", o.colours.neutral);
@@ -64,7 +64,7 @@ export function openBranchList(o: BranchListOpts): void {
   const head = el("div", "app-pb-head");
   const sub = el("div", "app-pb-sub");
   head.append(el("div", "app-modal-title", o.message.line), sub);
-  const body = el("div", "app-msg-branchlist");
+  const body = el("div", "app-cp-modal-body app-msg-branchlist");
   const foot = el("div", "app-modal-footer");
   const note = el("span", "app-pb-note");
   const shut = el("button", "app-btn", "Close") as HTMLButtonElement;

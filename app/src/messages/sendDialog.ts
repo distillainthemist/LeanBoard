@@ -45,7 +45,7 @@ export interface SendDialogOpts {
 
 export function openSendDialog(o: SendDialogOpts): void {
   const scrim = el("div", "app-modal-overlay");
-  const dlg = el("div", "app-modal app-pb-dialog app-msg-send");
+  const dlg = el("div", "app-modal app-modal-pinned app-pb-dialog app-msg-send");
   const close = () => scrim.remove();
   const head = el("div", "app-pb-head");
   head.append(el("div", "app-modal-title", "Send down"), el("div", "app-pb-sub", `${o.message.line} · from ${orgName(o.here)}`));
@@ -57,7 +57,7 @@ export function openSendDialog(o: SendDialogOpts): void {
   const everyBox = el("input") as HTMLInputElement;
   everyBox.type = "checkbox";
   everyone.append(everyBox, el("span", undefined, `Everyone beneath ${orgName(o.here)}`));
-  const body = el("div", "app-msg-sendtree");
+  const body = el("div", "app-cp-modal-body app-msg-sendtree");
   body.appendChild(el("div", "app-cp-muted", "Loading…"));
   const foot = el("div", "app-modal-footer");
   const note = el("span", "app-pb-note");
