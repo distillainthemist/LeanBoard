@@ -11,15 +11,22 @@
 // block with its cells wrapped beneath — which is also the phone's
 // layout. A team's own board has nothing beneath, and is a plain list.
 //
-// Stage B: sending and the columns. Stage C adds the sign-offs, the
-// colours and overdue.
+// SIGN-OFF (stage C, walk items 4 and 6): the card's own cell is a
+// "Sign off" button, and on a board several teams share so is the cell
+// of the team on shift — one tap. Any other organisation is signed for
+// from the list behind its cell. Three states, coloured from the SITE
+// PALETTE (good, neutral, issue; no amber): signed, to do, overdue —
+// overdue by the team's own roster (`overdue.ts`). A message past its
+// due date leaves a card once everything that card shows is signed.
 
 import type { CardMount } from "../cardRegistry";
 import { clear, el } from "../../../shared/ui/dom";
 import { todayIso } from "../../../shared/schema/id";
-import { OrgRef, orgName } from "../../../shared/schema/orgAddress";
+import { OrgRef, orgFromKey, orgKey, orgName, sameOrg } from "../../../shared/schema/orgAddress";
+import { defaultPalette, paintPaletteColor, paletteMap } from "../../../shared/palette";
 import { cellBody, stateOf } from "./cells";
-import { cellOf, columnsFor, MessageMark, owedAt, owedIn, reachOf, showsAt, signedOf, SignOff, SiteTree } from "./marks";
+import { allSignedAt, cellOf, columnsFor, forWhoOf, MessageMark, owedAt, owedIn, reachOf, showsAt, signedOf, SignOff, SiteTree } from "./marks";
+import { isOverdue, TeamRoster } from "./overdue";
 import { fromMark, hasStarted, isPastDue, isRunning, Message, orderMessages } from "./model";
 
 export const MESSAGES_CHANGED = "ltk-messages-changed";
@@ -37,10 +44,25 @@ interface Row {
   m: Message;
   reach: Map<string, string>;
   signed: Map<string, SignOff>;
+  /** The organisations (keys) whose sign-off is overdue today. */
+  late: Set<string>;
+}
+
+/** The three state colours, from the site's own palette. */
+export function stateColours(palette: Record<string, string> | undefined): { good: string; issue: string; neutral: string } {
+  const pal = palette ?? paletteMap(defaultPalette());
+  return { good: paintPaletteColor(pal, "good", "#2e8540"), issue: paintPaletteColor(pal, "issue", "#a4262c"), neutral: paintPaletteColor(pal, "neutral", "#8a8478") };
+}
+export function wearStateColours(host: HTMLElement, palette: Record<string, string> | undefined): void {
+  const c = stateColours(palette);
+  host.style.setProperty("--msg-good", c.good);
+  host.style.setProperty("--msg-issue", c.issue);
+  host.style.setProperty("--msg-neutral", c.neutral);
 }
 
 export function mountMessageCard(opts: CardMount): () => void {
   const wrap = el("div", "app-pb app-msg");
+  wearStateColours(wrap, opts.palette);
   opts.host.appendChild(wrap);
   wrap.appendChild(el("div", "app-cp-muted app-pb-empty", "Loading…"));
   const canEdit = !opts.readOnly && opts.designTime !== true;
@@ -49,23 +71,44 @@ export function mountMessageCard(opts: CardMount): () => void {
   /** The card width the table last needed; 0 = it has always fitted. */
   let tableNeeds = 0;
   let org: OrgRef | null = null;
+  /** The team on shift, on a board several teams share. */
+  let shift: OrgRef | undefined;
   let tree: SiteTree = { departments: [], teams: [] };
+  let owners = new Map<string, { whoId: string; who: string }[]>();
+  let rosters = new Map<string, TeamRoster>();
   let rows: Row[] = [];
+  /** Every running message of the site, listed here or not: a list
+   *  behind a cell still reads a message whose last sign-off has just
+   *  taken it off this card. */
+  let every: Row[] = [];
 
   const load = async () => {
-    const [{ boardPlace }, { listSiteMessages }, { siteTree }, { listMarks }] = await Promise.all([import("../store/boardPlace"), import("../store/messages"), import("../store/siteTree"), import("../store/messageMarks")]);
+    const [{ boardPlace }, { listSiteMessages }, { siteTree, siteRosters, siteOwnersByKey }, { listMarks }] = await Promise.all([import("../store/boardPlace"), import("../store/messages"), import("../store/siteTree"), import("../store/messageMarks")]);
     const place = await boardPlace(opts.boardId, opts.instanceWhen, opts.viewer.whoId);
     const here = place.org;
     const today = todayIso();
-    const [list, t] = here ? await Promise.all([listSiteMessages(here.company, here.site), siteTree(here.site)]) : [[] as Message[], tree];
+    const [list, t, ro, ow] = here
+      ? await Promise.all([listSiteMessages(here.company, here.site), siteTree(here.site), siteRosters(here.company, here.site).catch(() => rosters), siteOwnersByKey(here.company, here.site).catch(() => owners)])
+      : [[] as Message[], tree, rosters, owners];
     const running = list.filter((m) => isRunning(m, today));
     // one read for the marks of everything still running in the site
     const marks: MessageMark[] = await listMarks(running.map((m) => m.rowId)).catch(() => []);
     if (dead) return;
     org = here;
+    shift = place.shift;
     tree = t;
-    const all = running.map((m) => ({ m, reach: reachOf(m, marks), signed: signedOf(m, marks) }));
-    const shown = here ? all.filter((r) => showsAt(r.m, r.reach, here, today)) : [];
+    rosters = ro;
+    owners = ow;
+    const all: Row[] = running.map((m) => {
+      const reach = reachOf(m, marks);
+      const signed = signedOf(m, marks);
+      const late = new Set([...reach.keys()].filter((key) => isOverdue(m, signed.has(key), today, ro.get(key) ?? null)));
+      return { m, reach, signed, late };
+    });
+    // past its due date with everything this card shows signed: it has
+    // left for Past messages (walk item 8)
+    every = all;
+    const shown = here ? all.filter((r) => showsAt(r.m, r.reach, here, today) && !(isPastDue(r.m, today) && allSignedAt(r.reach, r.signed, here))) : [];
     const order = new Map(orderMessages(shown.map((r) => r.m), today).map((m, i) => [m.rowId, i]));
     rows = shown.sort((a, b) => (order.get(a.m.rowId) ?? 0) - (order.get(b.m.rowId) ?? 0));
     paint();
@@ -78,6 +121,33 @@ export function mountMessageCard(opts: CardMount): () => void {
     reload();
     window.dispatchEvent(new CustomEvent(MESSAGES_CHANGED, { detail: me }));
   };
+  /** …and one that is WAITED for: a sign-off, whose list repaints from
+   *  what was read back. */
+  const changedNow = async () => {
+    await load().catch(() => undefined);
+    window.dispatchEvent(new CustomEvent(MESSAGES_CHANGED, { detail: me }));
+  };
+
+  // ---- signing off ---------------------------------------------------------------
+  /** May a sign-off be given here, now? Not in a closed meeting, and
+   *  not before the message starts. */
+  const maySign = (r: Row): boolean => canEdit && hasStarted(r.m, todayIso());
+  const sign = async (r: Row, key: string): Promise<void> => {
+    const { signOff } = await import("../store/messageMarks");
+    await signOff(r.m.rowId, orgFromKey(key), r.m.data.rev, forWhoOf(owners.get(key) ?? [], opts.viewer), opts.viewer);
+    await changedNow();
+  };
+  const unsign = async (r: Row, key: string): Promise<void> => {
+    const { promptConfirm } = await import("../prompts");
+    const yes = await promptConfirm({ title: `Take back ${orgName(orgFromKey(key))}’s sign-off?`, note: `“${r.m.line}” will be owed there again. A line is kept of both.`, confirmLabel: "Take it back" });
+    if (!yes) return;
+    const { takeBack } = await import("../store/messageMarks");
+    await takeBack(r.m.rowId, orgFromKey(key), opts.viewer);
+    await changedNow();
+  };
+  /** The organisations this BOARD signs for in one tap: its own, and
+   *  the team on shift. */
+  const oneTap = (o: OrgRef): boolean => (org !== null && sameOrg(o, org)) || (shift !== undefined && sameOrg(o, shift));
   const onOthers = (e: Event) => {
     if ((e as CustomEvent).detail !== me) reload();
   };
@@ -86,22 +156,66 @@ export function mountMessageCard(opts: CardMount): () => void {
   const open = (m?: Message) => {
     if (!org) return;
     const at = org;
-    void import("./messageDialog").then((d) => d.openMessageDialog({ message: m, org: at, actor: opts.viewer, canEdit, onChanged: changed }));
+    // the sign-offs this board gives in one tap, offered in the popup too
+    const r = m ? rows.find((x) => x.m.rowId === m.rowId) : undefined;
+    const signAs =
+      r && maySign(r)
+        ? [at, ...(shift ? [shift] : [])]
+            .map(orgKey)
+            .filter((key) => r.reach.has(key) && !r.signed.has(key))
+            .map((key) => ({ label: orgName(orgFromKey(key)), run: () => sign(r, key) }))
+        : [];
+    void import("./messageDialog").then((d) => d.openMessageDialog({ message: m, org: at, actor: opts.viewer, canEdit, onChanged: changed, signAs }));
   };
-  const openBranch = (r: Row, branch: OrgRef, label: string, owed: string[]) => void import("./branchList").then((b) => b.openBranchList({ message: r.m, branch, label, owed, signed: r.signed }));
+  const openBranch = (r0: Row, branch: OrgRef, label: string, owedOf: (r: Row) => string[]) =>
+    void import("./branchList").then((b) => {
+      const id = r0.m.rowId;
+      const now = () => every.find((x) => x.m.rowId === id) ?? r0;
+      b.openBranchList({
+        message: r0.m,
+        branch,
+        label,
+        get: () => {
+          const r = now();
+          return { owed: owedOf(r), signed: r.signed, late: r.late, starts: r.m.starts };
+        },
+        rosters,
+        canSign: maySign(r0),
+        onSign: (key) => sign(now(), key),
+        onUnsign: (key) => unsign(now(), key),
+        colours: stateColours(opts.palette),
+      });
+    });
 
-  /** A cell as a button that opens its list; nothing where nothing is owed. */
-  const cellButton = (r: Row, branch: OrgRef, label: string, owed: string[]): HTMLElement => {
+  /** A cell as a button that opens its list; nothing where nothing is
+   *  owed. A cell for ONE organisation this board signs for is the
+   *  "Sign off" button itself, until it is signed. */
+  const cellButton = (r: Row, branch: OrgRef, label: string, owedOf: (r: Row) => string[], tap = true): HTMLElement => {
+    const owed = owedOf(r);
     const c = cellOf(owed, r.signed);
-    const state = stateOf(c);
+    const state = stateOf(c, owed.some((key) => r.late.has(key)));
     if (state === "none") return cellBody(c, state);
+    // "All" is a count, never the button: the organisation's own cell is
+    if (tap && owed.length === 1 && c.signed === 0 && oneTap(orgFromKey(owed[0])) && maySign(r)) {
+      const go = el("button", "app-btn app-msg-signbtn" + (state === "late" ? " app-msg-signbtn-late" : ""), "Sign off") as HTMLButtonElement;
+      go.type = "button";
+      go.title = `${label}: delivered to our people${state === "late" ? " — overdue" : ""}`;
+      go.addEventListener("click", (e) => {
+        e.stopPropagation();
+        go.disabled = true;
+        void sign(r, owed[0]).catch(() => {
+          go.disabled = false;
+        });
+      });
+      return go;
+    }
     const b = el("button", "app-link app-msg-cellbtn") as HTMLButtonElement;
     b.type = "button";
     b.title = `${label}: ${c.signed} of ${c.owed.length} signed off`;
     b.appendChild(cellBody(c, state));
     b.addEventListener("click", (e) => {
       e.stopPropagation();
-      openBranch(r, branch, label, owed);
+      openBranch(r, branch, label, owedOf);
     });
     return b;
   };
@@ -135,6 +249,8 @@ export function mountMessageCard(opts: CardMount): () => void {
     const count = el("span", "app-pb-count", `${orgName(here)} · ${n} ${n === 1 ? "message" : "messages"}`);
     const waiting = rows.length - n;
     if (waiting > 0) count.appendChild(el("span", undefined, ` · ${waiting} not started`));
+    const overdue = rows.filter((r) => owedIn(r.reach, here).some((key) => r.late.has(key))).length;
+    if (overdue > 0) count.appendChild(el("span", "app-pb-late", ` · ${overdue} overdue`));
     bar.appendChild(count);
     const tools = el("div", "app-pb-bartools");
     const past = el("button", "app-link", "Past messages") as HTMLButtonElement;
@@ -163,7 +279,9 @@ export function mountMessageCard(opts: CardMount): () => void {
     );
     /** "All" earns its column once there is more than one beneath. */
     const showAll = cols.length > 1;
+    const ownOwed = (r: Row): string[] => owedAt(r.reach, here);
     const allOwed = (r: Row): string[] => owedIn(r.reach, here);
+    const colOwed = (c: OrgRef) => (r: Row): string[] => owedIn(r.reach, c);
 
     if (narrow) {
       // a block a message: its due date and line, then its cells wrapped
@@ -177,15 +295,15 @@ export function mountMessageCard(opts: CardMount): () => void {
         top.append(due, lineOf(r, here, today));
         block.appendChild(top);
         const chips = el("div", "app-msg-chips");
-        const chip = (label: string, branch: OrgRef, owed: string[]) => {
-          if (owed.length === 0) return;
+        const chip = (label: string, branch: OrgRef, owedOf: (r: Row) => string[], tap = true) => {
+          if (owedOf(r).length === 0) return;
           const c = el("span", "app-msg-chip");
-          c.append(el("span", "app-msg-chipname", label), cellButton(r, branch, label, owed));
+          c.append(el("span", "app-msg-chipname", label), cellButton(r, branch, label, owedOf, tap));
           chips.appendChild(c);
         };
-        chip(orgName(here), here, owedAt(r.reach, here));
-        for (const c of cols) chip(orgName(c), c, owedIn(r.reach, c));
-        if (showAll) chip("All", here, allOwed(r));
+        chip(orgName(here), here, ownOwed);
+        for (const c of cols) chip(orgName(c), c, colOwed(c));
+        if (showAll) chip("All", here, allOwed, false);
         if (chips.childElementCount > 0) block.appendChild(chips);
         block.addEventListener("click", () => open(r.m));
         block.addEventListener("keydown", (e) => {
@@ -219,16 +337,16 @@ export function mountMessageCard(opts: CardMount): () => void {
       line.appendChild(lineOf(r, here, today));
       tr.append(due, line);
       const ownTd = el("td", "app-msg-owncol");
-      ownTd.appendChild(cellButton(r, here, orgName(here), owedAt(r.reach, here)));
+      ownTd.appendChild(cellButton(r, here, orgName(here), ownOwed));
       tr.appendChild(ownTd);
       for (const c of cols) {
         const td = el("td", "app-msg-col");
-        td.appendChild(cellButton(r, c, orgName(c), owedIn(r.reach, c)));
+        td.appendChild(cellButton(r, c, orgName(c), colOwed(c)));
         tr.appendChild(td);
       }
       if (showAll) {
         const td = el("td", "app-msg-col");
-        td.appendChild(cellButton(r, here, "All", allOwed(r)));
+        td.appendChild(cellButton(r, here, "All", allOwed, false));
         tr.appendChild(td);
       }
       tr.addEventListener("click", () => open(r.m));

@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 import { orgKey, orgRef } from "../../../shared/schema/orgAddress";
-import { allBeneath, cellOf, columnsFor, everSent, lockedBeneath, MessageMark, oneLevelDown, owedAt, owedIn, reachOf, sendPlan, showsAt, signedOf, ticksBeneath } from "../messages/marks";
+import { allBeneath, allSignedAt, cellOf, columnsFor, everSent, forWhoOf, lockedBeneath, MessageMark, oneLevelDown, owedAt, owedIn, reachOf, sendPlan, showsAt, signedOf, ticksBeneath } from "../messages/marks";
 import type { Message } from "../messages/model";
 
 const SITE = orgRef("Co", "Weipa");
@@ -161,5 +161,28 @@ describe("who has signed off", () => {
     const reach = reachOf(msg(), [mark("to", SITE, [BAKE, RED, BLUE], "t0")]);
     const signed = signedOf(msg(), [sign(RED, "t1"), sign(HAUL, "t2")]);
     expect(cellOf(owedIn(reach, BAKE), signed)).toEqual({ owed: [k(BAKE), k(RED), k(BLUE)], signed: 1 });
+  });
+});
+
+describe("for whom, and when a card is done with a message", () => {
+  const priya = { whoId: "u2", who: "Priya" };
+  it("names the owners when the signer is not one of them", () => {
+    expect(forWhoOf([priya], ben)).toBe("Priya");
+    expect(forWhoOf([priya, { whoId: "u3", who: "Sam" }], ben)).toBe("Priya and Sam");
+    expect(forWhoOf([priya, { whoId: "u3", who: "Sam" }, { whoId: "u4", who: "Lee" }], ben)).toBe("Priya and 2 others");
+  });
+  it("names nobody for an owner, or an organisation with none", () => {
+    expect(forWhoOf([priya, ben], ben)).toBe("");
+    expect(forWhoOf([], ben)).toBe("");
+    expect(forWhoOf([{ whoId: "", who: "Ben" }], ben)).toBe("");
+  });
+  it("a card is done when everything it shows is signed", () => {
+    const reach = reachOf(msg(), [mark("to", SITE, [BAKE, RED], "t0")]);
+    const sign = (org: typeof SITE, at: string): MessageMark => ({ rowId: `d${at}`, messageId: "m1", kind: "signed", org, detail: { rev: 0 }, by: ben, at });
+    const one = signedOf(msg(), [sign(RED, "t1")]);
+    expect(allSignedAt(reach, one, RED)).toBe(true); // the team's own card
+    expect(allSignedAt(reach, one, BAKE)).toBe(false);
+    expect(allSignedAt(reach, signedOf(msg(), [sign(RED, "t1"), sign(BAKE, "t2")]), BAKE)).toBe(true);
+    expect(allSignedAt(reach, signedOf(msg(), [sign(RED, "t1"), sign(BAKE, "t2")]), SITE)).toBe(false);
   });
 });

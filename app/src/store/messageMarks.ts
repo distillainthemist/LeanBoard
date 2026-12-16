@@ -84,3 +84,15 @@ export async function sendMessage(messageId: string, from: OrgRef, plan: { add: 
   if (plan.remove.length > 0) await addMark(messageId, "off", from, { orgs: plan.remove }, actor);
   if (plan.add.length > 0) await addMark(messageId, "to", from, { orgs: plan.add }, actor);
 }
+
+/** Sign off for an organisation: "delivered to our people" (walk item
+ *  4). `rev` is the asking it is given under; `forWho` names its owners
+ *  when the signer is not one of them. */
+export async function signOff(messageId: string, org: OrgRef, rev: number, forWho: string, actor: Who): Promise<void> {
+  await addMark(messageId, "signed", org, { rev, forWho, note: "" }, actor);
+}
+
+/** Take a sign-off back. The row that signed stays: a line is kept. */
+export async function takeBack(messageId: string, org: OrgRef, actor: Who): Promise<void> {
+  await addMark(messageId, "unsigned", org, {}, actor);
+}

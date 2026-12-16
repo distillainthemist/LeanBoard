@@ -73,19 +73,24 @@ export function reachOf(m: Pick<Message, "rowId" | "org">, marks: MessageMark[])
  *  deleted, so what was signed stays on record. */
 export const everSent = (m: Pick<Message, "rowId">, marks: MessageMark[]): boolean => marks.some((k) => k.messageId === m.rowId && k.kind === "to" && keysIn(k.detail).length > 0);
 
-/** Does a card at `here` list it? Its writer always does, while it
- *  runs. Anyone else once it has STARTED and reaches them or anything
- *  beneath them — a level in between sees what passes through it.
- *  Messages travel DOWN only: one written beneath `here` is that
- *  organisation's own business, and a site's card is not a list of
- *  every note its teams wrote to themselves. */
-export function showsAt(m: Message, reach: ReadonlyMap<string, string>, here: OrgRef, today: string): boolean {
-  if (!isRunning(m, today)) return false;
+/** Is a message `here`'s concern at all — written there, or sent from
+ *  above to it or to something beneath it? Messages travel DOWN only:
+ *  one written beneath `here` is that organisation's own business, and
+ *  a site's card is not a list of every note its teams wrote to
+ *  themselves. */
+export function concernsAt(m: Pick<Message, "org">, reach: ReadonlyMap<string, string>, here: OrgRef): boolean {
   if (writtenAt(m, here)) return true;
   if (isDescendant(m.org, here)) return false;
-  if (!hasStarted(m, today)) return false;
   for (const key of reach.keys()) if (keyWithin(key, here)) return true;
   return false;
+}
+
+/** Does a card at `here` list it? While it runs: its writer always;
+ *  anyone else it concerns once it has STARTED — a level in between
+ *  sees what passes through it. */
+export function showsAt(m: Message, reach: ReadonlyMap<string, string>, here: OrgRef, today: string): boolean {
+  if (!isRunning(m, today) || !concernsAt(m, reach, here)) return false;
+  return writtenAt(m, here) || hasStarted(m, today);
 }
 
 export interface SiteTree {
@@ -199,3 +204,17 @@ export interface Cell {
   signed: number;
 }
 export const cellOf = (owed: string[], signed: ReadonlyMap<string, SignOff>): Cell => ({ owed, signed: owed.filter((key) => signed.has(key)).length });
+
+/** For whom a sign-off is recorded: the organisation's owners, when the
+ *  person signing is not one of them ("Signed off by Kat for Priya");
+ *  "" when they are, or when it has none. */
+export function forWhoOf(owners: Who[], actor: Who): string {
+  const real = owners.filter((o) => o.who !== "");
+  if (real.length === 0 || real.some((o) => (o.whoId !== "" && o.whoId === actor.whoId) || o.who === actor.who)) return "";
+  return real.length <= 2 ? real.map((o) => o.who).join(" and ") : `${real[0].who} and ${real.length - 1} others`;
+}
+
+/** Has everything a card at `here` shows of a message been signed? A
+ *  message past its due date leaves that card once it has (walk item
+ *  8) — a team's after its own sign-off, a site's when every branch is. */
+export const allSignedAt = (reach: ReadonlyMap<string, string>, signed: ReadonlyMap<string, SignOff>, here: OrgRef): boolean => owedIn(reach, here).every((key) => signed.has(key));

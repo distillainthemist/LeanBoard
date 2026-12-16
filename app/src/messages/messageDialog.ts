@@ -35,6 +35,10 @@ export interface MessageDialogOpts {
   canEdit: boolean;
   /** Something was saved, ended or deleted: the list behind reads again. */
   onChanged: () => void;
+  /** The sign-offs this board gives in one tap, still owed on this
+   *  message (stage C): its own organisation's, and on a board teams
+   *  share the team on shift's. Read it, then sign for it, in one place. */
+  signAs?: { label: string; run: () => Promise<void> }[];
 }
 
 const req = (): HTMLElement => {
@@ -240,6 +244,22 @@ export function openMessageDialog(o: MessageDialogOpts): void {
         );
     });
     foot.append(note, cancel);
+    // sign off from the popup: the one primary button for a reader, a
+    // plain one beside Save where the message can be changed
+    for (const who of o.signAs ?? []) {
+      const b = el("button", editable ? "app-btn" : "app-btn app-btn-primary", `Sign off for ${who.label}`) as HTMLButtonElement;
+      b.type = "button";
+      b.title = "Delivered to our people";
+      b.addEventListener("click", () => {
+        b.disabled = true;
+        note.textContent = "Saving…";
+        void who.run().then(close, () => {
+          b.disabled = false;
+          note.textContent = "Not signed off. Check the connection and try again.";
+        });
+      });
+      foot.appendChild(b);
+    }
     if (editable) foot.appendChild(save);
     dlg.appendChild(foot);
 

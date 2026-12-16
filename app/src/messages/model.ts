@@ -172,5 +172,9 @@ export function matchesMessageSearch(m: Pick<Message, "line" | "details" | "by" 
  *  the organisation that wrote it. */
 export const fromMark = (m: Pick<Message, "org">, here: OrgRef): string => (sameOrg(m.org, here) ? "" : `from ${orgName(m.org)}`);
 
+/** How far back Past messages reads what was SENT FROM ABOVE: a year
+ *  of due dates. What an organisation wrote itself is listed for ever. */
+export const PAST_REACH_DAYS = 365;
+
 /** A message's own key for a list (its row, or its place while new). */
 export const messageKey = (m: Pick<Message, "rowId" | "org" | "line">): string => m.rowId || `${orgKey(m.org)}|${m.line}`;

@@ -1501,6 +1501,28 @@ On dev `v0.106.0-73-g9d1d23d` ("App pushed successfully", 2026-12-16). **Ben, th
 
 **Stage B's walk passed, three of three (2026-12-16).** Two observed items: O-4b built in the walk, O-4c carried into stage C.
 
+#### Piece 4, stage C, as built (2026-12-16; no schema)
+
+**Sign-off, the colours, and overdue by roster.**
+
+| Part | As built |
+|---|---|
+| Signing off | A mark of kind `signed` at the organisation, under the message's current asking (`rev`), with FOR WHOM (`forWhoOf`: its owners' names, when the person signing is not one of them, in the action's own words via the list). `unsigned` takes it back; both rows stay. `signedOf` folds them |
+| One tap | The card's OWN cell is a "Sign off" button until it is signed; on a board several teams share so is the cell of the TEAM ON SHIFT (`boardPlace`'s shift). "All" is a count and never the button |
+| The circle (O-4c) | In the list behind a cell, the circle beside each organisation is the control: a press signs off for it; a press on a tick asks, then takes it back. The list is LIVE — drawn again from what was read back — and keeps reading a message whose last sign-off has just taken it off the card |
+| In the popup | "Sign off for <organisation>" at the foot, for each sign-off the board gives in one tap that is still owed: the one primary button for a reader, a plain one beside Save where the message can be changed |
+| Overdue | `messages/overdue.ts` (pure, 10 tests): the due date has passed and, for a ROSTERED team, it has been on shift (day or night) on at least one day from Starts up to yesterday — `crewStateOn` over its site pattern and place (`rosterFor`, `store/siteTree.ts siteRosters`). No roster (no pattern, no base date, a place the pattern lacks, every area, department and site) goes by the date. Never before Starts, never once signed. A rostered team past the due date and not overdue says why in the list: "Back on shift 6 Nov", "On shift today" |
+| The colours | From the SITE PALETTE (`stateColours`: `good`, `issue`, `neutral` through `paintPaletteColor`), set as CSS variables on the card and on the list; tints by `color-mix`. No amber. A branch's cell takes the worst under it; the heading counts overdue messages in red; an overdue one-tap button is outlined in the issue colour |
+| Leaving a card | A message past its due date leaves a card once everything THAT card shows is signed (`allSignedAt`): a team's after its own sign-off, a department's when its whole branch is |
+| Past messages | Now what has LEFT the card: ended, too old, or past due with all signed — what the organisation wrote, for ever, and what was sent from above for the last year of due dates (`PAST_REACH_DAYS`: a read of marks has a size). Columns: Due, Message, Written by, Signed off ("6 of 9"), How it ended |
+| Not before it starts | No "Sign off" button, and the list's circles cannot be pressed |
+
+**Not in stage C, and why:** the note with a sign-off. It "joins the thread as that organisation's feedback" (walk item 4), so it arrives with the thread in stage D; the mark already has the field.
+
+**Told to Ben:** the last sign-off on a message past its due date takes its row off the card at once. The list stays open, shows the tick, and can take it back; once closed, the way back is not from the card.
+
+**Seen in the harness** (rosters, owners and sign-offs seeded; `?palette=1` for odd colours): one tap on the area's own cell and on the team on shift's; the team not on shift signed from its circle; "Signed off by Ben Pechey for Priya Deol" where the team has an owner and "Signed off by Ben Pechey" where it has none; a take-back asking and every card counting one fewer; the marks as stored (three `signed`, one `unsigned`); the popup's "Sign off for Red" as its primary button and "Sign off for Bake" beside Save; a team that worked since the message started reading "Overdue" while one that was off reads "On shift today" and has a plain button; the department's row leaving with its last sign-off while the list still read it; a message not started with no button and its circles held; the colours following the palette. **Not seen anywhere:** the team on shift worked out from a real rostered board for this card (piece 3 saw it for the Problems card, through the same function); a completed message listed in Past messages as "All signed off".
+
 ## Lean principles applied
 
 | Principle | Where |
