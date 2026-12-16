@@ -1615,6 +1615,10 @@ On dev `v0.106.0-91-g48d34dc` ("App pushed successfully", 2026-12-16).
 
 **Stage E's walk passed, two of two (2026-12-16). Piece 4 is built and test-walked in full.** Ben, the same message: **"Pass, cut the release".**
 
+#### Pieces 2, 3 and 4 — RELEASED as v0.107.0 (2026-12-16, on Ben's word: "Pass, cut the release")
+
+One solution-carrying release, as he chose. The tag's own build was pushed to dev BEFORE the tag was published ("App pushed successfully", bundle stamped `v0.107.0`); the Release workflow ran green and attached three assets: `LeanBoardApp_v0.107.0.zip`, `LeanBoardUtilitiesApp_v0.107.0.zip` and `LeanBoard_v0.107.0_managed.zip`. What it carried, what production must do and what went out unseen are in `docs/release-record.md`; what is left open is in `docs/backlog.md`. **The cards proposal is closed: all four pieces are released.**
+
 ## Lean principles applied
 
 | Principle | Where |
