@@ -1529,6 +1529,7 @@ On dev `v0.106.0-78-gfb4f624` ("App pushed successfully", 2026-12-16).
 
 | # | Check | Result |
 |---|---|---|
+| 1 | One tap on a team's own cell and on the area's; "All" counting and never a button; the list's circle signing for another team, with who and the day; the department's cell and bar; a take-back asking, the list drawn again from what was read back, and the card counting one fewer. The first sign-offs saved on the hosted app | Pass 2026-12-16 |
 
 ## Lean principles applied
 
