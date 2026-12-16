@@ -183,3 +183,18 @@ are on the backlog.
 | The writing figure is gamed by short empty sentences | It is a floor, not a target; Ben reads the words of each stage in its test walk |
 | The standard's dictionary | Not enforced, and not certifiable from here: said to Ben at decision 1a |
 | 110 names added across two large screens | Each is one line and changes nothing a person sees; stage 0 proves the pattern on one screen first |
+
+## The walks
+
+### Stage 0 — the engine, proven on the Priorities matrix (walk begun 2026-12-17)
+
+**Read against the code first.** The matrix redraws itself WHOLE on
+almost every press (`render()` clears its wrap), so every named
+element is replaced each time; a tile's parts repeat on every tile, so
+a callout for "the three circles" has ten or more possible targets;
+the toolbar is rebuilt with the screen, so the "?" is placed by the
+same line each time; the matrix already runs in the harness.
+
+| Item | Decision |
+|---|---|
+| 1, what the screen does while help is on | **HELD STILL** (Ben, 2026-12-17: "The screen is held still, next item"; recommended): a very light veil over the screen, nothing under it can be pressed, markers and the list on top; "?" or Escape closes and the screen is as it was. Nothing is changed by accident on a shared screen, and the screen cannot redraw under the markers. A popup's help is reached by its own "?". Offered and not taken: the screen stays live and help follows from surface to surface (about a day more, and the engine's hardest problem on a screen that redraws on nearly every press — it can be added later, the markers and list being the same); live, but the first press closes help |
