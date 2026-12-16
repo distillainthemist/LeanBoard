@@ -1561,6 +1561,9 @@ On dev `v0.106.0-84-g309e666` ("App pushed successfully", 2026-12-16).
 | # | Check | Result |
 |---|---|---|
 | 1 | The section with its box and two buttons, held until something is typed; a question marked "Open question" with who, the team and the day; feedback above it, newest first; "1 open question" and "1 feedback" on the team's, the area's and the department's rows; an answer under the question, which turns to "Answered"; the mark leaving every row; no switch at the organisation that wrote the message. The first thread entries saved on the hosted app | Pass 2026-12-16 |
+| 2 | "This branch" against "Everyone": a sibling team's feedback held back, a question shown where a level above answered it; each card counting its own branch; "Add a note" on a signed row, an empty note refused, the note under the row and in the thread as "Feedback, with its sign-off"; a closed meeting's thread with nothing to write in (unseen until now) | Pass 2026-12-16 |
+| **O-4e, asked by Ben in test 2** | "how do we delete a question" | There is no way: the walk had entries "added, not edited". Who may delete one is a real fork, brought to him as a decision |
+| **O-4f, said by Ben in test 2** | "the q&a option should be a selection" | Two readings, and they differ: a switch on each message for whether it takes questions at all (the concept's "Q&A can be enabled for each message", which decision 7 of the review turned down: "always available, not a switch"), or the KIND of entry picked from a selector in place of two buttons. Asked which, before building either |
 
 ## Lean principles applied
 
