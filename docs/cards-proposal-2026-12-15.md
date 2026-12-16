@@ -1523,6 +1523,13 @@ On dev `v0.106.0-73-g9d1d23d` ("App pushed successfully", 2026-12-16). **Ben, th
 
 **Seen in the harness** (rosters, owners and sign-offs seeded; `?palette=1` for odd colours): one tap on the area's own cell and on the team on shift's; the team not on shift signed from its circle; "Signed off by Ben Pechey for Priya Deol" where the team has an owner and "Signed off by Ben Pechey" where it has none; a take-back asking and every card counting one fewer; the marks as stored (three `signed`, one `unsigned`); the popup's "Sign off for Red" as its primary button and "Sign off for Bake" beside Save; a team that worked since the message started reading "Overdue" while one that was off reads "On shift today" and has a plain button; the department's row leaving with its last sign-off while the list still read it; a message not started with no button and its circles held; the colours following the palette. **Not seen anywhere:** the team on shift worked out from a real rostered board for this card (piece 3 saw it for the Problems card, through the same function); a completed message listed in Past messages as "All signed off".
 
+On dev `v0.106.0-78-gfb4f624` ("App pushed successfully", 2026-12-16).
+
+##### Ben's test walk of piece 4, stage C, on dev
+
+| # | Check | Result |
+|---|---|---|
+
 ## Lean principles applied
 
 | Principle | Where |
