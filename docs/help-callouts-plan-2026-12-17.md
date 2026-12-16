@@ -501,3 +501,6 @@ summary's own "?" is reachable; a real click on it opens "The executive
 summary" with eleven lines; a real Escape closes help and leaves the
 summary open. [pictures/stage1-summary-harness.jpg](help/pictures/stage1-summary-harness.jpg).
 The lesson is in CLAUDE.md.
+
+**The fix on dev:** build `v0.107.0-44-g56309a06`, the log printing
+"App pushed successfully" (2026-12-17). Test 5 is given to Ben again.
