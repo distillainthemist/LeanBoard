@@ -6434,3 +6434,26 @@ button.app-link.app-msg-tick:disabled { cursor: default; }
 .app-modal.app-msg-branch { width: min(92vw, 600px); max-width: none; }
 .app-msg-branchname { min-width: 130px; }
 .app-msg-branchwords { flex: 1 1 220px; }
+/* stage D: the thread in a message's popup, its counts on a row, a note with a sign-off */
+.app-msg-thread { display: flex; flex-direction: column; gap: 8px; border-top: 1px solid #e0dbd0; padding-top: 10px; }
+.app-msg-threadhead { display: flex; align-items: center; justify-content: space-between; gap: 12px; }
+.app-msg-scopes { display: flex; gap: 4px; }
+button.app-link.app-msg-scope { padding: 2px 9px; border-radius: 12px; font-size: 12.5px; text-decoration: none; color: #6d675c; }
+button.app-link.app-msg-scope-on { background: #ece8df; color: #1f1d1a; font-weight: 600; }
+.app-msg-compose { display: flex; gap: 8px; align-items: flex-start; }
+.app-msg-compose textarea { flex: 1; min-width: 0; }
+.app-msg-composebtns { display: flex; flex-direction: column; gap: 6px; flex: none; }
+.app-msg-threadnote:empty { display: none; }
+.app-msg-entries { display: flex; flex-direction: column; gap: 8px; }
+.app-msg-entry { border: 1px solid #ece8df; border-radius: 8px; padding: 8px 10px; display: flex; flex-direction: column; gap: 4px; }
+.app-msg-entry-open { border-color: #d9d3c8; background: #faf8f4; }
+.app-msg-entryby { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; font-size: 12px; color: #6d675c; }
+.app-msg-kind { font-size: 11px; font-weight: 700; text-transform: uppercase; letter-spacing: 0.04em; padding: 1px 7px; border-radius: 10px; background: #ece8df; color: #57534a; }
+.app-msg-kind-open { background: #1f1d1a; color: #fff; }
+.app-msg-entrytext { font-size: 14px; line-height: 1.45; white-space: pre-wrap; overflow-wrap: anywhere; }
+.app-msg-answer { margin-left: 14px; padding-left: 10px; border-left: 2px solid #e0dbd0; display: flex; flex-direction: column; gap: 2px; }
+.app-msg-answerbox { display: flex; gap: 8px; align-items: center; margin-left: 14px; }
+.app-msg-answerbox input { flex: 1; min-width: 0; }
+button.app-link.app-msg-reply { align-self: flex-start; font-size: 12.5px; }
+.app-pb-mark.app-msg-qmark { background: #1f1d1a; border-color: #1f1d1a; color: #fff; font-weight: 600; }
+button.app-link.app-msg-addnote { font-size: 12.5px; flex: none; }

@@ -23,7 +23,7 @@ import { mountMessageCard } from "../src/messages/messageCard";
 import { addDaysIso } from "../src/improvement/ganttWindow";
 import { saveSiteDepartments, saveSiteOwners, saveSiteSettings, saveSiteTeams, siteCompanies, siteSettings } from "../src/store/config";
 import { createMessage, endMessage, listSiteMessages } from "../src/store/messages";
-import { listMarks, sendMessage, signOff } from "../src/store/messageMarks";
+import { addMark, listMarks, sendMessage, signOff } from "../src/store/messageMarks";
 
 const q = new URLSearchParams(location.search);
 const host = document.getElementById("host")!;
@@ -97,6 +97,15 @@ void (async () => {
   const everyone = [o("Mining"), o("Mining", "Bake"), o("Mining", "Bake", "Red"), o("Mining", "Bake", "Blue"), o("Mining", "Haul"), o("Mining", "Haul", "Days"), o("Processing"), o("Processing", "Crush")];
   const all = await createMessage(SITE, { line: "Site safety stand-down", details: "Stop work at 10 for the stand-down.\nEvery crew attends.", starts: day(-1), due: day(6) }, ben);
   await sendMessage(all.rowId, SITE, { add: everyone, remove: [] }, ben);
+  // the stand-down's thread: a question from Red that Bake answered, an
+  // open one from Processing, and feedback given with Days's sign-off
+  const priya = { whoId: "u2", who: "Priya Deol" };
+  const sam = { whoId: "u3", who: "Sam Okafor" };
+  await addMark(all.rowId, "question", orgRef(co, "Weipa", "Mining", "Bake", "Red"), { text: "Does this cover the contractors on the oven rebuild?" }, priya);
+  const asked = (await listMarks([all.rowId])).find((x) => x.kind === "question");
+  if (asked) await addMark(all.rowId, "answer", orgRef(co, "Weipa", "Mining", "Bake"), { text: "Yes. Their supervisor brings them.", replyTo: asked.rowId }, sam);
+  await addMark(all.rowId, "question", orgRef(co, "Weipa", "Processing"), { text: "Is the crusher shut for it, or only the crews?" }, sam);
+  await addMark(all.rowId, "feedback", orgRef(co, "Weipa", "Mining", "Haul", "Days"), { text: "Crew asked for it to be before smoko next time.", signoff: true }, sam);
   const some = await createMessage(SITE, { line: "Bake oven rebuild dates", details: "", starts: day(-4), due: day(-1) }, ben);
   await sendMessage(some.rowId, SITE, { add: [o("Mining", "Bake"), o("Mining", "Bake", "Red"), o("Mining", "Bake", "Blue")], remove: [] }, ben);
   // sign-offs on the stand-down: the site, Mining, and Haul's team by its own leader

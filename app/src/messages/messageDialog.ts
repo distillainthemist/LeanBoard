@@ -188,11 +188,32 @@ export function openMessageDialog(o: MessageDialogOpts): void {
       void import("../attachments/list").then((a) => {
         if (!scrim.isConnected) return;
         const h = a.mountAttachments({ host: attach, parent: { kind: "message", id: m.rowId }, actor: o.actor, canAdd: editable, managesParent: editable, heading: "Links and files" });
-        teardown = h.teardown;
+        const was = teardown;
+        teardown = () => {
+          was();
+          h.teardown();
+        };
       });
     }
     cols.append(left, right);
     dlg.appendChild(cols);
+
+    // ---- the thread: questions and feedback (stage D) --------------------------
+    // for a message that exists — read by everyone it reached, written
+    // to wherever the board is not read-only, a past message included
+    if (!isNew) {
+      const threadHost = el("div", "app-msg-threadhost");
+      dlg.appendChild(threadHost);
+      void import("./threadPanel").then((t) => {
+        if (!scrim.isConnected) return;
+        const stop = t.mountThread({ host: threadHost, messageId: m.rowId, here: o.org, actor: o.actor, canPost: o.canEdit, onChanged: o.onChanged });
+        const was = teardown;
+        teardown = () => {
+          was();
+          stop();
+        };
+      });
+    }
 
     // ---- foot -----------------------------------------------------------------
     const foot = el("div", "app-modal-footer");

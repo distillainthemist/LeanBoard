@@ -27,6 +27,7 @@ import { defaultPalette, paintPaletteColor, paletteMap } from "../../../shared/p
 import { cellBody, stateOf } from "./cells";
 import { allSignedAt, cellOf, columnsFor, forWhoOf, MessageMark, owedAt, owedIn, reachOf, showsAt, signedOf, SignOff, SiteTree } from "./marks";
 import { isOverdue, TeamRoster } from "./overdue";
+import { threadCounts, threadOf } from "./thread";
 import { fromMark, hasStarted, isPastDue, isRunning, Message, orderMessages } from "./model";
 
 export const MESSAGES_CHANGED = "ltk-messages-changed";
@@ -46,6 +47,11 @@ interface Row {
   signed: Map<string, SignOff>;
   /** The organisations (keys) whose sign-off is overdue today. */
   late: Set<string>;
+  /** Its thread in this card's branch: open questions, and feedback. */
+  open: number;
+  feedback: number;
+  /** The note given with an organisation's sign-off, by its key. */
+  notes: Map<string, string>;
 }
 
 /** The three state colours, from the site's own palette. */
@@ -103,7 +109,12 @@ export function mountMessageCard(opts: CardMount): () => void {
       const reach = reachOf(m, marks);
       const signed = signedOf(m, marks);
       const late = new Set([...reach.keys()].filter((key) => isOverdue(m, signed.has(key), today, ro.get(key) ?? null)));
-      return { m, reach, signed, late };
+      const thread = threadOf(m.rowId, marks);
+      const counts = here ? threadCounts(thread, here) : { open: 0, feedback: 0 };
+      // the latest note given with each organisation's sign-off (the thread is newest first)
+      const notes = new Map<string, string>();
+      for (const e of thread) if (e.signoff && !notes.has(orgKey(e.org))) notes.set(orgKey(e.org), e.text);
+      return { m, reach, signed, late, open: counts.open, feedback: counts.feedback, notes };
     });
     // past its due date with everything this card shows signed: it has
     // left for Past messages (walk item 8)
@@ -177,7 +188,12 @@ export function mountMessageCard(opts: CardMount): () => void {
         label,
         get: () => {
           const r = now();
-          return { owed: owedOf(r), signed: r.signed, late: r.late, starts: r.m.starts };
+          return { owed: owedOf(r), signed: r.signed, late: r.late, starts: r.m.starts, notes: r.notes };
+        },
+        onNote: async (key, text) => {
+          const { addMark } = await import("../store/messageMarks");
+          await addMark(id, "feedback", orgFromKey(key), { text, signoff: true }, opts.viewer);
+          await changedNow();
         },
         rosters,
         canSign: maySign(r0),
@@ -231,6 +247,14 @@ export function mountMessageCard(opts: CardMount): () => void {
     }
     const from = fromMark(r.m, here);
     if (from !== "") wrapEl.appendChild(el("span", "app-pb-mark", from));
+    // its thread, in this branch: what is waiting for an answer, and
+    // what is being heard ("What feedback are we hearing?")
+    if (r.open > 0) {
+      const q = el("span", "app-pb-mark app-msg-qmark", `${r.open} open ${r.open === 1 ? "question" : "questions"}`);
+      q.title = "Asked and not yet answered. Open the message to answer.";
+      wrapEl.appendChild(q);
+    }
+    if (r.feedback > 0) wrapEl.appendChild(el("span", "app-pb-mark", `${r.feedback} feedback`));
     return wrapEl;
   };
 

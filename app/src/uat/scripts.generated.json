@@ -5097,6 +5097,36 @@
        "expected": "step 1 the team's own cell is a \"Sign off\" button; pressed, it reads \"Signed\" in the palette's good colour; step 2 the area's own cell is a \"Sign off\" button, and so is the cell of the team on shift; the other team's cell reads \"To do\"; a team that has already signed reads \"Signed\"; step 3 each press signs with one tap and the \"All\" cell counts it; \"All\" is never a button; step 4 the list opens without opening the message; the team's row has an empty circle, drawn as the action card's completion circle; pressed, it fills with the palette's good colour and a tick, and the row reads \"Signed off by\" you — and \"for\" the team's owner where it has one and you are not it — with the day; the list's heading counts it; step 5 the area's cell reads \"n of m\" with n segments filled; the list shows the area and its teams, indented, each with who signed and when; step 6 the question names the team and says the message will be owed there again; answered, the tick is a circle again and every card counts one fewer; step 7 the popup's one primary button is \"Sign off for\" the team; pressed, the popup closes and the cell reads \"Signed\"; on the area's own message, which can still be changed, the button stands beside Save and Save stays the primary one; step 8 the due date is red; an organisation with no roster is overdue the day after the due date: its cell reads \"Overdue\" (a \"Sign off\" button outlined in the issue colour where the board signs for it); a rostered team that has worked a shift since the message started is overdue, and one that has been off since it started is not — its row in the list reads \"Back on shift\" and the day, or \"On shift today\"; a branch's cell is in the issue colour when anything in it is overdue; the heading counts the overdue messages in red; step 9 with the last sign-off the row leaves the area's card; Past messages lists it with \"n of n\" under Signed off and \"All signed off\"; it is still on the department's card while anything else there is unsigned; step 10 the cells count what is owed but nothing is a \"Sign off\" button, and the list's circles cannot be pressed: nothing is signed before a message starts; step 11 signed cells and their bars take the new colour; nothing on the card is amber; step 12 the closed meeting's card shows the cells as they stand today with no \"Sign off\" button, and the list's circles cannot be pressed",
        "hash": "6b9bc6af",
        "changed": "2026-12-16"
+      },
+      {
+       "id": "UAT-RIT-046",
+       "title": "A message's thread: questions, answers, feedback and a note with a sign-off",
+       "journey": "Journey 7 — The Initiatives Gantt card (issue review 2026-12-08)",
+       "persona": "participant",
+       "modules": [
+        "messages/thread.ts",
+        "messages/threadPanel.ts",
+        "messages/messageDialog.ts",
+        "messages/messageCard.ts",
+        "messages/branchList.ts",
+        "store/messageMarks.ts"
+       ],
+       "preconditions": "a message from a department sent to an area and its two teams, started; a Messages card for the department, the area and each team; a second person, or \"View as\", to write from another board",
+       "steps": [
+        "Open the message from one team's card. Read the \"Questions and feedback\" section under the message.",
+        "Type a question and press \"Ask a question\". Read the entry.",
+        "Type some feedback and press \"Add feedback\". Read the list.",
+        "Close the popup. Read the message's row on that team's card, on the area's and on the department's.",
+        "Open the message from the department's card. Press \"Answer\" under the question, type an answer and press Answer. Read the entry.",
+        "Close the popup and read the rows again.",
+        "Open the message from the OTHER team's card. Read the section's heading and the entries. Press \"Everyone\".",
+        "On the area's card press a team's cell, sign off for it with its circle, and press \"Add a note\". Type a note and press Add. Read the row.",
+        "Open the message from the area's card and read the thread.",
+        "Close a meeting, open the board on it again, open the card and open a message."
+       ],
+       "expected": "step 1 the section is headed \"Questions and feedback\", with one box and two buttons — \"Ask a question\" and \"Add feedback\" — greyed until something is typed, and \"No questions or feedback yet.\"; step 2 the entry is marked \"Open question\", with your name, the team's name and the day, and an \"Answer\" link; the box is cleared; step 3 the feedback stands above it, marked \"Feedback\": newest first; step 4 each of the three rows carries \"1 open question\" as a dark mark and \"1 feedback\"; step 5 the answer stands under the question with your name, the department's name and the day; the question is now marked \"Answered\" and its link reads \"Add an answer\"; step 6 the rows no longer carry the open question; they still count the feedback; step 7 the other team's popup opens on \"This branch\" and counts it: the question shows there because a level above it answered, and the first team's feedback does not; \"Everyone\" shows all of it, each entry with where it came from; step 8 the signed row offers \"Add a note\"; the note is asked for in a small popup and then stands under the row; step 9 the note is in the thread, marked \"Feedback, with its sign-off\", from the team it was signed for; step 10 the closed meeting's popup shows the thread with no box and no \"Answer\" link",
+       "hash": "1dc4d44c",
+       "changed": "2026-12-16"
       }
      ]
     }

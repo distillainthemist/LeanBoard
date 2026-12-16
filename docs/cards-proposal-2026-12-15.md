@@ -1537,6 +1537,23 @@ On dev `v0.106.0-78-gfb4f624` ("App pushed successfully", 2026-12-16).
 
 **Stage C's walk: two of three passed on dev, one to production (2026-12-16).** Test 2 — overdue on real rosters, the team on shift, the popup's sign-off, the palette colour — is OWED IN PRODUCTION and is recorded as unseen, not as tested. Two observed items built: O-4c (the circle signs), O-4d (drawn as the action card's circle, in the popup only).
 
+#### Piece 4, stage D, as built (2026-12-16; no schema)
+
+**The thread: questions, answers and feedback.**
+
+| Part | As built |
+|---|---|
+| An entry | A mark of kind `question`, `feedback` or `answer`, its words in `detail.text`, written from the organisation of the board it was opened on. An answer names its question (`detail.replyTo`), one level deep. Added, never edited |
+| The rules | `messages/thread.ts` (pure, 9 tests): `threadOf` (questions with their answers oldest first, feedback, newest first; an empty entry and an answer to a question that is not there are dropped), `isOpenQuestion`, `inBranch` (here, above, beneath — never a sibling), `branchOf` (plus a question one of the branch's own ANSWERED, wherever it was asked), `threadCounts` |
+| In the popup | `messages/threadPanel.ts`, under the message's fields, for any message that exists (a past one too). One box and two buttons, "Ask a question" and "Add feedback", so the kind is chosen as it is written. A question reads "Open question" until answered, then "Answered"; "Answer" opens one line under it. Each entry gives who, the organisation's name and the day |
+| Who sees what | Everyone the message reached sees everything (walk item 7). The thread opens on "This branch (n)" with a switch to "Everyone (n)"; the switch is drawn only when the branch hides something, so the organisation that wrote the message — everything is beneath it — has none |
+| On the card | The row carries "n open questions" as a dark mark and "n feedback", counted in the card's own branch: the prompt on Ben's picture, "What feedback are we hearing?", answered from the card |
+| A note with a sign-off | In the list behind a cell, a signed row offers "Add a note": one line, asked in a small popup, saved as `feedback` with `signoff: true` at the organisation it was signed for. It stands under the row and in the thread as "Feedback, with its sign-off" |
+| Telling anyone | Nothing is sent. An open question shows on the cards of its branch |
+| Closed meeting | The thread is read; no box, no "Answer" |
+
+**Seen in the harness** (a thread seeded: an answered question, an open one from another department, feedback with a sign-off): the section and its two buttons held until something is typed; a question asked from a team, marked "Open question", the box cleared; the site's card then reading "1 open question" and the team's too; the site answering it and the mark going from every card; feedback added and counted ("2 feedback" at the site and the department, "1 feedback" at the area and the team, each its own branch); a team's popup opening on "This branch (3)" of "Everyone (5)"; the site's with no switch; a sign-off from the list, "Add a note", the note under the row and the department's count going to "3 feedback". **Not seen anywhere:** the thread in a closed meeting; two people writing at once.
+
 ## Lean principles applied
 
 | Principle | Where |

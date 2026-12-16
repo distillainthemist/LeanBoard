@@ -31,7 +31,10 @@ export interface BranchListOpts {
   /** What the cell is called on the card ("All", or the column's name). */
   label: string;
   /** The branch as it stands NOW — read on every paint. */
-  get: () => { owed: string[]; signed: ReadonlyMap<string, SignOff>; late: ReadonlySet<string>; starts: string };
+  get: () => { owed: string[]; signed: ReadonlyMap<string, SignOff>; late: ReadonlySet<string>; starts: string; notes: ReadonlyMap<string, string> };
+  /** A note given with an organisation's sign-off (stage D): one line,
+   *  which joins the message's thread as that organisation's feedback. */
+  onNote: (key: string, text: string) => Promise<void>;
   rosters: ReadonlyMap<string, TeamRoster>;
   /** May a sign-off be given or taken back from here? */
   canSign: boolean;
@@ -132,7 +135,38 @@ export function openBranchList(o: BranchListOpts): void {
       const back = !s && !late && roster && o.message.due < today ? nextShift(roster, today) : "";
       const words = s ? signedWords(s) : late ? "Overdue" : back !== "" ? (back === today ? "On shift today" : `Back on shift ${shortIso(back)}`) : "Not signed off";
       row.append(tick, name, el("span", "app-msg-branchwords", words));
-      if (s && s.note !== "") row.appendChild(el("span", "app-msg-branchnote", s.note));
+      const said = now.notes.get(key) ?? "";
+      if (s && said !== "") row.appendChild(el("span", "app-msg-branchnote", said));
+      else if (s && o.canSign) {
+        // a note with the sign-off: what the crew said when it was told
+        const add = el("button", "app-link app-msg-addnote", "Add a note") as HTMLButtonElement;
+        add.type = "button";
+        add.disabled = busy !== "";
+        add.title = `What ${orgName(org)} said. It joins the message’s feedback.`;
+        add.addEventListener("click", () => {
+          void import("../prompts")
+            .then((p) => p.promptText({ title: `A note with ${orgName(org)}’s sign-off`, placeholder: "What was said when it was delivered", confirmLabel: "Add", required: "Say what the note is." }))
+            .then((text) => {
+              if (text === null || text.trim() === "") return;
+              busy = key;
+              note.textContent = "Saving…";
+              paint();
+              return o.onNote(key, text.trim().slice(0, 500)).then(
+                () => {
+                  busy = "";
+                  note.textContent = "";
+                  if (scrim.isConnected) paint();
+                },
+                () => {
+                  busy = "";
+                  note.textContent = "Not saved. Check the connection and try again.";
+                  if (scrim.isConnected) paint();
+                }
+              );
+            });
+        });
+        row.appendChild(add);
+      }
       body.appendChild(row);
     }
     if (held !== "") [...body.querySelectorAll<HTMLButtonElement>("button[data-key]")].find((b) => b.dataset.key === held)?.focus();
