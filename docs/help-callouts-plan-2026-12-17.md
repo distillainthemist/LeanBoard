@@ -280,3 +280,8 @@ and each failed with the right message.
 **The writing figure:** 20 of 20 pass the testable rules. That says
 the sentences are short and plain; it does not say they are good —
 Ben reads them in the walk.
+
+**On dev:** build `v0.107.0-19-g8f6567e`, the log printing "App pushed
+successfully" (2026-12-17). A picture of it in the harness:
+[pictures/stage0-matrix-harness.jpg](help/pictures/stage0-matrix-harness.jpg).
+Ben's test walk follows, one test a message.
