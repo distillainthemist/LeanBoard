@@ -150,7 +150,11 @@ text stood in `CLAUDE.md` until 2026-12-10 and is unchanged from it.
   rules it left are in CLAUDE.md, "Help callouts"; the lesson — a
   scripted click does not show a person can reach a button — stands at
   its head: I sent the executive summary's help to the top bar, which
-  the summary covers, and reported it seen.)
+  the summary covers, and reported it seen. THE WORKFLOW: Release run
+  49930847279 green; three assets — `LeanBoardApp_v0.108.0.zip`,
+  `LeanBoardUtilitiesApp_v0.108.0.zip`, `LeanBoard_v0.108.0_managed.zip`;
+  Dev held the tag's own build ("push-gate: OK — dist is v0.108.0")
+  before the tag was pushed.)
   v0.107.0 (2026-12-16, SOLUTION-CARRYING: two tables,
   `ben_ltkmessage` and `ben_ltkmessagemark`; `ben_kind` and
   `ben_problemjson` on `ben_ltkinitiative`; `ben_problemorder` on

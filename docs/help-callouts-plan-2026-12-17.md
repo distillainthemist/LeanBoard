@@ -621,3 +621,8 @@ draws the eye to Help — and told him so. Stages 0, 1 and 2 go out as
 **v0.108.0**, app-only; stages 3 (a company's own words and each
 screen's link, one table, about 4.5 days) and 4 (the dot, about half a
 day) follow, each to be walked.
+
+**v0.108.0 RELEASED 2026-12-17.** Tagged locally, the tag's build
+pushed to dev ("App pushed successfully", "dist is v0.108.0"), then the
+tag pushed; Release workflow run 49930847279 green, three assets.
+Production installs the app and locks older builds; nothing to import.
