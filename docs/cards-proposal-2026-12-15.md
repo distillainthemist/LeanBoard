@@ -1560,6 +1560,7 @@ On dev `v0.106.0-84-g309e666` ("App pushed successfully", 2026-12-16).
 
 | # | Check | Result |
 |---|---|---|
+| 1 | The section with its box and two buttons, held until something is typed; a question marked "Open question" with who, the team and the day; feedback above it, newest first; "1 open question" and "1 feedback" on the team's, the area's and the department's rows; an answer under the question, which turns to "Answered"; the mark leaving every row; no switch at the organisation that wrote the message. The first thread entries saved on the hosted app | Pass 2026-12-16 |
 
 ## Lean principles applied
 
