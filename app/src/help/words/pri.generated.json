@@ -1,0 +1,115 @@
+{
+ "surfaces": [
+  {
+   "id": "pri.matrix",
+   "title": "The Priorities matrix",
+   "rev": "30bbb7a4",
+   "callouts": [
+    {
+     "id": "pri.matrix.year",
+     "title": "The year",
+     "text": "This is the year on screen. Press it to choose another year."
+    },
+    {
+     "id": "pri.matrix.org",
+     "title": "Whose priorities",
+     "text": "These names show whose priorities are on screen. Press one to go up, or the last one to switch."
+    },
+    {
+     "id": "pri.matrix.awaiting",
+     "title": "{label}",
+     "text": "Priorities proposed or cascaded to this organisation wait for an answer. Press this to go to them."
+    },
+    {
+     "id": "pri.matrix.description",
+     "title": "{label}",
+     "text": "Turn this on to show the short description on each tile."
+    },
+    {
+     "id": "pri.matrix.objectives",
+     "title": "{label}",
+     "text": "Turn this on to show each priority's objectives as small charts."
+    },
+    {
+     "id": "pri.matrix.summary",
+     "title": "{label}",
+     "text": "This shows one pillar at a time, for a meeting. It gives each priority's status, initiatives and key metrics."
+    },
+    {
+     "id": "pri.matrix.add",
+     "title": "{label}",
+     "text": "Press this to add a priority to this organisation."
+    },
+    {
+     "id": "pri.matrix.health",
+     "title": "{label}",
+     "text": "Press this to start a maturity check of one sub-pillar."
+    },
+    {
+     "id": "pri.matrix.more",
+     "title": "The ⋮ menu",
+     "text": "This menu holds Status, Show and Share. Use Share to copy a link to this view."
+    },
+    {
+     "id": "pri.matrix.pillar",
+     "title": "A pillar",
+     "text": "Each pillar has one header. Press it to show only that pillar."
+    },
+    {
+     "id": "pri.matrix.sub",
+     "title": "A sub-pillar",
+     "text": "Each column is one sub-pillar. Its name sits over its column."
+    },
+    {
+     "id": "pri.matrix.key",
+     "title": "The status key",
+     "text": "The key names the three status colours."
+    },
+    {
+     "id": "pri.matrix.tile",
+     "title": "A priority",
+     "text": "Each tile is one priority. Press it to open it."
+    },
+    {
+     "id": "pri.matrix.tile.edge",
+     "title": "The coloured edge",
+     "text": "The edge shows how the priority is going. Nobody sets it by hand.",
+     "at": "left"
+    },
+    {
+     "id": "pri.matrix.tile.statement",
+     "title": "The statement",
+     "text": "This line says what the priority is.",
+     "at": "top"
+    },
+    {
+     "id": "pri.matrix.tile.desc",
+     "title": "The short description",
+     "text": "One short paragraph says what the priority means here.",
+     "at": "bottom"
+    },
+    {
+     "id": "pri.matrix.tile.circles",
+     "title": "The three circles",
+     "text": "The circles count its initiatives: on track, needing support and off track. Point at them to read why."
+    },
+    {
+     "id": "pri.matrix.tile.charts",
+     "title": "The charts",
+     "text": "Each small chart is one objective. Point at one to read its latest reading and its plan."
+    },
+    {
+     "id": "pri.matrix.tile.menu",
+     "title": "A tile's ⋮",
+     "text": "This menu adds an action, or moves the tile up or down.",
+     "at": "left"
+    },
+    {
+     "id": "pri.matrix.zone",
+     "title": "Waiting for a decision",
+     "text": "Priorities that wait for a decision sit in these rows. Press a row's name to fold it."
+    }
+   ]
+  }
+ ]
+}

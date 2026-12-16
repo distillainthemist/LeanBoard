@@ -1,0 +1,511 @@
+// Help callouts on the live screen: the engine
+// (docs/help-callouts-plan-2026-12-17.md). Fetched the first time a
+// "?" is pressed (help.ts) and never before: nothing may import this
+// file statically (tools/import-gate.mjs, rule D).
+//
+// What it does, as walked with Ben (stage 0, 2026-12-17):
+//   - the screen is HELD STILL under a very light veil: nothing under
+//     it can be pressed;
+//   - a numbered marker on each named thing that is on the screen, in
+//     the words' order; a thing that is absent is left out and the rest
+//     renumber;
+//   - where a thing repeats (a tile), ONE example carries the markers;
+//   - one list at the side with fewer marked things under it; pointing
+//     at a marker, a marked thing or a line lights all three, and a
+//     ring is drawn only then;
+//   - under 900 px there is no room for a list: a bubble on a press;
+//   - it closes only on a deliberate act: Escape, "?" again (the key,
+//     or the button, which is redrawn above the veil) or ✕.
+//
+// It is a layer of its own on the page's body. It never alters a
+// screen's elements, so nothing of it can reach a stored picture (those
+// are taken of a card's own root).
+
+import { el, ensureStylesheet } from "../../../shared/ui/dom";
+import { placePopup } from "../../../shared/ui/placePopup";
+import { HELP_CSS } from "./helpCss";
+import {
+  NARROW_BELOW,
+  cleanLabel,
+  fillLabel,
+  hitTarget,
+  intersect,
+  listBox,
+  listSide,
+  listTop,
+  overlaps,
+  parentOf,
+  pickExample,
+  placeMarkers,
+  stepActive,
+  MARKER,
+  type Box,
+  type HelpCallout,
+  type HelpSurface,
+  type HelpWords,
+} from "./model";
+
+/** One words file a tab (tools/help-compile.mjs): each is its own chunk. */
+const WORDS = import.meta.glob<{ default: HelpWords }>("./words/*.generated.json");
+
+export interface HelpAt {
+  /** The surface's name, as its "##" line in docs/help/*.md. */
+  surface: string;
+  /** The element that holds the surface's named things and its "?". */
+  root: HTMLElement;
+}
+
+let current: { close: () => void } | null = null;
+let loading = false;
+
+/** Open help on a surface, or close the help that is open. */
+export async function toggleHelp(at: HelpAt): Promise<void> {
+  if (current) {
+    current.close();
+    return;
+  }
+  if (loading) return;
+  loading = true;
+  try {
+    const load = WORDS[`./words/${at.surface.split(".")[0]}.generated.json`];
+    if (!load) return;
+    const words = (await load()).default;
+    const surface = words.surfaces.find((s) => s.id === at.surface);
+    if (!surface || !at.root.isConnected || current) return;
+    current = mount(surface, at);
+  } finally {
+    loading = false;
+  }
+}
+
+interface Item {
+  callout: HelpCallout;
+  target: HTMLElement;
+  marker: HTMLElement;
+  line: HTMLElement;
+  title: string;
+  text: string;
+  /** The part of the thing that can be seen now, or null. */
+  box: Box | null;
+  /** Its marker's box, or null. */
+  spot: Box | null;
+}
+
+const px = (n: number): string => `${Math.round(n)}px`;
+const put = (node: HTMLElement, x: number, y: number): void => {
+  node.style.left = px(x);
+  node.style.top = px(y);
+};
+const shown = (node: Element): boolean => {
+  const r = node.getBoundingClientRect();
+  return r.width > 0 && r.height > 0;
+};
+const boxOf = (node: Element): Box => {
+  const r = node.getBoundingClientRect();
+  return { x: r.left, y: r.top, w: r.width, h: r.height };
+};
+const named = (id: string): string => `[data-help~="${id}"]`;
+
+/** The part of an element that can be seen: inside the window and
+ *  inside every scrolling box it sits in. */
+function seen(node: Element, clips: Map<Element, Box | null>): Box | null {
+  let box: Box | null = intersect(boxOf(node), { x: 0, y: 0, w: window.innerWidth, h: window.innerHeight });
+  for (let a = node.parentElement; box !== null && a !== null && a !== document.documentElement; a = a.parentElement) {
+    let clip = clips.get(a);
+    if (clip === undefined) {
+      const s = getComputedStyle(a);
+      clip = s.overflowX !== "visible" || s.overflowY !== "visible" ? boxOf(a) : null;
+      clips.set(a, clip);
+    }
+    if (clip !== null) box = intersect(box, clip);
+  }
+  return box;
+}
+
+function mount(surface: HelpSurface, at: HelpAt): { close: () => void } {
+  ensureStylesheet("app-help-css", HELP_CSS);
+  const ids = surface.callouts.map((c) => c.id);
+  const byId = new Map(surface.callouts.map((c) => [c.id, c]));
+
+  const layer = el("div", "app-help-layer");
+  layer.setAttribute("role", "dialog");
+  layer.setAttribute("aria-label", `Help: ${surface.title}`);
+  const veil = el("div", "app-help-veil");
+  const ring = el("div", "app-help-ring");
+  ring.hidden = true;
+  const marks = el("div", "app-help-marks");
+  const list = el("aside", "app-help-list");
+  const head = el("div", "app-help-head");
+  head.appendChild(el("span", undefined, surface.title));
+  const x = el("button", "app-btn app-help-close", "✕") as HTMLButtonElement;
+  x.type = "button";
+  x.title = "Close help";
+  x.setAttribute("aria-label", "Close help");
+  head.appendChild(x);
+  const lines = el("ol", "app-help-items");
+  lines.tabIndex = 0;
+  lines.setAttribute("role", "listbox");
+  lines.setAttribute("aria-label", surface.title);
+  list.append(head, lines);
+  // the screen's own "?" lies under the veil: it is drawn again above it
+  const again = el("button", "app-btn app-help-btn app-help-btn-on", "?") as HTMLButtonElement;
+  again.type = "button";
+  again.title = "Close help";
+  again.setAttribute("aria-label", "Close help");
+  const bubble = el("div", "app-help-bubble");
+  bubble.hidden = true;
+  const done = el("button", "app-btn app-btn-primary app-help-done", "Close help") as HTMLButtonElement;
+  done.type = "button";
+  layer.append(veil, ring, marks, list, bubble, again, done);
+  document.body.appendChild(layer);
+
+  let items: Item[] = [];
+  let active = -1;
+  let side: "left" | "right" = "right";
+  /** The side a press on a line moved the list to (its thing lay under it). */
+  let forced: "left" | "right" | null = null;
+  let narrow = false;
+  let closed = false;
+
+  const ownButton = (): HTMLElement | null => at.root.querySelector<HTMLElement>(`[data-help-for="${surface.id}"]`);
+  const buttonBox = (): Box | null => {
+    const own = ownButton();
+    return own !== null && shown(own) ? boxOf(own) : null;
+  };
+  /** Where the list is, on the side it has. */
+  const listAt = (): Box => {
+    const vw = window.innerWidth;
+    const vh = window.innerHeight;
+    return listBox(side, vw, vh, listTop(side, buttonBox(), vw, vh));
+  };
+  const find = (id: string, within: ParentNode): HTMLElement[] => Array.from(within.querySelectorAll<HTMLElement>(named(id))).filter(shown);
+
+  /** Which callouts have their thing on the screen, and which element. */
+  const resolve = (): { callout: HelpCallout; target: HTMLElement }[] => {
+    const vw = window.innerWidth;
+    const vh = window.innerHeight;
+    const clips = new Map<Element, Box | null>();
+    const tops = surface.callouts.filter((c) => parentOf(c.id, ids) === "");
+    const cands = new Map(tops.map((c) => [c.id, find(c.id, at.root)]));
+    narrow = vw < NARROW_BELOW;
+    if (!narrow) {
+      const alone: Box[] = [];
+      for (const l of cands.values()) {
+        const b = l.length === 1 ? seen(l[0]!, clips) : null;
+        if (b !== null) alone.push(b);
+      }
+      side = forced ?? listSide(alone, vw, vh, buttonBox());
+    }
+    const cover = narrow ? null : listAt();
+    const chosen = new Map<string, HTMLElement>();
+    for (const c of tops) {
+      const l = cands.get(c.id)!;
+      if (l.length === 0) continue;
+      if (l.length === 1) {
+        chosen.set(c.id, l[0]!);
+        continue;
+      }
+      const parts = ids.filter((o) => parentOf(o, ids) === c.id);
+      const pick = pickExample(
+        l.map((node) => {
+          const b = seen(node, clips);
+          return {
+            inView: b !== null,
+            covered: b !== null && cover !== null && overlaps(b, cover),
+            parts: parts.filter((k) => node.matches(named(k)) || find(k, node).length > 0).length,
+          };
+        })
+      );
+      chosen.set(c.id, l[pick]!);
+    }
+    // a part is looked for on its parent's example first. Where the
+    // example has none (the one tile with a description carries no
+    // charts) it is marked on the first other one that has it: a part
+    // that IS on the screen is never left out.
+    const within = (host: HTMLElement, id: string): HTMLElement | null => (host.matches(named(id)) ? host : (find(id, host)[0] ?? null));
+    const targetOf = (c: HelpCallout): HTMLElement | null => {
+      const got = chosen.get(c.id);
+      if (got) return got;
+      const p = byId.get(parentOf(c.id, ids));
+      const host = p ? targetOf(p) : null;
+      if (!p || host === null) return null;
+      let node = within(host, c.id);
+      if (node === null) {
+        const others = (cands.get(p.id) ?? []).map((o) => within(o, c.id)).filter((n): n is HTMLElement => n !== null);
+        const pick = pickExample(
+          others.map((n) => {
+            const b = seen(n, clips);
+            return { inView: b !== null, covered: b !== null && cover !== null && overlaps(b, cover), parts: 0 };
+          })
+        );
+        node = pick >= 0 ? others[pick]! : null;
+      }
+      if (node !== null) chosen.set(c.id, node);
+      return node;
+    };
+    const out: { callout: HelpCallout; target: HTMLElement }[] = [];
+    for (const c of surface.callouts) {
+      const target = targetOf(c);
+      if (target !== null) out.push({ callout: c, target });
+    }
+    return out;
+  };
+
+  const showRing = (): void => {
+    const b = active >= 0 ? (items[active]?.box ?? null) : null;
+    ring.hidden = b === null;
+    if (b === null) return;
+    put(ring, b.x - 4, b.y - 4);
+    ring.style.width = px(b.w + 8);
+    ring.style.height = px(b.h + 8);
+  };
+
+  const hideBubble = (): void => {
+    bubble.hidden = true;
+  };
+  const showBubble = (i: number): void => {
+    const it = items[i];
+    if (!it || it.spot === null) return;
+    bubble.replaceChildren(el("div", "app-help-title", `${i + 1}. ${it.title}`), el("div", "app-help-text", it.text));
+    bubble.hidden = false;
+    placePopup(bubble, { left: it.spot.x, top: it.spot.y, right: it.spot.x + it.spot.w, bottom: it.spot.y + it.spot.h });
+  };
+
+  /** Light a callout: its marker, its line and a ring round its thing.
+   *  `fromScreen`: it was pointed at on the screen, so bring its line
+   *  into view in the list. */
+  const activate = (i: number, fromScreen: boolean): void => {
+    if (i === active || !items[i]) return;
+    items[active]?.marker.classList.remove("app-help-marker-on");
+    items[active]?.line.classList.remove("app-help-item-on");
+    items[active]?.line.setAttribute("aria-selected", "false");
+    active = i;
+    const it = items[i]!;
+    it.marker.classList.add("app-help-marker-on");
+    it.line.classList.add("app-help-item-on");
+    it.line.setAttribute("aria-selected", "true");
+    lines.setAttribute("aria-activedescendant", it.line.id);
+    if (fromScreen && !narrow) it.line.scrollIntoView({ block: "nearest" });
+    showRing();
+  };
+
+  /** A press on a line: bring its thing into view, and move the list
+   *  off it when the list lies over its marker. */
+  const reveal = (i: number): void => {
+    const it = items[i];
+    if (!it) return;
+    activate(i, false);
+    if (it.box === null) {
+      it.target.scrollIntoView({ block: "center" });
+      return;
+    }
+    if (!narrow && it.spot !== null && overlaps(it.spot, listAt())) {
+      forced = side === "right" ? "left" : "right";
+      build();
+    }
+  };
+
+  const layout = (): void => {
+    const vw = window.innerWidth;
+    const vh = window.innerHeight;
+    const clips = new Map<Element, Box | null>();
+    for (const it of items) it.box = seen(it.target, clips);
+    const spots = placeMarkers(
+      items.map((it) => (it.box !== null ? { box: it.box, at: it.callout.at ?? "" } : null)),
+      vw,
+      vh
+    );
+    items.forEach((it, i) => {
+      const p = spots[i] ?? null;
+      it.spot = p !== null ? { x: p.x, y: p.y, w: MARKER, h: MARKER } : null;
+      it.marker.hidden = p === null;
+      if (p !== null) put(it.marker, p.x, p.y);
+    });
+    list.hidden = narrow;
+    done.hidden = !narrow;
+    if (!narrow) {
+      const lb = listAt();
+      put(list, lb.x, lb.y);
+      list.style.maxHeight = px(lb.h);
+    }
+    const own = ownButton();
+    again.hidden = own === null || !shown(own);
+    if (own !== null && shown(own)) {
+      const b = boxOf(own);
+      put(again, b.x, b.y);
+      again.style.width = px(b.w);
+      again.style.height = px(b.h);
+    }
+    if (!bubble.hidden) {
+      if (narrow && active >= 0) showBubble(active);
+      else hideBubble();
+    }
+    showRing();
+  };
+
+  /** Find the things again and draw. With the same things in the same
+   *  order (a redraw that changed nothing we mark) only their places
+   *  are read again: the list is not rebuilt under the pointer. */
+  const build = (): void => {
+    const found = resolve();
+    const same = found.length === items.length && found.every((f, i) => f.target === items[i]!.target && f.callout === items[i]!.callout);
+    if (same) {
+      layout();
+      return;
+    }
+    const keep = active >= 0 ? (items[active]?.callout.id ?? "") : "";
+    active = -1;
+    marks.replaceChildren();
+    lines.replaceChildren();
+    lines.removeAttribute("aria-activedescendant");
+    items = found.map(({ callout, target }, i) => {
+      const label = cleanLabel(target.textContent ?? "") || cleanLabel(target.getAttribute("aria-label") ?? "");
+      const title = fillLabel(callout.title, label);
+      const text = fillLabel(callout.text, label);
+      const marker = el("div", "app-help-marker", String(i + 1));
+      marker.setAttribute("aria-hidden", "true");
+      marker.addEventListener("mouseenter", () => activate(i, true));
+      marker.addEventListener("click", () => {
+        activate(i, true);
+        if (narrow) showBubble(i);
+      });
+      marks.appendChild(marker);
+      const line = el("li", "app-help-item");
+      line.id = `app-help-item-${i}`;
+      line.setAttribute("role", "option");
+      line.setAttribute("aria-selected", "false");
+      const words = el("div");
+      words.append(el("div", "app-help-title", title), el("div", "app-help-text", text));
+      line.append(el("span", "app-help-num", String(i + 1)), words);
+      line.addEventListener("mouseenter", () => activate(i, false));
+      line.addEventListener("click", () => reveal(i));
+      lines.appendChild(line);
+      return { callout, target, marker, line, title, text, box: null, spot: null };
+    });
+    layout();
+    const back = items.findIndex((it) => it.callout.id === keep);
+    if (back >= 0) activate(back, false);
+  };
+
+  // ---- the screen under the veil: pointing and pressing light a thing,
+  // and neither reaches it
+  const under = (e: MouseEvent): number =>
+    hitTarget(
+      items.map((it) => it.box),
+      e.clientX,
+      e.clientY
+    );
+  veil.addEventListener("mousemove", (e) => {
+    const i = under(e);
+    if (i >= 0) activate(i, true);
+  });
+  veil.addEventListener("click", (e) => {
+    const i = under(e);
+    if (i < 0) {
+      hideBubble();
+      return;
+    }
+    activate(i, true);
+    if (narrow) showBubble(i);
+  });
+  // the wheel still scrolls what is under the veil: a long screen can be
+  // read to its foot with help on
+  veil.addEventListener(
+    "wheel",
+    (e) => {
+      e.preventDefault();
+      const below = document.elementsFromPoint(e.clientX, e.clientY).find((n) => !layer.contains(n)) ?? null;
+      for (let a: Element | null = below; a !== null; a = a.parentElement) {
+        const s = getComputedStyle(a);
+        const scrolls = (s.overflowY === "auto" || s.overflowY === "scroll") && a.scrollHeight > a.clientHeight;
+        const sideways = (s.overflowX === "auto" || s.overflowX === "scroll") && a.scrollWidth > a.clientWidth;
+        if (scrolls || sideways) {
+          a.scrollBy({ top: e.deltaY, left: e.deltaX });
+          return;
+        }
+      }
+      window.scrollBy({ top: e.deltaY, left: e.deltaX });
+    },
+    { passive: false }
+  );
+
+  // ---- keys: every one stops here while help is open
+  const onKey = (e: KeyboardEvent): void => {
+    e.stopPropagation();
+    if (e.key === "Escape" || (e.key === "?" && !e.ctrlKey && !e.metaKey && !e.altKey)) {
+      e.preventDefault();
+      close();
+      return;
+    }
+    if (e.key === "ArrowDown" || e.key === "ArrowUp") {
+      e.preventDefault();
+      const n = stepActive(active, e.key === "ArrowDown" ? 1 : -1, items.length);
+      if (n < 0) return;
+      activate(n, true);
+      if (items[n]!.box === null) items[n]!.target.scrollIntoView({ block: "center" });
+      if (narrow) showBubble(n);
+      return;
+    }
+    if ((e.key === "Enter" || e.key === " ") && document.activeElement === lines && active >= 0) {
+      e.preventDefault();
+      reveal(active);
+      return;
+    }
+    if (e.key === "Tab") {
+      // the keyboard stays in help: the list, then ✕
+      e.preventDefault();
+      const stops: HTMLElement[] = narrow ? [done] : [lines, x];
+      const at = stops.indexOf(document.activeElement as HTMLElement);
+      stops[(at + 1) % stops.length]!.focus({ preventScroll: true });
+    }
+  };
+  document.addEventListener("keydown", onKey, true);
+
+  // ---- following the screen: a redraw, a scroll, a resize
+  let frame = 0;
+  let whole = false;
+  const follow = (rebuild: boolean): void => {
+    whole = whole || rebuild;
+    if (frame !== 0) return;
+    frame = requestAnimationFrame(() => {
+      frame = 0;
+      const all = whole;
+      whole = false;
+      if (closed) return;
+      // the screen went (another tab, the phone's layout): so does help
+      if (!at.root.isConnected || ownButton() === null) {
+        close();
+        return;
+      }
+      if (all) build();
+      else layout();
+    });
+  };
+  const watcher = new MutationObserver(() => follow(true));
+  watcher.observe(at.root, { childList: true, subtree: true });
+  const onResize = (): void => follow(true);
+  const onScroll = (): void => follow(false);
+  window.addEventListener("resize", onResize);
+  document.addEventListener("scroll", onScroll, true);
+
+  function close(): void {
+    if (closed) return;
+    closed = true;
+    watcher.disconnect();
+    if (frame !== 0) cancelAnimationFrame(frame);
+    document.removeEventListener("keydown", onKey, true);
+    window.removeEventListener("resize", onResize);
+    document.removeEventListener("scroll", onScroll, true);
+    layer.remove();
+    current = null;
+    // the keyboard goes back to the "?" it came from
+    ownButton()?.focus({ preventScroll: true });
+  }
+  x.addEventListener("click", close);
+  again.addEventListener("click", close);
+  done.addEventListener("click", close);
+
+  build();
+  (narrow ? done : lines).focus({ preventScroll: true });
+  return { close };
+}

@@ -15,6 +15,12 @@
 //      import) — this is what keeps connector bytes out of every other
 //      chunk.
 //
+//   D. Help callouts (docs/help-callouts-plan-2026-12-17.md) cost nothing
+//      until "?" is pressed: outside src/help/, only src/help/help.ts
+//      may be statically imported; help.ts itself statically imports
+//      nothing; and the compiled words (src/help/words/) are never
+//      statically imported by anything.
+//
 // Run from app/: node tools/import-gate.mjs
 // Exit 1 on any violation, with the offending import chain printed.
 
@@ -150,6 +156,28 @@ function chain(parent, node) {
 }
 
 const violations = [];
+
+// Rule D: help loads on the first press of "?" and not before.
+const HELP_DIR = resolve(SRC, "help") + sep;
+const HELP_HOME = resolve(SRC, "help", "help.ts");
+const isTest = (p) => p.includes(`${sep}__tests__${sep}`);
+for (const file of files) {
+  if (isTest(file)) continue;
+  for (const dep of deps.get(file) ?? []) {
+    if (file === HELP_HOME) {
+      violations.push(`RULE D — ${rel(HELP_HOME)} must import nothing (every screen that has a "?" carries it), but imports ${rel(dep)}`);
+    } else if (dep.startsWith(HELP_DIR) && dep !== HELP_HOME && !file.startsWith(HELP_DIR)) {
+      violations.push(`RULE D — ${rel(file)} statically imports ${rel(dep)}: only src/help/help.ts may be imported by a screen (the engine loads when "?" is pressed)`);
+    }
+  }
+  const text = readFileSync(file, "utf8");
+  for (const m of [...text.matchAll(FROM_RE), ...text.matchAll(BARE_RE)]) {
+    const spec = m[3] ?? m[1];
+    if ((file.startsWith(HELP_DIR) || /(^|\/)help\//.test(spec)) && /(^|\/)words\/[^/]+\.generated\.json$/.test(spec)) {
+      violations.push(`RULE D — ${rel(file)} statically imports the help words (${spec}): they load with the engine, one file a tab`);
+    }
+  }
+}
 
 // Rule A + board half of C: nothing docs-side or SharePoint-generated in
 // the board path's static closure.

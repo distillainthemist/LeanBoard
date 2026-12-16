@@ -32,6 +32,7 @@ node tools/native-dialog-gate.mjs
 node tools/popup-gate.mjs
 node tools/address-gate.mjs
 node tools/org-key-gate.mjs
+node tools/help-gate.mjs
 npx vitest run
 npm run build
 node tools/chunk-report.mjs
@@ -731,8 +732,58 @@ workflow (the asset is replaced) and import again.
   (2026-09-30: the present view's metric cell, the actions tile and
   three who-pickers had each drifted from the main rule).
 
+## Help callouts (docs/help-callouts-plan-2026-12-17.md)
+
+The "?" on a screen or a popup: numbered markers on the live screen and
+a list of what each thing is. Stage 0 (the engine, on the Priorities
+matrix) built 2026-12-17; the plan document holds every decision.
+
+- **A screen imports ONLY `app/src/help/help.ts`**: `helpName("pri.matrix.year", el)`
+  on a thing a callout points at, `helpButton("pri.matrix", root)` for
+  the "?". The engine (`helpEngine.ts`), its rules (`model.ts`), its
+  styles (`helpCss.ts`) and the words (`help/words/*.generated.json`)
+  load on the first press of "?" and NEVER before — import gate rule D,
+  and the chunk report fails if `helpEngine` or a words file is not a
+  chunk of its own. `help.ts` imports nothing. Never put help styles
+  in `style.css` beyond the button's two lines.
+- **The words are written in `docs/help/*.md` and nowhere else** (one
+  file a tab, `prefix:` on its second line). After editing one run
+  `npm run help` from `app/` and commit the generated JSON with it —
+  the help gate fails on a stale one. It compiles to the same bytes
+  every time, so it never dirties a build.
+- **A change to a screen updates its callouts in the same commit**, as
+  a UAT case is. `tools/help-gate.mjs` catches a name with no words and
+  words with no name; it CANNOT catch words that fell behind a changed
+  behaviour — read the surface's callouts when you change what a
+  control does.
+- **A name is a plain string, first in the call.** The gate reads names
+  out of the source; one worked out at run time is refused. A callout
+  whose name extends another's (`…tile.edge` under `…tile`) is a PART
+  of it: where the thing repeats, the engine marks ONE example.
+- **The writing standard** (ASD-STE100's testable rules, 80% of shipped
+  callouts): two sentences and a four-word title at most; 20 words for
+  an instruction, 25 for a description; one instruction to a sentence;
+  the active voice. FIRM, outside the 80%: two sentences, and the word
+  list in `tools/help-parse.mjs` (`AVOID_WORDS` — "press" not "click",
+  "priority" not "goal"). The gate prints every break on every run.
+  Do not repeat a button's label in a callout: write `{label}`.
+- **Markers, the ring and a lit line are dark or grey, never green,
+  amber or red**: those mean status on the screens being explained.
+- **The help layer never alters a screen's elements** and closes only
+  on a deliberate act (Escape, "?" again, ✕). The screen under it is
+  held still; a popup's help is its own "?" — do not make help follow
+  the person from surface to surface without asking Ben (he was offered
+  it and chose held still, stage 0 walk item 1).
+- Not built: phones, board cards, any screen but the matrix (stages 1
+  and 2), a company's own words and each screen's link (stage 3), the
+  dot and "seen" (stage 4).
+
 ## Key docs
 
+- docs/help-callouts-plan-2026-12-17.md — help callouts on the live
+  screen: what the code showed, Ben's eight decisions, the stage 0 walk
+  (six items), what loads and when, the stages. docs/help/*.md are the
+  words.
 - docs/issue-review-prompt.md — HOW AN ISSUE EXPORT IS REVIEWED, from
   2026-11-26 (Ben's standing process): four phases with a stop after
   each — triage table, deep review with options, the plan document

@@ -1166,6 +1166,39 @@ Both are open to anyone who can use the board they are on. Nothing in
 either asks who owns an organisation; owners are read only to say "for
 whom" a sign-off was given and whom to tell.
 
+### 3.11 Help callouts (`app/src/help/`, stage 0 built 2026-12-17)
+
+A "?" on a screen marks what is on it: numbered markers on the live
+screen and one list of what each thing is
+(`docs/help-callouts-plan-2026-12-17.md`).
+
+- **What a screen carries.** `help/help.ts` only: `helpName(id, el)`
+  sets `data-help` on a thing, `helpButton(surface, root)` is the "?".
+  It imports nothing. One key listener for the whole app ("?" outside a
+  text box presses the "?" in front) is added with the first button.
+- **What loads on the first press of "?", and not before.** The engine
+  (`helpEngine.ts`, with `model.ts` and its styles in `helpCss.ts`) and
+  that tab's words (`help/words/<prefix>.generated.json`), each a chunk
+  of its own. Enforced by import gate rule D and by the chunk report.
+  No Dataverse read: the words ship with the app.
+- **The words.** `docs/help/*.md`, compiled by `tools/help-compile.mjs`
+  (`npm run help`, and every build) to the same bytes each time. A "##"
+  is a surface, a "###" a callout; a callout whose name extends
+  another's is a part of it. `tools/help-parse.mjs` reads the file and
+  measures the writing standard.
+- **The check.** `app/tools/help-gate.mjs`: every name in the words is
+  set in the source and the other way, the compiled words are current,
+  and at least 80% of callouts pass the writing rules.
+- **The layer.** Fixed on `document.body` above every popup (z 10600):
+  a veil that takes every press, markers, a ring, the list. It never
+  alters a screen's elements. While open it watches the surface's root
+  for a redraw and follows scroll and resize; closed, nothing of it is
+  left but its stylesheet.
+
+Stages 1 to 4 (the rest of Priorities and Improvement, a company's own
+words and links, the dot) are not built. No table yet: the override
+table arrives with stage 3.
+
 ## 4. The document management system
 
 The DMS treats **SharePoint as the source of truth** — documents,
@@ -2135,6 +2168,7 @@ one-shot copy of it.
 | Links, audit view, tags | [leanboard-relationships-plan.md](leanboard-relationships-plan.md) |
 | Issues/reporting | [leanboard-issues-plan.md](leanboard-issues-plan.md) |
 | The 2026-10-18 issue round — 38 findings, decisions, five tranches, the residual round | [issues-plan-2026-10-19.md](issues-plan-2026-10-19.md) |
+| Help callouts on the live screen — the decisions, the walks, what loads and when; the words | [help-callouts-plan-2026-12-17.md](help-callouts-plan-2026-12-17.md), [help/](help/) |
 | UAT in the app — the proposal, decisions, format; the scripts | [uat-proposal-2026-10.md](uat-proposal-2026-10.md), [uat/](uat/) |
 | Health checks — the scope, the 13 decisions, what was built | [health-checks-proposal-2026-10.md](health-checks-proposal-2026-10.md) |
 | The release gate — flagging and gating clients on an old build; the 2026-11-02 stamp finding | [release-gate-2026-10-31.md](release-gate-2026-10-31.md) |

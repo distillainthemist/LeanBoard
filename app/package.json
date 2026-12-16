@@ -5,13 +5,14 @@
   "type": "module",
   "scripts": {
     "dev": "vite",
-    "build": "node ../tools/uat-compile.mjs && tsc && vite build",
+    "build": "node ../tools/uat-compile.mjs && node ../tools/help-compile.mjs && tsc && vite build",
     "push": "node tools/push-gate.mjs && pac code push",
     "uat": "node ../tools/uat-compile.mjs",
+    "help": "node ../tools/help-compile.mjs",
     "preview": "vite preview",
     "test": "vitest run",
     "typecheck": "tsc --noEmit",
-    "gate": "node tools/import-gate.mjs && node tools/native-dialog-gate.mjs && node tools/popup-gate.mjs && node tools/address-gate.mjs && node tools/org-key-gate.mjs",
+    "gate": "node tools/import-gate.mjs && node tools/native-dialog-gate.mjs && node tools/popup-gate.mjs && node tools/address-gate.mjs && node tools/org-key-gate.mjs && node tools/help-gate.mjs",
     "chunks": "node tools/chunk-report.mjs"
   },
   "devDependencies": {

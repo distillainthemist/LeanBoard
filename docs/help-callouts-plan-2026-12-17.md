@@ -109,9 +109,27 @@ presses "?"** — and it is checked by the build, not promised.
 - While help is ON it follows a redraw with a watcher on the surface
   in front alone, and scroll and resize listeners; all are removed as
   it closes.
-- **Measured, not assumed:** Priorities has a load readout for super
-  admins (`priorities/loadTiming.ts`). It is read before and after
-  stage 0 on dev, and the two figures go in this document.
+- **Measured, not assumed** (stage 0, 2026-12-17). What I promised here
+  was the load readout read before and after on dev. I did NOT hold the
+  push for a "before" reading, and told Ben so: the readout times
+  Dataverse reads, help makes none, and a run-to-run difference on dev
+  is larger than anything 1.8 kB could cause. What was measured
+  instead, against the v0.107.0 build:
+
+  | | Before | After |
+  |---|---|---|
+  | The shell (`index`) | 25,098 bytes | 25,098 |
+  | The hub | 66,779 | 66,779 |
+  | The Priorities chunk | 118,345 | 120,123 (+1,778: the button, the key listener and twenty names) |
+  | The stylesheet | 272,508 | 272,654 (+146: the button) |
+  | Fetched at "?" only | — | the engine 12,785 (4.9 kB compressed), the words 2,626 (1.0 kB compressed) |
+
+  In the harness, before "?" was pressed the page had fetched
+  `help/help.ts` and nothing else of help; the engine, its styles, its
+  rules and `words/pri.generated.json` were fetched on the press. The
+  engine is 12.8 kB, not the "about 5 kB" this table first said. The
+  readout's list of reads stays Ben's check on dev (UAT-PRI-055): no
+  line of it should name help.
 
 ## The plan
 
@@ -205,3 +223,60 @@ same line each time; the matrix already runs in the harness.
 | 6, closing help, and the key | **ONLY A DELIBERATE ACT, WITH THE KEY** (Ben, 2026-12-17: "Only a deliberate act, with the key, build stage 0"; recommended): Escape, the "?" again by button or key, or a × at the head of the list. A press on the veil does nothing — the app's own popups mostly do not close on a press outside them. A press on a marker or a marked thing lights its line and draws its ring (how a tablet reads a callout); up and down arrows move through the list; on closing, the keyboard's place returns to the "?". **Corrected to him in this item:** the load table said nothing of help listens at rest; the key needs ONE key listener for the whole app, added the first time a screen places a "?", which checks for "?" and that no box is being typed in and fetches nothing until it matches. He kept the key knowing that. Hosted: the app sits in a frame in the Power Apps player, so the key works only once someone has pressed inside the app — Ben's check on dev |
 
 **Walk closed 2026-12-17; build begun on his word.**
+
+#### Stage 0 built (2026-12-17), on dev for Ben's test walk
+
+| Part | Where |
+|---|---|
+| What a screen imports | `app/src/help/help.ts` — `helpName`, `helpButton`, the one key listener |
+| The engine, its rules, its styles | `app/src/help/helpEngine.ts`, `model.ts`, `helpCss.ts` |
+| The words, and what they compile to | `docs/help/priorities.md` → `app/src/help/words/pri.generated.json` (`npm run help`) |
+| Reading and measuring the words | `tools/help-parse.mjs`, `tools/help-compile.mjs` |
+| The build check | `app/tools/help-gate.mjs`, in `npm run gate` and CI; import gate rule D; the chunk report |
+| The matrix | twenty names and the "?" in `priorities/prioritiesScreen.ts` |
+| Tests | `helpModel.test.ts`, `helpWords.test.ts` (36); UAT-PRI-051 to 055 |
+
+**Changed from the walk, and why — told to Ben.**
+
+- *The order of the twenty* is the order things sit on the screen
+  (toolbar left to right, then the grid downward), not the order of
+  item 4's table, which was sorted into "core" and "extra".
+- *A tile's ⋮* reads "This menu adds an action, or moves the tile up or
+  down." The draft said it edits, cascades and completes: the code
+  says otherwise (report 11 of the 2026-12-08 round made that menu
+  shortcuts only).
+- *A part the example tile lacks is marked on the first tile that has
+  it.* Found in the harness: the one tile with a description had no
+  charts, so "The charts" vanished with charts in plain view. One
+  example still carries everything it can.
+- *The list starts under the screen's own "?"* when the two are on the
+  same side, so the "?" and the toolbar beside it stay in view.
+- *The wheel still scrolls the page under the veil*, and a press on a
+  line brings its thing into view: the matrix is longer than a window
+  and its foot (the decision zone) has a callout.
+
+**Seen in the harness (Priorities page, 1440 px, then 1000 and 840).**
+Nothing of help but `help.ts` fetched before the press; 19 of the 20
+marked (no Health check: the harness has none), in order, the tile's
+parts on one tile and the charts on the next; pointing at a line rings
+its thing and grows its marker; a press through the veil on a tile
+opens nothing and lights the smallest thing under it; ↓ and ↑ move
+and stop at the ends; with Objectives turned off under an open help
+the charts' line goes and the rest renumber; Escape closes and the
+keyboard is back on the "?"; the "?" key opens it; at 840 px no list,
+a bubble on a press and "Close help"; narrowed with help open it
+changes over without closing; the wheel scrolls the page and the
+markers follow.
+
+**NOT seen anywhere.** The list moving to the other side on a press
+(no marker lay under it at any width tried — the rule has tests, the
+move does not); a real tablet's touch; the "?" key inside the Power
+Apps player's frame; Health check's callout; a person who cannot
+manage (UAT-PRI-052 step 3). The gates were made to fail on purpose
+five ways (a lost name, an unnamed and a worked-out name, stale or
+banned words, a static import of the engine, an import in `help.ts`)
+and each failed with the right message.
+
+**The writing figure:** 20 of 20 pass the testable rules. That says
+the sentences are short and plain; it does not say they are good —
+Ben reads them in the walk.

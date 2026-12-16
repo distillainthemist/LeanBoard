@@ -90,6 +90,7 @@ import { PDCA_TOKENS } from "../improvement/templateModel";
 import { buildMetricState, loadMetricLasts, loadOwnMetricLasts, ownMetricValues, statusMetricsOf } from "../improvement/metricValues";
 import type { DriverLast, MetricValue } from "../improvement/metricValues";
 import { MenuEntry, openMenu, openPopover } from "../menu";
+import { helpButton, helpName } from "../help/help";
 import { orgMenuEntries } from "../orgMenu";
 import { copyText } from "../../../shared/ui/clipboard";
 import { LoadMark, loadTimingText, markNote, now as tnow, rowsOf, seconds, slowestFirst } from "./loadTiming";
@@ -933,7 +934,7 @@ export function mountPriorities(parent: HTMLElement, opts: PrioritiesMountOpts =
         });
         ctl.appendChild(back);
       }
-      return ctl;
+      return helpName("pri.matrix.year", ctl);
     };
 
     const renderHeader = (): HTMLElement => {
@@ -963,7 +964,7 @@ export function mountPriorities(parent: HTMLElement, opts: PrioritiesMountOpts =
           });
           crumbs.appendChild(b);
         });
-        title.appendChild(crumbs);
+        title.appendChild(helpName("pri.matrix.org", crumbs));
       }
       bar.appendChild(title);
       if (card) {
@@ -997,7 +998,7 @@ export function mountPriorities(parent: HTMLElement, opts: PrioritiesMountOpts =
           render();
           wrap.querySelector(".app-cp-zonelabel")?.scrollIntoView({ block: "center", behavior: "smooth" });
         });
-        bar.appendChild(chip);
+        bar.appendChild(helpName("pri.matrix.awaiting", chip));
       }
       // "Objectives": what the tiles carry, in view beside the button it
       // sits left of — a switch that changes what is on screen is never
@@ -1018,7 +1019,7 @@ export function mountPriorities(parent: HTMLElement, opts: PrioritiesMountOpts =
           render();
         });
         descTog.append(descSw, el("span", undefined, "Description"));
-        bar.appendChild(descTog);
+        bar.appendChild(helpName("pri.matrix.description", descTog));
       }
       const objTog = el("label", "app-cp-objtoggle");
       const objSw = el("button", "app-tw-toggle" + (showObjectives() ? " app-tw-toggle-on" : "")) as HTMLButtonElement;
@@ -1032,19 +1033,19 @@ export function mountPriorities(parent: HTMLElement, opts: PrioritiesMountOpts =
         render();
       });
       objTog.append(objSw, el("span", undefined, "Objectives"));
-      bar.appendChild(objTog);
+      bar.appendChild(helpName("pri.matrix.objectives", objTog));
       const walk = el("button", "app-btn app-cp-tvbtn", "▶ Executive summary") as HTMLButtonElement;
       walk.type = "button";
       walk.title = "One pillar at a time: each priority's status, initiatives and key metrics, with a final step for cascades to accept";
       walk.addEventListener("click", () => openWalk(0));
-      bar.appendChild(walk);
+      bar.appendChild(helpName("pri.matrix.summary", walk));
       // the site's customisation floor gates authoring too (Ben, 2026-08-19):
       // below it an org only adopts what cascades down — no ＋ Priority
       if (canManage() && ctx.canCustomise(state.org)) {
         const add = el("button", "app-btn app-btn-primary app-cp-tvbtn", "＋ Priority") as HTMLButtonElement;
         add.type = "button";
         add.addEventListener("click", () => openAddMenu());
-        bar.appendChild(add);
+        bar.appendChild(helpName("pri.matrix.add", add));
       } else if (canManage()) {
         const note = el("span", "app-cp-floor-note", "Adopts priorities from above");
         note.title = "This site's cascade setting keeps priorities at a higher level — this org accepts what cascades down rather than writing its own (Settings → Organisation → the site's Cascade customisation).";
@@ -1086,7 +1087,7 @@ export function mountPriorities(parent: HTMLElement, opts: PrioritiesMountOpts =
             ]);
             cleanups.push(() => m.close());
           });
-          hcHost.appendChild(hb);
+          hcHost.appendChild(helpName("pri.matrix.health", hb));
         });
       }
       const took = loadChip();
@@ -1095,7 +1096,11 @@ export function mountPriorities(parent: HTMLElement, opts: PrioritiesMountOpts =
       more.type = "button";
       more.title = "Status · view · roll-up rule · more";
       more.addEventListener("click", () => openViewOptions(more));
-      bar.appendChild(more);
+      bar.appendChild(helpName("pri.matrix.more", more));
+      // help callouts (docs/help-callouts-plan-2026-12-17.md): the "?" of
+      // this screen, last in its toolbar. Not on a phone and not on a
+      // board's card — neither draws this header past the lines above.
+      bar.appendChild(helpButton("pri.matrix", wrap, "app-cp-tvbtn"));
       return bar;
     };
 
@@ -1696,6 +1701,7 @@ export function mountPriorities(parent: HTMLElement, opts: PrioritiesMountOpts =
             b.style.color = ink;
           }
           b.addEventListener("click", filter);
+          helpName("pri.matrix.pillar", b);
         } else {
           box.textContent = "—";
           box.title = "Sub-pillars whose pillar is retired";
@@ -1712,7 +1718,7 @@ export function mountPriorities(parent: HTMLElement, opts: PrioritiesMountOpts =
             strip.style.color = ink;
           }
           for (const col of cols) {
-            const name = el("span", "app-cp-subname", col.name);
+            const name = helpName("pri.matrix.sub", el("span", "app-cp-subname", col.name));
             name.title = col.name;
             strip.appendChild(name);
           }
@@ -1766,7 +1772,7 @@ export function mountPriorities(parent: HTMLElement, opts: PrioritiesMountOpts =
       prLabel.appendChild(el("div", undefined, "Priorities"));
       const key = statusLegend(stateHex, { stack: true });
       key.title = "Each priority's initiatives: on track, support needed, off track";
-      prLabel.appendChild(key);
+      prLabel.appendChild(helpName("pri.matrix.key", key));
       grid.appendChild(prLabel);
       for (const col of columns) {
         const cell = el("div", "app-cp-cell");
@@ -1803,6 +1809,7 @@ export function mountPriorities(parent: HTMLElement, opts: PrioritiesMountOpts =
         label.type = "button";
         label.title = open ? `Fold “${name}”` : `Show the ${placed.length + loose.length} under “${name}”`;
         label.setAttribute("aria-expanded", String(open));
+        helpName("pri.matrix.zone", label);
         label.addEventListener("click", () => {
           zoneOpen[key] = !zoneOpen[key];
           render();
@@ -2022,18 +2029,20 @@ export function mountPriorities(parent: HTMLElement, opts: PrioritiesMountOpts =
 
     const priorityCard = (p: Priority, adopted: boolean, density: ReturnType<typeof densityFor>): HTMLElement => {
       const ps = pStatus(p);
-      const card = el("div", "app-cp-card");
+      // a tile and its parts carry the help callouts' names: where tiles
+      // repeat, the engine marks ONE (help/helpEngine.ts)
+      const card = helpName("pri.matrix.tile.edge", helpName("pri.matrix.tile", el("div", "app-cp-card")));
       card.style.borderLeftColor = stateHex(ps.state);
-      card.appendChild(el("div", "app-cp-statement", p.statement));
+      card.appendChild(helpName("pri.matrix.tile.statement", el("div", "app-cp-statement", p.statement)));
       // its short description, WHOLE, in plain weight under the title
       // (Ben's walk, 2026-12-06: no cut and no "…")
-      if (state.showDescription && p.shortDescription !== "") card.appendChild(el("div", "app-cp-desc", p.shortDescription));
+      if (state.showDescription && p.shortDescription !== "") card.appendChild(helpName("pri.matrix.tile.desc", el("div", "app-cp-desc", p.shortDescription)));
       // on track / flagged / off track — the three counts every surface
       // carries (the status rule, 2026-11-17)
       const meta = el("div", "app-cp-tallies");
       // …and they ARE the count: no "· n" beside them (Ben, 2026-11-17 —
       // the total only repeated their sum)
-      meta.appendChild(priorityCounts(ps, stateHex, density === "compact" ? "xs" : "s", false));
+      meta.appendChild(helpName("pri.matrix.tile.circles", priorityCounts(ps, stateHex, density === "compact" ? "xs" : "s", false)));
       // its own actions are NOT counted on the tile (Ben, 2026-11-19: the
       // "1 action" beside the circles was distracting) — a late one still
       // turns the edge and is named in the circles' tooltip
@@ -2041,7 +2050,7 @@ export function mountPriorities(parent: HTMLElement, opts: PrioritiesMountOpts =
       // its objectives, as charts under the circles (Ben, 2026-11-18 —
       // they were a row of their own): titled by the objective's words,
       // no numbers, two to a row
-      if (showObjectives()) card.appendChild(objectiveCharts(objectivesOf(p), tilePaint, MEASURE_CAP));
+      if (showObjectives()) card.appendChild(helpName("pri.matrix.tile.charts", objectiveCharts(objectivesOf(p), tilePaint, MEASURE_CAP)));
       // cascade lineage and sender flags live in the detail overlay, not
       // on the card (Ben, 2026-08-19)
       if (p.status !== "active") {
@@ -2058,7 +2067,7 @@ export function mountPriorities(parent: HTMLElement, opts: PrioritiesMountOpts =
           e.stopPropagation();
           openCardMenu(kebab, p);
         });
-        card.appendChild(kebab);
+        card.appendChild(helpName("pri.matrix.tile.menu", kebab));
       }
       card.addEventListener("click", () => {
         state.lastColumn = p.pillarId;

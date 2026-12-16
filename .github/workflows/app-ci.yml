@@ -53,6 +53,10 @@ jobs:
         run: node tools/popup-gate.mjs
       - name: Address gate
         run: node tools/address-gate.mjs
+      # Help callouts (docs/help-callouts-plan-2026-12-17.md): every name in
+      # the words is in the source and the other way; the writing standard
+      - name: Help gate
+        run: node tools/help-gate.mjs
       - name: Build
         run: npm run build
       - name: Chunk sizes

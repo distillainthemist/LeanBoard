@@ -102,9 +102,22 @@ for (const name of names) {
   );
 }
 
+// Help callouts load on the first press of "?": the engine and each
+// tab's words are chunks of their OWN. If one is missing it has been
+// folded into another chunk, and everyone is paying for it at load.
+const helpWords = resolve(APP, "src", "help", "words");
+const helpChunks = ["helpEngine", ...(existsSync(helpWords) ? readdirSync(helpWords).filter((f) => f.endsWith(".generated.json")).map((f) => f.slice(0, -5)) : [])];
+for (const name of helpChunks) {
+  if (sizes[name] === undefined) {
+    console.error(`  ✗ ${name}: not a chunk of its own — help is being loaded before "?" is pressed`);
+    failed = true;
+  }
+}
+console.log(`  help, loaded on "?": ${helpChunks.map((n) => `${n} ${kb(sizes[n] ?? 0)}`).join(", ")}`);
+
 if (failed) {
   console.error(
-    "\nchunk-report: ceiling exceeded. If this is deliberate board-path growth, re-baseline with --write-baseline; if not, find the leak (import-gate should have caught a static edge — check dynamic imports pulling weight eagerly)."
+    "\nchunk-report: FAILED (a ceiling exceeded, or help folded into another chunk). If this is deliberate board-path growth, re-baseline with --write-baseline; if not, find the leak (import-gate should have caught a static edge — check dynamic imports pulling weight eagerly)."
   );
   process.exit(1);
 }
