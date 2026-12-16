@@ -116,6 +116,41 @@ text stood in `CLAUDE.md` until 2026-12-10 and is unchanged from it.
   review's summary tiles and the task banner heading removed) is
   SOLUTION-CARRYING for the Utilities app only: prod imports the managed
   solution; the LeanBoard app is unchanged. No schema change.
+  v0.108.0 (2026-12-17, app-only, no schema; Utilities unchanged: HELP
+  CALLOUTS ON THE LIVE SCREEN, stages 0, 1 and 2 of
+  `docs/help-callouts-plan-2026-12-17.md`, cut at Ben's word ("release
+  now, then we'll complete the remaining stages") — each stage walked
+  item by item, built, pushed to dev and test-walked by him. WHAT IT
+  CARRIED: **Help** in the app's top bar, left of Add action, live on a
+  screen that has callouts and greyed elsewhere; a **"?"** in the
+  header of anything that covers the top bar (a priority's popup, the
+  executive summary, the popups for adding and pulling a priority, a
+  new initiative, Edit details, Add metric); the "?" key for both.
+  Pressed, the screen is held still under a light veil, a numbered
+  marker sits on each thing that is on the screen, and one list says
+  what each is — pointing at a marker, a thing or a line lights all
+  three; under 900 px a bubble on a press; closed only by Escape, the
+  button again or ✕. TEN SURFACES: the Priorities matrix with its
+  decision zone, a priority (its header and all eight tabs, the whole
+  action card in its three views), adding a priority, pulling one, the
+  executive summary, the Improvement list in its three views, a new
+  initiative, Edit details, the Add metric popup, an initiative's
+  board. 206 callouts written, 267 placed; the words follow ASD-STE100's
+  testable rules (196 of 196 pass). NOTHING OF HELP LOADS UNTIL IT IS
+  PRESSED: the engine (13 kB) and one tab's words (12 or 20 kB) are
+  fetched on the first press; no Dataverse read; the shell grew 1.6 kB
+  to 26,660 of a 27,669-byte ceiling. PROD: install the app, then lock
+  older builds; nothing to import, nothing to set. NOT IN IT: a
+  company's own words and each screen's link (stage 3, one table), the
+  dot on Help (stage 4), phones, meeting boards, the inside of a board's
+  cards. WENT OUT UNSEEN, and recorded as unseen: a tablet's touch; the
+  list changing sides when its marker lies under it; Health check's
+  callout; any of it as a person who cannot manage an organisation
+  (asked for in two tests and not singled out in his answers). The
+  rules it left are in CLAUDE.md, "Help callouts"; the lesson — a
+  scripted click does not show a person can reach a button — stands at
+  its head: I sent the executive summary's help to the top bar, which
+  the summary covers, and reported it seen.)
   v0.107.0 (2026-12-16, SOLUTION-CARRYING: two tables,
   `ben_ltkmessage` and `ben_ltkmessagemark`; `ben_kind` and
   `ben_problemjson` on `ben_ltkinitiative`; `ben_problemorder` on

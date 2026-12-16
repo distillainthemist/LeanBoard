@@ -610,3 +610,14 @@ follows.
 Priorities and Improvement. Still unseen by anyone: a tablet's touch;
 the list changing sides on a press (the board's open pane was in test
 4 and not singled out); Health check's callout.
+
+### The order of what remains (Ben, 2026-12-17)
+
+Asked what stage 3 holds, he was shown it and three orders: the dot
+(stage 4) next and then a release; stage 3 next as planned; or a
+release now. **He chose "release now, then we'll complete the
+remaining stages".** I recommended the dot first — without it little
+draws the eye to Help — and told him so. Stages 0, 1 and 2 go out as
+**v0.108.0**, app-only; stages 3 (a company's own words and each
+screen's link, one table, about 4.5 days) and 4 (the dot, about half a
+day) follow, each to be walked.
