@@ -285,3 +285,9 @@ Ben reads them in the walk.
 successfully" (2026-12-17). A picture of it in the harness:
 [pictures/stage0-matrix-harness.jpg](help/pictures/stage0-matrix-harness.jpg).
 Ben's test walk follows, one test a message.
+
+#### Stage 0 test walk (Ben, on dev, 2026-12-17)
+
+| Test | Result |
+|---|---|
+| 1, opening help on the matrix: the list under the "?", a dark numbered marker on each thing, one tile carrying the tile's markers, pointing lights line, marker and ring, a press through the veil changes nothing | **PASS** ("Pass, next test") |
