@@ -483,3 +483,4 @@ Ben's one test walk follows.
 | Test | Result |
 |---|---|
 | 1, a priority's popup (UAT-PRI-056): the "?" left of ✕, the header's callouts then the tab's, one initiative row carrying its parts, Escape leaving the popup open, Commentary, Charter and History, the "?" key in front of and behind the popup | **PASS** ("Pass, next test") |
+| 2, the Details, Cascade and Objectives tabs (UAT-PRI-057): each field headed by its own label, the Cascade rows with tick and answer on one row, Objectives reading and editing, Add measure | **PASS** ("Pass, next test"). I asked about Objectives' editing rows and the reader's Details, both unseen by me; his answer did not single either out |
