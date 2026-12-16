@@ -595,3 +595,9 @@ successfully" (2026-12-17). The shell is unchanged at 26,660 bytes.
 Fetched on a press: the engine 13.2 kB, and the words of the tab in
 hand (Priorities 19.9 kB, Improvement 12.0 kB). Ben's one test walk
 follows.
+
+#### Stage 2 test walk (Ben, on dev, 2026-12-17)
+
+| Test | Result |
+|---|---|
+| 1, the Improvement list (UAT-IMP-034): Help from the top bar, the toolbar's lines and one row's, Tiles, Gantt, the Filters panel closing | **PASS** ("Pass, next test"): the Gantt with rows is now seen, by him |
