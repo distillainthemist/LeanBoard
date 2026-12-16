@@ -1580,6 +1580,11 @@ On dev `v0.106.0-84-g309e666` ("App pushed successfully", 2026-12-16).
 
 Seen in the harness: the selection and its two prompts; a question and feedback added through it; ⋮ offering Edit and Delete on one's own entry and nothing on another person's away from the message's home; an edit saved and marked "edited"; from the board that wrote the message, "Delete…" alone on someone else's answered question, the question "Its answer goes with it", and both rows gone from the store; the cards' counts following. Not seen: two different people (dev has one), so "nothing on another person's entry" is seen in the harness only.
 
+On dev `v0.106.0-88-g36deca4` ("App pushed successfully", 2026-12-16).
+
+| # | Check of O-4e and O-4f on dev | Result |
+|---|---|---|
+
 
 ## Lean principles applied
 
