@@ -362,3 +362,18 @@ tabs, in Settings and in the executive summary, nothing on the "?" key
 over a priority's popup. **Stage 0 is closed.** Still unseen: a
 tablet's touch; the list changing sides; Health check's callout; a
 person who cannot manage.
+
+### Stage 1 — the rest of Priorities (walk begun 2026-12-17)
+
+**Read against the code first.** A priority's popup (`priorities/lifecycle.ts`)
+is ONE box that repaints whole when a tab is pressed; its header is the
+same on every tab; up to eight tabs (Initiatives, Actions, Commentary,
+Objectives, Details, Cascade, Charter, History — Commentary and Charter
+only with a primary initiative); the header's buttons end with ✕, and
+the popup's "?" goes directly left of it. The executive summary
+replaces the matrix and is not a popup: it is opened from Help in the
+top bar.
+
+| Item | Decision |
+|---|---|
+| 1, a popup with tabs | **ONE SCREEN** (Ben, 2026-12-17: "One screen, next item"; recommended): the popup is one surface with one set of words — the header's, then each tab's — and whichever are on the screen show, numbered together. One "More about this screen" link and one dot for the popup. Offered and not taken: eight screens that share a header (a link and a dot for each tab; half a day more; can be added later, the tabs' callouts being grouped by tab in the words file), and eight separate screens (the header's words written eight times) |
