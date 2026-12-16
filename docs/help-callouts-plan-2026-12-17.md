@@ -378,3 +378,12 @@ top bar.
 |---|---|
 | 1, a popup with tabs | **ONE SCREEN** (Ben, 2026-12-17: "One screen, next item"; recommended): the popup is one surface with one set of words — the header's, then each tab's — and whichever are on the screen show, numbered together. One "More about this screen" link and one dot for the popup. Offered and not taken: eight screens that share a header (a link and a dot for each tab; half a day more; can be added later, the tabs' callouts being grouped by tab in the words file), and eight separate screens (the header's words written eight times) |
 | 2, the popup's header | **THE HEADER FIRST, ON EVERY TAB** (Ben, 2026-12-17: "The header first, on every tab, next item"; recommended): numbers run down the screen, the header's things and then the tab's. Twelve callouts, shown with draft words and not corrected: the pillar; the statement; the short description (when it has one); where it stands (proposed, cascaded and waiting, declined); the facts (organisation, year, owner, primary initiative); attachments and links (the 📎 chip, which goes to Details); Add action (who may raise, not on the Actions tab); Add initiative (always, greyed where the person cannot link); Reopen or Propose again; the ⋮ menu (complete, archive, delete); the ⋮ where it is adopted (customise, drop); the tabs. Buttons are headed by their own words. LEFT OUT, told to him: ✕, the "?" itself, the parent-completed bar (it says in full what to do). Accept, Customise, Hold and Decline are walked at item 10. Offered and not taken: the tab's own things numbered first; the header only on the first tab |
+
+**Found while reading item 3 (the Initiatives tab).** An initiative's
+row is ONE piece of code (`improvement/initiativeRow.ts`) drawn in
+three places: this tab, the Improvement list and the executive
+summary. A name on a part of it cannot begin with one screen's name.
+So the engine needs one addition, about a quarter of a day: a shared
+piece names its parts by a short word (`helpPart("stage", el)`), the
+screen names the row itself, and a part's callout is found inside the
+row. Whether its WORDS are shared too is item 3's question.
