@@ -1,7 +1,7 @@
 import { describe, expect, it } from "vitest";
 import { orgRef } from "../../../shared/schema/orgAddress";
 import type { MessageMark } from "../messages/marks";
-import { branchOf, cleanEntry, inBranch, isOpenQuestion, threadCounts, threadOf } from "../messages/thread";
+import { branchOf, cleanEntry, inBranch, isOpenQuestion, mayDeleteEntry, mayEditEntry, threadCounts, threadOf, wroteIt } from "../messages/thread";
 
 const SITE = orgRef("Co", "Weipa");
 const MINING = orgRef("Co", "Weipa", "Mining");
@@ -73,5 +73,34 @@ describe("an entry's words", () => {
   it("are trimmed and capped", () => {
     expect(cleanEntry("  hello\r\nthere  ")).toBe("hello\nthere");
     expect(cleanEntry("x".repeat(3000)).length).toBe(2000);
+  });
+});
+
+describe("whose an entry is", () => {
+  const kat = { whoId: "u9", who: "Kat" };
+  const t = threadOf("m1", [...marks, k("e1", "feedback", RED, "t10", { text: "Fixed wording", edited: "2026-12-16T02:00:00Z" })]);
+  const q1 = t.find((e) => e.id === "q1")!;
+  const q2 = t.find((e) => e.id === "q2")!;
+  it("knows its writer by id, or by name where it has none", () => {
+    expect(wroteIt(ben, ben)).toBe(true);
+    expect(wroteIt(ben, kat)).toBe(false);
+    expect(wroteIt({ whoId: "", who: "Kat" }, kat)).toBe(true);
+    expect(wroteIt({ whoId: "", who: "" }, { whoId: "", who: "" })).toBe(false);
+  });
+  it("is edited by its writer alone, and a question only until it is answered", () => {
+    expect(mayEditEntry(q2, ben)).toBe(true);
+    expect(mayEditEntry(q2, kat)).toBe(false);
+    expect(mayEditEntry(q1, ben)).toBe(false); // it has answers
+    expect(mayEditEntry(q1.answers[0], ben)).toBe(true); // an answer has none of its own
+  });
+  it("is deleted by its writer, or from the board of the organisation that wrote the message", () => {
+    expect(mayDeleteEntry(q1, ben, RED, SITE)).toBe(true);
+    expect(mayDeleteEntry(q1, kat, RED, SITE)).toBe(false);
+    expect(mayDeleteEntry(q1, kat, SITE, SITE)).toBe(true);
+    expect(mayDeleteEntry(q1, kat, MINING, SITE)).toBe(false); // a level in between is not the writer's
+  });
+  it("says when its words were changed", () => {
+    expect(t.find((e) => e.id === "e1")?.edited).toBe(true);
+    expect(q1.edited).toBe(false);
   });
 });

@@ -1565,6 +1565,22 @@ On dev `v0.106.0-84-g309e666` ("App pushed successfully", 2026-12-16).
 | **O-4e, asked by Ben in test 2** | "how do we delete a question" | There is no way: the walk had entries "added, not edited". Who may delete one is a real fork, brought to him as a decision |
 | **O-4f, said by Ben in test 2** | "the q&a option should be a selection" | Two readings, and they differ: a switch on each message for whether it takes questions at all (the concept's "Q&A can be enabled for each message", which decision 7 of the review turned down: "always available, not a switch"), or the KIND of entry picked from a selector in place of two buttons. Asked which, before building either |
 
+**Stage D's walk passed, two of two (2026-12-16).** Two observed items, both built after it.
+
+##### O-4e and O-4f, built (2026-12-16)
+
+**Ben, on editing and deleting ("how do we delete a question", then "What about editing a question?"): "Its writer and the message's own organisation, build it."** Offered: its writer only; its writer and the message's own organisation (recommended); anyone on a board. I told him the walk's "added, not edited" had been my call and was too rigid.
+
+| Part | As built |
+|---|---|
+| Whose an entry is | `thread.ts`: `wroteIt` (by id, or by name where an entry has none), `mayEditEntry` (its writer alone, and a question only until it has an answer), `mayDeleteEntry` (its writer, or anyone on the board of the organisation that WROTE the message — a level in between is not it). 4 tests |
+| Behind ⋮ | On each entry and each answer, for whoever may use it, through the shared menu. "Edit" opens the words in place with Save and Cancel; a changed entry reads "edited" after its day (`detail.edited`). "Delete…" asks; a question's answers go with it and the question says how many |
+| The store | `editEntry` (the one change made to a mark that exists: its writer's own words) and `deleteEntries` (answers first, so a question never goes leaving them behind) |
+| The selection (O-4f) | I read "the q&a option should be a selection" as the KIND being picked: a select of Question or Feedback beside the box, and one Add button, in place of two buttons. The box asks "What do you want to ask?" or "What are you hearing?" to match. **Told to Ben, and not corrected:** the other reading — a switch on each message for whether it takes questions at all — would reverse decision 7, and is not built |
+
+Seen in the harness: the selection and its two prompts; a question and feedback added through it; ⋮ offering Edit and Delete on one's own entry and nothing on another person's away from the message's home; an edit saved and marked "edited"; from the board that wrote the message, "Delete…" alone on someone else's answered question, the question "Its answer goes with it", and both rows gone from the store; the cards' counts following. Not seen: two different people (dev has one), so "nothing on another person's entry" is seen in the harness only.
+
+
 ## Lean principles applied
 
 | Principle | Where |

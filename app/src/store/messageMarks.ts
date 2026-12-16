@@ -70,6 +70,19 @@ export async function addMark(messageId: string, kind: MarkKind, org: OrgRef, de
   if (made.success === false) throw new Error(made.error?.message ?? "it could not be saved");
 }
 
+/** Change the words of a thread entry, by its writer: the one change
+ *  made to a mark that exists. The rest of its detail stands, and it
+ *  is stamped as edited. */
+export async function editEntry(k: { rowId: string; detail: Record<string, unknown> }, text: string): Promise<void> {
+  const done = await writing(MARKS_TOPIC, Ben_ltkmessagemarksService.update(k.rowId, { ben_detailjson: JSON.stringify({ ...k.detail, text, edited: nowIso() }) } as never));
+  if (done.success === false) throw new Error(done.error?.message ?? "it could not be saved");
+}
+
+/** Delete thread entries: a question with its answers, or one entry. */
+export async function deleteEntries(rowIds: string[]): Promise<void> {
+  for (const id of rowIds) await writing(MARKS_TOPIC, Ben_ltkmessagemarksService.delete(id));
+}
+
 /** Take a message's marks away with it (a message that is deleted). */
 export async function removeMarksOf(messageId: string): Promise<void> {
   if (messageId === "") return;

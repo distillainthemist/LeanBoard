@@ -601,8 +601,8 @@ modules: messages/thread.ts messages/threadPanel.ts messages/messageDialog.ts me
 preconditions: a message from a department sent to an area and its two teams, started; a Messages card for the department, the area and each team; a second person, or "View as", to write from another board
 steps:
 1. Open the message from one team's card. Read the "Questions and feedback" section under the message.
-2. Type a question and press "Ask a question". Read the entry.
-3. Type some feedback and press "Add feedback". Read the list.
+2. Leave the selection on "Question", type a question and press Add. Read the entry.
+3. Change the selection to "Feedback", type some feedback and press Add. Read the list.
 4. Close the popup. Read the message's row on that team's card, on the area's and on the department's.
 5. Open the message from the department's card. Press "Answer" under the question, type an answer and press Answer. Read the entry.
 6. Close the popup and read the rows again.
@@ -610,4 +610,19 @@ steps:
 8. On the area's card press a team's cell, sign off for it with its circle, and press "Add a note". Type a note and press Add. Read the row.
 9. Open the message from the area's card and read the thread.
 10. Close a meeting, open the board on it again, open the card and open a message.
-expected: step 1 the section is headed "Questions and feedback", with one box and two buttons — "Ask a question" and "Add feedback" — greyed until something is typed, and "No questions or feedback yet."; step 2 the entry is marked "Open question", with your name, the team's name and the day, and an "Answer" link; the box is cleared; step 3 the feedback stands above it, marked "Feedback": newest first; step 4 each of the three rows carries "1 open question" as a dark mark and "1 feedback"; step 5 the answer stands under the question with your name, the department's name and the day; the question is now marked "Answered" and its link reads "Add an answer"; step 6 the rows no longer carry the open question; they still count the feedback; step 7 the other team's popup opens on "This branch" and counts it: the question shows there because a level above it answered, and the first team's feedback does not; "Everyone" shows all of it, each entry with where it came from; step 8 the signed row offers "Add a note"; the note is asked for in a small popup and then stands under the row; step 9 the note is in the thread, marked "Feedback, with its sign-off", from the team it was signed for; step 10 the closed meeting's popup shows the thread with no box and no "Answer" link
+expected: step 1 the section is headed "Questions and feedback", with a selection of Question or Feedback, one box and one Add button, greyed until something is typed, and "No questions or feedback yet."; the box asks "What do you want to ask?", and "What are you hearing?" once Feedback is chosen; step 2 the entry is marked "Open question", with your name, the team's name and the day, and an "Answer" link; the box is cleared; step 3 the feedback stands above it, marked "Feedback": newest first; step 4 each of the three rows carries "1 open question" as a dark mark and "1 feedback"; step 5 the answer stands under the question with your name, the department's name and the day; the question is now marked "Answered" and its link reads "Add an answer"; step 6 the rows no longer carry the open question; they still count the feedback; step 7 the other team's popup opens on "This branch" and counts it: the question shows there because a level above it answered, and the first team's feedback does not; "Everyone" shows all of it, each entry with where it came from; step 8 the signed row offers "Add a note"; the note is asked for in a small popup and then stands under the row; step 9 the note is in the thread, marked "Feedback, with its sign-off", from the team it was signed for; step 10 the closed meeting's popup shows the thread with no box, no "Answer" link and no ⋮
+
+### UAT-RIT-047 — A thread entry edited and deleted: its writer's, and the message's own organisation's
+persona: participant
+modules: messages/thread.ts messages/threadPanel.ts store/messageMarks.ts
+preconditions: a message from a department sent to an area and a team, started; a Messages card for the department and the team; a second person who can use the team's board (or "View as")
+steps:
+1. As yourself, open the message from the team's card and add a question with a spelling mistake. Press ⋮ on it and read the menu.
+2. Choose Edit. Correct the word and press Save. Read the entry. Edit it again and press Cancel.
+3. As the second person, open the message from the team's card. Read your question's entry. Answer it.
+4. As yourself, press ⋮ on your question.
+5. As the second person, add a question from the team's card. As yourself, on the team's card, read that entry.
+6. As yourself, open the message from the DEPARTMENT's card, where it was written. Press ⋮ on the second person's question and read the menu.
+7. On your own answered question choose "Delete…", read the question that is asked, and answer Remove. Read the thread and the card's row.
+8. Add feedback, then delete it from its ⋮.
+expected: step 1 the menu offers "Edit" and "Delete…"; step 2 the words open in place with Save and Cancel; saved, the entry shows the corrected words and "edited" after the day; Cancel leaves it as it was; step 3 the second person sees the question with no ⋮: it is not theirs, and the team is not the organisation that wrote the message; step 4 the menu now offers "Delete…" only: a question that has an answer can no longer be edited; step 5 you see their question with no ⋮; step 6 from the board of the organisation that wrote the message the menu offers "Delete…" on anyone's entry, and never "Edit"; step 7 the question says its answer goes with it and that it cannot be undone; the question and its answer are gone, and the row's counts follow on every card; step 8 the feedback is gone and the row counts one fewer

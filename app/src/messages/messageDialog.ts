@@ -206,7 +206,7 @@ export function openMessageDialog(o: MessageDialogOpts): void {
       dlg.appendChild(threadHost);
       void import("./threadPanel").then((t) => {
         if (!scrim.isConnected) return;
-        const stop = t.mountThread({ host: threadHost, messageId: m.rowId, here: o.org, actor: o.actor, canPost: o.canEdit, onChanged: o.onChanged });
+        const stop = t.mountThread({ host: threadHost, messageId: m.rowId, messageOrg: m.org, here: o.org, actor: o.actor, canPost: o.canEdit, onChanged: o.onChanged });
         const was = teardown;
         teardown = () => {
           was();

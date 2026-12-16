@@ -6442,7 +6442,8 @@ button.app-link.app-msg-scope { padding: 2px 9px; border-radius: 12px; font-size
 button.app-link.app-msg-scope-on { background: #ece8df; color: #1f1d1a; font-weight: 600; }
 .app-msg-compose { display: flex; gap: 8px; align-items: flex-start; }
 .app-msg-compose textarea { flex: 1; min-width: 0; }
-.app-msg-composebtns { display: flex; flex-direction: column; gap: 6px; flex: none; }
+.app-msg-compose select.app-msg-kindpick { flex: none; width: auto; min-width: 118px; }
+.app-msg-compose > button { flex: none; }
 .app-msg-threadnote:empty { display: none; }
 .app-msg-entries { display: flex; flex-direction: column; gap: 8px; }
 .app-msg-entry { border: 1px solid #ece8df; border-radius: 8px; padding: 8px 10px; display: flex; flex-direction: column; gap: 4px; }
@@ -6457,3 +6458,7 @@ button.app-link.app-msg-scope-on { background: #ece8df; color: #1f1d1a; font-wei
 button.app-link.app-msg-reply { align-self: flex-start; font-size: 12.5px; }
 .app-pb-mark.app-msg-qmark { background: #1f1d1a; border-color: #1f1d1a; color: #fff; font-weight: 600; }
 button.app-link.app-msg-addnote { font-size: 12.5px; flex: none; }
+.app-msg-entryby .app-msg-entrymore { margin-left: auto; }
+.app-msg-editbox { display: flex; gap: 8px; align-items: flex-start; }
+.app-msg-editbox textarea { flex: 1; min-width: 0; }
+.app-msg-editbtns { display: flex; flex-direction: column; gap: 6px; align-items: flex-start; flex: none; }

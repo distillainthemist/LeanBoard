@@ -9,7 +9,14 @@
 // EVERYONE the message reached sees everything (Ben's choice 1). The
 // thread OPENS on "this branch" — what was written at this
 // organisation, above it, or beneath it — with a switch for everyone.
-// Entries are added, never edited. Visibility is app-level.
+// Visibility is app-level.
+//
+// An entry is its WRITER's (Ben, stage D walk, 2026-12-16): the person
+// who wrote it may edit it and delete it; anyone on the board of the
+// organisation that wrote the MESSAGE may delete it too, and nobody
+// rewrites another person's words. A question that has an answer can no
+// longer be edited — the answer would be replying to something else —
+// only deleted, and its answers go with it. An edited entry says so.
 //
 // Pure: no DOM, no store.
 
@@ -28,13 +35,36 @@ export interface ThreadEntry {
   at: string;
   /** Given with a sign-off. */
   signoff: boolean;
+  /** Its words were changed after it was written. */
+  edited: boolean;
   /** A question's answers, oldest first. */
-  answers: { id: string; text: string; by: Who; org: OrgRef; at: string }[];
+  answers: ThreadAnswer[];
+}
+
+export interface ThreadAnswer {
+  id: string;
+  text: string;
+  by: Who;
+  org: OrgRef;
+  at: string;
+  edited: boolean;
 }
 
 export const MAX_ENTRY = 2000;
 export const cleanEntry = (v: string): string => v.replace(/\r\n/g, "\n").trim().slice(0, MAX_ENTRY);
 const textOf = (k: MessageMark): string => (typeof k.detail.text === "string" ? k.detail.text.trim() : "");
+const wasEdited = (k: MessageMark): boolean => typeof k.detail.edited === "string" && k.detail.edited !== "";
+
+/** Did this person write it? By id, or by name where an entry has none. */
+export const wroteIt = (by: Who, actor: Who): boolean => (by.whoId !== "" ? by.whoId === actor.whoId : by.who !== "" && by.who === actor.who);
+
+/** May its words be changed? Its writer's alone — and a question's only
+ *  until it has an answer. */
+export const mayEditEntry = (e: { by: Who; answers?: ThreadAnswer[] }, actor: Who): boolean => wroteIt(e.by, actor) && (e.answers ?? []).length === 0;
+
+/** May it be deleted? By its writer, or from the board of the
+ *  organisation that wrote the message. */
+export const mayDeleteEntry = (e: { by: Who }, actor: Who, here: OrgRef, messageOrg: OrgRef): boolean => wroteIt(e.by, actor) || sameOrg(here, messageOrg);
 
 /** A message's thread: questions (each with its answers) and feedback,
  *  newest first. An answer to a question that is not there is dropped. */
@@ -42,12 +72,12 @@ export function threadOf(messageId: string, marks: MessageMark[]): ThreadEntry[]
   const mine = marks.filter((k) => k.messageId === messageId && textOf(k) !== "");
   const out: ThreadEntry[] = mine
     .filter((k) => k.kind === "question" || k.kind === "feedback")
-    .map((k) => ({ id: k.rowId, kind: k.kind as "question" | "feedback", text: textOf(k), by: k.by, org: k.org, at: k.at, signoff: k.detail.signoff === true, answers: [] }));
+    .map((k) => ({ id: k.rowId, kind: k.kind as "question" | "feedback", text: textOf(k), by: k.by, org: k.org, at: k.at, signoff: k.detail.signoff === true, edited: wasEdited(k), answers: [] }));
   const byId = new Map(out.map((e) => [e.id, e]));
   for (const k of mine) {
     if (k.kind !== "answer") continue;
     const q = byId.get(typeof k.detail.replyTo === "string" ? k.detail.replyTo : "");
-    if (q && q.kind === "question") q.answers.push({ id: k.rowId, text: textOf(k), by: k.by, org: k.org, at: k.at });
+    if (q && q.kind === "question") q.answers.push({ id: k.rowId, text: textOf(k), by: k.by, org: k.org, at: k.at, edited: wasEdited(k) });
   }
   for (const e of out) e.answers.sort((a, b) => (a.at < b.at ? -1 : a.at > b.at ? 1 : 0));
   return out.sort((a, b) => (a.at < b.at ? 1 : a.at > b.at ? -1 : 0));
