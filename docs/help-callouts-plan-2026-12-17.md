@@ -45,9 +45,24 @@ one at a time, and — once they are all in — the plan.
 | 1 | Where the words live, and who can change them | **BOTH: shipped words, which a company can override in Settings** (Ben, 2026-12-17: "Option 3"). I recommended the build alone, and told him why: it is the only choice where the build catches every broken callout, and an override can go stale unseen when the shipped words under it are corrected. It makes the work SOLUTION-CARRYING (a place to store the overrides) and adds an editor, about 4 to 5 days. To blunt the risk I named: each override records WHICH shipped words it replaced, so Settings can say "the shipped words have changed since this was written" |
 | 1a | The style of the shipped words | **ASD-STE100 (Simplified Technical English), to about 80%, leaving room for warmth** (Ben, the same message). See "The writing standard" below |
 
+| 2 | How help is opened | **A "?" that belongs to whatever is in front** (Ben, 2026-12-17: "Choice 1"; recommended): at the end of a tab's toolbar, and on a popup's top-right corner just outside the box, drawn by the help layer itself so no screen or popup is changed to carry it; shown only where callouts exist. With it, the "?" key when no box is being typed in (offered with the choice, not objected to). Offered and not taken: one floating "?" in a corner (it collides with Save at the bottom right of popups and ⋮ at the top right), and a key alone |
+
 ## The writing standard (decision 1a)
 
-To be settled with Ben: which of STE's rules are held to, which are
-relaxed for warmth, and how "80%" is measured. Proposed to him: the
-rules a machine can check are checked by the build, and the figure is
-the share of callouts that pass them all.
+Shown to Ben 2026-12-17 and not corrected.
+
+| Held to, and checked by the build | Relaxed, for warmth |
+|---|---|
+| One instruction to a sentence | The approved-word dictionary is a guide, not a gate |
+| 20 words at most for an instruction, 25 for a description | "You" and "your" are used freely |
+| The active voice; the command form for an instruction | One friendly phrase where it helps |
+| One word for one thing: the app's own names are the list | Contractions are allowed |
+| No string of more than three nouns | |
+
+"80%" is the share of shipped callouts that pass every rule in the
+left column. The build reports the figure and fails below it. Three
+limits told to him: I cannot certify against the standard's dictionary
+(no checker here; the specification is free on request from ASD and I
+would work from his copy); the figure means nothing until it is
+defined, hence the above; a company's override is its own and gets a
+warning in the editor at most, never a refusal.
