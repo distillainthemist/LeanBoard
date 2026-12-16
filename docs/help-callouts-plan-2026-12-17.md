@@ -293,3 +293,10 @@ Ben's test walk follows, one test a message.
 | 1, opening help on the matrix: the list under the "?", a dark numbered marker on each thing, one tile carrying the tile's markers, pointing lights line, marker and ring, a press through the veil changes nothing | **PASS** ("Pass, next test") |
 | 2, the callouts follow the screen: no "The charts" with Objectives off, no "The short description" with Description off, no gap in the numbers, the two "waiting" lines only while something waits | **PASS** ("Pass, next test"). I asked whether the Health check line was there and its marker on the button; his answer did not say, so that callout stays UNSEEN |
 | 3, closing and the keys, in the Power Apps player: the "?" key opens help, ↓ and ↑ move the lit line and stop at each end, a press on the bare veil leaves it open, Escape, the "?" key and the dark "?" each close it, a "?" typed in a text box does not open it, nothing opens over a priority's popup | **PASS** ("Pass, next test") — the key in the player's frame is now SEEN |
+| 4, a narrow window (markers alone, a bubble on a press, "Close help") and the load readout (no line names help; pressing "?" adds none) | **PASS** ("Pass, though the styling and position of the question mark are awkward compared to other buttons. Could this always live at the top right of the app? Next to where the add action button typically lives?"). His picture shows the readout at **5.0 s** on dev with stage 0 in. A tablet's touch was not reported: UNSEEN |
+
+**All four passed.** Raised with test 4, to be checked against the code
+and answered: the "?" is round where every other toolbar button is a
+rounded rectangle, and he asks for it at the top right of the app
+beside the add-action button — which would change decision 2 (a "?"
+that belongs to whatever is in front).
