@@ -52,6 +52,8 @@ one at a time, and — once they are all in — the plan.
 
 | 5 | What happens on a first visit | **A QUIET MARK** (Ben, 2026-12-17: "A quiet mark, next question"; recommended): the "?" carries a small dot until that person has opened help on that screen once; nothing opens by itself. "Seen" is kept for each person and each screen in the preferences the app already saves (`mergeUserPrefs`). The dot comes back when a screen gains a new callout. Offered and not taken: opening by itself once (the first time is often in a meeting, on a shared screen), and no mark at all |
 
+| 6 | Phones | **LEFT OUT** (Ben, 2026-12-17: "Leave phones out - not needed at all at this stage. Add it to the backlog as a potential idea for the future."; recommended): no "?" on a phone. A tablet or a narrow desktop window still gets help, as markers with a bubble on a press. Offered and not taken: full callouts on the phone's own layout (every screen named twice, about 3 days and double the upkeep), and a plain list with no markers (it cannot tell what is on the phone's version of a screen). On the backlog as an idea |
+
 ## The writing standard (decision 1a)
 
 Shown to Ben 2026-12-17 and not corrected.

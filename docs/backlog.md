@@ -27,6 +27,29 @@ board, the teams on a roster attending by one tick, and the "Crew" →
 the way: Site cadence and Health checks moving under the pointer, and
 renames not reaching a meeting's settings.
 
+## Open: help callouts (2026-12-17)
+
+`help-callouts-plan-2026-12-17.md` — callouts on the live screen,
+being planned with Ben question by question; nothing built. Ideas set
+aside for later while planning it:
+
+- **Help callouts on a phone** (Ben, 2026-12-17: "not needed at all at
+  this stage… a potential idea for the future"). The two tabs draw
+  differently on a phone, so every screen would be named twice and
+  both kept in step: about 3 days and roughly double the upkeep on
+  those screens. A plain list with no markers is cheaper but cannot
+  tell what is on the phone's version of a screen. Revisit when
+  callouts reach the screens people use on a phone (actions,
+  documents).
+- **Callouts on the other screens**: the Problems and Messages cards
+  (meeting boards are built differently, so the engine needs more),
+  actions, documents, Settings. Each screen is about a day once the
+  engine exists.
+- **Guided tours** (stepping through with Next and Back) for the few
+  journeys where order matters: answering a cascade, starting an
+  initiative, writing a status update. The callouts' names, placing,
+  text files and build check are what a tour would stand on.
+
 ## Open: left by the cards proposal (2026-12-15 to 2026-12-16)
 
 Named to Ben as each was found; none decided.
