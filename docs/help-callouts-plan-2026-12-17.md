@@ -603,3 +603,10 @@ follows.
 | 1, the Improvement list (UAT-IMP-034): Help from the top bar, the toolbar's lines and one row's, Tiles, Gantt, the Filters panel closing | **PASS** ("Pass, next test"): the Gantt with rows is now seen, by him |
 | 2, a new initiative and Edit details (UAT-IMP-035): the "?" on both steps of the create popup, the form's lines down the form with each field headed by its own label, Escape leaving the popup open, the same words in Edit details | **PASS** ("Pass, next test"): the create popup, which I could show neither step of, is now seen, by him |
 | 3, the Add metric popup and a priority's own measures (UAT-IMP-036): the popup's own "?" over Edit details, the lines down its fields, Options after Tracking, Escape leaving both popups open, the metric editor's lines under a priority's own measures | **PASS** ("Pass, next test"): stage 1's gap is closed and seen, by him |
+| 4, an initiative's board (UAT-IMP-037): Help live on the board, its lines, the side pane's lines, live again on the Improvement tab, greyed on a meeting board | **PASS** ("Pass - what is in stage 3?") |
+
+**All four tests of stage 2 have passed; stage 2 is closed.** Stages 0,
+1 and 2 are on dev, unreleased, with no schema change: all of
+Priorities and Improvement. Still unseen by anyone: a tablet's touch;
+the list changing sides on a press (the board's open pane was in test
+4 and not singled out); Health check's callout.
