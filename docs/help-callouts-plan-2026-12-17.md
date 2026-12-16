@@ -468,3 +468,12 @@ decision zone's ended and unplaced callouts; the answering buttons; an
 open summary card with initiative rows; the summary's last page; any of
 it by a person who cannot manage. All are in UAT-PRI-056 to 060 and in
 Ben's test walk.
+
+**On dev:** build `v0.107.0-38-ge76f67b`, the log printing "App pushed
+successfully" (2026-12-17). The shell is 26,660 bytes of a 27,669
+ceiling (26,261 after stage 0): about 1 kB of headroom is left, which
+any later work in the shell must watch. Fetched on a press: the engine
+13.1 kB and Priorities' words 18.8 kB (2.6 kB after stage 0). A picture
+in the harness:
+[pictures/stage1-popup-harness.jpg](help/pictures/stage1-popup-harness.jpg).
+Ben's one test walk follows.
