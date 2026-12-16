@@ -46,6 +46,11 @@ each for now), and the metric editor under a priority's own measures. Ideas set 
   tell what is on the phone's version of a screen. Revisit when
   callouts reach the screens people use on a phone (actions,
   documents).
+- **Help on boards, first step** (stage 2 walk item 4, 2026-12-17): a
+  callout for each KIND of card saying what that kind is for (about
+  fifteen kinds), done once for meeting boards and initiative boards
+  together. It needs the engine to tell kinds apart. An initiative's
+  board has one callout for "a card" until then.
 - **Callouts on the other screens**: the Problems and Messages cards
   (meeting boards are built differently, so the engine needs more),
   actions, documents, Settings. Each screen is about a day once the
