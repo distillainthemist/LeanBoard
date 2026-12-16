@@ -16,6 +16,9 @@ import { applyEndorsementRule, awaitingEndorsement, endorse, sendBack } from "..
 import { Person, splitWho } from "../schema/people";
 import { textOn } from "../tokens";
 import { el, onEscape } from "./dom";
+// help callouts (docs/help-callouts-plan-2026-12-17.md): a piece drawn on
+// many screens names its own parts under "shared." — docs/help/shared.md
+import { helpName } from "./helpName";
 import { personTypeAhead } from "./personTypeAhead";
 import {
   checkItem,
@@ -1186,7 +1189,7 @@ export function completeCircle(
  * description with who/due underneath, and an edit affordance.
  */
 export function actionRow(a: LtkAction, opts: ActionRowOptions): HTMLElement {
-  const row = el("div", "ltk-action-row");
+  const row = helpName("shared.actionrow", el("div", "ltk-action-row"));
 
   const descEl = el("div", "ltk-action-desc", a.description || a.issue);
   const strike = () => {
@@ -1217,7 +1220,7 @@ export function actionRow(a: LtkAction, opts: ActionRowOptions): HTMLElement {
   // right: who + date, prominent and right-aligned; the escalation flag
   // trails the date line
   const right = el("div", "ltk-action-right");
-  const whoEl = el("div", "ltk-action-who");
+  const whoEl = helpName("shared.actionrow.who", el("div", "ltk-action-who"));
   // one name, or the first and how many more share it (issue 10)
   whoEl.appendChild(document.createTextNode(assigneesLabel(a, "Unassigned")));
   right.appendChild(whoEl);
@@ -1226,7 +1229,7 @@ export function actionRow(a: LtkAction, opts: ActionRowOptions): HTMLElement {
   const dateText =
     a.due !== "" ? `Due ${a.due}` : a.start !== "" ? `From ${a.start}` : "";
   if (dateText !== "") {
-    const dueEl = el("div", "ltk-action-due", dateText);
+    const dueEl = helpName("shared.actionrow.due", el("div", "ltk-action-due", dateText));
     if (a.due !== "" && isOverdue(a)) dueEl.classList.add("ltk-action-overdue");
     if (a.escalated) dueEl.appendChild(supportFlag());
     right.appendChild(dueEl);
@@ -1250,10 +1253,12 @@ export function actionRow(a: LtkAction, opts: ActionRowOptions): HTMLElement {
     edit.type = "button";
     edit.title = "Edit action";
     edit.addEventListener("click", () => opts.onEdit(a));
-    row.append(circle, main, right, edit);
+    row.append(circle, main, right, helpName("shared.actionrow.edit", edit));
   } else {
     row.append(circle, main, right);
   }
+  helpName("shared.actionrow.done", circle);
+  helpName("shared.actionrow.what", main);
   return row;
 }
 

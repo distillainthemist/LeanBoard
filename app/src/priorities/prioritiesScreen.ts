@@ -847,6 +847,7 @@ export function mountPriorities(parent: HTMLElement, opts: PrioritiesMountOpts =
       }
       if (walkOpen) {
         renderWalk();
+        if (card === null) helpSurface("pri.summary", wrap);
         return;
       }
       if (card === null) helpSurface("pri.matrix", wrap);
@@ -1855,7 +1856,7 @@ export function mountPriorities(parent: HTMLElement, opts: PrioritiesMountOpts =
     /** A proposal in the Proposed row: its statement and who proposed it,
      *  dashed, no tallies — click opens it (Accept / Decline live there). */
     const proposedCard = (p: Priority): HTMLElement => {
-      const card = el("button", "app-cp-card app-cp-card-proposed") as HTMLButtonElement;
+      const card = helpName("pri.matrix.waiting", el("button", "app-cp-card app-cp-card-proposed")) as HTMLButtonElement;
       card.type = "button";
       card.appendChild(el("div", "app-cp-statement", p.statement));
       card.appendChild(el("div", "app-cp-proposedmeta", p.ownerName !== "" ? `Proposed · owner ${p.ownerName}` : "Proposed"));
@@ -1873,7 +1874,7 @@ export function mountPriorities(parent: HTMLElement, opts: PrioritiesMountOpts =
      *  carry-forward that 2026-10-02 replaced. */
     const plannedOutCard = (p: Priority): HTMLElement => {
       const adopted = forOrg(state.org).adopted.some((x) => x.id === p.id);
-      const card = el("div", "app-cp-card app-cp-card-proposed app-cp-card-plannedout");
+      const card = helpName("pri.matrix.ended", el("div", "app-cp-card app-cp-card-proposed app-cp-card-plannedout"));
       card.setAttribute("role", "button");
       card.tabIndex = 0;
       card.title = "Open the priority";
@@ -1881,7 +1882,7 @@ export function mountPriorities(parent: HTMLElement, opts: PrioritiesMountOpts =
       const foot = el("div", "app-cp-plannedoutfoot");
       foot.appendChild(el("span", "app-cp-proposedmeta", `Ends ${p.plannedEnd}${p.ownerName !== "" ? ` · ${p.ownerName}` : ""}`));
       if (!adopted && canManageOrg(viewer, p.org, owners)) {
-        const extend = el("button", "app-btn app-cp-plannedoutbtn", `Extend to ${state.period}`) as HTMLButtonElement;
+        const extend = helpName("pri.matrix.ended.extend", el("button", "app-btn app-cp-plannedoutbtn", `Extend to ${state.period}`)) as HTMLButtonElement;
         extend.type = "button";
         extend.title = `Carry this priority into ${state.period}: its planned end moves to ${state.period}`;
         extend.addEventListener("click", (e) => {
@@ -1914,7 +1915,8 @@ export function mountPriorities(parent: HTMLElement, opts: PrioritiesMountOpts =
       // raised because an initiative is shown here: the card says which,
       // in place of "pulled from …" (report 4, 2026-12-13)
       const driven = pulled && !held ? drivenWords(driversOf(p.id, state.org, initiativeList), a.decidedByName) : "";
-      const card = el("button", "app-cp-card app-cp-card-proposed" + (held ? " app-cp-card-held" : "")) as HTMLButtonElement;
+      const card = helpName("pri.matrix.waiting", el("button", "app-cp-card app-cp-card-proposed" + (held ? " app-cp-card-held" : ""))) as HTMLButtonElement;
+      if (held) helpName("pri.matrix.held", card);
       card.type = "button";
       card.appendChild(el("div", "app-cp-statement", p.statement));
       card.appendChild(
@@ -1942,7 +1944,7 @@ export function mountPriorities(parent: HTMLElement, opts: PrioritiesMountOpts =
       const adoptedIds = new Set(forOrg(state.org).adopted.map((p) => p.id));
       const box = el("div", "app-cp-unplacedband");
       const open = zoneOpen.unplaced;
-      const label = el("button", "app-cp-label app-cp-proposedlabel", `${open ? "▾" : "▸"} Unplaced`) as HTMLButtonElement;
+      const label = helpName("pri.matrix.unplaced", el("button", "app-cp-label app-cp-proposedlabel", `${open ? "▾" : "▸"} Unplaced`)) as HTMLButtonElement;
       label.type = "button";
       label.title = `${lost.length} priorit${lost.length === 1 ? "y" : "ies"} whose sub-pillar is not in use in ${state.period}`;
       label.setAttribute("aria-expanded", String(open));
@@ -1959,7 +1961,7 @@ export function mountPriorities(parent: HTMLElement, opts: PrioritiesMountOpts =
           const item = el("div", "app-cp-unplaceditem");
           item.appendChild(priorityCard(p, adopted, "comfortable"));
           if (!adopted && canManageOrg(viewer, p.org, owners)) {
-            const place = el("button", "app-link", "Place under…") as HTMLButtonElement;
+            const place = helpName("pri.matrix.placeunder", el("button", "app-link", "Place under…")) as HTMLButtonElement;
             place.type = "button";
             place.addEventListener("click", () => void placeUnder(p));
             item.appendChild(place);

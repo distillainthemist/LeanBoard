@@ -19,16 +19,34 @@
 //   at: left
 //   The edge shows how the priority is going.
 //
-// A "##" is a SURFACE (a tab, a popup, a tab inside a popup). A "###" is
-// a CALLOUT, and their order in the file is their numbering on screen.
-// A callout whose name extends another's ("…tile.edge" under "…tile") is
-// a PART of it: where the thing repeats, its parts are marked on the one
-// example the engine picks. "{label}" in a title or in the words is
-// filled, when shown, with the text of the element itself — so a
-// renamed button cannot make the words wrong.
+// A "##" is a SURFACE (a screen, or a popup with all its tabs). A "###"
+// is a CALLOUT, and their order in the file is their numbering on
+// screen. A callout whose name extends another's ("…tile.edge" under
+// "…tile") is a PART of it: where the thing repeats, its parts are
+// marked on the one example the engine picks; "in: <name>" says the
+// same of a callout whose name does not. "{label}" in a title or in the
+// words is filled, when shown, with the text of the element itself —
+// so a renamed button cannot make the words wrong.
+//
+// WRITTEN ONCE (stage 1 walk, item 3). A piece of the screen that is
+// one piece of code drawn in several places (an initiative's row, the
+// action card, a priority's fields) has its callouts in the file whose
+// prefix is "shared", under any "##" heading, and names its own parts
+// in its own code. A surface takes them with one line:
+//
+//   ### use shared.initrow          that callout and every part of it
+//
+// A line that begins ">" is a note to whoever edits the file: it is not
+// part of any callout. And a callout that says what another already
+// says takes its words:
+//
+//   ### pri.summary.card.inits
+//   same: pri.matrix.tile.circles
 
 const ID = /^[a-z][a-z0-9]*(\.[a-z][a-z0-9]*)+$/;
 const AT = new Set(["left", "right", "top", "bottom"]);
+/** The prefix of the file that holds the pieces written once. */
+export const SHARED = "shared";
 
 /** @param {string} text @param {string} file */
 export function parseHelpMarkdown(text, file = "") {
@@ -43,17 +61,34 @@ export function parseHelpMarkdown(text, file = "") {
     if (!callout) return;
     callout.text = callout.lines.join(" ").replace(/\s+/g, " ").trim();
     delete callout.lines;
-    if (callout.text === "") errors.push(`${where(n)}  ${callout.id} has no words`);
+    if (callout.same !== "") {
+      // (it may keep a title of its own: "The card's ⋮" for "A tile's ⋮")
+      if (callout.text !== "") errors.push(`${where(n)}  ${callout.id} takes its words from ${callout.same}: it writes none of its own`);
+    } else {
+      if (callout.title === "") errors.push(`${where(n)}  ${callout.id} has no title (“name — title”)`);
+      if (callout.text === "") errors.push(`${where(n)}  ${callout.id} has no words`);
+    }
     callout = null;
   };
   const lines = text.split(/\r?\n/);
   lines.forEach((raw, n) => {
     const line = raw.trim();
-    const h3 = /^###\s+(\S+)\s+—\s+(.+)$/.exec(line);
+    // a note to whoever edits the file ("> The Cascade tab."): not words
+    if (line.startsWith(">")) return;
+    const use = /^###\s+use\s+(\S+)$/.exec(line);
+    if (use) {
+      closeCallout(n);
+      if (!surface) errors.push(`${where(n)}  “use” comes before any surface`);
+      else if (prefix === SHARED) errors.push(`${where(n)}  the shared file takes nothing with “use”`);
+      else if (!use[1].startsWith(SHARED + ".")) errors.push(`${where(n)}  “use” takes a shared piece (${SHARED}.…), not ${use[1]}`);
+      else surface.callouts.push({ use: use[1] });
+      return;
+    }
+    const h3 = /^###\s+(\S+)(?:\s+—\s+(.+))?$/.exec(line);
     const h2 = h3 ? null : /^##\s+(\S+)\s+—\s+(.+)$/.exec(line);
     if (h2 || h3) {
       closeCallout(n);
-      const [, id, title] = h2 ?? h3;
+      const [, id, title = ""] = h2 ?? h3;
       if (!ID.test(id)) errors.push(`${where(n)}  “${id}” is not a name (lower-case words joined by dots)`);
       if (seen.has(id)) errors.push(`${where(n)}  ${id} is written twice`);
       seen.add(id);
@@ -64,8 +99,9 @@ export function parseHelpMarkdown(text, file = "") {
       } else if (!surface) {
         errors.push(`${where(n)}  ${id} comes before any surface (a “##” line)`);
       } else {
-        if (!id.startsWith(surface.id + ".")) errors.push(`${where(n)}  ${id} is not under its surface ${surface.id}`);
-        callout = { id, title: title.trim(), at: "", lines: [] };
+        // (the shared file's "##" lines only group its pieces)
+        if (prefix !== SHARED && !id.startsWith(surface.id + ".")) errors.push(`${where(n)}  ${id} is not under its surface ${surface.id}`);
+        callout = { id, title: title.trim(), at: "", in: "", same: "", lines: [] };
         surface.callouts.push(callout);
       }
       return;
@@ -89,6 +125,11 @@ export function parseHelpMarkdown(text, file = "") {
       else callout.at = kv[2].trim();
       return;
     }
+    if (kv && callout && callout.lines.length === 0 && (kv[1] === "in" || kv[1] === "same")) {
+      if (!ID.test(kv[2].trim())) errors.push(`${where(n)}  “${kv[1]}” names a callout`);
+      else callout[kv[1]] = kv[2].trim();
+      return;
+    }
     if (callout && line !== "") callout.lines.push(line);
   });
   closeCallout(lines.length);
@@ -97,10 +138,63 @@ export function parseHelpMarkdown(text, file = "") {
   return { prefix, surfaces, errors };
 }
 
+/** Every file's surfaces with nothing left to look up: each "use" line
+ *  replaced by the shared callouts it takes, each "same" by the words it
+ *  points at. `files`: every parsed words file. The shared file itself
+ *  has no surface, and is not in what comes back. */
+export function resolveHelp(files) {
+  const errors = [];
+  const shared = files.filter((f) => f.prefix === SHARED).flatMap((f) => f.surfaces.flatMap((s) => s.callouts));
+  const own = new Map();
+  for (const f of files) for (const s of f.surfaces) for (const c of s.callouts) if (!c.use) own.set(c.id, c);
+  const words = (c, seen = []) => {
+    if (c.same !== "" && c.title !== "") return { title: c.title, text: words({ ...c, title: "" }, seen).text };
+    if (c.same === "") return { title: c.title, text: c.text };
+    const to = own.get(c.same);
+    if (!to) {
+      errors.push(`${c.id}  takes its words from ${c.same}, which is not written`);
+      return { title: "", text: "" };
+    }
+    if (seen.includes(c.id)) {
+      errors.push(`${c.id}  “same” goes round in a circle`);
+      return { title: "", text: "" };
+    }
+    return words(to, [...seen, c.id]);
+  };
+  const full = (c) => ({ id: c.id, ...words(c), at: c.at, in: c.in });
+  const used = new Set();
+  const out = [];
+  for (const f of files) {
+    if (f.prefix === SHARED) continue;
+    const surfaces = f.surfaces.map((s) => {
+      const callouts = [];
+      const had = new Set();
+      for (const c of s.callouts) {
+        const take = c.use ? shared.filter((x) => x.id === c.use || x.id.startsWith(c.use + ".")) : [c];
+        if (c.use && take.length === 0) errors.push(`${s.id}  uses ${c.use}, which the shared file does not write`);
+        for (const x of take) {
+          if (had.has(x.id)) {
+            errors.push(`${s.id}  has ${x.id} twice`);
+            continue;
+          }
+          had.add(x.id);
+          if (c.use) used.add(x.id);
+          callouts.push(full(x));
+        }
+      }
+      for (const c of callouts) if (c.in !== "" && !had.has(c.in)) errors.push(`${c.id}  is “in” ${c.in}, which is not on ${s.id}`);
+      return { id: s.id, title: s.title, covers: s.covers, callouts };
+    });
+    out.push({ prefix: f.prefix, surfaces });
+  }
+  for (const c of shared) if (!used.has(c.id)) errors.push(`${c.id}  is written in the shared file and used by no surface`);
+  return { files: out, errors };
+}
+
 /** A short, stable mark of a surface's words: it changes when a callout
  *  is added, removed, reordered or reworded. (FNV-1a, in hex.) */
 export function helpRev(surface) {
-  const s = JSON.stringify([surface.title, surface.callouts.map((c) => [c.id, c.title, c.text, c.at ?? ""])]);
+  const s = JSON.stringify([surface.title, surface.callouts.map((c) => [c.id, c.title, c.text, c.at ?? "", c.in ?? ""])]);
   let h = 0x811c9dc5;
   for (let i = 0; i < s.length; i++) {
     h ^= s.charCodeAt(i);
@@ -116,7 +210,7 @@ export function helpRev(surface) {
 // two-sentence limit.
 
 /** A sentence that opens with one of these is an instruction. */
-export const COMMAND_WORDS = ["press", "turn", "point", "use", "choose", "type", "open", "pick", "drag", "tick", "write", "add", "close", "fold", "scroll"];
+export const COMMAND_WORDS = ["press", "turn", "point", "use", "choose", "type", "open", "pick", "drag", "tick", "untick", "write", "add", "close", "fold", "scroll"];
 
 /** One word for one thing: the word not to use, and the app's own. */
 export const AVOID_WORDS = {
@@ -182,6 +276,8 @@ export function styleReport(surfaces) {
   let passing = 0;
   for (const s of surfaces) {
     for (const c of s.callouts) {
+      // a "use" line and a callout that takes another's words write none
+      if (c.use || (c.same ?? "") !== "") continue;
       total++;
       const f = styleFaults(c);
       if (f.length === 0) passing++;

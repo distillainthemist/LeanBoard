@@ -21,13 +21,16 @@
 
 import { readdirSync, readFileSync, statSync, existsSync } from "node:fs";
 import { join, resolve } from "node:path";
-import { styleReport, LIMITS } from "../../tools/help-parse.mjs";
+import { styleReport, LIMITS, SHARED } from "../../tools/help-parse.mjs";
 import { readAll, compiled } from "../../tools/help-compile.mjs";
 
 const ROOT = resolve(process.cwd(), "..");
 const SRC = join(ROOT, "app", "src");
-const SKIP = new Set(["node_modules", "generated", "__tests__", "dist", "vendor", "words"]);
-const HOME = join(SRC, "help", "help.ts");
+// a piece written once may live in a control or under shared/
+const DIRS = [SRC, join(ROOT, "controls"), join(ROOT, "shared")];
+const SKIP = new Set(["node_modules", "generated", "__tests__", "dist", "out", "vendor", "words"]);
+/** Where the naming functions are defined, not called. */
+const HOMES = new Set([join(SRC, "help", "help.ts"), join(ROOT, "shared", "ui", "helpName.ts")]);
 
 function files(dir) {
   const out = [];
@@ -47,8 +50,8 @@ const rel = (p) => p.slice(ROOT.length + 1);
 const CALL = /\b(helpName|helpButton|helpSurface)\(\s*([^,)]*)/g;
 const LITERAL = /^"([a-z0-9.]+)"$/;
 const inSource = new Map(); // name -> { kind, where }
-for (const f of files(SRC)) {
-  if (f === HOME) continue;
+for (const f of DIRS.flatMap((d) => (existsSync(d) ? files(d) : []))) {
+  if (HOMES.has(f)) continue;
   const text = readFileSync(f, "utf8");
   for (const m of text.matchAll(CALL)) {
     const line = text.slice(0, m.index).split("\n").length;
@@ -70,22 +73,28 @@ for (const f of files(SRC)) {
 
 // ---- the words
 const all = readAll();
-for (const f of all) errors.push(...f.parsed.errors);
+errors.push(...all.errors);
 const inWords = new Map(); // name -> kind
-const surfaces = [];
-for (const f of all) {
+const surfaces = []; // every "##" as written, the shared file's groups too
+let surfaceCount = 0;
+for (const f of all.files) {
+  const isShared = f.parsed.prefix === SHARED;
   for (const s of f.parsed.surfaces) {
     surfaces.push(s);
-    inWords.set(s.id, "surface");
-    for (const c of s.callouts) inWords.set(c.id, "callout");
+    // (the shared file's "##" lines only group its pieces: no screen opens them)
+    if (!isShared) {
+      inWords.set(s.id, "surface");
+      surfaceCount++;
+    }
+    for (const c of s.callouts) if (!c.use) inWords.set(c.id, "callout");
     for (const c of s.covers) {
-      if (!existsSync(join(SRC, c))) errors.push(`docs/help/${f.name}  ${s.id} covers “${c}”, which is not a file under app/src`);
+      if (!existsSync(join(SRC, c)) && !existsSync(join(ROOT, c))) errors.push(`docs/help/${f.name}  ${s.id} covers “${c}”, which is not a file under app/src or the repo`);
     }
   }
-  if (f.parsed.errors.length === 0) {
-    const have = existsSync(f.target) ? readFileSync(f.target, "utf8") : "";
-    if (have !== compiled(f.parsed)) errors.push(`docs/help/${f.name}  its compiled words are out of date — run \`npm run help\` and commit ${rel(f.target)}`);
-  }
+}
+for (const t of all.targets) {
+  const have = existsSync(t.target) ? readFileSync(t.target, "utf8") : "";
+  if (have !== compiled(t.surfaces)) errors.push(`docs/help/${t.name}  its compiled words are out of date — run \`npm run help\` and commit ${rel(t.target)}`);
 }
 
 // ---- both ways
@@ -106,7 +115,7 @@ const firm = report.faults.filter((x) => x.firm);
 for (const x of firm) errors.push(`${x.id}  ${x.rule}: ${x.detail}`);
 if (report.share < LIMITS.share) errors.push(`the writing standard: ${report.passing} of ${report.total} callouts pass (${pct(report.share)}) — the floor is ${pct(LIMITS.share)}`);
 
-console.log(`help-gate: ${inWords.size - surfaces.length} callouts on ${surfaces.length} surface${surfaces.length === 1 ? "" : "s"}; writing standard ${report.passing} of ${report.total} pass (${pct(report.share)}, floor ${pct(LIMITS.share)})`);
+console.log(`help-gate: ${inWords.size - surfaceCount} callouts on ${surfaceCount} surface${surfaceCount === 1 ? "" : "s"}; writing standard ${report.passing} of ${report.total} pass (${pct(report.share)}, floor ${pct(LIMITS.share)})`);
 if (soft.length > 0) {
   console.log("  inside the allowance:");
   for (const x of soft) console.log(`    ${x.id}  ${x.rule}: ${x.detail}`);

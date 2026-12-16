@@ -5,6 +5,7 @@
 import { el, clear } from "../../../shared/ui/dom";
 import type { PersonRef } from "../store/config";
 import type { RosterPerson } from "../store/mappers";
+import { helpButton, helpName } from "../help/help";
 import {
   OrgRef,
   Pillar,
@@ -196,6 +197,17 @@ export function field(label: string, control: HTMLElement, hint?: string): HTMLE
   f.append(el("span", "app-field-label", label), control);
   if (hint) f.appendChild(el("span", "app-field-hint", hint));
   return f;
+}
+
+/** A popup's own "?" (help callouts, docs/help-callouts-plan-2026-12-17.md):
+ *  at the right end of its title row — a popup covers the app's top
+ *  bar, where a screen's Help lives. Pass `helpButton("<surface>", m.box)`. */
+export function modalHelp(m: ModalHandle, button: HTMLButtonElement): void {
+  const title = m.box.querySelector<HTMLElement>(":scope > .app-modal-title");
+  if (!title) return;
+  const row = el("div", "app-modal-titlerow");
+  title.replaceWith(row);
+  row.append(title, button);
 }
 
 // ---- org picker (design spec §2.1: the DMS-style tree, for far jumps) --------
@@ -675,12 +687,12 @@ export function mountPriorityFields(o: PriorityFieldsOpts): PriorityFieldsHandle
       // a year with nothing to choose says so — never an empty
       // required field that holds Save without a word (report 23)
       if (row.options.length === 0) {
-        const f = field(n === 0 ? "Sub-pillar" : `Sub-pillar from ${row.year}`, el("div", "app-cp-nosubs", `No sub-pillars are set for ${row.year} yet. A super admin sets them in Settings → Priorities.`));
+        const f = helpName("shared.fields.sub", field(n === 0 ? "Sub-pillar" : `Sub-pillar from ${row.year}`, el("div", "app-cp-nosubs", `No sub-pillars are set for ${row.year} yet. A super admin sets them in Settings → Priorities.`)));
         f.querySelector(".app-field-label")?.appendChild(requiredStar());
         subBox.appendChild(f);
         return;
       }
-      const f = field(n === 0 ? "Sub-pillar" : `Sub-pillar from ${row.year}`, subSelect(row));
+      const f = helpName("shared.fields.sub", field(n === 0 ? "Sub-pillar" : `Sub-pillar from ${row.year}`, subSelect(row)));
       f.querySelector(".app-field-label")?.appendChild(requiredStar());
       // a move the person chose to make can be taken back; one the
       // years force cannot
@@ -742,13 +754,15 @@ export function mountPriorityFields(o: PriorityFieldsOpts): PriorityFieldsHandle
     if (lab && opts.title) lab.title = opts.title;
     return f;
   };
-  const descField = labelled("Short description", desc);
+  // help callouts: the fields are drawn on the Details tab and in the Add
+  // priority form, so they carry "shared." names (docs/help/shared.md)
+  const descField = helpName("shared.fields.desc", labelled("Short description", desc));
   descField.querySelector(".app-field-label")?.appendChild(descCount);
-  const statementField = labelled("Statement", statement, { required: true });
-  const ownerField = labelled("Owner", ownerRow);
-  const periodField = labelled("Start period", period, { required: true });
-  const plannedField = labelled("Planned end", planned, { title: "Optional. Still open past it, the priority asks for a review — it never closes on its own." });
-  const notesField = labelled("Notes", notes);
+  const statementField = helpName("shared.fields.statement", labelled("Statement", statement, { required: true }));
+  const ownerField = helpName("shared.fields.owner", labelled("Owner", ownerRow));
+  const periodField = helpName("shared.fields.start", labelled("Start period", period, { required: true }));
+  const plannedField = helpName("shared.fields.planned", labelled("Planned end", planned, { title: "Optional. Still open past it, the priority asks for a review — it never closes on its own." }));
+  const notesField = helpName("shared.fields.notes", labelled("Notes", notes));
   const nodes: HTMLElement[] = short ? [statementField, ...(askSub ? [subBox] : [])] : [statementField, descField, ownerField, periodField, plannedField, subBox, notesField];
 
   /** Everything the fields hold, as one comparable value. */
@@ -799,7 +813,7 @@ export function addModeToggle(mode: "pull" | "new", onChange: (m: "pull" | "new"
     return b;
   };
   row.append(mk("Pull from above", "pull"), mk("New priority", "new"));
-  return row;
+  return helpName("shared.addmode", row);
 }
 
 /** A priority's fields in words, for someone who may read and not change
@@ -846,6 +860,7 @@ export interface ShortPriorityOpts extends Omit<PriorityFieldsOpts, "short" | "o
 export function shortPriorityDialog(o: ShortPriorityOpts): Promise<boolean> {
   return new Promise((resolve) => {
     const m = modal(o.host, o.title, undefined, false);
+    modalHelp(m, helpButton("pri.add", m.box));
     if (o.onPull) {
       const onPull = o.onPull;
       m.body.appendChild(
@@ -858,7 +873,7 @@ export function shortPriorityDialog(o: ShortPriorityOpts): Promise<boolean> {
     }
     const save = el("button", "app-btn app-btn-primary", o.saveLabel) as HTMLButtonElement;
     save.type = "button";
-    const line = el("div", "app-cp-muted app-cp-defaults", "");
+    const line = helpName("pri.add.defaults", el("div", "app-cp-muted app-cp-defaults", ""));
     line.title = "Changed on Details, which opens when this is saved.";
     // Save waits for what is required (no message on a press — the
     // button is simply not there to press)
@@ -884,7 +899,7 @@ export function shortPriorityDialog(o: ShortPriorityOpts): Promise<boolean> {
       fields.apply(o.priority);
       done(true);
     });
-    m.footer.append(cancel, save);
+    m.footer.append(cancel, helpName("pri.add.save", save));
     sync();
     fields.focus();
   });

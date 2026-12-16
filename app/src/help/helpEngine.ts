@@ -35,7 +35,7 @@ import {
   listSide,
   listTop,
   overlaps,
-  parentOf,
+  partOf,
   pickExample,
   placeMarkers,
   stepActive,
@@ -109,6 +109,18 @@ const boxOf = (node: Element): Box => {
   return { x: r.left, y: r.top, w: r.width, h: r.height };
 };
 const named = (id: string): string => `[data-help~="${id}"]`;
+
+/** A thing's own words, for "{label}": a button's text; a field's label
+ *  (its first text, without the required star or a counter); else what
+ *  it says to a screen reader, else its text. */
+function labelOf(target: HTMLElement): string {
+  const lab = target.querySelector<HTMLElement>(":scope > .app-field-label");
+  if (lab !== null) {
+    const first = Array.from(lab.childNodes).find((n) => n.nodeType === Node.TEXT_NODE && (n.textContent ?? "").trim() !== "");
+    return cleanLabel(first?.textContent ?? lab.textContent ?? "");
+  }
+  return cleanLabel(target.textContent ?? "") || cleanLabel(target.getAttribute("aria-label") ?? "") || cleanLabel(target.title);
+}
 
 /** The part of an element that can be seen: inside the window and
  *  inside every scrolling box it sits in. */
@@ -197,7 +209,7 @@ function mount(surface: HelpSurface, at: HelpAt): { close: () => void } {
     const vw = window.innerWidth;
     const vh = window.innerHeight;
     const clips = new Map<Element, Box | null>();
-    const tops = surface.callouts.filter((c) => parentOf(c.id, ids) === "");
+    const tops = surface.callouts.filter((c) => partOf(c, ids) === "");
     const cands = new Map(tops.map((c) => [c.id, find(c.id, at.root)]));
     narrow = vw < NARROW_BELOW;
     alone = [];
@@ -207,50 +219,49 @@ function mount(surface: HelpSurface, at: HelpAt): { close: () => void } {
     }
     if (!narrow) side = forced ?? listSide(alone, vw, vh, buttonBox());
     const cover = narrow ? null : listAt();
-    const chosen = new Map<string, HTMLElement>();
-    for (const c of tops) {
-      const l = cands.get(c.id)!;
-      if (l.length === 0) continue;
-      if (l.length === 1) {
-        chosen.set(c.id, l[0]!);
-        continue;
-      }
-      const parts = ids.filter((o) => parentOf(o, ids) === c.id);
+    const chosen = new Map<string, HTMLElement | null>();
+    /** Every element on show that a callout could point at: all of
+     *  them for one that stands alone, those inside its parent's
+     *  example for a part. */
+    const all = new Map<string, HTMLElement[]>();
+    /** ONE of several: the first in view with the most parts, clear of
+     *  the list before under it. */
+    const example = (c: HelpCallout, list: HTMLElement[]): HTMLElement | null => {
+      if (list.length <= 1) return list[0] ?? null;
+      const parts = surface.callouts.filter((o) => partOf(o, ids) === c.id);
       const pick = pickExample(
-        l.map((node) => {
+        list.map((node) => {
           const b = seen(node, clips);
           return {
             inView: b !== null,
             covered: b !== null && cover !== null && overlaps(b, cover),
-            parts: parts.filter((k) => node.matches(named(k)) || find(k, node).length > 0).length,
+            parts: parts.filter((k) => node.matches(named(k.id)) || find(k.id, node).length > 0).length,
           };
         })
       );
-      chosen.set(c.id, l[pick]!);
-    }
-    // a part is looked for on its parent's example first. Where the
-    // example has none (the one tile with a description carries no
-    // charts) it is marked on the first other one that has it: a part
-    // that IS on the screen is never left out.
-    const within = (host: HTMLElement, id: string): HTMLElement | null => (host.matches(named(id)) ? host : (find(id, host)[0] ?? null));
+      return list[pick] ?? null;
+    };
+    const within = (host: HTMLElement, id: string): HTMLElement[] => (host.matches(named(id)) ? [host] : find(id, host));
     const targetOf = (c: HelpCallout): HTMLElement | null => {
-      const got = chosen.get(c.id);
-      if (got) return got;
-      const p = byId.get(parentOf(c.id, ids));
-      const host = p ? targetOf(p) : null;
-      if (!p || host === null) return null;
-      let node = within(host, c.id);
-      if (node === null) {
-        const others = (cands.get(p.id) ?? []).map((o) => within(o, c.id)).filter((n): n is HTMLElement => n !== null);
-        const pick = pickExample(
-          others.map((n) => {
-            const b = seen(n, clips);
-            return { inView: b !== null, covered: b !== null && cover !== null && overlaps(b, cover), parts: 0 };
-          })
-        );
-        node = pick >= 0 ? others[pick]! : null;
+      if (chosen.has(c.id)) return chosen.get(c.id) ?? null;
+      chosen.set(c.id, null); // (a callout "in" itself by mistake ends here)
+      const p = byId.get(partOf(c, ids));
+      let node: HTMLElement | null;
+      if (!p) {
+        all.set(c.id, cands.get(c.id) ?? []);
+        node = example(c, all.get(c.id)!);
+      } else {
+        // a part is looked for on its parent's example first. Where the
+        // example has none (the one tile with a description carries no
+        // charts) it is marked on the first other one that has it: a
+        // part that IS on the screen is never left out.
+        const host = targetOf(p);
+        const here = host !== null ? within(host, c.id) : [];
+        const elsewhere = here.length > 0 ? [] : (all.get(p.id) ?? []).flatMap((o) => within(o, c.id));
+        all.set(c.id, here.length > 0 ? here : elsewhere);
+        node = example(c, all.get(c.id)!);
       }
-      if (node !== null) chosen.set(c.id, node);
+      chosen.set(c.id, node);
       return node;
     };
     const out: { callout: HelpCallout; target: HTMLElement }[] = [];
@@ -323,7 +334,7 @@ function mount(surface: HelpSurface, at: HelpAt): { close: () => void } {
     // (a scroll moves the heads of the columns: read where they are now)
     const lone = new Map<string, number>();
     for (const it of items) {
-      const top = parentOf(it.callout.id, ids) === "" ? it.callout.id : "";
+      const top = partOf(it.callout, ids) === "" ? it.callout.id : "";
       if (top !== "") lone.set(top, at.root.querySelectorAll(named(top)).length);
     }
     alone = items.filter((it) => it.box !== null && lone.get(it.callout.id) === 1).map((it) => it.box!);
@@ -379,7 +390,7 @@ function mount(surface: HelpSurface, at: HelpAt): { close: () => void } {
     lines.replaceChildren();
     lines.removeAttribute("aria-activedescendant");
     items = found.map(({ callout, target }, i) => {
-      const label = cleanLabel(target.textContent ?? "") || cleanLabel(target.getAttribute("aria-label") ?? "");
+      const label = labelOf(target);
       const title = fillLabel(callout.title, label);
       const text = fillLabel(callout.text, label);
       const marker = el("div", "app-help-marker", String(i + 1));
@@ -449,7 +460,9 @@ function mount(surface: HelpSurface, at: HelpAt): { close: () => void } {
     { passive: false }
   );
 
-  // ---- keys: every one stops here while help is open
+  // ---- keys: every one stops here while help is open. Caught at the
+  // WINDOW, before the page: a popup under help listens for Escape at
+  // the document and would close itself too.
   const onKey = (e: KeyboardEvent): void => {
     e.stopPropagation();
     if (e.key === "Escape" || (e.key === "?" && !e.ctrlKey && !e.metaKey && !e.altKey)) {
@@ -479,7 +492,7 @@ function mount(surface: HelpSurface, at: HelpAt): { close: () => void } {
       stops[(at + 1) % stops.length]!.focus({ preventScroll: true });
     }
   };
-  document.addEventListener("keydown", onKey, true);
+  window.addEventListener("keydown", onKey, true);
 
   // ---- following the screen: a redraw, a scroll, a resize
   let frame = 0;
@@ -513,7 +526,7 @@ function mount(surface: HelpSurface, at: HelpAt): { close: () => void } {
     closed = true;
     watcher.disconnect();
     if (frame !== 0) cancelAnimationFrame(frame);
-    document.removeEventListener("keydown", onKey, true);
+    window.removeEventListener("keydown", onKey, true);
     window.removeEventListener("resize", onResize);
     document.removeEventListener("scroll", onScroll, true);
     layer.remove();

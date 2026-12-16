@@ -1200,8 +1200,23 @@ screen and one list of what each thing is
   for a redraw and follows scroll and resize; closed, nothing of it is
   left but its stylesheet.
 
-Stages 1 to 4 (the rest of Priorities and Improvement, a company's own
-words and links, the dot) are not built. No table yet: the override
+- **Pieces written once.** A piece of the screen that is one piece of
+  code drawn in several places (the initiative's row, the action card
+  and its row, the Gantt, a priority's fields) names its own parts
+  under `shared.` — `shared/ui/helpName.ts` is the naming function for
+  `controls/` and `shared/` — and its callouts are in
+  `docs/help/shared.md`, copied by the compiler into each surface that
+  takes them with a `use` line. `same:` lends one callout's words to
+  another; `in:` makes a callout a part of one its name does not
+  extend.
+- **A popup.** One surface for the whole popup, its tabs included; its
+  "?" is `helpButton(surface, box)` in its header (an ordinary popup's
+  title row, by `modalHelp`). The engine catches its keys at the
+  window, so Escape closes help and not the popup beneath.
+
+Stage 1 (2026-12-17) added the rest of Priorities: five surfaces, 155
+callouts placed, 138 written. Stages 2 to 4 (Improvement, a company's
+own words and links, the dot) are not built. No table yet: the override
 table arrives with stage 3.
 
 ## 4. The document management system

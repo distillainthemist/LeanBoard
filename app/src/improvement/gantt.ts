@@ -22,6 +22,9 @@
 
 import { actionBelongsTo, assigneesLabel, isOnHold, partsLabel, supportLabel } from "../../../shared/schema/actions";
 import { el, clear } from "../../../shared/ui/dom";
+// help callouts (docs/help-callouts-plan-2026-12-17.md): a piece drawn on
+// many screens names its own parts under "shared." — docs/help/shared.md
+import { helpName } from "../help/help";
 import { LtkAction } from "../../../shared/schema/actions";
 import { dueMove, reasonChoices, recordDueMove } from "../../../shared/schema/reschedule";
 import { currentRescheduleSettings, rescheduleFields } from "../../../shared/ui/reschedulePrompt";
@@ -498,7 +501,7 @@ export function mountGantt(opts: GanttOpts): () => void {
         return b;
       };
       // ‹ range › stay together when the row wraps
-      const group = el("span", "app-gx-rangegroup");
+      const group = helpName("shared.gantt.range", el("span", "app-gx-rangegroup"));
       group.appendChild(nav("‹", -1));
       const rangeSeg = el("div", "app-docs-seg app-gx-range");
       for (const p of GANTT_PRESETS) {
@@ -516,7 +519,7 @@ export function mountGantt(opts: GanttOpts): () => void {
       group.appendChild(nav("›", 1));
       bar.appendChild(group);
     }
-    const more = el("button", "app-btn app-gx-more", "⋮") as HTMLButtonElement;
+    const more = helpName("shared.gantt.more", el("button", "app-btn app-gx-more", "⋮")) as HTMLButtonElement;
     more.type = "button";
     more.title = "Export";
     more.addEventListener("click", () => {
@@ -664,7 +667,7 @@ export function mountGantt(opts: GanttOpts): () => void {
       }
       const tx = xOf(today);
       if (tx !== null && tx >= 0 && tx <= width) {
-        const line = el("div", "app-gx-today");
+        const line = helpName("shared.gantt.today", el("div", "app-gx-today"));
         line.style.left = `${tx}px`;
         tl.appendChild(line);
       }
@@ -707,7 +710,7 @@ export function mountGantt(opts: GanttOpts): () => void {
         const x2 = xOf(seg.to);
         if (x1 === null || x2 === null || x2 < 0 || x1 > width) return;
         const st = i.snapshot.stages.find((x) => x.id === seg.stageId);
-        const bar = el("div", "app-gx-ibar" + (k === 0 ? " app-gx-ibar-first" : "") + (k === segs.length - 1 ? " app-gx-ibar-last" : "") + (i.stageId === seg.stageId ? " app-gx-ibar-now" : ""));
+        const bar = helpName("shared.gantt.stage", el("div", "app-gx-ibar" + (k === 0 ? " app-gx-ibar-first" : "") + (k === segs.length - 1 ? " app-gx-ibar-last" : "") + (i.stageId === seg.stageId ? " app-gx-ibar-now" : "")));
         const left = Math.max(-4, x1);
         bar.style.left = `${left}px`;
         bar.style.width = `${Math.max(2, Math.min(width + 4, x2 + dayW) - left)}px`;
@@ -721,7 +724,7 @@ export function mountGantt(opts: GanttOpts): () => void {
     };
 
     const actionRow = (a: LtkAction): HTMLElement => {
-      const r = el("div", "app-gx-row");
+      const r = helpName("shared.gantt.row", el("div", "app-gx-row"));
       const label = el("div", "app-gx-label");
       const t = el("div", "app-gx-label-title", titleOf(a).slice(0, 90));
       t.title = titleOf(a);

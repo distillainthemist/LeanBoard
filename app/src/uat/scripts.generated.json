@@ -7826,6 +7826,120 @@
        "changed": "2026-12-17"
       }
      ]
+    },
+    {
+     "title": "Journey 12 — Help callouts on a priority, adding one, and the summary (help callouts plan 2026-12-17, stage 1)",
+     "cases": [
+      {
+       "id": "UAT-PRI-056",
+       "title": "A priority's popup has its own \"?\", and help follows its tabs",
+       "journey": "Journey 12 — Help callouts on a priority, adding one, and the summary (help callouts plan 2026-12-17, stage 1)",
+       "persona": "viewer",
+       "modules": [
+        "priorities/lifecycle.ts",
+        "help/help.ts",
+        "help/helpEngine.ts",
+        "improvement/initiativeRow.ts"
+       ],
+       "preconditions": "a desktop window at least 900 px wide; a priority with a short description, two or more linked initiatives (one of them the primary, with key metrics and actions), attachments, and history",
+       "steps": [
+        "Open the priority. Find the \"?\" in its header, directly left of ✕, and press it on the Initiatives tab.",
+        "Read the list from the top. Point at \"An initiative\" and at each line after it down to \"The row's ⋮\".",
+        "Close help with Escape. Open the Commentary tab and press \"?\"; then the Charter tab; then History.",
+        "With help open, press Escape once.",
+        "With help closed and nothing typed in, press the \"?\" key. Close help. Close the priority and press the \"?\" key again."
+       ],
+       "expected": "step 1 the \"?\" is a square button like ⋮ and ✕; Help in the top bar cannot be reached (the popup lies over it); the list is headed \"A priority\"; step 2 the header's callouts come first on every tab, numbered down the screen — the pillar, the statement, the short description, the facts, attachments and links, the buttons by their own words, the ⋮ menu, the tabs — then the tab's own; ONE initiative row carries the row's markers (the row, its status, the reasons where it has any, its owner, the stage, the action circles, key metrics, the star, the row's ⋮), and \"The columns\" is on the header row; step 3 each tab shows the header's callouts and its own: Commentary has \"Whose it is\", \"Open board ↗\", \"＋ Add update\" for someone with a role on the initiative, \"The latest update\" and \"Earlier updates\" where there are any; Charter has \"Whose it is\", \"Open board ↗\" and ONE callout for the charter itself; History has \"An entry\" and, where the priority has notes, \"The notes\"; step 4 help closes and the PRIORITY STAYS OPEN; step 5 the \"?\" key opens the popup's help while the popup is in front, and the matrix's once it is closed",
+       "hash": "45a4a99c",
+       "changed": "2026-12-17"
+      },
+      {
+       "id": "UAT-PRI-057",
+       "title": "The Details, Cascade and Objectives tabs, for a reader and a manager",
+       "journey": "Journey 12 — Help callouts on a priority, adding one, and the summary (help callouts plan 2026-12-17, stage 1)",
+       "persona": "orgowner",
+       "modules": [
+        "priorities/lifecycle.ts",
+        "priorities/dialogs.ts",
+        "priorities/measuresTab.ts",
+        "help/helpEngine.ts"
+       ],
+       "preconditions": "as UAT-PRI-056, on a priority whose measures have been converted (Settings → Priorities → Convert measures) and which has organisations beneath it; a second person who cannot manage its organisation",
+       "steps": [
+        "As the manager, open Details and press \"?\". Read the lines for the fields.",
+        "As the person who cannot manage, do the same.",
+        "As the manager, open Cascade and press \"?\".",
+        "Open Objectives and press \"?\". Close help, press Edit objectives, press \"?\" again; press Add measure and \"?\" once more."
+       ],
+       "expected": "step 1 each field's line is headed by the field's OWN label read off the screen (Statement, Short description, Notes, Owner, Start period, Planned end, Sub-pillar), followed by \"Attachments and links\" and \"Save\"; step 2 the same lines for the same fields, shown as plain text, with the same words and no \"Save\"; step 3 \"Where it came from\", the button to link or change a parent, \"An organisation\" with \"Its tick\" and \"Its answer\" on one row, \"Its own version\" where an organisation customised it, and \"Send\" — the tick and Send only for someone who may send; step 4 reading, \"The charts\" and \"Edit objectives\"; editing, \"A measure\" with \"Where its readings live\" and \"The row's ⋮\" on one row, \"Add measure\", \"Its own measures\", and the button now reading \"Done\"; after Add measure, \"A metric to choose\" and the button for a measure of the priority's own",
+       "hash": "9f91ad95",
+       "changed": "2026-12-17"
+      },
+      {
+       "id": "UAT-PRI-058",
+       "title": "The Actions tab: the action card's callouts, in its three views",
+       "journey": "Journey 12 — Help callouts on a priority, adding one, and the summary (help callouts plan 2026-12-17, stage 1)",
+       "persona": "viewer",
+       "modules": [
+        "priorities/actionsTab.ts",
+        "help/helpEngine.ts"
+       ],
+       "preconditions": "a priority whose initiatives hold several actions, some completed long ago; the card on List",
+       "steps": [
+        "Open the priority's Actions tab and press \"?\".",
+        "Close help, switch the card to Kanban, press \"?\".",
+        "Close help, switch to Gantt, press \"?\"."
+       ],
+       "expected": "step 1 after the header's callouts: \"The views\", \"Completed actions\", \"The people filter\", \"＋ Add action\", \"A heading\", and ONE action's row carrying \"An action\", \"The circle\", \"What it is\", \"Who\", \"Due\" and \"The pencil\"; the header's own \"Add action\" has no line on this tab (the card's is the one); step 2 \"The grouping\" joins the toolbar's lines, and the view's are \"A column\", \"The column's ＋\", \"A card\" and, where old completed actions are hidden, \"Older completed actions\"; step 3 the view's are \"The window\", \"The Gantt's ⋮\", \"Today\", \"An action's bar\" and \"An initiative's stages\"",
+       "hash": "12f4a9a7",
+       "changed": "2026-12-17"
+      },
+      {
+       "id": "UAT-PRI-059",
+       "title": "Help on adding a priority, the decision zone and answering",
+       "journey": "Journey 12 — Help callouts on a priority, adding one, and the summary (help callouts plan 2026-12-17, stage 1)",
+       "persona": "orgowner",
+       "modules": [
+        "priorities/dialogs.ts",
+        "priorities/lifecycle.ts",
+        "priorities/prioritiesScreen.ts",
+        "help/help.ts"
+       ],
+       "preconditions": "a site below the company, with a priority above it that it has not taken, one priority proposed to it, one cascaded to it and one of those on hold; a year in which a priority's planned end has passed",
+       "steps": [
+        "Press ＋ Priority. In the popup that opens, find \"?\" at the right end of its title row and press it.",
+        "Close help. Switch to \"New priority\" and press that popup's \"?\".",
+        "Press Escape with help open, then Cancel.",
+        "On the matrix press Help and read the lines for the rows at the foot.",
+        "Open the cascaded priority and press its \"?\".",
+        "Press Decline… or Hold…, and look for a \"?\" on the small popup that asks why."
+       ],
+       "expected": "step 1 \"Two ways to add\", \"Search\", \"A priority from above\" with \"Here already\" where the site has a version, \"Adopt as-is\" (or \"Propose as-is\") and \"Customise…\" where the site may; step 2 \"Two ways to add\", \"Statement\", \"Sub-pillar\", \"What is filled in\" and the save button by its own word, Add or Propose; step 3 Escape closes help and leaves the popup open; step 4 \"A waiting priority\" on a dashed tile, \"On hold\" on a held one, \"Ends before this year\" and \"Extend to <year>\" where one does, \"Unplaced\" and \"Place under…\" where any are; step 5 \"Where it stands\" and, for someone who may answer, \"Decline…\", \"Hold…\", \"Customise…\" where the site may, and \"Accept\", with no \"Add initiative\" line; step 6 the small popup has NO \"?\" (a prompt that asks one thing is its own help)",
+       "hash": "6ca80a19",
+       "changed": "2026-12-17"
+      },
+      {
+       "id": "UAT-PRI-060",
+       "title": "Help in the executive summary",
+       "journey": "Journey 12 — Help callouts on a priority, adding one, and the summary (help callouts plan 2026-12-17, stage 1)",
+       "persona": "viewer",
+       "modules": [
+        "priorities/walk.ts",
+        "priorities/prioritiesScreen.ts",
+        "help/help.ts"
+       ],
+       "preconditions": "a wall with priorities that have initiatives, and something waiting for a decision",
+       "steps": [
+        "Open ▶ Executive summary and look at Help in the top bar. Press it.",
+        "Close help. Open one priority to its initiatives and press Help.",
+        "Close help, go to the last page and press Help.",
+        "Exit the summary and press Help."
+       ],
+       "expected": "step 1 Help is live, and the list is headed \"The executive summary\": \"Where you are\", \"The pages\", \"Expand all\", \"✕ Exit summary\", \"PREV and NEXT\", and ONE card carrying \"A priority\", \"Its name\", \"Its owner\", \"Initiatives\", \"Priority actions\" where it has its own, \"Key metrics\", \"The card's ⋮\" for a manager and \"Show its initiatives\"; step 2 \"The columns\" and ONE initiative row with the same lines as in a priority's popup, plus \"Support needed\" for its last column; step 3 \"The last page\" marks the list of priorities that wait; step 4 the matrix's own callouts again",
+       "hash": "1faec163",
+       "changed": "2026-12-17"
+      }
+     ]
     }
    ]
   },

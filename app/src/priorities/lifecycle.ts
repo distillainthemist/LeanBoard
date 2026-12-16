@@ -22,7 +22,11 @@ import {
   newPriority,
   relinkParent,
 } from "../store/priorities";
-import { addModeToggle, modal, field, OrgTree, childOrgs, mountPriorityFields, PriorityFieldsHandle, priorityDetailRows, shortPriorityDialog } from "./dialogs";
+import { addModeToggle, modal, modalHelp, field, OrgTree, childOrgs, mountPriorityFields, PriorityFieldsHandle, priorityDetailRows, shortPriorityDialog } from "./dialogs";
+// help callouts (docs/help-callouts-plan-2026-12-17.md): the popup is ONE
+// surface, "pri.popup" — its header's things and the fronted tab's. Each
+// helpName below is a thing a callout in docs/help/priorities.md points at.
+import { helpButton, helpName } from "../help/help";
 import { getLeaveGuard, setLeaveGuard } from "../navGuard";
 import { CASCADE_STATUS_WORDS, CascadeGroup, CascadeRow, cascadeRows, cascadeRowsToRead, takeBackOutcome, takeBackWords } from "./cascadeRows";
 import { priorityKey } from "../../../shared/schema/actionLinks";
@@ -369,8 +373,8 @@ async function mountPrimaryCommentary(
   // who a flag raised from an update would notify
   const sponsors = (i.roles.sponsor ?? []).map((p) => ({ name: p.who, email: roster.find((r) => r.whoId === p.whoId)?.email ?? "" })).filter((p) => p.email !== "");
   const head = el("div", "app-cp-ov-charterhead");
-  head.append(el("span", "app-cp-ov-chartertitle", `★ ${i.title}`), el("span", "app-cp-muted", i.description));
-  const open = btn("Open board ↗", "app-link");
+  head.append(helpName("pri.popup.primary.name", el("span", "app-cp-ov-chartertitle", `★ ${i.title}`)), el("span", "app-cp-muted", i.description));
+  const open = helpName("pri.popup.primary.open", btn("Open board ↗", "app-link"));
   open.disabled = i.boardId === "";
   open.addEventListener("click", () => {
     rememberBoardOrigin("#/priorities", priorityId);
@@ -389,7 +393,7 @@ async function mountPrimaryCommentary(
     const bar = el("div", "app-cm-tabhead");
     bar.appendChild(el("span", "app-sb-h", list.length > 0 ? `Commentary · ${list.length}` : "Commentary"));
     const stale = i.status === "active" ? staleDays(list[0]?.at ?? "", events.length > 0 ? events[events.length - 1].at : "", today, recencyDays) : null;
-    if (stale !== null) bar.appendChild(el("span", "app-sb-stale", `⚠ No update for ${stale} days`));
+    if (stale !== null) bar.appendChild(helpName("pri.popup.com.stale", el("span", "app-sb-stale", `⚠ No update for ${stale} days`)));
     bar.appendChild(el("span", "app-bar-gap"));
     const edit = (u: (typeof list)[number]) =>
       openUpdateDialog({
@@ -400,7 +404,7 @@ async function mountPrimaryCommentary(
         },
       });
     if (canComment) {
-      const add = btn("＋ Add update", "app-btn app-btn-primary app-sb-btn");
+      const add = helpName("pri.popup.com.add", btn("＋ Add update", "app-btn app-btn-primary app-sb-btn"));
       add.addEventListener("click", () =>
         openUpdateDialog({
           flag: { up: i.flag !== "", sponsors },
@@ -424,9 +428,10 @@ async function mountPrimaryCommentary(
     }
     const lead = renderUpdateCard(list[0], today, canComment ? () => edit(list[0]) : null);
     lead.classList.add("app-cm-lead");
+    helpName("pri.popup.com.latest", lead);
     bodyEl.appendChild(lead);
     if (list.length > 1) {
-      bodyEl.appendChild(el("div", "app-sb-h app-cm-earlier", "Earlier updates"));
+      bodyEl.appendChild(helpName("pri.popup.com.earlier", el("div", "app-sb-h app-cm-earlier", "Earlier updates")));
       bodyEl.appendChild(renderTrail({ list, today, canEdit: canComment, onEdit: edit, skipLatest: true }));
     }
   };
@@ -459,8 +464,8 @@ async function mountPrimaryCard(
     return;
   }
   const head = el("div", "app-cp-ov-charterhead");
-  head.append(el("span", "app-cp-ov-chartertitle", `★ ${i.title}`), el("span", "app-cp-muted", i.description));
-  const open = btn("Open board ↗", "app-link");
+  head.append(helpName("pri.popup.primary.name", el("span", "app-cp-ov-chartertitle", `★ ${i.title}`)), el("span", "app-cp-muted", i.description));
+  const open = helpName("pri.popup.primary.open", btn("Open board ↗", "app-link"));
   open.disabled = i.boardId === "";
   // where the button goes: the board — or, on the Charter tab of an
   // active initiative, the board AT its Charter card (below)
@@ -876,6 +881,20 @@ export async function recordAccepted(ctx: LifecycleCtx, org: OrgRef, p: Priority
  * receiving org's own decision is recorded and the sender sees it in its
  * Cascade tab and history.
  */
+/** A field shown in words to someone who may not change it (Details):
+ *  the same name its editable form carries (dialogs.ts), so one set of
+ *  words serves both (stage 1 walk, item 6). */
+function nameDetail(label: string, f: HTMLElement): HTMLElement {
+  if (label === "Statement") return helpName("shared.fields.statement", f);
+  if (label === "Short description") return helpName("shared.fields.desc", f);
+  if (label === "Owner") return helpName("shared.fields.owner", f);
+  if (label === "Start period") return helpName("shared.fields.start", f);
+  if (label === "Planned end") return helpName("shared.fields.planned", f);
+  if (label === "Sub-pillar") return helpName("shared.fields.sub", f);
+  if (label === "Notes") return helpName("shared.fields.notes", f);
+  return f;
+}
+
 export function pullFromAbove(ctx: LifecycleCtx, org: OrgRef, opts: { onNew?: () => void } = {}): void {
   const data = ctx.data();
   const cands = pullCandidates(org, data.priorities, data.assignments);
@@ -890,6 +909,7 @@ export function pullFromAbove(ctx: LifecycleCtx, org: OrgRef, opts: { onNew?: ()
       ? `Active priorities set above ${orgName(org)}. Adopt one as-is, or adopt and customise its wording for this org — either way it stays linked to its parent.`
       : `Active priorities set above ${orgName(org)}. Cascades to this level are adopted as-is (the site's customisation setting).`
   ); // the narrow box, like New priority — the dialog keeps one size whichever face shows (Ben, 2026-11-06)
+  modalHelp(m, helpButton("pri.pull", m.box));
   if (opts.onNew) {
     const onNew = opts.onNew;
     m.body.appendChild(
@@ -905,10 +925,10 @@ export function pullFromAbove(ctx: LifecycleCtx, org: OrgRef, opts: { onNew?: ()
   search.placeholder = `Search ${cands.length} ${cands.length === 1 ? "priority" : "priorities"}…`;
   search.setAttribute("aria-label", "Search priorities");
   const list = el("div", "app-cp-cascade");
-  m.body.append(search, list);
+  m.body.append(helpName("pri.pull.search", search), list);
   // Adopt as-is is the primary (Ben, 2026-11-06)
-  const adopt = btn(approves ? "Adopt as-is" : "Propose as-is", "app-btn app-btn-primary");
-  const custom = btn("Customise…", "app-btn");
+  const adopt = helpName("pri.pull.adopt", btn(approves ? "Adopt as-is" : "Propose as-is", "app-btn app-btn-primary"));
+  const custom = helpName("pri.pull.custom", btn("Customise…", "app-btn"));
   custom.title = approves ? "Adopt it reworded for this org. It stays linked to its parent." : "Propose it reworded for this org. It stays linked to its parent.";
   if (!approves) m.body.appendChild(el("div", "app-cp-muted", `A pull you make is PROPOSED: it waits for ${orgName(org)}'s owner or an admin to accept.`));
   const draw = () => {
@@ -925,12 +945,12 @@ export function pullFromAbove(ctx: LifecycleCtx, org: OrgRef, opts: { onNew?: ()
         list.appendChild(el("div", "app-cp-menu-h", `${orgName(p.org)}${orgLevel(p.org) === "company" ? " (company)" : ""}`));
       }
       const pillar = data.pillars.find((x) => x.id === p.pillarId);
-      const b = btn(`${p.statement.slice(0, 110)}${pillar ? ` · ${pillar.name}` : ""}`, "app-cp-reason app-cp-parentopt" + (chosen?.id === p.id ? " app-cp-reason-on" : ""));
+      const b = helpName("pri.pull.item", btn(`${p.statement.slice(0, 110)}${pillar ? ` · ${pillar.name}` : ""}`, "app-cp-reason app-cp-parentopt" + (chosen?.id === p.id ? " app-cp-reason-on" : "")));
       b.title = p.statement;
       // already customised here: still on offer, for another version of
       // the org's own (report 15, issue review 2026-12-08)
       const here = versionsHere(p, org, data.priorities);
-      if (here > 0) b.appendChild(el("span", "app-cp-herealready", `${here} here already`));
+      if (here > 0) b.appendChild(helpName("pri.pull.item.here", el("span", "app-cp-herealready", `${here} here already`)));
       b.addEventListener("click", () => {
         chosen = p;
         draw();
@@ -1077,7 +1097,7 @@ export function openPriorityOverlay(ctx: LifecycleCtx, p: Priority, adoptedAt: O
   // for the life of the popup: mounted as it opens, so the header's chip
   // has its count, and shown in the Details tab's right column. It saves
   // at once — it is not part of the Details form and its one Save.
-  const attachBox = el("div", "app-cp-ov-attach");
+  const attachBox = helpName("pri.popup.det.attach", el("div", "app-cp-ov-attach"));
   let attachCount = 0;
   let attachChip: HTMLButtonElement | null = null;
   const paintAttachChip = () => {
@@ -1168,11 +1188,11 @@ export function openPriorityOverlay(ctx: LifecycleCtx, p: Priority, adoptedAt: O
       chip.style.background = `color-mix(in srgb, ${colour} 14%, white)`;
       chip.style.color = `color-mix(in srgb, ${colour} 82%, black)`;
     }
-    headText.appendChild(chip);
-    headText.appendChild(el("h2", "app-cp-ov-statement", live.statement));
+    headText.appendChild(helpName("pri.popup.pillar", chip));
+    headText.appendChild(helpName("pri.popup.statement", el("h2", "app-cp-ov-statement", live.statement)));
     // its short description, whole, whatever the wall's switch says —
     // the overview is the priority's full record
-    if (live.shortDescription !== "") headText.appendChild(el("p", "app-cp-ov-desc", live.shortDescription));
+    if (live.shortDescription !== "") headText.appendChild(helpName("pri.popup.desc", el("p", "app-cp-ov-desc", live.shortDescription)));
     // waiting on the org in view: a cascade from above, or a pull one of
     // its people proposed (the answer was a separate pop-up list)
     const waiting = decideAt ? (reviewQueue(decideAt, data.assignments).find((a) => a.priorityId === live.id) ?? null) : null;
@@ -1186,11 +1206,11 @@ export function openPriorityOverlay(ctx: LifecycleCtx, p: Priority, adoptedAt: O
         : `Cascaded to ${orgName(decideAt)}`;
       const held = waiting.status === "onhold" ? ` — on hold${waiting.reason !== "" ? `: “${waiting.reason}”` : ""}` : "";
       const whose = mayDecide ? " — yours to accept or decline" : waitingPulled ? " — waiting for the org's owner or an admin" : " — waiting for someone who manages the org";
-      headText.appendChild(el("div", "app-cp-ov-proposedpill", `${what}${held}${whose}`));
+      headText.appendChild(helpName("pri.popup.standing", el("div", "app-cp-ov-proposedpill", `${what}${held}${whose}`)));
     } else if (live.status === "proposed") {
-      headText.appendChild(el("div", "app-cp-ov-proposedpill", ctx.canApprove(live.org) ? "Proposed — yours to accept or decline" : "Proposed — waiting for the org's owner or an admin"));
+      headText.appendChild(helpName("pri.popup.standing", el("div", "app-cp-ov-proposedpill", ctx.canApprove(live.org) ? "Proposed — yours to accept or decline" : "Proposed — waiting for the org's owner or an admin")));
     } else if (isDeclined(live)) {
-      headText.appendChild(el("div", "app-cp-ov-proposedpill app-cp-ov-declinedpill", live.statusReason));
+      headText.appendChild(helpName("pri.popup.standing", el("div", "app-cp-ov-proposedpill app-cp-ov-declinedpill", live.statusReason)));
     }
     const meta = el("div", "app-cp-ov-meta", [orgName(live.org), live.period, live.ownerName !== "" ? `owner ${live.ownerName}` : "no owner", primary !== null ? `★ ${primary.title}${primary.completed ? " (completed)" : ""}` : "", live.status !== "active" ? live.status : ""].filter((s) => s !== "").join(" · "));
     // 📎 n: the priority's attachments & links, shown at zero too — the
@@ -1204,11 +1224,11 @@ export function openPriorityOverlay(ctx: LifecycleCtx, p: Priority, adoptedAt: O
       attachBox.scrollIntoView({ block: "nearest", behavior: "smooth" });
     });
     paintAttachChip();
-    meta.appendChild(attachChip);
-    headText.appendChild(meta);
+    meta.appendChild(helpName("pri.popup.attach", attachChip));
+    headText.appendChild(helpName("pri.popup.facts", meta));
     head.appendChild(headText);
     const headBtns = el("div", "app-cp-ov-headbtns");
-    const add = btn("Add initiative", "app-btn app-btn-primary");
+    const add = helpName("pri.popup.addinit", btn("Add initiative", "app-btn app-btn-primary"));
     // the one link rule (issue round 2026-11-06): only under a priority
     // at an org the viewer manages, or adopted at one
     const mayLink = ctx.canLink(live);
@@ -1234,6 +1254,7 @@ export function openPriorityOverlay(ctx: LifecycleCtx, p: Priority, adoptedAt: O
     const addAction = ctx.own.canRaise(live) ? btn("Add action", "app-btn") : null;
     if (addAction) {
       addAction.title = "Raise an action on this priority";
+      helpName("pri.popup.addaction", addAction);
       addAction.addEventListener("click", () => {
         void import("./priorityActions").then((m) =>
           m.raisePriorityAction(ctx, live, () => {
@@ -1257,13 +1278,13 @@ export function openPriorityOverlay(ctx: LifecycleCtx, p: Priority, adoptedAt: O
             if (done) close();
           });
         };
-        const decline = btn("Decline…", "app-btn");
+        const decline = helpName("pri.popup.decline", btn("Decline…", "app-btn"));
         decline.addEventListener("click", () => answer("rejected"));
-        const hold = btn(w.status === "onhold" ? "Update hold…" : "Hold…", "app-btn");
+        const hold = helpName("pri.popup.hold", btn(w.status === "onhold" ? "Update hold…" : "Hold…", "app-btn"));
         hold.addEventListener("click", () => answer("onhold"));
         headBtns.append(decline, hold);
         if (ctx.canCustomise(at)) {
-          const customise = btn("Customise…", "app-btn");
+          const customise = helpName("pri.popup.customise", btn("Customise…", "app-btn"));
           customise.title = "Accept it reworded for this org. It stays linked to its parent.";
           customise.addEventListener("click", () => {
             void customiseInto(ctx, at, live, w, `Customise — from ${orgName(live.org)}`).then((ok) => {
@@ -1272,7 +1293,7 @@ export function openPriorityOverlay(ctx: LifecycleCtx, p: Priority, adoptedAt: O
           });
           headBtns.appendChild(customise);
         }
-        const accept = btn("Accept", "app-btn app-btn-primary");
+        const accept = helpName("pri.popup.accept", btn("Accept", "app-btn app-btn-primary"));
         accept.title = ctx.canCustomise(at) ? "Take it on as it is written" : "Cascades to this level are adopted as written";
         accept.addEventListener("click", () => answer("accepted"));
         headBtns.appendChild(accept);
@@ -1305,6 +1326,7 @@ export function openPriorityOverlay(ctx: LifecycleCtx, p: Priority, adoptedAt: O
     if (adoptOrg && !(can && live.status === "active")) {
       const more = btn("⋮", "app-btn app-cp-ov-morebtn");
       more.title = `Adopted by ${orgName(adoptOrg)} · Customise · Drop`;
+      helpName("pri.popup.adopted", more);
       more.addEventListener("click", () => {
         const entries: MenuEntry[] = [];
         const item = (label: string, run: () => void, danger = false) => {
@@ -1321,7 +1343,7 @@ export function openPriorityOverlay(ctx: LifecycleCtx, p: Priority, adoptedAt: O
       const approves = ctx.canApprove(live.org);
       // (its wording is changed on Details, like any priority's)
       if (approves) {
-        const decline = btn("Decline…", "app-btn");
+        const decline = helpName("pri.popup.decline", btn("Decline…", "app-btn"));
         decline.addEventListener("click", () => {
           void (async () => {
             const reason = await reasonDialog(ctx.host, "Decline this proposal", `“${live.statement.slice(0, 80)}” leaves the Proposed row. It stays on record as declined and can be proposed again.`, "Why it is not being taken on");
@@ -1337,7 +1359,7 @@ export function openPriorityOverlay(ctx: LifecycleCtx, p: Priority, adoptedAt: O
             if (scrim.isConnected) paint();
           })();
         });
-        const accept = btn("Accept", "app-btn app-btn-primary");
+        const accept = helpName("pri.popup.accept", btn("Accept", "app-btn app-btn-primary"));
         accept.title = "Take it on: it joins the board's priorities and counts from now";
         accept.addEventListener("click", () => {
           void (async () => {
@@ -1363,7 +1385,7 @@ export function openPriorityOverlay(ctx: LifecycleCtx, p: Priority, adoptedAt: O
     } else if (can && isDeclined(live) && !ctx.canApprove(live.org)) {
       // a declined proposal is not "reopened" into an accepted priority
       // by someone who cannot approve — they may propose it again
-      const again = btn("Propose again", "app-btn");
+      const again = helpName("pri.popup.again", btn("Propose again", "app-btn"));
       again.addEventListener("click", () => {
         void (async () => {
           live.status = "proposed";
@@ -1378,7 +1400,7 @@ export function openPriorityOverlay(ctx: LifecycleCtx, p: Priority, adoptedAt: O
       });
       headBtns.appendChild(again);
     } else if (can && live.status !== "active") {
-      const reopen = btn("Reopen", "app-btn");
+      const reopen = helpName("pri.popup.reopen", btn("Reopen", "app-btn"));
       reopen.title = "Set back to active";
       reopen.addEventListener("click", () => {
         void reopenPriority(ctx, live).then(() => {
@@ -1391,6 +1413,7 @@ export function openPriorityOverlay(ctx: LifecycleCtx, p: Priority, adoptedAt: O
     if (can && live.status === "active") {
       const more = btn("⋮", "app-btn app-cp-ov-morebtn");
       more.title = "Complete · Archive · Delete";
+      helpName("pri.popup.more", more);
       more.addEventListener("click", () => {
         const entries: MenuEntry[] = [];
         // every entry leaves or changes the priority: unsaved Details
@@ -1453,6 +1476,8 @@ export function openPriorityOverlay(ctx: LifecycleCtx, p: Priority, adoptedAt: O
       headBtns.appendChild(more);
     }
     // ✕ rides the same cluster as the actions — one row, one baseline
+    // the popup's own "?", left of ✕: the popup covers the top bar's Help
+    headBtns.appendChild(helpButton("pri.popup", box));
     const x = btn("✕", "app-btn app-cp-ov-close");
     x.title = "Close";
     x.addEventListener("click", () => close());
@@ -1536,7 +1561,7 @@ export function openPriorityOverlay(ctx: LifecycleCtx, p: Priority, adoptedAt: O
     // "Edit objectives" — Ben, 2026-12-09: it had a blank row to itself)
     const tabTools = el("div", "app-cp-ov-tabtools");
     tabs.appendChild(tabTools);
-    left.appendChild(tabs);
+    left.appendChild(helpName("pri.popup.tabs", tabs));
     const body = el("div", "app-cp-ov-body");
     left.appendChild(body);
     if (tab === "initiatives") {
@@ -1601,7 +1626,7 @@ export function openPriorityOverlay(ctx: LifecycleCtx, p: Priority, adoptedAt: O
               if (scrim.isConnected) paint();
             })();
           });
-          starCell.appendChild(star);
+          starCell.appendChild(helpName("pri.popup.init.star", star));
         }
         // the same ⋮ as the Improvement tab's rows (issue 32)
         const kebabCell = el("span", "app-ir-kebabcell");
@@ -1627,7 +1652,7 @@ export function openPriorityOverlay(ctx: LifecycleCtx, p: Priority, adoptedAt: O
               });
             });
           });
-          kebabCell.appendChild(kebab);
+          kebabCell.appendChild(helpName("pri.popup.init.menu", kebab));
         }
         return initiativeRow(
           {
@@ -1670,7 +1695,7 @@ export function openPriorityOverlay(ctx: LifecycleCtx, p: Priority, adoptedAt: O
       };
       const stale = ctx.stalePrimaryOf(live);
       if (stale !== null) {
-        const note = el("div", "app-cp-ov-primarynote");
+        const note = helpName("pri.popup.init.primary", el("div", "app-cp-ov-primarynote"));
         const name = stale.title !== "" ? `“${stale.title}”` : "that was starred";
         note.appendChild(
           el(
@@ -1686,7 +1711,7 @@ export function openPriorityOverlay(ctx: LifecycleCtx, p: Priority, adoptedAt: O
         if (ctx.canManage(live.org)) note.appendChild(clearPrimary("Clear"));
         body.appendChild(note);
       } else if (primary !== null && !shown.some((r) => r.id === primary.id)) {
-        const note = el("div", "app-cp-ov-primarynote");
+        const note = helpName("pri.popup.init.primary", el("div", "app-cp-ov-primarynote"));
         note.append(el("span", "app-cp-ov-star-on", "★"), el("span", undefined, ` Primary initiative: “${primary.title}”${primary.completed ? " — completed. Its charter and final metrics still headline this priority." : ""}`));
         if (ctx.canManage(live.org)) note.appendChild(clearPrimary("Clear"));
         body.appendChild(note);
@@ -1710,7 +1735,7 @@ export function openPriorityOverlay(ctx: LifecycleCtx, p: Priority, adoptedAt: O
           paint();
         });
         bar.append(el("span", "app-cp-ov-partline", partLine(mine.length, shown.length, partOrg)), all, el("span", undefined, "Show all"));
-        body.appendChild(bar);
+        body.appendChild(helpName("pri.popup.init.part", bar));
         if (listed.length === 0) body.appendChild(el("div", "app-cp-muted", partNone(shown.length, partOrg)));
       }
       const ordered = listed.map((r, i) => ({ r, i })).sort((a, b) => rowRank(a.r.status.state, a.r.id === primaryId) - rowRank(b.r.status.state, b.r.id === primaryId) || a.i - b.i);
@@ -1728,7 +1753,7 @@ export function openPriorityOverlay(ctx: LifecycleCtx, p: Priority, adoptedAt: O
           if (held === undefined) return null;
           const marks = keyMetricMarks(held, r.id, r.metrics);
           if (marks.length === 0) return null;
-          const line = el("div", "app-cp-ov-keyline");
+          const line = helpName("pri.popup.init.keyline", el("div", "app-cp-ov-keyline"));
           for (const m of marks) {
             const item = el("span", "app-cp-ov-keyitem");
             item.append(el("span", "app-cp-ov-star-on", "★"), el("span", m.onTile ? undefined : "app-cp-ov-keyoff", ` ${m.name}: ${m.onTile ? "on the tile" : "not on the tile"}`));
@@ -1757,9 +1782,9 @@ export function openPriorityOverlay(ctx: LifecycleCtx, p: Priority, adoptedAt: O
         body.appendChild(list);
       }
       const hidden = rows.length - shown.length;
-      if (hidden > 0) body.appendChild(el("div", "app-cp-muted", `+ ${hidden} confidential initiative${hidden === 1 ? "" : "s"}`));
+      if (hidden > 0) body.appendChild(helpName("pri.popup.init.hidden", el("div", "app-cp-muted", `+ ${hidden} confidential initiative${hidden === 1 ? "" : "s"}`)));
     } else if (tab === "charter" && primary !== null) {
-      const host = el("div", "app-cp-ov-charter");
+      const host = helpName("pri.popup.charter", el("div", "app-cp-ov-charter"));
       body.appendChild(host);
       void mountPrimaryCard(host, primary.id, "CanvasCard", { actor: ctx.actor(), adminScope: ctx.viewerAdminScope, priorityId: live.id });
     } else if (tab === "metrics" && live.measures !== undefined) {
@@ -1932,7 +1957,7 @@ export function openPriorityOverlay(ctx: LifecycleCtx, p: Priority, adoptedAt: O
         const words = el("div", "app-cp-ov-details-col");
         const props = el("div", "app-cp-ov-details-col");
         for (const [label, value] of priorityDetailRows(live, data.pillars, ctx.settings.period)) {
-          const f = field(label, el("div", "app-cp-ov-detailvalue" + (value === "" ? " app-cp-muted" : ""), value !== "" ? value : "None"));
+          const f = nameDetail(label, field(label, el("div", "app-cp-ov-detailvalue" + (value === "" ? " app-cp-muted" : ""), value !== "" ? value : "None")));
           (label === "Statement" || label === "Short description" || label === "Notes" ? words : props).appendChild(f);
         }
         // its attachments & links, under the properties: open only here
@@ -1943,7 +1968,7 @@ export function openPriorityOverlay(ctx: LifecycleCtx, p: Priority, adoptedAt: O
       } else {
         if (details === null) {
           const dbox = el("div", "app-cp-ov-details");
-          const save = btn("Save", "app-btn app-btn-primary");
+          const save = helpName("pri.popup.det.save", btn("Save", "app-btn app-btn-primary"));
           let fields: PriorityFieldsHandle | null = null;
           const sync = () => {
             if (!fields) return;
@@ -2010,7 +2035,7 @@ export function openPriorityOverlay(ctx: LifecycleCtx, p: Priority, adoptedAt: O
       // the parent wears the list's own look (Ben, 2026-12-09): the same
       // bordered card, its org as the head band, and one row — its
       // statement as the way to it, its owner, and its short description
-      const fromCard = el("div", "app-cp-ov-cascadelist");
+      const fromCard = helpName("pri.popup.cas.from", el("div", "app-cp-ov-cascadelist"));
       if (parent) {
         fromCard.appendChild(el("div", "app-cp-ov-cascadehead", orgName(parent.org)));
         const prow = el("div", "app-cp-ov-cascaderow app-cp-ov-fromrow");
@@ -2030,7 +2055,7 @@ export function openPriorityOverlay(ctx: LifecycleCtx, p: Priority, adoptedAt: O
         const cands = parentCandidates(live, data.priorities);
         // the foot mirrors the list's: its button at the right
         const row = el("div", "app-cp-ov-cascadefoot app-cp-ov-fromfoot");
-        const pick = btn(parent ? "Change parent…" : "Link to a parent priority…", "app-btn");
+        const pick = helpName("pri.popup.cas.parent", btn(parent ? "Change parent…" : "Link to a parent priority…", "app-btn"));
         pick.disabled = cands.length === 0;
         pick.title = cands.length === 0 ? "No active priority above or beside this org to link to" : "Make this priority part of one set above or beside this org";
         pick.addEventListener("click", () => {
@@ -2075,7 +2100,7 @@ export function openPriorityOverlay(ctx: LifecycleCtx, p: Priority, adoptedAt: O
         });
         row.appendChild(pick);
         if (parent) {
-          const un = btn("Unlink", "app-link");
+          const un = helpName("pri.popup.cas.unlink", btn("Unlink", "app-link"));
           un.title = `Stand alone again — no longer part of ${orgName(parent.org)}'s priority`;
           un.addEventListener("click", () => {
             void promptConfirm({
@@ -2127,7 +2152,7 @@ export function openPriorityOverlay(ctx: LifecycleCtx, p: Priority, adoptedAt: O
         const picked = new Set<string>();
         const back = new Set<string>();
         const confirm = el("div", "app-cp-confirm", "");
-        const send = btn("Send", "app-btn app-btn-primary");
+        const send = helpName("pri.popup.cas.send", btn("Send", "app-btn app-btn-primary"));
         send.disabled = true;
         const orgs = (n: number) => `${n} org${n === 1 ? "" : "s"}`;
         const sync = () => {
@@ -2147,7 +2172,7 @@ export function openPriorityOverlay(ctx: LifecycleCtx, p: Priority, adoptedAt: O
           if (inGroup.length === 0) continue;
           list.appendChild(el("div", "app-cp-ov-cascadehead", heads[group]));
           for (const r of inGroup) {
-            const row = el("label", "app-cp-ov-cascaderow app-cp-ov-cascade-" + r.status);
+            const row = helpName("pri.popup.cas.org", el("label", "app-cp-ov-cascaderow app-cp-ov-cascade-" + r.status));
             if (maySend) {
               const cb = el("input") as HTMLInputElement;
               cb.type = "checkbox";
@@ -2156,6 +2181,7 @@ export function openPriorityOverlay(ctx: LifecycleCtx, p: Priority, adoptedAt: O
               // completed it; what is not may be sent
               cb.disabled = !r.sendable && !r.takeable;
               cb.setAttribute("aria-label", `Cascade to ${orgName(r.org)}`);
+              helpName("pri.popup.cas.org.tick", cb);
               cb.title = r.sendable ? (r.status === "none" ? "Tick to send it" : "Tick to send it again") : r.takeable ? "Untick to take it back. Nothing is removed from the org." : r.status === "completed" ? "Completed by the org" : "";
               cb.addEventListener("change", () => {
                 const k = orgKey(r.org);
@@ -2172,7 +2198,7 @@ export function openPriorityOverlay(ctx: LifecycleCtx, p: Priority, adoptedAt: O
             const who = el("span", "app-cp-ov-cascadeorg");
             who.append(el("span", "app-cp-ov-cascadename", orgName(r.org)), el("span", "app-cp-muted", r.ownerName !== "" ? r.ownerName : "no owner"));
             row.appendChild(who);
-            const state = el("span", "app-cp-ov-cascadestate");
+            const state = helpName("pri.popup.cas.org.answer", el("span", "app-cp-ov-cascadestate"));
             state.appendChild(el("span", "app-cp-ov-cascadechip", CASCADE_STATUS_WORDS[r.status]));
             if (r.reason !== "") state.appendChild(el("span", "app-cp-ov-cascadewhy", `“${r.reason}”`));
             if (r.by !== "") state.appendChild(el("span", "app-cp-ov-cascadewhy", `by ${r.by}`));
@@ -2182,7 +2208,7 @@ export function openPriorityOverlay(ctx: LifecycleCtx, p: Priority, adoptedAt: O
               const kidsBox = el("span", "app-cp-ov-cascadekids");
               for (const c of r.children) {
                 const child = data.priorities.find((x) => x.id === c.id);
-                const open = btn(c.statement, "app-cp-ov-link app-cp-ov-cascadechild");
+                const open = helpName("pri.popup.cas.org.version", btn(c.statement, "app-cp-ov-link app-cp-ov-cascadechild"));
                 open.title = `Open ${orgName(r.org)}'s own priority`;
                 open.addEventListener("click", (e) => {
                   e.preventDefault();
@@ -2261,7 +2287,7 @@ export function openPriorityOverlay(ctx: LifecycleCtx, p: Priority, adoptedAt: O
       } else {
         const ul = el("div", "app-cp-ov-events");
         for (const e of events) {
-          const row = el("div", "app-cp-ov-event");
+          const row = helpName("pri.popup.his.entry", el("div", "app-cp-ov-event"));
           row.appendChild(el("span", "app-cp-ov-event-when", e.at.slice(0, 10)));
           row.appendChild(el("span", "app-cp-ov-event-kind", e.kind));
           row.appendChild(el("span", "app-cp-ov-event-detail", eventWords(e)));
@@ -2270,7 +2296,7 @@ export function openPriorityOverlay(ctx: LifecycleCtx, p: Priority, adoptedAt: O
         }
         body.appendChild(ul);
       }
-      if (live.notes !== "") body.appendChild(el("div", "app-cp-ov-notes", live.notes));
+      if (live.notes !== "") body.appendChild(helpName("pri.popup.his.notes", el("div", "app-cp-ov-notes", live.notes)));
     }
     desk.appendChild(left);
 

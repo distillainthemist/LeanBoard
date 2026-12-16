@@ -27,6 +27,9 @@ import type { MetricValue } from "./metricValues";
 import { sparklineSvg } from "./sparkline";
 import { ActionCounts, PriorityState, StatusResult, statusTag, whyLines } from "./status";
 import { PDCA_TOKENS } from "./templateModel";
+// help callouts: this row is drawn on three screens, so it names its own
+// parts under "shared." and its words are written once (docs/help/shared.md)
+import { helpName } from "../help/help";
 
 export type InitiativeRowLayout = "popup" | "register" | "summary";
 
@@ -95,7 +98,7 @@ export function initiativeRowHead(layout: InitiativeRowLayout, extra: string[] =
   h.appendChild(el("span", "app-ir-metricscol", "Key metrics"));
   if (layout === "summary") h.appendChild(el("span", "app-ir-supportcol", "Support needed"));
   for (let i = 0; i < tools; i++) h.appendChild(el("span", "app-ir-tool"));
-  return h;
+  return helpName("shared.inithead", h);
 }
 
 /** "Done  Future  Late", each over its circle. */
@@ -197,7 +200,7 @@ export function metricTiles(list: MetricValue[], cap: number, o: Pick<Initiative
 }
 
 export function initiativeRow(d: InitiativeRowData, o: InitiativeRowOpts): HTMLElement {
-  const row = el("div", `app-ir-row app-ir-${o.layout}` + (d.primary ? " app-ir-primary" : ""));
+  const row = helpName("shared.initrow", el("div", `app-ir-row app-ir-${o.layout}` + (d.primary ? " app-ir-primary" : "")));
   row.style.borderLeftColor = o.colour(d.status ? d.status.state : "none");
 
   // ---- the name: tag line, title, one grey line ---------------------------
@@ -209,7 +212,7 @@ export function initiativeRow(d: InitiativeRowData, o: InitiativeRowOpts): HTMLE
   if (d.status) {
     const st = tag((d.status.state === "flagged" ? "⚑ " : "") + statusTag(d.status), "app-ir-status");
     st.style.color = o.colour(d.status.state);
-    tagline.appendChild(st);
+    tagline.appendChild(helpName("shared.initrow.status", st));
     const lines = whyLines(d.status, d.flagNote);
     if (lines.length > 0) {
       // the small i: the reasons on hover, and on a tap for a wall
@@ -228,7 +231,7 @@ export function initiativeRow(d: InitiativeRowData, o: InitiativeRowOpts): HTMLE
         box.style.display = open ? "" : "none";
         info.setAttribute("aria-expanded", String(open));
       });
-      tagline.appendChild(info);
+      tagline.appendChild(helpName("shared.initrow.why", info));
       why = box;
     }
   } else if ((d.statusText ?? "") !== "") {
@@ -240,7 +243,7 @@ export function initiativeRow(d: InitiativeRowData, o: InitiativeRowOpts): HTMLE
   if (d.sub !== "") {
     const sub = el("div", "app-ir-sub", d.sub);
     if (d.subTitle) sub.title = d.subTitle;
-    name.appendChild(sub);
+    name.appendChild(helpName("shared.initrow.owner", sub));
   }
   if (why) name.appendChild(why);
   row.appendChild(name);
@@ -252,7 +255,7 @@ export function initiativeRow(d: InitiativeRowData, o: InitiativeRowOpts): HTMLE
 
   // ---- stage ----------------------------------------------------------------
   const stage = el("div", "app-ir-stage");
-  if (d.stagePdca !== "") stage.appendChild(stagePill(d.stageName, d.stagePdca, o.layout === "summary" ? 17 : 13));
+  if (d.stagePdca !== "") stage.appendChild(helpName("shared.initrow.stage", stagePill(d.stageName, d.stagePdca, o.layout === "summary" ? 17 : 13)));
   else if (d.stageName !== "") stage.appendChild(el("span", "app-ir-none", d.stageName));
   if (d.stageNote) {
     const note = el("div", `app-ir-stagenote app-ir-stagenote-${d.stageNote.tone}`, d.stageNote.text);
@@ -278,7 +281,7 @@ export function initiativeRow(d: InitiativeRowData, o: InitiativeRowOpts): HTMLE
     dot(d.counts.done, o.colour("good"), "done");
     dot(d.counts.future, o.colour("none"), "future");
     dot(d.counts.late, o.colour("bad"), "late");
-    acts.appendChild(dots);
+    acts.appendChild(helpName("shared.initrow.actions", dots));
     if (d.counts.support > 0) acts.appendChild(el("div", "app-ir-actsupport", `⚑ ${d.counts.support} need${d.counts.support === 1 ? "s" : ""} support`));
   } else if (d.counts) {
     acts.appendChild(el("span", "app-ir-none", "No actions"));
@@ -288,13 +291,13 @@ export function initiativeRow(d: InitiativeRowData, o: InitiativeRowOpts): HTMLE
   // ---- key metrics ----------------------------------------------------------------
   const metrics = metricTiles(d.metrics, ROW_METRIC_CAP[o.layout], o, o.layout === "summary" ? 52 : 36, "No metric set");
   metrics.classList.add("app-ir-metricscol");
-  row.appendChild(metrics);
+  row.appendChild(helpName("shared.initrow.metrics", metrics));
 
   // ---- support needed (the summary's last column) ----------------------------------
   if (o.layout === "summary") {
     const sup = el("div", "app-ir-supportcol app-ir-support");
     if (d.status?.state === "flagged") sup.textContent = d.flagNote.trim() !== "" ? d.flagNote : "No note written";
-    row.appendChild(sup);
+    row.appendChild(helpName("shared.initrow.support", sup));
   }
 
   for (const t of o.tools ?? []) {

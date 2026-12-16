@@ -31,9 +31,12 @@ renames not reaching a meeting's settings.
 
 `help-callouts-plan-2026-12-17.md` — callouts on the live screen.
 Plan approved 2026-12-17; STAGE 0 (the engine, on the Priorities
-matrix) built and on dev the same day, unreleased, no schema. Stages
-1 to 4 to walk: the rest of Priorities, Improvement, a company's own
-words and links (one table), the dot. Ideas set aside for later:
+matrix) and STAGE 1 (the rest of Priorities, 155 callouts on five
+surfaces) built and on dev the same day, unreleased, no schema. Stages
+2 to 4 to walk: Improvement, a company's own words and links (one
+table), the dot. Owed when callouts reach the initiative board's own
+cards: the inside of the charter and of the trend chart (one callout
+each for now), and the metric editor under a priority's own measures. Ideas set aside for later:
 
 - **Help callouts on a phone** (Ben, 2026-12-17: "not needed at all at
   this stage… a potential idea for the future"). The two tabs draw

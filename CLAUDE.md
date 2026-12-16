@@ -736,8 +736,10 @@ workflow (the asset is replaced) and import again.
 
 "Help" in the app's top bar, and a "?" in a popup's own header:
 numbered markers on the live screen and a list of what each thing is.
-Stage 0 (the engine, on the Priorities matrix) built 2026-12-17; the
-plan document holds every decision.
+Stage 0 (the engine, on the Priorities matrix) and stage 1 (the rest of
+Priorities: a priority's popup and all its tabs, adding and pulling a
+priority, the decision zone, the executive summary) built 2026-12-17;
+the plan document holds every decision.
 
 - **A SCREEN is opened from the top bar, a POPUP from its own header**
   (Ben, 2026-12-17, after testing a "?" in the matrix's toolbar: "Could
@@ -756,8 +758,31 @@ plan document holds every decision.
   and the chunk report fails if `helpEngine` or a words file is not a
   chunk of its own. `help.ts` imports nothing. Never put help styles
   in `style.css` beyond the buttons' few lines.
+- **A piece drawn on several screens names its own parts, and its words
+  are written ONCE** (Ben, stage 1 walk item 3; to be applied to every
+  shared piece without asking again): the initiative's row, the action
+  card and its row, the Gantt, a priority's fields carry `shared.…`
+  names set in their own code (`helpName` from `shared/ui/helpName.ts`
+  for anything under `controls/` or `shared/`), their callouts are in
+  `docs/help/shared.md`, and a screen takes them with a `### use
+  shared.initrow` line. `same: <name>` gives a callout another's words
+  (it may keep its own title); `in: <name>` makes it a part of a
+  callout its name does not extend (a screen's own star on a shared
+  row). Never copy a shared piece's words into a screen's file.
+- **A popup with tabs is ONE surface** (item 1): its header's callouts
+  first, then each tab's; what is on the screen shows. A popup that
+  asks ONE thing (a reason, a yes or no) gets no "?" (items 9 and 10,
+  across the app): fix unclear words in the prompt itself. A card from
+  an initiative's board shown inside a tab (the charter, the trend
+  chart) gets ONE callout; the action card is the exception Ben chose.
+  An ordinary popup's "?" goes in its title row with
+  `modalHelp(m, helpButton("pri.add", m.box))` (`priorities/dialogs.ts`).
+- **A field's callout is a DESCRIPTION** that reads right whether the
+  person can edit or not (item 6), headed by the field's own label
+  (`{label}`, read off `.app-field-label`).
 - **The words are written in `docs/help/*.md` and nowhere else** (one
-  file a tab, `prefix:` on its second line). After editing one run
+  file a tab, `prefix:` on its second line; a line beginning `>` is a
+  note to the editor, not words). After editing one run
   `npm run help` from `app/` and commit the generated JSON with it —
   the help gate fails on a stale one. It compiles to the same bytes
   every time, so it never dirties a build.
@@ -784,9 +809,9 @@ plan document holds every decision.
   held still; a popup's help is its own "?" — do not make help follow
   the person from surface to surface without asking Ben (he was offered
   it and chose held still, stage 0 walk item 1).
-- Not built: phones, board cards, any screen but the matrix (stages 1
-  and 2), a company's own words and each screen's link (stage 3), the
-  dot and "seen" (stage 4).
+- Not built: phones, board cards, the Improvement tab (stage 2), a
+  company's own words and each screen's link (stage 3), the dot and
+  "seen" (stage 4).
 
 ## Key docs
 

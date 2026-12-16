@@ -4083,7 +4083,11 @@ button.app-cp-card-held { opacity: 0.72; }
    own button; the "?" in a popup's header is a square of the app's
    button, like ✕ and ⋮. The layer they open brings its own styles when
    first pressed. */
-.app-help-btn { flex: none; width: 36px; min-width: 36px; min-height: 36px; padding: 0; font-size: 15px; font-weight: 600; }
+.app-help-btn { flex: none; width: 44px; min-width: 44px; padding: 0; font-size: 15px; font-weight: 600; }
+/* an ordinary popup's "?" ends its title row (priorities/dialogs.ts modalHelp) */
+.app-modal-titlerow { display: flex; align-items: center; gap: 8px; }
+.app-modal-titlerow > .app-modal-title { flex: 1; min-width: 0; }
+.app-modal-titlerow > .app-help-btn { width: 36px; min-width: 36px; min-height: 36px; }
 .app-link-help .app-mode-icon { font-weight: 600; font-size: 16px; }
 .app-cp-tv { font-size: 1.4em; padding: 16px 22px 30px; }
 .app-cp-tv .app-cp-vision { font-size: 21px; padding: 16px 22px; }

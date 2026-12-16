@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { parseHelpMarkdown, helpRev, styleFaults, styleReport, isInstruction, sentencesOf, LIMITS } from "../../../tools/help-parse.mjs";
+import { parseHelpMarkdown, resolveHelp, helpRev, styleFaults, styleReport, isInstruction, sentencesOf, LIMITS, type ParsedHelpCallout } from "../../../tools/help-parse.mjs";
 
 // Help callouts (docs/help-callouts-plan-2026-12-17.md): reading the
 // words file, and the writing standard the build measures.
@@ -24,6 +24,9 @@ at: left
 The edge shows how the priority is going.
 `;
 
+/** The callouts a surface writes itself (no "use" lines). */
+const own = (list: unknown[]): ParsedHelpCallout[] => list.filter((c): c is ParsedHelpCallout => typeof (c as ParsedHelpCallout).id === "string");
+
 describe("the words file", () => {
   const parsed = parseHelpMarkdown(FILE, "docs/help/priorities.md");
   it("reads surfaces and their callouts, in the order written", () => {
@@ -32,10 +35,10 @@ describe("the words file", () => {
     expect(parsed.surfaces.map((s) => s.id)).toEqual(["pri.matrix"]);
     expect(parsed.surfaces[0]!.title).toBe("The Priorities matrix");
     expect(parsed.surfaces[0]!.covers).toEqual(["priorities/prioritiesScreen.ts"]);
-    expect(parsed.surfaces[0]!.callouts.map((c) => c.id)).toEqual(["pri.matrix.year", "pri.matrix.tile", "pri.matrix.tile.edge"]);
+    expect(own(parsed.surfaces[0]!.callouts).map((c) => c.id)).toEqual(["pri.matrix.year", "pri.matrix.tile", "pri.matrix.tile.edge"]);
   });
   it("joins a callout's lines into its words, and keeps where its marker sits", () => {
-    const [year, , edge] = parsed.surfaces[0]!.callouts;
+    const [year, , edge] = own(parsed.surfaces[0]!.callouts);
     expect(year!.text).toBe("This is the year on screen. Press it to choose another year.");
     expect(year!.at).toBe("");
     expect(edge!.at).toBe("left");
@@ -54,13 +57,100 @@ describe("the words file", () => {
     expect(parseHelpMarkdown("# H\nprefix: pri\n\n## pri.matrix — M\n\n### pri.matrix.a — A\nat: middle\nWords.\n").errors.some((e) => /“at” is one of/.test(e))).toBe(true);
   });
   it("marks a surface so a change to its callouts shows: reworded, added, reordered", () => {
-    const s = parsed.surfaces[0]!;
+    const s = { ...parsed.surfaces[0]!, callouts: own(parsed.surfaces[0]!.callouts) };
     const rev = helpRev(s);
     expect(rev).toMatch(/^[0-9a-f]{8}$/);
     expect(helpRev({ ...s })).toBe(rev);
     expect(helpRev({ ...s, callouts: s.callouts.slice(0, 2) })).not.toBe(rev);
     expect(helpRev({ ...s, callouts: [s.callouts[1]!, s.callouts[0]!, s.callouts[2]!] })).not.toBe(rev);
     expect(helpRev({ ...s, callouts: s.callouts.map((c, i) => (i === 0 ? { ...c, text: c.text + " Now." } : c)) })).not.toBe(rev);
+  });
+});
+
+describe("words written once", () => {
+  const SHARED_FILE = `# Help — pieces
+prefix: shared
+
+## shared.rows — Rows
+
+### shared.initrow — An initiative
+Each row is one initiative.
+
+### shared.initrow.stage — The stage
+This shows the stage.
+
+### shared.other — Something else
+This is another piece.
+`;
+  const PRI = `# Help — Priorities
+prefix: pri
+
+## pri.matrix — The matrix
+
+### pri.matrix.circles — The three circles
+The circles count its initiatives.
+
+## pri.popup — A priority
+
+> The Initiatives tab.
+
+### pri.popup.tabs — The tabs
+Each tab shows one part.
+
+> A note between two callouts is not part of either.
+
+### use shared.initrow
+
+### pri.popup.star — The star
+in: shared.initrow
+The star marks the primary initiative.
+
+### pri.popup.circles
+same: pri.matrix.circles
+`;
+  const shared = parseHelpMarkdown(SHARED_FILE, "docs/help/shared.md");
+  const pri = parseHelpMarkdown(PRI, "docs/help/priorities.md");
+  it("reads the shared file's pieces, a “use” line, “in”, “same”, and leaves a note out of the words", () => {
+    expect(shared.errors).toEqual([]);
+    expect(pri.errors).toEqual([]);
+    const popup = pri.surfaces[1]!;
+    expect(popup.callouts.map((c) => ("use" in c && c.use ? `use ${c.use}` : (c as ParsedHelpCallout).id))).toEqual(["pri.popup.tabs", "use shared.initrow", "pri.popup.star", "pri.popup.circles"]);
+    const [tabs, star, circles] = own(popup.callouts);
+    expect(tabs!.text).toBe("Each tab shows one part.");
+    expect(star!.in).toBe("shared.initrow");
+    expect(circles!.same).toBe("pri.matrix.circles");
+    expect(circles!.title).toBe("");
+  });
+  it("gives a surface the shared callout and every part of it, in its place, and another's words", () => {
+    const r = resolveHelp([shared, pri]);
+    // (shared.other is used by nothing: said, not swallowed)
+    expect(r.errors).toEqual(["shared.other  is written in the shared file and used by no surface"]);
+    expect(r.files.map((f) => f.prefix)).toEqual(["pri"]);
+    const popup = r.files[0]!.surfaces[1]!;
+    expect(popup.callouts.map((c) => c.id)).toEqual(["pri.popup.tabs", "shared.initrow", "shared.initrow.stage", "pri.popup.star", "pri.popup.circles"]);
+    expect(popup.callouts[1]!.text).toBe("Each row is one initiative.");
+    expect(popup.callouts[3]!.in).toBe("shared.initrow");
+    expect(popup.callouts[4]).toEqual({ id: "pri.popup.circles", title: "The three circles", text: "The circles count its initiatives.", at: "", in: "" });
+  });
+  it("counts a shared callout's words once in the writing figure, and a borrowed callout's not at all", () => {
+    const report = styleReport([...shared.surfaces, ...pri.surfaces]);
+    // shared 3 + the matrix's 1 + the popup's tabs and star
+    expect(report.total).toBe(6);
+  });
+  it("refuses a “use” of nothing, words borrowed from nothing, an “in” that is not on the surface and a borrower with words of its own", () => {
+    const bad = parseHelpMarkdown(`# H\nprefix: pri\n\n## pri.a — A\n\n### use shared.none\n\n### pri.a.x\nsame: pri.none.y\n\n### pri.a.z — Z\nin: pri.none.q\nWords.\n`);
+    expect(bad.errors).toEqual([]);
+    const r = resolveHelp([bad]);
+    expect(r.errors.some((e) => /uses shared\.none, which the shared file does not write/.test(e))).toBe(true);
+    expect(r.errors.some((e) => /pri\.a\.x {2}takes its words from pri\.none\.y, which is not written/.test(e))).toBe(true);
+    expect(r.errors.some((e) => /pri\.a\.z {2}is “in” pri\.none\.q, which is not on pri\.a/.test(e))).toBe(true);
+    const own2 = parseHelpMarkdown(`# H\nprefix: pri\n\n## pri.a — A\n\n### pri.a.x — Title\nsame: pri.a.y\nWords.\n\n### pri.a.y — Y\nWords.\n`);
+    expect(own2.errors.some((e) => /pri\.a\.x takes its words from pri\.a\.y: it writes none of its own/.test(e))).toBe(true);
+    // …but it may keep a title of its own over the borrowed words
+    const titled = parseHelpMarkdown(`# H\nprefix: pri\n\n## pri.a — A\n\n### pri.a.x — The card's menu\nsame: pri.a.y\n\n### pri.a.y — A tile's menu\nThis menu adds an action.\n`);
+    expect(titled.errors).toEqual([]);
+    expect(resolveHelp([titled]).files[0]!.surfaces[0]!.callouts[0]).toEqual({ id: "pri.a.x", title: "The card's menu", text: "This menu adds an action.", at: "", in: "" });
+    expect(parseHelpMarkdown(`# H\nprefix: pri\n\n## pri.a — A\n\n### use pri.b.c\n\n### pri.a.y — Y\nWords.\n`).errors.some((e) => /“use” takes a shared piece/.test(e))).toBe(true);
   });
 });
 
@@ -110,10 +200,10 @@ describe("the writing standard", () => {
         title: "M",
         covers: [],
         callouts: [
-          { id: "pri.matrix.a", title: "A", text: "Each tile is one priority.", at: "" },
-          { id: "pri.matrix.b", title: "B", text: "The priorities are shown here.", at: "" },
-          { id: "pri.matrix.c", title: "C", text: "Press it to open it.", at: "" },
-          { id: "pri.matrix.d", title: "D", text: "Press it to open it.", at: "" },
+          { id: "pri.matrix.a", title: "A", text: "Each tile is one priority.", at: "", in: "", same: "" },
+          { id: "pri.matrix.b", title: "B", text: "The priorities are shown here.", at: "", in: "", same: "" },
+          { id: "pri.matrix.c", title: "C", text: "Press it to open it.", at: "", in: "", same: "" },
+          { id: "pri.matrix.d", title: "D", text: "Press it to open it.", at: "", in: "", same: "" },
         ],
       },
     ];

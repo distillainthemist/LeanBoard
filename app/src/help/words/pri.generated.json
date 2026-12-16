@@ -3,7 +3,7 @@
   {
    "id": "pri.matrix",
    "title": "The Priorities matrix",
-   "rev": "30bbb7a4",
+   "rev": "6c910641",
    "callouts": [
     {
      "id": "pri.matrix.year",
@@ -101,13 +101,725 @@
     {
      "id": "pri.matrix.tile.menu",
      "title": "A tile's ⋮",
-     "text": "This menu adds an action, or moves the tile up or down.",
+     "text": "This menu adds an action, or moves the priority up or down.",
      "at": "left"
     },
     {
      "id": "pri.matrix.zone",
      "title": "Waiting for a decision",
      "text": "Priorities that wait for a decision sit in these rows. Press a row's name to fold it."
+    },
+    {
+     "id": "pri.matrix.waiting",
+     "title": "A waiting priority",
+     "text": "Each dashed tile is a priority that waits for an answer. Press it to open it."
+    },
+    {
+     "id": "pri.matrix.held",
+     "title": "On hold",
+     "text": "This one is on hold. Point at it to read why.",
+     "at": "right"
+    },
+    {
+     "id": "pri.matrix.ended",
+     "title": "Ends before this year",
+     "text": "This priority's planned end is before the year on screen."
+    },
+    {
+     "id": "pri.matrix.ended.extend",
+     "title": "{label}",
+     "text": "Press this to carry the priority into the year on screen."
+    },
+    {
+     "id": "pri.matrix.unplaced",
+     "title": "Unplaced",
+     "text": "These priorities have a sub-pillar that this year does not use."
+    },
+    {
+     "id": "pri.matrix.placeunder",
+     "title": "{label}",
+     "text": "Press this to choose a sub-pillar of this year for the priority."
+    }
+   ]
+  },
+  {
+   "id": "pri.popup",
+   "title": "A priority",
+   "rev": "6e22e23d",
+   "callouts": [
+    {
+     "id": "pri.popup.pillar",
+     "title": "The pillar",
+     "text": "This shows the pillar and the sub-pillar of the priority."
+    },
+    {
+     "id": "pri.popup.statement",
+     "title": "The statement",
+     "text": "This line says what the priority is."
+    },
+    {
+     "id": "pri.popup.desc",
+     "title": "The short description",
+     "text": "One short paragraph says what the priority means here."
+    },
+    {
+     "id": "pri.popup.standing",
+     "title": "Where it stands",
+     "text": "This line says where the priority stands, and who can answer it."
+    },
+    {
+     "id": "pri.popup.facts",
+     "title": "The facts",
+     "text": "This line gives the organisation, the year, the owner and the primary initiative.",
+     "at": "left"
+    },
+    {
+     "id": "pri.popup.attach",
+     "title": "Attachments and links",
+     "text": "This counts the priority's attachments and links. Press it to go to them on the Details tab."
+    },
+    {
+     "id": "pri.popup.decline",
+     "title": "{label}",
+     "text": "Press this to decline the priority, and say why."
+    },
+    {
+     "id": "pri.popup.hold",
+     "title": "{label}",
+     "text": "Press this to put your answer on hold, and say why."
+    },
+    {
+     "id": "pri.popup.customise",
+     "title": "{label}",
+     "text": "Press this to accept it reworded for this organisation. It stays linked to its parent."
+    },
+    {
+     "id": "pri.popup.accept",
+     "title": "{label}",
+     "text": "Press this to take the priority on."
+    },
+    {
+     "id": "pri.popup.addaction",
+     "title": "{label}",
+     "text": "Press this to raise an action on the priority itself."
+    },
+    {
+     "id": "pri.popup.addinit",
+     "title": "{label}",
+     "text": "Press this to start an initiative under this priority."
+    },
+    {
+     "id": "pri.popup.reopen",
+     "title": "{label}",
+     "text": "Press this to make the priority active again."
+    },
+    {
+     "id": "pri.popup.again",
+     "title": "{label}",
+     "text": "Press this to propose the priority again."
+    },
+    {
+     "id": "pri.popup.adopted",
+     "title": "The ⋮ menu",
+     "text": "This menu customises the priority for this organisation, or drops it."
+    },
+    {
+     "id": "pri.popup.more",
+     "title": "The ⋮ menu",
+     "text": "This menu completes, archives or deletes the priority."
+    },
+    {
+     "id": "pri.popup.tabs",
+     "title": "The tabs",
+     "text": "Each tab shows one part of the priority. Press a tab to open it.",
+     "at": "left"
+    },
+    {
+     "id": "pri.popup.init.part",
+     "title": "Your part",
+     "text": "This counts your organisation's initiatives under this priority. Tick Show all to see every one."
+    },
+    {
+     "id": "shared.inithead",
+     "title": "The columns",
+     "text": "These headings name the columns. Done, Future and Late sit over the three action circles."
+    },
+    {
+     "id": "shared.initrow",
+     "title": "An initiative",
+     "text": "Each row is one initiative. Press it to open its board."
+    },
+    {
+     "id": "shared.initrow.status",
+     "title": "Its status",
+     "text": "The coloured edge and the tag show how the initiative is going."
+    },
+    {
+     "id": "shared.initrow.why",
+     "title": "The reasons",
+     "text": "Press this to read why the initiative has its status."
+    },
+    {
+     "id": "shared.initrow.owner",
+     "title": "Its owner",
+     "text": "This line names the owner of the initiative."
+    },
+    {
+     "id": "shared.initrow.stage",
+     "title": "The stage",
+     "text": "This shows the stage the initiative has reached."
+    },
+    {
+     "id": "shared.initrow.actions",
+     "title": "The action circles",
+     "text": "The circles count its actions: done, future and late."
+    },
+    {
+     "id": "shared.initrow.metrics",
+     "title": "Key metrics",
+     "text": "Each small chart is one key metric. Point at one to read its latest reading and its plan."
+    },
+    {
+     "id": "shared.initrow.support",
+     "title": "Support needed",
+     "text": "This column shows the note that someone wrote when they asked for support."
+    },
+    {
+     "id": "pri.popup.init.star",
+     "title": "The star",
+     "text": "The star marks the primary initiative. Its charter and metrics lead this priority.",
+     "in": "shared.initrow"
+    },
+    {
+     "id": "pri.popup.init.menu",
+     "title": "The row's ⋮",
+     "text": "This menu opens the initiative, edits its details, flags it or archives it.",
+     "in": "shared.initrow"
+    },
+    {
+     "id": "pri.popup.init.keyline",
+     "title": "Metrics on the tile",
+     "text": "This line says which key metrics show on the priority's tile."
+    },
+    {
+     "id": "pri.popup.init.primary",
+     "title": "The primary initiative",
+     "text": "This line names the primary initiative when the list does not show it."
+    },
+    {
+     "id": "pri.popup.init.hidden",
+     "title": "Confidential initiatives",
+     "text": "The list leaves out initiatives that you cannot see. This line counts them."
+    },
+    {
+     "id": "shared.actions.views",
+     "title": "The views",
+     "text": "Press List, Kanban or Gantt to change how the card shows the actions."
+    },
+    {
+     "id": "shared.actions.group",
+     "title": "The grouping",
+     "text": "Choose what each column stands for. The Gantt groups its rows the same way."
+    },
+    {
+     "id": "shared.actions.completed",
+     "title": "Completed actions",
+     "text": "Turn this on to show every completed action. Recent ones show without it."
+    },
+    {
+     "id": "shared.actions.who",
+     "title": "The people filter",
+     "text": "Choose a person to show only that person's actions."
+    },
+    {
+     "id": "shared.actions.add",
+     "title": "{label}",
+     "text": "Press this to raise an action."
+    },
+    {
+     "id": "shared.actions.section",
+     "title": "A heading",
+     "text": "Each heading names where the actions under it belong, and counts them."
+    },
+    {
+     "id": "shared.actions.col",
+     "title": "A column",
+     "text": "Each column holds the actions of one group."
+    },
+    {
+     "id": "shared.actions.col.add",
+     "title": "The column's ＋",
+     "text": "Press this to add an action to this column."
+    },
+    {
+     "id": "shared.actions.card",
+     "title": "A card",
+     "text": "Each card is one action. Drag it to another column to move it."
+    },
+    {
+     "id": "shared.actions.hidden",
+     "title": "Older completed actions",
+     "text": "This counts the completed actions that the card hides for their age. Press it to show them."
+    },
+    {
+     "id": "shared.actionrow",
+     "title": "An action",
+     "text": "Each row is one action."
+    },
+    {
+     "id": "shared.actionrow.done",
+     "title": "The circle",
+     "text": "Press the circle when you finish the action.",
+     "at": "left"
+    },
+    {
+     "id": "shared.actionrow.what",
+     "title": "What it is",
+     "text": "This says what the action is. The small disc shows its PDCA state.",
+     "at": "top"
+    },
+    {
+     "id": "shared.actionrow.who",
+     "title": "Who",
+     "text": "This names the people the action is for."
+    },
+    {
+     "id": "shared.actionrow.due",
+     "title": "Due",
+     "text": "This is the day the action is due.",
+     "at": "bottom"
+    },
+    {
+     "id": "shared.actionrow.edit",
+     "title": "The pencil",
+     "text": "Press this to open the action and change it.",
+     "at": "right"
+    },
+    {
+     "id": "shared.gantt.range",
+     "title": "The window",
+     "text": "Choose how many weeks the Gantt shows. The arrows move the window."
+    },
+    {
+     "id": "shared.gantt.more",
+     "title": "The Gantt's ⋮",
+     "text": "This menu exports the Gantt."
+    },
+    {
+     "id": "shared.gantt.today",
+     "title": "Today",
+     "text": "This line marks today."
+    },
+    {
+     "id": "shared.gantt.row",
+     "title": "An action's bar",
+     "text": "Each row is one action. Its bar runs from its start date to its due date."
+    },
+    {
+     "id": "shared.gantt.stage",
+     "title": "An initiative's stages",
+     "text": "These bars show the stages of the initiative and their dates."
+    },
+    {
+     "id": "pri.popup.primary.name",
+     "title": "Whose it is",
+     "text": "What this tab shows belongs to the primary initiative. This line names that initiative."
+    },
+    {
+     "id": "pri.popup.primary.open",
+     "title": "{label}",
+     "text": "Press this to open the initiative's board."
+    },
+    {
+     "id": "pri.popup.com.stale",
+     "title": "Updates overdue",
+     "text": "This warns that nobody has written an update for some time."
+    },
+    {
+     "id": "pri.popup.com.add",
+     "title": "{label}",
+     "text": "Press this to write an update on the initiative. You can ask for support in the same step."
+    },
+    {
+     "id": "pri.popup.com.latest",
+     "title": "The latest update",
+     "text": "The latest update leads. It gives who wrote it and when."
+    },
+    {
+     "id": "pri.popup.com.earlier",
+     "title": "Earlier updates",
+     "text": "Earlier updates follow the latest one."
+    },
+    {
+     "id": "pri.popup.charter",
+     "title": "The charter",
+     "text": "This is the initiative's charter. People change it on the initiative's board."
+    },
+    {
+     "id": "pri.popup.obj.charts",
+     "title": "The charts",
+     "text": "Each chart is one measure of the priority. It shows its readings against its plan."
+    },
+    {
+     "id": "pri.popup.obj.gone",
+     "title": "A lost measure",
+     "text": "This says that a measure has lost its metric or its initiative."
+    },
+    {
+     "id": "pri.popup.obj.edit",
+     "title": "{label}",
+     "text": "Press this to change the priority's measures. Press it again to go back to the charts."
+    },
+    {
+     "id": "pri.popup.obj.add",
+     "title": "{label}",
+     "text": "Press this to add a measure. A priority shows four measures at most."
+    },
+    {
+     "id": "pri.popup.obj.row",
+     "title": "A measure",
+     "text": "Each row is one measure, with its plan and its latest reading."
+    },
+    {
+     "id": "pri.popup.obj.row.source",
+     "title": "Where its readings live",
+     "text": "This names the initiative that holds the readings. Press it to open that initiative."
+    },
+    {
+     "id": "pri.popup.obj.row.menu",
+     "title": "The row's ⋮",
+     "text": "This menu moves the measure up or down, or removes it."
+    },
+    {
+     "id": "pri.popup.obj.choice",
+     "title": "A metric to choose",
+     "text": "Each line is a metric of one of the priority's initiatives. Press one to add it."
+    },
+    {
+     "id": "pri.popup.obj.ownadd",
+     "title": "{label}",
+     "text": "Press this to define a measure that the priority keeps itself."
+    },
+    {
+     "id": "pri.popup.obj.own",
+     "title": "Its own measures",
+     "text": "The priority's own measures and their readings sit here."
+    },
+    {
+     "id": "shared.fields.statement",
+     "title": "{label}",
+     "text": "The statement is the priority in one line. It shows in bold on the tile."
+    },
+    {
+     "id": "shared.fields.desc",
+     "title": "{label}",
+     "text": "One short paragraph says what the priority means here. The tile shows it whole."
+    },
+    {
+     "id": "shared.fields.notes",
+     "title": "{label}",
+     "text": "Notes hold anything longer that belongs with the priority."
+    },
+    {
+     "id": "shared.fields.owner",
+     "title": "{label}",
+     "text": "The owner is the person who answers for the priority."
+    },
+    {
+     "id": "shared.fields.start",
+     "title": "{label}",
+     "text": "This is the year the priority starts."
+    },
+    {
+     "id": "shared.fields.planned",
+     "title": "{label}",
+     "text": "This is the last year the priority should run. Past it, the priority asks for a review and stays open."
+    },
+    {
+     "id": "shared.fields.sub",
+     "title": "{label}",
+     "text": "This is the sub-pillar the priority sits under. A priority that runs for years can have one for each year."
+    },
+    {
+     "id": "pri.popup.det.attach",
+     "title": "Attachments and links",
+     "text": "Files and links that belong to the priority sit here."
+    },
+    {
+     "id": "pri.popup.det.save",
+     "title": "{label}",
+     "text": "Press this to save every change on this tab. It stays grey until something changes."
+    },
+    {
+     "id": "pri.popup.cas.from",
+     "title": "Where it came from",
+     "text": "This says whether the priority came from one above. Press that one's name to open it."
+    },
+    {
+     "id": "pri.popup.cas.parent",
+     "title": "{label}",
+     "text": "Press this to make the priority part of one set above or beside this organisation."
+    },
+    {
+     "id": "pri.popup.cas.unlink",
+     "title": "{label}",
+     "text": "Press this to make the priority stand alone again."
+    },
+    {
+     "id": "pri.popup.cas.org",
+     "title": "An organisation",
+     "text": "Each row is one organisation that can take this priority."
+    },
+    {
+     "id": "pri.popup.cas.org.tick",
+     "title": "Its tick",
+     "text": "Tick an organisation to send it the priority. Untick it to take the priority back; the organisation keeps what it has."
+    },
+    {
+     "id": "pri.popup.cas.org.answer",
+     "title": "Its answer",
+     "text": "This shows the organisation's answer: pending, accepted, customised, on hold or declined."
+    },
+    {
+     "id": "pri.popup.cas.org.version",
+     "title": "Its own version",
+     "text": "An organisation that customised the priority has its own version. Press it to open that version."
+    },
+    {
+     "id": "pri.popup.cas.send",
+     "title": "{label}",
+     "text": "Press this to send to the organisations you ticked, and to take back from those you unticked."
+    },
+    {
+     "id": "pri.popup.his.entry",
+     "title": "An entry",
+     "text": "Each line is one change to the priority. It gives the day, the change and who made it."
+    },
+    {
+     "id": "pri.popup.his.notes",
+     "title": "The notes",
+     "text": "The priority's notes follow its history."
+    }
+   ]
+  },
+  {
+   "id": "pri.add",
+   "title": "Adding a priority",
+   "rev": "44d55db2",
+   "callouts": [
+    {
+     "id": "shared.addmode",
+     "title": "Two ways to add",
+     "text": "This switch chooses between taking a priority from above and writing a new one."
+    },
+    {
+     "id": "shared.fields.statement",
+     "title": "{label}",
+     "text": "The statement is the priority in one line. It shows in bold on the tile."
+    },
+    {
+     "id": "shared.fields.desc",
+     "title": "{label}",
+     "text": "One short paragraph says what the priority means here. The tile shows it whole."
+    },
+    {
+     "id": "shared.fields.notes",
+     "title": "{label}",
+     "text": "Notes hold anything longer that belongs with the priority."
+    },
+    {
+     "id": "shared.fields.owner",
+     "title": "{label}",
+     "text": "The owner is the person who answers for the priority."
+    },
+    {
+     "id": "shared.fields.start",
+     "title": "{label}",
+     "text": "This is the year the priority starts."
+    },
+    {
+     "id": "shared.fields.planned",
+     "title": "{label}",
+     "text": "This is the last year the priority should run. Past it, the priority asks for a review and stays open."
+    },
+    {
+     "id": "shared.fields.sub",
+     "title": "{label}",
+     "text": "This is the sub-pillar the priority sits under. A priority that runs for years can have one for each year."
+    },
+    {
+     "id": "pri.add.defaults",
+     "title": "What is filled in",
+     "text": "This line shows the owner and the years the priority gets. You change them on Details after you save."
+    },
+    {
+     "id": "pri.add.save",
+     "title": "{label}",
+     "text": "Press this to save the priority. If you cannot approve it yourself, it waits in the Proposed row."
+    }
+   ]
+  },
+  {
+   "id": "pri.pull",
+   "title": "Taking a priority from above",
+   "rev": "7e6c7cbb",
+   "callouts": [
+    {
+     "id": "shared.addmode",
+     "title": "Two ways to add",
+     "text": "This switch chooses between taking a priority from above and writing a new one."
+    },
+    {
+     "id": "pri.pull.search",
+     "title": "Search",
+     "text": "Type here to find a priority among those above."
+    },
+    {
+     "id": "pri.pull.item",
+     "title": "A priority from above",
+     "text": "Each line is one priority set above this organisation. Press one to choose it."
+    },
+    {
+     "id": "pri.pull.item.here",
+     "title": "Here already",
+     "text": "This says that the organisation already has a version of that priority."
+    },
+    {
+     "id": "pri.pull.adopt",
+     "title": "{label}",
+     "text": "Press this to take the priority in its own words."
+    },
+    {
+     "id": "pri.pull.custom",
+     "title": "{label}",
+     "text": "Press this to take it reworded for this organisation. It stays linked to its parent."
+    }
+   ]
+  },
+  {
+   "id": "pri.summary",
+   "title": "The executive summary",
+   "rev": "843dd968",
+   "callouts": [
+    {
+     "id": "pri.summary.where",
+     "title": "Where you are",
+     "text": "This names the year, the organisation and the sub-pillar on this page."
+    },
+    {
+     "id": "pri.summary.pages",
+     "title": "The pages",
+     "text": "Each dot is one page of the summary. Press a dot to go to that page."
+    },
+    {
+     "id": "pri.summary.all",
+     "title": "{label}",
+     "text": "Press this to open or close every priority on this page."
+    },
+    {
+     "id": "pri.summary.exit",
+     "title": "{label}",
+     "text": "Press this to go back to all pillars."
+    },
+    {
+     "id": "pri.summary.step",
+     "title": "PREV and NEXT",
+     "text": "Press these to move one page back or forward."
+    },
+    {
+     "id": "pri.summary.card",
+     "title": "A priority",
+     "text": "Each card is one priority. Its coloured edge shows how it is going."
+    },
+    {
+     "id": "pri.summary.card.name",
+     "title": "Its name",
+     "text": "Press the name to open the priority."
+    },
+    {
+     "id": "pri.summary.card.owner",
+     "title": "Its owner",
+     "text": "This names the owner of the priority."
+    },
+    {
+     "id": "pri.summary.card.inits",
+     "title": "Initiatives",
+     "text": "The circles count its initiatives: on track, needing support and off track. Point at them to read why."
+    },
+    {
+     "id": "pri.summary.card.actions",
+     "title": "Priority actions",
+     "text": "These circles count the priority's own actions: done, future and late."
+    },
+    {
+     "id": "pri.summary.card.metrics",
+     "title": "Key metrics",
+     "text": "Each small chart is one key metric. Point at one to read its latest reading and its plan."
+    },
+    {
+     "id": "pri.summary.card.menu",
+     "title": "The card's ⋮",
+     "text": "This menu adds an action, or moves the priority up or down."
+    },
+    {
+     "id": "pri.summary.card.open",
+     "title": "Show its initiatives",
+     "text": "Press this to show the priority's initiatives under it."
+    },
+    {
+     "id": "pri.summary.card.part",
+     "title": "Your part",
+     "text": "This counts your organisation's initiatives under this priority. Tick Show all to see every one."
+    },
+    {
+     "id": "shared.inithead",
+     "title": "The columns",
+     "text": "These headings name the columns. Done, Future and Late sit over the three action circles."
+    },
+    {
+     "id": "shared.initrow",
+     "title": "An initiative",
+     "text": "Each row is one initiative. Press it to open its board."
+    },
+    {
+     "id": "shared.initrow.status",
+     "title": "Its status",
+     "text": "The coloured edge and the tag show how the initiative is going."
+    },
+    {
+     "id": "shared.initrow.why",
+     "title": "The reasons",
+     "text": "Press this to read why the initiative has its status."
+    },
+    {
+     "id": "shared.initrow.owner",
+     "title": "Its owner",
+     "text": "This line names the owner of the initiative."
+    },
+    {
+     "id": "shared.initrow.stage",
+     "title": "The stage",
+     "text": "This shows the stage the initiative has reached."
+    },
+    {
+     "id": "shared.initrow.actions",
+     "title": "The action circles",
+     "text": "The circles count its actions: done, future and late."
+    },
+    {
+     "id": "shared.initrow.metrics",
+     "title": "Key metrics",
+     "text": "Each small chart is one key metric. Point at one to read its latest reading and its plan."
+    },
+    {
+     "id": "shared.initrow.support",
+     "title": "Support needed",
+     "text": "This column shows the note that someone wrote when they asked for support."
+    },
+    {
+     "id": "pri.summary.last",
+     "title": "The last page",
+     "text": "This page lists the priorities that wait for this organisation's answer."
     }
    ]
   }

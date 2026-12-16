@@ -5,6 +5,9 @@
 import { applyThemeVars, defaultTheme, Theme } from "../../shared/tokens";
 import { LTK_BASE_CSS } from "../../shared/ui/baseCss";
 import { clear, el, ensureStylesheet } from "../../shared/ui/dom";
+// help callouts (docs/help-callouts-plan-2026-12-17.md): a piece drawn on
+// many screens names its own parts under "shared." — docs/help/shared.md
+import { helpName } from "../../shared/ui/helpName";
 import { selectInput } from "../../shared/ui/dialog";
 import { parsePrompts, Prompts, renderGhost, renderTitleBar } from "../../shared/ui/chrome";
 import { renderKebab } from "../../shared/ui/menu";
@@ -746,7 +749,7 @@ export class ActionBoardEditor {
     // Add action closes it at the top right (Ben, 2026-11-11: under a
     // long list it had to be scrolled to)
     const tools = this.toolsRow();
-    if (!this.narrow) tools.appendChild(views);
+    if (!this.narrow) tools.appendChild(helpName("shared.actions.views", views));
     // what the kanban's columns stand for — the person's own switch
     // (Ben, 2026-10-22: "By person"); the Gantt groups the same way
     // …and it is on the Gantt too (Ben, 2026-11-27: the grouping had to
@@ -761,6 +764,7 @@ export class ActionBoardEditor {
         { value: "person", label: "By person" },
       ]);
       group.classList.add("ltk-ab-groupsel");
+      helpName("shared.actions.group", group);
       group.setAttribute("aria-label", onGantt ? "Group the rows" : "Group the columns");
       group.title = onGantt ? "How the Gantt's rows are grouped. The kanban's columns follow the same choice." : "What each column stands for. The Gantt groups its rows the same way.";
       group.addEventListener("change", () => {
@@ -771,9 +775,9 @@ export class ActionBoardEditor {
       });
       tools.appendChild(group);
     }
-    tools.appendChild(this.completedToggle());
+    tools.appendChild(helpName("shared.actions.completed", this.completedToggle()));
     const whoSel = this.assigneeSelect();
-    if (whoSel) tools.appendChild(whoSel);
+    if (whoSel) tools.appendChild(helpName("shared.actions.who", whoSel));
     // the host's Gantt puts its range controls in this slot, so they
     // share the row with Add action instead of sitting under it
     const ganttSlot = view === "gantt" && this.ganttRenderer ? el("div", "ltk-ab-toolslot") : null;
@@ -833,7 +837,7 @@ export class ActionBoardEditor {
     const add = el("button", "ltk-ab-add", "＋ Add action") as HTMLButtonElement;
     add.type = "button";
     add.addEventListener("click", () => this.addAction());
-    return add;
+    return helpName("shared.actions.add", add);
   }
 
   private renderList(visible: LtkAction[]): HTMLElement {
@@ -857,7 +861,7 @@ export class ActionBoardEditor {
       return list;
     }
     for (const g of sectioned(visible, this.sectionOf)) {
-      if (g.label !== "") list.appendChild(el("div", "ltk-ab-section", `${g.label} · ${g.items.length}`));
+      if (g.label !== "") list.appendChild(helpName("shared.actions.section", el("div", "ltk-ab-section", `${g.label} · ${g.items.length}`)));
       rows(g.items);
     }
     return list;
@@ -933,13 +937,13 @@ export class ActionBoardEditor {
   private renderKanban(visible: LtkAction[]): HTMLElement {
     const board = el("div", "ltk-ab-kanban");
     for (const col of this.columns(visible)) {
-      const colEl = el("div", "ltk-ab-col");
+      const colEl = helpName("shared.actions.col", el("div", "ltk-ab-col"));
       const title = el("div", "ltk-ab-col-title");
       title.appendChild(el("span", "ltk-ab-col-name", col.label));
       title.appendChild(el("span", "ltk-ab-col-count", String(col.items.length)));
       if (this.canAdd()) {
         // straight into THIS column (2026-09-30)
-        const add = el("button", "ltk-ab-col-add", "＋") as HTMLButtonElement;
+        const add = helpName("shared.actions.col.add", el("button", "ltk-ab-col-add", "＋")) as HTMLButtonElement;
         add.type = "button";
         add.title = `Add an action to ${col.label}`;
         add.setAttribute("aria-label", add.title);
@@ -954,7 +958,7 @@ export class ActionBoardEditor {
       if (((this.grouping() === "status" && col.key === "done") || (this.grouping() === "pdca" && col.key === "closed")) && this.hiddenDone() > 0) {
         // the column stays as the drop target; the note says what it
         // holds beyond the recently completed
-        const note = el("button", "ltk-ab-col-hidden", `${this.hiddenDone()} older completed hidden`) as HTMLButtonElement;
+        const note = helpName("shared.actions.hidden", el("button", "ltk-ab-col-hidden", `${this.hiddenDone()} older completed hidden`)) as HTMLButtonElement;
         note.type = "button";
         note.title = "Show all completed actions";
         note.addEventListener("click", () => {
@@ -971,7 +975,7 @@ export class ActionBoardEditor {
   }
 
   private renderKanbanCard(a: LtkAction, columnKey = ""): HTMLElement {
-    const card = el("div", "ltk-ab-card");
+    const card = helpName("shared.actions.card", el("div", "ltk-ab-card"));
     if (this.readOnly) card.classList.add("ltk-readonly");
     // left edge colour signals state (inline for Safari)
     const edge =

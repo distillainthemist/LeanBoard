@@ -12,6 +12,7 @@ import {
   listTop,
   overlaps,
   parentOf,
+  partOf,
   pickExample,
   placeMarkers,
   stepActive,
@@ -35,6 +36,13 @@ describe("a part of a callout", () => {
   });
   it("takes the nearest parent", () => {
     expect(parentOf("a.b.c.d", ["a.b", "a.b.c", "a.b.c.d"])).toBe("a.b.c");
+  });
+  it("may say whose part it is where its name does not: a screen's star on a shared row", () => {
+    const all = ["shared.initrow", "pri.popup.init.star", "pri.popup.tabs"];
+    expect(partOf({ id: "pri.popup.init.star", in: "shared.initrow" }, all)).toBe("shared.initrow");
+    expect(partOf({ id: "pri.popup.tabs" }, all)).toBe("");
+    // (named a parent that is not on this screen: it stands alone)
+    expect(partOf({ id: "pri.popup.tabs", in: "shared.gone" }, all)).toBe("");
   });
 });
 

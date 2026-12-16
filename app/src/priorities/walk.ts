@@ -18,6 +18,8 @@
 // (§8: opens at step 1); the phone mounts it inline as the page.
 
 import { el, clear } from "../../../shared/ui/dom";
+// help callouts: the summary is the surface "pri.summary" (docs/help/priorities.md)
+import { helpName } from "../help/help";
 import { rememberBoardOrigin } from "../improvement/boardOrigin";
 import type { MetricValue } from "../improvement/metricValues";
 import { initiativeRow, initiativeRowHead, metricTiles, rowRank } from "../improvement/initiativeRow";
@@ -122,7 +124,7 @@ export function mountWalk(o: WalkOpts): () => void {
     titleBox.appendChild(over);
     // "Pillar : Sub-pillar" — the mock-up's bar
     titleBox.appendChild(el("div", "app-cp-walk-title", col && l1 ? `${l1.name} : ${col.name}` : stepTitle(step)));
-    head.appendChild(titleBox);
+    head.appendChild(helpName("pri.summary.where", titleBox));
     const prog = el("div", "app-cp-walk-progress");
     const dots = el("div", "app-cp-walk-dots");
     for (let i = 0; i < n; i++) {
@@ -132,7 +134,7 @@ export function mountWalk(o: WalkOpts): () => void {
       d.addEventListener("click", () => go(i));
       dots.appendChild(d);
     }
-    prog.appendChild(dots);
+    prog.appendChild(helpName("pri.summary.pages", dots));
     prog.appendChild(el("div", "app-cp-walk-count", `${step + 1} / ${n}`));
     // the way out: top right, beside the counter, named for what it does
     // (Ben, 2026-09-29 — "⊞ All pillars" in the footer did not read as it)
@@ -150,13 +152,13 @@ export function mountWalk(o: WalkOpts): () => void {
         o.onView?.();
         paint();
       });
-      prog.appendChild(all);
+      prog.appendChild(helpName("pri.summary.all", all));
     }
     if (o.inline !== true) {
       const exit = btn("✕ Exit summary", "app-btn app-cp-walk-exit");
       exit.title = "Leave the executive summary and return to all pillars (Esc)";
       exit.addEventListener("click", o.onExit);
-      prog.appendChild(exit);
+      prog.appendChild(helpName("pri.summary.exit", exit));
     }
     head.appendChild(prog);
     root.appendChild(head);
@@ -177,7 +179,7 @@ export function mountWalk(o: WalkOpts): () => void {
       } else {
         b.setAttribute("aria-hidden", "true");
       }
-      return b;
+      return helpName("pri.summary.step", b);
     };
     const stage = el("div", "app-cp-walk-stage");
 
@@ -185,7 +187,7 @@ export function mountWalk(o: WalkOpts): () => void {
     const body = el("div", "app-cp-walk-body");
     if (isReview) {
       const zone = o.zone?.render() ?? null;
-      if (zone) body.appendChild(zone);
+      if (zone) body.appendChild(helpName("pri.summary.last", zone));
     } else if (col) {
       const items = o.byColumn.get(col.id) ?? [];
       if (items.length === 0) body.appendChild(el("div", "app-cp-walk-empty", "No priorities in this objective."));
@@ -253,7 +255,7 @@ export function mountWalk(o: WalkOpts): () => void {
     const data = o.ctx.data();
     const ps = o.ctx.statusOf(p);
     const open = o.expanded.has(p.id);
-    const card = el("div", "app-xs-card" + (open ? " app-xs-card-open" : ""));
+    const card = helpName("pri.summary.card", el("div", "app-xs-card" + (open ? " app-xs-card-open" : "")));
     card.style.borderLeftColor = o.ctx.stateColour(ps.state);
     const head = el("div", "app-xs-head");
     const toggle = () => {
@@ -271,8 +273,8 @@ export function mountWalk(o: WalkOpts): () => void {
       e.stopPropagation();
       o.onOpen(p);
     });
-    who.appendChild(title);
-    who.appendChild(el("div", "app-xs-owner" + (p.ownerName !== "" ? "" : " app-cp-muted"), p.ownerName !== "" ? p.ownerName : "No owner"));
+    who.appendChild(helpName("pri.summary.card.name", title));
+    who.appendChild(helpName("pri.summary.card.owner", el("div", "app-xs-owner" + (p.ownerName !== "" ? "" : " app-cp-muted"), p.ownerName !== "" ? p.ownerName : "No owner")));
     // cascade lineage / sender flags stay in the detail overlay, not on
     // the card (Ben, 2026-08-19) — same rule as the matrix cards
     const flags = el("div", "app-cp-walk-flags");
@@ -281,14 +283,14 @@ export function mountWalk(o: WalkOpts): () => void {
     if (flags.childElementCount > 0) who.appendChild(flags);
     head.appendChild(who);
 
-    const counts = el("div", "app-xs-countsbox");
+    const counts = helpName("pri.summary.card.inits", el("div", "app-xs-countsbox"));
     counts.appendChild(el("div", "app-xs-collabel", ps.total === 0 ? "No initiatives" : "Initiatives"));
     counts.appendChild(priorityCounts(ps, o.ctx.stateColour, "l", true));
     // the priority's own actions beside its initiatives (2026-11-18)
     const own = actionCounts(o.ctx.own.of(p), todayIso());
     if (own.total > 0) {
       const pair = el("div", "app-xs-countspair");
-      const mine = el("div", "app-xs-countsbox");
+      const mine = helpName("pri.summary.card.actions", el("div", "app-xs-countsbox"));
       mine.appendChild(el("div", "app-xs-collabel", "Priority actions"));
       mine.appendChild(actionCircles(own, o.ctx.stateColour, "l", true));
       pair.append(counts, mine);
@@ -301,7 +303,7 @@ export function mountWalk(o: WalkOpts): () => void {
     // initiative carries its own and these would only repeat them
     const keys = open ? el("div", "app-ir-metrics") : metricTiles(o.objectives(p), SUMMARY_METRIC_CAP, paint0, 54);
     keys.classList.add("app-xs-metrics");
-    head.appendChild(keys);
+    head.appendChild(helpName("pri.summary.card.metrics", keys));
 
     const tools = el("div", "app-xs-tools");
     if (o.onMenu && (o.canMenu?.(p) ?? false) && !o.adoptedIds.has(p.id)) {
@@ -311,7 +313,7 @@ export function mountWalk(o: WalkOpts): () => void {
         e.stopPropagation();
         o.onMenu?.(kebab, p);
       });
-      tools.appendChild(kebab);
+      tools.appendChild(helpName("pri.summary.card.menu", kebab));
     }
     // a chevron in a round button: pointing right when closed, turned
     // down when open (Ben, 2026-11-17: the bare ◀ / ▼ glyphs read as
@@ -331,7 +333,7 @@ export function mountWalk(o: WalkOpts): () => void {
       e.stopPropagation();
       toggle();
     });
-    tools.appendChild(chev);
+    tools.appendChild(helpName("pri.summary.card.open", chev));
     head.appendChild(tools);
     card.appendChild(head);
 
@@ -354,7 +356,7 @@ export function mountWalk(o: WalkOpts): () => void {
           paint();
         });
         bar.append(el("span", "app-cp-ov-partline", partLine(mine.length, visible.length, partOrg)), all, el("span", undefined, "Show all"));
-        list.appendChild(bar);
+        list.appendChild(helpName("pri.summary.card.part", bar));
         if (shown.length === 0) list.appendChild(el("div", "app-cp-muted app-xs-none", partNone(visible.length, partOrg)));
       }
       const primaryId = o.ctx.primaryOf(p)?.id ?? "";

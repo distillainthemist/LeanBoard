@@ -28,6 +28,7 @@ import { chartedMeasures, GONE_WORDS, hasMeasure, measureRows, moveMeasure, room
 import { MEASURE_CAP, Measure, OWN_SERIES_BOARD, Priority, isOwnMeasure, ragPaletteKey } from "./model";
 import type { TemplateMetric } from "../improvement/templateModel";
 import { defaultTheme } from "../../../shared/tokens";
+import { helpName } from "../help/help";
 
 export interface MeasureChoice {
   initiativeId: string;
@@ -78,10 +79,10 @@ export function mountMeasures(o: MeasuresOpts): void {
   const rowsBox = el("div", "app-ms-rows");
   const addBox = el("div", "app-ms-add");
   const ownHead = el("div", "app-cp-ov-group");
-  const ownHost = el("div", "app-cp-ov-ownmetrics");
+  const ownHost = helpName("pri.popup.obj.own", el("div", "app-cp-ov-ownmetrics"));
   // the two views: the bar holds the one button that swaps them
   const bar = el("div", "app-ms-bar");
-  const chartsBox = el("div", "app-ms-charts");
+  const chartsBox = helpName("pri.popup.obj.charts", el("div", "app-ms-charts"));
   const panel = el("div", "app-ms-panel");
   panel.append(head, rowsBox, addBox, err, ownHead, ownHost);
   o.host.append(bar, chartsBox, panel);
@@ -110,7 +111,10 @@ export function mountMeasures(o: MeasuresOpts): void {
     });
     if (gone > 0) {
       chartsBox.appendChild(
-        el("div", "app-ms-gonenote", `${gone} measure${gone === 1 ? "" : "s"} cannot be drawn: ${gone === 1 ? "its" : "their"} metric or initiative has gone.${o.canManage ? " Press Edit objectives to see which." : ""}`)
+        helpName(
+          "pri.popup.obj.gone",
+          el("div", "app-ms-gonenote", `${gone} measure${gone === 1 ? "" : "s"} cannot be drawn: ${gone === 1 ? "its" : "their"} metric or initiative has gone.${o.canManage ? " Press Edit objectives to see which." : ""}`)
+        )
       );
     }
     if (drawn.length === 0) return;
@@ -202,7 +206,7 @@ export function mountMeasures(o: MeasuresOpts): void {
     const swap = btn(view === "charts" ? "Edit objectives" : "Done", view === "charts" ? "app-btn" : "app-btn app-btn-primary");
     swap.title = view === "charts" ? "The measures and their order, Add measure, and this priority's own measures" : "Back to the charts";
     swap.addEventListener("click", () => show(view === "charts" ? "panel" : "charts"));
-    return swap;
+    return helpName("pri.popup.obj.edit", swap);
   };
   if (o.toolsHost) bar.classList.add("app-ms-bar-narrow");
   const paintBar = () => {
@@ -265,7 +269,7 @@ export function mountMeasures(o: MeasuresOpts): void {
     head.appendChild(el("span", "app-ms-title", "Measures"));
     head.appendChild(el("span", "app-ms-count", `${measures.length} of ${MEASURE_CAP}`));
     if (o.canManage) {
-      const add = btn("Add measure", "app-btn");
+      const add = helpName("pri.popup.obj.add", btn("Add measure", "app-btn"));
       add.disabled = room === 0;
       add.title = room === 0 ? `A priority holds at most ${MEASURE_CAP} measures. Remove one to add another.` : "";
       add.addEventListener("click", () => {
@@ -296,7 +300,7 @@ export function mountMeasures(o: MeasuresOpts): void {
       }
     );
     rows.forEach((r, index) => {
-      const row = el("div", `app-cp-ov-objrow app-ms-row${r.state !== "ok" ? " app-ms-row-gone" : ""}${index >= MEASURE_CAP ? " app-ms-row-over" : ""}`);
+      const row = helpName("pri.popup.obj.row", el("div", `app-cp-ov-objrow app-ms-row${r.state !== "ok" ? " app-ms-row-gone" : ""}${index >= MEASURE_CAP ? " app-ms-row-over" : ""}`));
       const m = r.measure;
       const ownV = isOwnMeasure(m) ? own.find((v) => v.key === m.own) : undefined;
       const refV = !isOwnMeasure(m) ? choices.find((c) => c.initiativeId === m.initiativeId)?.metrics.find((x) => x.key === m.metricKey) : undefined;
@@ -320,7 +324,7 @@ export function mountMeasures(o: MeasuresOpts): void {
       const src = el("span", "app-ms-source");
       const init = !isOwnMeasure(m) ? o.initiativeById(m.initiativeId) : null;
       if (r.kind === "ref" && r.state === "ok" && init !== null) {
-        const open = btn(`${r.source} ↗`, "app-link");
+        const open = helpName("pri.popup.obj.row.source", btn(`${r.source} ↗`, "app-link"));
         open.title = "Its readings are entered on this initiative. Open it.";
         open.addEventListener("click", () => o.openInitiative(init.boardId));
         src.appendChild(open);
@@ -328,7 +332,7 @@ export function mountMeasures(o: MeasuresOpts): void {
       row.append(light, text, src);
       if (index === MEASURE_CAP) row.title = `Over the limit of ${MEASURE_CAP}: this one and those below it do not show on the tile.`;
       if (o.canManage) {
-        const kebab = btn("⋮", "app-cp-kebab app-ms-kebab");
+        const kebab = helpName("pri.popup.obj.row.menu", btn("⋮", "app-cp-kebab app-ms-kebab"));
         kebab.title = "Move up · Move down · Remove";
         kebab.setAttribute("aria-label", `More for ${r.name}`);
         kebab.addEventListener("click", (e) => {
@@ -399,7 +403,7 @@ export function mountMeasures(o: MeasuresOpts): void {
       addBox.appendChild(el("div", "app-ms-choicehead", c.inheritedFrom !== "" ? `${c.title} · via ${c.inheritedFrom}` : c.title));
       for (const m of c.metrics) {
         const taken = hasMeasure(measures, { initiativeId: c.initiativeId, metricKey: m.key });
-        const pick = btn(m.objective !== "" ? `${m.name}: ${m.objective}` : m.name, "app-ms-choice");
+        const pick = helpName("pri.popup.obj.choice", btn(m.objective !== "" ? `${m.name}: ${m.objective}` : m.name, "app-ms-choice"));
         pick.disabled = taken || busy;
         pick.title = taken ? "Already a measure of this priority" : "Add as a measure. Its readings stay on the initiative.";
         pick.addEventListener("click", () => {
@@ -411,7 +415,7 @@ export function mountMeasures(o: MeasuresOpts): void {
     }
     if (o.canEditOwn) {
       addBox.appendChild(el("div", "app-cp-ov-group", "New on this priority"));
-      const mine = btn("＋ A measure of this priority's own", "app-btn");
+      const mine = helpName("pri.popup.obj.ownadd", btn("＋ A measure of this priority's own", "app-btn"));
       mine.title = "Defined and filled in here. If one of its initiatives already has a metric like it, you are offered that one first.";
       mine.addEventListener("click", () => {
         adding = false;

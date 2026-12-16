@@ -407,3 +407,64 @@ field's label read off the screen; Escape closing help without closing
 the popup beneath.
 
 **Walk closed 2026-12-17; build begun on his choice.**
+
+#### Stage 1 built (2026-12-17), in one piece as he chose
+
+| Part | Where |
+|---|---|
+| Pieces written once | `docs/help/shared.md` (prefix `shared`): the initiative's row and its header row, a priority's fields, the pull-or-new switch, the action card, its row, the Gantt. Named in their own code: `improvement/initiativeRow.ts`, `priorities/dialogs.ts`, `controls/ActionBoard/editor.ts`, `shared/ui/actionUi.ts`, `improvement/gantt.ts` |
+| The naming function for controls and shared code | `shared/ui/helpName.ts` |
+| `use`, `same`, `in`, and `>` notes in a words file | `tools/help-parse.mjs` (`resolveHelp`), `tools/help-compile.mjs` |
+| The popup | `helpButton("pri.popup", box)` left of ✕ and about seventy names in `priorities/lifecycle.ts`; Objectives in `priorities/measuresTab.ts` |
+| Adding and pulling | `modalHelp` in `priorities/dialogs.ts`; `pri.add`, `pri.pull` |
+| The decision zone | six more names on the matrix, `priorities/prioritiesScreen.ts` |
+| The summary | `helpSurface("pri.summary", wrap)`; names in `priorities/walk.ts` |
+| The engine | a part looked for inside its parent's example at any depth; `in`; a field's label; keys caught at the window |
+| Tests | 41 in `helpModel.test.ts` and `helpWords.test.ts`; UAT-PRI-056 to 060 |
+
+**The figures.** Five surfaces (the matrix, a priority, adding, pulling,
+the summary); 155 callouts placed on them, 138 written (the rest are a
+shared piece taken more than once or borrowed words). The writing
+figure: 134 of 134 pass the testable rules.
+
+**Changed from the walk, and why — to tell Ben.**
+
+- *The pull-or-new switch is one callout,* "Two ways to add", on both
+  popups. The walk listed "Pull from above" on one and "New priority"
+  on the other; it is one switch with two sides.
+- *Edit objectives and Done are one callout.* They are one button whose
+  word changes.
+- *Propose again has its own callout,* apart from Reopen: they do
+  different things.
+- *A priority's own measures get ONE callout,* not the two or three I
+  estimated: the editor under it is the Improvement tab's metric
+  editor, which is stage 2's.
+- *"Take the priority as it is written" became "in its own words"* (the
+  pull popup) and "take the priority on" (Accept): the first wording
+  tripped the active-voice rule.
+- *The summary's ⋮ is headed "The card's ⋮"* over the matrix's words,
+  and those words now say "moves the priority", not "the tile".
+- *The ghost of an empty action card has no callout:* it already says
+  "Tap to add an action".
+
+**Seen in the harness (Priorities page, 1440 px).** The popup's "?"
+left of ✕; on each tab the header's callouts and then the tab's
+(Initiatives 17 lines with one row carrying its seven parts, the star
+and the ⋮; Commentary; Charter; Objectives reading; Details 17 with
+each field headed by its own label; Cascade 14; History); Escape closes
+help and LEAVES THE POPUP OPEN; the "?" key opens the popup's help
+while it is in front; the pull popup and the Add form each with "?" in
+the title row and their lines, Escape leaving them open; the summary
+live from Help in the top bar, 11 lines, the button reading "Expand
+all" then "Collapse all" by its own word. The action card carries its
+names in List and Kanban (seen in the card's own harness page).
+
+**NOT seen anywhere.** The action card's callouts INSIDE a priority's
+popup (the harness priority has no actions and I could not seed one
+through its helper); the Gantt view's callouts; Objectives in its
+editing view with rows; Commentary with updates; History with entries;
+the reader's Details; a pull popup with priorities to choose; the
+decision zone's ended and unplaced callouts; the answering buttons; an
+open summary card with initiative rows; the summary's last page; any of
+it by a person who cannot manage. All are in UAT-PRI-056 to 060 and in
+Ben's test walk.

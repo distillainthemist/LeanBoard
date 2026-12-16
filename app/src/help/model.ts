@@ -9,6 +9,9 @@ export interface HelpCallout {
   /** The edge its marker sits on: left, right, top, bottom. Absent: the
    *  top-left corner. */
   at?: string;
+  /** The callout it is a part of, where its name does not say so (a
+   *  screen's own star on a shared row). */
+  in?: string;
 }
 export interface HelpSurface {
   id: string;
@@ -45,6 +48,12 @@ export function parentOf(id: string, ids: string[]): string {
     if (other !== id && id.startsWith(other + ".") && other.length > best.length) best = other;
   }
   return best;
+}
+
+/** The callout a callout is a part of: the one it names ("in"), else
+ *  the one its own name extends. "" when it stands alone. */
+export function partOf(c: { id: string; in?: string }, ids: string[]): string {
+  return c.in !== undefined && c.in !== "" && ids.includes(c.in) ? c.in : parentOf(c.id, ids);
 }
 
 /** An element's own words, tidied: one line, no menu arrow, not long. */
