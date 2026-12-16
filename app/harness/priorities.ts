@@ -14,6 +14,7 @@ import { orgKey, orgRef } from "../src/priorities/model";
 import { seed } from "./prioritiesSeed";
 import { rememberShared } from "../src/sessionView";
 import { mountPriorities } from "../src/priorities/prioritiesScreen";
+import { helpBarButton } from "../src/help/help";
 import { setActionLinkProvider, setActionViewerProvider } from "../../shared/ui/actionLinkProvider";
 import { priorityOfKey, priorityTarget } from "../../shared/schema/actionLinks";
 import { priorityStatement } from "../src/store/priorities";
@@ -43,6 +44,10 @@ void (async () => {
   // the org and year in view are the session's: set them before the mount
   rememberShared(orgKey(q.get("org") === "PacOps" ? orgRef("PacOps") : orgRef("PacOps", "Weipa")), q.get("year") ?? "2026");
   mountPriorities(document.getElementById("host")!);
+  // "Help" lives in the app's top bar (main.ts): the harness gives it a
+  // bar of the same shape — header.app-bar > nav.app-nav — above the host
+  const nav = document.querySelector<HTMLElement>("#bar .app-nav");
+  if (nav) nav.appendChild(helpBarButton(nav));
   // the replay of report 2 (issue review 2026-12-08), for the console:
   //   __star()     stars the initiative's second metric, as Edit details
   //                would (an initiative write, nothing told to the screen)

@@ -4079,10 +4079,12 @@ button.app-cp-card-held { opacity: 0.72; }
 .app-cp-tvorg-topic { color: #6d675c; font-weight: 500; }
 .app-cp-cardmount-tile .app-cp-tvorg-lead { font-size: 12px; }
 .app-cp-tvbtn { min-height: 44px; padding: 0 18px; font-size: 15px; }
-/* The "?" of a screen or a popup (help callouts, help/help.ts). The
-   layer it opens brings its own styles when first pressed. */
-.app-help-btn { flex: none; width: 44px; min-width: 44px; padding: 0; border-radius: 50%; font-size: 16px; font-weight: 600; }
-.app-help-btn.app-cp-tvbtn { padding: 0; }
+/* Help callouts (help/help.ts): "Help" in the top bar wears the bar's
+   own button; the "?" in a popup's header is a square of the app's
+   button, like ✕ and ⋮. The layer they open brings its own styles when
+   first pressed. */
+.app-help-btn { flex: none; width: 36px; min-width: 36px; min-height: 36px; padding: 0; font-size: 15px; font-weight: 600; }
+.app-link-help .app-mode-icon { font-weight: 600; font-size: 16px; }
 .app-cp-tv { font-size: 1.4em; padding: 16px 22px 30px; }
 .app-cp-tv .app-cp-vision { font-size: 21px; padding: 16px 22px; }
 .app-cp-tv .app-cp-label { font-size: 13px; }
@@ -4964,6 +4966,8 @@ a.app-ib-folderbtn { text-decoration: none; white-space: nowrap; }
 .app-phone-only { display: none; }
 @media (max-width: 599px) {
   .app-phone-only { display: block; }
+  /* no help callouts on a phone (decision 6) */
+  .app-link-help { display: none; }
   .app-bar { gap: 8px; padding: 0 12px; }
   .app-nav { gap: 6px; }
   .app-logo { max-width: 90px; }

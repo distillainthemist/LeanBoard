@@ -97,28 +97,34 @@ export function intersect(a: Box, b: Box): Box | null {
   return r - x > 0 && btm - y > 0 ? { x, y, w: r - x, h: btm - y } : null;
 }
 
-/** Where the list goes for a side. `top`: where it starts — under the
- *  screen's own "?" when that is on its side, so the "?" and the
- *  toolbar beside it stay in view. */
+/** Where the list goes for a side. `top`: where it starts — under
+ *  whatever stands at the head of its column (listTop). */
 export function listBox(side: "left" | "right", vw: number, vh: number, top = LIST_GAP): Box {
   return { x: side === "right" ? vw - LIST_WIDTH - LIST_GAP : LIST_GAP, y: top, w: LIST_WIDTH, h: Math.max(0, vh - top - LIST_GAP) };
 }
 
-/** Where the list starts on a side: under the screen's "?" when the
- *  "?" is in the list's column and in the top third of the window. */
-export function listTop(side: "left" | "right", button: Box | null, vw: number, vh: number): number {
-  if (button === null) return LIST_GAP;
+/** Where the list starts on a side: under what stands at the HEAD of
+ *  its column — the button that opened help, a toolbar's buttons — so
+ *  they stay in view. `heads`: the boxes of those things. One that ends
+ *  in the top quarter of the window moves the list down; one lower (or
+ *  scrolled out above the window) does not. */
+export function listTop(side: "left" | "right", heads: Box[], vw: number, vh: number): number {
   const col = listBox(side, vw, vh);
-  const inColumn = button.x < col.x + col.w && col.x < button.x + button.w;
-  const bottom = button.y + button.h;
-  // (scrolled out of view above the window, it no longer decides)
-  return inColumn && bottom > 0 && bottom < vh / 3 ? Math.max(LIST_GAP, bottom + 8) : LIST_GAP;
+  let top = LIST_GAP;
+  for (const b of heads) {
+    const inColumn = b.x < col.x + col.w && col.x < b.x + b.w;
+    const bottom = b.y + b.h;
+    if (inColumn && bottom > 0 && bottom < vh / 4) top = Math.max(top, bottom + 8);
+  }
+  return top;
 }
 
 /** The list takes the side with fewer marked things under it (decision
- *  4); level, the right. */
+ *  4), once it has started under the head of each column; level, the
+ *  right. `button`: the button that opened help, which is a head too. */
 export function listSide(boxes: Box[], vw: number, vh: number, button: Box | null = null): "left" | "right" {
-  const under = (side: "left" | "right") => boxes.filter((b) => overlaps(b, listBox(side, vw, vh, listTop(side, button, vw, vh)))).length;
+  const heads = button !== null ? [...boxes, button] : boxes;
+  const under = (side: "left" | "right") => boxes.filter((b) => overlaps(b, listBox(side, vw, vh, listTop(side, heads, vw, vh)))).length;
   return under("left") < under("right") ? "left" : "right";
 }
 

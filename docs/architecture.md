@@ -1173,9 +1173,14 @@ screen and one list of what each thing is
 (`docs/help-callouts-plan-2026-12-17.md`).
 
 - **What a screen carries.** `help/help.ts` only: `helpName(id, el)`
-  sets `data-help` on a thing, `helpButton(surface, root)` is the "?".
-  It imports nothing. One key listener for the whole app ("?" outside a
-  text box presses the "?" in front) is added with the first button.
+  sets `data-help` on a thing; a screen says it has callouts with
+  `helpSurface(surface, root)` (`data-help-surface`), a popup carries
+  `helpButton(surface, root)` in its header. The shell builds ONE Help
+  button in the top bar (`helpBarButton`), which opens the screen on
+  show and is greyed where there is none: a screen tells it by a
+  document event, and it looks again on a change of page and when the
+  pointer enters the bar. `help.ts` imports nothing. One key listener
+  for the whole app ("?" outside a text box opens the help in front).
 - **What loads on the first press of "?", and not before.** The engine
   (`helpEngine.ts`, with `model.ts` and its styles in `helpCss.ts`) and
   that tab's words (`help/words/<prefix>.generated.json`), each a chunk

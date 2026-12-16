@@ -15,7 +15,8 @@
 //     ring is drawn only then;
 //   - under 900 px there is no room for a list: a bubble on a press;
 //   - it closes only on a deliberate act: Escape, "?" again (the key,
-//     or the button, which is redrawn above the veil) or ✕.
+//     or the button that opened it, which is redrawn above the veil)
+//     or ✕.
 //
 // It is a layer of its own on the page's body. It never alters a
 // screen's elements, so nothing of it can reach a stored picture (those
@@ -51,8 +52,11 @@ const WORDS = import.meta.glob<{ default: HelpWords }>("./words/*.generated.json
 export interface HelpAt {
   /** The surface's name, as its "##" line in docs/help/*.md. */
   surface: string;
-  /** The element that holds the surface's named things and its "?". */
+  /** The element that holds the surface's named things. */
   root: HTMLElement;
+  /** The button that opened help — "Help" in the top bar for a screen,
+   *  the "?" in its header for a popup — or null once it has gone. */
+  button: () => HTMLElement | null;
 }
 
 let current: { close: () => void } | null = null;
@@ -147,8 +151,9 @@ function mount(surface: HelpSurface, at: HelpAt): { close: () => void } {
   lines.setAttribute("role", "listbox");
   lines.setAttribute("aria-label", surface.title);
   list.append(head, lines);
-  // the screen's own "?" lies under the veil: it is drawn again above it
-  const again = el("button", "app-btn app-help-btn app-help-btn-on", "?") as HTMLButtonElement;
+  // the button that opened help lies under the veil: a copy of it is
+  // drawn above, dark, and closes help
+  const again = el("button", "app-btn app-help-again") as HTMLButtonElement;
   again.type = "button";
   again.title = "Close help";
   again.setAttribute("aria-label", "Close help");
@@ -167,16 +172,23 @@ function mount(surface: HelpSurface, at: HelpAt): { close: () => void } {
   let narrow = false;
   let closed = false;
 
-  const ownButton = (): HTMLElement | null => at.root.querySelector<HTMLElement>(`[data-help-for="${surface.id}"]`);
+  const ownButton = (): HTMLElement | null => at.button();
+  /** The surface is still on show: a screen still says it is this one
+   *  (it stops saying so in its phone layout); a popup still has its "?". */
+  const stillHere = (): boolean => at.root.isConnected && ownButton() !== null && (!at.root.hasAttribute("data-help-surface") || at.root.getAttribute("data-help-surface") === surface.id);
   const buttonBox = (): Box | null => {
     const own = ownButton();
     return own !== null && shown(own) ? boxOf(own) : null;
   };
+  /** The things that stand alone (not one of many), as last found:
+   *  the list starts under those at the head of its column. */
+  let alone: Box[] = [];
   /** Where the list is, on the side it has. */
   const listAt = (): Box => {
     const vw = window.innerWidth;
     const vh = window.innerHeight;
-    return listBox(side, vw, vh, listTop(side, buttonBox(), vw, vh));
+    const b = buttonBox();
+    return listBox(side, vw, vh, listTop(side, b !== null ? [...alone, b] : alone, vw, vh));
   };
   const find = (id: string, within: ParentNode): HTMLElement[] => Array.from(within.querySelectorAll<HTMLElement>(named(id))).filter(shown);
 
@@ -188,14 +200,12 @@ function mount(surface: HelpSurface, at: HelpAt): { close: () => void } {
     const tops = surface.callouts.filter((c) => parentOf(c.id, ids) === "");
     const cands = new Map(tops.map((c) => [c.id, find(c.id, at.root)]));
     narrow = vw < NARROW_BELOW;
-    if (!narrow) {
-      const alone: Box[] = [];
-      for (const l of cands.values()) {
-        const b = l.length === 1 ? seen(l[0]!, clips) : null;
-        if (b !== null) alone.push(b);
-      }
-      side = forced ?? listSide(alone, vw, vh, buttonBox());
+    alone = [];
+    for (const l of cands.values()) {
+      const b = l.length === 1 ? seen(l[0]!, clips) : null;
+      if (b !== null) alone.push(b);
     }
+    if (!narrow) side = forced ?? listSide(alone, vw, vh, buttonBox());
     const cover = narrow ? null : listAt();
     const chosen = new Map<string, HTMLElement>();
     for (const c of tops) {
@@ -310,6 +320,13 @@ function mount(surface: HelpSurface, at: HelpAt): { close: () => void } {
     const vh = window.innerHeight;
     const clips = new Map<Element, Box | null>();
     for (const it of items) it.box = seen(it.target, clips);
+    // (a scroll moves the heads of the columns: read where they are now)
+    const lone = new Map<string, number>();
+    for (const it of items) {
+      const top = parentOf(it.callout.id, ids) === "" ? it.callout.id : "";
+      if (top !== "") lone.set(top, at.root.querySelectorAll(named(top)).length);
+    }
+    alone = items.filter((it) => it.box !== null && lone.get(it.callout.id) === 1).map((it) => it.box!);
     const spots = placeMarkers(
       items.map((it) => (it.box !== null ? { box: it.box, at: it.callout.at ?? "" } : null)),
       vw,
@@ -331,6 +348,9 @@ function mount(surface: HelpSurface, at: HelpAt): { close: () => void } {
     const own = ownButton();
     again.hidden = own === null || !shown(own);
     if (own !== null && shown(own)) {
+      // the same face as the button under it (its icon and its word)
+      again.className = `${own.className} app-help-again`;
+      again.replaceChildren(...Array.from(own.childNodes).map((n) => n.cloneNode(true)));
       const b = boxOf(own);
       put(again, b.x, b.y);
       again.style.width = px(b.w);
@@ -473,7 +493,7 @@ function mount(surface: HelpSurface, at: HelpAt): { close: () => void } {
       whole = false;
       if (closed) return;
       // the screen went (another tab, the phone's layout): so does help
-      if (!at.root.isConnected || ownButton() === null) {
+      if (!stillHere()) {
         close();
         return;
       }

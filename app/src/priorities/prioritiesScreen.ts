@@ -90,7 +90,7 @@ import { PDCA_TOKENS } from "../improvement/templateModel";
 import { buildMetricState, loadMetricLasts, loadOwnMetricLasts, ownMetricValues, statusMetricsOf } from "../improvement/metricValues";
 import type { DriverLast, MetricValue } from "../improvement/metricValues";
 import { MenuEntry, openMenu, openPopover } from "../menu";
-import { helpButton, helpName } from "../help/help";
+import { helpName, helpNone, helpSurface } from "../help/help";
 import { orgMenuEntries } from "../orgMenu";
 import { copyText } from "../../../shared/ui/clipboard";
 import { LoadMark, loadTimingText, markNote, now as tnow, rowsOf, seconds, slowestFirst } from "./loadTiming";
@@ -837,6 +837,10 @@ export function mountPriorities(parent: HTMLElement, opts: PrioritiesMountOpts =
       clear(wrap);
       persist();
       wrap.classList.toggle("app-cp-phone", phone());
+      // help callouts (docs/help-callouts-plan-2026-12-17.md): the matrix
+      // has them, and "Help" in the top bar opens them. Its phone layout,
+      // the executive summary and a board's card have none.
+      helpNone(wrap);
       if (phone()) {
         renderPhone();
         return;
@@ -845,6 +849,7 @@ export function mountPriorities(parent: HTMLElement, opts: PrioritiesMountOpts =
         renderWalk();
         return;
       }
+      if (card === null) helpSurface("pri.matrix", wrap);
       // ONE header (Ben, 2026-08-19: the presentation layout IS the view):
       // title with the clickable org chain, the cascade chip, ▶ Walk
       // through, ＋ Priority, ⋮ for everything else; then the vision band
@@ -1097,10 +1102,6 @@ export function mountPriorities(parent: HTMLElement, opts: PrioritiesMountOpts =
       more.title = "Status · view · roll-up rule · more";
       more.addEventListener("click", () => openViewOptions(more));
       bar.appendChild(helpName("pri.matrix.more", more));
-      // help callouts (docs/help-callouts-plan-2026-12-17.md): the "?" of
-      // this screen, last in its toolbar. Not on a phone and not on a
-      // board's card — neither draws this header past the lines above.
-      bar.appendChild(helpButton("pri.matrix", wrap, "app-cp-tvbtn"));
       return bar;
     };
 

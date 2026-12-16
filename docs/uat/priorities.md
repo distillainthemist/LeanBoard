@@ -659,28 +659,28 @@ expected: step 1 Three has its own version under P; N is listed on that version'
 
 ## Journey 11 — Help callouts on the matrix (help callouts plan 2026-12-17, stage 0)
 
-### UAT-PRI-051 — "?" marks what is on the matrix and holds it still
+### UAT-PRI-051 — Help marks what is on the matrix and holds it still
 persona: viewer
 modules: priorities/prioritiesScreen.ts help/help.ts help/helpEngine.ts help/model.ts
 preconditions: a desktop window at least 900 px wide; a wall with two or more pillars, several priorities, at least one with a short description and at least one with objectives; the Description and Objectives switches on
 steps:
-1. Priorities tab. Find the round "?" at the end of the toolbar, after ⋮, and press it.
+1. Priorities tab. Press Help in the app's top bar, directly left of ＋ Add action.
 2. Read the list at the side and the numbered markers on the screen.
 3. Point at a marker; point at a line of the list; point at a tile under the veil.
 4. Press a tile, the year, a switch and ＋ Priority through the veil.
 5. Turn the mouse wheel over the matrix.
 6. Press a line of the list whose thing is far down the page.
-expected: step 1 the screen fades a little and nothing else changes; step 2 a list headed "The Priorities matrix" stands at the side, starting under the "?" so the toolbar stays in view, with one numbered line for each marked thing in the order they sit on the screen, and each number is on its thing as a small dark circle — never green, amber or red; a thing that repeats is marked once: ONE tile carries the tile's markers (the tile, its coloured edge, its statement, its short description, its three circles, its ⋮), and where that tile has no charts the charts are marked on the first tile that has them; a button's line is headed by the button's own words ("▶ Executive summary", "＋ Priority"); step 3 the marker grows, its line is lit and a ring is drawn round its thing, whichever of the three was pointed at, and only one ring shows at a time; step 4 nothing is opened, changed or switched — a press on a marked thing only lights its line; step 5 the page scrolls under the veil and the markers stay on their things; step 6 the page scrolls to bring the thing into view and it is ringed
+expected: step 1 Help wears the top bar's own button, like Report and Settings; the screen fades a little, Help turns dark and nothing else changes; step 2 a list headed "The Priorities matrix" stands at the side, starting under the top bar and the matrix's toolbar so both stay in view, with one numbered line for each marked thing in the order they sit on the screen, and each number is on its thing as a small dark circle — never green, amber or red; a thing that repeats is marked once: ONE tile carries the tile's markers (the tile, its coloured edge, its statement, its short description, its three circles, its ⋮), and where that tile has no charts the charts are marked on the first tile that has them; a button's line is headed by the button's own words ("▶ Executive summary", "＋ Priority"); step 3 the marker grows, its line is lit and a ring is drawn round its thing, whichever of the three was pointed at, and only one ring shows at a time; step 4 nothing is opened, changed or switched — a press on a marked thing only lights its line; step 5 the page scrolls under the veil and the markers stay on their things; step 6 the page scrolls to bring the thing into view and it is ringed
 
 ### UAT-PRI-052 — The callouts are the ones on this person's screen
 persona: orgowner
 modules: priorities/prioritiesScreen.ts help/helpEngine.ts help/model.ts
 preconditions: as UAT-PRI-051; a second person who cannot manage the organisation; a moment when nothing is waiting for a decision and one when something is
 steps:
-1. As the owner, with the Objectives switch on, press "?" and count the lines. Close help, turn Objectives off, press "?" again.
-2. Close help, turn Description off, press "?" again.
-3. As the person who cannot manage the organisation, press "?" on the same wall.
-4. With something proposed or cascaded to the organisation, press "?"; then again once it has been answered.
+1. As the owner, with the Objectives switch on, press Help and count the lines. Close help, turn Objectives off, press Help again.
+2. Close help, turn Description off, press Help again.
+3. As the person who cannot manage the organisation, press Help on the same wall.
+4. With something proposed or cascaded to the organisation, press Help; then again once it has been answered.
 expected: step 1 with Objectives off there is no line "The charts" and the lines after it carry the next numbers, with no gap; step 2 there is no line "The short description"; step 3 there is no line for ＋ Priority, for Health check or for a tile's ⋮, and the numbering has no gap; step 4 while something waits there is a line for the "n awaiting a decision" chip and one for "Waiting for a decision" on the rows at the foot, and neither once nothing waits
 
 ### UAT-PRI-053 — Help closes only on a deliberate act, and "?" is a key
@@ -691,22 +691,23 @@ steps:
 1. With no text box in use, press the "?" key (Shift and /).
 2. Press ↓ several times, then ↑.
 3. Press on the bare veil, away from any marker.
-4. Press Escape. Open help again and press the "?" key. Open it again and press the dark "?" in the toolbar. Open it again and press ✕ at the head of the list.
+4. Press Escape. Open help again and press the "?" key. Open it again and press the dark Help in the top bar. Open it again and press ✕ at the head of the list.
 5. Open a priority, type "?" into a text box on its Details tab.
 6. With the priority's popup open and nothing typed in, press the "?" key.
-expected: step 1 help opens as if the "?" had been pressed; step 2 the lit line moves down and up one at a time, stops at each end, and the ring follows it; step 3 help stays open; step 4 each of the four closes help, the screen is as it was, and the keyboard's place is on the "?" in the toolbar; step 5 a "?" is typed and help does not open; step 6 help does not open over the popup (the popup has no callouts yet), and the matrix's help does not open behind it
+expected: step 1 help opens as if Help had been pressed; step 2 the lit line moves down and up one at a time, stops at each end, and the ring follows it; step 3 help stays open; step 4 each of the four closes help, the screen is as it was, and the keyboard's place is on Help in the top bar; step 5 a "?" is typed and help does not open; step 6 help does not open over the popup (the popup has no callouts yet), and the matrix's help does not open behind it
 
-### UAT-PRI-054 — A narrow window gets a bubble; a phone and a board's card get no "?"
+### UAT-PRI-054 — A narrow window gets a bubble; Help is greyed where a screen has no callouts
 persona: viewer
 modules: priorities/prioritiesScreen.ts help/helpEngine.ts
 preconditions: a desktop browser whose window can be narrowed; a phone; a meeting board that carries the Cascaded Priorities card
 steps:
-1. Narrow the window to between 720 and 900 px and press "?".
+1. Narrow the window to between 600 and 900 px and press Help.
 2. Press a marker; press another; press a marked thing.
 3. Press "Close help" at the foot.
 4. Open help in a wide window and narrow the window with help open.
-5. Open the Priorities tab on a phone. Open the meeting board with the Cascaded Priorities card.
-expected: step 1 the markers show and there is no list; step 2 a small bubble opens beside the marker with its number, its heading and its words, one bubble at a time, kept inside the window; step 3 help closes; step 4 the list gives way to the markers alone without help closing; step 5 neither has a "?" (phones and board cards are outside this release)
+5. Open ▶ Executive summary; exit it. Open another tab of the hub, then Settings. Open the meeting board with the Cascaded Priorities card.
+6. Open the Priorities tab on a phone.
+expected: step 1 the markers show and there is no list; step 2 a small bubble opens beside the marker with its number, its heading and its words, one bubble at a time, kept inside the window; step 3 help closes; step 4 the list gives way to the markers alone without help closing; step 5 Help stays in the top bar on every one of them, greyed, and the "?" key does nothing there; back on the matrix it is live again; step 6 the phone's top bar has no Help (phones are outside this release)
 
 ### UAT-PRI-055 — Help costs nothing until "?" is pressed
 persona: superadmin
@@ -714,5 +715,5 @@ modules: help/help.ts help/helpEngine.ts priorities/loadTiming.ts
 preconditions: a super admin, who has the load readout in the Priorities toolbar
 steps:
 1. Close and reopen the app. Open the Priorities tab and open the load readout (the small "n s" figure in the toolbar).
-2. Press "?", close help, and open the load readout again.
-expected: step 1 the list of reads is the one it was before help existed: no line names help, its words or anything it loads; step 2 pressing "?" added no line to the readout (the words come with the app, not from Dataverse)
+2. Press Help, close help, and open the load readout again.
+expected: step 1 the list of reads is the one it was before help existed: no line names help, its words or anything it loads; step 2 pressing Help added no line to the readout (the words come with the app, not from Dataverse)

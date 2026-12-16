@@ -734,18 +734,28 @@ workflow (the asset is replaced) and import again.
 
 ## Help callouts (docs/help-callouts-plan-2026-12-17.md)
 
-The "?" on a screen or a popup: numbered markers on the live screen and
-a list of what each thing is. Stage 0 (the engine, on the Priorities
-matrix) built 2026-12-17; the plan document holds every decision.
+"Help" in the app's top bar, and a "?" in a popup's own header:
+numbered markers on the live screen and a list of what each thing is.
+Stage 0 (the engine, on the Priorities matrix) built 2026-12-17; the
+plan document holds every decision.
 
-- **A screen imports ONLY `app/src/help/help.ts`**: `helpName("pri.matrix.year", el)`
-  on a thing a callout points at, `helpButton("pri.matrix", root)` for
-  the "?". The engine (`helpEngine.ts`), its rules (`model.ts`), its
+- **A SCREEN is opened from the top bar, a POPUP from its own header**
+  (Ben, 2026-12-17, after testing a "?" in the matrix's toolbar: "Could
+  this always live at the top right of the app?"). A screen says it has
+  callouts with `helpSurface("pri.matrix", root)` where it is drawn, and
+  `helpNone(root)` when what it shows has none (its phone layout); the
+  shell's one Help button (`helpBarButton`, left of Add action) opens
+  the screen on show and is GREYED where there is none. A popup covers
+  the top bar, so it carries `helpButton("pri.popup", root)` beside its
+  ✕. Never put a "?" in a screen's own toolbar.
+- **A screen imports ONLY `app/src/help/help.ts`** (so does the shell —
+  about 1 kB of the `index` chunk's ceiling): `helpName("pri.matrix.year", el)`
+  on a thing a callout points at. The engine (`helpEngine.ts`), its rules (`model.ts`), its
   styles (`helpCss.ts`) and the words (`help/words/*.generated.json`)
   load on the first press of "?" and NEVER before — import gate rule D,
   and the chunk report fails if `helpEngine` or a words file is not a
   chunk of its own. `help.ts` imports nothing. Never put help styles
-  in `style.css` beyond the button's two lines.
+  in `style.css` beyond the buttons' few lines.
 - **The words are written in `docs/help/*.md` and nowhere else** (one
   file a tab, `prefix:` on its second line). After editing one run
   `npm run help` from `app/` and commit the generated JSON with it —

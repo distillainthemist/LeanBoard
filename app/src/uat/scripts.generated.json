@@ -7719,7 +7719,7 @@
      "cases": [
       {
        "id": "UAT-PRI-051",
-       "title": "\"?\" marks what is on the matrix and holds it still",
+       "title": "Help marks what is on the matrix and holds it still",
        "journey": "Journey 11 — Help callouts on the matrix (help callouts plan 2026-12-17, stage 0)",
        "persona": "viewer",
        "modules": [
@@ -7730,15 +7730,15 @@
        ],
        "preconditions": "a desktop window at least 900 px wide; a wall with two or more pillars, several priorities, at least one with a short description and at least one with objectives; the Description and Objectives switches on",
        "steps": [
-        "Priorities tab. Find the round \"?\" at the end of the toolbar, after ⋮, and press it.",
+        "Priorities tab. Press Help in the app's top bar, directly left of ＋ Add action.",
         "Read the list at the side and the numbered markers on the screen.",
         "Point at a marker; point at a line of the list; point at a tile under the veil.",
         "Press a tile, the year, a switch and ＋ Priority through the veil.",
         "Turn the mouse wheel over the matrix.",
         "Press a line of the list whose thing is far down the page."
        ],
-       "expected": "step 1 the screen fades a little and nothing else changes; step 2 a list headed \"The Priorities matrix\" stands at the side, starting under the \"?\" so the toolbar stays in view, with one numbered line for each marked thing in the order they sit on the screen, and each number is on its thing as a small dark circle — never green, amber or red; a thing that repeats is marked once: ONE tile carries the tile's markers (the tile, its coloured edge, its statement, its short description, its three circles, its ⋮), and where that tile has no charts the charts are marked on the first tile that has them; a button's line is headed by the button's own words (\"▶ Executive summary\", \"＋ Priority\"); step 3 the marker grows, its line is lit and a ring is drawn round its thing, whichever of the three was pointed at, and only one ring shows at a time; step 4 nothing is opened, changed or switched — a press on a marked thing only lights its line; step 5 the page scrolls under the veil and the markers stay on their things; step 6 the page scrolls to bring the thing into view and it is ringed",
-       "hash": "68ba1b6d",
+       "expected": "step 1 Help wears the top bar's own button, like Report and Settings; the screen fades a little, Help turns dark and nothing else changes; step 2 a list headed \"The Priorities matrix\" stands at the side, starting under the top bar and the matrix's toolbar so both stay in view, with one numbered line for each marked thing in the order they sit on the screen, and each number is on its thing as a small dark circle — never green, amber or red; a thing that repeats is marked once: ONE tile carries the tile's markers (the tile, its coloured edge, its statement, its short description, its three circles, its ⋮), and where that tile has no charts the charts are marked on the first tile that has them; a button's line is headed by the button's own words (\"▶ Executive summary\", \"＋ Priority\"); step 3 the marker grows, its line is lit and a ring is drawn round its thing, whichever of the three was pointed at, and only one ring shows at a time; step 4 nothing is opened, changed or switched — a press on a marked thing only lights its line; step 5 the page scrolls under the veil and the markers stay on their things; step 6 the page scrolls to bring the thing into view and it is ringed",
+       "hash": "bc154aee",
        "changed": "2026-12-17"
       },
       {
@@ -7753,13 +7753,13 @@
        ],
        "preconditions": "as UAT-PRI-051; a second person who cannot manage the organisation; a moment when nothing is waiting for a decision and one when something is",
        "steps": [
-        "As the owner, with the Objectives switch on, press \"?\" and count the lines. Close help, turn Objectives off, press \"?\" again.",
-        "Close help, turn Description off, press \"?\" again.",
-        "As the person who cannot manage the organisation, press \"?\" on the same wall.",
-        "With something proposed or cascaded to the organisation, press \"?\"; then again once it has been answered."
+        "As the owner, with the Objectives switch on, press Help and count the lines. Close help, turn Objectives off, press Help again.",
+        "Close help, turn Description off, press Help again.",
+        "As the person who cannot manage the organisation, press Help on the same wall.",
+        "With something proposed or cascaded to the organisation, press Help; then again once it has been answered."
        ],
        "expected": "step 1 with Objectives off there is no line \"The charts\" and the lines after it carry the next numbers, with no gap; step 2 there is no line \"The short description\"; step 3 there is no line for ＋ Priority, for Health check or for a tile's ⋮, and the numbering has no gap; step 4 while something waits there is a line for the \"n awaiting a decision\" chip and one for \"Waiting for a decision\" on the rows at the foot, and neither once nothing waits",
-       "hash": "6e6a8c3a",
+       "hash": "54b7d552",
        "changed": "2026-12-17"
       },
       {
@@ -7776,17 +7776,17 @@
         "With no text box in use, press the \"?\" key (Shift and /).",
         "Press ↓ several times, then ↑.",
         "Press on the bare veil, away from any marker.",
-        "Press Escape. Open help again and press the \"?\" key. Open it again and press the dark \"?\" in the toolbar. Open it again and press ✕ at the head of the list.",
+        "Press Escape. Open help again and press the \"?\" key. Open it again and press the dark Help in the top bar. Open it again and press ✕ at the head of the list.",
         "Open a priority, type \"?\" into a text box on its Details tab.",
         "With the priority's popup open and nothing typed in, press the \"?\" key."
        ],
-       "expected": "step 1 help opens as if the \"?\" had been pressed; step 2 the lit line moves down and up one at a time, stops at each end, and the ring follows it; step 3 help stays open; step 4 each of the four closes help, the screen is as it was, and the keyboard's place is on the \"?\" in the toolbar; step 5 a \"?\" is typed and help does not open; step 6 help does not open over the popup (the popup has no callouts yet), and the matrix's help does not open behind it",
-       "hash": "cc28993a",
+       "expected": "step 1 help opens as if Help had been pressed; step 2 the lit line moves down and up one at a time, stops at each end, and the ring follows it; step 3 help stays open; step 4 each of the four closes help, the screen is as it was, and the keyboard's place is on Help in the top bar; step 5 a \"?\" is typed and help does not open; step 6 help does not open over the popup (the popup has no callouts yet), and the matrix's help does not open behind it",
+       "hash": "805229e0",
        "changed": "2026-12-17"
       },
       {
        "id": "UAT-PRI-054",
-       "title": "A narrow window gets a bubble; a phone and a board's card get no \"?\"",
+       "title": "A narrow window gets a bubble; Help is greyed where a screen has no callouts",
        "journey": "Journey 11 — Help callouts on the matrix (help callouts plan 2026-12-17, stage 0)",
        "persona": "viewer",
        "modules": [
@@ -7795,14 +7795,15 @@
        ],
        "preconditions": "a desktop browser whose window can be narrowed; a phone; a meeting board that carries the Cascaded Priorities card",
        "steps": [
-        "Narrow the window to between 720 and 900 px and press \"?\".",
+        "Narrow the window to between 600 and 900 px and press Help.",
         "Press a marker; press another; press a marked thing.",
         "Press \"Close help\" at the foot.",
         "Open help in a wide window and narrow the window with help open.",
-        "Open the Priorities tab on a phone. Open the meeting board with the Cascaded Priorities card."
+        "Open ▶ Executive summary; exit it. Open another tab of the hub, then Settings. Open the meeting board with the Cascaded Priorities card.",
+        "Open the Priorities tab on a phone."
        ],
-       "expected": "step 1 the markers show and there is no list; step 2 a small bubble opens beside the marker with its number, its heading and its words, one bubble at a time, kept inside the window; step 3 help closes; step 4 the list gives way to the markers alone without help closing; step 5 neither has a \"?\" (phones and board cards are outside this release)",
-       "hash": "658a4fdd",
+       "expected": "step 1 the markers show and there is no list; step 2 a small bubble opens beside the marker with its number, its heading and its words, one bubble at a time, kept inside the window; step 3 help closes; step 4 the list gives way to the markers alone without help closing; step 5 Help stays in the top bar on every one of them, greyed, and the \"?\" key does nothing there; back on the matrix it is live again; step 6 the phone's top bar has no Help (phones are outside this release)",
+       "hash": "97bfc904",
        "changed": "2026-12-17"
       },
       {
@@ -7818,10 +7819,10 @@
        "preconditions": "a super admin, who has the load readout in the Priorities toolbar",
        "steps": [
         "Close and reopen the app. Open the Priorities tab and open the load readout (the small \"n s\" figure in the toolbar).",
-        "Press \"?\", close help, and open the load readout again."
+        "Press Help, close help, and open the load readout again."
        ],
-       "expected": "step 1 the list of reads is the one it was before help existed: no line names help, its words or anything it loads; step 2 pressing \"?\" added no line to the readout (the words come with the app, not from Dataverse)",
-       "hash": "43df892c",
+       "expected": "step 1 the list of reads is the one it was before help existed: no line names help, its words or anything it loads; step 2 pressing Help added no line to the readout (the words come with the app, not from Dataverse)",
+       "hash": "202b405c",
        "changed": "2026-12-17"
       }
      ]

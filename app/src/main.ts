@@ -6,6 +6,7 @@
 import { setActionAttachmentsProvider, setActionDirectoryProvider, setActionProblemRoad, setActionLinkProvider, setActionCommentTeller, setActionMessageProvider, setActionTeamProvider, setActionViewerProvider, setEndorsementLookup, setRescheduleProvider } from "../../shared/ui/actionLinkProvider";
 import { firstScreenMounted, whenFirstScreenLoaded } from "./store/reads";
 import { el, clear } from "../../shared/ui/dom";
+import { helpBarButton } from "./help/help";
 import { capDateYears } from "../../shared/ui/dateYear";
 import { boardOrigin, REOPEN_PRIORITY_KEY } from "./improvement/boardOrigin";
 import { getLeaveGuard, setLeaveGuard } from "./navGuard";
@@ -145,6 +146,11 @@ modeLink.setAttribute("aria-label", "Settings");
 nav.appendChild(gap);
 nav.appendChild(reportLink);
 nav.appendChild(modeLink);
+// Help (help callouts, docs/help-callouts-plan-2026-12-17.md): one place
+// for every screen, left of Add action (Ben, 2026-12-17). Greyed where
+// the screen on show has no callouts. help.ts is ~1 kB and imports
+// nothing; the engine and the words load when it is pressed.
+nav.appendChild(helpBarButton(nav));
 nav.appendChild(addActionLink);
 bar.append(brand, nav);
 app.appendChild(bar);

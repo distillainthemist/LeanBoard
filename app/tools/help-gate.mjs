@@ -2,7 +2,8 @@
 // help callouts from falling behind the screens they describe.
 //
 //   1. NAMES, BOTH WAYS. Every name in docs/help/*.md is set in the
-//      source (helpName / helpButton), and every name set in the source
+//      source (helpName; helpSurface for a screen, helpButton for a
+//      popup), and every name set in the source
 //      has words. A control that is removed takes its helpName with it,
 //      and the build then fails on the callout left pointing at nothing
 //      — a person never sees it.
@@ -43,7 +44,7 @@ const errors = [];
 const rel = (p) => p.slice(ROOT.length + 1);
 
 // ---- the names set in the source
-const CALL = /\b(helpName|helpButton)\(\s*([^,)]*)/g;
+const CALL = /\b(helpName|helpButton|helpSurface)\(\s*([^,)]*)/g;
 const LITERAL = /^"([a-z0-9.]+)"$/;
 const inSource = new Map(); // name -> { kind, where }
 for (const f of files(SRC)) {
@@ -59,10 +60,10 @@ for (const f of files(SRC)) {
       errors.push(`${rel(f)}:${line}  ${m[1]}: the name must be a plain string, first in the call — the gate cannot read “${m[2].trim().slice(0, 40)}”`);
       continue;
     }
-    const kind = m[1] === "helpButton" ? "surface" : "callout";
+    const kind = m[1] === "helpName" ? "callout" : "surface";
     const was = inSource.get(lit[1]);
     if (was && was.kind !== kind) errors.push(`${rel(f)}:${line}  ${lit[1]} is both a surface and a callout`);
-    if (was && kind === "surface") errors.push(`${rel(f)}:${line}  the surface ${lit[1]} has two “?” buttons (the other: ${was.where})`);
+    if (was && kind === "surface") errors.push(`${rel(f)}:${line}  the surface ${lit[1]} is opened from two places (the other: ${was.where})`);
     if (!was) inSource.set(lit[1], { kind, where: `${rel(f)}:${line}` });
   }
 }
@@ -90,7 +91,7 @@ for (const f of all) {
 // ---- both ways
 for (const [name, kind] of inWords) {
   const src = inSource.get(name);
-  if (!src) errors.push(`${name}  has words, but nothing in the source carries the name (${kind === "surface" ? "helpButton" : "helpName"}) — the control went, or was never named`);
+  if (!src) errors.push(`${name}  has words, but nothing in the source carries the name (${kind === "surface" ? "helpSurface or helpButton" : "helpName"}) — the control went, or was never named`);
   else if (src.kind !== kind) errors.push(`${name}  is a ${kind} in the words and a ${src.kind} in the source (${src.where})`);
 }
 for (const [name, src] of inSource) {

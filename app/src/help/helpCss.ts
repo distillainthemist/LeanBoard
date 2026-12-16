@@ -23,8 +23,7 @@ export const HELP_CSS = `
 .app-help-num { flex: none; width: 20px; height: 20px; margin-top: 1px; border-radius: 50%; background: #26241f; color: #fff; font-size: 11px; font-weight: 600; line-height: 1; display: flex; align-items: center; justify-content: center; }
 .app-help-title { font-weight: 600; }
 .app-help-text { color: var(--ltk-muted, #57534a); }
-.app-help-btn-on { position: fixed; margin: 0; background: #26241f; border-color: #26241f; color: #fff; }
-.app-help-btn-on:hover { color: #fff; }
+.app-help-again, .app-help-again:hover { position: fixed; margin: 0; box-sizing: border-box; background: #26241f; border-color: #26241f; color: #fff; }
 .app-help-bubble { position: fixed; box-sizing: border-box; width: 300px; max-width: calc(100% - 16px); padding: 10px 12px; background: var(--ltk-bg, #fff); border: 1px solid var(--ltk-hairline, #ddd9d1); border-radius: 10px; box-shadow: 0 8px 30px rgba(0, 0, 0, 0.2); font-size: 13px; line-height: 1.4; }
 .app-help-done { position: fixed; left: 50%; bottom: 16px; transform: translateX(-50%); }
 `;

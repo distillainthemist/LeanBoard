@@ -45,7 +45,7 @@ questions taken one at a time, and the plan that follows from them.
 | 1 | Where the words live, and who can change them | **BOTH: shipped words, which a company can override in Settings** (Ben, 2026-12-17: "Option 3"). I recommended the build alone, and told him why: it is the only choice where the build catches every broken callout, and an override can go stale unseen when the shipped words under it are corrected. It makes the work SOLUTION-CARRYING (a place to store the overrides) and adds an editor, about 4 to 5 days. To blunt the risk I named: each override records WHICH shipped words it replaced, so Settings can say "the shipped words have changed since this was written" |
 | 1a | The style of the shipped words | **ASD-STE100 (Simplified Technical English), to about 80%, leaving room for warmth** (Ben, the same message). See "The writing standard" below |
 
-| 2 | How help is opened | **A "?" that belongs to whatever is in front** (Ben, 2026-12-17: "Choice 1"; recommended): at the end of a tab's toolbar, and on a popup's top-right corner just outside the box, drawn by the help layer itself so no screen or popup is changed to carry it; shown only where callouts exist. With it, the "?" key when no box is being typed in (offered with the choice, not objected to). Offered and not taken: one floating "?" in a corner (it collides with Save at the bottom right of popups and ⋮ at the top right), and a key alone |
+| 2 | How help is opened | **CHANGED 2026-12-17 after his test walk — see "The button moves to the top bar" at the foot: Help in the app's top bar for a screen, a "?" in a popup's own header.** As first decided: **A "?" that belongs to whatever is in front** (Ben, 2026-12-17: "Choice 1"; recommended): at the end of a tab's toolbar, and on a popup's top-right corner just outside the box, drawn by the help layer itself so no screen or popup is changed to carry it; shown only where callouts exist. With it, the "?" key when no box is being typed in (offered with the choice, not objected to). Offered and not taken: one floating "?" in a corner (it collides with Save at the bottom right of popups and ⋮ at the top right), and a key alone |
 
 | 3 | Which screens come first | **EVERYTHING THE TRAINING COVERS, on Priorities and Improvement** (Ben, 2026-12-17, changing his first answer one question later: "I was wrong. It should have been everything the training covers - priorities and improvement."). About 110 callouts on 16 screens: the Priorities matrix; a priority's popup, tab by tab; the Add priority dialog; the decision zone; the executive summary; the Improvement list; the new-initiative form; Edit details; an initiative's board overview and header. I had recommended the reading path alone (about 35 on 6) so the engine met real users with the least content; his first answer took that, and this one replaces it. The Problems and Messages cards stay for later (meeting boards are built differently) |
 | 4 | How a callout is read | **MARKERS, WITH A LIST BESIDE THEM** (Ben, the same message: "Choice 1"; recommended): a numbered marker on each thing and one list at the side holding every line; pointing at either lights the other; the help picks the side with fewer markers under it. On a narrow window or a tablet there is no room for the list, and it falls back to a bubble on a press. A callout is a short name and one or two sentences. Offered and not taken: markers with one bubble at a time (a screen cannot be scanned), and every bubble open at once (they overlap on a busy screen) |
@@ -300,3 +300,49 @@ and answered: the "?" is round where every other toolbar button is a
 rounded rectangle, and he asks for it at the top right of the app
 beside the add-action button — which would change decision 2 (a "?"
 that belongs to whatever is in front).
+
+#### The button moves to the top bar (Ben, 2026-12-17, with test 4)
+
+"the styling and position of the question mark are awkward compared to
+other buttons. Could this always live at the top right of the app?
+Next to where the add action button typically lives?"
+
+**Checked against the code first.** The top bar is built once in the
+shell (`main.ts`): Report, Settings, Add action. Every popup covers it
+(a priority's scrim and the ordinary popups are fixed over the whole
+window; the bar has no layer of its own), so a bar button cannot serve
+a popup — the limit raised at decision 2. The button's code moves into
+the shell, the one chunk everyone loads at start.
+
+| Offered | |
+|---|---|
+| 1. The top bar, and a popup's own header | **CHOSEN** ("The top bar, and a popup's own header, build it"; recommended): "Help" in the top bar directly left of Add action, wearing the bar's own button; a popup carries a small "?" in its header beside its ✕; the "?" key works for both |
+| 2. The top bar only | A popup's help by the key alone: unreachable on a tablet |
+| 3. Where it was, restyled | Fixes the look and not the place |
+
+Settled with it, as shown to him: Help stays in the bar GREYED on a
+screen with no callouts (so Report and Settings do not shift from tab
+to tab); no Help on a phone. **This changes decision 2**, which he made
+before seeing it; flagged to him as a change, not objected to.
+
+**Built.** `help.ts`: `helpSurface` / `helpNone` (a screen says whether
+it has callouts), `helpBarButton` (the shell's one button), `helpButton`
+kept for popups (none uses it yet). The engine is handed the button
+that opened it and draws a dark copy of it above the veil. The matrix
+loses its toolbar "?" and says `helpSurface("pri.matrix", wrap)`; its
+phone layout, the executive summary and a board's card say none.
+
+**One more change, found in the harness.** With Help in the top bar the
+list no longer started under the matrix's toolbar, and covered either
+the year and the organisation or ＋ Priority and ⋮. The list now starts
+under WHATEVER stands at the head of its column (`listTop`): the Help
+button and a toolbar's buttons. On the matrix nothing is under it.
+
+**Seen in the harness** (which now has a top bar of the app's own
+shape): Help in the bar, live on the matrix; nothing of help but
+`help.ts` fetched before the press; the list at the right under the
+toolbar with no marker beneath it; Help dark while open, and pressing
+it closes; Escape closes and the keyboard is back on Help; the "?" key
+opens; greyed in the executive summary, where the key does nothing,
+and live again on leaving it; with a priority's popup open the scrim
+lies over Help and the key does nothing.

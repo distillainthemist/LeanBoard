@@ -76,23 +76,25 @@ describe("the list's side", () => {
     expect(listSide([box(20, 100, 50, 30), box(30, 300, 50, 30), box(1300, 100, 50, 30)], vw, vh)).toBe("right");
     expect(listSide([], vw, vh)).toBe("right");
   });
-  it("starts under the screen's own “?” when that is in its column, so the toolbar stays in view", () => {
-    const button = box(1380, 10, 44, 44);
-    expect(listTop("right", button, vw, vh)).toBe(62);
-    expect(listTop("left", button, vw, vh)).toBe(LIST_GAP);
-    expect(listBox("right", vw, vh, 62)).toEqual({ x: vw - LIST_WIDTH - LIST_GAP, y: 62, w: LIST_WIDTH, h: vh - 62 - LIST_GAP });
+  it("starts under what stands at the head of its column: Help in the top bar, a toolbar's buttons", () => {
+    const help = box(1300, 8, 80, 40);
+    const toolbar = box(1200, 60, 120, 44);
+    expect(listTop("right", [help], vw, vh)).toBe(56);
+    expect(listTop("right", [help, toolbar], vw, vh)).toBe(112);
+    expect(listTop("left", [help, toolbar], vw, vh)).toBe(LIST_GAP);
+    expect(listBox("right", vw, vh, 112)).toEqual({ x: vw - LIST_WIDTH - LIST_GAP, y: 112, w: LIST_WIDTH, h: vh - 112 - LIST_GAP });
   });
-  it("does not follow a “?” that is far down the window, or scrolled out above it", () => {
-    expect(listTop("right", box(1380, 500, 44, 44), vw, vh)).toBe(LIST_GAP);
-    expect(listTop("right", box(1380, -200, 44, 44), vw, vh)).toBe(LIST_GAP);
-    expect(listTop("right", null, vw, vh)).toBe(LIST_GAP);
+  it("is not moved down by a thing lower than the top quarter, or scrolled out above the window", () => {
+    expect(listTop("right", [box(1380, 500, 44, 44)], vw, vh)).toBe(LIST_GAP);
+    expect(listTop("right", [box(1380, -200, 44, 44)], vw, vh)).toBe(LIST_GAP);
+    expect(listTop("right", [], vw, vh)).toBe(LIST_GAP);
   });
-  it("counts a toolbar beside the “?” as clear of the list", () => {
-    const button = box(1380, 10, 44, 44);
-    // three things in the top-right toolbar, two at the left edge
-    const things = [box(1200, 10, 80, 44), box(1290, 10, 80, 44), box(1150, 10, 40, 44), box(20, 300, 50, 30), box(20, 400, 50, 30)];
-    expect(listSide(things, vw, vh)).toBe("left");
-    expect(listSide(things, vw, vh, button)).toBe("right");
+  it("counts a toolbar at the head of a column as clear of the list", () => {
+    // three buttons at the top right, a year at the top left and a key lower down on the left
+    const things = [box(1200, 60, 80, 44), box(1290, 60, 80, 44), box(1150, 60, 40, 44), box(20, 60, 80, 44), box(20, 300, 50, 30)];
+    expect(listSide(things, vw, vh)).toBe("right");
+    // …where a list starting at the very top would have had three under it
+    expect(things.filter((b) => overlaps(b, listBox("right", vw, vh))).length).toBe(3);
   });
 });
 
