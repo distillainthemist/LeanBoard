@@ -237,6 +237,10 @@ export const TABLES = [
       // {current, minimum, recordedAt, recordedBy} — build stamps as the
       // bundle carries them (git describe), compared by tag then commits ahead
       ben_releasepolicy: { ...memo(2000), display: "Release policy (JSON)" },
+      // Help callouts, stage 3 (docs/help-callouts-plan-2026-12-17.md):
+      // the app's OWN headings and sentences over the shipped ones, and
+      // its links, on the app's row. One set for the whole app.
+      ben_helpwords: { ...memo(1048576), display: "Help: own words and links (JSON)" },
     },
     key: ["ben_site"],
   },
@@ -282,6 +286,11 @@ export const TABLES = [
       // presentation state follows the person across devices): ticked
       // libraries, list/tiles, density, collapsed tree groups.
       ben_docuijson: { ...memo(20000), display: "Documents UI state (JSON)" },
+      // Help callouts: which screens this person has opened help on
+      // (surface → the shape it had). A column of its own since stage 3:
+      // stage 4 kept it inside ben_preferences, whose 4,000 characters
+      // every other area shares.
+      ben_helpseen: { ...memo(100000), display: "Help: screens opened (JSON)" },
     },
     key: ["ben_userid"],
   },
