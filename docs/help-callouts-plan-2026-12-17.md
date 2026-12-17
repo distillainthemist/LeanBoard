@@ -799,3 +799,15 @@ later build; unit-tested and seen with a seeded old mark).
 | 2, the link: an address without https outlined and its save refused; the link for every screen at the foot of the list, opening a new browser tab from inside the player with help still open; the matrix's own link over it, the Improvement list still on the fallback | **Pass** |
 | 3, finding a callout on another screen and its row lit; the writing notes for three sentences, "click" and a long sentence, and the save going through all the same; an own callout marked "own words" in the search; "Use the shipped words" and the count dropping; the shipped words back in help | **Pass** |
 | 4, the count of use: a figure "of N" for each screen, arriving after the page, no names; a screen newly opened going up by one; the matrix not moving after three more opens; after a restart no dot on screens opened before today (the record moved to its own column and nothing was lost) | **Pass** |
+| 5, a shared piece: one change to a callout that is "Also on" another screen counted on both and shown in both popups; the narrow window with the link beside "Close help"; no line for help's words in the load readout at start | **Pass** |
+
+**Stage 3 closed on dev 2026-12-18: five tests, five passes. Unreleased**,
+with stage 4's dot. The release that carries them is SOLUTION-CARRYING
+(two columns): production imports the managed solution first, installs
+the app, locks older builds.
+
+**Still unseen, and recorded as unseen:** two super admins saving at the
+same moment (dev has one account; unit-tested); an override going stale
+(needs a later build whose shipped words changed; unit-tested, and seen
+in the harness with a seeded old mark); a person who is not a super
+admin finding no Help tab; a tablet's touch.
