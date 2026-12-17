@@ -715,3 +715,10 @@ gains a callout (it needs a later build; the rule has tests); the dot
 in a site's own brand colour; a screen opened straight from a link.
 Stage 3 (a company's own words and each screen's link) is the one
 stage left, and is not walked.
+
+### Stage 3 — a company's own words, and each screen's link (walk begun 2026-12-17)
+
+Offered a release of the dot now or the walk for stage 3 first, Ben
+chose the walk ("Walk stage 2", corrected at once to "3"). I
+recommended releasing the dot first, since it is what tells people
+Help has arrived. The dot stays on dev, unreleased, until he says.
