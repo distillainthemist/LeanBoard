@@ -33,11 +33,12 @@ renames not reaching a meeting's settings.
 Plan approved 2026-12-17; STAGES 0, 1 AND 2 (all of Priorities and
 Improvement: 267 callouts on ten surfaces) RELEASED in v0.108.0 the
 same day, app-only. STAGE 4 (the dot on Help) built and on dev the same day,
-unreleased. STAGE 3 (the app's own words and each screen's link, in
-Settings → Help; a count of use) walked, built and test-walked on dev
-2026-12-18, five tests passed, unreleased. The release that carries
-stages 3 and 4 is SOLUTION-CARRYING: two columns, `ben_helpwords` and
-`ben_helpseen`, and no new table. Set aside at the stage 3 walk: own
+RELEASED in v0.109.0. STAGE 3 (the app's own words and each screen's
+link, in Settings → Help; a count of use) walked, built and test-walked
+on dev 2026-12-18, five tests passed, RELEASED in v0.109.0 the same
+day: SOLUTION-CARRYING, two columns, `ben_helpwords` and
+`ben_helpseen`, and no new table. Every stage of the plan is now
+built and released. Set aside at the stage 3 walk: own
 words for each company or each site; editing a callout in place on its
 screen; names behind the count of use. Owed when callouts reach the initiative board's own
 cards: the inside of the charter and of the trend chart (one callout

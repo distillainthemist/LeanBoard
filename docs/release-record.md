@@ -166,7 +166,13 @@ text stood in `CLAUDE.md` until 2026-12-10 and is unchanged from it.
   told to him with the tests, not walked: "Keep my words"; the count's
   "of how many" is the roster; a callout's number in the editor is its
   place in the words, which can differ from its marker's number on a
-  screen where some things are absent.)
+  screen where some things are absent. THE WORKFLOW: Release run
+  50183547701 green; three assets — `LeanBoardApp_v0.109.0.zip`,
+  `LeanBoardUtilitiesApp_v0.109.0.zip`, `LeanBoard_v0.109.0_managed.zip`;
+  Dev held the tag's own build ("push-gate: OK — dist is v0.109.0")
+  before the tag was pushed. I did not open the managed zip to read
+  the two columns in it: the deploy log shows both created in
+  LeanToolKitData, and the workflow's own check passed.)
   v0.108.0 (2026-12-17, app-only, no schema; Utilities unchanged: HELP
   CALLOUTS ON THE LIVE SCREEN, stages 0, 1 and 2 of
   `docs/help-callouts-plan-2026-12-17.md`, cut at Ben's word ("release
