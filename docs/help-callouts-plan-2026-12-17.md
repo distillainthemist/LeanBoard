@@ -653,3 +653,33 @@ GitHub at his word.)
 | 3, how the dot looks | **A DOT IN THE APP'S OWN COLOUR** (Ben, 2026-12-17: "Choice 1"; recommended): a small filled circle on the top-right corner of Help, and of a popup's "?", in the colour of Add action and the app's other main buttons (`--app-accent`); a site whose brand colour is red gets a red dot, as the rest of its app is. Settled with it, as shown: the tip reads "You have not opened help on this screen yet" or "This screen has new help"; no dot while Help is greyed or open; the dot goes the moment help opens; none on a screen opened straight from a link until the person has been through the home screen; no switch to turn dots off (a small thing to add in My profile if people find them tiresome). Offered and not taken: a dark dot like the markers; the word "New" (no room on a narrow top bar) |
 
 **Walk closed 2026-12-17; build begun on his word.**
+
+#### Stage 4 built (2026-12-17)
+
+| Part | Where |
+|---|---|
+| A screen's SHAPE: which callouts it has, and how many | `helpShape` in `tools/help-parse.mjs`; written a tab a file to `app/src/help/shapes/<prefix>.generated.json` by the compiler |
+| The dot's rule | `helpFresh(was, now)` in `app/src/help/help.ts`: never opened; or the set changed and did not shrink |
+| The dot itself | `.app-help-new` on Help and on a popup's "?", in `--app-accent`; its tip says which of the two it is |
+| Each tab tells the dot its screens | `helpShapes(…)` in the eight files that open a surface; the help gate refuses a file that opens one and does not |
+| The record | `help.seen` in the person's preferences, written by `markHelpSeen` (`store/config.ts`), only when it changes |
+| No read for the dot | the hub hands the record over from the preferences it reads at start (`helpSeen`, `screens/hub.ts`) |
+| Tests | 8 more in `helpModel.test.ts` and `helpWords.test.ts`; UAT-PRI-061 and 062 |
+
+**Seen in the harness, by a picture and presses at each button's
+place** (the harness stands in for the hub with `?seen=none`, a person
+who has opened help nowhere): the dot on Help in the top bar, blue, tip
+"You have not opened help on this screen yet"; gone after a real press
+on Help, with the tip back to "What is on this screen"; the record
+saved as `help.seen["pri.matrix"]` beside the person's other
+preferences, which were kept; the dot on a priority's "?" until it was
+pressed, and still gone after a change of tab; with an older record for
+the popup handed over, the dot back and the tip "This screen has new
+help"; with a record of MORE callouts than now, no dot.
+[pictures/stage4-dot-harness.jpg](help/pictures/stage4-dot-harness.jpg).
+
+**NOT seen anywhere.** The real hub handing the record over at start
+(the harness has no hub); the dot surviving a restart of the app; no
+dot on a screen opened straight from a link, and the record still
+written there; the dot in a site's own brand colour. All in
+UAT-PRI-061 and 062.

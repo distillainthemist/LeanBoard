@@ -8,7 +8,8 @@
 
 import { el, clear } from "../../../shared/ui/dom";
 // help callouts: Edit details is the surface "imp.edit" (docs/help/improvement.md)
-import { helpButton, helpName } from "../help/help";
+import { helpButton, helpName, helpShapes } from "../help/help";
+import IMP_SHAPES from "../help/shapes/imp.generated.json";
 import { modalHelp } from "../priorities/dialogs";
 import { parseOrgTree } from "../../../shared/schema/meeting";
 import { appPalettes, improvementSettingsJson, orgJson, prioritySettingsJson, siteCompanies } from "../store/config";
@@ -31,6 +32,9 @@ import { hasOwnReadings, removedForGood } from "./metricRemoval";
 import { renderInitiativeForm } from "./initiativeForm";
 import { buildProcessTree } from "../processes/model";
 import { allSiteProcessRoots, listProcessNodes } from "../store/processes";
+
+// help callouts: the dot on Help needs to know this tab's screens
+helpShapes(IMP_SHAPES);
 
 const btn = (label: string, cls = "app-btn"): HTMLButtonElement => {
   const b = el("button", cls, label) as HTMLButtonElement;

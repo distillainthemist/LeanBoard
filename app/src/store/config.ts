@@ -775,6 +775,29 @@ export async function mergeUserPrefs(whoId: string, patch: Record<string, unknow
   await saveUserPrefs(whoId, JSON.stringify({ ...cur, ...patch }));
 }
 
+/** Help callouts (stage 4): this person opened help on a surface. The
+ *  record is `help.seen` in their preferences — surface → the shape it
+ *  had ("hash:count"). Read afresh, set the one entry, write: the keys
+ *  of every other area are kept. Returns everything the record holds,
+ *  so the caller need not read it again; writes nothing when the entry
+ *  is already there. */
+export async function markHelpSeen(whoId: string, surface: string, mark: string): Promise<Record<string, string>> {
+  const raw = await userPrefsJson(whoId);
+  let cur: Record<string, unknown> = {};
+  try {
+    const o = JSON.parse(raw || "{}") as unknown;
+    if (o && typeof o === "object" && !Array.isArray(o)) cur = o as Record<string, unknown>;
+  } catch {
+    cur = {};
+  }
+  const help = cur.help && typeof cur.help === "object" ? (cur.help as Record<string, unknown>) : {};
+  const was = help.seen && typeof help.seen === "object" ? (help.seen as Record<string, string>) : {};
+  if (mark === "" || was[surface] === mark) return was;
+  const seen = { ...was, [surface]: mark };
+  await saveUserPrefs(whoId, JSON.stringify({ ...cur, help: { ...help, seen } }));
+  return seen;
+}
+
 export async function saveUserPrefs(whoId: string, prefsJson: string): Promise<void> {
   await upsertWhere(
     Ben_ltkuserprefsesService,

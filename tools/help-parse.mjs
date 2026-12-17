@@ -203,6 +203,22 @@ export function helpRev(surface) {
   return h.toString(16).padStart(8, "0");
 }
 
+/** A surface's SHAPE: which callouts it has, and how many — "hash:n".
+ *  It changes when a callout is added, removed or renamed, and NOT
+ *  when one is reworded or moved. The dot on Help comes back when a
+ *  screen's shape has changed and has not shrunk (stage 4 walk, item
+ *  2): a screen gained a callout. */
+export function helpShape(surface) {
+  const ids = surface.callouts.map((c) => c.id).sort();
+  const s = ids.join("|");
+  let h = 0x811c9dc5;
+  for (let i = 0; i < s.length; i++) {
+    h ^= s.charCodeAt(i);
+    h = Math.imul(h, 0x01000193) >>> 0;
+  }
+  return `${h.toString(16).padStart(8, "0")}:${ids.length}`;
+}
+
 // ---- the writing standard (decision 1a; stage 0 walk, item 5) ----------
 // ASD-STE100's writing rules that a machine can test, held to by 80% of
 // the shipped callouts. The approved-word dictionary is a guide, not a

@@ -8,7 +8,8 @@ import { el, clear } from "../../../shared/ui/dom";
 // help callouts: the editor sits in the initiative form and under a
 // priority's own measures, so it names its parts under "shared."; its Add
 // metric popup is the surface "imp.metric" (docs/help/improvement.md)
-import { helpButton, helpName } from "../help/help";
+import { helpButton, helpName, helpShapes } from "../help/help";
+import IMP_SHAPES from "../help/shapes/imp.generated.json";
 import { modalHelp } from "../priorities/dialogs";
 import { promptConfirm } from "../prompts";
 import { listDrivers, saveDriver } from "../store/valueDrivers";
@@ -22,6 +23,9 @@ import { EditOption, optionsUnset, savedOptions, starterOptions } from "./option
 import { DriverNode, isLeaf, newNode, pathOf } from "./vdt/model";
 import { DriverLink, openDriverLinkPicker } from "./vdt/linkPicker";
 import { hasOwnReadings, leaveDriverWords, removeDriverMetricWords, removeMetricWords } from "./metricRemoval";
+
+// help callouts: the dot on Help needs to know this tab's screens
+helpShapes(IMP_SHAPES);
 
 const btn = (label: string, cls = "app-btn"): HTMLButtonElement => {
   const b = el("button", cls, label) as HTMLButtonElement;

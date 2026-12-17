@@ -47,6 +47,7 @@ export const SHARED: string;
 export function parseHelpMarkdown(text: string, file?: string): ParsedHelp;
 export function resolveHelp(files: ParsedHelp[]): { files: { prefix: string; surfaces: ResolvedHelpSurface[] }[]; errors: string[] };
 export function helpRev(surface: { title: string; callouts: { id: string; title: string; text: string; at?: string; in?: string }[] }): string;
+export function helpShape(surface: { callouts: { id: string }[] }): string;
 export const COMMAND_WORDS: string[];
 export const AVOID_WORDS: Record<string, string>;
 export const LIMITS: { sentences: number; titleWords: number; instructionWords: number; descriptionWords: number; share: number };

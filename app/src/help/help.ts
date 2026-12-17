@@ -10,6 +10,9 @@
 //   helpNone(wrap)                        …and when it is showing none
 //   helpButton("pri.popup", box)          the "?" in a POPUP's own header
 //   helpBarButton()                       "Help" in the app's top bar
+//   helpShapes(json)                      a tab tells the dot its screens
+//   helpSeen(record)                      the home screen hands over what
+//                                         this person has opened
 //
 // A screen is opened from the top bar (Ben, 2026-12-17: one place, left
 // of Add action). A popup covers the top bar, so it carries its own "?"
@@ -46,6 +49,70 @@ export function helpNone(root: HTMLElement): void {
   document.dispatchEvent(new Event(CHANGED));
 }
 
+// ---- the dot (stage 4): on Help, and on a popup's "?", wherever this
+// person has not opened help yet, or the screen has gained a callout
+// since they did. It never causes a read: the home screen hands over
+// the person's record when it has it; until then there is no dot.
+/** A surface's shape now: "hash:count" (tools/help-parse.mjs helpShape). */
+const shapes: Record<string, string> = {};
+/** What this person had seen: surface → the shape it had. null: not known yet. */
+let seen: Record<string, string> | null = null;
+const NEW = "app-help-new";
+
+/** A tab tells help the shapes of its surfaces (help/shapes/*.generated.json). */
+export function helpShapes(m: Record<string, string>): void {
+  Object.assign(shapes, m);
+}
+
+/** "": nothing new. "first": never opened. "more": it has gained a
+ *  callout — the set changed and did not shrink. Pure, for the tests. */
+export function helpFresh(was: string | undefined, now: string | undefined): "" | "first" | "more" {
+  if (!now) return "";
+  if (!was) return "first";
+  const [h, n] = was.split(":");
+  const [h2, n2] = now.split(":");
+  return h !== h2 && Number(n2) >= Number(n) ? "more" : "";
+}
+
+function dot(b: HTMLElement, surface: string, tip: string): void {
+  const f = seen === null ? "" : helpFresh(seen[surface], shapes[surface]);
+  b.classList.toggle(NEW, f !== "");
+  b.title = f === "first" ? "You have not opened help on this screen yet" : f === "more" ? "This screen has new help" : tip;
+}
+const dots = (): void => {
+  refreshBar();
+  for (const b of Array.from(document.querySelectorAll<HTMLElement>("[data-help-for]"))) dot(b, b.getAttribute("data-help-for") ?? "", POPUP_TIP);
+};
+
+/** The home screen hands over what this person has opened (their saved
+ *  preferences, already read at start). */
+export function helpSeen(m: Record<string, string>): void {
+  seen = m;
+  dots();
+}
+
+/** Help was opened on a surface. Returns the mark to SAVE for this
+ *  person, or "" when their record already has it. `known`: what the
+ *  record says, where the engine had to read it (no home screen yet). */
+export function helpOpened(surface: string, known?: Record<string, string>): string {
+  if (known) seen = { ...known, ...(seen ?? {}) };
+  const now = shapes[surface];
+  if (!now) {
+    if (known) dots();
+    return "";
+  }
+  if (seen === null) return now;
+  const changed = seen[surface] !== now;
+  seen[surface] = now;
+  if (changed || known) dots();
+  return changed ? now : "";
+}
+/** Whether this person's record has been handed over. */
+export const helpKnown = (): boolean => seen !== null;
+
+const BAR_TIP = "What is on this screen";
+const POPUP_TIP = "What is in this popup";
+
 const typing = (t: EventTarget | null): boolean => t instanceof HTMLElement && (t.isContentEditable || /^(INPUT|TEXTAREA|SELECT)$/.test(t.tagName));
 const shown = (n: Element): boolean => {
   const r = n.getBoundingClientRect();
@@ -81,7 +148,10 @@ function openScreen(): void {
 /** "Help" is greyed on a screen with no callouts: it stays in the bar,
  *  so its neighbours do not shift from tab to tab. */
 function refreshBar(): void {
-  if (bar !== null) bar.disabled = screenSurface() === null;
+  if (bar === null) return;
+  const root = screenSurface();
+  bar.disabled = root === null;
+  dot(bar, root?.getAttribute(SURFACE) ?? "", BAR_TIP);
 }
 
 let keyed = false;
@@ -121,7 +191,7 @@ export function helpBarButton(nav: HTMLElement): HTMLButtonElement {
   const word = document.createElement("span");
   word.textContent = "Help";
   b.append(icon, word);
-  b.title = "What is on this screen";
+  b.title = BAR_TIP;
   b.setAttribute("aria-label", "Help: what is on this screen");
   b.disabled = true;
   b.addEventListener("click", openScreen);
@@ -143,9 +213,9 @@ export function helpButton(surface: string, root: HTMLElement, cls = ""): HTMLBu
   b.type = "button";
   b.className = "app-btn app-help-btn" + (cls !== "" ? ` ${cls}` : "");
   b.textContent = "?";
-  b.title = "What is in this popup";
   b.setAttribute("aria-label", "Help: what is in this popup");
   b.setAttribute("data-help-for", surface);
+  dot(b, surface, POPUP_TIP);
   b.addEventListener("click", () => open(surface, root, () => (b.isConnected ? b : root.querySelector<HTMLElement>(`[data-help-for="${surface}"]`))));
   listenForKey();
   return b;

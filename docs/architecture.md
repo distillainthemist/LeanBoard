@@ -1214,11 +1214,23 @@ screen and one list of what each thing is
   title row, by `modalHelp`). The engine catches its keys at the
   window, so Escape closes help and not the popup beneath.
 
+- **The dot.** A person's record of what they have opened is
+  `help.seen` in their preferences row (`ben_ltkuserprefs`, no schema
+  change): surface → that surface's SHAPE when they opened it (a hash
+  of its callouts' names, and their count). `tools/help-compile.mjs`
+  writes each tab's shapes to `app/src/help/shapes/<prefix>.generated.json`,
+  which the tab's own code hands to `help.ts` (`helpShapes`). The hub
+  hands over the record from the preferences it already reads at start
+  (`helpSeen`); `help.ts` puts the dot on Help and on a popup's "?"
+  where the record has no entry, or the shape has changed and not
+  shrunk. Opening help writes the entry through `markHelpSeen`
+  (`store/config.ts`), only when it differs.
+
 Stage 1 (2026-12-17) added the rest of Priorities; stage 2 (the same
 day) added Improvement: the list, a new initiative, Edit details, the
 Add metric popup and an initiative's board. Ten surfaces in all, 267
-callouts placed, 206 written. Stages 3 and 4 (a company's own words and
-links, the dot) are not built. No table yet: the override
+callouts placed, 206 written. Stage 4 (the dot) was built the same day.
+Stage 3 (a company's own words and links) is not built. No table yet: the override
 table arrives with stage 3.
 
 ## 4. The document management system

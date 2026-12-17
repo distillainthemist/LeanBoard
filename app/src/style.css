@@ -4089,6 +4089,10 @@ button.app-cp-card-held { opacity: 0.72; }
 .app-modal-titlerow > .app-modal-title { flex: 1; min-width: 0; }
 .app-modal-titlerow > .app-help-btn { width: 36px; min-width: 36px; min-height: 36px; }
 .app-link-help .app-mode-icon { font-weight: 600; font-size: 16px; }
+/* the dot (stage 4): help here that this person has not opened, in the
+   app's own colour — the top bar's, not a status colour */
+.app-help-new { position: relative; }
+.app-help-new::after { content: ""; position: absolute; top: -4px; right: -4px; width: 10px; height: 10px; border-radius: 50%; background: var(--app-accent, #2563eb); box-shadow: 0 0 0 2px #fff; }
 .app-cp-tv { font-size: 1.4em; padding: 16px 22px 30px; }
 .app-cp-tv .app-cp-vision { font-size: 21px; padding: 16px 22px; }
 .app-cp-tv .app-cp-label { font-size: 13px; }

@@ -5,7 +5,8 @@
 import { el, clear } from "../../../shared/ui/dom";
 import type { PersonRef } from "../store/config";
 import type { RosterPerson } from "../store/mappers";
-import { helpButton, helpName } from "../help/help";
+import { helpButton, helpName, helpShapes } from "../help/help";
+import PRI_SHAPES from "../help/shapes/pri.generated.json";
 import {
   OrgRef,
   Pillar,
@@ -30,6 +31,9 @@ import {
   SubPillarRow,
   subPillarPlan,
 } from "./model";
+
+// help callouts: the dot on Help needs to know this tab's screens
+helpShapes(PRI_SHAPES);
 
 /** The org tree as the screen sees it (from the site-settings rows). */
 export interface OrgTree {

@@ -25,6 +25,7 @@
 import { el, ensureStylesheet } from "../../../shared/ui/dom";
 import { placePopup } from "../../../shared/ui/placePopup";
 import { HELP_CSS } from "./helpCss";
+import { helpKnown, helpOpened } from "./help";
 import {
   NARROW_BELOW,
   cleanLabel,
@@ -77,8 +78,28 @@ export async function toggleHelp(at: HelpAt): Promise<void> {
     const surface = words.surfaces.find((s) => s.id === at.surface);
     if (!surface || !at.root.isConnected || current) return;
     current = mount(surface, at);
+    void recordSeen(surface.id);
   } finally {
     loading = false;
+  }
+}
+
+/** This person has now opened help on this surface (stage 4). The dot
+ *  goes at once; the record is written only when it changes, so opening
+ *  help again costs nothing. Where the home screen has not handed the
+ *  record over (a screen opened by a link), it is read here, once. */
+async function recordSeen(surface: string): Promise<void> {
+  try {
+    const known = helpKnown();
+    const mark = helpOpened(surface);
+    if (known && mark === "") return;
+    const [{ currentViewer }, { markHelpSeen }] = await Promise.all([import("../runtime"), import("../store/config")]);
+    const who = currentViewer()?.objectId ?? "";
+    if (who === "") return;
+    const record = await markHelpSeen(who, surface, mark);
+    if (!known) helpOpened(surface, record);
+  } catch {
+    /* the dot is a nicety: a failed write never troubles help */
   }
 }
 

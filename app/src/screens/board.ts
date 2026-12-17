@@ -21,7 +21,8 @@ import {
 import { parseMeetingInfo } from "../../../shared/schema/meeting";
 import { openDialog } from "../../../shared/ui/dialog";
 import { clear, el } from "../../../shared/ui/dom";
-import { helpNone, helpSurface } from "../help/help";
+import { helpNone, helpShapes, helpSurface } from "../help/help";
+import IMP_SHAPES from "../help/shapes/imp.generated.json";
 import { statusChip } from "../../../shared/ui/format";
 import { boardUrl, LATEST, latestInstanceIso } from "../links";
 import { bootFail, showLoading } from "../loading";
@@ -59,6 +60,9 @@ import {
 } from "../store/instances";
 import { boundContent, embedPreloadEnabled, initiativeBinds, joinTiles, liveTilesEnabled, liveWanted, WORKING_FOLDER } from "../store/tiles";
 import { MenuEntry, MenuHandle, menuItem, openMenu } from "../menu";
+
+// help callouts: the dot on Help needs to know this tab's screens
+helpShapes(IMP_SHAPES);
 
 /** Remembers the live-tiles comparison toggle per browser. */
 const LIVE_TILES_KEY = "ltk.liveTiles";

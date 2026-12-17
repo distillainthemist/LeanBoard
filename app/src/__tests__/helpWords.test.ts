@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { parseHelpMarkdown, resolveHelp, helpRev, styleFaults, styleReport, isInstruction, sentencesOf, LIMITS, type ParsedHelpCallout } from "../../../tools/help-parse.mjs";
+import { parseHelpMarkdown, resolveHelp, helpRev, helpShape, styleFaults, styleReport, isInstruction, sentencesOf, LIMITS, type ParsedHelpCallout } from "../../../tools/help-parse.mjs";
 
 // Help callouts (docs/help-callouts-plan-2026-12-17.md): reading the
 // words file, and the writing standard the build measures.
@@ -64,6 +64,23 @@ describe("the words file", () => {
     expect(helpRev({ ...s, callouts: s.callouts.slice(0, 2) })).not.toBe(rev);
     expect(helpRev({ ...s, callouts: [s.callouts[1]!, s.callouts[0]!, s.callouts[2]!] })).not.toBe(rev);
     expect(helpRev({ ...s, callouts: s.callouts.map((c, i) => (i === 0 ? { ...c, text: c.text + " Now." } : c)) })).not.toBe(rev);
+  });
+});
+
+describe("a surface's shape, for the dot", () => {
+  const s = { callouts: [{ id: "pri.matrix.year" }, { id: "pri.matrix.tile" }, { id: "pri.matrix.tile.edge" }] };
+  it("is which callouts it has and how many", () => {
+    expect(helpShape(s)).toMatch(/^[0-9a-f]{8}:3$/);
+  });
+  it("does not change when callouts are reworded or reordered", () => {
+    expect(helpShape({ callouts: [s.callouts[2]!, s.callouts[0]!, s.callouts[1]!] })).toBe(helpShape(s));
+  });
+  it("changes when one is added, removed or renamed", () => {
+    const added = helpShape({ callouts: [...s.callouts, { id: "pri.matrix.new" }] });
+    expect(added).not.toBe(helpShape(s));
+    expect(added.endsWith(":4")).toBe(true);
+    expect(helpShape({ callouts: s.callouts.slice(0, 2) }).endsWith(":2")).toBe(true);
+    expect(helpShape({ callouts: [s.callouts[0]!, s.callouts[1]!, { id: "pri.matrix.tile.rim" }] })).not.toBe(helpShape(s));
   });
 });
 

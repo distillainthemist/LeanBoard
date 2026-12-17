@@ -14,7 +14,7 @@ import { orgKey, orgRef } from "../src/priorities/model";
 import { seed } from "./prioritiesSeed";
 import { rememberShared } from "../src/sessionView";
 import { mountPriorities } from "../src/priorities/prioritiesScreen";
-import { helpBarButton } from "../src/help/help";
+import { helpBarButton, helpSeen } from "../src/help/help";
 import { setActionLinkProvider, setActionViewerProvider } from "../../shared/ui/actionLinkProvider";
 import { priorityOfKey, priorityTarget } from "../../shared/schema/actionLinks";
 import { priorityStatement } from "../src/store/priorities";
@@ -48,6 +48,9 @@ void (async () => {
   // bar of the same shape — header.app-bar > nav.app-nav — above the host
   const nav = document.querySelector<HTMLElement>("#bar .app-nav");
   if (nav) nav.appendChild(helpBarButton(nav));
+  // the home screen hands help the person's record at start; ?seen=none
+  // stands in for a person who has opened help nowhere (the dot shows)
+  if (new URLSearchParams(location.search).get("seen") === "none") helpSeen({});
   // the replay of report 2 (issue review 2026-12-08), for the console:
   //   __star()     stars the initiative's second metric, as Edit details
   //                would (an initiative write, nothing told to the screen)

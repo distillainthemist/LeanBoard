@@ -47,6 +47,7 @@ import {
   VIEWER_ID,
 } from "../demoData";
 import { el } from "../../../shared/ui/dom";
+import { helpSeen } from "../help/help";
 import { bootFail, showLoading } from "../loading";
 
 /** Everything one hub paint needs — the result of one boot round. */
@@ -189,6 +190,17 @@ async function fetchHubData(viewer: {
   };
 }
 
+/** `help.seen` of a person's preferences: surface → the shape it had. */
+function helpSeenOf(raw: string): Record<string, string> {
+  try {
+    const o = JSON.parse(raw || "{}") as { help?: { seen?: unknown } } | null;
+    const seen = o?.help?.seen;
+    return seen && typeof seen === "object" ? (seen as Record<string, string>) : {};
+  } catch {
+    return {};
+  }
+}
+
 export function mountHub(parent: HTMLElement): () => void {
   const host = editorHost(parent);
   // the My-day rollup pulls boards, roster, actions, org and prefs —
@@ -312,6 +324,9 @@ export function mountHub(parent: HTMLElement): () => void {
     void feedEndorseQueue();
     view.setCanEditSite(true);
     view.setPrefs(parsePrefs(prefsRaw));
+    // help callouts (stage 4): what this person has opened help on is in
+    // the preferences just read — the dot on Help costs no read of its own
+    helpSeen(helpSeenOf(prefsRaw));
     view.setHideSettingsTab(true); // settings live behind the header cog now
     // Standard Documents rides as a hub tab. DYNAMIC import only — the
     // import gate fails the build if the hub (a board-path entry) ever

@@ -10,7 +10,8 @@
 import { el, clear } from "../../../shared/ui/dom";
 // help callouts (docs/help-callouts-plan-2026-12-17.md): the list is the
 // surface "imp.list", the create popup "imp.create" (docs/help/improvement.md)
-import { helpButton, helpName, helpSurface } from "../help/help";
+import { helpButton, helpName, helpShapes, helpSurface } from "../help/help";
+import IMP_SHAPES from "../help/shapes/imp.generated.json";
 import { modalHelp } from "../priorities/dialogs";
 import { isPhoneWindow } from "../phone";
 import { showLoading } from "../loading";
@@ -60,6 +61,9 @@ import { buildTree, childOrgs, orgInTree, pickOrg, pickOwner, siblingOrgs } from
 import { MenuEntry, openMenu } from "../menu";
 import { orgMenuEntries } from "../orgMenu";
 import { placePopup } from "../../../shared/ui/placePopup";
+
+// help callouts: the dot on Help needs to know this tab's screens
+helpShapes(IMP_SHAPES);
 
 const btn = (label: string, cls = "app-btn"): HTMLButtonElement => {
   const b = el("button", cls, label) as HTMLButtonElement;

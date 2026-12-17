@@ -776,3 +776,27 @@ steps:
 3. Close help, go to the last page and press the "?".
 4. With help open press Escape once; then exit the summary and press Help in the top bar.
 expected: step 1 the summary fills the window and covers the app's top bar, so it carries its own "?", styled like the buttons beside it; the list is headed "The executive summary": "Where you are", "The pages", "Expand all", "✕ Exit summary", "PREV and NEXT", and ONE card carrying "A priority", "Its name", "Its owner", "Initiatives", "Priority actions" where it has its own, "Key metrics", "The card's ⋮" for a manager and "Show its initiatives"; step 2 "The columns" and ONE initiative row with the same lines as in a priority's popup, plus "Support needed" for its last column; step 3 "The last page" marks the list of priorities that wait; step 4 Escape closes help and the SUMMARY STAYS OPEN; back on the matrix, Help in the top bar shows the matrix's own callouts
+
+## Journey 13 — The dot on Help (help callouts plan 2026-12-17, stage 4)
+
+### UAT-PRI-061 — A dot on Help where a person has not opened it yet
+persona: viewer
+modules: help/help.ts help/helpEngine.ts screens/hub.ts store/config.ts
+preconditions: a person who has never opened help with this build (a new roster row, or one whose preferences hold no "help" entry); a desktop window
+steps:
+1. Close and reopen the app. From the home screen open the Priorities tab and look at Help in the top bar. Point at it.
+2. Press Help, then close it. Look at Help again.
+3. Open a priority and look at the "?" beside its ✕. Press it, close help, and switch tab inside the popup.
+4. Open the Improvement tab and look at Help. Do NOT press it. Go to another tab of the hub and to Settings, then back to Priorities.
+5. Close and reopen the app, and visit Priorities, a priority and Improvement again.
+expected: step 1 Help carries a small dot on its top-right corner in the app's own colour (the colour of Add action), and its tip reads "You have not opened help on this screen yet"; step 2 while help is open there is no dot, and after closing it the dot is gone for this screen and the tip reads "What is on this screen" again; step 3 the popup's "?" has the same dot until it is pressed, and it stays gone as the tabs change (the popup is one screen); step 4 Improvement's Help has the dot; on a tab with no help and in Settings Help is greyed and carries NO dot; back on Priorities there is still no dot; step 5 after a restart Priorities and the priority's popup have no dot and Improvement still has one — what was opened is remembered for the person
+
+### UAT-PRI-062 — The dot costs no read, and comes back only when a screen gains a callout
+persona: superadmin
+modules: help/help.ts help/helpEngine.ts priorities/loadTiming.ts tools/help-parse.mjs
+preconditions: a super admin with the load readout; UAT-PRI-061 done for the matrix; for step 3, a later build in which the matrix has gained a callout, and another in which a callout was only reworded
+steps:
+1. Close and reopen the app, open Priorities, and open the load readout.
+2. Open the app straight from a link to an initiative's board (not through the home screen) and look at Help.
+3. Install the build in which the matrix gained a callout, reopen the app and look at Help on the matrix. Then the build in which a callout was only reworded.
+expected: step 1 the list of reads has no line for help or for the dot: the home screen's own read of the person's preferences is what the dot uses; step 2 Help is live and carries no dot until the person has been through the home screen (nothing has read their record yet); pressing Help there still records it; step 3 the dot is back on the matrix with the tip "This screen has new help" after the build that added a callout, and is NOT back after the one that only reworded

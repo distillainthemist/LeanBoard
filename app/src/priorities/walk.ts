@@ -19,7 +19,8 @@
 
 import { el, clear } from "../../../shared/ui/dom";
 // help callouts: the summary is the surface "pri.summary" (docs/help/priorities.md)
-import { helpButton, helpName } from "../help/help";
+import { helpButton, helpName, helpShapes } from "../help/help";
+import PRI_SHAPES from "../help/shapes/pri.generated.json";
 import { rememberBoardOrigin } from "../improvement/boardOrigin";
 import type { MetricValue } from "../improvement/metricValues";
 import { initiativeRow, initiativeRowHead, metricTiles, rowRank } from "../improvement/initiativeRow";
@@ -29,6 +30,9 @@ import { todayIso } from "../../../shared/schema/id";
 import type { LifecycleCtx } from "./lifecycle";
 import { partLine, partNone, partView } from "./orgPart";
 import { OrgRef, orgName, parentClosed, Pillar, Priority, ragPaletteKey } from "./model";
+
+// help callouts: the dot on Help needs to know this tab's screens
+helpShapes(PRI_SHAPES);
 
 /** How many metric tiles a card or a row shows before "+n". */
 export const SUMMARY_METRIC_CAP = 4;

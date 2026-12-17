@@ -11,6 +11,9 @@
 //      gate can read it. A name worked out at run time is refused.
 //   3. THE COMPILED WORDS ARE CURRENT: app/src/help/words/*.generated.json
 //      is what docs/help/*.md compiles to (run `npm run help`).
+//   5. THE DOT KNOWS EVERY SURFACE (stage 4): a file that opens a
+//      surface (helpSurface / helpButton) also tells help that tab's
+//      shapes (helpShapes), or its screens would never carry the dot.
 //   4. THE WRITING STANDARD (decision 1a; stage 0 walk, item 5): every
 //      callout that breaks a rule is listed with the rule, and the build
 //      fails when fewer than 80% of callouts pass. Two rules are firm,
@@ -22,7 +25,7 @@
 import { readdirSync, readFileSync, statSync, existsSync } from "node:fs";
 import { join, resolve } from "node:path";
 import { styleReport, LIMITS, SHARED } from "../../tools/help-parse.mjs";
-import { readAll, compiled } from "../../tools/help-compile.mjs";
+import { readAll, compiled, compiledShapes } from "../../tools/help-compile.mjs";
 
 const ROOT = resolve(process.cwd(), "..");
 const SRC = join(ROOT, "app", "src");
@@ -71,6 +74,17 @@ for (const f of DIRS.flatMap((d) => (existsSync(d) ? files(d) : []))) {
   }
 }
 
+// ---- the dot: who opens a surface tells help its tab's shapes
+for (const [name, src] of inSource) {
+  if (src.kind !== "surface") continue;
+  const file = join(ROOT, src.where.replace(/:\d+$/, ""));
+  const text = readFileSync(file, "utf8");
+  const prefix = name.split(".")[0];
+  if (!new RegExp(`shapes/${prefix}\\.generated\\.json`).test(text) || !/\bhelpShapes\(/.test(text)) {
+    errors.push(`${src.where}  ${name} is opened here, but the file does not tell help its shapes: import "../help/shapes/${prefix}.generated.json" and call helpShapes(…)`);
+  }
+}
+
 // ---- the words
 const all = readAll();
 errors.push(...all.errors);
@@ -95,6 +109,8 @@ for (const f of all.files) {
 for (const t of all.targets) {
   const have = existsSync(t.target) ? readFileSync(t.target, "utf8") : "";
   if (have !== compiled(t.surfaces)) errors.push(`docs/help/${t.name}  its compiled words are out of date — run \`npm run help\` and commit ${rel(t.target)}`);
+  const shapes = existsSync(t.shapes) ? readFileSync(t.shapes, "utf8") : "";
+  if (shapes !== compiledShapes(t.surfaces)) errors.push(`docs/help/${t.name}  its compiled shapes are out of date — run \`npm run help\` and commit ${rel(t.shapes)}`);
 }
 
 // ---- both ways

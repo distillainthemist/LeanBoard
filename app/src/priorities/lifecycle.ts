@@ -26,7 +26,8 @@ import { addModeToggle, modal, modalHelp, field, OrgTree, childOrgs, mountPriori
 // help callouts (docs/help-callouts-plan-2026-12-17.md): the popup is ONE
 // surface, "pri.popup" — its header's things and the fronted tab's. Each
 // helpName below is a thing a callout in docs/help/priorities.md points at.
-import { helpButton, helpName } from "../help/help";
+import { helpButton, helpName, helpShapes } from "../help/help";
+import PRI_SHAPES from "../help/shapes/pri.generated.json";
 import { getLeaveGuard, setLeaveGuard } from "../navGuard";
 import { CASCADE_STATUS_WORDS, CascadeGroup, CascadeRow, cascadeRows, cascadeRowsToRead, takeBackOutcome, takeBackWords } from "./cascadeRows";
 import { priorityKey } from "../../../shared/schema/actionLinks";
@@ -79,6 +80,9 @@ import {
   holdsAsWritten,
   orgOf,
 } from "./model";
+
+// help callouts: the dot on Help needs to know this tab's screens
+helpShapes(PRI_SHAPES);
 
 /** What the screen hands the lifecycle UI — its live state and callbacks. */
 export interface LifecycleCtx {

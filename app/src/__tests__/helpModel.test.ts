@@ -21,6 +21,7 @@ import {
 
 // Help callouts (docs/help-callouts-plan-2026-12-17.md): the rules the
 // engine draws by, with no screen in them.
+import { helpFresh } from "../help/help";
 
 const box = (x: number, y: number, w: number, h: number): Box => ({ x, y, w, h });
 
@@ -167,6 +168,27 @@ describe("boxes", () => {
     expect(intersect(box(0, 0, 10, 10), box(10, 0, 10, 10))).toBeNull();
     expect(overlaps(box(0, 0, 10, 10), box(11, 0, 10, 10))).toBe(false);
     expect(overlaps(box(0, 0, 10, 10), box(11, 0, 10, 10), 2)).toBe(true);
+  });
+});
+
+describe("the dot on Help (stage 4)", () => {
+  it("shows where the person has never opened help", () => {
+    expect(helpFresh(undefined, "ab12cd34:20")).toBe("first");
+  });
+  it("is gone once they have, while the screen's callouts stay the same set", () => {
+    expect(helpFresh("ab12cd34:20", "ab12cd34:20")).toBe("");
+  });
+  it("comes back when the screen gains a callout", () => {
+    expect(helpFresh("ab12cd34:20", "ffee0011:21")).toBe("more");
+    // one added and one removed: the set changed and did not shrink
+    expect(helpFresh("ab12cd34:20", "99887766:20")).toBe("more");
+  });
+  it("does not come back for a callout that is only removed", () => {
+    expect(helpFresh("ab12cd34:20", "55443322:19")).toBe("");
+  });
+  it("is never shown for a screen whose shape is not known", () => {
+    expect(helpFresh(undefined, undefined)).toBe("");
+    expect(helpFresh("ab12cd34:20", "")).toBe("");
   });
 });
 

@@ -750,7 +750,8 @@ Priorities: a priority's popup and all its tabs, adding and pulling a
 priority, the decision zone, the executive summary) and stage 2
 (Improvement: the list in its three views, a new initiative and Edit
 details with the Add metric popup, an initiative's board) built
-2026-12-17; the plan document holds every decision.
+2026-12-17 and released in v0.108.0; stage 4 (the dot) built the same
+day; the plan document holds every decision.
 
 - **A SCREEN is opened from the top bar, a POPUP from its own header**
   (Ben, 2026-12-17, after testing a "?" in the matrix's toolbar: "Could
@@ -835,9 +836,22 @@ details with the Add metric popup, an initiative's board) built
   screen, split the piece**: the initiative form is `shared.initform`,
   then `shared.metrics`, then `shared.initend`, so the numbers run down
   the form.
+- **The dot (stage 4).** A dot on Help, and on a popup's "?", on every
+  screen where this person has not opened help (Ben, over my
+  recommendation of a dot only until Help is first found), back when a
+  screen GAINS a callout. A person's record is `help.seen` in their
+  preferences — surface → the shape it had, `helpShape` = "hash of the
+  callout names:how many" — written by ONE function, `markHelpSeen`
+  (`store/config.ts`), and only when it changes. **The dot never causes
+  a read:** the hub hands the record over from the preferences it
+  already reads at start (`helpSeen`), and a screen reached without the
+  hub has no dot. A FILE THAT OPENS A SURFACE (`helpSurface`,
+  `helpButton`) must also import `../help/shapes/<prefix>.generated.json`
+  and call `helpShapes(…)`, or its screens never carry the dot — the
+  help gate refuses the file otherwise. The shapes are a few hundred
+  bytes in each tab's own chunk, never in the shell.
 - Not built: phones, meeting boards and the inside of board cards, a
-  company's own words and each screen's link (stage 3), the dot and
-  "seen" (stage 4).
+  company's own words and each screen's link (stage 3).
 
 ## Key docs
 

@@ -11,12 +11,15 @@
 import { readdirSync, readFileSync, writeFileSync, existsSync, mkdirSync } from "node:fs";
 import { join, dirname } from "node:path";
 import { fileURLToPath } from "node:url";
-import { parseHelpMarkdown, resolveHelp, helpRev, SHARED } from "./help-parse.mjs";
+import { parseHelpMarkdown, resolveHelp, helpRev, helpShape, SHARED } from "./help-parse.mjs";
 
 const here = dirname(fileURLToPath(import.meta.url));
 const root = join(here, "..");
 const docsDir = join(root, "docs", "help");
 const outDir = join(root, "app", "src", "help", "words");
+// each surface's shape, a tab a file: the few bytes the dot needs BEFORE
+// help is opened, carried by the tab's own code (never the words)
+const shapesDir = join(root, "app", "src", "help", "shapes");
 
 /** The bytes a file's resolved surfaces compile to. The gate compares
  *  with this. */
@@ -33,6 +36,11 @@ export function compiled(surfaces) {
     }),
   }));
   return JSON.stringify({ surfaces: out }, null, 1) + "\n";
+}
+
+/** The bytes a file's shapes compile to: { surface: "hash:count" }. */
+export function compiledShapes(surfaces) {
+  return JSON.stringify(Object.fromEntries(surfaces.map((s) => [s.id, helpShape(s)])), null, 1) + "\n";
 }
 
 /** Every words file, parsed, and what they resolve to together. */
@@ -53,7 +61,7 @@ export function readAll() {
   }
   const resolved = errors.length === 0 ? resolveHelp(files.map((f) => f.parsed)) : { files: [], errors: [] };
   errors.push(...resolved.errors);
-  const targets = resolved.files.map((r) => ({ prefix: r.prefix, surfaces: r.surfaces, target: join(outDir, `${r.prefix}.generated.json`), name: prefixes.get(r.prefix) }));
+  const targets = resolved.files.map((r) => ({ prefix: r.prefix, surfaces: r.surfaces, target: join(outDir, `${r.prefix}.generated.json`), shapes: join(shapesDir, `${r.prefix}.generated.json`), name: prefixes.get(r.prefix) }));
   return { files, errors, targets, shared: SHARED };
 }
 
@@ -64,10 +72,12 @@ if (process.argv[1] && fileURLToPath(import.meta.url) === process.argv[1]) {
     process.exit(1);
   }
   mkdirSync(outDir, { recursive: true });
+  mkdirSync(shapesDir, { recursive: true });
   let callouts = 0;
   let surfaces = 0;
   for (const t of all.targets) {
     writeFileSync(t.target, compiled(t.surfaces));
+    writeFileSync(t.shapes, compiledShapes(t.surfaces));
     surfaces += t.surfaces.length;
     callouts += t.surfaces.reduce((n, s) => n + s.callouts.length, 0);
   }

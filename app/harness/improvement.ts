@@ -15,7 +15,7 @@ import { seed } from "./prioritiesSeed";
 import { rememberShared } from "../src/sessionView";
 import { mountImprovement } from "../src/improvement/improvementTab";
 import { mountBoard } from "../src/screens/board";
-import { helpBarButton } from "../src/help/help";
+import { helpBarButton, helpSeen } from "../src/help/help";
 import { todayIso } from "../../shared/schema/id";
 
 const q = new URLSearchParams(location.search);
@@ -36,4 +36,7 @@ void (async () => {
   if (q.get("board") !== "1") mountImprovement(host);
   const nav = document.querySelector<HTMLElement>("#bar .app-nav");
   if (nav) nav.appendChild(helpBarButton(nav));
+  // the home screen hands help the person's record at start; ?seen=none
+  // stands in for a person who has opened help nowhere (the dot shows)
+  if (new URLSearchParams(location.search).get("seen") === "none") helpSeen({});
 })();

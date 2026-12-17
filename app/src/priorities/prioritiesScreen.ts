@@ -90,7 +90,8 @@ import { PDCA_TOKENS } from "../improvement/templateModel";
 import { buildMetricState, loadMetricLasts, loadOwnMetricLasts, ownMetricValues, statusMetricsOf } from "../improvement/metricValues";
 import type { DriverLast, MetricValue } from "../improvement/metricValues";
 import { MenuEntry, openMenu, openPopover } from "../menu";
-import { helpName, helpNone, helpSurface } from "../help/help";
+import { helpName, helpNone, helpShapes, helpSurface } from "../help/help";
+import PRI_SHAPES from "../help/shapes/pri.generated.json";
 import { orgMenuEntries } from "../orgMenu";
 import { copyText } from "../../../shared/ui/clipboard";
 import { LoadMark, loadTimingText, markNote, now as tnow, rowsOf, seconds, slowestFirst } from "./loadTiming";
@@ -153,6 +154,9 @@ import {
   MEASURE_CAP,
   orgOf,
 } from "./model";
+
+// help callouts: the dot on Help needs to know this tab's screens
+helpShapes(PRI_SHAPES);
 
 export interface PrioritiesMountOpts {
   embedded?: boolean;
