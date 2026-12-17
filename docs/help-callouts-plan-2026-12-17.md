@@ -790,3 +790,9 @@ later build; unit-tested and seen with a seeded old mark).
 2,435 tests, the build, `chunk-report: OK` (shell 26,891 bytes of a
 27,669 ceiling; the editor a chunk of its own, about 10.6 kB;
 `overrides` 2.3 kB). Test walk begun with Ben, one test a message.
+
+**Stage 3 test walk (Ben, hosted, 2026-12-18).**
+
+| Test | Result |
+|---|---|
+| 1, a callout in the app's own words: the Help tab, ten screens, an own heading and sentence on "The year", own sentences under a callout headed by its control's label, "2 of 26", both shown in help | **Pass** |
