@@ -811,3 +811,11 @@ same moment (dev has one account; unit-tested); an override going stale
 (needs a later build whose shipped words changed; unit-tested, and seen
 in the harness with a seeded old mark); a person who is not a super
 admin finding no Help tab; a tablet's touch.
+
+**"View as" a plain user (Ben, 2026-12-18): "I did the view as check,
+all OK".** Settings has no Help tab for a person who is not a super
+admin, and help shows them the app's own words. One of the three unseen
+items is closed.
+
+**Released in v0.109.0, 2026-12-18**, at Ben's word ("cut the release"),
+with stage 4's dot. See `docs/release-record.md`.

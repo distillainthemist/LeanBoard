@@ -116,6 +116,57 @@ text stood in `CLAUDE.md` until 2026-12-10 and is unchanged from it.
   review's summary tiles and the task banner heading removed) is
   SOLUTION-CARRYING for the Utilities app only: prod imports the managed
   solution; the LeanBoard app is unchanged. No schema change.
+  v0.109.0 (2026-12-18, SOLUTION-CARRYING: two columns,
+  `ben_helpwords` on `ben_ltksitesettings` and `ben_helpseen` on
+  `ben_ltkuserprefs`, no new table; Utilities unchanged: HELP CALLOUTS,
+  STAGES 3 AND 4 of `docs/help-callouts-plan-2026-12-17.md`, cut at
+  Ben's word ("I did the view as check, all OK, cut the release") —
+  each stage walked item by item, built, pushed to dev and test-walked
+  by him. WHAT IT CARRIED. **The dot (stage 4):** a small dot on Help,
+  and on a popup's "?", on every screen where this person has not
+  opened help, in the app's own colour; gone once opened; back only
+  when a screen GAINS a callout; it costs no read (the home screen
+  hands the record over from the preferences row it already reads).
+  **The app's own words (stage 3):** Settings → Help, for super admins
+  — the ten screens with each one's link, own-word count and count of
+  use; one screen's callouts with the shipped words beside a box for
+  the app's own heading and one for its own sentences; a search across
+  every screen; "Use the shipped words"; a note where the shipped words
+  have changed since an override was written, cleared by "Keep my
+  words"; the writing standard as a quiet note that never stops a save.
+  ONE SET FOR THE WHOLE APP. A heading read off a control stays the
+  control's own; an override of a shared piece's callout changes it on
+  every screen that draws the piece. **Links:** one for each screen and
+  one for every screen without its own, https only, shown as "More
+  about this screen" at the foot of the help list (beside "Close help"
+  in a narrow window), opened in a new browser tab. **The count of
+  use:** how many people have opened help on each screen, of the people
+  on the roster; a person counts once a screen; no names. NOTHING OF IT
+  LOADS AT START: help reads the app's own words once, the first time
+  it is pressed (one column of one row, two seconds at most); the
+  editor is a chunk of its own (about 10.6 kB) loaded with its tab; the
+  shell stands at 26,891 of a 27,669-byte ceiling. A LIMIT FOUND AND
+  REMOVED: stage 4 had kept each person's record inside
+  `ben_preferences`, a 4,000-character box every area shares; it now
+  has a column of its own, and what dev kept the old way is still read
+  (production never had the old form: stage 4 was not released before
+  this). PROD: import the managed solution FIRST, then install the
+  app, then lock older builds; nothing to set up — help is as shipped
+  until a super admin opens Settings → Help. NOT IN IT: own words for
+  each company or each site; editing a callout in place on its screen;
+  names behind the count; phones; meeting boards; the inside of a
+  board's cards. WENT OUT UNSEEN, and recorded as unseen: two super
+  admins saving at the same moment (dev has one account; unit-tested);
+  an override going stale (needs a later build whose shipped words
+  changed; unit-tested, and seen in the harness with a seeded mark);
+  the dot returning when a screen gains a callout (the same); the dot
+  in a site's brand colour; a tablet's touch. SEEN BY BEN: stage 4's
+  two tests, stage 3's five tests, and "View as" a plain user (no Help
+  tab in Settings; the app's own words shown). Decided in the build and
+  told to him with the tests, not walked: "Keep my words"; the count's
+  "of how many" is the roster; a callout's number in the editor is its
+  place in the words, which can differ from its marker's number on a
+  screen where some things are absent.)
   v0.108.0 (2026-12-17, app-only, no schema; Utilities unchanged: HELP
   CALLOUTS ON THE LIVE SCREEN, stages 0, 1 and 2 of
   `docs/help-callouts-plan-2026-12-17.md`, cut at Ben's word ("release
