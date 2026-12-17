@@ -784,3 +784,9 @@ app's row, the link opening a new tab from inside the player, a person
 who is not a super admin, two super admins saving at once (unit-tested
 only), the count over real people, an override going stale (needs a
 later build; unit-tested and seen with a seeded old mark).
+
+**On dev 2026-12-18:** `v0.108.0-25-g9ac8a6c2`, the push log reading
+"App pushed successfully". Gates before it: both type checks, six gates,
+2,435 tests, the build, `chunk-report: OK` (shell 26,891 bytes of a
+27,669 ceiling; the editor a chunk of its own, about 10.6 kB;
+`overrides` 2.3 kB). Test walk begun with Ben, one test a message.
