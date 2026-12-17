@@ -66,6 +66,14 @@
           "x-ms-schema-name": "ben_healthchecks",
           "maxLength": 1048576
         },
+        "ben_helpwords": {
+          "type": "string",
+          "title": "Help: own words and links (JSON)",
+          "x-ms-dataverse-attribute": "ben_helpwords",
+          "x-ms-dataverse-type": "MemoType",
+          "x-ms-schema-name": "ben_helpwords",
+          "maxLength": 1048576
+        },
         "ben_hubtabs": {
           "type": "string",
           "title": "Hub tabs (JSON)",

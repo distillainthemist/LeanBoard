@@ -21,6 +21,7 @@ export interface Ben_ltksitesettingsesBase {
   ben_company?: string;
   ben_departments?: string;
   ben_healthchecks?: string;
+  ben_helpwords?: string;
   ben_hubtabs?: string;
   ben_improvementsettings?: string;
   ben_isarchived?: boolean;

@@ -221,6 +221,10 @@
         "leanboardmessagemarks": {
           "entitySetName": "ben_ltkmessagemarks",
           "logicalName": "ben_ltkmessagemark"
+        },
+        "userprefs": {
+          "entitySetName": "ben_ltkuserprefses",
+          "logicalName": "ben_ltkuserprefs"
         }
       },
       "environmentVariableName": ""

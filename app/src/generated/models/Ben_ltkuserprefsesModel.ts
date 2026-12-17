@@ -17,6 +17,7 @@ export interface Ben_ltkuserprefsesBase {
   ben_docfavoritesjson?: string;
   ben_docuijson?: string;
   ben_docviewsjson?: string;
+  ben_helpseen?: string;
   ben_ltkuserprefsid: string;
   ben_name?: string;
   ben_preferences?: string;
