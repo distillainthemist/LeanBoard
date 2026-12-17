@@ -722,3 +722,14 @@ Offered a release of the dot now or the walk for stage 3 first, Ben
 chose the walk ("Walk stage 2", corrected at once to "3"). I
 recommended releasing the dot first, since it is what tells people
 Help has arrived. The dot stays on dev, unreleased, until he says.
+
+**Read against the code first.**
+
+| Fact | What it means |
+|---|---|
+| The app keeps its company-wide settings as JSON COLUMNS on one table, `ben_ltksitesettings`: a row for the app as a whole (`APP_ROW`) and a row a site. There is no row a company | Overrides need a new COLUMN there, not the new TABLE the plan named. Lighter: no new service, no role grants. Still a schema change, so still a solution to import |
+| `ben_preferences`, where stage 4 keeps who has opened what, is limited to 4,000 characters, and other areas keep theirs there too | **A limit I did not check in stage 4.** The record is about 35 characters a screen: 350 for today's ten, which is safe. With help on many more screens it would crowd the others out, and a row that is too long fails to save for every area. Stage 3 should give the record a column of its own |
+| A super admin's rights are app-wide; a site admin's follow their site | Who edits decides what the natural scope is: item 1 |
+| A person's company is the company of the site in their profile | Words scoped to a company or a site would change when a person changes their site |
+| `allWhere` can ask for chosen columns only | The count of use can read one small column from everyone's row, not their whole preferences |
+| Settings tabs are modules of their own, loaded with the tab | The editor costs nothing until it is opened |
