@@ -797,3 +797,4 @@ later build; unit-tested and seen with a seeded old mark).
 |---|---|
 | 1, a callout in the app's own words: the Help tab, ten screens, an own heading and sentence on "The year", own sentences under a callout headed by its control's label, "2 of 26", both shown in help | **Pass** |
 | 2, the link: an address without https outlined and its save refused; the link for every screen at the foot of the list, opening a new browser tab from inside the player with help still open; the matrix's own link over it, the Improvement list still on the fallback | **Pass** |
+| 3, finding a callout on another screen and its row lit; the writing notes for three sentences, "click" and a long sentence, and the save going through all the same; an own callout marked "own words" in the search; "Use the shipped words" and the count dropping; the shipped words back in help | **Pass** |
