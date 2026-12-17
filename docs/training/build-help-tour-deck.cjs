@@ -5,17 +5,20 @@
 //   →  LeanBoard-Help-self-guided-tour-DRAFT.pptx
 //
 // One slide for each place Help opens, each with: how to get there, how
-// to open Help there, a short list of things to try, and a dashed
-// RECTANGLE where a screenshot is pasted (what to capture is written
-// inside it, and again in the notes). Two slides at the start say how
+// to open Help there, a short list of things to DO in the app — each
+// with the Help line that explains it, for when a person is stuck —
+// and a dashed RECTANGLE where a screenshot is pasted (what to capture
+// is written inside it, and again in the notes). The tasks are about
+// using the app; Help is the guide, not the subject (Ben, 2026-12-17:
+// the first draft's tasks "interrogated help"). Two slides at the start say how
 // Help is opened and when it is there; three more say how the pieces
 // fit and the two basic workflows (cascading a priority, linking an
 // initiative); one at the end is a tick-off.
 //
 // The pages and the lines they name are the app's own: docs/help/*.md.
 // When a callout's title changes there, change it in PAGES below.
-// Every activity only LOOKS: none saves anything, so the tour is safe
-// to take in production.
+// No task saves anything to a priority or an initiative: the ones that
+// fill in a form end with Cancel. So the tour is safe in production.
 //
 // pptxgenjs is NOT a dependency of this repo. Install it somewhere else
 // and point Node at it:
@@ -34,8 +37,10 @@ const OUT = process.env.DECK_OUT || path.join(__dirname, "LeanBoard-Help-self-gu
 
 // ---------------------------------------------------------------- the tour
 /** One slide a page. `go`: how to get there. `open`: how Help is opened
- *  there. `who`: who has it. `tries`: what to try, in order. `shot`: what
- *  the screenshot should show. `notes`: for whoever runs or checks the tour. */
+ *  there. `who`: who has it. `tries`: what to DO, in order — each a
+ *  pair: the task, and the Help line (or lines) that explains it, ""
+ *  for none. `shot`: what the screenshot should show. `notes`: for
+ *  whoever runs or checks the tour. */
 const PAGES = [
   {
     section: "Priorities",
@@ -44,15 +49,16 @@ const PAGES = [
     open: "Press Help in the top bar.",
     who: "Everyone",
     tries: [
-      "Press Help. Read the list from 1 down, and find each number on the screen.",
-      "Point at “The coloured edge” in the list. One tile is ringed. Now find a tile with an edge of another colour.",
-      "Read “The three circles”. Close help, then point at a tile's circles to read why.",
-      "Turn the Objectives switch off and press Help again. Which line has gone?",
-      "With help open, press a tile. Nothing opens: the screen is held still while help is on.",
+      ["Change the year on screen to next year, then come back to this one.", "The year"],
+      ["Show only one pillar. Then show them all again.", "A pillar"],
+      ["Find a priority that is off track, and find out why.", "The coloured edge\nThe three circles"],
+      ["Turn the short descriptions on, and the charts off.", "Description\nObjectives"],
+      ["Go up to the level above yours and look at its priorities. Come back.", "Whose priorities"],
+      ["Copy a link to exactly what you are looking at.", "The ⋮ menu"],
     ],
-    shot: "The Priorities matrix with Help open: the list at the side, the numbered markers, and one tile ringed.",
+    shot: "The Priorities matrix with one pillar filtered, a mix of tile colours in view, and the Description and Objectives switches visible.",
     notes:
-      "This is the first page of the tour, so let it take the longest. The point of activity 4 is that help only marks what is on the screen: with Objectives off there are no charts, so “The charts” leaves the list and the numbers close up. A person who manages the organisation sees more lines than a reader does (＋ Priority, Health check, a tile's ⋮).",
+      "Every task here changes only what this person sees: the year, the filter, the two switches and the organisation are remembered for them and touch nobody else's view.\n\nTask 3 is the one that matters. The edge gives the answer at a glance; pointing at the three circles gives the reasons in words. Nobody sets a status by hand.\n\nA person who manages the organisation also has ＋ Priority and a ⋮ on each tile.",
   },
   {
     section: "Priorities",
@@ -61,16 +67,16 @@ const PAGES = [
     open: "Press the ? beside the ✕, at the top right of the popup.",
     who: "Everyone",
     tries: [
-      "Press ? on the Initiatives tab. The first lines describe the header. They are the same on every tab.",
-      "Find “An initiative”. One row carries its markers. Point at “The star”.",
-      "Press Escape. Help closes and the priority stays open.",
-      "Open the Actions tab and press ?. Switch the card to Kanban and press ? again.",
-      "Open Details and press ?. Read what “Planned end” does.",
-      "Open Cascade and press ?. Read “Its answer”.",
+      ["Open a priority. Find its owner and its primary initiative.", "The facts"],
+      ["Find the initiative that is in most trouble, and read why.", "Its status\nThe reasons"],
+      ["Open that initiative's board. Then come back to the priority.", "An initiative"],
+      ["On the Actions tab, find a late action. Look at the same actions as a Kanban, then a Gantt.", "The views"],
+      ["On the Objectives tab, compare one measure with its plan.", "The charts"],
+      ["On the Cascade tab, find which organisations have accepted this priority.", "Its answer"],
     ],
-    shot: "A priority's popup on the Initiatives tab with help open: the dark ? beside ✕, the list, and one initiative row ringed.",
+    shot: "A priority's popup on the Initiatives tab, with two or more initiatives of different status and the small “i” beside one of them.",
     notes:
-      "The popup covers the top bar, which is why it has a ? of its own. Help follows the tab in front: the header's lines come first on every tab, then that tab's. Commentary and Charter only show for a priority that has a primary initiative. On the Actions tab the lines change with the view (List, Kanban, Gantt).",
+      "The popup is where everything about one priority is read and changed. These tasks walk its tabs in the order a reader needs them: what is being done, how it is going, then where it came from and went.\n\nCommentary and Charter only show for a priority that has a primary initiative. Coming back from an initiative's board with the app's Back reopens the priority.\n\nThe popup covers the top bar, which is why its help is a ? of its own.",
   },
   {
     section: "Priorities",
@@ -79,14 +85,15 @@ const PAGES = [
     open: "Press the ? at the right end of the popup's title.",
     who: "People who manage an organisation",
     tries: [
-      "Press ＋ Priority, then ?. Read “Two ways to add”.",
-      "Below the company level, read “A priority from above” and the two buttons under the list.",
-      "Close help. Switch to “New priority” and press ? again. Read “What is filled in”.",
-      "Press Escape, then Cancel. Nothing is saved.",
+      ["Press ＋ Priority and look at what your organisation could take from above.", "A priority from above"],
+      ["Choose one. See which buttons become live. Do not press them.", "Adopt as-is\nCustomise…"],
+      ["Switch to New priority. Type a statement and choose a sub-pillar.", "Statement\nSub-pillar"],
+      ["Find who would own it, and which years it would run for.", "What is filled in"],
+      ["Press Cancel. Nothing is saved.", ""],
     ],
-    shot: "The Add priority popup with help open, showing the ? at the end of its title and the switch between “Pull from above” and “New priority”.",
+    shot: "The Add priority popup on “New priority”, with a statement typed, a sub-pillar chosen and the line of defaults under them.",
     notes:
-      "＋ Priority shows only for people who manage the organisation on screen, so readers skip this page. At the company level the popup opens straight on the form; below it, it opens on the list of priorities to pull from above, and the switch at the top goes between the two. Hold and Decline open a small prompt that asks why: those prompts have no ?, because the prompt's own sentence is its help.",
+      "This is a rehearsal: the person goes as far as the last button and cancels. To do it for real they press Add, and the priority's Details tab opens next.\n\n＋ Priority shows only for people who manage the organisation on screen. At the company level there is nothing above to pull, so the popup opens straight on the form and tasks 1 and 2 do not apply.\n\nSomeone who may add but not approve sees Propose: what they add waits in the Proposed row for the organisation's owner or an admin.",
   },
   {
     section: "Priorities",
@@ -95,15 +102,16 @@ const PAGES = [
     open: "Press the ? beside ✕ Exit summary. The summary fills the window, so it has its own.",
     who: "Everyone",
     tries: [
-      "Press ?. Read “The pages” and “PREV and NEXT”.",
-      "Point at “Initiatives” and read what the three circles count.",
-      "Close help. Open one priority with the round arrow at its right, and press ? again.",
-      "Go to the last page and press ?. Read “The last page”.",
-      "Close help and press ✕ Exit summary.",
+      ["Step through every page of the summary, forward and back.", "PREV and NEXT"],
+      ["Jump straight to the third page.", "The pages"],
+      ["Open one priority to see its initiatives.", "Show its initiatives"],
+      ["Open every priority on the page at once. Then close them all.", "Expand all"],
+      ["Find an initiative that asked for support, and read what it asked for.", "Support needed"],
+      ["Leave the summary.", "✕ Exit summary"],
     ],
-    shot: "The executive summary with help open: the ? between “Expand all” and “✕ Exit summary”, the list, and one priority's card ringed.",
+    shot: "The executive summary with one priority opened to its initiatives, so the Support needed column is in view.",
     notes:
-      "Help in the top bar cannot be seen here: the summary lies over it. In activity 3 the initiative's row carries the same lines, in the same words, as on a priority's Initiatives tab. That is deliberate: the row is one thing, explained once.",
+      "The summary is the view for a meeting: one sub-pillar a page, each priority with its status, its initiatives and its key metrics. Its last page lists what is waiting for this organisation's answer.\n\nNothing here changes anything. Escape leaves the summary too.",
   },
   {
     section: "Improvement",
@@ -112,15 +120,16 @@ const PAGES = [
     open: "Press Help in the top bar.",
     who: "Everyone",
     tries: [
-      "Press Help. Read “Its status” and “The reasons”.",
-      "Point at “Your role”. Find an initiative where you have one.",
-      "Close help. Switch to Tiles and press Help. Read “Its first metric”.",
-      "Switch to Gantt and press Help. Read “An action's bar” and “Today”.",
-      "Read the “Filters” line. Close help and open Filters to see what it described.",
+      ["Find the initiatives where you hold a role.", "Your role"],
+      ["Find an initiative by a word in its name.", "Search"],
+      ["Narrow the list by status. Then clear the filter.", "Filters"],
+      ["Look at the same initiatives as tiles, then on the Gantt. Find today.", "List, Tiles and Gantt\nToday"],
+      ["Go to another organisation's initiatives. Come back.", "Whose initiatives"],
+      ["Open an initiative's ⋮ and read what it offers. Press Escape.", "The row's ⋮"],
     ],
-    shot: "The Improvement list in its List view with Help open: the list at the side and one initiative's row ringed.",
+    shot: "The Improvement list in its List view with several initiatives of different status, and the search box, Filters and the view buttons in view.",
     notes:
-      "The Filters panel closes as soon as anything else is pressed, so it cannot be open while help is on. Its line sits on the Filters button instead. The same is true of every ⋮ menu in the app.",
+      "Everything here changes only this person's view of the list.\n\nThe list opens on the initiatives where the person holds a role, then those their organisations own, then the rest. An initiative's row is the same row a priority's Initiatives tab shows.\n\nThe Filters panel closes as soon as anything else is pressed, so Help cannot be open over it. Its line in Help sits on the Filters button.",
   },
   {
     section: "Improvement",
@@ -129,15 +138,16 @@ const PAGES = [
     open: "Press the ? at the right end of the popup's title.",
     who: "People who start initiatives",
     tries: [
-      "Press ＋ Initiative, then ?. Read “A template”.",
-      "Close help. Choose a template and press ? again. The lines now run down the form.",
-      "Read “Linked priorities” and “Roles”.",
-      "Read “The rules”.",
-      "Press Escape, then Cancel. Nothing is saved.",
+      ["Press ＋ Initiative and compare the templates on offer.", "A template"],
+      ["Choose one. Type a title and pick the organisation that owns it.", "Title\nSite · department · area"],
+      ["Link it to a priority, and see which one is its primary.", "Linked priorities"],
+      ["Put a person in one of its roles.", "Roles"],
+      ["Look at the metrics the template brings with it.", "A metric"],
+      ["Press Cancel. Nothing is saved.", ""],
     ],
-    shot: "The New initiative popup on its form step with help open, showing the ? at the end of its title.",
+    shot: "The New initiative popup on its form, with a title typed, an organisation picked and a priority linked.",
     notes:
-      "The popup has two steps and one ?. On the first step help marks a template; on the second it marks the form. Each field's line is headed by the field's own label, read off the screen. “The template's fields” is one line, because those fields are whatever the chosen template defines.",
+      "A rehearsal again: fill the form in and cancel. To do it for real they press Create initiative, and the app makes the initiative and its board.\n\nStarted from Add initiative on a priority, the form opens with that priority already linked. An initiative can only be linked to a priority at an organisation the person manages, or one that organisation has taken on.\n\nThe Details group is whatever fields the chosen template defines, so it differs from template to template.",
   },
   {
     section: "Improvement",
@@ -146,15 +156,16 @@ const PAGES = [
     open: "Press the ? at the right end of the popup's title.",
     who: "People who may edit the initiative",
     tries: [
-      "Press ?. The lines are the same as for a new initiative: it is one form.",
-      "Read “Other organisations”.",
-      "Find a metric's row. Read “Its star” and “Its plan and limits”.",
-      "Read “Edit…” to see what it changes.",
-      "Press Escape, then Cancel. Nothing is saved.",
+      ["Open Edit details for an initiative you may edit.", ""],
+      ["Find which priorities it serves, and which is its primary.", "Linked priorities"],
+      ["Add a second organisation it should also show in.", "Other organisations"],
+      ["Make another of its metrics a key metric.", "Its star"],
+      ["Find one metric's plan and its limits. Read them, and leave them as they are.", "Its plan and limits"],
+      ["Press Cancel and discard your changes. Nothing is saved.", ""],
     ],
-    shot: "Edit details with help open, scrolled so that a metric's row and its markers are in view.",
+    shot: "Edit details scrolled to the Metrics group, with two metrics in view and one of them starred.",
     notes:
-      "Edit details is also reached from the ⋮ on an initiative's board. If the initiative has no metric yet, only the buttons that add one have lines. The wheel still scrolls the form while help is on, and pressing a line in the list brings its field into view.",
+      "It is the same form as a new initiative, so nothing here is new to learn: only the Save button differs.\n\nTasks 3 and 4 change the form only: nothing is written until Save details is pressed, and Cancel throws them away. Task 5 is a look, not a change, on purpose: the plan of a metric that is linked to a value driver belongs to the driver. Leave Link…, Promote… and Remove alone in a rehearsal too.\n\nEdit details is also reached from the ⋮ on the initiative's board.",
   },
   {
     section: "Improvement",
@@ -163,14 +174,15 @@ const PAGES = [
     open: "Press the ? at the right end of the popup's title.",
     who: "People who may edit the initiative",
     tries: [
-      "Press ?. Read “Plan (target)” and “The limits”.",
-      "Read “Tracking” and “Cadence”.",
-      "Close help. Change Tracking to a choice from a list and press ? again. “Options” has joined the list.",
-      "Press Escape. Then press Cancel here, and Cancel again in Edit details. Nothing is saved.",
+      ["Give the metric a name and a unit.", "Name\nUnit"],
+      ["Set a plan, and an upper limit.", "Plan (target)\nThe limits"],
+      ["Change how it is tracked to a choice from a list, and look at the options.", "Tracking\nOptions"],
+      ["Set how often a reading is entered.", "Cadence"],
+      ["Press Cancel here. Then Cancel in Edit details. Nothing is saved.", ""],
     ],
-    shot: "The metric popup, open over Edit details, with help open and the lines for Plan and the limits in view.",
+    shot: "The metric popup, open over Edit details, with a name, a unit, a plan and a limit filled in.",
     notes:
-      "This popup opens over another popup, and Escape closes help without closing either. A metric off its plan is one of the things that turns an initiative off track, so the plan and the limits are worth the time. The same editor sits under a priority's own measures, on its Objectives tab.",
+      "A metric off its plan is one of the things that turns an initiative off track, so the plan and the limits are worth the time. A reading beyond a limit shows red.\n\nThe same editor sits under a priority's own measures, on its Objectives tab.\n\nThis popup opens over another popup. Escape closes Help without closing either.",
   },
   {
     section: "Improvement",
@@ -179,14 +191,16 @@ const PAGES = [
     open: "Press Help in the top bar.",
     who: "Everyone",
     tries: [
-      "Press Help. Read “The status band” and “Stage and gate”.",
-      "Read “Current stage, or all”. Close help and try it.",
-      "Press Help again and read “A card”. A card shows a picture of its content, so help does not go inside it.",
-      "Close help. Open the side pane with the handle at the right edge, and press Help. Read “The stages”.",
+      ["Find the stage the initiative is at, and what its gate needs.", "Stage and gate"],
+      ["Show only the cards of the current stage. Then show them all.", "Current stage, or all"],
+      ["Read the latest update, and who wrote it.", "The latest update"],
+      ["Open a card. Look round it, then come back to the board.", "A card"],
+      ["Open the side pane and find each stage's target date.", "The stages"],
+      ["Copy a link to this initiative.", "The ⋮ menu"],
     ],
-    shot: "An initiative's board with Help open: the status band, the cards, and the list at the side.",
+    shot: "An initiative's board with its status band open and several cards under it.",
     notes:
-      "Help is live on an initiative's board and grey on a meeting board: meeting boards have no help yet. With the side pane open the list moves to the other side of the window, so the pane's own markers stay in view.",
+      "Reading only: nothing here writes anything. A person with a role on the initiative also has ＋ Add update and, when a gate is ready, its buttons.\n\nA card on the board shows a picture of its content, so Help says what a card is and does not go inside one. Opening the card shows the real thing.\n\nHelp is live on an initiative's board and grey on a meeting board: meeting boards have no help yet.",
   },
 ];
 
@@ -254,17 +268,29 @@ function shotBox(slide, x, y, w, h, instruction) {
   );
 }
 
-/** A numbered list as rows: a number in a circle and the words, each on a tint. */
+/** A numbered list as rows: a number in a circle and the words, each on
+ *  a tint. An item is a sentence, or a pair [task, the Help line that
+ *  explains it]: the Help line stands at the row's right, in grey. */
 function tries(slide, items, o) {
   const n = items.length;
   const gap = 0.12;
   const h = Math.min(0.95, (o.h - gap * (n - 1)) / n);
+  const hinted = items.some((t) => Array.isArray(t));
+  const hintW = hinted ? 1.95 : 0;
   const size = n >= 6 ? 14 : 15;
-  items.forEach((t, i) => {
+  items.forEach((item, i) => {
+    const [t, hint] = Array.isArray(item) ? item : [item, ""];
     const y = o.y + i * (h + gap);
-    slide.addShape(pres.shapes.ROUNDED_RECTANGLE, { x: o.x, y, w: o.w, h, rectRadius: 0.08, fill: { color: C.background2 }, line: { color: C.background2, width: 0.5 }, objectName: `Activity ${i + 1}` });
+    slide.addShape(pres.shapes.ROUNDED_RECTANGLE, { x: o.x, y, w: o.w, h, rectRadius: 0.08, fill: { color: C.background2 }, line: { color: C.background2, width: 0.5 }, objectName: `Task ${i + 1}` });
     slide.addText(String(i + 1), { shape: pres.shapes.OVAL, x: o.x + 0.16, y: y + (h - 0.4) / 2, w: 0.4, h: 0.4, fill: { color: C.accent1 }, line: { color: C.accent1, width: 0.5 }, fontSize: 13, bold: true, color: C.background1, align: "center", valign: "middle", margin: 0, objectName: `Number ${i + 1}` });
-    slide.addText(t, { x: o.x + 0.72, y, w: o.w - 0.86, h, fontSize: size, color: C.text1, valign: "middle", margin: 0, isTextBox: true, fit: "shrink", objectName: `Activity ${i + 1} words` });
+    slide.addText(t, { x: o.x + 0.72, y, w: o.w - 0.86 - hintW, h, fontSize: size, color: C.text1, valign: "middle", margin: 0, isTextBox: true, fit: "shrink", objectName: `Task ${i + 1} words` });
+    if (hint !== "") {
+      const lines = hint.split("\n");
+      slide.addText(
+        lines.map((l, k) => ({ text: `“${l}”`, options: { breakLine: k < lines.length - 1 } })),
+        { x: o.x + o.w - hintW - 0.14, y, w: hintW, h, fontSize: 12, italic: true, color: C.accent5, align: "right", valign: "middle", margin: 0, isTextBox: true, fit: "shrink", objectName: `Task ${i + 1} help line` }
+      );
+    }
   });
 }
 
@@ -329,7 +355,7 @@ pres.addSection({ title: "Start here" });
 {
   const s = pres.addSlide({ masterName: "LB Title", sectionTitle: "Start here" });
   s.addText("Find your way round with Help", { placeholder: "title" });
-  s.addText("A self-guided tour of Priorities and Improvement. Take it at your own pace, in the app.", { placeholder: "body" });
+  s.addText("A self-guided tour of Priorities and Improvement. Do the tasks in the app, at your own pace. Help is there when you are stuck.", { placeholder: "body" });
   s.addText(
     [
       { text: "Screenshot goes here", options: { bold: true, fontSize: 14, color: C.background1, breakLine: true } },
@@ -338,7 +364,7 @@ pres.addSection({ title: "Start here" });
     { shape: pres.shapes.RECTANGLE, x: 8.6, y: 1.5, w: 4.1, h: 4.5, fill: { color: C.text2 }, line: { color: C.background2, width: 1.25, dashType: "dash" }, align: "left", valign: "middle", margin: 16, objectName: "Screenshot goes here" }
   );
   s.addNotes(
-    "A self-guided tour. Each slide after the two at the start is one place in the app where Help opens. A person goes there, opens Help, and tries the short list of activities. None of the activities saves anything, so the tour can be taken in the live app.\n\nHelp was released in v0.108.0. It covers Priorities and Improvement on a computer or a tablet.\n\nSCREENSHOT TO CAPTURE: any screen with Help open, cropped to the list and a few numbered markers."
+    "A self-guided tour. After the slides at the start, each slide is one place in the app. A person goes there and does the short list of tasks; beside each task is the line of Help that explains it, for when they are stuck. No task saves anything to a priority or an initiative — the ones that fill in a form end with Cancel — so the tour can be taken in the live app.\n\nHelp was released in v0.108.0. It covers Priorities and Improvement on a computer or a tablet.\n\nSCREENSHOT TO CAPTURE: any screen with Help open, cropped to the list and a few numbered markers."
   );
 }
 
@@ -387,7 +413,7 @@ pres.addSection({ title: "Start here" });
   s.addText(
     [
       { text: "On each page of this tour", options: { bold: true, fontSize: 14, color: C.accent1, breakLine: true } },
-      { text: "Go there. Open help. Try the activities. None of them saves anything.", options: { fontSize: 14, color: C.text1 } },
+      { text: "Go there and do the tasks. If one stumps you, open Help and find the line named beside it.", options: { fontSize: 14, color: C.text1 } },
     ],
     { shape: pres.shapes.ROUNDED_RECTANGLE, rectRadius: 0.08, x: M, y: 5.85, w: 5.9, h: 0.95, fill: { color: C.background2 }, line: { color: C.accent1, width: 1 }, margin: 12, valign: "middle", objectName: "On each page of this tour" }
   );
@@ -509,10 +535,13 @@ PAGES.forEach((p, i) => {
   const s = pres.addSlide({ masterName: "LB Title only", sectionTitle: section });
   s.addText(`${i + 1}. ${p.title}`, { placeholder: "title" });
   wayIn(s, p, 1.3);
-  s.addText("Try these", { x: M, y: 2.4, w: 5.9, h: 0.35, fontSize: 16, bold: true, color: C.accent1, margin: 0, valign: "middle", isTextBox: true, objectName: "Try these" });
-  tries(s, p.tries, { x: M, y: 2.82, w: 5.9, h: 3.98 });
-  shotBox(s, 6.8, 2.4, W - M - 6.8, 4.4, p.shot);
-  s.addNotes(`${p.notes}\n\nGet there: ${p.go}\nOpen help: ${p.open}\nWho has it: ${p.who}\n\nSCREENSHOT TO CAPTURE: ${p.shot}`);
+  const LW = 6.75; // the tasks' column
+  s.addText("Do these", { x: M, y: 2.4, w: 2.5, h: 0.35, fontSize: 16, bold: true, color: C.accent1, margin: 0, valign: "middle", isTextBox: true, objectName: "Do these" });
+  s.addText("Stuck? Find this line in Help", { x: M + LW - 3.2 - 0.14, y: 2.4, w: 3.2, h: 0.35, fontSize: 12, italic: true, color: C.accent5, align: "right", margin: 0, valign: "middle", isTextBox: true, objectName: "Stuck? Find this line in Help" });
+  tries(s, p.tries, { x: M, y: 2.82, w: LW, h: 3.98 });
+  shotBox(s, M + LW + 0.3, 2.4, W - 2 * M - LW - 0.3, 4.4, p.shot);
+  const helpLines = p.tries.filter(([, hint]) => hint !== "").map(([t, hint], k) => `${t} — Help: ${hint.split("\n").map((l) => `“${l}”`).join(", ")}`);
+  s.addNotes(`${p.notes}\n\nGet there: ${p.go}\nOpen help: ${p.open}\nWho has it: ${p.who}\n\nTHE TASKS, AND THE HELP LINE FOR EACH:\n${helpLines.join("\n")}\n\nSCREENSHOT TO CAPTURE: ${p.shot}`);
 });
 
 // ---- the tick-off ------------------------------------------------------------------------
@@ -530,7 +559,7 @@ pres.addSection({ title: "Finish" });
   ]);
   s.addTable([head, ...body], { x: M, y: 1.4, w: W - 2 * M, colW: [0.6, 3.9, 3.2, 3.63, 0.8], rowH: 0.5, border: { type: "solid", color: HAIR, pt: 0.75 }, margin: [4, 8, 4, 8] });
   s.addNotes(
-    "A page to print or keep open. Tick each page as it is done. A person who does not manage an organisation or edit initiatives can skip the pages marked for those who do: the buttons that open them are not on their screen.\n\nAfter the tour, Help stays where it was: in the top bar, and in the header of every popup that has it."
+    "A page to print or keep open. Tick each page as its tasks are done. A person who does not manage an organisation or edit initiatives can skip the pages marked for those who do: the buttons that open them are not on their screen.\n\nAfter the tour, Help stays where it was: in the top bar, and in the header of every popup that has it."
   );
 }
 
