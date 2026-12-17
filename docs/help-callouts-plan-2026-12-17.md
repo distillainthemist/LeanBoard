@@ -733,3 +733,7 @@ Help has arrived. The dot stays on dev, unreleased, until he says.
 | A person's company is the company of the site in their profile | Words scoped to a company or a site would change when a person changes their site |
 | `allWhere` can ask for chosen columns only | The count of use can read one small column from everyone's row, not their whole preferences |
 | Settings tabs are modules of their own, loaded with the tab | The editor costs nothing until it is opened |
+
+| Item | Decision |
+|---|---|
+| 1, whose words they are | **THE WHOLE APP** (Ben, 2026-12-18: "The whole app"; recommended): one set of overrides for everyone in the environment, edited by super admins, kept on the app's own row (`APP_ROW`). The code has no row for a company — only the app and each site — so "a company's own words" (decision 1) had to mean one of those; in production the environment IS the one organisation. Offered and not taken: each company (a person's words would change with the site in their profile; about a day more), each site (upkeep multiplied by the sites; two people in one meeting reading different words). Either can be added later: the stored words would gain a key |
