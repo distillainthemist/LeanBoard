@@ -11,14 +11,18 @@
 // is written inside it, and again in the notes). The tasks are about
 // using the app; Help is the guide, not the subject (Ben, 2026-12-17:
 // the first draft's tasks "interrogated help"). Two slides at the start say how
-// Help is opened and when it is there; three more say how the pieces
+// Help is opened and when it is there, and a third how to move to the
+// training site in Settings; three more say how the pieces
 // fit and the two basic workflows (cascading a priority, linking an
 // initiative); one at the end is a tick-off.
 //
 // The pages and the lines they name are the app's own: docs/help/*.md.
 // When a callout's title changes there, change it in PAGES below.
-// No task saves anything to a priority or an initiative: the ones that
-// fill in a form end with Cancel. So the tour is safe in production.
+// THE TOUR IS TAKEN ON THE TRAINING SITE (Ben, 2026-12-17: "we have a
+// training site"): a slide near the start has the person change their
+// site in Settings, and some tasks really save — they are flagged
+// `true` below and drawn with a teal number. The last slide tidies up
+// and changes the site back.
 //
 // pptxgenjs is NOT a dependency of this repo. Install it somewhere else
 // and point Node at it:
@@ -38,8 +42,8 @@ const OUT = process.env.DECK_OUT || path.join(__dirname, "LeanBoard-Help-self-gu
 // ---------------------------------------------------------------- the tour
 /** One slide a page. `go`: how to get there. `open`: how Help is opened
  *  there. `who`: who has it. `tries`: what to DO, in order — each a
- *  pair: the task, and the Help line (or lines) that explains it, ""
- *  for none. `shot`: what the screenshot should show. `notes`: for
+ *  list: the task; the Help line (or lines) that explains it, "" for
+ *  none; and `true` when the task SAVES something. `shot`: what the screenshot should show. `notes`: for
  *  whoever runs or checks the tour. */
 const PAGES = [
   {
@@ -49,51 +53,52 @@ const PAGES = [
     open: "Press Help in the top bar.",
     who: "Everyone",
     tries: [
+      ["Check the names at the top show the training site. If not, switch to it.", "Whose priorities"],
       ["Change the year on screen to next year, then come back to this one.", "The year"],
       ["Show only one pillar. Then show them all again.", "A pillar"],
       ["Find a priority that is off track, and find out why.", "The coloured edge\nThe three circles"],
       ["Turn the short descriptions on, and the charts off.", "Description\nObjectives"],
-      ["Go up to the level above yours and look at its priorities. Come back.", "Whose priorities"],
       ["Copy a link to exactly what you are looking at.", "The ⋮ menu"],
     ],
-    shot: "The Priorities matrix with one pillar filtered, a mix of tile colours in view, and the Description and Objectives switches visible.",
+    shot: "The training site's Priorities matrix with one pillar filtered, a mix of tile colours in view, and the Description and Objectives switches visible.",
     notes:
-      "Every task here changes only what this person sees: the year, the filter, the two switches and the organisation are remembered for them and touch nobody else's view.\n\nTask 3 is the one that matters. The edge gives the answer at a glance; pointing at the three circles gives the reasons in words. Nobody sets a status by hand.\n\nA person who manages the organisation also has ＋ Priority and a ⋮ on each tile.",
+      "Every task here changes only what this person sees: the year, the filter, the two switches and the organisation are remembered for them and touch nobody else's view.\n\nTask 4 is the one that matters. The edge gives the answer at a glance; pointing at the three circles gives the reasons in words. Nobody sets a status by hand.\n\nA person who manages the organisation also has ＋ Priority and a ⋮ on each tile.",
   },
   {
     section: "Priorities",
     title: "A priority",
-    go: "Press any tile on the matrix.",
+    go: "Press a tile on the matrix. Pick one that has an initiative.",
     open: "Press the ? beside the ✕, at the top right of the popup.",
     who: "Everyone",
     tries: [
       ["Open a priority. Find its owner and its primary initiative.", "The facts"],
       ["Find the initiative that is in most trouble, and read why.", "Its status\nThe reasons"],
-      ["Open that initiative's board. Then come back to the priority.", "An initiative"],
-      ["On the Actions tab, find a late action. Look at the same actions as a Kanban, then a Gantt.", "The views"],
-      ["On the Objectives tab, compare one measure with its plan.", "The charts"],
+      ["On the Actions tab, raise an action for yourself, due next week.", "＋ Add action", true],
+      ["Find your action in the list. Then complete it.", "The circle", true],
+      ["Look at the same actions as a Kanban, then as a Gantt.", "The views"],
       ["On the Cascade tab, find which organisations have accepted this priority.", "Its answer"],
     ],
-    shot: "A priority's popup on the Initiatives tab, with two or more initiatives of different status and the small “i” beside one of them.",
+    shot: "A priority's popup on the Actions tab, with a few actions listed under an initiative's heading and the List, Kanban and Gantt buttons in view.",
     notes:
-      "The popup is where everything about one priority is read and changed. These tasks walk its tabs in the order a reader needs them: what is being done, how it is going, then where it came from and went.\n\nCommentary and Charter only show for a priority that has a primary initiative. Coming back from an initiative's board with the app's Back reopens the priority.\n\nThe popup covers the top bar, which is why its help is a ? of its own.",
+      "Tasks 3 and 4 are real: the action is saved, and completing it is saved. Anyone signed in may raise an action on an active initiative, so no special rights are needed. A new action needs Action, Who and Due before its Raise button comes alive.\n\nThe Actions tab needs somewhere to put an action, so the priority must have at least one initiative.\n\nCommentary and Charter only show for a priority that has a primary initiative. The popup covers the top bar, which is why its help is a ? of its own.",
   },
   {
     section: "Priorities",
     title: "Adding a priority",
     go: "Press ＋ Priority on the matrix.",
     open: "Press the ? at the right end of the popup's title.",
-    who: "People who manage an organisation",
+    who: "People who manage an organisation on the training site",
     tries: [
       ["Press ＋ Priority and look at what your organisation could take from above.", "A priority from above"],
-      ["Choose one. See which buttons become live. Do not press them.", "Adopt as-is\nCustomise…"],
-      ["Switch to New priority. Type a statement and choose a sub-pillar.", "Statement\nSub-pillar"],
-      ["Find who would own it, and which years it would run for.", "What is filled in"],
-      ["Press Cancel. Nothing is saved.", ""],
+      ["Switch to New priority. Call it “Practice”, with your name, and choose a sub-pillar.", "Statement\nSub-pillar"],
+      ["Press Add. The priority opens on its Details tab.", "Add", true],
+      ["Write a short description and press Save.", "Short description\nSave", true],
+      ["Close the priority. Turn Description on and find your words on its tile.", "Description"],
+      ["Open it again. On the Cascade tab, send it to one organisation beneath.", "Its tick\nSend", true],
     ],
-    shot: "The Add priority popup on “New priority”, with a statement typed, a sub-pillar chosen and the line of defaults under them.",
+    shot: "The Add priority popup on “New priority”, with a practice statement typed, a sub-pillar chosen and the line of defaults under them.",
     notes:
-      "This is a rehearsal: the person goes as far as the last button and cancels. To do it for real they press Add, and the priority's Details tab opens next.\n\n＋ Priority shows only for people who manage the organisation on screen. At the company level there is nothing above to pull, so the popup opens straight on the form and tasks 1 and 2 do not apply.\n\nSomeone who may add but not approve sees Propose: what they add waits in the Proposed row for the organisation's owner or an admin.",
+      "This page is real from task 3 on: a priority is added, described and cascaded on the training site.\n\n＋ Priority shows only for people who manage the organisation on screen: its owner, or the owner's direct reports. Changing your site in Settings does not give you that; the trainer sets it up. Someone who may add but not approve sees Propose, and what they add waits in the Proposed row.\n\nAt the company level there is nothing above to pull, so the popup opens straight on the form. Task 6 needs an organisation beneath; whoever manages that one then finds the priority waiting at the foot of their matrix, and can Accept, Customise, Hold or Decline it. Two people can try that together.",
   },
   {
     section: "Priorities",
@@ -124,10 +129,10 @@ const PAGES = [
       ["Find an initiative by a word in its name.", "Search"],
       ["Narrow the list by status. Then clear the filter.", "Filters"],
       ["Look at the same initiatives as tiles, then on the Gantt. Find today.", "List, Tiles and Gantt\nToday"],
-      ["Go to another organisation's initiatives. Come back.", "Whose initiatives"],
+      ["Go to another organisation's initiatives. Come back to the training site.", "Whose initiatives"],
       ["Open an initiative's ⋮ and read what it offers. Press Escape.", "The row's ⋮"],
     ],
-    shot: "The Improvement list in its List view with several initiatives of different status, and the search box, Filters and the view buttons in view.",
+    shot: "The training site's Improvement list in its List view with several initiatives of different status, and the search box, Filters and the view buttons in view.",
     notes:
       "Everything here changes only this person's view of the list.\n\nThe list opens on the initiatives where the person holds a role, then those their organisations own, then the rest. An initiative's row is the same row a priority's Initiatives tab shows.\n\nThe Filters panel closes as soon as anything else is pressed, so Help cannot be open over it. Its line in Help sits on the Filters button.",
   },
@@ -136,71 +141,71 @@ const PAGES = [
     title: "A new initiative",
     go: "Press ＋ Initiative on the Improvement tab.",
     open: "Press the ? at the right end of the popup's title.",
-    who: "People who start initiatives",
+    who: "Everyone",
     tries: [
       ["Press ＋ Initiative and compare the templates on offer.", "A template"],
-      ["Choose one. Type a title and pick the organisation that owns it.", "Title\nSite · department · area"],
-      ["Link it to a priority, and see which one is its primary.", "Linked priorities"],
-      ["Put a person in one of its roles.", "Roles"],
+      ["Choose one. Call it “Practice”, with your name. Check it belongs to the training site.", "Title\nSite · department · area"],
+      ["Link it to a priority, if the form offers you one.", "Linked priorities"],
+      ["Put yourself in one of its roles.", "Roles"],
       ["Look at the metrics the template brings with it.", "A metric"],
-      ["Press Cancel. Nothing is saved.", ""],
+      ["Press Create initiative. Then find it in the Improvement list.", "Create initiative", true],
     ],
-    shot: "The New initiative popup on its form, with a title typed, an organisation picked and a priority linked.",
+    shot: "The New initiative popup on its form, with a practice title typed, the training site picked and a person in a role.",
     notes:
-      "A rehearsal again: fill the form in and cancel. To do it for real they press Create initiative, and the app makes the initiative and its board.\n\nStarted from Add initiative on a priority, the form opens with that priority already linked. An initiative can only be linked to a priority at an organisation the person manages, or one that organisation has taken on.\n\nThe Details group is whatever fields the chosen template defines, so it differs from template to template.",
+      "Task 6 is real: the app makes the initiative and its board. The next three pages use this practice initiative, so do not skip it.\n\nTask 4 matters: a person with a role on an initiative may write its updates, edit its details and work its gates.\n\nAn initiative can only be linked to a priority at an organisation the person manages, or one that organisation has taken on, so task 3 offers nothing to some people. An initiative with no priority is listed under Other. Started from Add initiative on a priority, the form opens with that priority already linked.",
   },
   {
     section: "Improvement",
     title: "An initiative's details",
-    go: "Open an initiative's ⋮ and choose Edit details…",
+    go: "Open your practice initiative's ⋮ and choose Edit details…",
     open: "Press the ? at the right end of the popup's title.",
-    who: "People who may edit the initiative",
+    who: "Whoever made the practice initiative",
     tries: [
-      ["Open Edit details for an initiative you may edit.", ""],
-      ["Find which priorities it serves, and which is its primary.", "Linked priorities"],
-      ["Add a second organisation it should also show in.", "Other organisations"],
-      ["Make another of its metrics a key metric.", "Its star"],
-      ["Find one metric's plan and its limits. Read them, and leave them as they are.", "Its plan and limits"],
-      ["Press Cancel and discard your changes. Nothing is saved.", ""],
+      ["Open Edit details for your practice initiative.", ""],
+      ["Write a description of what it sets out to do.", "Description"],
+      ["Add a second person to one of its roles.", "Roles"],
+      ["Make one of its metrics a key metric.", "Its star"],
+      ["Press Save details.", "Save details", true],
+      ["Find the key metric on the initiative's row in the list.", "Key metrics"],
     ],
-    shot: "Edit details scrolled to the Metrics group, with two metrics in view and one of them starred.",
+    shot: "Edit details for a practice initiative, scrolled to the Metrics group, with one metric starred.",
     notes:
-      "It is the same form as a new initiative, so nothing here is new to learn: only the Save button differs.\n\nTasks 3 and 4 change the form only: nothing is written until Save details is pressed, and Cancel throws them away. Task 5 is a look, not a change, on purpose: the plan of a metric that is linked to a value driver belongs to the driver. Leave Link…, Promote… and Remove alone in a rehearsal too.\n\nEdit details is also reached from the ⋮ on the initiative's board.",
+      "It is the same form as a new initiative, so nothing here is new to learn: only the Save button differs. Nothing is written until Save details is pressed.\n\nIf the template brought no metric, task 4 has nothing to star: do the next page first, then come back.\n\nLeave “Other organisations” alone on this tour. Adding one can propose the initiative's priority to that organisation, which is more than a practice run needs.",
   },
   {
     section: "Improvement",
     title: "A metric",
-    go: "In Edit details, press the button that adds a metric of the initiative's own.",
+    go: "In its Edit details, add a metric of the initiative's own.",
     open: "Press the ? at the right end of the popup's title.",
-    who: "People who may edit the initiative",
+    who: "Whoever made the practice initiative",
     tries: [
       ["Give the metric a name and a unit.", "Name\nUnit"],
       ["Set a plan, and an upper limit.", "Plan (target)\nThe limits"],
-      ["Change how it is tracked to a choice from a list, and look at the options.", "Tracking\nOptions"],
+      ["Look at the ways it can be tracked. Leave it as a number.", "Tracking"],
       ["Set how often a reading is entered.", "Cadence"],
-      ["Press Cancel here. Then Cancel in Edit details. Nothing is saved.", ""],
+      ["Press Add metric. Then press Save details.", "Add metric\nSave details", true],
     ],
     shot: "The metric popup, open over Edit details, with a name, a unit, a plan and a limit filled in.",
     notes:
-      "A metric off its plan is one of the things that turns an initiative off track, so the plan and the limits are worth the time. A reading beyond a limit shows red.\n\nThe same editor sits under a priority's own measures, on its Objectives tab.\n\nThis popup opens over another popup. Escape closes Help without closing either.",
+      "Task 5 is real, and it takes two presses: Add metric puts the metric on the form, and Save details writes the form.\n\nA metric off its plan is one of the things that turns an initiative off track, so the plan and the limits are worth the time. A reading beyond a limit shows red.\n\nThe same editor sits under a priority's own measures, on its Objectives tab. This popup opens over another popup; Escape closes Help without closing either.",
   },
   {
     section: "Improvement",
     title: "An initiative's board",
-    go: "Press an initiative in the Improvement list.",
+    go: "Press your practice initiative in the Improvement list.",
     open: "Press Help in the top bar.",
-    who: "Everyone",
+    who: "Whoever made the practice initiative",
     tries: [
       ["Find the stage the initiative is at, and what its gate needs.", "Stage and gate"],
-      ["Show only the cards of the current stage. Then show them all.", "Current stage, or all"],
-      ["Read the latest update, and who wrote it.", "The latest update"],
+      ["Write an update: what went well, what did not, and what is next.", "＋ Add update", true],
+      ["Find your update in the band. Then find it again in the side pane.", "The latest update\nUpdates"],
       ["Open a card. Look round it, then come back to the board.", "A card"],
-      ["Open the side pane and find each stage's target date.", "The stages"],
-      ["Copy a link to this initiative.", "The ⋮ menu"],
+      ["Show only the cards of the current stage. Then show them all.", "Current stage, or all"],
+      ["Move the initiative to its next stage, or ask for its gate.", "The gate's buttons", true],
     ],
-    shot: "An initiative's board with its status band open and several cards under it.",
+    shot: "A practice initiative's board with its status band open, an update written, and several cards under the band.",
     notes:
-      "Reading only: nothing here writes anything. A person with a role on the initiative also has ＋ Add update and, when a gate is ready, its buttons.\n\nA card on the board shows a picture of its content, so Help says what a card is and does not go inside one. Opening the card shows the real thing.\n\nHelp is live on an initiative's board and grey on a meeting board: meeting boards have no help yet.",
+      "Tasks 2 and 6 are real. Writing an update needs a role on the initiative, which is why the person put themselves in one when they made it.\n\nA stage whose gate needs no approval offers “Move to” the next stage; one that needs approval offers “Request gate”, and then waits for the people who approve it.\n\nA card on the board shows a picture of its content, so Help says what a card is and does not go inside one. Help is live on an initiative's board and grey on a meeting board.",
   },
 ];
 
@@ -279,10 +284,11 @@ function tries(slide, items, o) {
   const hintW = hinted ? 1.95 : 0;
   const size = n >= 6 ? 14 : 15;
   items.forEach((item, i) => {
-    const [t, hint] = Array.isArray(item) ? item : [item, ""];
+    const [t, hint, saves] = Array.isArray(item) ? item : [item, "", false];
+    const ink = saves ? C.accent6 : C.accent1;
     const y = o.y + i * (h + gap);
     slide.addShape(pres.shapes.ROUNDED_RECTANGLE, { x: o.x, y, w: o.w, h, rectRadius: 0.08, fill: { color: C.background2 }, line: { color: C.background2, width: 0.5 }, objectName: `Task ${i + 1}` });
-    slide.addText(String(i + 1), { shape: pres.shapes.OVAL, x: o.x + 0.16, y: y + (h - 0.4) / 2, w: 0.4, h: 0.4, fill: { color: C.accent1 }, line: { color: C.accent1, width: 0.5 }, fontSize: 13, bold: true, color: C.background1, align: "center", valign: "middle", margin: 0, objectName: `Number ${i + 1}` });
+    slide.addText(String(i + 1), { shape: pres.shapes.OVAL, x: o.x + 0.16, y: y + (h - 0.4) / 2, w: 0.4, h: 0.4, fill: { color: ink }, line: { color: ink, width: 0.5 }, fontSize: 13, bold: true, color: C.background1, align: "center", valign: "middle", margin: 0, objectName: `Number ${i + 1}${saves ? " (saves)" : ""}` });
     slide.addText(t, { x: o.x + 0.72, y, w: o.w - 0.86 - hintW, h, fontSize: size, color: C.text1, valign: "middle", margin: 0, isTextBox: true, fit: "shrink", objectName: `Task ${i + 1} words` });
     if (hint !== "") {
       const lines = hint.split("\n");
@@ -355,7 +361,7 @@ pres.addSection({ title: "Start here" });
 {
   const s = pres.addSlide({ masterName: "LB Title", sectionTitle: "Start here" });
   s.addText("Find your way round with Help", { placeholder: "title" });
-  s.addText("A self-guided tour of Priorities and Improvement. Do the tasks in the app, at your own pace. Help is there when you are stuck.", { placeholder: "body" });
+  s.addText("A self-guided tour of Priorities and Improvement, on the training site. Do the tasks in the app, at your own pace. Help is there when you are stuck.", { placeholder: "body" });
   s.addText(
     [
       { text: "Screenshot goes here", options: { bold: true, fontSize: 14, color: C.background1, breakLine: true } },
@@ -364,7 +370,7 @@ pres.addSection({ title: "Start here" });
     { shape: pres.shapes.RECTANGLE, x: 8.6, y: 1.5, w: 4.1, h: 4.5, fill: { color: C.text2 }, line: { color: C.background2, width: 1.25, dashType: "dash" }, align: "left", valign: "middle", margin: 16, objectName: "Screenshot goes here" }
   );
   s.addNotes(
-    "A self-guided tour. After the slides at the start, each slide is one place in the app. A person goes there and does the short list of tasks; beside each task is the line of Help that explains it, for when they are stuck. No task saves anything to a priority or an initiative — the ones that fill in a form end with Cancel — so the tour can be taken in the live app.\n\nHelp was released in v0.108.0. It covers Priorities and Improvement on a computer or a tablet.\n\nSCREENSHOT TO CAPTURE: any screen with Help open, cropped to the list and a few numbered markers."
+    "A self-guided tour. After the slides at the start, each slide is one place in the app. A person goes there and does the short list of tasks; beside each task is the line of Help that explains it, for when they are stuck. The tour is taken on the TRAINING SITE: one slide near the start has the person change their site in Settings, some tasks really save (a teal number marks them), and the last slide tidies up and changes the site back.\n\nHelp was released in v0.108.0. It covers Priorities and Improvement on a computer or a tablet.\n\nSCREENSHOT TO CAPTURE: any screen with Help open, cropped to the list and a few numbered markers."
   );
 }
 
@@ -413,7 +419,7 @@ pres.addSection({ title: "Start here" });
   s.addText(
     [
       { text: "On each page of this tour", options: { bold: true, fontSize: 14, color: C.accent1, breakLine: true } },
-      { text: "Go there and do the tasks. If one stumps you, open Help and find the line named beside it.", options: { fontSize: 14, color: C.text1 } },
+      { text: "Go there and do the tasks. If one stumps you, open Help and find the line named beside it. A teal number saves something.", options: { fontSize: 14, color: C.text1 } },
     ],
     { shape: pres.shapes.ROUNDED_RECTANGLE, rectRadius: 0.08, x: M, y: 5.85, w: 5.9, h: 0.95, fill: { color: C.background2 }, line: { color: C.accent1, width: 1 }, margin: 12, valign: "middle", objectName: "On each page of this tour" }
   );
@@ -423,7 +429,35 @@ pres.addSection({ title: "Start here" });
   );
 }
 
-// ---- 4. how the pieces fit ------------------------------------------------------------
+// ---- 4. move to the training site -----------------------------------------------------------
+{
+  const s = pres.addSlide({ masterName: "LB Title only", sectionTitle: "Start here" });
+  s.addText("Before you start: move to the training site", { placeholder: "title" });
+  tries(
+    s,
+    [
+      "Go to the home screen and press Settings in the top bar. On other screens that button reads Home or Back.",
+      "Settings opens on My profile. Find the Site box.",
+      "Change Site to the training site. Department, Area and Team empty themselves: choose them again if you need them.",
+      "Press Save now, in the bar that appears at the top. The app takes you back to the home screen.",
+      "Open Priorities. The names at the top now show the training site.",
+    ],
+    { x: M, y: 1.4, w: 6.75, h: 3.9 }
+  );
+  s.addText(
+    [
+      { text: "What your site changes", options: { bold: true, fontSize: 14, color: C.accent1, breakLine: true } },
+      { text: "Your site is where you sit. Priorities and Improvement open on it, and your meetings and actions find you by it. Change it back when you finish: the last slide reminds you.", options: { fontSize: 14, color: C.text1 } },
+    ],
+    { shape: pres.shapes.ROUNDED_RECTANGLE, rectRadius: 0.08, x: M, y: 5.45, w: 6.75, h: 1.35, fill: { color: C.background2 }, line: { color: C.accent1, width: 1 }, margin: 12, valign: "middle", fit: "shrink", objectName: "What your site changes" }
+  );
+  shotBox(s, M + 6.75 + 0.3, 1.4, W - 2 * M - 6.75 - 0.3, 5.4, "Settings on My profile, with the Site box showing the training site and the “Save now” bar at the top.");
+  s.addNotes(
+    "Do this once, before the first page of the tour. Replace “the training site” on this slide with the site's own name.\n\nMy profile holds four boxes: Site, Department, Area and Team. Changing Site empties the three under it, because they belong to the site. Nothing is saved until Save now is pressed; Discard beside it throws the change away. After a change of site the app goes to the home screen, so every tab repaints for the new site.\n\nChanging your site does not change what you may do. Whether you manage an organisation on the training site, and so see ＋ Priority there, is set by the trainer. One exception to know about: a site admin's rights follow their site, so a site admin who moves to the training site is a site admin there and not at home until they move back.\n\nHelp is grey in Settings: it has no help yet.\n\nSCREENSHOT TO CAPTURE: Settings on My profile, with the Site box showing the training site and the “Save now” bar at the top."
+  );
+}
+
+// ---- 5. how the pieces fit ------------------------------------------------------------
 pres.addSection({ title: "How it fits together" });
 {
   const s = pres.addSlide({ masterName: "LB Title only", sectionTitle: "How it fits together" });
@@ -461,7 +495,7 @@ pres.addSection({ title: "How it fits together" });
   );
 }
 
-// ---- 5. cascading a priority ---------------------------------------------------------------
+// ---- 6. cascading a priority ---------------------------------------------------------------
 {
   const s = pres.addSlide({ masterName: "LB Title only", sectionTitle: "How it fits together" });
   s.addText("The basic workflow: cascading a priority", { placeholder: "title" });
@@ -493,7 +527,7 @@ pres.addSection({ title: "How it fits together" });
   );
 }
 
-// ---- 6. linking an initiative ----------------------------------------------------------------
+// ---- 7. linking an initiative ----------------------------------------------------------------
 {
   const s = pres.addSlide({ masterName: "LB Title only", sectionTitle: "How it fits together" });
   s.addText("The basic workflow: linking an initiative", { placeholder: "title" });
@@ -525,7 +559,7 @@ pres.addSection({ title: "How it fits together" });
   );
 }
 
-// ---- 7 to 15. one slide a page ----------------------------------------------------------
+// ---- 8 to 16. one slide a page ----------------------------------------------------------
 let section = "";
 PAGES.forEach((p, i) => {
   if (p.section !== section) {
@@ -536,11 +570,12 @@ PAGES.forEach((p, i) => {
   s.addText(`${i + 1}. ${p.title}`, { placeholder: "title" });
   wayIn(s, p, 1.3);
   const LW = 6.75; // the tasks' column
-  s.addText("Do these", { x: M, y: 2.4, w: 2.5, h: 0.35, fontSize: 16, bold: true, color: C.accent1, margin: 0, valign: "middle", isTextBox: true, objectName: "Do these" });
+  s.addText("Do these", { x: M, y: 2.4, w: 1.2, h: 0.35, fontSize: 16, bold: true, color: C.accent1, margin: 0, valign: "middle", isTextBox: true, objectName: "Do these" });
+  if (p.tries.some((t) => t[2] === true)) s.addText("A teal number saves something", { x: M + 1.25, y: 2.4, w: 2.6, h: 0.35, fontSize: 12, bold: true, color: C.accent6, margin: 0, valign: "middle", isTextBox: true, objectName: "A teal number saves something" });
   s.addText("Stuck? Find this line in Help", { x: M + LW - 3.2 - 0.14, y: 2.4, w: 3.2, h: 0.35, fontSize: 12, italic: true, color: C.accent5, align: "right", margin: 0, valign: "middle", isTextBox: true, objectName: "Stuck? Find this line in Help" });
   tries(s, p.tries, { x: M, y: 2.82, w: LW, h: 3.98 });
   shotBox(s, M + LW + 0.3, 2.4, W - 2 * M - LW - 0.3, 4.4, p.shot);
-  const helpLines = p.tries.filter(([, hint]) => hint !== "").map(([t, hint], k) => `${t} — Help: ${hint.split("\n").map((l) => `“${l}”`).join(", ")}`);
+  const helpLines = p.tries.map(([t, hint, saves]) => `${saves ? "[SAVES] " : ""}${t}${hint !== "" ? ` — Help: ${hint.split("\n").map((l) => `“${l}”`).join(", ")}` : ""}`);
   s.addNotes(`${p.notes}\n\nGet there: ${p.go}\nOpen help: ${p.open}\nWho has it: ${p.who}\n\nTHE TASKS, AND THE HELP LINE FOR EACH:\n${helpLines.join("\n")}\n\nSCREENSHOT TO CAPTURE: ${p.shot}`);
 });
 
@@ -557,9 +592,16 @@ pres.addSection({ title: "Finish" });
     { text: p.who, options: { fontSize: 14, color: C.text1, valign: "middle" } },
     { text: "☐", options: { fontSize: 18, color: C.text1, align: "center", valign: "middle" } },
   ]);
-  s.addTable([head, ...body], { x: M, y: 1.4, w: W - 2 * M, colW: [0.6, 3.9, 3.2, 3.63, 0.8], rowH: 0.5, border: { type: "solid", color: HAIR, pt: 0.75 }, margin: [4, 8, 4, 8] });
+  s.addTable([head, ...body], { x: M, y: 1.35, w: W - 2 * M, colW: [0.6, 3.9, 3.2, 3.63, 0.8], rowH: 0.42, border: { type: "solid", color: HAIR, pt: 0.75 }, margin: [3, 8, 3, 8] });
+  s.addText(
+    [
+      { text: "When you finish", options: { bold: true, fontSize: 14, color: C.accent1, breakLine: true } },
+      { text: "Archive your practice initiative from its ⋮ in the Improvement list. If you added a practice priority, delete it from the ⋮ in its popup. Then go to Settings, My profile, and change your site back.", options: { fontSize: 14, color: C.text1 } },
+    ],
+    { shape: pres.shapes.ROUNDED_RECTANGLE, rectRadius: 0.08, x: M, y: 5.75, w: W - 2 * M, h: 1.05, fill: { color: C.background2 }, line: { color: C.accent1, width: 1 }, margin: 12, valign: "middle", fit: "shrink", objectName: "When you finish" }
+  );
   s.addNotes(
-    "A page to print or keep open. Tick each page as its tasks are done. A person who does not manage an organisation or edit initiatives can skip the pages marked for those who do: the buttons that open them are not on their screen.\n\nAfter the tour, Help stays where it was: in the top bar, and in the header of every popup that has it."
+    "A page to print or keep open. Tick each page as its tasks are done. A person who does not manage an organisation on the training site skips page 3: ＋ Priority is not on their screen. Pages 7, 8 and 9 use the practice initiative made on page 6.\n\nTidying up matters on a shared training site: an archived practice initiative leaves the list, and a deleted practice priority leaves the matrix. The action raised and completed on page 2 can stay. The one step nobody should skip is changing their site back.\n\nAfter the tour, Help stays where it was: in the top bar, and in the header of every popup that has it."
   );
 }
 
@@ -570,7 +612,7 @@ pres.addSection({ title: "Finish" });
     const { applyTheme } = require(path.resolve(themer));
     await applyTheme(OUT, THEME);
   }
-  console.log(`built ${path.basename(OUT)}: ${PAGES.length} pages, ${PAGES.length + 7} slides, ${PAGES.length + 6} screenshot rectangles${themer ? ", theme applied" : ""}`);
+  console.log(`built ${path.basename(OUT)}: ${PAGES.length} pages, ${PAGES.length + 8} slides, ${PAGES.length + 7} screenshot rectangles${themer ? ", theme applied" : ""}`);
 })().catch((e) => {
   console.error(e);
   process.exit(1);
