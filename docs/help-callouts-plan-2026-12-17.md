@@ -626,3 +626,22 @@ day) follow, each to be walked.
 pushed to dev ("App pushed successfully", "dist is v0.108.0"), then the
 tag pushed; Release workflow run 49930847279 green, three assets.
 Production installs the app and locks older builds; nothing to import.
+
+### Stage 4 — the dot, and "seen" (walk begun 2026-12-17)
+
+Ben, asked what was next after v0.108.0 and the training tour: "Push
+those results, and then the walk for stage 4." (The four local commits
+— the release's result record and the tour's three — were pushed to
+GitHub at his word.)
+
+**Read against the code first.**
+
+| Fact | What it means |
+|---|---|
+| A person's preferences are one JSON row, read by `userPrefsJson(whoId)` — NOT cached: every call is a Dataverse read | The dot must use a copy something else has already read, or it adds a read to every start |
+| The hub reads them at start, in its one parallel round (`screens/hub.ts`) | The hub can hand help what it holds, for nothing. A screen opened by a link, without the hub, has no copy: no dot there, as decision 8 said |
+| `mergeUserPrefs` is read, merge the TOP-LEVEL keys, write | Help's record goes under one key, and is written by reading the row afresh, so two tabs do not drop each other's marks |
+| Decision 5 put the dot on a "?" that belonged to each screen. The "?" has since moved: ONE Help in the top bar for every screen, and a "?" in each popup | The dot now sits on a button that is on every screen. What it should say there is item 1 |
+| The dot needs each screen's current `rev` to know whether a person is behind, and the revs live in the words, which load only on a press | A small list of revs has to travel with each tab's own code (a few hundred bytes a tab), not in the shell |
+| The shell is 26,660 bytes of a 27,669 ceiling | The dot's own logic must be small: about 1 kB is left |
+| v0.108.0 recorded nothing about who opened help | On the day the dot ships everyone has it, whether or not they have used Help |
