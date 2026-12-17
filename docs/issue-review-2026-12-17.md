@@ -15,10 +15,17 @@ design gaps, enhancements or reports that need a question first.
 | Track | Issues |
 |---|---|
 | Fix | 16 |
-| Design | 15, 12, 10, 11, 1, 8, 9, 6 + 7 (cluster B), 14, 13, 2, 3 + 4 + 5 (cluster A) |
-| Close | 17 (already in the app: "Send by email" on the notice panel) |
+| Design | 15, 17 (moved here by Ben), 12, 10, 11, 1, 8, 9, 6 + 7 (cluster B), 14, 13, 2, 3 + 4 + 5 (cluster A) |
+| Close | none |
 
-Phase 1 sent to Ben 2026-12-18; awaiting his answer.
+**Phase 1 answered (Ben, 2026-12-18).** The fix track is approved as
+listed (issue 16). Issue 17 is MOVED from Close to Design, on his
+direction: "there is an inconsistent handling of messaging - I think the
+default/design should never be to auto-message (which review is doing
+now), and present the teams and email (with bias to teams) options for
+the user to decide whether to use or not." So 17 is no longer "the app
+already does it": it is the app-wide rule for telling people, and the
+review request's automatic Teams card is the case that breaks it.
 
 ## Decision log
 
@@ -40,7 +47,7 @@ Phase 1 sent to Ben 2026-12-18; awaiting his answer.
 | 14 | 1abbabb7-f2f8-f111-a2d0-7ced8da2c4f3 | Adding document roles defaults to both controller and ownwe/approver | Design gap | Design | | | | | Planned |
 | 15 | a59d8616-f2f8-f111-a2d0-6045bdc4133d | "Show only approved" to include In Review etc | Design gap | Design | | | | | Planned |
 | 16 | 6962a3a2-f1f8-f111-a2d0-6045bdc4133d | Folder tree arrows too small | Design gap with a precedent | Fix | | | | | Planned |
-| 17 | 695783e6-e7f8-f111-a2d0-6045bdc4133d | Review request via email | Enhancement, already in the app | Close: not software | | | | | Planned |
+| 17 | 695783e6-e7f8-f111-a2d0-6045bdc4133d | Review request via email | Design gap: messaging is not handled one way | Design (moved from Close by Ben) | | | | | Planned |
 
 ## What the code showed at triage
 
@@ -58,7 +65,7 @@ Phase 1 sent to Ben 2026-12-18; awaiting his answer.
 | 16 | The folder tree's arrow is a 10 px glyph in a 44 px button (`.app-docs-caret`); the tick tree in filters, built later, uses 17 px (`button.app-docs-ftree-caret`, v0.100.0) | `app/src/style.css:2539`, `:5958` |
 | 17 | The notice panel has "Send by email" beside "Send on Teams" | `app/src/docs/notifyPanel.ts:110` |
 
-## Fix track (proposed 2026-12-18, not yet approved)
+## Fix track (approved as a batch 2026-12-18)
 
 | # | Cause | The repair | What the reporter will see | Effort | Risk | Test |
 |---|---|---|---|---|---|---|
