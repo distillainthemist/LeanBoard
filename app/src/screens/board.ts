@@ -21,7 +21,8 @@ import {
 import { parseMeetingInfo } from "../../../shared/schema/meeting";
 import { openDialog } from "../../../shared/ui/dialog";
 import { clear, el } from "../../../shared/ui/dom";
-import { helpNone, helpShapes, helpSurface } from "../help/help";
+import { helpNone, helpSurface } from "../help/help";
+import { helpShapes } from "../help/dot";
 import IMP_SHAPES from "../help/shapes/imp.generated.json";
 import { statusChip } from "../../../shared/ui/format";
 import { boardUrl, LATEST, latestInstanceIso } from "../links";

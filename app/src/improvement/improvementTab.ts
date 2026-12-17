@@ -10,7 +10,8 @@
 import { el, clear } from "../../../shared/ui/dom";
 // help callouts (docs/help-callouts-plan-2026-12-17.md): the list is the
 // surface "imp.list", the create popup "imp.create" (docs/help/improvement.md)
-import { helpButton, helpName, helpShapes, helpSurface } from "../help/help";
+import { helpButton, helpName, helpSurface } from "../help/help";
+import { helpShapes } from "../help/dot";
 import IMP_SHAPES from "../help/shapes/imp.generated.json";
 import { modalHelp } from "../priorities/dialogs";
 import { isPhoneWindow } from "../phone";

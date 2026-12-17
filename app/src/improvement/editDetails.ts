@@ -8,7 +8,8 @@
 
 import { el, clear } from "../../../shared/ui/dom";
 // help callouts: Edit details is the surface "imp.edit" (docs/help/improvement.md)
-import { helpButton, helpName, helpShapes } from "../help/help";
+import { helpButton, helpName } from "../help/help";
+import { helpShapes } from "../help/dot";
 import IMP_SHAPES from "../help/shapes/imp.generated.json";
 import { modalHelp } from "../priorities/dialogs";
 import { parseOrgTree } from "../../../shared/schema/meeting";

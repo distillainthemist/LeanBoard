@@ -21,7 +21,7 @@ import {
 
 // Help callouts (docs/help-callouts-plan-2026-12-17.md): the rules the
 // engine draws by, with no screen in them.
-import { helpFresh } from "../help/help";
+import { helpFresh } from "../help/dot";
 
 const box = (x: number, y: number, w: number, h: number): Box => ({ x, y, w, h });
 

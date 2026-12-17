@@ -19,7 +19,8 @@
 
 import { el, clear } from "../../../shared/ui/dom";
 // help callouts: the summary is the surface "pri.summary" (docs/help/priorities.md)
-import { helpButton, helpName, helpShapes } from "../help/help";
+import { helpButton, helpName } from "../help/help";
+import { helpShapes } from "../help/dot";
 import PRI_SHAPES from "../help/shapes/pri.generated.json";
 import { rememberBoardOrigin } from "../improvement/boardOrigin";
 import type { MetricValue } from "../improvement/metricValues";

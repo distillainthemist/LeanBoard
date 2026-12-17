@@ -8,7 +8,8 @@ import { el, clear } from "../../../shared/ui/dom";
 // help callouts: the editor sits in the initiative form and under a
 // priority's own measures, so it names its parts under "shared."; its Add
 // metric popup is the surface "imp.metric" (docs/help/improvement.md)
-import { helpButton, helpName, helpShapes } from "../help/help";
+import { helpButton, helpName } from "../help/help";
+import { helpShapes } from "../help/dot";
 import IMP_SHAPES from "../help/shapes/imp.generated.json";
 import { modalHelp } from "../priorities/dialogs";
 import { promptConfirm } from "../prompts";

@@ -659,7 +659,7 @@ GitHub at his word.)
 | Part | Where |
 |---|---|
 | A screen's SHAPE: which callouts it has, and how many | `helpShape` in `tools/help-parse.mjs`; written a tab a file to `app/src/help/shapes/<prefix>.generated.json` by the compiler |
-| The dot's rule | `helpFresh(was, now)` in `app/src/help/help.ts`: never opened; or the set changed and did not shrink |
+| The dot's rule | `helpFresh(was, now)` in `app/src/help/dot.ts`: never opened; or the set changed and did not shrink |
 | The dot itself | `.app-help-new` on Help and on a popup's "?", in `--app-accent`; its tip says which of the two it is |
 | Each tab tells the dot its screens | `helpShapes(…)` in the eight files that open a surface; the help gate refuses a file that opens one and does not |
 | The record | `help.seen` in the person's preferences, written by `markHelpSeen` (`store/config.ts`), only when it changes |
@@ -683,3 +683,18 @@ help"; with a record of MORE callouts than now, no dot.
 dot on a screen opened straight from a link, and the record still
 written there; the dot in a site's own brand colour. All in
 UAT-PRI-061 and 062.
+
+**Found by the chunk report before the push, and fixed.** With the
+dot's logic in `help.ts`, which the shell carries, the shell came to
+27,501 bytes of a 27,669 ceiling: 168 bytes to spare. It passed, but it
+would have failed the next change to the shell. The dot now lives in
+its own file, `app/src/help/dot.ts`, which the tabs and the home screen
+carry and the shell never loads; it paints the dot onto the buttons
+from outside, when `help.ts` says a screen or a "?" has changed. The
+shell is 26,789 bytes (129 more than v0.108.0), and the dot is a 1.2 kB
+chunk of its own. The import gate refuses the shell reaching `dot.ts`.
+Everything listed as seen above was seen AGAIN after the move, by
+picture and by presses at each button's place: the dot on Help, gone
+after a real press; the dot on the summary's "?" and on a priority's
+"?"; gone after pressing it and still gone on another tab; the record
+saved for both screens.

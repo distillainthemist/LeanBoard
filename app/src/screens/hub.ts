@@ -47,7 +47,7 @@ import {
   VIEWER_ID,
 } from "../demoData";
 import { el } from "../../../shared/ui/dom";
-import { helpSeen } from "../help/help";
+import { helpSeen } from "../help/dot";
 import { bootFail, showLoading } from "../loading";
 
 /** Everything one hub paint needs — the result of one boot round. */

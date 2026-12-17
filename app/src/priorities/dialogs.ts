@@ -5,7 +5,8 @@
 import { el, clear } from "../../../shared/ui/dom";
 import type { PersonRef } from "../store/config";
 import type { RosterPerson } from "../store/mappers";
-import { helpButton, helpName, helpShapes } from "../help/help";
+import { helpButton, helpName } from "../help/help";
+import { helpShapes } from "../help/dot";
 import PRI_SHAPES from "../help/shapes/pri.generated.json";
 import {
   OrgRef,

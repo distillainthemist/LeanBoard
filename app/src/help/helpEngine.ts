@@ -25,7 +25,7 @@
 import { el, ensureStylesheet } from "../../../shared/ui/dom";
 import { placePopup } from "../../../shared/ui/placePopup";
 import { HELP_CSS } from "./helpCss";
-import { helpKnown, helpOpened } from "./help";
+import { helpKnown, helpOpened } from "./dot";
 import {
   NARROW_BELOW,
   cleanLabel,

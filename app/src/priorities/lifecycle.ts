@@ -26,7 +26,8 @@ import { addModeToggle, modal, modalHelp, field, OrgTree, childOrgs, mountPriori
 // help callouts (docs/help-callouts-plan-2026-12-17.md): the popup is ONE
 // surface, "pri.popup" — its header's things and the fronted tab's. Each
 // helpName below is a thing a callout in docs/help/priorities.md points at.
-import { helpButton, helpName, helpShapes } from "../help/help";
+import { helpButton, helpName } from "../help/help";
+import { helpShapes } from "../help/dot";
 import PRI_SHAPES from "../help/shapes/pri.generated.json";
 import { getLeaveGuard, setLeaveGuard } from "../navGuard";
 import { CASCADE_STATUS_WORDS, CascadeGroup, CascadeRow, cascadeRows, cascadeRowsToRead, takeBackOutcome, takeBackWords } from "./cascadeRows";

@@ -15,7 +15,8 @@ import { seed } from "./prioritiesSeed";
 import { rememberShared } from "../src/sessionView";
 import { mountImprovement } from "../src/improvement/improvementTab";
 import { mountBoard } from "../src/screens/board";
-import { helpBarButton, helpSeen } from "../src/help/help";
+import { helpBarButton } from "../src/help/help";
+import { helpSeen } from "../src/help/dot";
 import { todayIso } from "../../shared/schema/id";
 
 const q = new URLSearchParams(location.search);

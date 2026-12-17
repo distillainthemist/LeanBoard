@@ -1219,9 +1219,10 @@ screen and one list of what each thing is
   change): surface → that surface's SHAPE when they opened it (a hash
   of its callouts' names, and their count). `tools/help-compile.mjs`
   writes each tab's shapes to `app/src/help/shapes/<prefix>.generated.json`,
-  which the tab's own code hands to `help.ts` (`helpShapes`). The hub
-  hands over the record from the preferences it already reads at start
-  (`helpSeen`); `help.ts` puts the dot on Help and on a popup's "?"
+  which the tab's own code hands to `help/dot.ts` (`helpShapes`). The
+  hub hands over the record from the preferences it already reads at
+  start (`helpSeen`); `dot.ts` — a chunk of its own, about 1 kB, that
+  the shell never loads — puts the dot on Help and on a popup's "?"
   where the record has no entry, or the shape has changed and not
   shrunk. Opening help writes the entry through `markHelpSeen`
   (`store/config.ts`), only when it differs.

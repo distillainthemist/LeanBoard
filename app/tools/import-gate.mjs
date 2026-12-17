@@ -17,9 +17,10 @@
 //
 //   D. Help callouts (docs/help-callouts-plan-2026-12-17.md) cost nothing
 //      until "?" is pressed: outside src/help/, only src/help/help.ts
-//      may be statically imported; help.ts itself statically imports
-//      nothing; and the compiled words (src/help/words/) are never
-//      statically imported by anything.
+//      and src/help/dot.ts may be statically imported; each of the two
+//      statically imports nothing; and the compiled words
+//      (src/help/words/) are never statically imported by anything.
+//      The SHELL (main.ts) must not reach dot.ts: it is at its ceiling.
 //
 // Run from app/: node tools/import-gate.mjs
 // Exit 1 on any violation, with the offending import chain printed.
@@ -158,16 +159,24 @@ function chain(parent, node) {
 const violations = [];
 
 // Rule D: help loads on the first press of "?" and not before.
+{
+  const shell = closure([resolve(SRC, "main.ts")]);
+  const dotFile = resolve(SRC, "help", "dot.ts");
+  if (shell.has(dotFile)) violations.push(`RULE D — the shell statically reaches the dot (the shell is at its size ceiling):\n    ${chain(shell, dotFile)}`);
+}
 const HELP_DIR = resolve(SRC, "help") + sep;
 const HELP_HOME = resolve(SRC, "help", "help.ts");
+// …and the dot (help/dot.ts): carried by the tabs and the home screen,
+// never by the shell. Both are public, and both import nothing.
+const HELP_PUBLIC = new Set([HELP_HOME, resolve(SRC, "help", "dot.ts")]);
 const isTest = (p) => p.includes(`${sep}__tests__${sep}`);
 for (const file of files) {
   if (isTest(file)) continue;
   for (const dep of deps.get(file) ?? []) {
-    if (file === HELP_HOME) {
-      violations.push(`RULE D — ${rel(HELP_HOME)} must import nothing (every screen that has a "?" carries it), but imports ${rel(dep)}`);
-    } else if (dep.startsWith(HELP_DIR) && dep !== HELP_HOME && !file.startsWith(HELP_DIR)) {
-      violations.push(`RULE D — ${rel(file)} statically imports ${rel(dep)}: only src/help/help.ts may be imported by a screen (the engine loads when "?" is pressed)`);
+    if (HELP_PUBLIC.has(file)) {
+      violations.push(`RULE D — ${rel(file)} must import nothing (every screen that has a "?" carries it), but imports ${rel(dep)}`);
+    } else if (dep.startsWith(HELP_DIR) && !HELP_PUBLIC.has(dep) && !file.startsWith(HELP_DIR)) {
+      violations.push(`RULE D — ${rel(file)} statically imports ${rel(dep)}: only src/help/help.ts and src/help/dot.ts may be imported by a screen (the engine loads when "?" is pressed)`);
     }
   }
   const text = readFileSync(file, "utf8");

@@ -848,8 +848,14 @@ day; the plan document holds every decision.
   hub has no dot. A FILE THAT OPENS A SURFACE (`helpSurface`,
   `helpButton`) must also import `../help/shapes/<prefix>.generated.json`
   and call `helpShapes(…)`, or its screens never carry the dot — the
-  help gate refuses the file otherwise. The shapes are a few hundred
-  bytes in each tab's own chunk, never in the shell.
+  help gate refuses the file otherwise. **The dot lives in
+  `app/src/help/dot.ts`, NOT in `help.ts`**: `help.ts` is in the shell,
+  and with the dot in it the shell stood 168 bytes under its ceiling.
+  `dot.ts` imports nothing, is carried by the tabs and the hub, and
+  paints the dot onto the buttons from outside; the import gate refuses
+  the shell reaching it. The shell has about 0.9 kB of headroom: read
+  the chunk report's `index` line after any change to `help.ts` or
+  `main.ts`.
 - Not built: phones, meeting boards and the inside of board cards, a
   company's own words and each screen's link (stage 3).
 
