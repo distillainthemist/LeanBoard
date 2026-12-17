@@ -645,3 +645,7 @@ GitHub at his word.)
 | The dot needs each screen's current `rev` to know whether a person is behind, and the revs live in the words, which load only on a press | A small list of revs has to travel with each tab's own code (a few hundred bytes a tab), not in the shell |
 | The shell is 26,660 bytes of a 27,669 ceiling | The dot's own logic must be small: about 1 kB is left |
 | v0.108.0 recorded nothing about who opened help | On the day the dot ships everyone has it, whether or not they have used Help |
+
+| Item | Decision |
+|---|---|
+| 1, what the dot is for | **A DOT FOR EACH SCREEN, as first decided** (Ben, 2026-12-17: "Choice 1."): the dot is on Help in the top bar, and on a popup's "?", wherever that person has not yet opened help; it goes for that screen once they do. I recommended a dot only until a person first finds Help, and told him why: Help is now one button on ten screens, so someone who never opens help on most of them carries a dot on the top bar almost everywhere for good, and a dot that never goes is one people learn to ignore. He kept his fifth decision. Offered and not taken: a dot until Help is first opened anywhere; a dot for each screen that fades after a few visits (a count of visits to store, and about 1 kB the shell does not have). Under every choice the app records which screens each person has opened help on (stage 3's count of use) |
