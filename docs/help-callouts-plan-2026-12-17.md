@@ -707,3 +707,11 @@ successfully" (2026-12-17). Ben's test walk follows.
 | Test | Result |
 |---|---|
 | 1, the dot and what clears it (UAT-PRI-061 steps 1 to 4): the dot on Help after a start through the REAL home screen, its tip, gone after opening help, the same on a priority's "?", the dot on Improvement, none on a greyed Help | **PASS** ("Pass"): the home screen handing the record over at start is now SEEN, by him |
+| 2, it is remembered and costs nothing (UAT-PRI-061 step 5, UAT-PRI-062 steps 1 and 2): no dot after a restart where help was opened, a dot still where it was not, no line for help in the load readout; a board opened straight from a link was offered as optional | **PASS** ("Pass"). His answer did not say whether he tried the link, so a screen opened straight from a link stays UNSEEN |
+
+**Both tests passed; stage 4 is closed.** On dev, unreleased, no schema:
+the dot. Still unseen by anyone: the dot coming back when a screen
+gains a callout (it needs a later build; the rule has tests); the dot
+in a site's own brand colour; a screen opened straight from a link.
+Stage 3 (a company's own words and each screen's link) is the one
+stage left, and is not walked.
