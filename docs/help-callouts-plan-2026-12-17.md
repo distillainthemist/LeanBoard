@@ -698,3 +698,6 @@ picture and by presses at each button's place: the dot on Help, gone
 after a real press; the dot on the summary's "?" and on a priority's
 "?"; gone after pressing it and still gone on another tab; the record
 saved for both screens.
+
+**On dev:** build `v0.108.0-11-gb90c97c2`, the log printing "App pushed
+successfully" (2026-12-17). Ben's test walk follows.
