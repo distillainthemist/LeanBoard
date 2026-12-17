@@ -893,13 +893,27 @@ day; the plan document holds every decision.
   screen: what the code showed, Ben's eight decisions, the stage 0 walk
   (six items), what loads and when, the stages. docs/help/*.md are the
   words.
-- docs/issue-review-prompt.md — HOW AN ISSUE EXPORT IS REVIEWED, from
-  2026-11-26 (Ben's standing process): four phases with a stop after
-  each — triage table, deep review with options, the plan document
-  `docs/issue-review-YYYY-MM-DD.md` covering every issue, close-out
-  with `issue-resolutions-YYYY-MM-DD.csv` (one row per issue id, the
-  Dataverse row id exactly as exported). No code in phases 1–3. Never
-  mark an issue Resolved without evidence it was built and tested.
+- docs/issue-review-prompt.md — HOW AN ISSUE EXPORT IS REVIEWED
+  (Ben's standing process from 2026-11-26, REVISED 2026-12-18 so that
+  each issue's design is decided ONCE). Phase 1: triage, the code read
+  for every defect, and a TRACK for every issue — FIX (a defect with a
+  cited cause and one repair that adds nothing new: approved as a
+  batch from one table), DESIGN (everything else: one message an item,
+  the code read to building depth FIRST, Ben's answer final) or CLOSE.
+  Phase 2: the design items, one decision a message, a clarifying
+  question inside its own item. Phase 3: the build order as one
+  message, then build; an item goes back to Ben ONLY as an exception
+  (a finding that changes the decision, a choice it did not cover, a
+  fix that fails the fix test) — there is NO walk of a tranche before
+  building in an issue round; then the test walk, one test a message.
+  Phase 4: close-out with `issue-resolutions-YYYY-MM-DD.csv` (one row
+  per issue id, the Dataverse row id exactly as exported). The plan
+  document `docs/issue-review-YYYY-MM-DD.md` covers every issue and is
+  a record written as the round goes, never a stop. No code for an
+  issue before its decision. Never mark an issue Resolved without
+  evidence it was built and tested. The walk of every item before
+  building still holds for PLANNED work (a stage, a tranche of the
+  backlog), where the walk is the one decision.
 - docs/field-interface-plan-2026-11-29.md — the field document
   interface (v0.102.0): the review, Ben's answers, seven stages, each
   walked, built and test-walked; saved views by site; the scanner.
