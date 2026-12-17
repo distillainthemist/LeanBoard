@@ -701,3 +701,9 @@ saved for both screens.
 
 **On dev:** build `v0.108.0-11-gb90c97c2`, the log printing "App pushed
 successfully" (2026-12-17). Ben's test walk follows.
+
+#### Stage 4 test walk (Ben, on dev, 2026-12-17)
+
+| Test | Result |
+|---|---|
+| 1, the dot and what clears it (UAT-PRI-061 steps 1 to 4): the dot on Help after a start through the REAL home screen, its tip, gone after opening help, the same on a priority's "?", the dot on Improvement, none on a greyed Help | **PASS** ("Pass"): the home screen handing the record over at start is now SEEN, by him |
