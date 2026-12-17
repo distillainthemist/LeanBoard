@@ -26,6 +26,7 @@ import { el, ensureStylesheet } from "../../../shared/ui/dom";
 import { placePopup } from "../../../shared/ui/placePopup";
 import { HELP_CSS } from "./helpCss";
 import { helpKnown, helpOpened } from "./dot";
+import { NO_OWN, linkFor, parseHelpOwn, surfaceWithOwn, type HelpOwn } from "./overrides";
 import {
   NARROW_BELOW,
   cleanLabel,
@@ -63,6 +64,30 @@ export interface HelpAt {
 let current: { close: () => void } | null = null;
 let loading = false;
 
+/** The app's own words and links (stage 3): read ONCE, the first time
+ *  help is opened, and kept for the session. Settings → Help says when
+ *  it has saved (`ltk-help-own`), and the next press reads again. A
+ *  failed read is not kept: the shipped words show and the next press
+ *  asks again. */
+let ownOnce: Promise<HelpOwn> | null = null;
+function ownWords(): Promise<HelpOwn> {
+  ownOnce ??= import("../store/config")
+    .then(({ helpWordsJson }) => helpWordsJson())
+    .then(parseHelpOwn)
+    .catch(() => {
+      ownOnce = null;
+      return NO_OWN;
+    });
+  return ownOnce;
+}
+window.addEventListener("ltk-help-own", () => {
+  ownOnce = null;
+});
+/** Help never waits long for the app's own words: past this, the
+ *  shipped words show now and the app's own at the next press. */
+const OWN_WAIT_MS = 2000;
+const soon = (p: Promise<HelpOwn>): Promise<HelpOwn> => Promise.race([p, new Promise<HelpOwn>((done) => setTimeout(() => done(NO_OWN), OWN_WAIT_MS))]);
+
 /** Open help on a surface, or close the help that is open. */
 export async function toggleHelp(at: HelpAt): Promise<void> {
   if (current) {
@@ -74,10 +99,11 @@ export async function toggleHelp(at: HelpAt): Promise<void> {
   try {
     const load = WORDS[`./words/${at.surface.split(".")[0]}.generated.json`];
     if (!load) return;
-    const words = (await load()).default;
-    const surface = words.surfaces.find((s) => s.id === at.surface);
-    if (!surface || !at.root.isConnected || current) return;
-    current = mount(surface, at);
+    const [{ default: words }, own] = await Promise.all([load(), soon(ownWords())]);
+    const shipped = words.surfaces.find((s) => s.id === at.surface);
+    if (!shipped || !at.root.isConnected || current) return;
+    const surface = surfaceWithOwn(shipped, own);
+    current = mount(surface, at, linkFor(surface.id, own));
     void recordSeen(surface.id);
   } finally {
     loading = false;
@@ -159,7 +185,7 @@ function seen(node: Element, clips: Map<Element, Box | null>): Box | null {
   return box;
 }
 
-function mount(surface: HelpSurface, at: HelpAt): { close: () => void } {
+function mount(surface: HelpSurface, at: HelpAt, link: string): { close: () => void } {
   ensureStylesheet("app-help-css", HELP_CSS);
   const ids = surface.callouts.map((c) => c.id);
   const byId = new Map(surface.callouts.map((c) => [c.id, c]));
@@ -184,6 +210,23 @@ function mount(surface: HelpSurface, at: HelpAt): { close: () => void } {
   lines.setAttribute("role", "listbox");
   lines.setAttribute("aria-label", surface.title);
   list.append(head, lines);
+  // "More about this screen" (stage 3): the screen's own link, or the
+  // one for every screen; at the foot of the list, and beside "Close
+  // help" where there is no list. It opens a new browser tab.
+  const moreLink = (cls: string): HTMLAnchorElement => {
+    const a = el("a", `app-link ${cls}`, "More about this screen") as HTMLAnchorElement;
+    a.href = link;
+    a.target = "_blank";
+    a.rel = "noopener noreferrer";
+    return a;
+  };
+  const more = link !== "" ? moreLink("app-help-more") : null;
+  const moreNarrow = link !== "" ? moreLink("app-help-more app-help-more-narrow") : null;
+  if (more !== null) {
+    const foot = el("div", "app-help-foot");
+    foot.appendChild(more);
+    list.appendChild(foot);
+  }
   // the button that opened help lies under the veil: a copy of it is
   // drawn above, dark, and closes help
   const again = el("button", "app-btn app-help-again") as HTMLButtonElement;
@@ -194,7 +237,10 @@ function mount(surface: HelpSurface, at: HelpAt): { close: () => void } {
   bubble.hidden = true;
   const done = el("button", "app-btn app-btn-primary app-help-done", "Close help") as HTMLButtonElement;
   done.type = "button";
-  layer.append(veil, ring, marks, list, bubble, again, done);
+  const narrowFoot = el("div", "app-help-narrowfoot");
+  if (moreNarrow !== null) narrowFoot.appendChild(moreNarrow);
+  narrowFoot.appendChild(done);
+  layer.append(veil, ring, marks, list, bubble, again, narrowFoot);
   document.body.appendChild(layer);
 
   let items: Item[] = [];
@@ -371,7 +417,7 @@ function mount(surface: HelpSurface, at: HelpAt): { close: () => void } {
       if (p !== null) put(it.marker, p.x, p.y);
     });
     list.hidden = narrow;
-    done.hidden = !narrow;
+    narrowFoot.hidden = !narrow;
     if (!narrow) {
       const lb = listAt();
       put(list, lb.x, lb.y);
@@ -506,9 +552,9 @@ function mount(surface: HelpSurface, at: HelpAt): { close: () => void } {
       return;
     }
     if (e.key === "Tab") {
-      // the keyboard stays in help: the list, then ✕
       e.preventDefault();
-      const stops: HTMLElement[] = narrow ? [done] : [lines, x];
+      // the keyboard stays in help: the list, the link, then ✕
+      const stops: HTMLElement[] = narrow ? [...(moreNarrow !== null ? [moreNarrow] : []), done] : [lines, ...(more !== null ? [more] : []), x];
       const at = stops.indexOf(document.activeElement as HTMLElement);
       stops[(at + 1) % stops.length]!.focus({ preventScroll: true });
     }

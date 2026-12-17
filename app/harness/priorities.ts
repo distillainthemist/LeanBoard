@@ -8,6 +8,9 @@
 //   ?as=u2             sign in as someone else (u1 owns Weipa; u2 is a
 //                      direct report; u9 is a plain user)
 //   ?year=2027         the year in view
+//   ?own=1             the app has its own words for two callouts of
+//                      the matrix, a link for the matrix and one for
+//                      every other screen (help callouts, stage 3)
 import "../src/style.css";
 import { detectHost } from "../src/runtime";
 import { orgKey, orgRef } from "../src/priorities/model";
@@ -44,6 +47,18 @@ void (async () => {
   await seed();
   // the org and year in view are the session's: set them before the mount
   rememberShared(orgKey(q.get("org") === "PacOps" ? orgRef("PacOps") : orgRef("PacOps", "Weipa")), q.get("year") ?? "2026");
+  if (q.get("own") === "1") {
+    const { saveHelpWordsJson } = await import("../src/store/config");
+    await saveHelpWordsJson(
+      JSON.stringify({
+        words: {
+          "pri.matrix.org": { title: "Whose plan this is", text: "Our own words for this one. Press it to move to another part of the business.", was: "" },
+          "pri.matrix.add": { title: "Never shown", text: "Our own words under the button's own label." },
+        },
+        links: { "pri.matrix": "https://example.com/training/priorities", "": "https://example.com/training" },
+      })
+    );
+  }
   mountPriorities(document.getElementById("host")!);
   // "Help" lives in the app's top bar (main.ts): the harness gives it a
   // bar of the same shape — header.app-bar > nav.app-nav — above the host

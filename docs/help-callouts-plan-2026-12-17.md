@@ -745,3 +745,42 @@ Help has arrived. The dot stays on dev, unreleased, until he says.
 
 **Walk closed 2026-12-18; build begun.** The first step is the schema,
 which needs Ben's sign-in to deploy to dev.
+
+**Built 2026-12-18.**
+
+| Part | Where |
+|---|---|
+| The schema | `ben_helpwords` on `ben_ltksitesettings`, `ben_helpseen` on `ben_ltkuserprefs`; deployed to dev (Ben signed in), the generated models refreshed |
+| The rules | `app/src/help/overrides.ts`, 23 tests in `helpOverrides.test.ts`: own words over shipped, a `{label}` heading never replaced, the stale mark, https-only links with the fallback, what the two boxes save, two editors' saves merged, the count of use, the record read from both places |
+| The engine | reads the own words once, beside the tab's words, on the first press; two seconds at most; "More about this screen" at the foot of the list and beside "Close help" in a narrow window |
+| The record | `markHelpSeen` writes `ben_helpseen`; the hub's one read of the preferences row hands it to the dot (`userPrefsAndHelp`); what dev kept under `help.seen` is still read |
+| The editor | `app/src/help/settingsTab.ts`, Settings → Help, super admins: the screens with link, own-word count and count of use; a screen's callouts; the search; the notes; "Use the shipped words"; "Keep my words" |
+
+**Added while building, not walked — told to Ben with the tests.**
+"Keep my words": an override written over shipped words that later
+changed is marked "to check", and without this the mark could only be
+cleared by retyping the words.
+
+**Two things the walk did not settle, decided in the build and told to
+Ben.** The count's "of how many" is the ROSTER (people the app knows),
+not people who have opened the app. A callout's number in the editor is
+its place in the words; on a screen where some things are absent the
+markers renumber, so the two can differ.
+
+**Seen in the harness, by pictures and presses** (`helpsettings.html?seed=1`,
+`priorities.html?own=1`): the list of screens in the app's order; the
+search finding a callout on another screen and lighting it; typing own
+words, the save bar and "1 of 9"; a link without https outlined and the
+save refused; the save keeping the other overrides and marking the new
+one; "Keep my words" and "Use the shipped words"; on the matrix, an own
+heading and own sentences on "Whose priorities", own sentences under
+"+ Priority" with the button's label kept as its heading, the link at
+the foot of the list on top at its place, and beside "Close help" at
+800 px; with nothing set, the shipped words and no foot; the record
+written to the new column and the dot gone.
+
+**NOT seen.** Any of it hosted: the read of one column, the write to the
+app's row, the link opening a new tab from inside the player, a person
+who is not a super admin, two super admins saving at once (unit-tested
+only), the count over real people, an override going stale (needs a
+later build; unit-tested and seen with a seeded old mark).

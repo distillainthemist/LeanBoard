@@ -782,7 +782,7 @@ expected: step 1 the summary fills the window and covers the app's top bar, so i
 ### UAT-PRI-061 — A dot on Help where a person has not opened it yet
 persona: viewer
 modules: help/help.ts help/helpEngine.ts screens/hub.ts store/config.ts
-preconditions: a person who has never opened help with this build (a new roster row, or one whose preferences hold no "help" entry); a desktop window
+preconditions: a person who has never opened help with this build (a new roster row, or one whose preferences row has an empty "Help: screens opened" column); a desktop window
 steps:
 1. Close and reopen the app. From the home screen open the Priorities tab and look at Help in the top bar. Point at it.
 2. Press Help, then close it. Look at Help again.

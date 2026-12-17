@@ -89,3 +89,26 @@ export function helpOpened(surface: string, known?: Record<string, string>): str
   if (changed || known) paint();
   return changed ? now : "";
 }
+
+const seenOf = (v: unknown): Record<string, string> => {
+  const out: Record<string, string> = {};
+  if (v && typeof v === "object" && !Array.isArray(v)) for (const [k, m] of Object.entries(v)) if (typeof m === "string" && m !== "") out[k] = m;
+  return out;
+};
+const jsonOf = (raw: string): unknown => {
+  try {
+    return JSON.parse(raw || "{}") as unknown;
+  } catch {
+    return {};
+  }
+};
+
+/** A person's record of the screens they have opened help on, as it is
+ *  kept: surface → the shape it had. It has a column of its own
+ *  (`ben_helpseen`, stage 3); builds on dev before 2026-12-18 kept it as
+ *  `help.seen` inside the shared preferences, and what is there is still
+ *  read (the column wins). Anything malformed reads as nothing. */
+export function seenRecord(prefsRaw: string, columnRaw: string): Record<string, string> {
+  const old = jsonOf(prefsRaw) as { help?: { seen?: unknown } } | null;
+  return { ...seenOf(old?.help?.seen), ...seenOf(jsonOf(columnRaw)) };
+}

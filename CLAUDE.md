@@ -856,8 +856,36 @@ day; the plan document holds every decision.
   the shell reaching it. The shell has about 0.9 kB of headroom: read
   the chunk report's `index` line after any change to `help.ts` or
   `main.ts`.
-- Not built: phones, meeting boards and the inside of board cards, a
-  company's own words and each screen's link (stage 3).
+- **The app's own words and each screen's link (stage 3,
+  2026-12-18).** One set for the WHOLE APP (the code has no row for a
+  company: Ben chose the app over each company and each site), kept as
+  one JSON value in `ben_ltksitesettings.ben_helpwords` on the app's
+  row; edited in Settings → Help by super admins
+  (`help/settingsTab.ts`, its own module). Every rule is in
+  `help/overrides.ts` and nowhere else: `withOwn`, `isStale` /
+  `shippedMark`, `linkFor` / `validLink` (https only), `mergeOwn`,
+  `ownFromBoxes`, `countSeen`. An override changes a callout's heading
+  and its sentences and NOTHING else: which things have callouts, their
+  order and their numbers stay with the build, and a heading read off a
+  control (`{label}`) is never replaced. An override of a `shared.`
+  callout changes it on every screen that draws the piece. **The store
+  hands help raw JSON** (`helpWordsJson`, `saveHelpWordsJson`,
+  `allHelpSeen` in `store/config.ts`): the store may import only
+  `help/help.ts` and `help/dot.ts` (rule D), so parsing stays in
+  `help/`. **The engine reads the own words ONCE**, when help is first
+  opened, never at start: do not move that read to the hub or the
+  shell — it can be 30,000 characters. The editor fires `ltk-help-own`
+  after a save. **A person's record of opened screens is the column
+  `ben_helpseen`**, not `help.seen` in `ben_preferences`: that box is
+  4,000 characters shared by every area, and I built stage 4 on it
+  without checking its size (found at the head of the stage 3 walk).
+  Before keeping anything that GROWS in `ben_preferences`, read the
+  column's limit in `data/schema.mjs`. The count of use shows no names
+  (Ben's choice); the record could give them, so do not add a list of
+  people without asking him.
+- Not built: phones, meeting boards and the inside of board cards;
+  each company's or each site's own words; editing a callout in place
+  on its screen (offered at the stage 3 walk, not taken).
 
 ## Key docs
 

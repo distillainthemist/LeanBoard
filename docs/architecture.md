@@ -160,7 +160,9 @@ model section) — the canvas/PCF sections there are historical.
   improvement settings (methods · standard roles with per-site fillers
   · standard fields · the value-driver editor role) and the priorities
   settings (period definition, the status rule's recency days and
-  state colours — §3.3a).
+  state colours — §3.3a), and `ben_helpwords`, the app's own help words
+  and links (§3.11). A person's `ben_ltkuserprefs` row carries
+  `ben_helpseen`, the screens they have opened help on (§3.11).
   **Cascaded priorities:** `ben_ltkpillar` (with `ben_fromperiod` /
   `ben_toperiod` = the span it is in force, and `ben_succeedsjson` = the
   rows it FOLLOWS, a JSON list of ids — one for a rename, several for a
@@ -1185,7 +1187,8 @@ screen and one list of what each thing is
   (`helpEngine.ts`, with `model.ts` and its styles in `helpCss.ts`) and
   that tab's words (`help/words/<prefix>.generated.json`), each a chunk
   of its own. Enforced by import gate rule D and by the chunk report.
-  No Dataverse read: the words ship with the app.
+  The words ship with the app; ONE small read beside them fetches the
+  app's own words (below), once a session.
 - **The words.** `docs/help/*.md`, compiled by `tools/help-compile.mjs`
   (`npm run help`, and every build) to the same bytes each time. A "##"
   is a surface, a "###" a callout; a callout whose name extends
@@ -1214,14 +1217,18 @@ screen and one list of what each thing is
   title row, by `modalHelp`). The engine catches its keys at the
   window, so Escape closes help and not the popup beneath.
 
-- **The dot.** A person's record of what they have opened is
-  `help.seen` in their preferences row (`ben_ltkuserprefs`, no schema
-  change): surface → that surface's SHAPE when they opened it (a hash
+- **The dot.** A person's record of what they have opened is the
+  column `ben_helpseen` of their preferences row (`ben_ltkuserprefs`;
+  a column of its own since stage 3, because `ben_preferences` is
+  limited to 4,000 characters that every area shares — builds on dev
+  before 2026-12-18 kept it as `help.seen` inside the preferences, and
+  `seenRecord` in `help/dot.ts` still reads what is there): surface →
+  that surface's SHAPE when they opened it (a hash
   of its callouts' names, and their count). `tools/help-compile.mjs`
   writes each tab's shapes to `app/src/help/shapes/<prefix>.generated.json`,
   which the tab's own code hands to `help/dot.ts` (`helpShapes`). The
-  hub hands over the record from the preferences it already reads at
-  start (`helpSeen`); `dot.ts` — a chunk of its own, about 1 kB, that
+  hub hands over the record from the preferences row it already reads at
+  start (`userPrefsAndHelp`, then `helpSeen`); `dot.ts` — a chunk of its own, about 1 kB, that
   the shell never loads — puts the dot on Help and on a popup's "?"
   where the record has no entry, or the shape has changed and not
   shrunk. Opening help writes the entry through `markHelpSeen`
@@ -1231,8 +1238,35 @@ Stage 1 (2026-12-17) added the rest of Priorities; stage 2 (the same
 day) added Improvement: the list, a new initiative, Edit details, the
 Add metric popup and an initiative's board. Ten surfaces in all, 267
 callouts placed, 206 written. Stage 4 (the dot) was built the same day.
-Stage 3 (a company's own words and links) is not built. No table yet: the override
-table arrives with stage 3.
+
+- **The app's own words, and each screen's link (stage 3, built
+  2026-12-18).** ONE JSON value on the app's own settings row,
+  `ben_ltksitesettings.ben_helpwords` (no table of its own): `words`,
+  callout → `{ title?, text?, was }`, and `links`, surface → an https
+  address, with `""` the link for every screen without its own. One set
+  for the whole app. The rules are `help/overrides.ts`, pure and tested:
+  `withOwn` lays the app's heading and sentences over the shipped ones
+  (a heading read off a control, `{label}`, is never replaced); `was`
+  is a mark of the shipped words an override was written over
+  (`shippedMark`), so `isStale` can say they have since changed;
+  `linkFor` gives a screen its own link, else the one for every screen,
+  and never one that is not https; `mergeOwn` lays only what one editor
+  changed onto what is kept at the moment of saving. **The engine reads
+  the value once**, in parallel with the tab's words, the first time
+  help is opened (`helpWordsJson`, one column of one row); it waits two
+  seconds at most, and a failed read shows the shipped words. The link
+  is "More about this screen" at the foot of the list (beside "Close
+  help" in a narrow window), opened in a new browser tab. **The
+  editor** is Settings → Help for super admins (`help/settingsTab.ts`,
+  loaded with its tab): the screens with each one's link, own-word
+  count and count of use; one screen's callouts with the shipped words
+  beside two boxes; a search across every screen (`buildTypeAhead`);
+  the writing standard as a note (`styleFaults`), never a refusal. It
+  saves from the bar and then fires `ltk-help-own`, so help already
+  loaded reads again at its next press. **The count of use** reads the
+  one column `ben_helpseen` of every preferences row (`allHelpSeen`),
+  counts a person once a screen (`countSeen`) and shows no names; its
+  "of how many" is the roster.
 
 ## 4. The document management system
 

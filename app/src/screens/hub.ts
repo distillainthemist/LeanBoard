@@ -32,7 +32,7 @@ import {
   mergeUserPrefs,
   archivedSites,
   siteHubTabs,
-  userPrefsJson,
+  userPrefsAndHelp,
 } from "../store/config";
 import { parseManifest } from "../store/mappers";
 import { allSiteProcessRoots, listProcessNodes } from "../store/processes";
@@ -59,6 +59,8 @@ interface HubData {
   orgRaw: string;
   protectedRaw: string;
   prefsRaw: string;
+  /** The screens this person has opened help on (the dot). */
+  helpSeen: Record<string, string>;
   actions: LtkAction[];
   sourceLabels: Record<string, string>;
   visibleBoards: Awaited<ReturnType<typeof listBoards>>;
@@ -96,7 +98,7 @@ async function fetchHubData(viewer: {
     listPeople(),
     actionsForViewer(viewerId),
     orgJson(),
-    userPrefsJson(viewerId),
+    userPrefsAndHelp(viewerId),
     meetingCategories(),
     archivedSites().catch(() => [] as string[]),
   ]);
@@ -181,24 +183,14 @@ async function fetchHubData(viewer: {
     siteRoots: await allSiteProcessRoots().catch(() => ({}) as Record<string, string>),
     // the one read that depends on another (the viewer's site)
     protectedRaw: site !== "" ? await protectedTimesJson(site) : "[]",
-    prefsRaw: prefs,
+    prefsRaw: prefs.prefs,
+    helpSeen: prefs.helpSeen,
     actions: myActions,
     sourceLabels,
     visibleBoards: boards,
     categories: cats,
     me,
   };
-}
-
-/** `help.seen` of a person's preferences: surface → the shape it had. */
-function helpSeenOf(raw: string): Record<string, string> {
-  try {
-    const o = JSON.parse(raw || "{}") as { help?: { seen?: unknown } } | null;
-    const seen = o?.help?.seen;
-    return seen && typeof seen === "object" ? (seen as Record<string, string>) : {};
-  } catch {
-    return {};
-  }
 }
 
 export function mountHub(parent: HTMLElement): () => void {
@@ -219,6 +211,7 @@ export function mountHub(parent: HTMLElement): () => void {
     let orgRaw: string;
     let protectedRaw: string;
     let prefsRaw = "";
+    let helpRecord: Record<string, string> = {};
     let actions: LtkAction[];
     let sourceLabels: Record<string, string> = {};
     let viewerId: string;
@@ -254,6 +247,7 @@ export function mountHub(parent: HTMLElement): () => void {
         categories,
         me,
       } = data);
+      helpRecord = data.helpSeen;
     } else {
       viewerId = VIEWER_ID;
       meetingsRaw = JSON.stringify(BOARDS);
@@ -324,9 +318,10 @@ export function mountHub(parent: HTMLElement): () => void {
     void feedEndorseQueue();
     view.setCanEditSite(true);
     view.setPrefs(parsePrefs(prefsRaw));
-    // help callouts (stage 4): what this person has opened help on is in
-    // the preferences just read — the dot on Help costs no read of its own
-    helpSeen(helpSeenOf(prefsRaw));
+    // help callouts (stage 4): what this person has opened help on came
+    // with the preferences just read — the dot on Help costs no read of
+    // its own
+    helpSeen(helpRecord);
     view.setHideSettingsTab(true); // settings live behind the header cog now
     // Standard Documents rides as a hub tab. DYNAMIC import only — the
     // import gate fails the build if the hub (a board-path entry) ever

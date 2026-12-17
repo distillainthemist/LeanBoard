@@ -377,6 +377,16 @@ export function mountSettings(parent: HTMLElement, initialTab = ""): () => void 
           await renderIssuesAdmin(pane);
         },
       });
+      tabs.push({
+        key: "help",
+        label: "Help",
+        // help callouts, stage 3: the app's own words and links, and the
+        // count of use — super admins; its own module, loaded with the tab
+        render: async (pane, ctx) => {
+          const { renderHelpSettings } = await import("../help/settingsTab");
+          await renderHelpSettings(pane, ctx);
+        },
+      });
     }
     // a site admin's last tab; a super admin has it beside Documents
     if (me.role === "siteadmin") tabs.push(docInterfacesTab);

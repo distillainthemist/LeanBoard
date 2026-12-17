@@ -2,6 +2,7 @@
 // rows → the orgJSON the wizard and hub share), protected times, and
 // per-user preferences.
 
+import { seenRecord } from "../help/dot";
 import { companyKey, orgKey, orgRef } from "../../../shared/schema/orgAddress";
 import { parseTeams, serializeTeams, TeamDef } from "../../../shared/schema/teams";
 import { patternIdAt } from "../../../shared/schema/teamRosters";
@@ -755,8 +756,16 @@ export async function saveSiteDepartments(site: string, departmentsJson: string)
 }
 
 export async function userPrefsJson(whoId: string): Promise<string> {
+  return (await userPrefsAndHelp(whoId)).prefs;
+}
+
+/** The same ONE read, with the person's record of the screens they have
+ *  opened help on beside it (a column of its own, `ben_helpseen`): the
+ *  home screen hands that to the dot, so the dot costs no read. */
+export async function userPrefsAndHelp(whoId: string): Promise<{ prefs: string; helpSeen: Record<string, string> }> {
   const rows = await allWhere(Ben_ltkuserprefsesService.getAll, eq("ben_userid", whoId));
-  return rows[0]?.ben_preferences ?? "";
+  const prefs = rows[0]?.ben_preferences ?? "";
+  return { prefs, helpSeen: seenRecord(prefs, rows[0]?.ben_helpseen ?? "") };
 }
 
 /** Merge a namespaced patch into the person's ben_preferences JSON
@@ -775,27 +784,47 @@ export async function mergeUserPrefs(whoId: string, patch: Record<string, unknow
   await saveUserPrefs(whoId, JSON.stringify({ ...cur, ...patch }));
 }
 
-/** Help callouts (stage 4): this person opened help on a surface. The
- *  record is `help.seen` in their preferences — surface → the shape it
- *  had ("hash:count"). Read afresh, set the one entry, write: the keys
- *  of every other area are kept. Returns everything the record holds,
- *  so the caller need not read it again; writes nothing when the entry
- *  is already there. */
+/** This person has opened help on a surface: record the shape it had
+ *  (help callouts, stage 4). The record has a column of its own,
+ *  `ben_helpseen` (stage 3: the shared preferences are limited to 4,000
+ *  characters), so nothing of any other area is touched. Returns
+ *  everything the record holds, so the caller need not read it again;
+ *  writes nothing when the entry is already there. */
 export async function markHelpSeen(whoId: string, surface: string, mark: string): Promise<Record<string, string>> {
-  const raw = await userPrefsJson(whoId);
-  let cur: Record<string, unknown> = {};
-  try {
-    const o = JSON.parse(raw || "{}") as unknown;
-    if (o && typeof o === "object" && !Array.isArray(o)) cur = o as Record<string, unknown>;
-  } catch {
-    cur = {};
-  }
-  const help = cur.help && typeof cur.help === "object" ? (cur.help as Record<string, unknown>) : {};
-  const was = help.seen && typeof help.seen === "object" ? (help.seen as Record<string, string>) : {};
+  const was = (await userPrefsAndHelp(whoId)).helpSeen;
   if (mark === "" || was[surface] === mark) return was;
   const seen = { ...was, [surface]: mark };
-  await saveUserPrefs(whoId, JSON.stringify({ ...cur, help: { ...help, seen } }));
+  await upsertWhere(
+    Ben_ltkuserprefsesService,
+    eq("ben_userid", whoId),
+    (row) => row.ben_ltkuserprefsid,
+    { ben_userid: whoId, ben_name: whoId, ben_helpseen: JSON.stringify(seen) }
+  );
   return seen;
+}
+
+/** Every person's record of the screens they have opened help on, as it
+ *  is kept — ONE small column of each row, and no names: the count of
+ *  use in Settings → Help (stage 3 walk, item 5). */
+export async function allHelpSeen(): Promise<string[]> {
+  const rows = await allWhere(Ben_ltkuserprefsesService.getAll, undefined, ["ben_helpseen"]);
+  return rows.map((r) => r.ben_helpseen ?? "").filter((v) => v !== "");
+}
+
+/** The app's own help words and links (stage 3): one JSON value on the
+ *  app's row, read when help is first opened and by Settings → Help. */
+export async function helpWordsJson(): Promise<string> {
+  const rows = await allWhere(Ben_ltksitesettingsesService.getAll, eq("ben_site", APP_ROW), ["ben_helpwords"]);
+  return rows[0]?.ben_helpwords ?? "";
+}
+
+export async function saveHelpWordsJson(json: string): Promise<void> {
+  await upsertWhere(
+    Ben_ltksitesettingsesService,
+    eq("ben_site", APP_ROW),
+    (row) => row.ben_ltksitesettingsid,
+    { ben_site: APP_ROW, ben_name: "App branding", ben_helpwords: json }
+  );
 }
 
 export async function saveUserPrefs(whoId: string, prefsJson: string): Promise<void> {

@@ -1,5 +1,5 @@
 {
- "generatedAt": "2026-12-17",
+ "generatedAt": "2026-12-18",
  "releases": [
   {
    "tag": "v0.108.0",
@@ -8051,7 +8051,7 @@
         "screens/hub.ts",
         "store/config.ts"
        ],
-       "preconditions": "a person who has never opened help with this build (a new roster row, or one whose preferences hold no \"help\" entry); a desktop window",
+       "preconditions": "a person who has never opened help with this build (a new roster row, or one whose preferences row has an empty \"Help: screens opened\" column); a desktop window",
        "steps": [
         "Close and reopen the app. From the home screen open the Priorities tab and look at Help in the top bar. Point at it.",
         "Press Help, then close it. Look at Help again.",
@@ -8060,8 +8060,8 @@
         "Close and reopen the app, and visit Priorities, a priority and Improvement again."
        ],
        "expected": "step 1 Help carries a small dot on its top-right corner in the app's own colour (the colour of Add action), and its tip reads \"You have not opened help on this screen yet\"; step 2 while help is open there is no dot, and after closing it the dot is gone for this screen and the tip reads \"What is on this screen\" again; step 3 the popup's \"?\" has the same dot until it is pressed, and it stays gone as the tabs change (the popup is one screen); step 4 Improvement's Help has the dot; on a tab with no help and in Settings Help is greyed and carries NO dot; back on Priorities there is still no dot; step 5 after a restart Priorities and the priority's popup have no dot and Improvement still has one — what was opened is remembered for the person",
-       "hash": "bd872091",
-       "changed": "2026-12-17"
+       "hash": "947d2f6b",
+       "changed": "2026-12-18"
       },
       {
        "id": "UAT-PRI-062",
@@ -8987,6 +8987,106 @@
        "expected": "step 1 a company that has set none sees Safety, Quality, Delivery, Cost and People; step 2 each change is kept at once; a retired category is greyed and marked \"retired\"; step 3 it is refused: the notice says how many problems carry it and to retire it instead; step 4 a new problem is not offered Safety; the problem that carries it still shows and may keep it; step 5 the question names the category and says no problem carries it; it goes; step 6 the list is as you left it",
        "hash": "fb9bfa91",
        "changed": "2026-12-15"
+      }
+     ]
+    },
+    {
+     "title": "Journey 10 — Help in the app's own words (help callouts, stage 3)",
+     "cases": [
+      {
+       "id": "UAT-SET-039",
+       "title": "A callout in the app's own words",
+       "journey": "Journey 10 — Help in the app's own words (help callouts, stage 3)",
+       "persona": "superadmin",
+       "modules": [
+        "help/settingsTab.ts",
+        "help/overrides.ts",
+        "help/helpEngine.ts",
+        "store/config.ts",
+        "screens/settings.ts"
+       ],
+       "preconditions": "you are a super admin; a desktop window; nobody has changed help's words yet; a second person who is not a super admin, for step 6",
+       "steps": [
+        "Settings → Help. Read the Screens list and the Words under it.",
+        "In the Screens list press \"A priority\". Read its callouts.",
+        "On The Priorities matrix, callout \"The year\": type a heading and two short sentences of your own. On a callout headed \"The control's own label\", type sentences of your own. Press Save now.",
+        "Leave Settings, open Priorities and press Help. Read the two callouts. Close help.",
+        "Back in Settings → Help, press \"Use the shipped words\" under one of the two and Save now. Open help on the matrix again.",
+        "As the second person, open Settings, and open help on the matrix."
+       ],
+       "expected": "step 1 ten screens in the app's own order (the five of Priorities, then the five of Improvement), each with \"None\" under Own words; under Words, the matrix's callouts in the order help shows them, each with the shipped heading and sentences on the left and empty boxes on the right; step 2 the Words change to that screen's callouts and its name is underlined in the list; a callout that belongs to a piece drawn on several screens says \"Also on:\" and names them; step 3 a callout headed by its control's own label has a box for sentences and none for a heading; the save bar shows on the first letter; after saving, the matrix reads \"2 of 26\" under Own words; step 4 \"The year\" shows your heading and your sentences; the other keeps the button's own label as its heading and shows your sentences; every other callout is as shipped; step 5 that callout is back to the shipped words and the matrix reads \"1 of 26\"; step 6 there is no Help tab in Settings, and help shows the same own words as for you.",
+       "hash": "54d9e7e5",
+       "changed": "2026-12-18"
+      },
+      {
+       "id": "UAT-SET-040",
+       "title": "A link to more, for a screen and for every screen",
+       "journey": "Journey 10 — Help in the app's own words (help callouts, stage 3)",
+       "persona": "superadmin",
+       "modules": [
+        "help/settingsTab.ts",
+        "help/overrides.ts",
+        "help/helpEngine.ts",
+        "help/helpCss.ts"
+       ],
+       "preconditions": "you are a super admin; two web pages to link to (a training page and a page about priorities); a desktop window that can be made narrower than 900 px",
+       "steps": [
+        "Settings → Help. Open help on the Priorities matrix first, and read the foot of its list.",
+        "In \"Every screen without its own\" type the training page's address WITHOUT \"https://\". Press Save now.",
+        "Put \"https://\" in front and press Save now. Press \"Open\" beside it.",
+        "Open help on the matrix, and on a priority's popup. Press \"More about this screen\".",
+        "Give The Priorities matrix the address of the page about priorities, and Save now. Open help on the matrix and on the Improvement list.",
+        "Make the window narrower than 900 px and open help on the matrix.",
+        "Clear both links and Save now. Open help on the matrix."
+       ],
+       "expected": "step 1 with no link set, the list has no foot and no link; step 2 the box is outlined, \"Start it with https://\" shows beside it, and the save is refused with \"Not saved. A link must be a web address that starts with https://\"; step 3 it saves; \"Open\" opens the page in a new browser tab; step 4 both lists end with \"More about this screen\", which opens the training page in a new browser tab and leaves the app where it was, help still open; step 5 the matrix's link opens the priorities page; the Improvement list's still opens the training page; step 6 there is no list: \"More about this screen\" stands beside \"Close help\" at the foot of the window and opens the same page; step 7 the link is gone from help.",
+       "hash": "4f59186c",
+       "changed": "2026-12-18"
+      },
+      {
+       "id": "UAT-SET-041",
+       "title": "Words to check, the writing notes, and finding a callout",
+       "journey": "Journey 10 — Help in the app's own words (help callouts, stage 3)",
+       "persona": "superadmin",
+       "modules": [
+        "help/settingsTab.ts",
+        "help/overrides.ts",
+        "tools/help-parse.mjs"
+       ],
+       "preconditions": "you are a super admin; for step 4, a later build in which the shipped words of a callout you have overridden were changed; for step 5, a second super admin",
+       "steps": [
+        "Settings → Help. In \"Find a callout on any screen\" type a word that is in a callout of another screen, and pick it from the list.",
+        "In a callout's sentences box type three sentences, one of them using \"click\", and one very long.",
+        "Press Save now.",
+        "With the later build: open Settings → Help and find the callout whose shipped words changed. Press \"Keep my words\", then Save now.",
+        "With the second super admin: both open Settings → Help. One changes callout A and saves; the other, without reloading, changes callout B and saves. Both reopen the tab."
+       ],
+       "expected": "step 1 matches from every screen list under the box as you type, each with its screen's name, and one in the app's own words is marked \"own words\"; picking one shows that screen's callouts with the picked one in view and lit for a moment; step 2 quiet notes under the box name what the writing standard would say (more than two sentences; \"click\" where the app's word is \"press\"; a sentence that is too long), beside \"Use the shipped words\"; step 3 it saves all the same: a note never stops a save; step 4 the screen's row reads \"1 to check\" in the list, and the callout says \"The shipped words have changed since this was written.\" with the new shipped words on the left; \"Keep my words\" clears the note and, after the save, the \"to check\"; step 5 both changes are kept: the second save did not undo the first.",
+       "hash": "9e50979c",
+       "changed": "2026-12-18"
+      },
+      {
+       "id": "UAT-SET-042",
+       "title": "How many people have opened help",
+       "journey": "Journey 10 — Help in the app's own words (help callouts, stage 3)",
+       "persona": "superadmin",
+       "modules": [
+        "help/settingsTab.ts",
+        "help/overrides.ts",
+        "store/config.ts",
+        "help/dot.ts",
+        "screens/hub.ts"
+       ],
+       "preconditions": "you are a super admin; the load readout on Priorities; at least one other person on the roster",
+       "steps": [
+        "Open help on the Priorities matrix and close it. Open Settings → Help and read \"Opened help\".",
+        "Have another person open help on the Improvement list, then reopen Settings → Help.",
+        "Open help on the matrix five more times, and reopen Settings → Help.",
+        "Close and reopen the app, open Priorities and read the load readout. Then press Help."
+       ],
+       "expected": "step 1 the matrix reads \"1 of N\", N being the people on the roster; screens nobody has opened read \"0 of N\"; the figures arrive a moment after the page and never hold it back; there is no name anywhere, and pressing a figure does nothing; step 2 the Improvement list reads \"1 of N\"; step 3 the matrix still reads \"1 of N\": a person counts once a screen; step 4 the list of reads at start has no line for help's words; help opens with the app's own words in place, and Help carries no dot on a screen you have already opened (the record moved to its own column and nothing was lost).",
+       "hash": "4f696a40",
+       "changed": "2026-12-18"
       }
      ]
     }

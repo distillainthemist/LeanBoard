@@ -468,3 +468,55 @@ steps:
 5. Press × on a category no problem carries, and answer Remove.
 6. Leave Settings and come back.
 expected: step 1 a company that has set none sees Safety, Quality, Delivery, Cost and People; step 2 each change is kept at once; a retired category is greyed and marked "retired"; step 3 it is refused: the notice says how many problems carry it and to retire it instead; step 4 a new problem is not offered Safety; the problem that carries it still shows and may keep it; step 5 the question names the category and says no problem carries it; it goes; step 6 the list is as you left it
+
+## Journey 10 — Help in the app's own words (help callouts, stage 3)
+
+### UAT-SET-039 — A callout in the app's own words
+persona: superadmin
+modules: help/settingsTab.ts help/overrides.ts help/helpEngine.ts store/config.ts screens/settings.ts
+preconditions: you are a super admin; a desktop window; nobody has changed help's words yet; a second person who is not a super admin, for step 6
+steps:
+1. Settings → Help. Read the Screens list and the Words under it.
+2. In the Screens list press "A priority". Read its callouts.
+3. On The Priorities matrix, callout "The year": type a heading and two short sentences of your own. On a callout headed "The control's own label", type sentences of your own. Press Save now.
+4. Leave Settings, open Priorities and press Help. Read the two callouts. Close help.
+5. Back in Settings → Help, press "Use the shipped words" under one of the two and Save now. Open help on the matrix again.
+6. As the second person, open Settings, and open help on the matrix.
+expected: step 1 ten screens in the app's own order (the five of Priorities, then the five of Improvement), each with "None" under Own words; under Words, the matrix's callouts in the order help shows them, each with the shipped heading and sentences on the left and empty boxes on the right; step 2 the Words change to that screen's callouts and its name is underlined in the list; a callout that belongs to a piece drawn on several screens says "Also on:" and names them; step 3 a callout headed by its control's own label has a box for sentences and none for a heading; the save bar shows on the first letter; after saving, the matrix reads "2 of 26" under Own words; step 4 "The year" shows your heading and your sentences; the other keeps the button's own label as its heading and shows your sentences; every other callout is as shipped; step 5 that callout is back to the shipped words and the matrix reads "1 of 26"; step 6 there is no Help tab in Settings, and help shows the same own words as for you.
+
+### UAT-SET-040 — A link to more, for a screen and for every screen
+persona: superadmin
+modules: help/settingsTab.ts help/overrides.ts help/helpEngine.ts help/helpCss.ts
+preconditions: you are a super admin; two web pages to link to (a training page and a page about priorities); a desktop window that can be made narrower than 900 px
+steps:
+1. Settings → Help. Open help on the Priorities matrix first, and read the foot of its list.
+2. In "Every screen without its own" type the training page's address WITHOUT "https://". Press Save now.
+3. Put "https://" in front and press Save now. Press "Open" beside it.
+4. Open help on the matrix, and on a priority's popup. Press "More about this screen".
+5. Give The Priorities matrix the address of the page about priorities, and Save now. Open help on the matrix and on the Improvement list.
+6. Make the window narrower than 900 px and open help on the matrix.
+7. Clear both links and Save now. Open help on the matrix.
+expected: step 1 with no link set, the list has no foot and no link; step 2 the box is outlined, "Start it with https://" shows beside it, and the save is refused with "Not saved. A link must be a web address that starts with https://"; step 3 it saves; "Open" opens the page in a new browser tab; step 4 both lists end with "More about this screen", which opens the training page in a new browser tab and leaves the app where it was, help still open; step 5 the matrix's link opens the priorities page; the Improvement list's still opens the training page; step 6 there is no list: "More about this screen" stands beside "Close help" at the foot of the window and opens the same page; step 7 the link is gone from help.
+
+### UAT-SET-041 — Words to check, the writing notes, and finding a callout
+persona: superadmin
+modules: help/settingsTab.ts help/overrides.ts tools/help-parse.mjs
+preconditions: you are a super admin; for step 4, a later build in which the shipped words of a callout you have overridden were changed; for step 5, a second super admin
+steps:
+1. Settings → Help. In "Find a callout on any screen" type a word that is in a callout of another screen, and pick it from the list.
+2. In a callout's sentences box type three sentences, one of them using "click", and one very long.
+3. Press Save now.
+4. With the later build: open Settings → Help and find the callout whose shipped words changed. Press "Keep my words", then Save now.
+5. With the second super admin: both open Settings → Help. One changes callout A and saves; the other, without reloading, changes callout B and saves. Both reopen the tab.
+expected: step 1 matches from every screen list under the box as you type, each with its screen's name, and one in the app's own words is marked "own words"; picking one shows that screen's callouts with the picked one in view and lit for a moment; step 2 quiet notes under the box name what the writing standard would say (more than two sentences; "click" where the app's word is "press"; a sentence that is too long), beside "Use the shipped words"; step 3 it saves all the same: a note never stops a save; step 4 the screen's row reads "1 to check" in the list, and the callout says "The shipped words have changed since this was written." with the new shipped words on the left; "Keep my words" clears the note and, after the save, the "to check"; step 5 both changes are kept: the second save did not undo the first.
+
+### UAT-SET-042 — How many people have opened help
+persona: superadmin
+modules: help/settingsTab.ts help/overrides.ts store/config.ts help/dot.ts screens/hub.ts
+preconditions: you are a super admin; the load readout on Priorities; at least one other person on the roster
+steps:
+1. Open help on the Priorities matrix and close it. Open Settings → Help and read "Opened help".
+2. Have another person open help on the Improvement list, then reopen Settings → Help.
+3. Open help on the matrix five more times, and reopen Settings → Help.
+4. Close and reopen the app, open Priorities and read the load readout. Then press Help.
+expected: step 1 the matrix reads "1 of N", N being the people on the roster; screens nobody has opened read "0 of N"; the figures arrive a moment after the page and never hold it back; there is no name anywhere, and pressing a figure does nothing; step 2 the Improvement list reads "1 of N"; step 3 the matrix still reads "1 of N": a person counts once a screen; step 4 the list of reads at start has no line for help's words; help opens with the app's own words in place, and Help carries no dot on a screen you have already opened (the record moved to its own column and nothing was lost).
