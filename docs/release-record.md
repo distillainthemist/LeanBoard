@@ -170,7 +170,12 @@ text stood in `CLAUDE.md` until 2026-12-10 and is unchanged from it.
   already left as "controller, not owner/approver"; a record added in
   PRODUCTION's records library, whose settings may differ from dev's.
   The rules it left are in CLAUDE.md: "Telling people", and the
-  2026-12-17 lines under Documents, Actions and Priorities.)
+  2026-12-17 lines under Documents, Actions and Priorities. THE
+  WORKFLOW: Release run 50389789823 green; three assets —
+  `LeanBoardApp_v0.110.0.zip`, `LeanBoardUtilitiesApp_v0.110.0.zip`,
+  `LeanBoard_v0.110.0_managed.zip`; Dev held the tag's own build
+  ("push-gate: OK — dist is v0.110.0") before the tag was pushed. The
+  answers for the reporters: `docs/issue-resolutions-2026-12-17.csv`.)
   v0.109.0 (2026-12-18, SOLUTION-CARRYING: two columns,
   `ben_helpwords` on `ben_ltksitesettings` and `ben_helpseen` on
   `ben_ltkuserprefs`, no new table; Utilities unchanged: HELP CALLOUTS,

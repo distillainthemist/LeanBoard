@@ -869,3 +869,52 @@ release, so he was asked.
 **Ben, 2026-12-19: "Cut the release, great work".** Released as
 v0.110.0, app-only. Test 15 goes out unseen and is his to run in
 production. Close-out (phase 4) follows the release.
+
+## Non-software actions
+
+| ID | Action | Owner | Due |
+|---|---|---|---|
+| 10 | Ask the reporter how she opened the document in Word (Edit source then Open in desktop app; Download file; another way) | Ben | before the next round |
+| 2 | Ask the reporter for the name of one initiative that appeared and should not have | Ben | before the next round |
+| 17 | Tell document people that a review request no longer sends a Teams card by itself: they choose Teams, email or nobody | Ben | with the release |
+
+## Deferred and declined
+
+| ID | Reason | Revisit trigger |
+|---|---|---|
+| 10 | On hold: the cause cannot be told from the report | The reporter's answer |
+| 2 | On hold: what the reporter saw is not established | The reporter's answer |
+
+## Close-out (phase 4, written 2026-12-19 with the release)
+
+Released as **v0.110.0** on 2026-12-19 at Ben's word ("Cut the release,
+great work"), app-only. Release run 50389789823 green.
+
+| # | ID | Final status | Release | Tested (how) | Deviation from decision |
+|---|---|---|---|---|---|
+| 1 | f0f68a90-fbf9-f111-a2d0-7ced8da2c4f3 | Resolved | v0.110.0 | Yes: test 7, Ben on dev | The Undo line floats where the circle was pressed, not on the card |
+| 2 | 309f9131-f7f9-f111-a2d0-7c1e528a7790 | On hold (CSV: Deferred, a question to the reporter) | — | Not built | — |
+| 3 | fc531e05-f2f9-f111-a2d0-7c1e528a7790 | Partially resolved | v0.110.0 | Yes: test 11 | Met through Duplicate; adding all direct reports not built |
+| 4 | 3912e0c6-f1f9-f111-a2d0-7c1e528a7790 | Resolved | v0.110.0 | Yes: test 11 | — |
+| 5 | b50bd89d-f1f9-f111-a2d0-7ced8da2c4f3 | Partially resolved | v0.110.0 | Yes: test 11 | A priority is not copied; the initiative's Duplicate offered instead |
+| 6 | 575e8361-cff9-f111-a2d0-6045bdc4133d | Resolved | v0.110.0 | Yes: test 10 | — |
+| 7 | e637d42d-cff9-f111-a2d0-7ced8da2c4f3 | Resolved | v0.110.0 | Yes: test 10 | — |
+| 8 | ddef1e54-cbf9-f111-a2d0-6045bdc4133d | Resolved | v0.110.0 | Yes: test 8 | — |
+| 9 | 6427e18e-c9f9-f111-a2d0-7c1e528a7790 | Partially resolved | v0.110.0 | Yes: test 9 | Roles shown on the initiative's own board only; nothing pre-filled, as decided |
+| 10 | 8e1ee609-1ef9-f111-a2d0-7ced8da2c4f3 | On hold (CSV: Deferred, a question to the reporter) | — | Not built | — |
+| 11 | ca6f9902-fff8-f111-a2d0-6045bdc41cd5 | Partially resolved | v0.110.0 | Yes: test 4 | The note is under Documents' title; Add document offers working libraries; "View as controller / owner" not possible |
+| 12 | 03834392-f3f8-f111-a2d0-6045bdc41cd5 | Resolved | v0.110.0 | Yes: test 12, the probe | Written as Approved and effective today |
+| 13 | 5610255b-f3f8-f111-a2d0-6045bdc41cd5 | Resolved | v0.110.0 | Yes: test 2 | The rule covers the two "no value" findings only |
+| 14 | 1abbabb7-f2f8-f111-a2d0-7ced8da2c4f3 | Resolved | v0.110.0 | Yes: test 3 | — |
+| 15 | a59d8616-f2f8-f111-a2d0-6045bdc4133d | Resolved | v0.110.0 | Yes: tests 5 and 6 | Two feeds changed, not four |
+| 16 | 6962a3a2-f1f8-f111-a2d0-6045bdc4133d | Resolved | v0.110.0 | Yes: test 1 | — |
+| 17 | 695783e6-e7f8-f111-a2d0-6045bdc4133d | Resolved | v0.110.0 | The reported scenario: test 13. In part: test 14. NOT tested: test 15 | "Message assignees…" left as a deliberate Teams send; a UAT run sends one message, not a card each |
+
+### Exceptions
+
+| What | Why it is an exception |
+|---|---|
+| Issues 2 and 10 | Not resolved: on hold. Their CSV rows read **Deferred** with a message that ASKS the reporter the open question. Ben said he would go back to them himself: these two rows need his eye before import, and can be edited or left out |
+| Issue 17 | Marked Resolved on test 13 (the reported scenario: a reviewer told by email). Its other places went out with test 15 unrun and two parts of test 14 unconfirmed |
+| Issues 3, 5, 9 and 11 | Partially resolved: each message says what was not built and asks the reporter to say if it is still needed |
+| The answers import itself | Its "Tell people" choice changed in this release (Teams, email or nobody) and has not been seen: this file's import is its first use |

@@ -5,6 +5,37 @@ its decision date and enough context to pick it up cold. The phase plans
 (`leanboard-phase5-plan.md`, `leanboard-standard-documents-plan.md`)
 stay the design detail; this is the queue.
 
+## Released in v0.110.0 (2026-12-19)
+
+**The 2026-12-17 issue round** — 17 reports, `issue-review-2026-12-17.md`,
+the first run by the revised review instructions (each issue's design
+decided once; all tranches built, then one test walk). What it carried
+is in `release-record.md`. What it LEFT:
+
+- **On hold, waiting on the reporters (Ben is asking them):** issue 10,
+  edits made in desktop Word missing after check-in (how was the
+  document opened? a downloaded copy never reaches SharePoint; a
+  check-in that changes nothing gives no sign); issue 2, "archived"
+  initiatives in an action's link picker (the picker lists every ACTIVE
+  initiative whatever its year — Ben's reading is unclosed initiatives
+  from a prior year).
+- **Observed, not requested, not built:** initiatives of an archived
+  SITE are not left out of that picker, though the site's meeting
+  boards are (`actions/linkTargets.ts`).
+- **Owed by Ben in production:** test 15 of the round (the Issues desk's
+  reply and status change asking how to tell the reporter; a UAT run's
+  panel), and a look at the first record added to production's records
+  library, whose settings may differ from dev's.
+- **Known and left:** a document step that ends with a WARNING (content
+  approval pending) does not show its own message panel; it never did.
+- **Offered at the walk and not taken** (each has its options in the
+  plan document): email on the health digest and on "Tell the others";
+  remembering whether anyone was told; "View as document owner";
+  "Duplicate…" on a priority; adding every direct report to a role;
+  the latest update's words on an initiative's row; a "Needs support"
+  filter on an action card; asking before completing someone else's
+  action; a review step for records.
+
 ## Released in v0.107.0 (2026-12-16)
 
 **Pieces 2, 3 and 4 of the cards proposal** — `cards-proposal-2026-12-15.md`
