@@ -469,3 +469,35 @@ review request's automatic Teams card is the case that breaks it.
   in the register or in Members…; unticking Controller frees it; a
   person who is a controller outside the owners group is shown and can
   be put right. Hosted, and it writes to Entra: Ben's check.
+
+### [5610255b-f3f8-f111-a2d0-6045bdc41cd5] Doc control health report shows Doc ID (issue 13)
+
+- **Root cause:** "No document ID" runs whenever the Document ID column
+  is mapped, used or not (`docs/model.ts`, `noDocumentId`, an "info"
+  finding). On the reporter's site no document has a number, so all
+  2,000 match.
+- **What the code check found:** it is not counted in "documents with
+  no warnings"; the column is used elsewhere (Add document offers it
+  and checks for a duplicate), so unmapping it is not a fair answer;
+  "No document type" is built the same way; the report has a place for
+  "check not run" lines (`skipped`); the export is a CSV of nine
+  columns with no file kind (`exportCsv`, `docs/healthReport.ts`).
+- **Options offered:** 1 a finding true of every document is not a
+  finding; 2 remove the finding; 3 a switch in Settings; 4 do nothing.
+- **Decided: option 1** (Ben, 2026-12-18: "Option 1"; the
+  recommendation).
+- **Change:** an information finding that matches EVERY document
+  scanned is left out of the list, and one line in the report's notes
+  says so ("No document has a document ID, so that check is not
+  shown."); the rule covers "No document type" too. **The export gains
+  a "File type" column** (Word, Excel, PowerPoint, PDF, or the file's
+  extension) — stated to Ben with the options as having one sensible
+  form, and not objected to.
+- **Out of scope:** a setting for whether a site numbers its documents.
+- **Affected components:** `docs/model.ts` (the health rule, pure, with
+  tests), `docs/healthReport.ts` (the notes line, the CSV).
+- **Data / schema impact:** none.
+- **Test cases:** the reported scenario — a site where no document has
+  an ID shows no "No document ID" finding and one note; a site where
+  some have one still lists those without; the CSV has the File type
+  column; the health card on a board reads the same.
