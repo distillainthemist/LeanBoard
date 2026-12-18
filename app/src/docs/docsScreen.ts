@@ -11,7 +11,7 @@
 
 import { WORKING_STAGES, inForce, kindOfLabel, kindOfStage, revisionOf, type StatusKind } from "./inForce";
 import { viewAsRole } from "../viewAs";
-import { readerPerms } from "./readerPerms";
+import { addRidesSharePoint, readerPerms } from "./readerPerms";
 import { orgRef } from "../../../shared/schema/orgAddress";
 import { mountTermCascade } from "../../../shared/ui/termCascade";
 import { requiredMark } from "./fieldEditors";
@@ -3575,7 +3575,9 @@ export function mountDocs(
      *  and a Graph hiccup must not strand a legitimate author. */
     const canAddTo = (l: DocLibrary): boolean => {
       if (!(permsOf(l.listId.toLowerCase())?.add ?? false)) return false;
-      if (l.libType === "working" || l.libType === "revision") return true;
+      // …and RECORDS (issue review 2026-12-17, issue 12): a record could
+      // be added through ingestion alone
+      if (addRidesSharePoint(l.libType)) return true;
       if (l.libType !== "standard") return false;
       return inPool() !== false || docAdmin();
     };
@@ -3609,12 +3611,21 @@ export function mountDocs(
           },
           host: dialogHost,
           standards: libraries.filter((l) => l.libType === "standard"),
+          // a record lands published: Approved, and effective today
+          published: {
+            status: (() => {
+              if (statusInternal === "") return null;
+              const t = termForStage(siteDict, "approved", statusTermList);
+              return t === null ? null : { internal: statusInternal, label: t.label, termId: t.id };
+            })(),
+            effectiveInternal,
+          },
           draftStatus: (() => {
             if (statusInternal === "") return null;
             const t = termForStage(siteDict, "draft", statusTermList);
             return t === null ? null : { internal: statusInternal, label: t.label, termId: t.id };
           })(),
-          onCreated: (row) => {
+          onCreated: (row, landed) => {
             void load(true);
             refreshTasksBadge();
             onRowOpen(row);
@@ -3622,9 +3633,13 @@ export function mountDocs(
             // appear and nobody was told")
             const lib = byListId.get(row.listId);
             status.textContent =
-              lib?.libType === "standard" && onlyApproved
-                ? `“${row.name}” was added as a draft — it shows in the register when “Show only approved” is unticked; Submit for review from its ⋯ menu when it is ready.`
-                : `“${row.name}” was added.`;
+              landed === "published"
+                ? `“${row.name}” was added and published — readers can see it now.`
+                : landed === "pending"
+                  ? `“${row.name}” was added, but SharePoint content approval is still PENDING — readers will not see it until a document controller approves it in SharePoint.`
+                  : lib?.libType === "standard" && onlyApproved
+                    ? `“${row.name}” was added as a draft — it shows in the register when “Show only approved” is unticked; Submit for review from its ⋯ menu when it is ready.`
+                    : `“${row.name}” was added.`;
           },
         });
       })();

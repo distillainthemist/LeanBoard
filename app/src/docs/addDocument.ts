@@ -10,6 +10,8 @@
 // version with a comment. Loaded on demand — its bytes are in nobody's
 // chunk until someone presses Add.
 
+import { publishReaderFacing } from "./publish";
+import { landsPublished } from "./readerPerms";
 import { clear, el } from "../../../shared/ui/dom";
 import { openDialog } from "../../../shared/ui/dialog";
 import { DocLibrary } from "./docsStore";
@@ -19,6 +21,7 @@ import {
   fieldsFromResponse,
   SYSTEM_DATE_ROLES,
   newDocumentWrites,
+  todayYmd,
   sanitizeFileName,
   spErrorText,
   validateItemErrors, friendlySpError, isAccessRefusal, isThresholdRefusal } from "./model";
@@ -38,6 +41,7 @@ import {
   fetchFields,
   fetchFileInfo,
   siteRelativePath,
+  fetchListModeration,
   fetchListRoot,
   fetchRegionalSettings,
   recycleFile,
@@ -135,8 +139,19 @@ export interface AddDocumentOpts {
    *  written as a draft by the form, never picked (Ben, 2026-10-26).
    *  null = no Draft stage mapped. */
   draftStatus?: { internal: string; label: string; termId: string } | null;
-  /** Called with the created document's row, after check-in. */
-  onCreated: (row: DocRow) => void;
+  /** What a document that lands PUBLISHED is written with (a record,
+   *  issue review 2026-12-17, issue 12): the Approved stage's term, and
+   *  the effective-date column to stamp with today — as the Approve step
+   *  does. `status` null = no Approved stage mapped; `effectiveInternal`
+   *  "" = no such column. Each is written only where the library
+   *  carries the column. */
+  published?: { status: { internal: string; label: string; termId: string } | null; effectiveInternal: string };
+  /** Called with the created document's row, after check-in. `landed`
+   *  says how it stands for readers, where that is not "a draft":
+   *  "published" (a record: visible at once) or "pending" (a record
+   *  whose publish SharePoint would not take — a controller approves it
+   *  there). */
+  onCreated: (row: DocRow, landed?: "published" | "pending") => void;
   /** H2: the staging-folder source — present only for pool members and
    *  controllers with a staging library configured. Since 2026-10-27
    *  bytes DO cross the connector (the write probe: Create file with
@@ -694,9 +709,18 @@ export function openAddDocument(opts: AddDocumentOpts): void {
     const values = editors.map((e) => e.read());
     // a new document is a DRAFT — the form writes the stage, nobody
     // picks it (Ben, 2026-10-26)
-    const ds = opts.draftStatus;
-    if (ds !== undefined && ds !== null && lib.config.columns.some((c) => c.internal === ds.internal)) {
+    // …except a RECORD, which lands published: it is written as the
+    // Approved stage and effective today, never as a draft (a "Draft"
+    // record at version 1.0 would read as the revision of an approved
+    // document — docs/inForce.ts)
+    const carries = (internal: string): boolean => internal !== "" && lib.config.columns.some((c) => c.internal === internal);
+    const ds = landsPublished(lib.libType) ? (opts.published?.status ?? null) : opts.draftStatus;
+    if (ds !== undefined && ds !== null && carries(ds.internal)) {
       values.push({ internal: ds.internal, kind: "taxonomy", label: ds.label, termId: ds.termId });
+    }
+    const effective = landsPublished(lib.libType) ? (opts.published?.effectiveInternal ?? "") : "";
+    if (carries(effective) && !values.some((v) => v.internal === effective)) {
+      values.push({ internal: effective, kind: "date", text: todayYmd() });
     }
     const writes = newDocumentWrites(values, localeId);
     // the date model: a picked importance carries its cadence in the
@@ -738,16 +762,20 @@ export function openAddDocument(opts: AddDocumentOpts): void {
       }
     }
 
+    // A RECORD lands PUBLISHED (issue review 2026-12-17, issue 12; Ben:
+    // it is evidence, with no review to wait for, and review / approval
+    // exist for standards alone — a record added as a draft minor would
+    // be a draft nothing could publish). The recipe is the one Approve
+    // uses: a MAJOR check-in, then the publish where the library runs
+    // content approval. Every other library lands a draft minor.
+    const asRecord = landsPublished(lib.libType);
+    const landComment =
+      mode === "template"
+        ? `Created from template “${srcName}”`
+        : `Added by upload — “${srcName}”`;
     status("Checking in…");
     const cin = await timed<Sp | null>(
-      checkInFile(
-        site,
-        newUrl,
-        mode === "template"
-          ? `Created from template “${srcName}”`
-          : `Added by upload — “${srcName}”`,
-        false
-      ),
+      checkInFile(site, newUrl, landComment, asRecord),
       25_000,
       null
     );
@@ -760,6 +788,17 @@ export function openAddDocument(opts: AddDocumentOpts): void {
     }
     if (!cin.ok && !/not checked out/i.test(spErrorText(cin.status))) {
       return fail("Created, but check-in was refused (it stays checked out to you)", cin.status);
+    }
+
+    let landed: "published" | "pending" | undefined;
+    if (asRecord) {
+      landed = "published";
+      const mod = await timed<Sp>(fetchListModeration(site, lib.listId), 12_000, { ok: false, status: "", data: null });
+      if (mod.ok && ((mod.data ?? {}) as { EnableModeration?: unknown }).EnableModeration === true) {
+        status("Publishing (content approval)…");
+        const pub = await timed(publishReaderFacing(site, lib.listId, itemId, newUrl, landComment), 25_000, { ok: false, status: "", data: null, road: "" as const });
+        if (!pub.ok) landed = "pending";
+      }
     }
 
     // the staging copy has served its purpose — best effort: the
@@ -802,7 +841,8 @@ export function openAddDocument(opts: AddDocumentOpts): void {
         listId: lib.listId.toLowerCase(),
         modified: "",
         values: {},
-      }
+      },
+      landed
     );
   };
 

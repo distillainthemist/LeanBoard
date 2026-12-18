@@ -10,6 +10,19 @@ import type { BasePermissions } from "./model";
 /** The kinds of library a general user may write to. */
 const READER_WRITES = new Set(["working", "revision"]);
 
+/** Does a new document land PUBLISHED in a library of this kind? A
+ *  record does: it is evidence, and review and approval exist for
+ *  standards alone (issue review 2026-12-17, issue 12). Everything else
+ *  lands a draft. */
+export const landsPublished = (libType: string): boolean => libType === "record";
+
+/** May "＋ Add document" offer a library of this kind, given that
+ *  SharePoint lets the person add there? Working, revision and records
+ *  libraries ride that answer alone; a standards library also needs the
+ *  owners pool (decided by the caller); templates and the ingestion
+ *  library are never offered. */
+export const addRidesSharePoint = (libType: string): boolean => libType === "working" || libType === "revision" || libType === "record";
+
 export function readerPerms(mine: BasePermissions, libType: string): BasePermissions {
   if (READER_WRITES.has(libType)) return mine;
   return { add: false, edit: false, remove: false, open: mine.open, viewVersions: mine.viewVersions };

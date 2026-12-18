@@ -1625,3 +1625,16 @@ steps:
 3. As the reviewer, open B.
 4. As the reader, open B. Then, as the controller, open an approved document that is not under revision, and a new draft never approved.
 expected: step 1 a line at the head of the details reads "This is the draft of a revision. v2.0 is the approved version in force." with "Open v2.0 ↗" beside it; step 2 the approved version opens in a new browser tab (a Word or Excel file downloads; a PDF opens), and the app stays where it was; step 3 the reviewer sees the same sentence WITHOUT the link (version links are for owners and controllers); step 4 none of the three shows the line.
+
+### UAT-DOC-151 — A record is added from the register, and is published at once
+persona: controller
+modules: docs/addDocument.ts docs/docsScreen.ts docs/readerPerms.ts docs/publish.ts
+preconditions: a records library (kind "Controlled records") on which you may add documents, with content approval on, a status column and an effective-date column; a file on your computer; a reader account with Read on that library; a person who may NOT add to it
+steps:
+1. Documents → "＋ Add document". Open "Into library".
+2. Choose the records library, choose "By upload", pick the file, fill the fields and press Add.
+3. Read the line at the foot of the register, and the new document's details.
+4. As the reader, open Documents and look for the record with "Show only approved" ticked.
+5. As the person who may not add there, open "＋ Add document" and read "Into library".
+6. As the controller, add a document to a STANDARDS library.
+expected: step 1 the records library is listed, with the working and standards libraries; step 2 the steps run to "Publishing (content approval)…" and the dialog closes; step 3 the line reads "… was added and published — readers can see it now."; the record is at version 1.0, its status is the Approved term and its effective date is today; nobody was asked to review or approve it; step 4 the reader sees it at once; step 5 the records library is not offered; step 6 a standard still lands as a draft at 0.1 and says so. If SharePoint will not take the publish, the line says the record is PENDING and that a controller approves it in SharePoint: record that as a failure of this case.

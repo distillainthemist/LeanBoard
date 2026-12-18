@@ -21,3 +21,22 @@ describe("a reader's rights on a library", () => {
     expect(readerPerms(less, "working")).toBe(less);
   });
 });
+
+// Issue review 2026-12-17, issue 12: a record can be added from the
+// register, and lands published.
+import { addRidesSharePoint, landsPublished } from "../docs/readerPerms";
+
+describe("adding a document, by the kind of library", () => {
+  it("working, revision and records libraries are offered to whoever SharePoint lets add", () => {
+    expect(addRidesSharePoint("working")).toBe(true);
+    expect(addRidesSharePoint("revision")).toBe(true);
+    expect(addRidesSharePoint("record")).toBe(true);
+  });
+  it("a standards library is not decided by that alone, and templates and ingestion are never offered", () => {
+    for (const kind of ["standard", "template", "ingestion", ""]) expect(addRidesSharePoint(kind)).toBe(false);
+  });
+  it("only a record lands published; everything else lands a draft", () => {
+    expect(landsPublished("record")).toBe(true);
+    for (const kind of ["standard", "working", "revision", "template", "ingestion", ""]) expect(landsPublished(kind)).toBe(false);
+  });
+});

@@ -752,3 +752,29 @@ him at the end of the round, not assumed.)
   menu's words), `docs/help/improvement.md`. UAT-PRI-063, 064 and five
   older cases reworded for the tab's name; UAT-IMP-038. 13 new tests;
   2,479 in all.
+
+### Tranche 5 — issue 12 (built 2026-12-18)
+
+- **The probe was not run, and why.** The decision said the build
+  starts with a probe on dev. A probe needs SharePoint, which I cannot
+  reach, and Ben has asked for one test round at the end. So this is
+  built on the recipe the Approve step ALREADY uses and has had
+  measured on standards — a MAJOR check-in, then
+  `publishReaderFacing` where the library runs content approval — and
+  its test in the round (UAT-DOC-151) is the probe. If SharePoint
+  refuses the publish on a records library the app says "PENDING",
+  nothing is lost, and it comes back to Ben.
+- **Built:** `addRidesSharePoint` and `landsPublished`
+  (`docs/readerPerms.ts`, pure). `canAddTo` (`docs/docsScreen.ts`)
+  offers a records library to whoever SharePoint lets add there.
+  `docs/addDocument.ts`: a record is checked in MAJOR and published;
+  the register's line says "added and published", or "PENDING".
+- **Added beyond the decision's words, because "published at once"
+  needs them** (told to Ben with the tests): a record is written with
+  the APPROVED status and with TODAY as its effective date, where the
+  library carries those columns — as Approve stamps a standard. Left
+  as a draft-status record at version 1.0, it would have read as "the
+  revision of an approved document" under tranche 2's rule.
+- **Not seen running:** all of it. This is the item most likely to
+  need a second pass.
+- UAT-DOC-151. 3 new tests.
