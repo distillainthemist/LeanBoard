@@ -778,3 +778,56 @@ him at the end of the round, not assumed.)
 - **Not seen running:** all of it. This is the item most likely to
   need a second pass.
 - UAT-DOC-151. 3 new tests.
+
+### Tranche 6 — issue 17 (built 2026-12-18)
+
+- **Changed since the decision:** nothing that needed Ben.
+- **Built — the rule, in three forms:**
+  - inside a dialog: `attachNotifyPanel` (`docs/notifyPanel.ts`) never
+    sends by itself; `mustChoose` adds "Don't tell them" and reports
+    the answer, so the caller can hold its Close;
+  - after an act with no dialog: `offerToTell` (`app/src/tell.ts`,
+    new) onto the app's one message panel (`actions/message.ts`),
+    whose two buttons now read "Send on Teams" and "Send by email" as
+    the document panel's do;
+  - one message a person: `tellChoice` (`tell.ts`).
+- **Built — the eleven places:**
+
+| Place | Now |
+|---|---|
+| The five document hand-overs (`docs/lifecycleCmds.ts`) | The step's panel must be answered; Close is held until it is. "Don't tell them" reads "Nobody was told. It is in their Document tasks." for a review or an approval (`notToldWords`) |
+| Asking the owner to let a reviewer in (same dialog) | A second panel, "Ask the owner to let them in", answered the same way |
+| The card to people an approval was made for (same dialog) | A panel, "Tell the person it was approved for" |
+| A reviewer let in (`docs/docsScreen.ts`) | Let in at once; then the message panel, "… is let in. Tell them?" |
+| A flag raised (`docs/flagDialog.ts`) | The flag's dialog ends on a panel that must be answered |
+| A tag proposal approved or declined (`docs/tagProposals.ts`) | The message panel, the decline's holding the reason written |
+| An ingestion task's new assignees (`docs/ingestionScreen.ts`) | The message panel after the save |
+| A UAT run's testers (`uat/settingsTab.ts`) | The message panel after the run starts, and after people are added |
+| An Issues desk reply, and a status change with a message (`issues/adminTab.ts`) | The three answers under the words, one message a person on either road |
+| Imported answers (`issues/importAnswers.ts`) | A choice in view before Apply: Teams, email, or nobody |
+
+- **`app/tools/tell-gate.mjs` (new), in `npm run gate` and CI:** only
+  the listed files may call a sender. Made to fail on purpose with a
+  planted send, and it named the file and the rule.
+- **Differs from the decision:**
+  - I listed "an ingestion task to its assignees" as one automatic
+    send. There are two roads: adding an assignee (automatic, now
+    offered) and "Message assignees…", a dialog whose one button sends
+    a Teams card. The second is a deliberate press and is left as it
+    is, like the health digest.
+  - A UAT run's message is ONE message to the testers named, not a
+    card each naming that person's personas; their personas are on
+    their own UAT tab.
+  - The Issues desk asks under the reply and not on the shared panel,
+    because each reporter is written to separately.
+- **Known and left:** a document step that ends with a WARNING
+  (content approval pending) never showed its message panel, before or
+  now; the two extra messages are offered there, the step's own is not.
+- **Not seen running:** ALL of it. Every one of these needs Teams,
+  Outlook and SharePoint. Unit-tested: who an offer is addressed to,
+  the words for "not told", which steps are hand-overs.
+- UAT-DOC-033 and 104 reworded, two more cases corrected; UAT-DOC-152,
+  UAT-ISS-011 and three reworded, UAT-SET-044; eleven cases carry the
+  panel's renamed buttons. 5 new tests; 2,487 in all.
+
+**The whole round on dev as ONE build, 2026-12-18** (below).

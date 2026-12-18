@@ -33,6 +33,7 @@ node tools/popup-gate.mjs
 node tools/address-gate.mjs
 node tools/org-key-gate.mjs
 node tools/help-gate.mjs
+node tools/tell-gate.mjs
 npx vitest run
 npm run build
 node tools/chunk-report.mjs
@@ -774,6 +775,41 @@ workflow (the asset is replaced) and import again.
   one rule, never by a card); surfaces never carry their own copy
   (2026-09-30: the present view's metric cell, the actions tile and
   three who-pickers had each drifted from the main rule).
+
+## Telling people (issue review 2026-12-17, issue 17)
+
+**A message is never sent as a side effect of doing something else.**
+Ben, 2026-12-18: "the default/design should never be to auto-message
+… and present the teams and email (with bias to teams) options for the
+user to decide whether to use or not." Until then eleven places sent a
+Teams card by themselves. This REVERSES the rule of 2026-11-26 (every
+document hand-over sends its card at once, after "a review nobody heard
+of"); what that rule was for is kept another way, below.
+
+- **Offer, three ways, and no fourth.** Inside a dialog after its
+  step: `attachNotifyPanel` (`docs/notifyPanel.ts`). After an act with
+  no dialog of its own: `offerToTell` (`app/src/tell.ts`), which opens
+  the app's one message panel (`actions/message.ts`). Where each person
+  must be written to SEPARATELY (the Issues desk: one message a
+  reporter, never a group that puts every reporter in one room):
+  `tellChoice` (`tell.ts`).
+- **A hand-over must be ANSWERED.** Where a step passes work to
+  someone (`handsOver`, a flag, a reply to a reporter) the panel has
+  three buttons — "Send on Teams" first, "Send by email", "Don't tell
+  them" — and the dialog's Close is held until one is pressed
+  (`mustChoose`). Not telling is a press of its own, and the line then
+  says so. A notice nobody waits on is offered and free to be left.
+- **Teams leads, email stands beside it, and the two buttons read the
+  same everywhere**: "Send on Teams", "Send by email".
+- **`tools/tell-gate.mjs` keeps it** (in `npm run gate` and CI): only
+  the files it lists may call `sendNotifyTeams` / `sendNotifyEmail`,
+  each a place where a person presses a button that says it sends. A
+  new sender is NOT added to that list by default — it offers.
+- Left as they were, by Ben's choice (deliberate presses, Teams only):
+  the health report's "Teams digest to controllers" and the "Tell the
+  others" tick on an action comment. Do not add email to them, or a
+  record of whether anyone was told, without asking him: both were
+  offered and not taken.
 
 ## Help callouts (docs/help-callouts-plan-2026-12-17.md)
 

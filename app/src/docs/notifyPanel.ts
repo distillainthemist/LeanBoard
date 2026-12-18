@@ -23,10 +23,18 @@ export function attachNotifyPanel(opts: {
   /** The typed reason — appended to the editable message, because the
    *  dialog is the only party that has it. */
   reason?: string;
-  /** Send the Teams card at once (issue 4: submit-for-review's
-   *  reviewers must hear, a review nobody hears of was the complaint);
-   *  the panel stays for a second send or an email. */
-  autoSend?: "teams";
+  /** A HAND-OVER: someone now has work to do, so the person must
+   *  ANSWER — "Send on Teams", "Send by email" or "Don't tell them"
+   *  (issue review 2026-12-17, issue 17: the app never messages by
+   *  itself; and the fault of 2026-11-26, a review nobody heard of, must
+   *  not come back by someone simply closing the dialog). The caller
+   *  holds its Close until `onChosen` is called. `noTellWords` is what
+   *  the panel then says. Absent: a notice nobody waits on, offered and
+   *  free to be left. */
+  mustChoose?: { noTellWords: string; onChosen: (told: boolean) => void };
+  /** The panel's heading, where a dialog offers more than one message
+   *  (default "Let the next step know"). */
+  heading?: string;
   /** The outcome line, for the caller's own status. */
   onSent?: (line: string, ok: boolean) => void;
   /** What the typed words are called in the message ("Reason given",
@@ -46,11 +54,11 @@ export function attachNotifyPanel(opts: {
 
   const box = el("div", "app-docs-notifybox");
   opts.body.appendChild(box);
-  box.appendChild(el("div", "app-field-label", "Let the next step know"));
+  box.appendChild(el("div", "app-field-label", opts.heading ?? "Let the next step know"));
   // the words below are a DRAFT (UAT DOC-042, 2026-10-26: "reads as if
-  // the request is sent prior to pressing the button")
-  // a hand-over sends itself: the note would be untrue there
-  if (opts.autoSend === undefined) box.appendChild(el("div", "app-field-hint app-docs-notifynote", "Nothing has been sent yet — check who hears, edit the words, then send."));
+  // the request is sent prior to pressing the button") — true of every
+  // panel now: nothing is ever sent before a button is pressed
+  box.appendChild(el("div", "app-field-hint app-docs-notifynote", "Nothing has been sent yet — check who hears, edit the words, then send."));
   const chips = el("div", "app-docs-pplchips");
   const paintChips = () => {
     clear(chips);
@@ -110,6 +118,24 @@ export function attachNotifyPanel(opts: {
   const mailBtn = el("button", "app-btn", "Send by email") as HTMLButtonElement;
   const btnRow = el("div", "app-docs-siterow");
   btnRow.append(teamsBtn, mailBtn);
+  // a hand-over: not telling is a press of its own
+  let answered = false;
+  const answer = (told: boolean): void => {
+    if (answered) return;
+    answered = true;
+    opts.mustChoose?.onChosen(told);
+  };
+  if (opts.mustChoose !== undefined) {
+    const none = el("button", "app-btn", "Don't tell them") as HTMLButtonElement;
+    none.addEventListener("click", () => {
+      btnRow.remove();
+      msg.disabled = true;
+      outLine.textContent = opts.mustChoose?.noTellWords ?? "Nobody was told.";
+      opts.onSent?.(outLine.textContent, true);
+      answer(false);
+    });
+    btnRow.appendChild(none);
+  }
   const send = (kind: "teams" | "email") => {
     void (async () => {
       if (recips.length === 0) {
@@ -132,16 +158,9 @@ export function attachNotifyPanel(opts: {
             recips.length === 1 ? "person" : "people"
           }.`;
           opts.onSent?.(outLine.textContent, true);
-          if (opts.autoSend !== undefined) {
-            // it went by itself — the panel stays for a second send with
-            // edited words, or an email
-            teamsBtn.textContent = "Send again on Teams";
-            teamsBtn.disabled = false;
-            mailBtn.disabled = false;
-            return;
-          }
           btnRow.remove();
           msg.disabled = true;
+          answer(true);
           return;
         }
         // the ACTION already succeeded — a send failure must never read
@@ -168,6 +187,5 @@ export function attachNotifyPanel(opts: {
     btnRow,
     outLine
   );
-  if (opts.autoSend === "teams") send("teams");
   return true;
 }

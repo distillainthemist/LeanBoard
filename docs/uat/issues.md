@@ -80,27 +80,27 @@ steps:
 3. Type a message into the row that had none. Type past 400 characters, then shorten it.
 4. Tick the withdrawn report's row, then untick it.
 5. Press Close. Open two of the reports at the desk.
-expected: step 1 the dialog opens with "Choose a file…" and a "Tell people on Teams" tick, on; the wrong file is refused with the reason ("This is not an answers file: it has no … column"); step 2 a count line such as "8 rows: 2 ready, 4 with faults, 1 withdrawn by the reporter, 1 no answer"; each row shows the title, the reporter, the present status, the new status and the message in a box with its count out of 400; the Resolved row reads "Resolution: Bug fix, released in <release> on <date in words>" — the date the spreadsheet rewrote is read day first and shown in WORDS; "Fixed" is named as not a status, with the six words that are; the changed id reads "This id is not an issue in this environment."; the duplicate reads that it needs DuplicateOfID; the blank row reads "No answer" and is greyed; the report with a typed resolution line says it REPLACES that line and quotes it; fault rows cannot be ticked; the button reads "Apply <the number ticked>"; step 3 the row turns Ready and is ticked once it has a message; past 400 it is a fault again and loses its tick; shortened, it is ready; step 4 the withdrawn row is unticked to start with, carries a note, and can be ticked; step 5 NOTHING was written — both reports are as they were
+expected: step 1 the dialog opens with "Choose a file…" and a choice of how people are told — "Tell people on Teams" (shown first), "Tell people by email" or "Don't tell anyone"; the wrong file is refused with the reason ("This is not an answers file: it has no … column"); step 2 a count line such as "8 rows: 2 ready, 4 with faults, 1 withdrawn by the reporter, 1 no answer"; each row shows the title, the reporter, the present status, the new status and the message in a box with its count out of 400; the Resolved row reads "Resolution: Bug fix, released in <release> on <date in words>" — the date the spreadsheet rewrote is read day first and shown in WORDS; "Fixed" is named as not a status, with the six words that are; the changed id reads "This id is not an issue in this environment."; the duplicate reads that it needs DuplicateOfID; the blank row reads "No answer" and is greyed; the report with a typed resolution line says it REPLACES that line and quotes it; fault rows cannot be ticked; the button reads "Apply <the number ticked>"; step 3 the row turns Ready and is ticked once it has a message; past 400 it is a fault again and loses its tick; shortened, it is ready; step 4 the withdrawn row is unticked to start with, carries a note, and can be ticked; step 5 NOTHING was written — both reports are as they were
 
 ### UAT-ISS-008 — Apply, apply again, and a duplicate pair
 persona: superadmin
 modules: issues/importAnswers.ts issues/answersApply.ts issues/answersCsv.ts issues/adminTab.ts
 preconditions: an answers file for five open reports: one Resolved with type, release, date and an InternalNote; one Duplicate whose DuplicateOfID is that Resolved report; one Deferred; one Not a software issue; one Partially resolved. The duplicate was raised by a different person from its parent
 steps:
-1. Import the file with "Tell people on Teams" UNTICKED. Press Apply.
+1. Import the file with "Don't tell anyone" chosen. Press Apply.
 2. Read each row's result and the line under the table. Close.
 3. At the desk choose "Everything" and open each of the five.
 4. As the duplicate's reporter open ? → My reports.
 5. Import the SAME file again.
 6. Edit one message in the file, save it, and import it again.
-expected: step 1 the status line counts "Applying 2 of 5…"; the Close button reads Stop while it runs; step 2 every row reads "Applied ✓"; the line reads "5 applied." and that nobody was told because the tick was off; step 3 each report carries its new status; its thread has the "Status → …" line, the message (visible to the reporter) and, where the file had one, the internal note marked internal; the Resolved report's resolution line reads "<type>, released in <release> on <date>"; the duplicate reads Merged, its thread says which report it was merged into, and the parent's thread has an internal "Merged in:" line — although the parent was resolved in the same file; step 4 the reporter sees Merged, "Merged into …", the resolution line and the message — never the internal note; step 5 the count line reads "5 rows: 5 already applied", every row is greyed and Apply is greyed — a second run changes nothing; step 6 only that row is Ready, and applying it adds the new message and nothing else. A row that fails says which step was refused, stays ticked, and does not stop the rows after it; Apply again runs only the steps still owed
+expected: step 1 the status line counts "Applying 2 of 5…"; the Close button reads Stop while it runs; step 2 every row reads "Applied ✓"; the line reads "5 applied." and that nobody was told because "Don't tell anyone" was chosen; step 3 each report carries its new status; its thread has the "Status → …" line, the message (visible to the reporter) and, where the file had one, the internal note marked internal; the Resolved report's resolution line reads "<type>, released in <release> on <date>"; the duplicate reads Merged, its thread says which report it was merged into, and the parent's thread has an internal "Merged in:" line — although the parent was resolved in the same file; step 4 the reporter sees Merged, "Merged into …", the resolution line and the message — never the internal note; step 5 the count line reads "5 rows: 5 already applied", every row is greyed and Apply is greyed — a second run changes nothing; step 6 only that row is Ready, and applying it adds the new message and nothing else. A row that fails says which step was refused, stays ticked, and does not stop the rows after it; Apply again runs only the steps still owed
 
 ### UAT-ISS-009 — One Teams card per person
 persona: superadmin
 modules: issues/importAnswers.ts issues/answersApply.ts issues/adminTab.ts
 preconditions: an answers file covering: three reports raised by person A; one report raised by person B that is a Duplicate of one of A's; a report person C follows (+1) and did not raise; one report YOU raised. Teams can reach A, B and C
 steps:
-1. Import the file with "Tell people on Teams" ticked. Press Apply.
+1. Import the file with "Tell people on Teams" chosen. Press Apply.
 2. Read the lines under the table.
 3. Ask A, B and C what arrived in Teams.
 4. Import the same file again and press nothing.
@@ -115,3 +115,17 @@ steps:
 2. Pick the other issue with ↓ and Enter.
 3. Press Merge.
 expected: step 1 "Searching…" shows, then the matching open issues with their status; the issue being merged is never listed; results always belong to what is in the box now; step 2 "Merging into <title>" shows under the box and Merge is enabled — Enter did not press it; step 3 the report closes as merged, as before
+
+### UAT-ISS-011 — A reply to a reporter asks how to tell them
+persona: superadmin
+modules: issues/adminTab.ts issues/importAnswers.ts tell.ts
+preconditions: an open report raised by another person, who can read Teams and email; a second report with a follower (+1), so two people hear of it; a report YOU raised; an answers file for two reports
+steps:
+1. Open the first report at the desk, write a reply and press the send-to-reporter button.
+2. Read the line under the box. Press "Send by email".
+3. On the second report change the status with a message. Read the dialog and try Close.
+4. Press "Don't tell anyone".
+5. Reply on the report you raised.
+6. Import the answers file with "Tell people by email" chosen and press Apply.
+7. Ask the reporters what arrived.
+expected: step 1 the reply is on the thread at once and the line reads "Saved to the thread. Nobody has been told yet." with three buttons — "Send on Teams" (solid), "Send by email", "Don't tell them"; nothing has gone; step 2 the line reads "Saved to the thread, and sent." and the thread refreshes; step 3 the status has moved and the words are on the thread; the dialog reads "… Nobody has been told yet." with "Send on Teams", "Send by email" and "Don't tell anyone", and Close is greyed until one is pressed; step 4 the dialog closes and nobody was messaged; step 5 no question is asked: "You are the only person on this report."; step 6 each person's line reads "sent ✓", one message a person; step 7 the first reporter has an EMAIL quoting their own report and no Teams card; nobody on the second report heard anything; the import's people each have one email listing their answers. Each person is written to separately: nobody sees another reporter's name.

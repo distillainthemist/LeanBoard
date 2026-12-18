@@ -97,14 +97,28 @@ export function chatFailureWords(raw: string, notFound: string[]): string {
 }
 
 /** A HAND-OVER: the step passes the document to someone who now has
- *  work to do, so its card is sent as the step lands (issue review
- *  2026-11-25, reports 15 and 18 — a review nobody heard of, a reviewer
- *  never told). The final Approve's courtesy note and the Supersede /
- *  Obsolete / Reinstate notices are NOT hand-overs: nobody waits on
- *  them, and they stay offered, never sent by themselves. */
+ *  work to do. From 2026-11-26 its Teams card was sent as the step
+ *  landed (reports 15 and 18 — a review nobody heard of, a reviewer
+ *  never told). SINCE 2026-12-18 NOTHING IS SENT BY ITSELF (Ben, issue
+ *  review 2026-12-17, issue 17: "the default/design should never be to
+ *  auto-message"): a hand-over's panel must be ANSWERED instead — Send
+ *  on Teams, Send by email, or "Don't tell them" — which keeps what the
+ *  earlier decision was for. The final Approve's courtesy note and the
+ *  Supersede / Obsolete / Reinstate notices are NOT hand-overs: nobody
+ *  waits on them, and they are offered and free to be left. */
 export function handsOver(commandKey: LifecycleCommandKey, to: LifecycleStage): boolean {
   if (commandKey === "submitReview" || commandKey === "reviewComplete" || commandKey === "submitApproval" || commandKey === "requestRevision") return true;
   return commandKey === "approve" && to === "inOwnerApproval";
+}
+
+/** What a hand-over's panel says when the person chooses "Don't tell
+ *  them" (issue review 2026-12-17, issue 17). A review or an approval
+ *  is listed in that person's Document tasks whether or not a message
+ *  goes, and the words say so; the other hand-overs have no such list
+ *  to point at. */
+export function notToldWords(commandKey: LifecycleCommandKey, to: LifecycleStage): string {
+  const inTasks = commandKey === "submitReview" || commandKey === "submitApproval" || (commandKey === "approve" && to === "inOwnerApproval");
+  return inTasks ? "Nobody was told. It is in their Document tasks." : "Nobody was told.";
 }
 
 /**

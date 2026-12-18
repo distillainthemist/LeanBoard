@@ -5260,6 +5260,8 @@ input.app-vg-in.app-vg-folded { background: #fff7e0; }
 .app-ib-handle-cap { writing-mode: vertical-rl; font-size: 10px; font-weight: 700; letter-spacing: 0.1em; }
 .app-ib-handle:hover, .app-ib-handle:focus-visible { color: var(--app-accent); outline: none; }
 .app-cm-tab { display: flex; flex-direction: column; gap: 8px; }
+/* the three answers to "tell them?" as a row (tell.ts, issue 17) */
+.app-tell-choice { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; margin: 8px 0; }
 /* a priority's Updates tab (issue review 2026-12-17, issues 6 and 7):
    one block an initiative, its edge in the initiative's state colour */
 .app-up-tab { display: flex; flex-direction: column; gap: 14px; }

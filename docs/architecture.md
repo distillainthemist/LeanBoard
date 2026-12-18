@@ -2226,6 +2226,23 @@ no ad-hoc credential handling.
 
 ### Who the signed-in person is (2026-11-30, issue review 2026-11-29)
 
+**A message is never sent as a side effect** (issue review 2026-12-17,
+issue 17; it reverses the hand-over rule of 2026-11-26). Every message
+leaves through `sendNotifyTeams` / `sendNotifyEmail` (`docs/notify.ts`),
+and only from a place where a person presses a button that says it
+sends or chooses how people are told — `app/tools/tell-gate.mjs` lists
+those files and refuses a call anywhere else. Three ways to offer:
+inside a dialog after its step, `attachNotifyPanel`
+(`docs/notifyPanel.ts`), with `mustChoose` where the step hands work to
+someone (`handsOver`): "Send on Teams", "Send by email" or "Don't tell
+them", the dialog's Close held until one is pressed; after an act with
+no dialog of its own, `offerToTell` (`app/src/tell.ts`) onto the app's
+one message panel (`actions/message.ts`); and where each person must be
+written to separately — the Issues desk, one message a reporter, never
+a group — `tellChoice`. Teams leads and email stands beside it
+everywhere. Nothing records whether anyone was told: a review or an
+approval is in the person's Document tasks either way.
+
 The host names the signed-in person by their SIGN-IN name
 (`userPrincipalName`); SharePoint and the directory name people by
 their MAIL address. For some people the two differ. `app/src/identity.ts`

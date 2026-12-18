@@ -234,18 +234,16 @@ export async function approveProposal(
   // the proposer hears, as they do on a decline
   const me = currentViewer();
   if (p.proposerEmail !== "" && p.proposerEmail !== (me?.email ?? "").toLowerCase()) {
-    try {
-      const { sendNotifyTeams } = await import("./notify");
-      const { appLinkUrl } = await import("../links");
-      const r = await sendNotifyTeams(
-        [{ email: p.proposerEmail, name: p.proposerName || p.proposerEmail }],
-        `Your tag proposal was approved: ${p.label}`,
-        applied ? `“${p.label}” is now a tag and is on “${p.docName}”.` : waiting ? `“${p.label}” is now a tag — it goes on “${p.docName}” at its next revision.` : `“${p.label}” is now a tag — you can add it from the document's properties.`,
-        appLinkUrl()
-      );
-      if (r.error !== "") warns.push(`the Teams message did not go: ${r.error}`);
-    } catch (e) {
-      warns.push(`the Teams message did not go: ${String(e instanceof Error ? e.message : e).slice(0, 120)}`);
+    // offered, never sent by itself (issue review 2026-12-17, issue 17)
+    {
+      const [{ offerToTell }, { appLinkUrl }] = await Promise.all([import("../tell"), import("../links")]);
+      void offerToTell({
+        title: "Tag approved. Tell the person who proposed it?",
+        to: [{ email: p.proposerEmail, name: p.proposerName || p.proposerEmail }],
+        subject: `Your tag proposal was approved: ${p.label}`,
+        body: applied ? `“${p.label}” is now a tag and is on “${p.docName}”.` : waiting ? `“${p.label}” is now a tag — it goes on “${p.docName}” at its next revision.` : `“${p.label}” is now a tag — you can add it from the document's properties.`,
+        link: appLinkUrl(),
+      });
     }
   }
   return { error: "", warn: warns.join("; "), applied, waiting };
@@ -287,17 +285,15 @@ export async function declineProposal(
   if (p.proposerEmail === "" || isSelf(p.proposerEmail, myEmail)) {
     return { error: "", warn: "" }; // nothing to deliver, or self
   }
-  try {
-    const { sendNotifyTeams } = await import("./notify");
-    const { appLinkUrl } = await import("../links");
-    const r = await sendNotifyTeams(
-      [{ email: p.proposerEmail, name: p.proposerName || p.proposerEmail }],
-      `About your tag proposal: ${p.label}`,
-      message.trim(),
-      appLinkUrl()
-    );
-    return { error: "", warn: r.error };
-  } catch (e) {
-    return { error: "", warn: String(e instanceof Error ? e.message : e).slice(0, 200) };
-  }
+  // the words written for the proposer are OFFERED to be sent, on Teams
+  // or by email — never sent by themselves (issue 17)
+  const [{ offerToTell }, { appLinkUrl }] = await Promise.all([import("../tell"), import("../links")]);
+  void offerToTell({
+    title: "Proposal declined. Tell the person who proposed it?",
+    to: [{ email: p.proposerEmail, name: p.proposerName || p.proposerEmail }],
+    subject: `About your tag proposal: ${p.label}`,
+    body: message.trim(),
+    link: appLinkUrl(),
+  });
+  return { error: "", warn: "" };
 }

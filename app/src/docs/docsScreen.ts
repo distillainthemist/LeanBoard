@@ -1226,20 +1226,19 @@ export function mountDocs(
           ui.busy(false);
           return;
         }
-        ui.note(`✓ ${req.who.name} can open the draft. Telling them…`);
-        const { sendNotifyTeams } = await import("./notify");
-        const sent = await sendNotifyTeams(
-          [{ name: req.who.name, email: req.who.email }],
-          `Review requested — ${req.name}`,
-          `Hi — ${req.askedBy?.name || "A colleague"} has submitted “${req.name}” for review in LeanBoard. Please review it when you have a moment.`,
-          docLinkUrlWork(req.listId, req.itemId)
-        ).catch((err: unknown) => ({ error: err instanceof Error ? err.message : String(err), how: "" }));
-        ui.note(
-          sent.error === ""
-            ? `✓ ${req.who.name} can open the draft, and has been told.`
-            : `✓ ${req.who.name} can open the draft. The message did not go (${spErrorText(sent.error).slice(0, 160)}) — tell them yourself.`
-        );
-        window.setTimeout(done, sent.error === "" ? 900 : 4000);
+        // they are let in; telling them is offered, never sent by itself
+        // (issue review 2026-12-17, issue 17 — until then one press did
+        // both, R1 walk item 1)
+        ui.note(`✓ ${req.who.name} can open the draft.`);
+        const { offerToTell } = await import("../tell");
+        const offered = await offerToTell({
+          title: `${req.who.name} is let in. Tell them?`,
+          to: [{ name: req.who.name, email: req.who.email }],
+          subject: `Review requested — ${req.name}`,
+          body: `Hi — ${req.askedBy?.name || "A colleague"} has submitted “${req.name}” for review in LeanBoard. Please review it when you have a moment.`,
+          link: docLinkUrlWork(req.listId, req.itemId),
+        });
+        window.setTimeout(done, offered ? 300 : 900);
       } catch (err) {
         ui.note(`Not let in: ${err instanceof Error ? err.message : String(err)}`);
         ui.busy(false);

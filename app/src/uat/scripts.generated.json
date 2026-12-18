@@ -1206,7 +1206,7 @@
      "cases": [
       {
        "id": "UAT-DOC-033",
-       "title": "Submit for review sends the reviewers' card at once",
+       "title": "Submit for review asks how to tell the reviewers",
        "journey": "Journey 4 — Lifecycle",
        "persona": "owner",
        "modules": [
@@ -1214,15 +1214,16 @@
         "docs/notifyPanel.ts",
         "docs/notifyModel.ts"
        ],
-       "preconditions": "a draft standard you own with two reviewers named and a reviewer who can check Teams",
+       "preconditions": "a draft standard you own with two reviewers named, one of whom does not use Teams; a reviewer who can check Teams and one who can check email",
        "steps": [
         "Open it → Submit for review.",
-        "Read the done line.",
-        "As a reviewer, check Teams."
+        "Read the done line and the panel under it. Press Close.",
+        "Press \"Send by email\".",
+        "As each reviewer, check Teams and email."
        ],
-       "expected": "the status becomes the mapped \"in review\" value; the done line names the status and ends \"Sent by Teams card to n people.\" without the notify panel asking first, and the dialog then shows only that line and the message panel; each reviewer has a card with the document link",
-       "hash": "587578fc",
-       "changed": "2026-11-26"
+       "expected": "the status becomes the mapped \"in review\" value; step 2 the done line names the status and ends \"Nobody has been told yet: choose below.\"; the panel reads \"Nothing has been sent yet…\" and has three buttons — \"Send on Teams\" (the solid one), \"Send by email\" and \"Don't tell them\"; Close is greyed, with the reason in its hover; nothing has gone to anyone; step 3 the line ends \"Sent by email to 2 people.\" and Close works; step 4 each reviewer has the email with the document link, and NO Teams card went (issue review 2026-12-17, issue 17: until then the card was sent by itself)",
+       "hash": "5382a55a",
+       "changed": "2026-12-18"
       },
       {
        "id": "UAT-DOC-034",
@@ -2626,7 +2627,7 @@
       },
       {
        "id": "UAT-DOC-104",
-       "title": "Every hand-over tells the next person by itself",
+       "title": "Every hand-over asks how to tell the next person",
        "journey": "Journey — the 2026-11-25 round, tranche R1",
        "persona": "owner",
        "modules": [
@@ -2643,9 +2644,9 @@
         "As a reviewer who is ALSO the document's only owner, press Review complete.",
         "Have a send fail (a recipient Teams refuses)."
        ],
-       "expected": "step 1 the reviewer added in the dialog receives the Teams card with the comment in it, and the dialog reads \"✓ Submitted for review … Sent by Teams card to 1 person.\" — never \"No reviewer is named\" (2026-11-25 report 18); once the step has landed the dialog shows ONLY its result line and the message panel — the reviewers, the Add reviewers box and the Comment box are gone; step 2 the owner's card is sent as the step lands, with no second press, and the dialog reads \"✓ Your review is recorded. Sent by Teams card to 1 person.\" (report 15); step 3 the approvers' card likewise; step 4 the approver's Approve sends the owner's card; the FINAL Approve does not send by itself — its courtesy note waits in the panel under \"Nothing has been sent yet\"; step 5 nothing is sent and the dialog says \"Nobody else to tell.\"; step 6 the line is a warning: the change is done and the message did not go. After a card has gone by itself the panel stays: \"Send again on Teams\" with the words editable, and \"Send by email\". Several recipients share one group chat. Nobody is messaged about their own step",
-       "hash": "7856f9a5",
-       "changed": "2026-11-26"
+       "expected": "step 1 the dialog reads \"✓ Submitted for review … Nobody has been told yet: choose below.\" — never \"No reviewer is named\" (2026-11-25 report 18) — and Close is greyed until one of \"Send on Teams\", \"Send by email\" or \"Don't tell them\" is pressed; pressing \"Send on Teams\" sends the reviewer added in the dialog the Teams card with the comment in it, and the line then ends \"Sent by Teams card to 1 person.\"; once the step has landed the dialog shows ONLY its result line and the message panel — the reviewers, the Add reviewers box and the Comment box are gone; step 2 the owner's card is OFFERED as the step lands (report 15: it must not be missed, so the dialog cannot be closed until it is answered) and goes on \"Send on Teams\", the dialog then reading \"✓ Your review is recorded. Sent by Teams card to 1 person.\"; step 3 the approvers' card likewise; step 4 the approver's Approve offers the owner's card the same way and must be answered; the FINAL Approve hands nothing over — its courtesy note waits in the panel under \"Nothing has been sent yet\", with no \"Don't tell them\" and a Close that works; step 5 nothing is sent and the dialog says \"Nobody else to tell.\"; step 6 the line is a warning: the change is done and the message did not go. NOTHING is ever sent by itself (issue review 2026-12-17, issue 17): after a send the panel's buttons go and its words lock; \"Don't tell them\" on a review or an approval reads \"Nobody was told. It is in their Document tasks.\" Several recipients share one group chat. Nobody is messaged about their own step",
+       "hash": "1b1b542d",
+       "changed": "2026-12-18"
       },
       {
        "id": "UAT-DOC-105",
@@ -2879,9 +2880,9 @@
         "(controller) At the owner's step press Approve again.",
         "(a named approver who is also a controller) Press Approve on a document awaiting THEIR approval."
        ],
-       "expected": "step 1 the dialog has \"On behalf of\" with a red asterisk listing the document's named approvers, none ticked; Approve is greyed with \"Still needed: On behalf of\"; step 2 the file is a chip that can be removed; step 3 the status has moved; the dialog stays open to say \"<approver> has been told it was approved on their behalf.\"; step 4 ONE card, \"Approved on your behalf — <document>\", saying who endorsed it in their name, that evidence was attached, the comment, and to speak up if it was not agreed; step 5 that version's comment reads \"Approved by <controller> on behalf of <approver> — <comment>\" and its row shows \"📎 Evidence\" with the file, which opens; step 6 \"On behalf of\" now offers the OWNER, already ticked (one person: nothing to choose); the comment names both; step 7 no \"On behalf of\" at all — they approve in their own right. If a file cannot be saved the approval still stands, the dialog says so and \"Attach again\" retries it",
-       "hash": "5c735162",
-       "changed": "2026-11-27"
+       "expected": "step 1 the dialog has \"On behalf of\" with a red asterisk listing the document's named approvers, none ticked; Approve is greyed with \"Still needed: On behalf of\"; step 2 the file is a chip that can be removed; step 3 the status has moved; the dialog stays open with a panel \"Tell the person it was approved for\" — \"Send on Teams\", \"Send by email\", \"Don't tell them\" — and cannot be closed until one is pressed; nothing has been sent yet; step 4 after \"Send on Teams\", ONE card, \"Approved on your behalf — <document>\", saying who endorsed it in their name, that evidence was attached, the comment, and to speak up if it was not agreed; step 5 that version's comment reads \"Approved by <controller> on behalf of <approver> — <comment>\" and its row shows \"📎 Evidence\" with the file, which opens; step 6 \"On behalf of\" now offers the OWNER, already ticked (one person: nothing to choose); the comment names both; step 7 no \"On behalf of\" at all — they approve in their own right. If a file cannot be saved the approval still stands, the dialog says so and \"Attach again\" retries it",
+       "hash": "bf5cba87",
+       "changed": "2026-12-18"
       },
       {
        "id": "UAT-DOC-115",
@@ -3793,6 +3794,35 @@
        ],
        "expected": "step 1 the records library is listed, with the working and standards libraries; step 2 the steps run to \"Publishing (content approval)…\" and the dialog closes; step 3 the line reads \"… was added and published — readers can see it now.\"; the record is at version 1.0, its status is the Approved term and its effective date is today; nobody was asked to review or approve it; step 4 the reader sees it at once; step 5 the records library is not offered; step 6 a standard still lands as a draft at 0.1 and says so. If SharePoint will not take the publish, the line says the record is PENDING and that a controller approves it in SharePoint: record that as a failure of this case.",
        "hash": "9cda0873",
+       "changed": "2026-12-18"
+      },
+      {
+       "id": "UAT-DOC-152",
+       "title": "Nothing in Documents sends a message by itself",
+       "journey": "Journey — issue review 2026-12-17",
+       "persona": "controller",
+       "modules": [
+        "docs/lifecycleCmds.ts",
+        "docs/notifyPanel.ts",
+        "docs/flagDialog.ts",
+        "docs/tagProposals.ts",
+        "docs/ingestionScreen.ts",
+        "docs/docsScreen.ts",
+        "tell.ts",
+        "actions/message.ts"
+       ],
+       "preconditions": "you are a document controller and the owner of a draft standard; a reviewer from OUTSIDE the owners and approvers group; a second person who can read Teams and email; an open tag proposal from that person; an ingestion library",
+       "steps": [
+        "Submit the draft for review, naming the outside reviewer. Read the dialog.",
+        "Answer each panel: \"Send by email\" on one, \"Don't tell them\" on the other. Close.",
+        "As the owner, open Document tasks and press \"Let in\" on the reviewer's request.",
+        "On another document press \"⚑ Flag for review\", write a comment and Flag.",
+        "Settings → Documents → Tags: approve the proposal. Then decline another, writing a reason.",
+        "Start an ingestion task and add the second person as an assignee. Save.",
+        "Ask the second person what arrived, and by which road, after each step."
+       ],
+       "expected": "step 1 the step lands and TWO panels show — \"Let the next step know\" for the reviewers and \"Ask the owner to let them in\" — each with \"Send on Teams\", \"Send by email\" and \"Don't tell them\"; Close is greyed until both are answered; step 2 each panel says what happened (\"Sent by email to …\", \"The owner was not told. The request is in their Document tasks.\"); step 3 the reviewer is let in at once and a panel opens, \"… is let in. Tell them?\", with \"Send on Teams\", \"Send by email\" and \"Don't tell them\"; step 4 the flag is raised, the dialog reads \"Flagged. The owners have not been told yet: choose below.\" and waits for an answer; \"Don't tell them\" reads \"The owners were not told. The flag is in their Document tasks under Flags.\"; step 5 each answer is recorded at once and a panel offers to tell the proposer, the decline's panel holding the reason you wrote, ready to edit; step 6 the task is saved and a panel offers to tell the people added; step 7 the person received only what was sent, by the road chosen: no Teams card arrived for a step answered \"Don't tell them\" or by email.",
+       "hash": "de2aa568",
        "changed": "2026-12-18"
       }
      ]
@@ -5098,15 +5128,15 @@
         "On the area's card open the problem. Press ⋮ at the top right and choose \"Assign to…\".",
         "Read the popup. Read the Assign button. Choose the team under \"Assign to\".",
         "Leave Who empty, type a note, and press Assign.",
-        "Read the panel that opens: who it is to, its words, its buttons. Remove the person, add someone else, change a word, and press \"Send by Teams\". Read the outcome and close it. Read the area's card.",
+        "Read the panel that opens: who it is to, its words, its buttons. Remove the person, add someone else, change a word, and press \"Send on Teams\". Read the outcome and close it. Read the area's card.",
         "Open the team's card and read the problem's row. Open it and read the line under the title, and its Updates.",
         "Name an owner under Who and save. Read the row.",
         "On the team's card, open the problem and read the top right.",
         "Assign another of the area's problems to the same team, and press Skip on the panel. Then assign one to the team that has no owner."
        ],
-       "expected": "step 1 ⋮ offers \"Assign to…\"; step 2 the popup is headed \"Assign P-…\" with the issue; \"Assign to\" lists every organisation BENEATH the area — its teams — and nothing above or beside; Assign is greyed until one is chosen; the popup has no tick about telling anyone; step 3 the assign is made first, and both popups close; step 4 the app's message panel opens, headed \"Tell <team>\", addressed to the team's owner (never to you), with words naming the problem, the team and your note, and Skip, \"Send email\" and \"Send by Teams\"; a person can be removed and another added, and the words changed; the outcome is said in place; whatever the message does, the problem is assigned: the area's card still lists it, marked \"with <team>\"; step 5 the team's row is marked \"from <area>\", and Who reads \"No owner yet\" in amber; the popup's line gives the team's place; Updates reads \"Assigned to <team> by <area>: <note>\"; step 6 the row shows the owner; step 7 a team's problem is not offered \"Assign to…\": there is nowhere lower (its ⋮ holds \"Make this an initiative…\" only); \"⚑ Flag for support\" is how the team asks for help with it; step 8 Skip closes the panel and the problem is assigned all the same; assigning to a team with no owner (or whose only owner is you), with nobody named under Who, opens no panel; name ANOTHER person under Who and the panel opens addressed to them — the problem is theirs now, whether or not they own the team",
-       "hash": "3a81951b",
-       "changed": "2026-12-16"
+       "expected": "step 1 ⋮ offers \"Assign to…\"; step 2 the popup is headed \"Assign P-…\" with the issue; \"Assign to\" lists every organisation BENEATH the area — its teams — and nothing above or beside; Assign is greyed until one is chosen; the popup has no tick about telling anyone; step 3 the assign is made first, and both popups close; step 4 the app's message panel opens, headed \"Tell <team>\", addressed to the team's owner (never to you), with words naming the problem, the team and your note, and Skip, \"Send by email\" and \"Send on Teams\"; a person can be removed and another added, and the words changed; the outcome is said in place; whatever the message does, the problem is assigned: the area's card still lists it, marked \"with <team>\"; step 5 the team's row is marked \"from <area>\", and Who reads \"No owner yet\" in amber; the popup's line gives the team's place; Updates reads \"Assigned to <team> by <area>: <note>\"; step 6 the row shows the owner; step 7 a team's problem is not offered \"Assign to…\": there is nowhere lower (its ⋮ holds \"Make this an initiative…\" only); \"⚑ Flag for support\" is how the team asks for help with it; step 8 Skip closes the panel and the problem is assigned all the same; assigning to a team with no owner (or whose only owner is you), with nobody named under Who, opens no panel; name ANOTHER person under Who and the panel opens addressed to them — the problem is theirs now, whether or not they own the team",
+       "hash": "48c12a16",
+       "changed": "2026-12-18"
       },
       {
        "id": "UAT-RIT-042",
@@ -5320,7 +5350,7 @@
        "steps": [
         "On the department's card add a message with \"Add and send down…\", leave everyone ticked and press Send. Read the panel that opens.",
         "Remove a person, change a word of the message, and press Skip. Read the card.",
-        "Send another message the same way and press \"Send by Teams\". Read the outcome.",
+        "Send another message the same way and press \"Send on Teams\". Read the outcome.",
         "Send a message to an organisation that has no owner but you.",
         "Open the message the area has signed off. Change a date only and press Save.",
         "Open it again, change a word of its line and press Save. Read the question, and press Cancel.",
@@ -5330,9 +5360,9 @@
         "Go back to the board and read the card's tile.",
         "Close the meeting. Open the board on it again, read the tile, then open the card."
        ],
-       "expected": "step 1 once the send is saved a panel opens, headed \"Tell\" and the organisations one level down that the send reaches; it is addressed to their owners and never to you; its words name the message, where it was sent from and to, and its due date; it offers Skip, \"Send email\" and \"Send by Teams\"; step 2 the person goes and the words take the change; Skip closes the panel, and the message is sent all the same; step 3 the panel says how the message went; step 4 no panel opens, and the message is sent; step 5 a change of date saves with no question; step 6 the question reads \"1 organisation has signed off\" and asks whether to keep the sign-offs or ask again; Cancel returns to the form with what was typed still in it, nothing saved; step 7 the area's cell still reads \"Signed\"; the thread carries a line with your name, \"changed the words\", \"1 sign-off kept\" and the day; step 8 the area's cell is owed again on both cards — a \"Sign off\" button on the area's own; the thread carries a second line, \"1 sign-off asked for again\"; step 9 no question is asked; the thread still records the change; step 10 the tile is a picture: the organisation's name, \"n messages\" with the overdue count in the issue colour and the count not started, then up to six messages, each with its due date and \"n of m\" with a bar; step 11 the closed meeting's tile is the picture taken in it; the opened card shows the messages as they stand today, read-only",
-       "hash": "f6198b17",
-       "changed": "2026-12-16"
+       "expected": "step 1 once the send is saved a panel opens, headed \"Tell\" and the organisations one level down that the send reaches; it is addressed to their owners and never to you; its words name the message, where it was sent from and to, and its due date; it offers Skip, \"Send by email\" and \"Send on Teams\"; step 2 the person goes and the words take the change; Skip closes the panel, and the message is sent all the same; step 3 the panel says how the message went; step 4 no panel opens, and the message is sent; step 5 a change of date saves with no question; step 6 the question reads \"1 organisation has signed off\" and asks whether to keep the sign-offs or ask again; Cancel returns to the form with what was typed still in it, nothing saved; step 7 the area's cell still reads \"Signed\"; the thread carries a line with your name, \"changed the words\", \"1 sign-off kept\" and the day; step 8 the area's cell is owed again on both cards — a \"Sign off\" button on the area's own; the thread carries a second line, \"1 sign-off asked for again\"; step 9 no question is asked; the thread still records the change; step 10 the tile is a picture: the organisation's name, \"n messages\" with the overdue count in the issue colour and the count not started, then up to six messages, each with its due date and \"n of m\" with a bar; step 11 the closed meeting's tile is the picture taken in it; the opened card shows the messages as they stand today, read-only",
+       "hash": "869f700e",
+       "changed": "2026-12-18"
       }
      ]
     }
@@ -5595,12 +5625,12 @@
        "steps": [
         "Open the action; press \"⚑ Flag for support\" in the title row; Save. Read the card, My day and the Gantt. Then press the round button on the divider between the two columns, close the dialog and open another action.",
         "Open it again → ⋮ in the title row → \"Duplicate…\"; change the Who and the due date; Raise.",
-        "Open the original → ⋮ → \"✉ Message about this action…\"; read To and the message; add a person by typing three letters of a name that is not a LeanBoard user; remove them; Send by Teams.",
+        "Open the original → ⋮ → \"✉ Message about this action…\"; read To and the message; add a person by typing three letters of a name that is not a LeanBoard user; remove them; Send on Teams.",
         "Close the action dialog WITHOUT Save and open the action again."
        ],
        "expected": "step 1 the tick that read \"Escalated\" is now the \"⚑ Flag for support\" button in the title row, with a ⋮ menu to its right holding \"✉ Message about this action…\", \"Duplicate…\" and \"Cancel this action…\" (red; it still asks first): a faint tint of the flag's colour until pressed, the full colour once the action is flagged (press again to take the flag off); it is saved with the dialog's Save; the action carries ⚑ on the card and the Gantt and \"⚑ Support required\" in My day, and still reaches the Escalation viewer of the board above; the right side's three headings — Linked to (optional), Comments, Attachments & links — read alike; the round button folds the right side into a slim rail showing the comment and attachment counts, the dialog narrows, the rail brings it back, and the choice is remembered for the next action opened in this browser; step 2 a Raise action dialog opens already filled — issue, action, people, supporters, dates, link, Support required, Confidential — with no comments, no history and no parts done; raised, it is a NEW action beside the original, which is unchanged; a closed action duplicates as Do; step 3 the panel opens over the dialog addressed to the action's assignees (never yourself), with a message naming the action and its due date that you can edit; the list under \"Add a person…\" shows LeanBoard people first and, after three letters and a pause, the directory; Tab and typing stay inside the panel; after sending it reports \"✓ Sent by Teams…\" (a failure says why and sends nothing) and the action's comments gain \"Messaged <name> by Teams\"; step 4 the comment line is still there — it was saved when the message went",
-       "hash": "c471c469",
-       "changed": "2026-11-17"
+       "hash": "fc60dc2d",
+       "changed": "2026-12-18"
       },
       {
        "id": "UAT-ACT-011",
@@ -7021,9 +7051,9 @@
         "As the direct report, edit, complete and cascade an ACCEPTED priority.",
         "As the owner, open the ⋮ of an accepted priority that an org below has adopted as-is and another has customised; choose \"Move back to proposed…\", read the question and confirm. Read both boards, then Accept it again. As the direct report, open the same ⋮."
        ],
-       "expected": "step 1 the dialog reads \"Propose a priority\" and offers no cascade targets; step 2 the proposal is in NO column of the Priorities row and adds nothing to objectives, tallies or the poster; a \"▾ Proposed\" row sits under the priorities, OPEN, with a dashed card and no tallies in its column, and the bar shows \"1 awaiting a decision\"; folded, its column shows the count; after sending, a \"Let the owner know\" panel is offered (Skip, Send email, Send by Teams) addressed to the org's owner; step 3 the header reads \"Proposed — waiting for the org's owner or an admin\", with its wording open to change on Details but no Accept, Decline or Reopen; the initiative form lists the priority tagged \"(proposed)\"; step 4 the buttons read \"Propose as-is\" / \"Customise…\" with a line saying a pull is proposed; the pull waits in the Proposed row as a dashed card reading \"Proposed · pulled from <org> by <name>\"; opened by the direct report its header reads \"… waiting for the org's owner or an admin\" with no Accept or Decline; step 5 the owner (and the site admin) can accept both — the accepted priority joins its column and starts to count; step 6 it leaves the Proposed row; step 7 the declined one reads \"Declined — <reason>\" and offers \"Propose again\", never \"Reopen\", to someone who cannot approve; step 8 the direct report can do all three, as before; step 9 the question says it stops counting and names \"1 org adopted it as-is\" and \"1 customised copy below stays\"; confirmed, it sits in the Proposed row with no tallies, its initiatives no longer feed the objectives above, the adopting org's board no longer shows it and the customising org's own copy is untouched; History reads \"moved back to proposed\"; Accept puts everything back; the direct report's ⋮ has no such item",
-       "hash": "ddfdb5f1",
-       "changed": "2026-12-09"
+       "expected": "step 1 the dialog reads \"Propose a priority\" and offers no cascade targets; step 2 the proposal is in NO column of the Priorities row and adds nothing to objectives, tallies or the poster; a \"▾ Proposed\" row sits under the priorities, OPEN, with a dashed card and no tallies in its column, and the bar shows \"1 awaiting a decision\"; folded, its column shows the count; after sending, a \"Let the owner know\" panel is offered (Skip, Send by email, Send on Teams) addressed to the org's owner; step 3 the header reads \"Proposed — waiting for the org's owner or an admin\", with its wording open to change on Details but no Accept, Decline or Reopen; the initiative form lists the priority tagged \"(proposed)\"; step 4 the buttons read \"Propose as-is\" / \"Customise…\" with a line saying a pull is proposed; the pull waits in the Proposed row as a dashed card reading \"Proposed · pulled from <org> by <name>\"; opened by the direct report its header reads \"… waiting for the org's owner or an admin\" with no Accept or Decline; step 5 the owner (and the site admin) can accept both — the accepted priority joins its column and starts to count; step 6 it leaves the Proposed row; step 7 the declined one reads \"Declined — <reason>\" and offers \"Propose again\", never \"Reopen\", to someone who cannot approve; step 8 the direct report can do all three, as before; step 9 the question says it stops counting and names \"1 org adopted it as-is\" and \"1 customised copy below stays\"; confirmed, it sits in the Proposed row with no tallies, its initiatives no longer feed the objectives above, the adopting org's board no longer shows it and the customising org's own copy is untouched; History reads \"moved back to proposed\"; Accept puts everything back; the direct report's ⋮ has no such item",
+       "hash": "9fd68696",
+       "changed": "2026-12-18"
       },
       {
        "id": "UAT-PRI-011",
@@ -7131,9 +7161,9 @@
         "On the unplaced priority press \"Place under…\"; read the dialog; choose a sub-pillar and Place. Go back a year.",
         "As the direct report, read the same Unplaced band. As the company's owner, read the priority's Cascade tab."
        ],
-       "expected": "step 1 a \"Let them know\" panel is offered, addressed to the site's owner, with Skip, Send email and Send by Teams — nothing is sent unless one is pressed; step 2 the bar shows ONE chip, \"2 awaiting a decision\" (no \"cascades to accept\" chip, no pop-up list); under the priorities a row \"▾ Cascaded to you\", open, holds each cascade as a dashed tile under the sub-pillar it would land in, reading \"From <company> · <owner>\"; clicking the chip scrolls to it; step 3 the priority's own popup opens with \"Cascaded to <site> — yours to accept or decline\" and the buttons Decline…, Hold…, Customise… and ONE solid button, Accept — no Add initiative; Hold asks for a reason, the tile stays in the row dimmed and reading \"On hold · from <company>\", the chip drops to 1, and a \"Let the sender know\" panel is offered to the company priority's owner carrying the reason; step 4 the priority joins its column as adopted and the row loses the tile; the sender is offered \"… accepted …\"; step 5 the site has its own priority with the new wording and the held tile is gone; step 6 a direct report sees the same buttons and may answer a cascade; a person who does not manage the site sees \"… waiting for someone who manages the org\" and no buttons; step 7 a pillar filter hides the tiles of other pillars and reports NOTHING as unplaced; in the next year an \"▾ Unplaced\" band under the matrix holds the priority whose sub-pillar ended, with \"Place under…\"; a priority whose sub-pillar is followed by another sits in the follower's column, not here; step 8 the dialog lists that year's sub-pillars grouped by pillar, Sub-pillar carries a red asterisk and Place is disabled until one is chosen; placed, the priority sits in that column from that year on and in its old column the year before; step 9 someone who does not manage the priority's org sees \"Placed by its org's owner\" and no link; the company's Cascade tab shows the site's answers as before",
-       "hash": "0e3fad8f",
-       "changed": "2026-12-09"
+       "expected": "step 1 a \"Let them know\" panel is offered, addressed to the site's owner, with Skip, Send by email and Send on Teams — nothing is sent unless one is pressed; step 2 the bar shows ONE chip, \"2 awaiting a decision\" (no \"cascades to accept\" chip, no pop-up list); under the priorities a row \"▾ Cascaded to you\", open, holds each cascade as a dashed tile under the sub-pillar it would land in, reading \"From <company> · <owner>\"; clicking the chip scrolls to it; step 3 the priority's own popup opens with \"Cascaded to <site> — yours to accept or decline\" and the buttons Decline…, Hold…, Customise… and ONE solid button, Accept — no Add initiative; Hold asks for a reason, the tile stays in the row dimmed and reading \"On hold · from <company>\", the chip drops to 1, and a \"Let the sender know\" panel is offered to the company priority's owner carrying the reason; step 4 the priority joins its column as adopted and the row loses the tile; the sender is offered \"… accepted …\"; step 5 the site has its own priority with the new wording and the held tile is gone; step 6 a direct report sees the same buttons and may answer a cascade; a person who does not manage the site sees \"… waiting for someone who manages the org\" and no buttons; step 7 a pillar filter hides the tiles of other pillars and reports NOTHING as unplaced; in the next year an \"▾ Unplaced\" band under the matrix holds the priority whose sub-pillar ended, with \"Place under…\"; a priority whose sub-pillar is followed by another sits in the follower's column, not here; step 8 the dialog lists that year's sub-pillars grouped by pillar, Sub-pillar carries a red asterisk and Place is disabled until one is chosen; placed, the priority sits in that column from that year on and in its old column the year before; step 9 someone who does not manage the priority's org sees \"Placed by its org's owner\" and no link; the company's Cascade tab shows the site's answers as before",
+       "hash": "ece45fbc",
+       "changed": "2026-12-18"
       }
      ]
     },
@@ -9402,6 +9432,26 @@
        "expected": "step 1 Owner/approver ticks itself and greys, and the row says \"Also an owner/approver, as every controller is.\"; step 2 it cannot be unticked, and its hover reads \"Every controller is an owner/approver. Untick Controller first.\"; step 3 Remove is greyed for them with \"Every controller is an owner/approver. Remove them from Document controllers first.\"; step 4 after Controller is unticked the Owner/approver box is free again and stays ticked (the membership stays, as before); unticking it asks first and then removes them; step 5 their Owner/approver box is unticked with \"A controller should be an owner/approver.\" beside it; ticking it adds them and the note goes.",
        "hash": "ca3799b0",
        "changed": "2026-12-18"
+      },
+      {
+       "id": "UAT-SET-044",
+       "title": "A UAT run asks how to tell its testers",
+       "journey": "Journey 11 — Document roles (issue review 2026-12-17)",
+       "persona": "superadmin",
+       "modules": [
+        "uat/settingsTab.ts",
+        "tell.ts",
+        "actions/message.ts"
+       ],
+       "preconditions": "you are a super admin; two people who can be testers, one of whom reads email and not Teams",
+       "steps": [
+        "Settings → UAT. Start a run naming both people.",
+        "Read the panel that opens. Remove one person from it and press \"Send by email\".",
+        "Press \"Edit people…\" on the run, add a third person and save. Press \"Don't tell them\"."
+       ],
+       "expected": "step 1 the run starts at once and a panel opens, \"Run started. Tell the testers?\", addressed to both, with the words ready to edit, \"Send on Teams\" (solid), \"Send by email\" and \"Don't tell them\"; nothing has been sent; step 2 one email goes to the person left on the panel, with a link that opens the UAT tab; the other heard nothing; step 3 the people are saved, the panel is addressed to the ONE person added, and after \"Don't tell them\" nobody was messaged. The testers find their cases on the UAT tab either way.",
+       "hash": "dee5bbe4",
+       "changed": "2026-12-18"
       }
      ]
     }
@@ -9556,9 +9606,9 @@
         "Tick the withdrawn report's row, then untick it.",
         "Press Close. Open two of the reports at the desk."
        ],
-       "expected": "step 1 the dialog opens with \"Choose a file…\" and a \"Tell people on Teams\" tick, on; the wrong file is refused with the reason (\"This is not an answers file: it has no … column\"); step 2 a count line such as \"8 rows: 2 ready, 4 with faults, 1 withdrawn by the reporter, 1 no answer\"; each row shows the title, the reporter, the present status, the new status and the message in a box with its count out of 400; the Resolved row reads \"Resolution: Bug fix, released in <release> on <date in words>\" — the date the spreadsheet rewrote is read day first and shown in WORDS; \"Fixed\" is named as not a status, with the six words that are; the changed id reads \"This id is not an issue in this environment.\"; the duplicate reads that it needs DuplicateOfID; the blank row reads \"No answer\" and is greyed; the report with a typed resolution line says it REPLACES that line and quotes it; fault rows cannot be ticked; the button reads \"Apply <the number ticked>\"; step 3 the row turns Ready and is ticked once it has a message; past 400 it is a fault again and loses its tick; shortened, it is ready; step 4 the withdrawn row is unticked to start with, carries a note, and can be ticked; step 5 NOTHING was written — both reports are as they were",
-       "hash": "e160c950",
-       "changed": "2026-11-26"
+       "expected": "step 1 the dialog opens with \"Choose a file…\" and a choice of how people are told — \"Tell people on Teams\" (shown first), \"Tell people by email\" or \"Don't tell anyone\"; the wrong file is refused with the reason (\"This is not an answers file: it has no … column\"); step 2 a count line such as \"8 rows: 2 ready, 4 with faults, 1 withdrawn by the reporter, 1 no answer\"; each row shows the title, the reporter, the present status, the new status and the message in a box with its count out of 400; the Resolved row reads \"Resolution: Bug fix, released in <release> on <date in words>\" — the date the spreadsheet rewrote is read day first and shown in WORDS; \"Fixed\" is named as not a status, with the six words that are; the changed id reads \"This id is not an issue in this environment.\"; the duplicate reads that it needs DuplicateOfID; the blank row reads \"No answer\" and is greyed; the report with a typed resolution line says it REPLACES that line and quotes it; fault rows cannot be ticked; the button reads \"Apply <the number ticked>\"; step 3 the row turns Ready and is ticked once it has a message; past 400 it is a fault again and loses its tick; shortened, it is ready; step 4 the withdrawn row is unticked to start with, carries a note, and can be ticked; step 5 NOTHING was written — both reports are as they were",
+       "hash": "1c322ef1",
+       "changed": "2026-12-18"
       },
       {
        "id": "UAT-ISS-008",
@@ -9573,16 +9623,16 @@
        ],
        "preconditions": "an answers file for five open reports: one Resolved with type, release, date and an InternalNote; one Duplicate whose DuplicateOfID is that Resolved report; one Deferred; one Not a software issue; one Partially resolved. The duplicate was raised by a different person from its parent",
        "steps": [
-        "Import the file with \"Tell people on Teams\" UNTICKED. Press Apply.",
+        "Import the file with \"Don't tell anyone\" chosen. Press Apply.",
         "Read each row's result and the line under the table. Close.",
         "At the desk choose \"Everything\" and open each of the five.",
         "As the duplicate's reporter open ? → My reports.",
         "Import the SAME file again.",
         "Edit one message in the file, save it, and import it again."
        ],
-       "expected": "step 1 the status line counts \"Applying 2 of 5…\"; the Close button reads Stop while it runs; step 2 every row reads \"Applied ✓\"; the line reads \"5 applied.\" and that nobody was told because the tick was off; step 3 each report carries its new status; its thread has the \"Status → …\" line, the message (visible to the reporter) and, where the file had one, the internal note marked internal; the Resolved report's resolution line reads \"<type>, released in <release> on <date>\"; the duplicate reads Merged, its thread says which report it was merged into, and the parent's thread has an internal \"Merged in:\" line — although the parent was resolved in the same file; step 4 the reporter sees Merged, \"Merged into …\", the resolution line and the message — never the internal note; step 5 the count line reads \"5 rows: 5 already applied\", every row is greyed and Apply is greyed — a second run changes nothing; step 6 only that row is Ready, and applying it adds the new message and nothing else. A row that fails says which step was refused, stays ticked, and does not stop the rows after it; Apply again runs only the steps still owed",
-       "hash": "a4b46b2d",
-       "changed": "2026-11-26"
+       "expected": "step 1 the status line counts \"Applying 2 of 5…\"; the Close button reads Stop while it runs; step 2 every row reads \"Applied ✓\"; the line reads \"5 applied.\" and that nobody was told because \"Don't tell anyone\" was chosen; step 3 each report carries its new status; its thread has the \"Status → …\" line, the message (visible to the reporter) and, where the file had one, the internal note marked internal; the Resolved report's resolution line reads \"<type>, released in <release> on <date>\"; the duplicate reads Merged, its thread says which report it was merged into, and the parent's thread has an internal \"Merged in:\" line — although the parent was resolved in the same file; step 4 the reporter sees Merged, \"Merged into …\", the resolution line and the message — never the internal note; step 5 the count line reads \"5 rows: 5 already applied\", every row is greyed and Apply is greyed — a second run changes nothing; step 6 only that row is Ready, and applying it adds the new message and nothing else. A row that fails says which step was refused, stays ticked, and does not stop the rows after it; Apply again runs only the steps still owed",
+       "hash": "dae3188e",
+       "changed": "2026-12-18"
       },
       {
        "id": "UAT-ISS-009",
@@ -9596,14 +9646,14 @@
        ],
        "preconditions": "an answers file covering: three reports raised by person A; one report raised by person B that is a Duplicate of one of A's; a report person C follows (+1) and did not raise; one report YOU raised. Teams can reach A, B and C",
        "steps": [
-        "Import the file with \"Tell people on Teams\" ticked. Press Apply.",
+        "Import the file with \"Tell people on Teams\" chosen. Press Apply.",
         "Read the lines under the table.",
         "Ask A, B and C what arrived in Teams.",
         "Import the same file again and press nothing."
        ],
        "expected": "step 2 one line per person — \"<name> — 3 answers … sent ✓\"; a line says your own report's answer is on its thread and that no card went (Teams refuses a chat with yourself); a card that did not go says why and has \"Send again\", which sends that one card; step 3 A has ONE card, \"Updates on your LeanBoard reports\", listing the three reports each with its outcome word and message, and an Open button — not three cards; B has one card with their own duplicate report's answer and NOT the parent's as well; C has one card with the report they follow; step 4 every row is already applied, and nobody is told a second time",
-       "hash": "b80e1e6a",
-       "changed": "2026-11-26"
+       "hash": "afe4a2a8",
+       "changed": "2026-12-18"
       },
       {
        "id": "UAT-ISS-010",
@@ -9623,6 +9673,30 @@
        "expected": "step 1 \"Searching…\" shows, then the matching open issues with their status; the issue being merged is never listed; results always belong to what is in the box now; step 2 \"Merging into <title>\" shows under the box and Merge is enabled — Enter did not press it; step 3 the report closes as merged, as before",
        "hash": "482c8824",
        "changed": "2026-11-27"
+      },
+      {
+       "id": "UAT-ISS-011",
+       "title": "A reply to a reporter asks how to tell them",
+       "journey": "Journey 2 — Answering reports, one at a time and in bulk",
+       "persona": "superadmin",
+       "modules": [
+        "issues/adminTab.ts",
+        "issues/importAnswers.ts",
+        "tell.ts"
+       ],
+       "preconditions": "an open report raised by another person, who can read Teams and email; a second report with a follower (+1), so two people hear of it; a report YOU raised; an answers file for two reports",
+       "steps": [
+        "Open the first report at the desk, write a reply and press the send-to-reporter button.",
+        "Read the line under the box. Press \"Send by email\".",
+        "On the second report change the status with a message. Read the dialog and try Close.",
+        "Press \"Don't tell anyone\".",
+        "Reply on the report you raised.",
+        "Import the answers file with \"Tell people by email\" chosen and press Apply.",
+        "Ask the reporters what arrived."
+       ],
+       "expected": "step 1 the reply is on the thread at once and the line reads \"Saved to the thread. Nobody has been told yet.\" with three buttons — \"Send on Teams\" (solid), \"Send by email\", \"Don't tell them\"; nothing has gone; step 2 the line reads \"Saved to the thread, and sent.\" and the thread refreshes; step 3 the status has moved and the words are on the thread; the dialog reads \"… Nobody has been told yet.\" with \"Send on Teams\", \"Send by email\" and \"Don't tell anyone\", and Close is greyed until one is pressed; step 4 the dialog closes and nobody was messaged; step 5 no question is asked: \"You are the only person on this report.\"; step 6 each person's line reads \"sent ✓\", one message a person; step 7 the first reporter has an EMAIL quoting their own report and no Teams card; nobody on the second report heard anything; the import's people each have one email listing their answers. Each person is written to separately: nobody sees another reporter's name.",
+       "hash": "66452a36",
+       "changed": "2026-12-18"
       }
      ]
     }

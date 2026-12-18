@@ -27,8 +27,9 @@ export interface ImportDeps {
   /** Who hears about an issue as it stands NOW (after a merge): the
    *  reporter, merged-in reporters and followers, the sender left out. */
   audience(issue: Issue): Promise<{ email: string; name: string }[]>;
-  /** One Teams card to one person; "" or the honest reason it did not go. */
-  sendCard(card: PersonCard): Promise<string>;
+  /** One message to one person, on Teams or by email; "" or the honest
+   *  reason it did not go. */
+  sendCard(card: PersonCard, kind: "teams" | "email"): Promise<string>;
   /** The list behind the dialog re-reads. */
   refresh(): void;
 }
@@ -103,12 +104,19 @@ export function openImportAnswers(deps: ImportDeps): void {
     if (!running) pick.click();
   });
   const fileName = el("span", "app-isimp-file", "A CSV of answers: one row per issue, keyed by IssueID. Export to CSV gives the layout.");
+  // HOW people are told is chosen here, in view, before anything is
+  // applied (issue review 2026-12-17, issue 17: Teams, email, or nobody)
   const tellLabel = el("label", "app-isimp-tell");
-  const tell = el("input", "") as HTMLInputElement;
-  tell.type = "checkbox";
-  tell.checked = true;
-  tellLabel.append(tell, document.createTextNode(" Tell people on Teams"));
-  tellLabel.title = "One card per person listing their answers. Unticked, statuses and threads are written and nobody is told.";
+  const tell = el("select", "app-input") as HTMLSelectElement;
+  for (const [v, l] of [["teams", "Tell people on Teams"], ["email", "Tell people by email"], ["none", "Don't tell anyone"]] as const) {
+    const o = el("option", "", l) as HTMLOptionElement;
+    o.value = v;
+    tell.appendChild(o);
+  }
+  tell.value = "teams";
+  tell.setAttribute("aria-label", "How people are told");
+  tellLabel.append(tell);
+  tellLabel.title = "One message per person listing their answers. With “Don't tell anyone”, statuses and threads are written and nobody is told.";
   bar.append(pickBtn, pick, fileName, el("span", "app-bar-gap"), tellLabel);
   const tally = el("div", "app-isimp-tally");
   const table = el("div", "app-isimp-table");
@@ -351,11 +359,11 @@ export function openImportAnswers(deps: ImportDeps): void {
     }
     const stopped = stop && n < todo.length;
     const summary = `${ok} applied${bad > 0 ? `, ${bad} failed and still ticked` : ""}${stopped ? `, stopped with ${todo.length - n} to go` : ""}.`;
-    if (tell.checked && untold.length > 0) {
+    if (tell.value !== "none" && untold.length > 0) {
       info(`${summary} Working out who to tell…`);
       await tellPeople();
     } else if (untold.length > 0) {
-      told.appendChild(el("div", "app-isimp-note", `Nobody was told: “Tell people on Teams” was off. The ${untold.length === 1 ? "answer is" : `${untold.length} answers are`} on the thread${untold.length === 1 ? "" : "s"}.`));
+      told.appendChild(el("div", "app-isimp-note", `Nobody was told: “Don't tell anyone” was chosen. The ${untold.length === 1 ? "answer is" : `${untold.length} answers are`} on the thread${untold.length === 1 ? "" : "s"}.`));
       untold = [];
     }
     running = false;
@@ -381,7 +389,7 @@ export function openImportAnswers(deps: ImportDeps): void {
     const alone = batch.filter((a) => a.audience.length === 0).length;
     const cards = cardsFor(batch);
     if (alone > 0) told.appendChild(el("div", "app-isimp-note", `${alone} answer${alone === 1 ? " is on a report" : "s are on reports"} only you are on: no card (Teams refuses a chat with yourself). ${alone === 1 ? "It is" : "They are"} on the thread${alone === 1 ? "" : "s"}.`));
-    status.textContent = `Telling ${cards.length} ${cards.length === 1 ? "person" : "people"} on Teams…`;
+    status.textContent = `Telling ${cards.length} ${cards.length === 1 ? "person" : "people"} ${tell.value === "email" ? "by email" : "on Teams"}…`;
     for (const card of cards) told.appendChild(cardLine(card));
     await Promise.all(pending.splice(0));
   };
@@ -401,7 +409,7 @@ export function openImportAnswers(deps: ImportDeps): void {
       how.className = "app-isimp-cardhow";
       let why: string;
       try {
-        why = await deps.sendCard(card);
+        why = await deps.sendCard(card, tell.value === "email" ? "email" : "teams");
       } catch (e) {
         why = say(e);
       }

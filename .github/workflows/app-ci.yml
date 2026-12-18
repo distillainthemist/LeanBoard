@@ -57,6 +57,10 @@ jobs:
       # the words is in the source and the other way; the writing standard
       - name: Help gate
         run: node tools/help-gate.mjs
+      # A message is never sent as a side effect (issue review 2026-12-17,
+      # issue 17): only the listed, deliberate places may call a sender
+      - name: Tell gate
+        run: node tools/tell-gate.mjs
       - name: Build
         run: npm run build
       - name: Chunk sizes

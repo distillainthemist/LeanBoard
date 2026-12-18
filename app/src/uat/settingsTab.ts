@@ -61,27 +61,20 @@ export async function renderUatSettings(body: HTMLElement): Promise<void> {
   const list = el("div", "app-uat-runs");
   body.appendChild(list);
 
-  const sendCards = async (run: UatRun, assignees: UatAssignee[]): Promise<string> => {
-    const me = (await import("../runtime")).currentViewer();
-    const myEmail = (me?.email ?? "").toLowerCase();
-    try {
-      const { sendNotifyTeams } = await import("../docs/notify");
-      const failed: string[] = [];
-      for (const a of assignees) {
-        if (a.email === "" || isSelf(a.email, myEmail)) continue;
-        const r = await sendNotifyTeams(
-          [{ email: a.email, name: a.name || a.email }],
-          `UAT: ${run.name}`,
-          `You are on the UAT run “${run.name}” as ${a.personas.join(", ") || "every persona"} — open LeanBoard, the UAT tab lists your cases. Pass, Fail (it raises an issue) or Blocked each one.`,
-          `${appLinkUrl()}#/uat`,
-          run.description.trim() !== "" ? { label: "Instructions", text: run.description } : undefined
-        );
-        if (r.error !== "") failed.push(`${a.name}: ${r.error}`);
-      }
-      return failed.join("; ");
-    } catch (e) {
-      return (e as Error).message;
-    }
+  /** Telling a run's testers is OFFERED, on Teams or by email — never
+   *  sent by itself (issue review 2026-12-17, issue 17). One message to
+   *  the people named; each sees their own personas on the UAT tab. */
+  const offerCards = async (run: UatRun, assignees: UatAssignee[], title: string): Promise<void> => {
+    const { offerToTell } = await import("../tell");
+    await offerToTell({
+      title,
+      to: assignees.map((a) => ({ email: a.email, name: a.name || a.email })),
+      subject: `UAT: ${run.name}`,
+      body:
+        `You are on the UAT run “${run.name}” — open LeanBoard, the UAT tab lists your cases. Pass, Fail (it raises an issue) or Blocked each one.` +
+        (run.description.trim() !== "" ? `\n\nInstructions: ${run.description.trim()}` : ""),
+      link: `${appLinkUrl()}#/uat`,
+    });
   };
 
   const paint = async () => {
@@ -180,9 +173,9 @@ export async function renderUatSettings(body: HTMLElement): Promise<void> {
       await updateAssignees(run, assignees);
       const added = assignees.filter((a) => !run.assignees.some((b) => b.email === a.email));
       run.assignees = assignees;
-      const warn = added.length > 0 ? await sendCards(run, added) : "";
-      status.textContent = warn !== "" ? `People saved — the Teams card did not go: ${warn}` : "People saved.";
+      status.textContent = "People saved.";
       await paint();
+      if (added.length > 0) await offerCards(run, added, "People saved. Tell the testers you added?");
     }));
     acts.appendChild(people);
     if (run.status === "running") {
@@ -212,9 +205,9 @@ export async function renderUatSettings(body: HTMLElement): Promise<void> {
           if (!ok) return;
           const id = await createRun({ name: `${run.name} — re-run`, description: run.description, components: run.components, environment: run.environment, assignees: run.assignees, cases: bad, scope: `re-run of ${run.name}` });
           const made: UatRun = { ...run, rowId: id, name: `${run.name} — re-run`, cases: bad };
-          const warn = await sendCards(made, run.assignees);
-          status.textContent = warn !== "" ? `Re-run started — some Teams cards did not go: ${warn}` : "Re-run started — the testers have their cards.";
+          status.textContent = "Re-run started.";
           await paint();
+          await offerCards(made, run.assignees, "Re-run started. Tell the testers?");
         })();
       });
       acts.appendChild(rerun);
@@ -396,12 +389,11 @@ export async function renderUatSettings(body: HTMLElement): Promise<void> {
       try {
         const snap: UatRunCase[] = snapshotCases(cases);
         const id = await createRun({ name: draft.name, description: draft.description, components: draft.components, environment: draft.environment, assignees: draft.assignees, cases: snap, scope: scope.value === "all" ? "every case" : `changed since ${scope.value}` });
-        st.textContent = "Telling the testers on Teams…";
         const made: UatRun = { rowId: id, name: draft.name, description: draft.description, status: "running", components: draft.components, appVersion: "", environment: draft.environment, assignees: draft.assignees, cases: snap, scope: "", createdByEmail: "", createdByName: "", createdAt: "", closedByName: "", closedAt: "", closingNote: "" };
-        const warn = await sendCards(made, draft.assignees);
         dlg.close();
-        status.textContent = warn !== "" ? `Run started — some Teams cards did not go: ${warn}` : `“${draft.name}” started — the testers have their cards.`;
+        status.textContent = `“${draft.name}” started.`;
         await paint();
+        await offerCards(made, draft.assignees, "Run started. Tell the testers?");
       } catch (e) {
         st.textContent = `Could not start: ${(e as Error).message}`;
         running = false;

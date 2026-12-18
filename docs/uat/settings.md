@@ -534,3 +534,13 @@ steps:
 4. Back in Users, untick Controller for the test person and confirm. Then untick Owner/approver.
 5. Find the person who is a controller outside the owners group. Read their row, then tick Owner/approver.
 expected: step 1 Owner/approver ticks itself and greys, and the row says "Also an owner/approver, as every controller is."; step 2 it cannot be unticked, and its hover reads "Every controller is an owner/approver. Untick Controller first."; step 3 Remove is greyed for them with "Every controller is an owner/approver. Remove them from Document controllers first."; step 4 after Controller is unticked the Owner/approver box is free again and stays ticked (the membership stays, as before); unticking it asks first and then removes them; step 5 their Owner/approver box is unticked with "A controller should be an owner/approver." beside it; ticking it adds them and the note goes.
+
+### UAT-SET-044 — A UAT run asks how to tell its testers
+persona: superadmin
+modules: uat/settingsTab.ts tell.ts actions/message.ts
+preconditions: you are a super admin; two people who can be testers, one of whom reads email and not Teams
+steps:
+1. Settings → UAT. Start a run naming both people.
+2. Read the panel that opens. Remove one person from it and press "Send by email".
+3. Press "Edit people…" on the run, add a third person and save. Press "Don't tell them".
+expected: step 1 the run starts at once and a panel opens, "Run started. Tell the testers?", addressed to both, with the words ready to edit, "Send on Teams" (solid), "Send by email" and "Don't tell them"; nothing has been sent; step 2 one email goes to the person left on the panel, with a link that opens the UAT tab; the other heard nothing; step 3 the people are saved, the panel is addressed to the ONE person added, and after "Don't tell them" nobody was messaged. The testers find their cases on the UAT tab either way.

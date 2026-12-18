@@ -334,6 +334,11 @@ function progressBar(host: HTMLElement) {
  *  the send returns `{ error }` and NEVER throws — the first build
  *  awaited it and read nothing, so a refused send looked like success
  *  (Ben, 2026-10-12: "it didn't team message people"). */
+/** What an assignee is told about a task — one wording, for the card
+ *  sent on request and for the message offered when they are added. */
+const assigneeWords = (destName: string): string =>
+  `You have been asked to help ingest documents into ${destName}. Add the files to the task's folder, set each file's details, and a document controller will run the ingestion. Open LeanBoard → Documents → Ingestion tasks.`;
+
 async function messageAssignees(task: IngestionTask, recipients: IngestionAssignee[], destName: string, note = ""): Promise<string> {
   const me = (currentViewer()?.email ?? "").toLowerCase();
   const others = recipients.filter((a) => a.email !== "" && a.email.toLowerCase() !== me);
@@ -344,7 +349,7 @@ async function messageAssignees(task: IngestionTask, recipients: IngestionAssign
     const r = await sendNotifyTeams(
       others.map((a) => ({ name: a.name, email: a.email })),
       `Document ingestion: ${task.name}`,
-      `You have been asked to help ingest documents into ${destName}. Add the files to the task's folder, set each file's details, and a document controller will run the ingestion. Open LeanBoard → Documents → Ingestion tasks.`,
+      assigneeWords(destName),
       appLinkUrl(),
       // the sender's own words ride the card (UAT DOC-068: "send a note")
       note !== "" ? { label: `${currentViewer()?.name || "The document controller"} wrote`, text: note } : undefined
@@ -2363,13 +2368,21 @@ export function openIngestionTaskEditor(o: IngestionEditorOpts): void {
       // a Teams message to each NEW assignee (decision 7); the outcome
       // travels to the sheet's status line, never swallowed
       const fresh = t.assignees.filter((a) => !before.has(a.email));
-      let notice = "";
+      dlg.close();
+      o.onSaved(t, "");
+      // telling the new assignees is OFFERED, on Teams or by email —
+      // never sent by itself (issue review 2026-12-17, issue 17)
       if (fresh.length > 0) {
         const dest = ctx.libraries.find((l) => l.listId.toLowerCase() === t.destListId);
-        notice = await messageAssignees(t, fresh, libName(dest));
+        const { offerToTell } = await import("../tell");
+        void offerToTell({
+          title: "Task saved. Tell the people added to it?",
+          to: fresh.map((a) => ({ name: a.name, email: a.email })),
+          subject: `Document ingestion: ${t.name}`,
+          body: assigneeWords(libName(dest)),
+          link: appLinkUrl(),
+        });
       }
-      dlg.close();
-      o.onSaved(t, notice);
     } catch (e) {
       err.textContent = e instanceof Error ? e.message : String(e);
     }

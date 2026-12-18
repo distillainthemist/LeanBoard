@@ -222,8 +222,9 @@ export async function openMessagePanel(o: MessagePanelOpts): Promise<void> {
   const footer = el("div", "app-modal-footer");
   const cancel = btn(o.cancelLabel ?? "Cancel", "app-link");
   cancel.addEventListener("click", close);
-  const mailBtn = btn("Send email");
-  const teamsBtn = btn("Send by Teams", "app-btn app-btn-primary");
+  // the same two labels as a document step's panel (issue 17: one way)
+  const mailBtn = btn("Send by email");
+  const teamsBtn = btn("Send on Teams", "app-btn app-btn-primary");
   const link = o.link;
   const run = (kind: "teams" | "email") => {
     void (async () => {

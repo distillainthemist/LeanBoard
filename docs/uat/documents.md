@@ -319,15 +319,16 @@ expected: the file goes over the document IN PLACE (the connector's Update file,
 
 ## Journey 4 — Lifecycle
 
-### UAT-DOC-033 — Submit for review sends the reviewers' card at once
+### UAT-DOC-033 — Submit for review asks how to tell the reviewers
 persona: owner
 modules: docs/lifecycleCmds.ts docs/notifyPanel.ts docs/notifyModel.ts
-preconditions: a draft standard you own with two reviewers named and a reviewer who can check Teams
+preconditions: a draft standard you own with two reviewers named, one of whom does not use Teams; a reviewer who can check Teams and one who can check email
 steps:
 1. Open it → Submit for review.
-2. Read the done line.
-3. As a reviewer, check Teams.
-expected: the status becomes the mapped "in review" value; the done line names the status and ends "Sent by Teams card to n people." without the notify panel asking first, and the dialog then shows only that line and the message panel; each reviewer has a card with the document link
+2. Read the done line and the panel under it. Press Close.
+3. Press "Send by email".
+4. As each reviewer, check Teams and email.
+expected: the status becomes the mapped "in review" value; step 2 the done line names the status and ends "Nobody has been told yet: choose below."; the panel reads "Nothing has been sent yet…" and has three buttons — "Send on Teams" (the solid one), "Send by email" and "Don't tell them"; Close is greyed, with the reason in its hover; nothing has gone to anyone; step 3 the line ends "Sent by email to 2 people." and Close works; step 4 each reviewer has the email with the document link, and NO Teams card went (issue review 2026-12-17, issue 17: until then the card was sent by itself)
 
 ### UAT-DOC-034 — Check in and submit for review as one flow
 persona: owner
@@ -1028,7 +1029,7 @@ steps:
 5. As an owner, Edit properties on an approved standard, type a change, and have the save refused (a value SharePoint will not take, or the document open in Word).
 expected: step 1 the dialog reads "Nothing was changed. This document is open in Word. Close it there, then press again." and stays ready; the document is NOT left checked out to you (its lock is gone from the register and the card); step 2 the same line, with "Word can hold a document for a moment after it is closed. Wait a few seconds and press again."; step 3 the step lands; step 4 the notice says the document is open in Word — your own check-out is still yours, with your work in it; step 5 the form keeps what you typed, the message starts "Nothing was changed." and the document is not left checked out; where a check-out was yours BEFORE the step, the message ends "It was already checked out, and still is." — never a document left checked out to someone who did not ask for it (2026-11-25 reports 14 and 16). Someone else's lock names them: "<Name> has this document open in Word. Ask them to close it, then press again."
 
-### UAT-DOC-104 — Every hand-over tells the next person by itself
+### UAT-DOC-104 — Every hand-over asks how to tell the next person
 persona: owner
 modules: docs/notifyModel.ts docs/notifyPanel.ts docs/lifecycleCmds.ts
 preconditions: a standard in draft with NO reviewers named; a colleague who can be a reviewer; an approver named; Teams
@@ -1039,7 +1040,7 @@ steps:
 4. As the approver Approve; then as the owner give the final Approve.
 5. As a reviewer who is ALSO the document's only owner, press Review complete.
 6. Have a send fail (a recipient Teams refuses).
-expected: step 1 the reviewer added in the dialog receives the Teams card with the comment in it, and the dialog reads "✓ Submitted for review … Sent by Teams card to 1 person." — never "No reviewer is named" (2026-11-25 report 18); once the step has landed the dialog shows ONLY its result line and the message panel — the reviewers, the Add reviewers box and the Comment box are gone; step 2 the owner's card is sent as the step lands, with no second press, and the dialog reads "✓ Your review is recorded. Sent by Teams card to 1 person." (report 15); step 3 the approvers' card likewise; step 4 the approver's Approve sends the owner's card; the FINAL Approve does not send by itself — its courtesy note waits in the panel under "Nothing has been sent yet"; step 5 nothing is sent and the dialog says "Nobody else to tell."; step 6 the line is a warning: the change is done and the message did not go. After a card has gone by itself the panel stays: "Send again on Teams" with the words editable, and "Send by email". Several recipients share one group chat. Nobody is messaged about their own step
+expected: step 1 the dialog reads "✓ Submitted for review … Nobody has been told yet: choose below." — never "No reviewer is named" (2026-11-25 report 18) — and Close is greyed until one of "Send on Teams", "Send by email" or "Don't tell them" is pressed; pressing "Send on Teams" sends the reviewer added in the dialog the Teams card with the comment in it, and the line then ends "Sent by Teams card to 1 person."; once the step has landed the dialog shows ONLY its result line and the message panel — the reviewers, the Add reviewers box and the Comment box are gone; step 2 the owner's card is OFFERED as the step lands (report 15: it must not be missed, so the dialog cannot be closed until it is answered) and goes on "Send on Teams", the dialog then reading "✓ Your review is recorded. Sent by Teams card to 1 person."; step 3 the approvers' card likewise; step 4 the approver's Approve offers the owner's card the same way and must be answered; the FINAL Approve hands nothing over — its courtesy note waits in the panel under "Nothing has been sent yet", with no "Don't tell them" and a Close that works; step 5 nothing is sent and the dialog says "Nobody else to tell."; step 6 the line is a warning: the change is done and the message did not go. NOTHING is ever sent by itself (issue review 2026-12-17, issue 17): after a send the panel's buttons go and its words lock; "Don't tell them" on a review or an approval reads "Nobody was told. It is in their Document tasks." Several recipients share one group chat. Nobody is messaged about their own step
 
 ### UAT-DOC-105 — A completed review is known, and its words are read in the history
 persona: reviewer
@@ -1164,7 +1165,7 @@ steps:
 5. (anyone who can open the document) Open its version history.
 6. (controller) At the owner's step press Approve again.
 7. (a named approver who is also a controller) Press Approve on a document awaiting THEIR approval.
-expected: step 1 the dialog has "On behalf of" with a red asterisk listing the document's named approvers, none ticked; Approve is greyed with "Still needed: On behalf of"; step 2 the file is a chip that can be removed; step 3 the status has moved; the dialog stays open to say "<approver> has been told it was approved on their behalf."; step 4 ONE card, "Approved on your behalf — <document>", saying who endorsed it in their name, that evidence was attached, the comment, and to speak up if it was not agreed; step 5 that version's comment reads "Approved by <controller> on behalf of <approver> — <comment>" and its row shows "📎 Evidence" with the file, which opens; step 6 "On behalf of" now offers the OWNER, already ticked (one person: nothing to choose); the comment names both; step 7 no "On behalf of" at all — they approve in their own right. If a file cannot be saved the approval still stands, the dialog says so and "Attach again" retries it
+expected: step 1 the dialog has "On behalf of" with a red asterisk listing the document's named approvers, none ticked; Approve is greyed with "Still needed: On behalf of"; step 2 the file is a chip that can be removed; step 3 the status has moved; the dialog stays open with a panel "Tell the person it was approved for" — "Send on Teams", "Send by email", "Don't tell them" — and cannot be closed until one is pressed; nothing has been sent yet; step 4 after "Send on Teams", ONE card, "Approved on your behalf — <document>", saying who endorsed it in their name, that evidence was attached, the comment, and to speak up if it was not agreed; step 5 that version's comment reads "Approved by <controller> on behalf of <approver> — <comment>" and its row shows "📎 Evidence" with the file, which opens; step 6 "On behalf of" now offers the OWNER, already ticked (one person: nothing to choose); the comment names both; step 7 no "On behalf of" at all — they approve in their own right. If a file cannot be saved the approval still stands, the dialog says so and "Attach again" retries it
 
 ### UAT-DOC-115 — Document tasks: act from the list
 persona: owner
@@ -1638,3 +1639,17 @@ steps:
 5. As the person who may not add there, open "＋ Add document" and read "Into library".
 6. As the controller, add a document to a STANDARDS library.
 expected: step 1 the records library is listed, with the working and standards libraries; step 2 the steps run to "Publishing (content approval)…" and the dialog closes; step 3 the line reads "… was added and published — readers can see it now."; the record is at version 1.0, its status is the Approved term and its effective date is today; nobody was asked to review or approve it; step 4 the reader sees it at once; step 5 the records library is not offered; step 6 a standard still lands as a draft at 0.1 and says so. If SharePoint will not take the publish, the line says the record is PENDING and that a controller approves it in SharePoint: record that as a failure of this case.
+
+### UAT-DOC-152 — Nothing in Documents sends a message by itself
+persona: controller
+modules: docs/lifecycleCmds.ts docs/notifyPanel.ts docs/flagDialog.ts docs/tagProposals.ts docs/ingestionScreen.ts docs/docsScreen.ts tell.ts actions/message.ts
+preconditions: you are a document controller and the owner of a draft standard; a reviewer from OUTSIDE the owners and approvers group; a second person who can read Teams and email; an open tag proposal from that person; an ingestion library
+steps:
+1. Submit the draft for review, naming the outside reviewer. Read the dialog.
+2. Answer each panel: "Send by email" on one, "Don't tell them" on the other. Close.
+3. As the owner, open Document tasks and press "Let in" on the reviewer's request.
+4. On another document press "⚑ Flag for review", write a comment and Flag.
+5. Settings → Documents → Tags: approve the proposal. Then decline another, writing a reason.
+6. Start an ingestion task and add the second person as an assignee. Save.
+7. Ask the second person what arrived, and by which road, after each step.
+expected: step 1 the step lands and TWO panels show — "Let the next step know" for the reviewers and "Ask the owner to let them in" — each with "Send on Teams", "Send by email" and "Don't tell them"; Close is greyed until both are answered; step 2 each panel says what happened ("Sent by email to …", "The owner was not told. The request is in their Document tasks."); step 3 the reviewer is let in at once and a panel opens, "… is let in. Tell them?", with "Send on Teams", "Send by email" and "Don't tell them"; step 4 the flag is raised, the dialog reads "Flagged. The owners have not been told yet: choose below." and waits for an answer; "Don't tell them" reads "The owners were not told. The flag is in their Document tasks under Flags."; step 5 each answer is recorded at once and a panel offers to tell the proposer, the decline's panel holding the reason you wrote, ready to edit; step 6 the task is saved and a panel offers to tell the people added; step 7 the person received only what was sent, by the road chosen: no Teams card arrived for a step answered "Don't tell them" or by email.

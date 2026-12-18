@@ -133,23 +133,44 @@ export function openFlagDialog(o: FlagDialogOpts): void {
       (dlg.root.querySelector(".ltk-btn-primary") as HTMLButtonElement | null)?.remove();
       return;
     }
-    st.textContent = "Telling the owners on Teams…";
+    // The flag is raised. Telling the owners is a HAND-OVER (they now
+    // have something to look at), so it is offered and must be answered
+    // — on Teams, by email, or "Don't tell them" — and never sent by
+    // itself (issue review 2026-12-17, issue 17).
     const n = flagNotice({ level: level.value, docName: o.doc.name, flaggerName: "", comment: comment.value });
-    try {
-      const { sendNotifyTeams } = await import("./notify");
-      const who = currentViewer()?.name ?? "";
-      const out = await sendNotifyTeams(others, n.subject, n.message.replace(/^Someone/, who || "Someone"), o.link, n.quote);
-      if (out.error !== "") {
-        st.textContent = `Flagged${r.warn !== "" ? ` (${r.warn})` : ""} — the Teams card did not go: ${out.error}`;
-        const cancel = dlg.root.querySelector(".ltk-btn-secondary") as HTMLButtonElement | null;
-        if (cancel !== null) cancel.textContent = "Close";
-        (dlg.root.querySelector(".ltk-btn-primary") as HTMLButtonElement | null)?.remove();
-        return;
-      }
-    } catch (e) {
-      st.textContent = `Flagged — the Teams card did not go: ${(e as Error).message}`;
-      return;
+    const who = currentViewer()?.name ?? "";
+    const closeBtn = dlg.root.querySelector(".ltk-btn-secondary") as HTMLButtonElement | null;
+    (dlg.root.querySelector(".ltk-btn-primary") as HTMLButtonElement | null)?.remove();
+    for (const c of Array.from(dlg.body.children) as HTMLElement[]) if (c !== st) c.style.display = "none";
+    st.textContent = `Flagged${r.warn !== "" ? ` (${r.warn})` : ""}. The owners have not been told yet: choose below.`;
+    const { attachNotifyPanel } = await import("./notifyPanel");
+    const attached = attachNotifyPanel({
+      body: dlg.body,
+      heading: "Tell the owners",
+      context: {
+        recipients: others,
+        subject: n.subject,
+        message: `${n.message.replace(/^Someone/, who || "Someone")}\n\n${n.quote.label}: ${n.quote.text}`,
+        link: o.link,
+      },
+      mustChoose: {
+        noTellWords: "The owners were not told. The flag is in their Document tasks under Flags.",
+        onChosen: () => {
+          if (closeBtn !== null) {
+            closeBtn.disabled = false;
+            closeBtn.title = "";
+          }
+        },
+      },
+      onSent: (line, ok) => {
+        st.textContent = ok ? `Flagged. ${line.replace(/^✓ /, "")}` : "Flagged. The message was not sent: see below.";
+      },
+    });
+    if (closeBtn !== null) {
+      closeBtn.textContent = "Close";
+      closeBtn.disabled = attached;
+      closeBtn.title = attached ? "First choose how to tell them, or press “Don't tell them”" : "";
     }
-    dlg.close();
+    if (!attached) dlg.close();
   };
 }

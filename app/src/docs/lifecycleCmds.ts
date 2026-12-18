@@ -28,7 +28,7 @@ import { DocLibrary } from "./docsStore";
 import { buildRenderViewXml } from "./rows";
 import { renderListPage } from "./data";
 import { buildDocSearch } from "./docSearch";
-import { NotifyContext, handsOver } from "./notifyModel";
+import { NotifyContext, handsOver, notToldWords } from "./notifyModel";
 import { attachNotifyPanel } from "./notifyPanel";
 import { DocRow, formatDayMonthYear } from "./rows";
 import { publishReaderFacing } from "./publish";
@@ -425,55 +425,95 @@ export function openLifecycleCommand(opts: LifecycleRunOpts): void {
    */
   /** Reviewers let in to the draft at submit, and those waiting. */
   let seats: SeatOutcome = NO_SEATS;
-  const showNotifyPanel = (): boolean => {
-    const n = opts.notify;
-    if (n === undefined) return false;
-    // the done line says what happened and what comes next (issue 4:
-    // "no clear confirmation that it had gone anywhere"); submit for
-    // review sends the reviewers' Teams card at once
-    const doneLine = (sent: string) =>
-      command.key === "submitReview"
-        ? `✓ Submitted for review — status is now “${opts.targetTerm.label}”. Each reviewer marks “Review complete”; Submit for approval warns while any has not. ${sent}${seatWords(seats) !== "" ? ` ${seatWords(seats)}` : ""}`
-        : command.key === "reviewComplete"
-          ? `✓ Your review is recorded. ${sent}`
-          : `✓ ${command.label} — status is now “${opts.targetTerm.label}”. ${sent}`;
-    // a hand-over sends its card as the step lands (reports 15 and 18);
-    // a notice nobody waits on stays offered
-    const auto = handsOver(command.key, command.to);
-    const attached = attachNotifyPanel({
-      body: dlg.body,
-      context: n,
-      extra: command.key === "submitReview" ? added : [],
-      reason: reason.value,
-      reasonLabel: command.needsReason ? "Reason given" : "Comment",
-      exclude: waitingEmails(seats),
-      autoSend: auto ? "teams" : undefined,
-      onSent: (line, ok) => {
-        const sentWords = line.replace(/^✓ /, "");
-        // a failed send is told ONCE, in the panel's own line beside the
-        // buttons; here it is only pointed at (issue review 2026-11-29:
-        // the same failure was printed twice)
-        status.textContent = doneLine(ok ? sentWords : "The message was not sent: see below.");
-        status.classList.toggle("app-docs-addstatus-warn", !ok);
-      },
-    });
-    if (!attached) {
-      // nobody but the person acting: said, not left to be guessed
-      // (submit for review has its own words for "no reviewer named")
-      if (!auto || command.key === "submitReview") return false;
-      const closeBtn = dlg.root.querySelector(".ltk-btn-secondary") as HTMLButtonElement | null;
-      if (closeBtn !== null) closeBtn.textContent = "Close";
-      goBtn.style.display = "none";
-      running = false;
-      status.textContent = doneLine("Nobody else to tell.");
-      return true;
+  // ---- telling people (issue review 2026-12-17, issue 17) ---------------
+  // The app never messages by itself. A step that HANDS WORK OVER ends
+  // on its panel and must be answered — Send on Teams, Send by email, or
+  // "Don't tell them" — and the dialog's Close is held until it is; a
+  // notice nobody waits on is offered and free to be left. The two
+  // messages this dialog also used to send by itself (asking the owner
+  // to let a reviewer in; telling the people an approval was made for)
+  // are offered the same way, each as a panel of its own.
+  /** Messages the step would once have sent by itself, to be offered. */
+  const offered: { heading: string; context: NotifyContext; noTellWords: string }[] = [];
+  /** Panels still waiting for an answer. */
+  let toChoose = 0;
+  const closeButton = (): HTMLButtonElement | null => dlg.root.querySelector(".ltk-btn-secondary");
+  const holdClose = (): void => {
+    const closeBtn = closeButton();
+    if (closeBtn === null) return;
+    closeBtn.disabled = toChoose > 0;
+    closeBtn.title = toChoose > 0 ? "First choose how to tell them, or press “Don't tell them”" : "";
+  };
+  const chosen = (): void => {
+    toChoose = Math.max(0, toChoose - 1);
+    holdClose();
+  };
+  /** Attach the offered messages; true when any was. */
+  const attachOffered = (): boolean => {
+    let any = false;
+    for (const o of offered.splice(0)) {
+      if (attachNotifyPanel({ body: dlg.body, context: o.context, heading: o.heading, mustChoose: { noTellWords: o.noTellWords, onChosen: chosen } })) {
+        toChoose++;
+        any = true;
+      }
     }
-    // the command is DONE — the dialog's own buttons say so
-    const closeBtn = dlg.root.querySelector(".ltk-btn-secondary") as HTMLButtonElement | null;
+    holdClose();
+    return any;
+  };
+  /** The dialog's own buttons once the command is done. */
+  const doneButtons = (): void => {
+    const closeBtn = closeButton();
     if (closeBtn !== null) closeBtn.textContent = "Close";
     goBtn.style.display = "none";
     running = false;
-    status.textContent = doneLine(command.key === "submitReview" ? "Sending the reviewers' Teams card…" : auto ? "Sending the Teams card…" : "Not yet notified — send below.");
+    holdClose();
+  };
+  const showNotifyPanel = (): boolean => {
+    const n = opts.notify;
+    // the done line says what happened and what comes next (issue 4:
+    // "no clear confirmation that it had gone anywhere")
+    const doneLine = (sent: string) =>
+      command.key === "submitReview"
+        ? `✓ Submitted for review — status is now “${opts.targetTerm.label}”. Each reviewer marks “Review complete”; Submit for approval warns while any has not. ${sent}`
+        : command.key === "reviewComplete"
+          ? `✓ Your review is recorded. ${sent}`
+          : `✓ ${command.label} — status is now “${opts.targetTerm.label}”. ${sent}`;
+    const hand = handsOver(command.key, command.to);
+    let any = false;
+    if (n !== undefined) {
+      const attached = attachNotifyPanel({
+        body: dlg.body,
+        context: n,
+        extra: command.key === "submitReview" ? added : [],
+        reason: reason.value,
+        reasonLabel: command.needsReason ? "Reason given" : "Comment",
+        exclude: waitingEmails(seats),
+        mustChoose: hand ? { noTellWords: notToldWords(command.key, command.to), onChosen: chosen } : undefined,
+        onSent: (line, ok) => {
+          const sentWords = line.replace(/^✓ /, "");
+          // a failed send is told ONCE, in the panel's own line beside the
+          // buttons; here it is only pointed at (issue review 2026-11-29:
+          // the same failure was printed twice)
+          status.textContent = doneLine(ok ? sentWords : "The message was not sent: see below.");
+          status.classList.toggle("app-docs-addstatus-warn", !ok);
+        },
+      });
+      if (attached) {
+        any = true;
+        if (hand) toChoose++;
+        status.textContent = doneLine(hand ? "Nobody has been told yet: choose below." : "Not yet notified — send below, or close.");
+      } else if (hand && command.key !== "submitReview") {
+        // nobody but the person acting: said, not left to be guessed
+        // (submit for review has its own words for "no reviewer named")
+        any = true;
+        status.textContent = doneLine("Nobody else to tell.");
+      }
+    }
+    const extras = attachOffered();
+    if (!any && !extras) return false;
+    if (!any) status.textContent = `✓ ${command.label} — status is now “${opts.targetTerm.label}”. ${seatWords(seats)}`.trim();
+    // the command is DONE — the dialog's own buttons say so
+    doneButtons();
     return true;
   };
 
@@ -726,17 +766,18 @@ export function openLifecycleCommand(opts: LifecycleRunOpts): void {
         const owners = opts.seatCtx.owners.filter((o) => o.email.trim() !== "" && o.email.trim().toLowerCase() !== me);
         if (owners.length > 0 && opts.notify !== undefined) {
           const names = seats.requested.map((p) => p.name).join(", ");
-          void import("./notify")
-            .then(({ sendNotifyTeams }) =>
-              sendNotifyTeams(
-                owners,
-                `Let a reviewer in — ${row.name}`,
-                `Hi — ${opts.seatCtx?.by.name ?? "A colleague"} has submitted “${row.name}” for review and named ${names} as ${seats.requested.length === 1 ? "a reviewer" : "reviewers"}. ` +
-                  `They are outside the Owners & Approvers group, so they cannot open the draft until you let them in — it is waiting in your Document tasks in LeanBoard.`,
-                opts.notify?.link ?? ""
-              )
-            )
-            .catch(() => undefined);
+          // offered with the step's own panel — never sent by itself
+          offered.push({
+            heading: "Ask the owner to let them in",
+            context: {
+              recipients: owners.map((o) => ({ name: o.name, email: o.email })),
+              subject: `Let a reviewer in — ${row.name}`,
+              message: `Hi — ${opts.seatCtx?.by.name ?? "A colleague"} has submitted “${row.name}” for review and named ${names} as ${seats.requested.length === 1 ? "a reviewer" : "reviewers"}. ` +
+                `They are outside the Owners & Approvers group, so they cannot open the draft until you let them in — it is waiting in your Document tasks in LeanBoard.`,
+              link: opts.notify?.link ?? "",
+            },
+            noTellWords: "The owner was not told. The request is in their Document tasks.",
+          });
         }
       }
     }
@@ -789,14 +830,12 @@ export function openLifecycleCommand(opts: LifecycleRunOpts): void {
         }
       }
       const card = behalfCard(row.name, opts.actorName, behalf.step, reason.value, saved);
-      void import("./notify")
-        .then(({ sendNotifyTeams }) => sendNotifyTeams(approvedFor.map((p) => ({ name: p.name, email: p.email })), card.subject, card.text, behalf.link))
-        .then((sent) => {
-          const names = approvedFor.map((p) => p.name.trim() || p.email).join(", ");
-          const line = el("div", `app-docs-addstatus${sent.error === "" ? "" : " app-docs-addstatus-warn"}`, sent.error === "" ? `✓ ${names} ${approvedFor.length === 1 ? "has" : "have"} been told it was approved on their behalf.` : `${names} ${approvedFor.length === 1 ? "was" : "were"} not told (${spErrorText(sent.error).slice(0, 160)}). Tell them yourself.`);
-          if (dlg.root.isConnected) status.insertAdjacentElement("afterend", line);
-        })
-        .catch(() => undefined);
+      // offered with the step's own panel — never sent by itself
+      offered.push({
+        heading: approvedFor.length === 1 ? "Tell the person it was approved for" : "Tell the people it was approved for",
+        context: { recipients: approvedFor.map((p) => ({ name: p.name, email: p.email })), subject: card.subject, message: card.text, link: behalf.link },
+        noTellWords: "They were not told it was approved on their behalf.",
+      });
     }
     const warnState = () => {
       const closeBtn = dlg.root.querySelector(".ltk-btn-secondary") as HTMLButtonElement | null;
@@ -863,6 +902,7 @@ export function openLifecycleCommand(opts: LifecycleRunOpts): void {
       status.classList.add("app-docs-addstatus-warn");
       if (againBtn !== null) status.insertAdjacentElement("afterend", againBtn);
       warnState();
+      attachOffered();
       opts.onDone();
       return; // leave the dialog open so the warning is read
     }
@@ -886,7 +926,8 @@ export function openLifecycleCommand(opts: LifecycleRunOpts): void {
               : "✓ Sent for review — the status has moved. No reviewer is named on this document, so nobody was messaged: add reviewers, or tell them yourself.";
         return;
       }
-      // an approval on behalf stays open to say whom it told
+      // (an approval on behalf has its own panel above; this stays for
+      // one with nobody left to tell)
       if (approvedFor.length > 0) {
         const closeBtn = dlg.root.querySelector(".ltk-btn-secondary") as HTMLButtonElement | null;
         if (closeBtn !== null) closeBtn.textContent = "Close";

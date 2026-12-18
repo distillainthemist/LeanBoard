@@ -241,10 +241,11 @@ export async function renderIssuesAdmin(body: HTMLElement): Promise<void> {
         writeMessage,
         mergeInto,
         audience: async (issue) => audienceOf(issue, await mergedInto(issue.ben_ltkissueid), await watchersOf(issue.ben_ltkissueid)).map((m) => ({ email: m.email, name: m.name })),
-        sendCard: async (card) => {
-          const { sendNotifyTeams } = await import("../docs/notify");
+        sendCard: async (card, kind) => {
+          const { sendNotifyTeams, sendNotifyEmail } = await import("../docs/notify");
           const { appLinkUrl } = await import("../links");
-          return (await sendNotifyTeams([{ email: card.email, name: card.name }], card.subject, card.text, appLinkUrl())).error;
+          const to = [{ email: card.email, name: card.name }];
+          return (kind === "teams" ? await sendNotifyTeams(to, card.subject, card.text, appLinkUrl()) : await sendNotifyEmail(to, card.subject, card.text, appLinkUrl())).error;
         },
         refresh: () => void paint(),
       })
@@ -285,36 +286,53 @@ export async function renderIssuesAdmin(body: HTMLElement): Promise<void> {
     if (r.success === false) throw new Error(r.error?.message ?? "the message was refused");
   };
 
-  /** Deliver a reporter-facing message as a TEAMS CHAT (Ben,
-   *  2026-08-12: same road as document notifications) — the thread row
-   *  stays the record, Teams is how the reporter hears it. Dynamic
-   *  import ONLY: the notify module statically imports the docs-gated
-   *  connectors. Returns "" or the honest reason it did not send. */
-  const deliverTeams = async (issue: Issue, audience: AudienceMember[], text: string): Promise<string> => {
-    // ONE CARD PER PERSON (issue 38, Ben 2026-10-19): each quotes that
+  /** Deliver a reporter-facing message — the thread row stays the
+   *  record, this is how the reporter hears of it. On Teams (Ben,
+   *  2026-08-12: the same road as document notifications) or by email,
+   *  as the person sending chooses (issue review 2026-12-17, issue 17:
+   *  it is never sent by itself). Dynamic import ONLY: the notify module
+   *  statically imports the docs-gated connectors. Returns "" or the
+   *  honest reason it did not send. */
+  const deliver = async (issue: Issue, audience: AudienceMember[], text: string, kind: "teams" | "email"): Promise<string> => {
+    // ONE MESSAGE PER PERSON (issue 38, Ben 2026-10-19): each quotes that
     // person's own report (or the one they follow) — never a group chat
     // that would put every reporter in one room
-    if (audience.length === 0) return "you are the only person on this report — it's in the thread (Teams refuses self-chats)";
     try {
-      const { sendNotifyTeams } = await import("../docs/notify");
+      const { sendNotifyTeams, sendNotifyEmail } = await import("../docs/notify");
       const { appLinkUrl } = await import("../links");
       const failed: string[] = [];
       for (const m of audience) {
-        const r = await sendNotifyTeams(
-          [{ email: m.email, name: m.name }],
-          `About your report: ${issue.ben_name ?? ""}`,
-          text,
-          appLinkUrl(),
-          // the person's own description rides along, so the card reads
-          // on its own without opening LeanBoard (Ben, 2026-10-12)
-          m.quote
-        );
+        const subject = `About your report: ${issue.ben_name ?? ""}`;
+        const r =
+          kind === "teams"
+            ? // the person's own description rides along, so the card
+              // reads on its own without opening LeanBoard (Ben, 2026-10-12)
+              await sendNotifyTeams([{ email: m.email, name: m.name }], subject, text, appLinkUrl(), m.quote)
+            : await sendNotifyEmail([{ email: m.email, name: m.name }], subject, m.quote ? `${text}\n\n${m.quote.label}: ${m.quote.text}` : text, appLinkUrl());
         if (r.error !== "") failed.push(`${m.name}: ${r.error}`);
       }
       return failed.length === 0 ? "" : `${failed.length} of ${audience.length} did not go — ${failed.join("; ")}`;
     } catch (e) {
       return say(e);
     }
+  };
+  /** After a reporter-facing message is on the thread: the three
+   *  answers (tell.ts), placed after `after`. `done` runs once one of
+   *  them has been taken. With nobody but the sender on the report there
+   *  is nothing to ask. */
+  const askToTell = async (issue: Issue, audience: AudienceMember[], text: string, after: HTMLElement, done: (told: boolean) => void): Promise<boolean> => {
+    if (audience.length === 0) return false;
+    const { tellChoice } = await import("../tell");
+    const row = tellChoice({
+      count: audience.length,
+      send: (kind) => deliver(issue, audience, text, kind),
+      onDone: (told) => {
+        row.remove();
+        done(told);
+      },
+    });
+    after.insertAdjacentElement("afterend", row);
+    return true;
   };
 
   /** Everyone who hears about an issue: reporter, merged-in reporters,
@@ -740,16 +758,15 @@ export async function renderIssuesAdmin(body: HTMLElement): Promise<void> {
           // is the record, Teams is the doorbell
           compose.value = "";
           if (kind === "reporter") {
-            status.textContent = audience.length > 1 ? `Sending ${audience.length} Teams cards…` : "Sending the Teams message…";
-            const warn = await deliverTeams(issue, audience, text);
-            if (warn !== "") {
-              // the refresh would wipe this warning — stay put so it
-              // is read; the thread row landed either way
-              status.textContent = `Saved to the thread — Teams delivery did not go: ${warn}`;
-              status.classList.add("app-docs-addstatus-warn");
-              sendRep.disabled = sendInt.disabled = false;
-              return;
-            }
+            // on the thread; telling them is asked, never done by itself.
+            // The refresh waits for the answer (it would wipe the row).
+            status.textContent = "Saved to the thread. Nobody has been told yet.";
+            const asked = await askToTell(issue, audience, text, status, (told) => {
+              status.textContent = told ? "Saved to the thread, and sent." : "Saved to the thread. Nobody was told.";
+              void refresh();
+            });
+            if (asked) return;
+            status.textContent = "Saved to the thread. You are the only person on this report.";
           }
           await refresh();
         } catch (e) {
@@ -809,16 +826,22 @@ export async function renderIssuesAdmin(body: HTMLElement): Promise<void> {
         if (r.success === false) throw new Error(r.error?.message ?? "refused");
         await writeMessage(id, `Status → ${STATUS_WORDS[to] ?? to}`, "reporter");
         await writeMessage(id, msg.value.trim(), "reporter");
-        st.textContent = audience.length > 1 ? `Sending ${audience.length} Teams cards…` : "Sending the Teams message…";
-        const warn = await deliverTeams(issue, audience, msg.value.trim());
-        if (warn !== "") {
-          st.textContent = `${words.landed} and saved to the thread — Teams delivery did not go: ${warn}`;
-          st.classList.add("app-docs-addstatus-warn");
-          const cancel = dlg.root.querySelector(".ltk-btn-secondary") as HTMLButtonElement | null;
-          if (cancel !== null) cancel.textContent = "Close";
-          (dlg.root.querySelector(".ltk-btn-primary") as HTMLButtonElement).style.display = "none";
-          running = false;
+        // the status has moved and the words are on the thread; telling
+        // the reporter is asked here, and the dialog waits for the answer
+        st.textContent = `${words.landed} and saved to the thread. Nobody has been told yet.`;
+        const cancel = dlg.root.querySelector(".ltk-btn-secondary") as HTMLButtonElement | null;
+        (dlg.root.querySelector(".ltk-btn-primary") as HTMLButtonElement).style.display = "none";
+        const asked = await askToTell(issue, audience, msg.value.trim(), st, () => {
+          dlg.close();
           onDone();
+        });
+        if (asked) {
+          if (cancel !== null) {
+            cancel.textContent = "Close";
+            cancel.disabled = true;
+            cancel.title = "First choose how to tell them, or press “Don't tell them”";
+          }
+          running = false;
           return;
         }
         dlg.close();
