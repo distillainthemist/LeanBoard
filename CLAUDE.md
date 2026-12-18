@@ -984,7 +984,12 @@ day; the plan document holds every decision.
   message, then build; an item goes back to Ben ONLY as an exception
   (a finding that changes the decision, a choice it did not cover, a
   fix that fails the fix test) — there is NO walk of a tranche before
-  building in an issue round; then the test walk, one test a message.
+  building in an issue round. EVERY tranche is built, each committed
+  with its checks green, before anything is tested (Ben, 2026-12-19:
+  "build everything, the one test round"); then ONE push to dev and
+  ONE test walk for the whole round, one test a message. A part of a
+  test not reached, or a test put off to production, is recorded as
+  NOT tested.
   Phase 4: close-out with `issue-resolutions-YYYY-MM-DD.csv` (one row
   per issue id, the Dataverse row id exactly as exported). The plan
   document `docs/issue-review-YYYY-MM-DD.md` covers every issue and is

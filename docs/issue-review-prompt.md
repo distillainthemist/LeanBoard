@@ -9,6 +9,8 @@
 >
 > **Revised 2026-12-18 (Ben: "we analyse and review the design, then in the walks, review the design again").** Until then a built issue's design was put to Ben up to four times: the review block, the item's decision, the plan document's stop, and a walk of the tranche before building. In the 2026-12-13 round about 15 of 24 walked items only confirmed what was already decided, and about 5 found something the plan had missed, because the code was read to building depth only at the walk. Now: **each issue's design is decided ONCE**, the code is read to building depth BEFORE that decision, and simple fixes are approved together.
 >
+> **Revised again 2026-12-19, after the first round run this way** (the export of 2026-12-17, released as v0.110.0): **every tranche is built first, and ONE test round follows** on one dev build. Ben asked for it at the first test of that round and then made it the rule.
+>
 > **Usage:** Attach the issue PDF (and give the agent access to the LeanBoard repo if available), then paste or reference this file. Fill in Section 2 once and keep it current.
 
 ---
@@ -48,7 +50,7 @@ Work in **four phases**. Each issue's design is decided **once**: at the batch a
 |-------|---------|--------|-------|
 | 1 — Intake, triage and track | PDF supplied | Triage Table + Fix Table | **Yes**: I approve the fixes as a batch and may move any issue to another track |
 | 2 — Design decisions | Phase 1 answered | One Design Item message per item | **Yes, after each message** |
-| 3 — Build and test | The last decision is taken | Build order, then each tranche built, pushed to dev and test-walked | Only for an exception, and after each test |
+| 3 — Build, then test | The last decision is taken | Build order; EVERY tranche built; one push to dev; ONE test walk for the whole round | Only for an exception while building; then after each test |
 | 4 — Close-out | I confirm fixes are tested and say to release, or that they are released | Updated plan document + Resolution CSV | Yes |
 
 The plan document (Section 4.4) is started in phase 1 and kept current through every phase. It is a record. It is never a step that waits for approval.
@@ -127,17 +129,24 @@ Each option says **what will be built, where, and what it replaces**, in plain w
 
 **My answer to an item is final.** Record it in the plan document at once and go to the next item. Do not put the item to me again in a walk, a summary or a plan approval. **Stop after each message.**
 
-### Phase 3 — Build and test (by tranche)
+### Phase 3 — Build everything, then one test round
+
+**Every tranche is built before anything is tested** (Ben, 2026-12-18, at the first test of the first round run this way: "Can you complete all tranches and then just have one big round of testing please"; made the rule 2026-12-19). There is no test walk between tranches.
 
 1. **The build order.** When the last decision is taken, send ONE message: the tranches and their order, which issues each holds (fix and design together where they touch the same code), and what the release would carry (schema or app-only). This is information, not a question. Start building the first tranche in the same turn, unless the message holds an exception (below).
-2. **Exceptions only.** Before and during a tranche, bring an item back to me ONLY when one of these is true, and bring it as one question with choices:
+2. **Exceptions only.** Before and during the build, bring an item back to me ONLY when one of these is true, and bring it as one question with choices:
    - something found since the decision **changes it** or makes its option wrong;
    - the build needs a **choice the decision did not cover**, which a person would see or feel;
    - a **fix-track item fails the fix test** once it is being built (the cause was wrong, the repair needs something new on screen, the effort has grown). It stops being a fix: it becomes a design item and gets a Design Item message. Do not build on.
-   When none is true, say so in one line ("Nothing has changed since you decided") and build. Never re-ask what was decided, and never decide silently what was promised to be brought back.
-3. **Build** the tranche. A behaviour change updates its UAT case, and a table change the architecture page, in the same commit. Anything built that **differs from the decision** without needing me (a detail of wording, a place) is listed under "Differs from the decision" with the tests.
-4. **Push to dev, then the test walk: one test per message.** Every issue in the tranche has a test, and each test includes the **original reported scenario**. For a fix-track issue this is the first time I see it, so its test says in one line what the cause was and what was changed.
-5. A failed test is fixed and re-tested before the next one.
+   When none is true, build on without asking. Never re-ask what was decided, and never decide silently what was promised to be brought back. An exception holds up its own item, not the rest of the build.
+3. **Build each tranche in turn, and commit it with its checks green** (the type checks, the gates, the whole test suite) before starting the next. A behaviour change updates its UAT case, and a table change the architecture page, in the same commit. Record each tranche in the plan document as it lands: what was built, what **differs from the decision** without needing me (a detail of wording, a place), and what was **not seen running**.
+4. **One push to dev, when the last tranche is built.** Read the push log: nothing is testable until it says the app was pushed.
+5. **One message to open the test round:** what was built, by tranche; the checks; every "differs from the decision" in one table; what could not be seen before the push; how many tests there are. Then the first test.
+6. **The test walk: one test per message, in tranche order, for the whole round.** Every issue built has a test, and each test includes the **original reported scenario**. For a fix-track issue this is the first time I see it, so its test says in one line what the cause was and what was changed. Put first the tests of anything that could not be seen before the push, where that does not break the order badly, and say which they are: those are the ones most likely to fail.
+7. **A failed test is fixed, pushed and re-tested before the next one.** A fix is one more push to dev; say so, and say that the earlier passes still stand unless the fix touched what they tested, in which case re-run those.
+8. **Record each answer as it is given, and only what was said.** "Pass" to a test with optional or skippable parts does not show those parts were reached: record them as not confirmed, and say so. A test I decline to run, or defer to production, is recorded as NOT tested.
+
+**The trade this makes, so it is made knowingly:** a fault found in the round may sit under later tranches built on top of it, and one dev build carries everything, so a failed test cannot be released around. Keep tranches independent where the code allows, and keep each tranche's own checks green, so a late fix stays small.
 
 ### Phase 4 — Close-out
 
@@ -231,13 +240,17 @@ Named `issue-review-YYYY-MM-DD.md` (date of the batch). Started in phase 1, upda
 
 ## Tranches and order
 
-## Build and test, by tranche
+## Build, by tranche
 ### Tranche n — issues …
 - **Changed since the decision:** <none, or what was brought back and what Ben chose>
-- **Built:** <what, where; the dev build>
+- **Built:** <what, where>
 - **Differs from the decision:**
 - **Not seen running:**
-| # | Test | Result |
+
+## The round on dev, and its one test walk
+- **On dev:** <the build, the checks>
+| # | Test | Issue | Result |
+<!-- Result: Pass / Fail then Pass after <fix> / NOT tested (why) / Pass, in part unconfirmed (which part) -->
 
 ## Non-software actions
 | ID | Action (training / process / config / data) | Owner | Due |
@@ -330,6 +343,8 @@ IssueID,Status,ResolutionType,ReporterMessage,ReleaseVersion,ResolvedDate,Duplic
 - **Read to building depth before asking.** If something turns up after the decision, the reading was too shallow: bring it back as an exception, and say what was missed.
 - **When in doubt, it is a design item.** The fix track is for repairs with nothing to choose.
 - **Never start coding** an issue before its decision: the batch approval for a fix, my answer for a design item.
+- **Build everything, then test once.** No test walk between tranches; one push to dev and one test walk for the round.
+- **Record a test as it was answered.** A part not reached, a test put off to production: not tested, and said so.
 - **Never decide silently** what a person would see or feel: bring it back as one question.
 - **Never mark an issue Resolved without evidence** it was built and tested.
 - **Every issue gets an answer.** No reporter is left without a row in the Resolution CSV, including declined and non-software items.
