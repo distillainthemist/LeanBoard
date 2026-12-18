@@ -362,3 +362,35 @@ review request's automatic Teams card is the case that breaks it.
   shows the chip on its kanban card, in the list and in the Gantt's
   list; flagged and overdue shows the chip and the red edge; unflagging
   removes it; the colour follows the site's palette.
+
+### [6427e18e-c9f9-f111-a2d0-7c1e528a7790] Assigning the 'Who' in an initiative now carrying forward into action (issue 9)
+
+- **Root cause:** the initiative hands the action card one flat list of
+  everyone named in any role, the role left off (`assigneesFrom`,
+  `improvement/binding.ts`); the dialog draws them alike. Confidence
+  High on the cause, Medium on what the reporter expected (the report
+  reads two ways; the options covered both).
+- **What the code check found:** roles are the template's (names and
+  number, `roleLabels`), so "Support" is a role only where a template
+  names one; "Support" means a role on an initiative and the helpers
+  on an action; a new action needs Who chosen deliberately (Raise
+  disabled until then, Ben's rule).
+- **Options offered:** 1 say who each person is; 2 also offer the
+  initiative's support people under the action's Support; 3 fill the
+  action in from the roles; 4 do nothing.
+- **Decided: option 1** (Ben, 2026-12-18: "Option 1"; the
+  recommendation).
+- **Change:** each person's box under Who carries their role on the
+  initiative in small words, and the boxes stand in the roles' order;
+  nothing is ticked in advance. A person in two roles shows the first.
+- **Out of scope:** pre-filling Who or Support from roles.
+- **Affected components:** `improvement/binding.ts` (`assigneesFrom`
+  carries the role's label), `shared/ui/actionUi.ts` (the Who box),
+  `screens/cardEditor.ts` and `priorities/actionsTab.ts` (the two
+  hosts), the dialog's phone layout.
+- **Data / schema impact:** none.
+- **Test cases:** the reported scenario — on an initiative with a
+  sponsor, an owner and a support person, a new action's Who shows the
+  three boxes labelled, in that order, none ticked; a template with
+  other role names shows those names; a meeting board's action (no
+  initiative) is unchanged.
