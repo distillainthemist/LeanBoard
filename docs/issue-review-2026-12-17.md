@@ -859,3 +859,9 @@ him at the end of the round, not assumed.)
 | 12 | A records library is offered in Add document; a record added by upload lands published at 1.0 with the Approved status and today's effective date, and the line says "added and published"; a standard still lands a draft. THE PROBE: the publish recipe Approve uses holds on a records library on dev | 12 | **Pass** 2026-12-18 |
 | 13 | Submit for review ends on its panel with three buttons and Close held; "Send by email" sends an email and NO Teams card goes; Review complete answered "Don't tell them" says nobody was told | 17 | **Pass** 2026-12-18 |
 | 14 | A flag raised ends on "Tell the owners" with three buttons and Close held; a reviewer let in, and a tag proposal approved, each open the message panel after the act. Ben answered "Pass" and did NOT say which of the three parts he reached (B and C each needed data dev may not hold): the flag is taken as seen; **the reviewer let in and the tag proposal are NOT established as seen** | 17 | **Pass** 2026-12-19, in part unconfirmed |
+| 15 | The Issues desk's reply and status change ask how to tell the reporter; a UAT run asks how to tell its testers | 17 | **NOT TESTED on dev.** Ben, 2026-12-19: "Test in production." To be tested there, after a release |
+
+**After the walk, 2026-12-19.** Fourteen of fifteen tests passed on dev
+(test 14 with two parts unconfirmed). Test 15 was not run on dev: Ben
+said "Test in production." That is not, by itself, his word to cut a
+release, so he was asked.
