@@ -14,6 +14,7 @@
 // an honest placeholder, never a blocked frame.
 // Working documents ask before opening for edit (the draft's UX).
 
+import { draftOfRevisionWords, historyUrl } from "./inForce";
 import { el, clear } from "../../../shared/ui/dom";
 import { RequestCard, paintRequestCards } from "./requestCards";
 import { MenuEntry, openMenu } from "../menu";
@@ -110,6 +111,11 @@ interface ViewerOpts {
    *  readers see the history cards, not the downloads. Absent (cards,
    *  kiosk) = hidden. Re-read per paint, like the control gates. */
   versionLinks?: () => boolean;
+  /** The approved version this row is the REVISION of, or 0
+   *  (docs/inForce.ts): the person is being shown a draft, and is told
+   *  which version is in force (issue review 2026-12-17, issue 15).
+   *  Absent (cards, kiosk) = never said. Re-read per paint. */
+  revisionOf?: () => number;
   /** internal → document-management role (O2). Lets the pane promote
    *  the identity roles (docType · documentId · status) to its own
    *  header line, collapse a same-value owner/approver pair, hint the
@@ -506,6 +512,10 @@ export function openDocViewer(opts: ViewerOpts): () => void {
   const ctl = opts.control ?? null;
   const lc = opts.lifecycle ?? null;
   const decision = el("div", "app-docs-decision");
+  // shown the draft of a revision: which version is in force, and — for
+  // the people version links are for — one press to it
+  const revNote = el("div", "app-docs-revnote");
+  revNote.style.display = "none";
   // requests waiting on the viewer sit above it, one card each
   const requestsBox = el("div", "app-docs-reqdecisions");
   const actions = el("div", "app-docs-detailactions");
@@ -517,6 +527,23 @@ export function openDocViewer(opts: ViewerOpts): () => void {
 
   const paintActions = () => {
     clear(decision);
+    {
+      const major = opts.revisionOf?.() ?? 0;
+      clear(revNote);
+      revNote.style.display = major > 0 ? "" : "none";
+      if (major > 0) {
+        revNote.appendChild(el("span", "", draftOfRevisionWords(major)));
+        const url = opts.versionLinks?.() === true ? historyUrl(site, row.serverUrl, major * 512) : "";
+        if (url !== "") {
+          const a = el("a", "app-link app-docs-revopen", `Open v${major}.0 ↗`) as HTMLAnchorElement;
+          a.href = url;
+          a.target = "_blank";
+          a.rel = "noopener";
+          a.title = "The approved version, in a new tab. A Word or Excel file downloads: SharePoint has no viewer for earlier versions.";
+          revNote.appendChild(a);
+        }
+      }
+    }
     clear(actions);
     inCard = new Set();
     // A request LEADS (walk item 3): a person is blocked until it is
@@ -773,7 +800,7 @@ export function openDocViewer(opts: ViewerOpts): () => void {
     reader.hidden = reader.children.length === 0;
   };
   paintReader();
-  aside.append(requestsBox, decision, actions, util, reader);
+  aside.append(revNote, requestsBox, decision, actions, util, reader);
 
   // PROPERTIES + VERSION HISTORY (the old properties dialog, folded in)
   const propsBox = el("div", "app-docs-detailprops");
@@ -1269,11 +1296,8 @@ export function openDocViewer(opts: ViewerOpts): () => void {
       if (v.current) return origin === "" ? "" : `${origin}${row.serverUrl}?web=1`;
       const m = v.label.match(/^(\d+)\.(\d+)$/);
       const id = v.versionId > 0 ? v.versionId : m ? Number(m[1]) * 512 + Number(m[2]) : 0;
-      if (id === 0 || origin === "") return "";
-      const rel = row.serverUrl.startsWith(webPath)
-        ? row.serverUrl.slice(webPath.length).replace(/^\//, "")
-        : row.serverUrl.replace(/^\//, "");
-      return `${site.replace(/\/$/, "")}/_vti_history/${id}/${rel}`;
+      // one rule for an earlier version's address (docs/inForce.ts)
+      return origin === "" ? "" : historyUrl(site, row.serverUrl, id);
     };
     const openLink = (v: (typeof vres.versions)[number]): HTMLElement | null => {
       // owner/controller-only (Ben, 2026-08-13): readers get the

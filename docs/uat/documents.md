@@ -1601,3 +1601,27 @@ steps:
 4. Open the ⋯ on a row in the list.
 5. Press "Exit view as" in the banner, staying on Documents.
 expected: step 2 a line under the title reads "Viewing as a user. Documents still lists what your own SharePoint rights show."; the ⋮ menu has no controller entries (no ingestion, no health report, no groups, no Settings links); "＋ Add document" offers working libraries only, or is absent where you may add to none; step 3 the ⋯ menu has no Edit properties, Replace content, Start revision, Mark superseded or Mark obsolete; there is no decision card asking you to act; History lists versions with no "Open ↗" links; step 4 the same: nothing a reader does not get; step 5 with no reload, the line goes and every control is back. Drafts a real reader would not be sent can still be in the list: that is said by the line, and is not a failure.
+
+### UAT-DOC-149 — "Show only approved" keeps an approved document that is under revision
+persona: controller
+modules: docs/docsScreen.ts docs/inForce.ts docs/registerCells.ts docs/docsCards.ts
+preconditions: you are a document controller; a standards library with: an approved document A at v2.0; an approved document B on which someone ELSE has started a revision and checked the draft in (v2.1 or later, Draft or In review); a brand-new document C never approved (v0.1); a superseded document D; a reader account for step 5; a board with a Documents card on that library for step 6
+steps:
+1. Open Documents with "Show only approved" ticked (the ⋮ menu), the Status column on show.
+2. Find documents A, B, C and D in the list. Read B's status cell and the count on the status line.
+3. Untick "Show only approved" and look again.
+4. Tick it again. Submit B for approval and approve it (or have its owner do so), then look at B's row.
+5. As the reader, open Documents with the filter ticked and find B while it is under revision.
+6. Open the board and read its Documents card.
+expected: step 2 A and B are listed, C and D are not; B's status cell shows its own status ("In review" or "Draft") and beside it "revision of v2.0"; the count includes B and leaves C out; step 3 all four are listed, and B still says "revision of v2.0"; step 4 once approved, B reads Approved with no "revision of" beside it; step 5 the reader sees B as Approved at v2.0, as before: nothing changes for readers; step 6 the card lists what the register lists with the filter ticked, B included with the same words.
+
+### UAT-DOC-150 — A person shown the draft of a revision is told which version is in force
+persona: controller
+modules: docs/viewer.ts docs/inForce.ts docs/docsScreen.ts
+preconditions: document B of UAT-DOC-149, an approved Word document at v2.0 with a revision checked in (v2.1 or later); you are a document controller; one of its reviewers, who is neither its owner nor a controller, for step 3; a reader for step 4
+steps:
+1. Open B from the list. Read the top of its details pane.
+2. Press "Open v2.0 ↗".
+3. As the reviewer, open B.
+4. As the reader, open B. Then, as the controller, open an approved document that is not under revision, and a new draft never approved.
+expected: step 1 a line at the head of the details reads "This is the draft of a revision. v2.0 is the approved version in force." with "Open v2.0 ↗" beside it; step 2 the approved version opens in a new browser tab (a Word or Excel file downloads; a PDF opens), and the app stays where it was; step 3 the reviewer sees the same sentence WITHOUT the link (version links are for owners and controllers); step 4 none of the three shows the line.

@@ -15,6 +15,7 @@
 //   among them, and the set narrows with the pane (status drops first,
 //   then everything but name + Modified).
 
+import { revisionWords } from "./inForce";
 import { el } from "../../../shared/ui/dom";
 import { fileTypeChip, withStatusGlyph } from "../../../shared/ui/format";
 import { resolvePaletteColor } from "../../../shared/palette";
@@ -48,6 +49,21 @@ export interface RegisterCellCtx {
    *  Captured BY REFERENCE — the screen fills its map after the first
    *  paint. Absent = the flags column is never offered. */
   flagsOf?: (row: DocRow) => string;
+  /** The approved version a row is the REVISION of, or 0 (docs/
+   *  inForce.ts): its status cell then says "revision of v2.0", so a
+   *  row reading "In review" in a list of approved documents explains
+   *  itself. Absent = never said. */
+  revisionOf?: (row: DocRow) => number;
+}
+
+/** A row's status as its cell shows it: the chip, and beside it the
+ *  approved version it is the revision of, where it is one. */
+export function statusCellFor(ctx: RegisterCellCtx, chip: (value: string) => HTMLElement, row: DocRow, value: string): HTMLElement {
+  const major = ctx.revisionOf?.(row) ?? 0;
+  if (major <= 0) return chip(value);
+  const wrap = el("span", "app-docs-statuswrap");
+  wrap.append(chip(value), el("span", "app-docs-revof", revisionWords(major)));
+  return wrap;
 }
 
 /** The palette's verdict on one status value — colour, glyph, and the
@@ -137,7 +153,7 @@ export function makePhoneCell(
     cell.appendChild(nameCell(row));
     const meta = el("div", "app-docs-phonemeta");
     const status = ctx.statusCol !== null ? (row.values[ctx.statusCol.internal] ?? "") : "";
-    if (status !== "") meta.appendChild(statusChip(status));
+    if (status !== "") meta.appendChild(statusCellFor(ctx, statusChip, row, status));
     const when = [libraryLabel?.(row) ?? "", formatWhen(row.modified)].filter((s) => s !== "");
     if (when.length > 0) meta.appendChild(el("span", "app-docs-phonewhen", when.join(" · ")));
     if (meta.childElementCount > 0) cell.appendChild(meta);
@@ -333,7 +349,7 @@ export function buildRegisterColumns(
       render: (row) => {
         const v = row.values[internal] ?? "";
         if (v === "") return "";
-        if (role === "status") return statusChip(v);
+        if (role === "status") return statusCellFor(ctx, statusChip, row, v);
         if (role === "owner") return ownerCell(v);
         // change records read as ref chips (issue 10)
         if (role === "managementOfChange") {

@@ -568,7 +568,14 @@ workflow (the asset is replaced) and import again.
     `docs/readerPerms.ts`, a document's gates through
     `lifecycleGatesFor` — a new gate in Documents reads those, never
     `meIsController` or `permsByLib` directly, or View as stops being
-    true there. A health finding of the kind "no value in this
+    true there. "Show only approved" means HAS AN APPROVED VERSION IN
+    FORCE, and that is one rule, `docs/inForce.ts` (`inForce`,
+    `revisionOf`): the feed asks for the approved and the working
+    statuses and a working row is kept only at version 1.0 or above
+    (a revision starts only from Approved; a document never approved
+    is 0.x). `applyNonCurrent` applies it on every road rows arrive
+    by; the "review due" lists stay approved-only on purpose. An
+    earlier version's address is `historyUrl`, nowhere else. A health finding of the kind "no value in this
     column" is added with `addUnlessUnused` (`controlHealth`): where
     every document scanned has none it is one "Not checked" line.
   - **The field interface and links.** `app/src/docs/fieldUi/`:

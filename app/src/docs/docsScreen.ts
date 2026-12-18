@@ -9,6 +9,7 @@
 // lead-time item) — filtering that silently applied to loaded rows only
 // would lie about the corpus.
 
+import { WORKING_STAGES, inForce, kindOfLabel, kindOfStage, revisionOf, type StatusKind } from "./inForce";
 import { viewAsRole } from "../viewAs";
 import { readerPerms } from "./readerPerms";
 import { orgRef } from "../../../shared/schema/orgAddress";
@@ -4472,6 +4473,14 @@ export function mountDocs(
         mapped.size > 0
           ? list.filter((t) => mapped.has(t.id.toLowerCase())).map((t) => t.label)
           : list.map((t) => t.label).filter((l) => !isNonCurrentStatus(l));
+      // …and the statuses a document is WORKED ON in: "Show only
+      // approved" asks for those too, and keeps the rows that are the
+      // revision of an approved document (docs/inForce.ts, issue 15)
+      const working = new Set(WORKING_STAGES.flatMap((st) => termsForStage(siteDict, st)).map((id) => id.toLowerCase()));
+      workingLabels =
+        mapped.size > 0
+          ? list.filter((t) => working.has(t.id.toLowerCase())).map((t) => t.label)
+          : list.map((t) => t.label).filter((l) => kindOfLabel(l) === "working");
     };
     const parseStatusTerms = (r: { data: unknown }): { id: string; label: string }[] => {
       const rows = Array.isArray((r.data as { value?: unknown[] })?.value)
@@ -4534,6 +4543,7 @@ export function mountDocs(
       statusCol,
       myEmail,
       flagsOf: (row) => flagChipText(flagsOnRow(row)),
+      revisionOf: (row) => revisionOfRow(row),
     };
     const statusChip = makeStatusChip(cellCtx);
 
@@ -4991,6 +5001,8 @@ export function mountDocs(
             const g = lifecycleGatesFor(row);
             return g.isOwner || g.isAdmin;
           },
+          // shown the draft of a revision: say which version is in force
+          revisionOf: () => revisionOfRow(row),
           // dictionary order — the same order the add form uses,
           // adjustable under Settings → Documents → Document columns
           columns: lib
@@ -5828,6 +5840,7 @@ export function mountDocs(
      * non-current rows client-side, which is what it did before.
      */
     let approvedLabels: string[] = [];
+    let workingLabels: string[] = [];
     /**
      * The silent status clause ([] when the toggle is off or the status
      * vocabulary could not be read). It applies to EVERY library,
@@ -5852,20 +5865,38 @@ export function mountDocs(
     // mid-workflow by nature
     const approvedFilterFor = (): { cols: string[]; labels: string[] }[] =>
       onlyApproved && taskFilter === null && statusInternal !== "" && approvedLabels.length > 0
-        ? [{ cols: [statusInternal], labels: approvedLabels }]
+        ? [{ cols: [statusInternal], labels: [...approvedLabels, ...workingLabels] }]
         : [];
+    /** What a row's status says (docs/inForce.ts): by its mapped stage,
+     *  else by the label's own words. */
+    const statusKindOf = (r: DocRow): StatusKind => {
+      const stage = stageOfRow(r);
+      return stage !== "" ? kindOfStage(stage) : kindOfLabel(statusInternal !== "" ? (r.values[statusInternal] ?? "") : "");
+    };
+    /** The approved version a row is the revision of, or 0. */
+    const revisionOfRow = (r: DocRow): number => revisionOf(statusKindOf(r), r.values[VERSION_FIELD] ?? "");
 
     /** A term filter keeps only the rows whose term IDS it picked — the
      *  feed was asked by name, and two terms can share one (report 5). */
     const keepsByTerm = (r: DocRow): boolean =>
       filters.length === 0 || matchesTermFilters(r.values, filters.map((f) => ({ cols: f.col === "" ? [...orgCols] : [f.col], ids: f.ids })));
     const applyNonCurrent = (rows: DocRow[]): DocRow[] => {
-      // a no-op once the CAML filter carries this; it still covers the
-      // case where the term set could not be read
-      if (!onlyApproved || taskFilter !== null || !statusCol || approvedLabels.length > 0) return rows;
-      // every library, working ones included — the fallback has to mean
-      // what the CAML filter means
-      return rows.filter((r) => !isNonCurrentStatus(r.values[statusCol.internal] ?? ""));
+      if (!onlyApproved || taskFilter !== null || !statusCol) return rows;
+      // "Show only approved" = has an approved version in force
+      // (docs/inForce.ts, issue review 2026-12-17, issue 15). The CAML
+      // filter asks for the approved AND the working statuses; a working
+      // row is kept only where it is the revision of an approved
+      // document (version 1.0 or above) — the server cannot tell that
+      // from a draft never approved, so it is told apart here, on every
+      // road rows arrive by, the count included.
+      const vocabulary = approvedLabels.length > 0;
+      return rows.filter((r) => {
+        const kind = statusKindOf(r);
+        // the term set could not be read: every library answered, the
+        // working ones too, and a row with no status stays, as before
+        if (!vocabulary && kind === "") return true;
+        return inForce(kind, r.values[VERSION_FIELD] ?? "");
+      });
     };
 
     let bootNoteShown = opts.bootNote !== undefined && opts.bootNote !== "";
@@ -5966,8 +5997,9 @@ export function mountDocs(
               presentCols: presentCols.filter((c) => carried.has(c)),
               // the status column only, and only to feed applyNonCurrent's
               // fallback — everything else the count needs is core
+              // …and the version, which the same rule reads
               fields:
-                statusInternal !== "" && carried.has(statusInternal) ? [statusInternal] : [],
+                statusInternal !== "" && carried.has(statusInternal) ? [statusInternal, VERSION_FIELD] : [],
               rowLimit: COUNT_CAP,
             })
           );

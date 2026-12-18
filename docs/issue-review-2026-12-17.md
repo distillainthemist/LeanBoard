@@ -633,3 +633,32 @@ between them, and ONE test walk follows the last, on one dev build. The
 table above stays empty until then. (The revised instructions say a
 test walk after each tranche; whether this becomes the rule is asked of
 him at the end of the round, not assumed.)
+
+### Tranche 2 — issue 15 (built 2026-12-18)
+
+- **Changed since the decision:** nothing that needed Ben.
+- **Built:** `docs/inForce.ts` (new, pure): `kindOfStage`,
+  `kindOfLabel`, `majorOf`, `revisionOf`, `inForce`, the two lines of
+  words, `historyUrl`. The register asks SharePoint for the approved
+  AND the working statuses (`approvedFilterFor`) and keeps a working
+  row only as the revision of an approved document
+  (`applyNonCurrent`, on every road rows arrive by, the count
+  included, which now reads the version too). The status cell says
+  "revision of v2.0" (`statusCellFor`, `docs/registerCells.ts`; list
+  and phone cell). The documents card follows the same rule
+  (`docs/docsCards.ts`). The viewer's line and "Open v2.0 ↗"
+  (`docs/viewer.ts`); `versionUrl` now forms its address through
+  `historyUrl`, so there is one copy.
+- **Differs from the decision:** I told Ben the filter is built in four
+  places. Two of them are the "review due" lists, approved-only on
+  purpose ("a mid-revision standard has no periodic review to chase"):
+  those stay. Two feeds changed.
+- **Limits, known:** the mark is in the STATUS cell, so a chosen column
+  set without Status does not show it (the row is still listed). The
+  field interface is unchanged: it serves readers, who are sent the
+  published copy.
+- **Not seen running:** all of it (SharePoint). In particular that a
+  person with draft rights is sent the draft's status and a version
+  such as 2.1 on the row — the whole rule stands on it; read from the
+  code and the architecture page, not measured.
+- UAT-DOC-149, 150. 10 new tests; 2,458 in all.

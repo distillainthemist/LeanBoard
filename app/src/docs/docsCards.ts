@@ -19,6 +19,7 @@
 // (docsLibrary, docsOrg, docsMatch) keep working when nothing is
 // pasted: a stored board keeps its meaning.
 
+import { inForce, kindOfLabel, revisionOf } from "./inForce";
 import type { CardMount } from "../cardRegistry";
 import { el, clear } from "../../../shared/ui/dom";
 import { statusChip as tonePill } from "../../../shared/ui/format";
@@ -33,6 +34,7 @@ import { TermNode, cachedTermPaths, fetchTermsInSet } from "./sp";
 import { uatBareTitle } from "./uatLibraries";
 import {
   DocRow,
+  VERSION_FIELD,
   browseComparator,
   buildRenderViewXml,
   formatDayMonthYear,
@@ -132,6 +134,7 @@ interface CardScope {
   /** Status values meaning "the approved copy" — [] when the set could
    *  not be read; the client-side fallback then stands in. */
   approvedLabels: string[];
+  workingLabels: string[];
   /** Human line describing the scope (shown while designing). */
   summary: string;
   /** Non-fatal notes, painted above the rows. */
@@ -167,6 +170,7 @@ async function resolveCardScope(opts: CardMount): Promise<CardScope> {
     ownerInternal: "",
     labelToId: new Map(),
     approvedLabels: [],
+    workingLabels: [],
     summary: "",
     notes: [],
     fatal: "",
@@ -267,6 +271,9 @@ async function resolveCardScope(opts: CardMount): Promise<CardScope> {
     // "approved" is whatever this site's vocabulary calls current — the
     // same reading the register uses, so card and screen cannot disagree
     out.approvedLabels = labels.filter((l) => !isNonCurrentStatus(l));
+    // the statuses a document is worked on in: asked for too, and kept
+    // where the row is the revision of an approved document (inForce.ts)
+    out.workingLabels = labels.filter((l) => kindOfLabel(l) === "working");
   }
 
   // ---- filters (org + taxonomy), subtree-expanded ---------------------
@@ -480,8 +487,13 @@ async function paintDocs(
   const nowMs = Date.now();
   const approvedFilter =
     onlyApproved && scope.statusCol !== null && scope.approvedLabels.length > 0
-      ? [{ cols: [scope.statusCol.internal], labels: scope.approvedLabels }]
+      ? [{ cols: [scope.statusCol.internal], labels: [...scope.approvedLabels, ...scope.workingLabels] }]
       : [];
+  /** "Show only approved" = has an approved version in force: a working
+   *  row is kept only as the revision of an approved document. */
+  const statusOf = (r: DocRow): string => (scope.statusCol !== null ? (r.values[scope.statusCol.internal] ?? "") : "");
+  const revisionOfRow = (r: DocRow): number => revisionOf(kindOfLabel(statusOf(r)), r.values[VERSION_FIELD] ?? "");
+  const keepsInForce = (r: DocRow): boolean => !onlyApproved || scope.statusCol === null || inForce(kindOfLabel(statusOf(r)), r.values[VERSION_FIELD] ?? "");
 
   // which columns: the view's own choice, else the site's DEFAULT
   // cells for the types in view — Part II S2: the same function the
@@ -511,7 +523,8 @@ async function paintDocs(
 
   // a term filter is asked BY NAME and kept by id afterwards, so a few
   // rows may fall out of each page: ask for more than the card shows
-  const ask = scope.termFilters.length > 0 ? Math.min(60, n * 3) : n;
+  // …and a draft never approved falls out of an approved-only page
+  const ask = scope.termFilters.length > 0 || approvedFilter.length > 0 ? Math.min(60, n * 3) : n;
   const feeds = scope.libs.flatMap((lib) => {
     const carried = new Set(lib.config.columns.map((c) => c.internal));
     // the view's part of the query, by the register's own rules
@@ -526,6 +539,8 @@ async function paintDocs(
     for (const internal of [scope.statusCol?.internal ?? "", scope.ownerInternal]) {
       if (internal !== "" && carried.has(internal)) fields.add(internal);
     }
+    // the version: which approved document a working row revises
+    if (onlyApproved) fields.add(VERSION_FIELD);
     // the checkout lock, where documents can be worked on (a lookup —
     // scoped exactly as the register scopes it)
     if (lib.libType === "working" || lib.libType === "revision" || lib.libType === "standard") {
@@ -546,7 +561,7 @@ async function paintDocs(
   const cmp = browseComparator("modified", false);
   // the exact-term pass (report 5 of the 2026-11-25 round): two terms
   // can share a name, and the feed was asked by name
-  const keeps = (r: DocRow): boolean => matchesTermFilters(r.values, scope.termFilters);
+  const keeps = (r: DocRow): boolean => matchesTermFilters(r.values, scope.termFilters) && (approvedFilter.length === 0 || keepsInForce(r));
   const buffers = pages.map((p) => p.rows.filter(keeps));
   let rows: DocRow[] = [];
   for (;;) {
@@ -558,7 +573,7 @@ async function paintDocs(
   // register's client-side fallback stands in — same meaning, stated
   if (onlyApproved && scope.statusCol !== null && scope.approvedLabels.length === 0) {
     const col = scope.statusCol.internal;
-    rows = rows.filter((r) => !isNonCurrentStatus(r.values[col] ?? ""));
+    rows = rows.filter((r) => (r.values[col] ?? "").trim() === "" || keepsInForce(r));
   }
 
   const palettes = await appPalettes();
@@ -570,6 +585,7 @@ async function paintDocs(
     labelToId: scope.labelToId,
     statusCol: scope.statusCol,
     myEmail: (currentViewer()?.email ?? "").toLowerCase(),
+    revisionOf: revisionOfRow,
   };
   const w = body.clientWidth;
   const bucket: WidthBucket = w > 0 && w < 380 ? "narrow" : w < 560 ? "mid" : "full";
@@ -609,8 +625,6 @@ async function paintDocs(
   if (rows.length === 0) return [{ text: "No documents in scope" }];
   // B4: the tile wears the chips' own palette — a coloured dot per row
   // where the status resolves, the status word where it does not
-  const statusOf = (r: DocRow): string =>
-    scope.statusCol !== null ? (r.values[scope.statusCol.internal] ?? "") : "";
   return rows.map((r) => {
     const s = statusOf(r);
     const color = s !== "" ? statusTone(cellCtx, s).color : "";

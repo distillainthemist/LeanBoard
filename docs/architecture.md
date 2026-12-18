@@ -1303,6 +1303,17 @@ Key concepts (details: [leanboard-standard-documents-plan.md](leanboard-standard
   approval; readers see only published versions. Every reader-facing
   act (approve, retire, quick property edit, mark reviewed) publishes
   as part of the act; mid-circulation drafts stay walled.
+- **"Show only approved"** (2026-12-17 round) means "has an approved
+  version in force" (`docs/inForce.ts`). SharePoint answers each person
+  with the newest version they may see, so anyone with draft rights is
+  sent the DRAFT of a revision and its working status; the register and
+  the documents card therefore ask for the approved and the working
+  statuses and keep a working row only where its version is 1.0 or
+  above — the revision of an approved document — marking it "revision
+  of v2.0". The viewer tells a person shown such a draft which version
+  is in force and, for owners and controllers, opens it
+  (`historyUrl`). Readers are unaffected: they are sent the published
+  copy.
 - **Links**: JSON in the document's own `DMSLinkedDocuments` column,
   uid-anchored, rels parent/peer/child/regulatorCopy. Declaring writes
   only the declaring document; "what links here" is derived (session

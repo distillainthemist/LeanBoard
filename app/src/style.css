@@ -2543,6 +2543,12 @@ button.app-docs-navterm.app-docs-navterm-on {
   width: 44px; min-height: 44px; flex: none; font-size: 17px; line-height: 1; padding: 0; text-align: center;
 }
 .app-docs-caret-none { width: 44px; flex: none; display: inline-block; }
+/* issue review 2026-12-17, issue 15: a row that is the revision of an
+   approved document, and the viewer's line for a person shown its draft */
+.app-docs-statuswrap { display: inline-flex; align-items: center; gap: 6px; flex-wrap: wrap; }
+.app-docs-revof { font-size: 12px; color: #6d675c; white-space: nowrap; }
+.app-docs-revnote { display: flex; flex-wrap: wrap; align-items: baseline; gap: 4px 10px; padding: 8px 10px; margin-bottom: 8px; border: 1px solid var(--ltk-hairline, #ddd9d1); border-radius: 8px; font-size: 13px; line-height: 1.4; }
+.app-docs-revopen { padding: 0; text-decoration: underline; color: inherit; }
 /* the saved-views menu (register kebab) */
 .app-docs-viewsmenu { width: 340px; max-width: calc(100vw - 16px); }
 /* the name on its own line, the save buttons beneath (Ben, 2026-10-19:
