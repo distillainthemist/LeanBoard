@@ -169,3 +169,33 @@ review request's automatic Teams card is the case that breaks it.
   the first group becomes an OFFER through the app's one panel, Teams
   first and email beside it; the app never messages by itself. The two
   deliberate Teams-only sends are left as they are until someone asks.
+- **Decided (choice 2 of 2): leaving without telling — option 1**
+  (Ben, 2026-12-18: "Option 1"; the recommendation). After a step that
+  hands work to someone the panel is in front with three buttons:
+  "Send on Teams" first, "Send by email", "Don't tell them"; the dialog
+  cannot be closed any other way, and its last line says what happened
+  ("Nobody was told. It is in their Document tasks."). Steps that hand
+  nothing over keep an ordinary Close. Nothing new is stored. Offered
+  and not taken: leaving quietly by Close (the fault of 2026-11-26
+  back as it was); remembering "not yet told" on the document (a new
+  field, ahead of any report).
+- **What stands behind it:** a review or an approval is already in the
+  person's Document tasks ("Awaiting your review", "Awaiting your
+  approval", `docs/docsScreen.ts`), message or no message.
+- **Change:** ONE rule for the app — a message is never sent as a side
+  effect of another act; it is offered, Teams first, email beside it —
+  applied at the eleven places listed above. Where a step has a dialog,
+  its own panel (`attachNotifyPanel`); where it has none (answering a
+  tag proposal, letting a reviewer in, a UAT run, an Issues desk
+  reply), the app's message panel (`openMessagePanel`) opens after the
+  act.
+- **Out of scope:** email on the health digest and on "Tell the
+  others"; remembering whether anyone was told.
+- **Data / schema impact:** none.
+- **Test cases:** the reported scenario — a reviewer without Teams is
+  told by email, chosen at Submit for review, and no Teams card goes;
+  each of the eleven places sends nothing until a button is pressed;
+  "Don't tell them" says so; a step that hands nothing over closes as
+  before.
+- **Risk:** people used to the automatic card. The done line and the
+  three buttons are the countermeasure; the release note must say it.
