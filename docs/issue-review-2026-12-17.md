@@ -620,3 +620,8 @@ On hold, not in any tranche: 10 and 2 (both waiting on their reporters).
   rules are unit-tested (the health rule, the file kinds, the pairing,
   a reader's rights): 13 new tests, 2,448 in all.
 - UAT-DOC-146, 147, 148; UAT-SET-043.
+- **On dev 2026-12-18:** `v0.109.0-20-g1aa3aa78`, the push log reading
+  "App pushed successfully". Test walk with Ben, one test a message.
+
+| # | Test | Result |
+|---|---|---|
