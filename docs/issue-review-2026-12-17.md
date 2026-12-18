@@ -521,3 +521,61 @@ review request's automatic Teams card is the case that breaks it.
   archived SITE are not left out of the picker, though that site's
   meeting boards are (`linkTargets.ts`, the test on `archived` is in
   the boards loop only). Told to Ben; his to pick up or leave.
+
+### [fc531e05-f2f9-f111-a2d0-7c1e528a7790], [3912e0c6-f1f9-f111-a2d0-7c1e528a7790] and [b50bd89d-f1f9-f111-a2d0-7ced8da2c4f3] (issues 3, 4 and 5, cluster A) — entering the same things again
+
+- **Read as one piece of work:** three reports in three minutes from
+  one person, setting up similar initiatives, probably one a direct
+  report. Confidence High that a new initiative always starts from its
+  template and never from another initiative; Medium on the reading.
+- **What the code check found:** report 5 lists an INITIATIVE's fields
+  ("organisation, priorities and people"; a priority has no
+  "priorities" field) and was filed one minute before report 4 with
+  the same list, so it may be report 4 filed twice. Actions already
+  have "Duplicate…" (`onDuplicate`, `shared/ui/actionUi.ts`: the Raise
+  dialog filled in, nothing saved until Raise). The New initiative form
+  runs from a draft holding every field (`InitiativeDraft`,
+  `improvement/initiativeForm.ts`), and an initiative is created in
+  one place (`createFromForm`).
+- **Options offered:** 1 "Duplicate…" on an initiative; 2 also "Add my
+  direct reports" in a role; 3 also "Duplicate…" on a priority;
+  4 defer all three.
+- **Decided: option 1** (Ben, 2026-12-18: "Option 1"; the
+  recommendation).
+- **Change:** "Duplicate…" on an initiative's ⋮ menu, for anyone who
+  may create one: the New initiative form opens filled in from the
+  original — title with "Copy of", description, organisations, linked
+  priorities, roles, detail fields, the metrics without their readings.
+  Nothing is created until Create. The board, actions, updates and
+  history are not copied.
+- **For the answers:** 4 resolved; 3 and 5 partly resolved, with a
+  question back to the reporter on what is still missing.
+- **Out of scope:** adding every direct report to a role; duplicating a
+  priority.
+- **Affected components:** `improvement/rowMenu.ts`,
+  `improvement/boardHeader.ts` (the two ⋮ menus),
+  `improvement/improvementTab.ts` (the form's host),
+  `improvement/initiativeForm.ts`, `docs/help/improvement.md`.
+- **Data / schema impact:** none.
+- **Test cases:** the reported scenario — Duplicate on an initiative
+  opens the form filled in; Create makes a second initiative with its
+  own board from the template and no actions or updates; Cancel makes
+  nothing; a person who may not create is not offered it.
+
+## Tranches and order (sent to Ben 2026-12-18 as information)
+
+Every design item is decided or on hold. App-only: no table or column
+changes anywhere in the round.
+
+| Tranche | Issues | Why together |
+|---|---|---|
+| 1 | 16 (fix), 13, 14, 11 | Small Documents and Settings changes, each in its own file |
+| 2 | 15 | The approved filter: one rule read by the register, the cards and the viewer |
+| 3 | 1, 8, 9 | The action card and dialog (`shared/` and `controls/`) |
+| 4 | 6 + 7, and 3 + 4 + 5 | The priority's Updates tab; Duplicate on an initiative |
+| 5 | 12 | Adding a record: starts with a probe on dev |
+| 6 | 17 | The messaging rule, at eleven places; the largest, and mostly hosted checks |
+
+On hold, not in any tranche: 10 and 2 (both waiting on their reporters).
+
+## Build and test, by tranche
