@@ -848,3 +848,4 @@ him at the end of the round, not assumed.)
 | 1 | The folder tree's arrows are dark, clearly arrows, the size and colour of the Filters tree's; a branch folds and opens | 16 | **Pass** 2026-12-18 |
 | 2 | The health check leaves out "No document ID" where no document has one and says so in one line; the CSV has a File type column | 13 | **Pass** 2026-12-18 |
 | 3 | Ticking Controller ticks and locks Owner/approver and says why; the locked box cannot be unticked in Users, nor the person removed in Members…; unticking Controller frees it. NOT tested: a person already left as "controller, not owner/approver" (dev has none) | 14 | **Pass** 2026-12-18 |
+| 4 | Viewing as a user, Documents shows the line under its title, no controller entries, Add document for working libraries only, no owner or controller commands on a document, no version links; "Exit view as" brings all of it back with no reload | 11 | **Pass** 2026-12-18 |
