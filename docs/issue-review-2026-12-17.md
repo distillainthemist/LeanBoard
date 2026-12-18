@@ -73,4 +73,37 @@ review request's automatic Teams card is the case that breaks it.
 
 ## Design decisions
 
-(to be written as each is taken)
+### [a59d8616-f2f8-f111-a2d0-6045bdc4133d] "Show only approved" to include In Review etc (issue 15)
+
+- **Root cause:** the filter asks for rows whose status is an approved
+  label (`approvedFilterFor`, `docs/docsScreen.ts`; the same filter in
+  `docs/docsCards.ts`, twice, and one count). SharePoint answers each
+  person with the newest version they may see: a reader gets the
+  published copy (Approved), anyone with draft rights gets the draft
+  (Draft, In review), so an approved document under revision drops out
+  for controllers, owners, reviewers and approvers.
+- **What the code check found:** a revision starts only from Approved
+  (`docs/model.ts`, `revise`), and superseded / obsolete can only be
+  reinstated, so a row in draft, review or approval with a version of
+  1.0 or above is ALWAYS a revision of an approved document (a
+  never-approved one is 0.x). Every row already carries
+  `_UIVersionString`. The register already drops rows after the feed
+  (`keepsByTerm`).
+- **Options offered:** 1 keep the row and say what it is; 2 keep the
+  row with no mark; 3 a separate count above the list; 4 do nothing.
+- **Decided (choice 1 of 2 for this issue):** **option 1** (Ben,
+  2026-12-18: "Option 1"; the recommendation).
+- **Change:** "Show only approved" means "has an approved version in
+  force": approved rows, plus rows in draft / in review / in approval /
+  in owner approval whose version is 1.0 or above. Never-approved
+  drafts, superseded and obsolete stay out. The row's status cell keeps
+  what it shows today and adds "revision of v<major>.0". ONE rule,
+  used by the register, both card feeds and the count. The rows a
+  server filter cannot tell apart (never-approved drafts) are dropped
+  after the feed, by the version the row carries.
+- **Out of scope:** what a reader sees (unchanged: the published copy).
+- **Test cases:** the reported scenario — an approved document under
+  review stays in a controller's list with the filter ticked, marked;
+  a new draft never approved stays out; superseded and obsolete stay
+  out; a reader's list is unchanged; a documents card shows the same.
+
