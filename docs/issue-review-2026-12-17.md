@@ -846,3 +846,4 @@ him at the end of the round, not assumed.)
 | # | Test | Issue | Result |
 |---|---|---|---|
 | 1 | The folder tree's arrows are dark, clearly arrows, the size and colour of the Filters tree's; a branch folds and opens | 16 | **Pass** 2026-12-18 |
+| 2 | The health check leaves out "No document ID" where no document has one and says so in one line; the CSV has a File type column | 13 | **Pass** 2026-12-18 |
