@@ -260,19 +260,52 @@ export async function updateInitiativeEventDetail(eventId: string, detail: Recor
   await Ben_ltkinitiativeeventsService.update(eventId, { ben_detailjson: JSON.stringify(detail) } as never);
 }
 
+type EventRow = { ben_ltkinitiativeeventid?: string; ben_kind?: string; ben_detailjson?: string; ben_actorid?: string; ben_actorname?: string; ben_at?: string; _ben_initiative_value?: string };
+function eventOf(r: EventRow): InitiativeEvent {
+  let detail: Record<string, unknown> = {};
+  try {
+    const o = JSON.parse(r.ben_detailjson ?? "{}") as unknown;
+    if (o && typeof o === "object" && !Array.isArray(o)) detail = o as Record<string, unknown>;
+  } catch {
+    detail = {};
+  }
+  return { id: r.ben_ltkinitiativeeventid ?? "", kind: r.ben_kind ?? "", detail, actorId: r.ben_actorid ?? "", actorName: r.ben_actorname ?? "", at: r.ben_at ?? "" };
+}
+
 export async function listInitiativeEvents(i: Initiative): Promise<InitiativeEvent[]> {
   if (!i.rowId) return [];
   const rows = await allWhere(Ben_ltkinitiativeeventsService.getAll, `_ben_initiative_value eq ${i.rowId}`, undefined, ["ben_at desc"]);
-  return rows.map((r) => {
-    let detail: Record<string, unknown> = {};
-    try {
-      const o = JSON.parse(r.ben_detailjson ?? "{}") as unknown;
-      if (o && typeof o === "object" && !Array.isArray(o)) detail = o as Record<string, unknown>;
-    } catch {
-      detail = {};
+  return rows.map(eventOf);
+}
+
+/** How many initiatives one question about updates names: the filter
+ *  goes in the request's address, which has a length. */
+const UPDATES_CHUNK = 12;
+
+/** The LATEST status update of each of these initiatives, by initiative
+ *  id (issue review 2026-12-17, issues 6 and 7: a priority's Updates
+ *  tab). One read for a dozen initiatives, asked only when that tab is
+ *  opened — never for a list. An initiative with no update has no
+ *  entry. */
+export async function latestUpdatesOf(list: Initiative[]): Promise<Map<string, InitiativeEvent>> {
+  const byRow = new Map(list.filter((i) => i.rowId).map((i) => [(i.rowId as string).toLowerCase(), i.id]));
+  const rowIds = [...byRow.keys()];
+  const out = new Map<string, InitiativeEvent>();
+  const chunks: string[][] = [];
+  for (let at = 0; at < rowIds.length; at += UPDATES_CHUNK) chunks.push(rowIds.slice(at, at + UPDATES_CHUNK));
+  const pages = await Promise.all(
+    chunks.map((ids) =>
+      allWhere(Ben_ltkinitiativeeventsService.getAll, `ben_kind eq 'comment' and (${ids.map((id) => `_ben_initiative_value eq ${id}`).join(" or ")})`, undefined, ["ben_at desc"])
+    )
+  );
+  // each page is newest first: the first row met for an initiative is its latest
+  for (const rows of pages) {
+    for (const r of rows as EventRow[]) {
+      const id = byRow.get((r._ben_initiative_value ?? "").toLowerCase());
+      if (id !== undefined && !out.has(id)) out.set(id, eventOf(r));
     }
-    return { id: r.ben_ltkinitiativeeventid ?? "", kind: r.ben_kind ?? "", detail, actorId: r.ben_actorid ?? "", actorName: r.ben_actorname ?? "", at: r.ben_at ?? "" };
-  });
+  }
+  return out;
 }
 
 /** Create an initiative from a template: snapshot, stage targets, and —

@@ -7,6 +7,7 @@
 // P5 stand-ins: metric values, health scores, Tiles view and the board's
 // header band arrive with P6 — the columns say so plainly.
 
+import { duplicateDraft, takeDuplicate } from "./duplicate";
 import { el, clear } from "../../../shared/ui/dom";
 // help callouts (docs/help-callouts-plan-2026-12-17.md): the list is the
 // surface "imp.list", the create popup "imp.create" (docs/help/improvement.md)
@@ -810,6 +811,8 @@ export function mountImprovement(parent: HTMLElement, _opts: ImprovementMountOpt
             roster,
             currentPeriod,
             onOpen: openInitiative,
+            // the create form is here: a copy opens it at once
+            onDuplicate: (original) => openCreate(undefined, original),
             onChanged: () => {
               void listInitiatives().then((fresh) => {
                 list = fresh;
@@ -827,7 +830,7 @@ export function mountImprovement(parent: HTMLElement, _opts: ImprovementMountOpt
 
     // ---- create flow (design 1.3): three steps in one modal ---------------------
 
-    const openCreate = (lockedPriority?: { priorityId: string; label: string }) => {
+    const openCreate = (lockedPriority?: { priorityId: string; label: string }, from?: Initiative) => {
       const scrim = el("div", "app-modal-overlay");
       const box = el("div", "app-modal app-modal-wide app-modal-pinned app-im-create");
       scrim.appendChild(box);
@@ -835,6 +838,10 @@ export function mountImprovement(parent: HTMLElement, _opts: ImprovementMountOpt
       const close = () => scrim.remove();
       // a form never closes on a click outside it (Ben, 2026-10-07)
       let chosen: InitiativeTemplate | null = null;
+      // a copy (duplicate.ts) starts from the original's own template
+      // where that can still be used; otherwise the person picks one and
+      // the form is filled in all the same
+      const copyOf = from ?? null;
       // the popup's own "?": each step repaints the box, so each places it
       const createHelp = () => modalHelp({ box }, helpButton("imp.create", box));
 
@@ -871,7 +878,7 @@ export function mountImprovement(parent: HTMLElement, _opts: ImprovementMountOpt
         // the picker needs the wide grid; the form takes the form width
         box.classList.remove("app-modal-wide");
         box.classList.add("app-modal-form");
-        box.appendChild(el("div", "app-modal-title", `New ${t.name}`));
+        box.appendChild(el("div", "app-modal-title", copyOf !== null ? `New ${t.name}, from “${copyOf.title}”` : `New ${t.name}`));
         createHelp();
         const body = el("div", "app-cp-modal-body");
         box.appendChild(body);
@@ -890,7 +897,7 @@ export function mountImprovement(parent: HTMLElement, _opts: ImprovementMountOpt
           fields: [...imp.standardFields, ...t.fields],
           singleAction: t.singleAction,
           metricRule: t.metricRule,
-          initial: {
+          initial: copyOf !== null ? duplicateDraft(copyOf, f.period !== "" ? f.period : currentPeriod) : {
             title: "",
             description: "",
             // the tab's organisational context, department and area
@@ -975,7 +982,11 @@ export function mountImprovement(parent: HTMLElement, _opts: ImprovementMountOpt
         form.focus();
       };
 
-      paintPicker();
+      const own = copyOf !== null ? templates.find((t) => t.id === copyOf.templateId && t.active) : undefined;
+      if (own) {
+        chosen = own;
+        paintHeaderForm();
+      } else paintPicker();
       cleanups.push(close);
     };
 
@@ -993,6 +1004,11 @@ export function mountImprovement(parent: HTMLElement, _opts: ImprovementMountOpt
       }
     } catch {
       /* fine */
+    }
+    // …or a copy asked for from a board or a priority (duplicate.ts)
+    {
+      const original = list.find((x) => x.id === takeDuplicate());
+      if (original) openCreate(undefined, original);
     }
   })().catch((err) => {
     stopLoading();

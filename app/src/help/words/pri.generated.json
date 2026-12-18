@@ -145,7 +145,7 @@
   {
    "id": "pri.popup",
    "title": "A priority",
-   "rev": "cc47b2c5",
+   "rev": "f148dc14",
    "callouts": [
     {
      "id": "pri.popup.pillar",
@@ -293,7 +293,7 @@
     {
      "id": "pri.popup.init.menu",
      "title": "The row's ⋮",
-     "text": "This menu opens the initiative, edits its details, flags it or archives it.",
+     "text": "This menu opens the initiative, edits its details, duplicates it, flags it or archives it.",
      "in": "shared.initrow"
     },
     {
@@ -449,6 +449,16 @@
      "id": "pri.popup.com.earlier",
      "title": "Earlier updates",
      "text": "Earlier updates follow the latest one."
+    },
+    {
+     "id": "pri.popup.updates.said",
+     "title": "Said on its actions",
+     "text": "These are the recent comments on the initiative's actions. The newest comment is first."
+    },
+    {
+     "id": "pri.popup.updates.other",
+     "title": "Another initiative",
+     "text": "Each other initiative follows, with its latest update. Open its board to write an update."
     },
     {
      "id": "pri.popup.charter",

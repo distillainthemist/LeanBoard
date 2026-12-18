@@ -82,12 +82,12 @@ persona: orgowner
 modules: priorities/model.ts priorities/prioritiesScreen.ts priorities/lifecycle.ts store/priorities.ts
 preconditions: a priority NOT YET CONVERTED to its one list of measures (made before 2026-11-27 and before Settings → Priorities → "Convert measures" was run — after that this case is replaced by UAT-PRI-024); a priority with two linked initiatives, one starred as primary with a charter, commentary and a starred metric; rights to archive that initiative
 steps:
-1. Read the priority's objectives on its tile and its popup header; open Charter, Objectives and Commentary.
+1. Read the priority's objectives on its tile and its popup header; open Charter, Objectives and Updates.
 2. Archive the primary initiative (Improvement tab → ⋮ → Archive). Return to Priorities and read the same places.
 3. On the Initiatives tab read the notice; press Clear.
 4. Restore the initiative, then star it again. Mark it COMPLETED instead and read the priority again.
 5. Edit the other initiative's details and remove its link to the priority while it is starred.
-expected: step 1 the primary's starred metric shows as the objective and the three tabs show its content; step 2 the tile shows no objective, the header has no ★ line, the popup has no Charter or Commentary tab, and the Objectives tab (always so named) shows the tick list in place of the primary's metrics card; step 3 the notice names the archived initiative ("was archived, so it no longer headlines this priority") and Clear removes it; step 4 a COMPLETED primary keeps headlining: its metric still shows, the header reads "★ <title> (completed)", and the Initiatives tab says so with a Clear link; step 5 an unlinked primary drops the same way with "is no longer linked to this priority"
+expected: step 1 the primary's starred metric shows as the objective and the three tabs show its content; step 2 the tile shows no objective, the header has no ★ line, the popup has no Charter tab and its Updates tab leads with no ★ initiative, and the Objectives tab (always so named) shows the tick list in place of the primary's metrics card; step 3 the notice names the archived initiative ("was archived, so it no longer headlines this priority") and Clear removes it; step 4 a COMPLETED primary keeps headlining: its metric still shows, the header reads "★ <title> (completed)", and the Initiatives tab says so with a Clear link; step 5 an unlinked primary drops the same way with "is no longer linked to this priority"
 
 ### UAT-PRI-008 — A priority with no primary initiative: picked objectives
 persona: orgowner
@@ -98,7 +98,7 @@ steps:
 2. Open the Objectives tab. Tick one metric from each initiative; close the popup; read the Objectives cell, the walk and the poster.
 3. Untick one. As someone who does not manage the org, open the same tab.
 4. On the Initiatives tab ★ one initiative; read the tabs and the Objectives cell. Open the priority's Details tab and read it. Clear the star.
-expected: step 1 the initiative is NOT starred by itself — the priority has no primary, no Charter or Commentary tab; step 2 the tab lists each initiative under the priority with its metrics (name, objective, plan, actual, light), the child priority's marked "via <org>"; the ticked metrics show as the priority's objectives everywhere the Objectives row is drawn; step 3 the cell follows; a non-manager sees the ticks greyed; step 4 with a primary starred its starred metrics take over, Charter and Commentary return, and the Objectives tab shows the primary's metrics card under "★ <title>"; Details has no "Primary initiative" line — the star lives on the Initiatives tab alone; clearing the star brings the picked objectives back
+expected: step 1 the initiative is NOT starred by itself — the priority has no primary and no Charter tab (its Updates tab lists its initiatives with none leading); step 2 the tab lists each initiative under the priority with its metrics (name, objective, plan, actual, light), the child priority's marked "via <org>"; the ticked metrics show as the priority's objectives everywhere the Objectives row is drawn; step 3 the cell follows; a non-manager sees the ticks greyed; step 4 with a primary starred its starred metrics take over, Charter and Commentary return, and the Objectives tab shows the primary's metrics card under "★ <title>"; Details has no "Primary initiative" line — the star lives on the Initiatives tab alone; clearing the star brings the picked objectives back
 
 ### UAT-PRI-009 — The site and the year stay put for the session
 persona: orgowner
@@ -472,7 +472,7 @@ steps:
 3. Change the statement, the short description, the owner, the planned end and the notes. Press Save.
 4. Close the popup and open the tile's ⋮. Then open the priority and its ⋮.
 5. Open the tile's ⋮ on the priority that is past its planned end, and that priority's popup ⋮.
-expected: step 1 the tabs read Initiatives, Actions, Commentary, Objectives, Details, Cascade, Charter, History; the popup opens on the tab last used for this priority; step 2 Details is in two columns across the popup: the words on the left (Statement, Short description, Notes) and the properties on the right (Owner, Start period and Planned end side by side, then Sub-pillar), as the priority stands; a full short description shows whole; Save, at the bottom right, is greyed until something is changed; step 3 the popup STAYS open on Details; its header shows the new statement, description and owner; the tile behind it follows; Save greys again; History has one "edited" line; step 4 the tile's menu holds Add action…, Move up and Move down, and no more; the popup's ⋮ holds Complete…, Archive…, Move back to proposed… and Delete…; there is no "Edit…" and no "Cascade to…" in either; step 5 both menus also hold "Extend to <year>"
+expected: step 1 the tabs read Initiatives, Actions, Updates, Objectives, Details, Cascade, Charter, History; the popup opens on the tab last used for this priority; step 2 Details is in two columns across the popup: the words on the left (Statement, Short description, Notes) and the properties on the right (Owner, Start period and Planned end side by side, then Sub-pillar), as the priority stands; a full short description shows whole; Save, at the bottom right, is greyed until something is changed; step 3 the popup STAYS open on Details; its header shows the new statement, description and owner; the tile behind it follows; Save greys again; History has one "edited" line; step 4 the tile's menu holds Add action…, Move up and Move down, and no more; the popup's ⋮ holds Complete…, Archive…, Move back to proposed… and Delete…; there is no "Edit…" and no "Cascade to…" in either; step 5 both menus also hold "Extend to <year>"
 
 ### UAT-PRI-033 — Leaving Details with unsaved changes
 persona: orgowner
@@ -727,7 +727,7 @@ preconditions: a desktop window at least 900 px wide; a priority with a short de
 steps:
 1. Open the priority. Find the "?" in its header, directly left of ✕, and press it on the Initiatives tab.
 2. Read the list from the top. Point at "An initiative" and at each line after it down to "The row's ⋮".
-3. Close help with Escape. Open the Commentary tab and press "?"; then the Charter tab; then History.
+3. Close help with Escape. Open the Updates tab and press "?"; then the Charter tab; then History.
 4. With help open, press Escape once.
 5. With help closed and nothing typed in, press the "?" key. Close help. Close the priority and press the "?" key again.
 expected: step 1 the "?" is a square button like ⋮ and ✕; Help in the top bar cannot be reached (the popup lies over it); the list is headed "A priority"; step 2 the header's callouts come first on every tab, numbered down the screen — the pillar, the statement, the short description, the facts, attachments and links, the buttons by their own words, the ⋮ menu, the tabs — then the tab's own; ONE initiative row carries the row's markers (the row, its status, the reasons where it has any, its owner, the stage, the action circles, key metrics, the star, the row's ⋮), and "The columns" is on the header row; step 3 each tab shows the header's callouts and its own: Commentary has "Whose it is", "Open board ↗", "＋ Add update" for someone with a role on the initiative, "The latest update" and "Earlier updates" where there are any; Charter has "Whose it is", "Open board ↗" and ONE callout for the charter itself; History has "An entry" and, where the priority has notes, "The notes"; step 4 help closes and the PRIORITY STAYS OPEN; step 5 the "?" key opens the popup's help while the popup is in front, and the matrix's once it is closed
@@ -800,3 +800,27 @@ steps:
 2. Open the app straight from a link to an initiative's board (not through the home screen) and look at Help.
 3. Install the build in which the matrix gained a callout, reopen the app and look at Help on the matrix. Then the build in which a callout was only reworded.
 expected: step 1 the list of reads has no line for help or for the dot: the home screen's own read of the person's preferences is what the dot uses; step 2 Help is live and carries no dot until the person has been through the home screen (nothing has read their record yet); pressing Help there still records it; step 3 the dot is back on the matrix with the tip "This screen has new help" after the build that added a callout, and is NOT back after the one that only reworded
+
+## Journey 14 — What has been said, in one place (issue review 2026-12-17)
+
+### UAT-PRI-063 — The Updates tab covers every initiative of a priority
+persona: viewer
+modules: priorities/updatesTab.ts priorities/updatesModel.ts priorities/lifecycle.ts store/initiatives.ts
+preconditions: a priority with three or more initiatives you may see: one starred as primary with two status updates; one with a single update written by someone else; one with no update; actions on them with comments — one comment made today, one made longer ago than the status rule's recency days (Settings → Priorities → Status), and five or more recent comments on one initiative; a confidential initiative under the same priority that you may NOT see
+steps:
+1. Open the priority and read its tabs. Open Updates.
+2. Read the first block, then each block after it.
+3. Under an initiative with recent comments, read "Said on its actions". Where there are more than four, press "Show … more".
+4. Press "Open board ↗" on an initiative that is not the primary.
+5. Come back. On the primary's block press "＋ Add update", write one and save.
+6. Open a priority that has initiatives and no ★ primary, and one that has no initiatives.
+expected: step 1 the tab that read "Commentary" reads "Updates"; step 2 the primary leads with its ★ title, "＋ Add update" for those who may write, its latest update and the earlier ones, as before; each other initiative follows in the Initiatives tab's order with its title, "Open board ↗", a left edge in its state's colour, and its latest update with who wrote it and when — or "No update yet"; the confidential initiative is not listed; step 3 the comments made within the recency days, newest first, each with who, the day and the action's words; today's comment is there and the old one is not; "Show … more" lists the rest; step 4 the initiative's board opens, and Back returns to the priority; step 5 the new update leads the primary's block; step 6 with no primary the initiatives are listed with none leading and no "＋ Add update"; with no initiatives there is no Updates tab.
+
+### UAT-PRI-064 — The Updates tab reads nothing until it is opened
+persona: superadmin
+modules: priorities/updatesTab.ts store/initiatives.ts priorities/loadTiming.ts
+preconditions: a super admin with the load readout; a priority with several initiatives
+steps:
+1. Close and reopen the app, open Priorities and read the load readout.
+2. Open the priority and stay on its Initiatives tab. Then open Updates.
+expected: step 1 the list of reads has no line for initiatives' updates; step 2 the popup opens as fast as before; on Updates the blocks draw at once with "Loading…" where a latest update will be, and the words arrive a moment later from one read.

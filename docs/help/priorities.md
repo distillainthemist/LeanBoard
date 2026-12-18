@@ -172,7 +172,7 @@ The star marks the primary initiative. Its charter and metrics lead this priorit
 
 ### pri.popup.init.menu — The row's ⋮
 in: shared.initrow
-This menu opens the initiative, edits its details, flags it or archives it.
+This menu opens the initiative, edits its details, duplicates it, flags it or archives it.
 
 ### pri.popup.init.keyline — Metrics on the tile
 This line says which key metrics show on the priority's tile.
@@ -191,7 +191,7 @@ The list leaves out initiatives that you cannot see. This line counts them.
 
 ### use shared.gantt
 
-> The Commentary and Charter tabs, which show the primary initiative's.
+> The Updates tab (the primary initiative first, then the others) and the Charter tab, which shows the primary initiative's.
 
 ### pri.popup.primary.name — Whose it is
 What this tab shows belongs to the primary initiative. This line names that initiative.
@@ -210,6 +210,12 @@ The latest update leads. It gives who wrote it and when.
 
 ### pri.popup.com.earlier — Earlier updates
 Earlier updates follow the latest one.
+
+### pri.popup.updates.said — Said on its actions
+These are the recent comments on the initiative's actions. The newest comment is first.
+
+### pri.popup.updates.other — Another initiative
+Each other initiative follows, with its latest update. Open its board to write an update.
 
 ### pri.popup.charter — The charter
 This is the initiative's charter. People change it on the initiative's board.

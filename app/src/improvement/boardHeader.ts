@@ -15,6 +15,7 @@
 // road (dynamic import — the connectors stay docs-only per the import
 // gate; this module is itself a lazy chunk off the board path).
 
+import { handDuplicate } from "./duplicate";
 import { el, clear } from "../../../shared/ui/dom";
 // help callouts: an initiative's board is the surface "imp.board"
 // (docs/help/improvement.md; the board screen says so, screens/board.ts)
@@ -919,6 +920,12 @@ export function mountInitiativePane(o: InitiativePaneOpts): InitiativePaneHandle
       if (!i.singleAction) {
         item(i.status === "completed" ? "↩ Reopen initiative…" : "↩ Revert to an earlier stage…", () => openRevert(), !mayRevert(i, stageViewer()));
       }
+      // a new initiative from this one: the Improvement tab owns the
+      // create form, so the copy is handed to it (duplicate.ts)
+      item("Duplicate…", () => {
+        handDuplicate(i.id);
+        window.location.hash = "#/improvement";
+      });
       item("＋ Add card from template", () => void addFromTemplate(anchor), !mine() || i.status !== "active" || i.templateId === "");
       item("Reset board to template…", () => void resetToTemplate(), !mine() || i.status !== "active" || i.templateId === "");
       item(i.status === "archived" ? "Restore" : "Archive", () => {

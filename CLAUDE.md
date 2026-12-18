@@ -471,6 +471,13 @@ workflow (the asset is replaced) and import again.
     priority's own measures (`priorities/measures.ts`: `MEASURE_CAP`
     4, `INITIATIVE_METRIC_CAP` 8); a star on an initiative's metric
     OFFERS it (`priorities/tileOffer.ts`), never takes it silently. A
+    priority's Updates tab (key `commentary`; `priorities/updatesTab.ts`
+    over `updatesModel.ts`) is the one place to read what was said
+    under a priority: the primary initiative's commentary as it always
+    was, then each other initiative's LATEST update
+    (`latestUpdatesOf`, one read a dozen, only when the tab is opened —
+    never put an update's words on a row or a list, which would add a
+    read to every visit) and the comments lately made on its actions. A
     pillar's follow link is set in one place, the year-change panel
     (`priorities/yearChange.ts`; `followsOf` / `withFollows`). A short
     description is one paragraph (`oneParagraph`). A department's part
@@ -636,7 +643,11 @@ workflow (the asset is replaced) and import again.
     by the overview and the focused card alike. The shared menu takes
     `{ columns }`; a menu is still never hand-built. An attachment's
     parent kind is read by `parentKindOf`; a parent that can be deleted
-    removes its attachments (`removeAttachmentsOf`). The Improvement
+    removes its attachments (`removeAttachmentsOf`). An initiative is
+    COPIED by opening the create form filled in (`duplicateDraft`,
+    `improvement/duplicate.ts`) and never by copying a row: the form's
+    fields only, a board of its own from the template, made by
+    `createFromForm` like any other. The Improvement
     tab's year is its own and opens on all years
     (`ImprovementView.period`, `rememberSharedOrg`); an initiative's
     start year is a field of the one form (`InitiativeDraft.period`).

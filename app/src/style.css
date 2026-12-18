@@ -5260,6 +5260,18 @@ input.app-vg-in.app-vg-folded { background: #fff7e0; }
 .app-ib-handle-cap { writing-mode: vertical-rl; font-size: 10px; font-weight: 700; letter-spacing: 0.1em; }
 .app-ib-handle:hover, .app-ib-handle:focus-visible { color: var(--app-accent); outline: none; }
 .app-cm-tab { display: flex; flex-direction: column; gap: 8px; }
+/* a priority's Updates tab (issue review 2026-12-17, issues 6 and 7):
+   one block an initiative, its edge in the initiative's state colour */
+.app-up-tab { display: flex; flex-direction: column; gap: 14px; }
+.app-up-init { display: flex; flex-direction: column; gap: 8px; padding: 2px 0 2px 12px; border-left: 4px solid #ddd9d1; }
+.app-up-head { display: flex; align-items: center; gap: 8px; }
+.app-up-title { font-weight: 600; font-size: 14px; }
+.app-up-said { display: flex; flex-direction: column; gap: 6px; }
+.app-up-saidhead { font-size: 12px; font-weight: 600; color: #6d675c; text-transform: uppercase; letter-spacing: 0.04em; }
+.app-up-saidlist { display: flex; flex-direction: column; gap: 6px; }
+.app-up-saidrow { padding: 6px 10px; background: #faf9f6; border-radius: 6px; }
+.app-up-saidtext { font-size: 13px; line-height: 1.45; white-space: pre-wrap; overflow-wrap: anywhere; }
+.app-up-more { align-self: flex-start; padding-left: 0; }
 .app-cm-earlier { margin-top: 6px; }
 /* prompts (prompts.ts) sit above every other layer that can ask one: the
    card picker and menus (10001), a form's picker dialogs (10050) */

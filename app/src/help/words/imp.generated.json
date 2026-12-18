@@ -3,7 +3,7 @@
   {
    "id": "imp.list",
    "title": "The Improvement list",
-   "rev": "1d73067a",
+   "rev": "367f078f",
    "callouts": [
     {
      "id": "imp.list.org",
@@ -95,7 +95,7 @@
     {
      "id": "imp.list.row.menu",
      "title": "The row's ⋮",
-     "text": "This menu opens the initiative, edits its details, flags it or archives it.",
+     "text": "This menu opens the initiative, edits its details, duplicates it, flags it or archives it.",
      "in": "shared.initrow"
     },
     {
@@ -446,7 +446,7 @@
   {
    "id": "imp.board",
    "title": "An initiative's board",
-   "rev": "af6dc9c1",
+   "rev": "efbef452",
    "callouts": [
     {
      "id": "imp.board.stage",
@@ -481,7 +481,7 @@
     {
      "id": "imp.board.more",
      "title": "The ⋮ menu",
-     "text": "This menu holds Edit details, a link to copy, and more."
+     "text": "This menu holds Edit details, Duplicate, a link to copy, and more."
     },
     {
      "id": "imp.board.band",

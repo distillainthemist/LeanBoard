@@ -396,7 +396,7 @@ async function mountPrimaryCommentary(
     const list = updatesFrom(events);
     const today = todayIso();
     const bar = el("div", "app-cm-tabhead");
-    bar.appendChild(el("span", "app-sb-h", list.length > 0 ? `Commentary · ${list.length}` : "Commentary"));
+    bar.appendChild(el("span", "app-sb-h", list.length > 0 ? `Updates · ${list.length}` : "Updates"));
     const stale = i.status === "active" ? staleDays(list[0]?.at ?? "", events.length > 0 ? events[events.length - 1].at : "", today, recencyDays) : null;
     if (stale !== null) bar.appendChild(helpName("pri.popup.com.stale", el("span", "app-sb-stale", `⚠ No update for ${stale} days`)));
     bar.appendChild(el("span", "app-bar-gap"));
@@ -1529,7 +1529,11 @@ export function openPriorityOverlay(ctx: LifecycleCtx, p: Priority, adoptedAt: O
       // going, then the reference material
       ["initiatives", `Initiatives ${rags.length}`],
       ["actions", "Actions"],
-      ["commentary", "Commentary"],
+      // "Updates" (issue review 2026-12-17, issues 6 and 7; it was
+      // "Commentary", for the primary initiative alone): every
+      // initiative's latest update and what was lately said on its
+      // actions. The key is kept, so a remembered tab still opens it.
+      ["commentary", "Updates"],
       // "Objectives", always (2026-11-18): the priority's own metrics
       // lead, its primary initiative's or the picked ones follow
       ["metrics", "Objectives"],
@@ -1540,7 +1544,8 @@ export function openPriorityOverlay(ctx: LifecycleCtx, p: Priority, adoptedAt: O
       ["charter", "Charter"],
       ["history", "History"],
     ];
-    const tabDefs = allTabs.filter(([key]) => primary !== null || (key !== "commentary" && key !== "charter"));
+    const anyInitiative = primary !== null || ctx.ganttFor(live).initiatives.length > 0;
+    const tabDefs = allTabs.filter(([key]) => (key === "commentary" ? anyInitiative : key === "charter" ? primary !== null : true));
     if (!tabDefs.some(([key]) => key === tab)) tab = "initiatives";
     queueMicrotask(markDetails);
     for (const [key, label] of tabDefs) {
@@ -1913,10 +1918,30 @@ export function openPriorityOverlay(ctx: LifecycleCtx, p: Priority, adoptedAt: O
         }
       }
       }
-    } else if (tab === "commentary" && primary !== null) {
+    } else if (tab === "commentary") {
       const host = el("div", "app-cp-ov-charter");
       body.appendChild(host);
-      void mountPrimaryCommentary(host, primary.id, ctx.actor(), live.id, ctx.settings.status.recencyDays, () => void ctx.initiativesChanged());
+      const g = ctx.ganttFor(live);
+      void import("./updatesTab").then((m) => {
+        if (!host.isConnected) return;
+        m.mountPriorityUpdates({
+          host,
+          initiatives: g.initiatives,
+          actions: g.actions,
+          primaryId: primary?.id ?? "",
+          recencyDays: ctx.settings.status.recencyDays,
+          stateColour: (i) => ctx.stateColour(g.stateFor(i)),
+          mountPrimary: (ph) => {
+            if (primary !== null) void mountPrimaryCommentary(ph, primary.id, ctx.actor(), live.id, ctx.settings.status.recencyDays, () => void ctx.initiativesChanged());
+          },
+          onOpenBoard: (boardId) => {
+            close(() => {
+              rememberBoardOrigin("#/priorities", live.id);
+              window.location.hash = `#/board/${boardId}`;
+            });
+          },
+        });
+      });
     } else if (tab === "actions") {
       // the action card the boards use (issues 5 and 11, 2026-11-16) —
       // List | Kanban | Gantt, the full dialog, Add action — over every

@@ -155,7 +155,7 @@ Press this to open the initiative's working folder in a new tab.
 Choose to see the cards of the current stage, or of every stage.
 
 ### imp.board.more — The ⋮ menu
-This menu holds Edit details, a link to copy, and more.
+This menu holds Edit details, Duplicate, a link to copy, and more.
 
 ### imp.board.band — The status band
 The band shows the current stage, its gate and the latest update.

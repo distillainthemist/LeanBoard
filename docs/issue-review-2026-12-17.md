@@ -709,3 +709,46 @@ him at the end of the round, not assumed.)
 - `docs/help/shared.md`: the circle's callout says Undo. UAT-ACT-020,
   021, 022. 8 new tests; 2,466 in all. Root typecheck run (`shared/`,
   `controls/`).
+
+### Tranche 4 — issues 6 + 7, and 3 + 4 + 5 (built 2026-12-18)
+
+- **Changed since the decision:** nothing that needed Ben.
+- **Built:**
+  - **6 + 7.** The popup's tab reads "Updates" (its key is still
+    `commentary`, so a remembered tab opens it) and shows whenever the
+    priority has an initiative. `priorities/updatesTab.ts` (new, loaded
+    with the tab) and `priorities/updatesModel.ts` (new, pure:
+    `windowStart`, `recentComments`, `actionsOf`, `updatesOrder`). The
+    primary's block is the commentary it always had, with add and edit;
+    each other initiative follows with its state's colour on the edge,
+    "Open board ↗", and its latest update from ONE read
+    (`latestUpdatesOf`, `store/initiatives.ts`: a dozen initiatives a
+    question, asked only when the tab opens); under each, the comments
+    made on its actions within the status rule's recency days, four
+    shown and "Show n more".
+  - **3 + 4 + 5.** `improvement/duplicate.ts` (new): `duplicateDraft`
+    (pure) and the hand-off (`handDuplicate`, `takeDuplicate`).
+    "Duplicate…" on the row's ⋮ (the Improvement list and a priority's
+    Initiatives tab share the one menu) and on the board's ⋮. The
+    Improvement tab's create flow opens the form filled in, on the
+    original's own template where that is still active, else after the
+    picker; `createFromForm` makes it, as for any initiative.
+- **Differs from the decision:** none of substance. The copy's start
+  year is the year in view (else the current one), not the original's.
+- **Worth knowing:** the priority popup GAINED two help callouts, so
+  the dot comes back on its "?" for everyone, once — the first live
+  case of that rule. A metric linked to a value driver is copied with
+  its link, so the copy shows the driver's readings, which belong to
+  the driver and not to either initiative.
+- **Seen in the harness, by pictures and presses:** the Updates tab on
+  a priority with one initiative (its red edge, "＋ Add update", "No
+  commentary yet"); "Duplicate…" in a row's ⋮ menu and the create flow
+  opening from it — at the template PICKER, because the harness seeds
+  no active template.
+- **Not seen running:** another initiative's block and its latest
+  update; "Said on its actions"; the create form FILLED IN; Duplicate
+  from a board and from a priority; any of it hosted.
+- `docs/help/priorities.md` (two callouts, the tab's note, the row
+  menu's words), `docs/help/improvement.md`. UAT-PRI-063, 064 and five
+  older cases reworded for the tab's name; UAT-IMP-038. 13 new tests;
+  2,479 in all.

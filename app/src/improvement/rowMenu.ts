@@ -3,6 +3,7 @@
 // the same five actions as the Improvement tab): Open · Edit details ·
 // Flag / Clear flag · Escalate to sponsor · Archive / Restore.
 
+import { handDuplicate } from "./duplicate";
 import type { RosterPerson } from "../store/mappers";
 import { appendInitiativeEvent, saveInitiative } from "../store/initiatives";
 import { boardUrl } from "../links";
@@ -20,6 +21,9 @@ export interface RowMenuDeps {
   onOpen: (i: Initiative) => void;
   /** After any write — the caller re-reads and repaints. */
   onChanged: () => void;
+  /** "Duplicate…" where the create form is at hand (the Improvement
+   *  tab). Absent: the copy is handed to that tab, which opens it. */
+  onDuplicate?: (i: Initiative) => void;
 }
 
 /** May this viewer act on the initiative: a role on it, or an admin
@@ -81,6 +85,16 @@ export function openInitiativeRowMenu(anchor: HTMLElement, i: Initiative, d: Row
       openEditDetails({ host: d.host, initiative: i, actor: d.actor(), onSaved: () => d.onChanged() });
     });
   }, !mine);
+  // start a new initiative from this one (issue review 2026-12-17,
+  // issues 3, 4 and 5): the create form, filled in — for anyone, as
+  // "＋ Initiative" is
+  item("Duplicate…", () => {
+    if (d.onDuplicate) d.onDuplicate(i);
+    else {
+      handDuplicate(i.id);
+      window.location.hash = "#/improvement";
+    }
+  });
   item(i.flag === "" ? "⚐ Flag — needs support…" : "Clear flag", () => void setFlag(i.flag === "" ? "flag" : ""), !mine);
   item("Health check (next update)", () => undefined, true);
   item("Move stage (next update)", () => undefined, true);

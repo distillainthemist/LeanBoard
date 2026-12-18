@@ -424,3 +424,18 @@ steps:
 2. Close help. Open the side pane with the handle at the board's right edge, and press Help.
 3. Close help. Go back to the Improvement tab, then open a MEETING board.
 expected: step 1 the top bar is in view on the board and Help is live; the list is headed "An initiative's board": "The stage", "Support needed" and "Confidential" where set, "Attachments and links", "📁 Working folder" where one is set, "Current stage, or all", "The ⋮ menu", "The status band" with "Stage and gate", "View all stage details", "The gate's buttons" for someone who may act, "The latest update" and "＋ Add update" for someone with a role, and "A card" on ONE of the cards; a card shows a picture of its content, so nothing INSIDE a card is marked; step 2 the pane's lines join them: "Key details", "The stages" with "A gate's buttons" and the revert link for those who may, "Updates" with "Add update", and "Attachments and links"; step 3 Help is live again on the Improvement tab, and GREYED on a meeting board (boards other than an initiative's have no help yet)
+
+## Journey — issue review 2026-12-17
+
+### UAT-IMP-038 — Duplicate an initiative
+persona: lead
+modules: improvement/duplicate.ts improvement/rowMenu.ts improvement/improvementTab.ts improvement/boardHeader.ts improvement/initiativeForm.ts
+preconditions: an initiative made from a template that is still active, with a description, another organisation, two linked priorities (one primary), people in three roles, a detail field filled in, two metrics with readings, three actions and a status update; a second initiative whose template has been retired
+steps:
+1. Improvement tab. On the first initiative's row press ⋮ → "Duplicate…".
+2. Read the form from the top. Change the owner to someone else and press "Create initiative".
+3. Open the new initiative's board. Read its Action Plan, its metrics and its status band. Then open the ORIGINAL.
+4. Press ⋮ → "Duplicate…" on the first initiative again, then Cancel.
+5. Open the first initiative's board and press its ⋮ → "Duplicate…". Then open a priority, and on one of its initiatives' rows press ⋮ → "Duplicate…".
+6. Duplicate the initiative whose template was retired.
+expected: step 1 the New initiative form opens at once, titled with the template's name and "from" the original; step 2 the title reads "Copy of …"; the description, organisation, other organisation, both linked priorities with the same primary, the people in every role, the detail field and both metrics are filled in; the start year is the year in view, or the current one; nothing is locked; step 3 the new initiative has its own board from the template, at its first stage, with NO actions, no readings on its metrics, no updates and no flag; the original is unchanged, and its owner is still the first person; step 4 nothing is created; step 5 from the board and from the priority the Improvement tab opens with the same filled-in form; step 6 the template picker opens first, and the form that follows a choice is filled in from the original.
