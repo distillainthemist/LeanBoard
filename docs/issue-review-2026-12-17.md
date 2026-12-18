@@ -123,3 +123,49 @@ review request's automatic Teams card is the case that breaks it.
   `docs/viewer.ts`, `docs/rows.ts` or `docs/model.ts` (the one rule),
   `docs/registerCells.ts` (the status cell), `docs/uat/documents.md`.
 - **Data / schema impact:** none.
+
+### [695783e6-e7f8-f111-a2d0-6045bdc4133d] Review request via email (issue 17) — messaging handled one way
+
+- **Root cause:** no single rule; each feature decided for itself how
+  people are told. Three groups found by listing every sender of a
+  Teams message or an email:
+  - **Sent by itself, as a side effect (about eleven places):**
+    Documents — the five hand-over steps (`handsOver`,
+    `docs/notifyModel.ts`: submit for review, review complete, submit
+    for approval, request revision, approve to the owner;
+    `autoSend: "teams"` in `docs/lifecycleCmds.ts`); asking an owner to
+    let a reviewer in (`lifecycleCmds.ts`); telling a reviewer they are
+    in (`letReviewerIn`, `docsScreen.ts`); the card to people approved
+    on behalf of (`lifecycleCmds.ts`); flag for review to the owners
+    (`flagDialog.ts`); a tag proposal's answer to its proposer
+    (`tagProposals.ts`, approve and decline); an ingestion task to its
+    assignees (`ingestionScreen.ts` `messageAssignees`). Admin desks —
+    a UAT run to its testers (`uat/settingsTab.ts` `sendCards`); an
+    Issues desk reply and an imported answer to the reporter
+    (`issues/adminTab.ts` `deliverTeams`, `sendCard`).
+  - **Deliberate, Teams only:** the health report's "Teams digest to
+    controllers"; the "Tell the others" tick on an action comment
+    (`actions/commentTell.ts`).
+  - **Offered, Teams and email:** document steps that are not
+    hand-overs (`notifyPanel.ts`); the message panel
+    (`actions/message.ts` `openMessagePanel`: an action, the
+    priorities' steps, assigning a problem, cascaded messages);
+    flagging to a sponsor (`improvement/escalate.ts`); reverting a
+    stage (`improvement/revertDialog.ts`).
+- **Ben's direction (2026-12-18, moving the issue to design):** "the
+  default/design should never be to auto-message (which review is doing
+  now), and present the teams and email (with bias to teams) options
+  for the user to decide whether to use or not."
+- **THIS REVERSES his decision of 2026-11-26** (issue review
+  2026-11-25, reports 15 and 18, "a review nobody heard of" and "a
+  reviewer never told": his choice 2, every hand-over sends its Teams
+  card at once). Said to him with the options; the risk that decision
+  removed is the subject of the second choice below.
+- **Options offered:** 1 the review hand-overs only; 2 every message
+  sent as a side effect; 3 option 2 and email on the two Teams-only
+  sends; 4 do nothing.
+- **Decided (choice 1 of 2): how far the rule reaches — option 2**
+  (Ben, 2026-12-18: "Option 2"; the recommendation). Every place in
+  the first group becomes an OFFER through the app's one panel, Teams
+  first and email beside it; the app never messages by itself. The two
+  deliberate Teams-only sends are left as they are until someone asks.
