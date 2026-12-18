@@ -331,3 +331,34 @@ review request's automatic Teams card is the case that breaks it.
   next day goes to Doing; an action that needs endorsement, ticked and
   undone, is back as it was; a shared action's own part, ticked and
   undone.
+
+### [ddef1e54-cbf9-f111-a2d0-6045bdc4133d] Flagged for Support Visual (issue 8)
+
+- **Root cause:** the mark is one small "⚑" at the end of a card's
+  last line, in the text's grey (`supportFlag`,
+  `shared/ui/actionUi.ts`).
+- **What the code check found:** the card's left edge already means
+  done / overdue / open (`renderKanbanCard`,
+  `controls/ActionBoard/editor.ts`); the palette has the protected
+  colour Flagged, already used by the dialog's "Flag for support"
+  button; the card's top row holds the lock, the "moved" mark and the
+  comment count; one function draws the mark everywhere.
+- **Options offered:** 1 a clear chip in the Flagged colour; 2 the
+  left edge in the Flagged colour (the reporter's request); 3 the chip
+  and a "Needs support" filter; 4 do nothing.
+- **Decided: option 1** (Ben, 2026-12-18: "Option 1."; the
+  recommendation).
+- **Change:** the small ⚑ becomes a chip "⚑ Support" in the palette's
+  Flagged colour (through `paintPaletteColor`), in the top row of a
+  card and at the start of a row's marks; the left edge keeps its
+  meaning, so overdue and flagged both show.
+- **Out of scope:** a filter for flagged actions; the edge's colour.
+- **Affected components:** `shared/ui/actionUi.ts` (`supportFlag`, the
+  row), `controls/ActionBoard/editor.ts` (the card's top row), the
+  control's stylesheet; a stored picture of a card will carry the chip
+  (`pictureStyleText.test.ts` covers the stylesheet).
+- **Data / schema impact:** none.
+- **Test cases:** the reported scenario — an action flagged for support
+  shows the chip on its kanban card, in the list and in the Gantt's
+  list; flagged and overdue shows the chip and the red edge; unflagging
+  removes it; the colour follows the site's palette.
