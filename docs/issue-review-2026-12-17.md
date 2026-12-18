@@ -394,3 +394,40 @@ review request's automatic Teams card is the case that breaks it.
   three boxes labelled, in that order, none ticked; a template with
   other role names shows those names; a meeting board's action (no
   initiative) is unchanged.
+
+### [575e8361-cff9-f111-a2d0-6045bdc4133d] Update comments not showing, and [e637d42d-cff9-f111-a2d0-7ced8da2c4f3] Comments not showing outside of action. (issues 6 and 7, cluster B)
+
+- **Root cause:** what was said is shown only where it was said. The
+  popup's Commentary tab covers the PRIMARY initiative only
+  (`mountPrimaryCommentary`, `priorities/lifecycle.ts`); an
+  initiative's row carries no words of any update; an action card
+  shows a 💬 count with the last comment in its hover text.
+- **What the code check found:** each initiative's row carries the
+  TIME of its latest update (`ben_lastupdateat`); the words are in the
+  events table, so showing them needs one more read (free to delay on
+  the popup, a cost on the Improvement list); actions and their
+  comments are already loaded for the popup's Actions tab; the status
+  rule's recency setting can define "recent".
+- **Options offered:** 1 one "Updates" tab for the whole priority;
+  2 words on the rows and cards; 3 both; 4 do nothing.
+- **Decided: option 1** (Ben, 2026-12-18: "Option 1"; the
+  recommendation).
+- **Change:** the Commentary tab becomes "Updates" and covers every
+  initiative of the priority: its status, its latest update with who
+  and when ("No update yet" where there is none), and under it the
+  comments made on its actions within the recency window, newest
+  first. The primary initiative keeps adding and editing there; the
+  others open their board. Nothing is read until the tab is opened.
+- **Out of scope:** words on an initiative's row or an action's card;
+  the Improvement list.
+- **Affected components:** `priorities/lifecycle.ts` (the tab),
+  `improvement/commentaryModel.ts` and `store/initiatives.ts` (one
+  read of the latest updates for the priority's initiatives),
+  `priorities/actionsTab.ts` (the actions already loaded),
+  `docs/help/priorities.md` (the tab's callout changes with it).
+- **Data / schema impact:** none.
+- **Test cases:** the reported scenario — a priority with several
+  initiatives shows each one's latest update and recent action comments
+  on one tab; an initiative with no update says so; a confidential
+  initiative or action the viewer may not see is left out; the tab adds
+  no read until opened (the load readout).
