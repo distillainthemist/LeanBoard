@@ -625,3 +625,11 @@ On hold, not in any tranche: 10 and 2 (both waiting on their reporters).
 
 | # | Test | Result |
 |---|---|---|
+
+**Ben, 2026-12-18, at the first test of tranche 1: "Can you complete all
+tranches and then just have one big round of testing please."** So for
+this round the tranches are built one after another with no test walk
+between them, and ONE test walk follows the last, on one dev build. The
+table above stays empty until then. (The revised instructions say a
+test walk after each tranche; whether this becomes the rule is asked of
+him at the end of the round, not assumed.)
