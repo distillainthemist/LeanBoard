@@ -32,7 +32,7 @@ review request's automatic Teams card is the case that breaks it.
 | # | ID | Title | Type | Track | Decision | Option chosen | Reason | Release | Status |
 |---|----|-------|------|-------|----------|---------------|--------|---------|--------|
 | 1 | f0f68a90-fbf9-f111-a2d0-7ced8da2c4f3 | Mark Complete tick circle withing action plan | Design gap | Design | | | | | Planned |
-| 2 | 309f9131-f7f9-f111-a2d0-7c1e528a7790 | Archived Initiatives Showing | Defect, unconfirmed | Design (question first) | | | | | Planned |
+| 2 | 309f9131-f7f9-f111-a2d0-7c1e528a7790 | Archived Initiatives Showing | Defect, unconfirmed | Design (question first) | On hold | | Ben: possibly unclosed initiatives from a prior year; going back to the reporter (2026-12-18) | | On hold |
 | 3 | fc531e05-f2f9-f111-a2d0-7c1e528a7790 | Limited functionality to assign an initiative to direct reports | Enhancement | Design, cluster A | | | | | Planned |
 | 4 | 3912e0c6-f1f9-f111-a2d0-7c1e528a7790 | Lack of ability to duplicate an initative | New capability | Design, cluster A | | | | | Planned |
 | 5 | b50bd89d-f1f9-f111-a2d0-7ced8da2c4f3 | Lack of ability to copy a priority | New capability | Design, cluster A | | | | | Planned |
@@ -501,3 +501,23 @@ review request's automatic Teams card is the case that breaks it.
   an ID shows no "No document ID" finding and one note; a site where
   some have one still lists those without; the CSV has the File type
   column; the health card on a board reads the same.
+
+### [309f9131-f7f9-f111-a2d0-7c1e528a7790] Archived Initiatives Showing (issue 2) — ON HOLD
+
+- **Asked first (2026-12-18):** what the reporter saw — initiatives of
+  an archived site, initiatives themselves archived, something else, or
+  unknown.
+- **Ben: "I think it is a case on unclosed initiatives from a prior
+  year? Let's go back to the user for clarification."** On hold; no
+  option offered, nothing decided, nothing built for it in this round
+  unless her answer arrives before the build order.
+- **What the code check found, for when it resumes:** the picker lists
+  initiatives whose status is Active (`visibleInitiatives`,
+  `actions/linkTargets.ts`) and takes NO account of the year — so an
+  initiative from a prior year that was never completed or archived is
+  listed, which fits Ben's reading. Archived and completed ones are
+  left out for everyone; archiving drops the picker's cache at once.
+- **Observed, not requested, and NOT being built:** initiatives of an
+  archived SITE are not left out of the picker, though that site's
+  meeting boards are (`linkTargets.ts`, the test on `archived` is in
+  the boards loop only). Told to Ben; his to pick up or leave.
