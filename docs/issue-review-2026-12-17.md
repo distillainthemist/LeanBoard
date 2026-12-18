@@ -199,3 +199,41 @@ review request's automatic Teams card is the case that breaks it.
   before.
 - **Risk:** people used to the automatic card. The done line and the
   three buttons are the countermeasure; the release note must say it.
+
+### [03834392-f3f8-f111-a2d0-6045bdc41cd5] Unable to upload to Managed Records library (issue 12)
+
+- **Root cause:** `canAddTo` (`docs/docsScreen.ts`) allows working,
+  revision and standard libraries and refuses every other kind;
+  records were never added to it. A record reaches its library through
+  ingestion only.
+- **What the code check found:** Add document already carries the
+  record fields (the dictionary's "record" column set, the dialog's
+  sections by library kind). It checks a new file in as a draft minor
+  version, and review / approval exist for standard libraries only, so
+  a record added the same way would be a draft nothing can publish. By
+  the deployment guide general users have Read on records libraries.
+  **Not measured:** an add-and-publish against a records library; the
+  build starts with a probe on dev.
+- **Options offered:** 1 add a record, published at once, for anyone
+  SharePoint lets add; 2 add as a draft with a new publish step;
+  3 controllers only; 4 do nothing (ingestion).
+- **Decided: option 1** (Ben, 2026-12-18: "Option 1"; the
+  recommendation, made on the stated assumption that a record needs no
+  approval before readers see it — he did not correct it).
+- **Change:** records libraries appear in "Into library" for anyone
+  SharePoint lets add there, as working libraries do; the record lands
+  as a published version readers can see, by template or by upload,
+  with the record fields; the line after adding says "added and
+  published".
+- **Out of scope:** a review or approval step for records; who has
+  SharePoint rights on a records library.
+- **Affected components:** `docs/docsScreen.ts` (`canAddTo`, the line
+  after adding), `docs/addDocument.ts` (the landing), `docs/sp.ts`.
+- **Data / schema impact:** none.
+- **Test cases:** the reported scenario — "＋ Add document" lists
+  Managed Records for a person who may add there, and the record is
+  visible to a reader at once; a person without that right is not
+  offered it; a standard still lands as a draft.
+- **Risk & rollback:** the publish-on-add recipe is unmeasured on a
+  records library. If the probe fails, this comes back to Ben as an
+  exception before anything is built.
