@@ -5,6 +5,7 @@
 // moment it ships in a client bundle, so the empty-org window is the
 // only thing that makes it safe.
 
+import { LOCKED_HOVER, PAIRED_NOTE, UNPAIRED_NOTE, poolBox } from "../docs/groupRule";
 import {
   defaultPalette,
   defaultTitlePalette,
@@ -2055,7 +2056,10 @@ function userRow(
         box.checked = members.has(p.whoId);
         const selfController = kind === "controllers" && p.whoId === me.whoId;
         const writable = canEdit && owns && p.active && !failed && !selfController;
-        box.disabled = !writable;
+        // a controller is always an owner/approver (docs/groupRule.ts):
+        // their Owner/approver box is ticked and locked
+        const paired = kind === "pool" && docGroups.controllers !== null ? poolBox(docGroups.inControllers.has(p.whoId), members.has(p.whoId)) : null;
+        box.disabled = !writable || paired?.locked === true;
         line.title = failed
           ? `${g.name}: the membership could not be read`
           : !canEdit
@@ -2068,10 +2072,18 @@ function userRow(
                   ? "Restore access first"
                   : kind === "controllers"
                     ? `${g.name} — ticking also makes them a member and owner of the owners & approvers group`
-                    : `${g.name} — who may be named owner or approver`;
+                    : paired?.locked === true
+                      ? LOCKED_HOVER
+                      : `${g.name} — who may be named owner or approver`;
         line.append(box, document.createTextNode(label));
         const note = el("span", "app-user-syncwarn");
         note.style.display = "none";
+        // a controller left outside the owners group before the lock
+        // existed: said, and put right by ticking the box
+        if (paired !== null && paired.note !== "" && !failed) {
+          note.textContent = paired.note;
+          note.style.display = "";
+        }
         box.addEventListener("change", () => {
           const want = box.checked;
           box.disabled = true;
@@ -2089,15 +2101,23 @@ function userRow(
               const tails = want ? await addToGroup(kind, docGroups, p.whoId) : await removeFromGroup(kind, docGroups, p.whoId);
               if (want) {
                 members.add(p.whoId);
-                // a controller is a pool member too — the other box follows
+                // a controller is a pool member too — the other box
+                // follows, LOCKED, and the row says why (issue 14)
                 if (kind === "controllers" && docGroups.pool !== null) {
                   docGroups.inPool.add(p.whoId);
-                  const other = cell.querySelector<HTMLInputElement>("input[data-kind=pool]");
-                  if (other !== null) other.checked = true;
+                  lockPool(true);
                 }
-              } else members.delete(p.whoId);
+              } else {
+                members.delete(p.whoId);
+                // no longer a controller: their Owner/approver box is
+                // theirs to untick again (the membership stays)
+                if (kind === "controllers") lockPool(false);
+              }
               if (tails.length > 0) {
                 note.textContent = tails.join("; ");
+                note.style.display = "";
+              } else if (want && kind === "controllers" && docGroups.pool !== null) {
+                note.textContent = PAIRED_NOTE;
                 note.style.display = "";
               } else note.style.display = "none";
             } catch (e) {
@@ -2111,6 +2131,23 @@ function userRow(
         box.dataset.kind = kind;
         cell.append(line);
         r.appendChild(note);
+      };
+      /** The Owner/approver box of this row, as its Controller box changes. */
+      const lockPool = (controller: boolean): void => {
+        const other = cell.querySelector<HTMLInputElement>("input[data-kind=pool]");
+        if (other === null) return;
+        const line = other.closest("label");
+        if (controller) {
+          other.checked = true;
+          other.disabled = true;
+          if (line !== null) line.title = LOCKED_HOVER;
+        } else {
+          other.disabled = !(canEdit && docGroups.ownsPool && p.active);
+          if (line !== null && docGroups.pool !== null) line.title = `${docGroups.pool.name} — who may be named owner or approver`;
+        }
+        // a note the pool's own box was showing ("should be an
+        // owner/approver") no longer holds either way
+        for (const n of Array.from(r.querySelectorAll<HTMLElement>(".app-user-syncwarn"))) if (n.textContent === UNPAIRED_NOTE) n.style.display = "none";
       };
       toggle("controllers", "Controller");
       toggle("pool", "Owner/approver");

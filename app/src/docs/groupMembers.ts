@@ -16,6 +16,7 @@ import { confirmRemoval } from "../prompts";
 import { addMember, addOwner, groupMembers, isGroupOwner, removeMember, removeOwnerGuarded, GroupMember } from "../store/accessGroup";
 import { searchEntra } from "../store/people";
 import { invalidateAccessGates } from "./accessGates";
+import { LOCKED_REFUSAL, mayLeavePool } from "./groupRule";
 
 export interface GroupMembersOpts {
   host: HTMLElement;
@@ -102,6 +103,12 @@ export async function addToGroup(kind: "controllers" | "pool", groups: DocGroups
 export async function removeFromGroup(kind: "controllers" | "pool", groups: DocGroups, entraId: string): Promise<string[]> {
   const main = kind === "controllers" ? groups.controllers : groups.pool;
   if (main === null) throw new Error("the group is not linked");
+  // a controller is always an owner/approver (groupRule.ts): the
+  // backstop for every road that takes someone out of the owners group
+  if (kind === "pool" && groups.controllers !== null) {
+    const controllers = await groupMembers(groups.controllers.id);
+    if (!mayLeavePool(controllers.some((m) => m.id === entraId))) throw new Error(LOCKED_REFUSAL);
+  }
   await removeMember(main.id, entraId);
   const tails: string[] = [];
   if (kind === "controllers" && groups.pool !== null) {
@@ -126,6 +133,25 @@ export function removalNote(kind: "controllers" | "pool"): string {
 export function openGroupMembers(opts: GroupMembersOpts): void {
   const { group, kind } = opts;
   const groups: DocGroups = kind === "controllers" ? { controllers: group, pool: opts.pool } : { controllers: null, pool: group };
+  /** Managing the owners group: who is a controller, read once — such a
+   *  person cannot be removed here (groupRule.ts). Until it is read, and
+   *  if it cannot be, the remove itself still checks. */
+  let controllerIds = new Set<string>();
+  let repaint: () => void = () => undefined;
+  if (kind === "pool") {
+    void (async () => {
+      try {
+        const { appDocsConfig } = await import("./docsStore");
+        const cfg = await appDocsConfig();
+        if (cfg.controllersGroupId === "") return;
+        groups.controllers = { id: cfg.controllersGroupId, name: cfg.controllersGroupName || "Document controllers" };
+        controllerIds = new Set((await groupMembers(cfg.controllersGroupId)).map((m) => m.id));
+        repaint();
+      } catch {
+        /* the list stays as it is; a removal is still checked */
+      }
+    })();
+  }
   const dlg = openDialog({
     host: opts.host,
     title: `Members — ${group.name}`,
@@ -194,6 +220,9 @@ export function openGroupMembers(opts: GroupMembersOpts): void {
         if (self) {
           rm.disabled = true;
           rm.title = "You cannot remove yourself here — another owner does that";
+        } else if (kind === "pool" && !mayLeavePool(controllerIds.has(m.id))) {
+          rm.disabled = true;
+          rm.title = LOCKED_REFUSAL;
         }
         rm.addEventListener("click", () => void remove(m, rm));
         row.appendChild(rm);
@@ -201,6 +230,8 @@ export function openGroupMembers(opts: GroupMembersOpts): void {
       list.appendChild(row);
     }
   };
+
+  repaint = paintList;
 
   const reload = async () => {
     try {

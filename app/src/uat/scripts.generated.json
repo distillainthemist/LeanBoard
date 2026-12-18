@@ -3659,6 +3659,74 @@
        "changed": "2026-12-06"
       }
      ]
+    },
+    {
+     "title": "Journey — issue review 2026-12-17",
+     "cases": [
+      {
+       "id": "UAT-DOC-146",
+       "title": "The folder tree's arrows read as arrows",
+       "journey": "Journey — issue review 2026-12-17",
+       "persona": "reader",
+       "modules": [
+        "docs/docsScreen.ts",
+        "style.css",
+        "docs/tickTree.ts"
+       ],
+       "preconditions": "Documents, with the Folders pane on show and an organisation tree of three levels or more; the Filters pane available",
+       "steps": [
+        "Look at the arrows beside the folders that have folders under them.",
+        "Open the Filters pane and look at the arrows in a filter's tree, beside the folder tree.",
+        "Press an arrow in the folder tree, then press it again."
+       ],
+       "expected": "step 1 each is a clear arrow, dark, not a small grey dot; step 2 the two trees' arrows are the same size and colour; step 3 the branch folds and opens, the arrow turning with it; a folder with nothing under it has no arrow and its name stays in line with the others.",
+       "hash": "20b5ed07",
+       "changed": "2026-12-18"
+      },
+      {
+       "id": "UAT-DOC-147",
+       "title": "The health check leaves out a column nobody uses, and its export names each file's kind",
+       "journey": "Journey — issue review 2026-12-17",
+       "persona": "controller",
+       "modules": [
+        "docs/model.ts",
+        "docs/healthReport.ts",
+        "docs/rows.ts"
+       ],
+       "preconditions": "you are a document controller; a site where NO document has a document ID (the column is mapped and unused); for step 4, a site or library where some documents have one and some do not",
+       "steps": [
+        "Open Document control health and let the scan finish.",
+        "Read the findings, and the grey \"Not checked\" lines above them.",
+        "Press Export CSV and open the file.",
+        "On the site where some documents have an ID: run the health check."
+       ],
+       "expected": "step 2 there is no \"No document ID\" finding; one line reads \"Not checked: Document ID — no document has one, so its check is not shown.\"; the figure \"N of M documents have no warnings\" is what it was; step 3 the file has a \"File type\" column after \"Document\" reading Word, Excel, PowerPoint, Visio or PDF, or the extension in capitals for anything else; step 4 \"No document ID\" is listed, with only the documents that have none.",
+       "hash": "a25c671c",
+       "changed": "2026-12-18"
+      },
+      {
+       "id": "UAT-DOC-148",
+       "title": "\"View as user\" shows Documents as a reader has it",
+       "journey": "Journey — issue review 2026-12-17",
+       "persona": "superadmin",
+       "modules": [
+        "docs/docsScreen.ts",
+        "docs/readerPerms.ts",
+        "viewAs.ts"
+       ],
+       "preconditions": "you are a super admin who is ALSO a document controller and the named owner of at least one approved document; a standards library, a working library and Managed Records in view",
+       "steps": [
+        "In Settings choose View as → user, then open Documents.",
+        "Look at the top of the screen, the ⋮ menu beside the view buttons, and \"＋ Add document\".",
+        "Open a document you own. Read its ⋯ menu, the card at the top of its details, and History.",
+        "Open the ⋯ on a row in the list.",
+        "Press \"Exit view as\" in the banner, staying on Documents."
+       ],
+       "expected": "step 2 a line under the title reads \"Viewing as a user. Documents still lists what your own SharePoint rights show.\"; the ⋮ menu has no controller entries (no ingestion, no health report, no groups, no Settings links); \"＋ Add document\" offers working libraries only, or is absent where you may add to none; step 3 the ⋯ menu has no Edit properties, Replace content, Start revision, Mark superseded or Mark obsolete; there is no decision card asking you to act; History lists versions with no \"Open ↗\" links; step 4 the same: nothing a reader does not get; step 5 with no reload, the line goes and every control is back. Drafts a real reader would not be sent can still be in the list: that is said by the line, and is not a failure.",
+       "hash": "cde0d8b7",
+       "changed": "2026-12-18"
+      }
+     ]
     }
    ]
   },
@@ -9090,6 +9158,33 @@
        ],
        "expected": "step 1 the matrix reads \"1 of N\", N being the people on the roster; screens nobody has opened read \"0 of N\"; the figures arrive a moment after the page and never hold it back; there is no name anywhere, and pressing a figure does nothing; step 2 the Improvement list reads \"1 of N\"; step 3 the matrix still reads \"1 of N\": a person counts once a screen; step 4 the list of reads at start has no line for help's words; help opens with the app's own words in place, and Help carries no dot on a screen you have already opened (the record moved to its own column and nothing was lost).",
        "hash": "4f696a40",
+       "changed": "2026-12-18"
+      }
+     ]
+    },
+    {
+     "title": "Journey 11 — Document roles (issue review 2026-12-17)",
+     "cases": [
+      {
+       "id": "UAT-SET-043",
+       "title": "A controller is always an owner/approver",
+       "journey": "Journey 11 — Document roles (issue review 2026-12-17)",
+       "persona": "superadmin",
+       "modules": [
+        "screens/settings.ts",
+        "docs/groupMembers.ts",
+        "docs/groupRule.ts"
+       ],
+       "preconditions": "you are a super admin who owns both document groups in Entra; a test person who is in neither group; if there is one, a person who is a controller and NOT in the owners and approvers group",
+       "steps": [
+        "Settings → Users. On the test person's row tick Controller.",
+        "Point at the Owner/approver box on that row and try to untick it.",
+        "Settings → Access control → the owners and approvers group → Members…. Find the test person and try Remove.",
+        "Back in Users, untick Controller for the test person and confirm. Then untick Owner/approver.",
+        "Find the person who is a controller outside the owners group. Read their row, then tick Owner/approver."
+       ],
+       "expected": "step 1 Owner/approver ticks itself and greys, and the row says \"Also an owner/approver, as every controller is.\"; step 2 it cannot be unticked, and its hover reads \"Every controller is an owner/approver. Untick Controller first.\"; step 3 Remove is greyed for them with \"Every controller is an owner/approver. Remove them from Document controllers first.\"; step 4 after Controller is unticked the Owner/approver box is free again and stays ticked (the membership stays, as before); unticking it asks first and then removes them; step 5 their Owner/approver box is unticked with \"A controller should be an owner/approver.\" beside it; ticking it adds them and the note goes.",
+       "hash": "ca3799b0",
        "changed": "2026-12-18"
       }
      ]

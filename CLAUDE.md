@@ -556,6 +556,21 @@ workflow (the asset is replaced) and import again.
     first. UAT-only libraries (`docs/uatLibraries.ts`) and a
     controller's site scope (`docs/siteScope.ts`) are APP-LEVEL —
     SharePoint's permissions are unchanged; say so when asked.
+    From the 2026-12-17 round: a document controller is ALWAYS an
+    owner/approver, and that pairing is one rule, `docs/groupRule.ts`
+    (`poolBox`, `mayLeavePool`), read by the Users register's Document
+    roles and by the Members dialog, with `removeFromGroup` as the
+    backstop — never let the Owner/approver box of a controller be
+    unticked again. "View as user" reaches Documents through ONE
+    switch in `docs/docsScreen.ts` (`asUser`, read live): standing
+    goes through `docAdmin()` / `inPool()` / `superHere()` /
+    `roleHere()`, a library's rights through `permsOf()` and
+    `docs/readerPerms.ts`, a document's gates through
+    `lifecycleGatesFor` — a new gate in Documents reads those, never
+    `meIsController` or `permsByLib` directly, or View as stops being
+    true there. A health finding of the kind "no value in this
+    column" is added with `addUnlessUnused` (`controlHealth`): where
+    every document scanned has none it is one "Not checked" line.
   - **The field interface and links.** `app/src/docs/fieldUi/`:
     `model.ts` is pure and a definition is self-contained, so the page
     reads ONE row before its list; `page.ts` runs over a `FieldSource`

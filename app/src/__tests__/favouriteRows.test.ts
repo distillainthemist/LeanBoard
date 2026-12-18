@@ -3,7 +3,7 @@
 
 import { describe, expect, it } from "vitest";
 import { bareFavourite, favouriteRows } from "../docs/favouriteRows";
-import { DocRow, buildRenderViewXml } from "../docs/rows";
+import { DocRow, buildRenderViewXml, fileKindOf } from "../docs/rows";
 import type { FavDoc } from "../docs/views";
 
 const fav = (n: number, listId = "L1"): FavDoc => ({ uniqueId: `0000000${n}-aaaa-4bbb-8ccc-00000000000${n}`, name: `Doc ${n}.pdf`, ext: "pdf", serverUrl: `/sites/dms/${listId}/Doc ${n}.pdf`, listId });
@@ -75,5 +75,25 @@ describe("favourites with their columns", () => {
     expect(rows).toEqual(favs.map(bareFavourite));
     expect(rows.every((r) => r.id === 0)).toBe(true);
     expect(await favouriteRows([], () => [], async () => ({ rows: [], error: "" }))).toEqual([]);
+  });
+});
+
+// issue review 2026-12-17, issue 13: the health report's export says
+// what kind of file each document is
+describe("what kind of file a name is", () => {
+  it("names the family where there is one", () => {
+    expect(fileKindOf("Work Instruction.docx")).toBe("Word");
+    expect(fileKindOf("old.DOC")).toBe("Word");
+    expect(fileKindOf("register.xlsx")).toBe("Excel");
+    expect(fileKindOf("macro.xlsm")).toBe("Excel");
+    expect(fileKindOf("deck.pptx")).toBe("PowerPoint");
+    expect(fileKindOf("flow.vsdx")).toBe("Visio");
+    expect(fileKindOf("signed.pdf")).toBe("PDF");
+  });
+  it("gives the extension in capitals otherwise, and nothing for a name with none", () => {
+    expect(fileKindOf("drawing.dwg")).toBe("DWG");
+    expect(fileKindOf("photo.v2.jpeg")).toBe("JPEG");
+    expect(fileKindOf("README")).toBe("");
+    expect(fileKindOf(".hidden")).toBe("");
   });
 });

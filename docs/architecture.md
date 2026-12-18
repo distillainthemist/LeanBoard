@@ -1346,7 +1346,18 @@ Key concepts (details: [leanboard-standard-documents-plan.md](leanboard-standard
   twins), and two directory-backed findings are APPENDED after the
   pure report paints — a named owner / approver outside the owners &
   approvers group, and a named person the directory no longer has —
-  with "Not checked" lines when a lookup fails. Document controllers
+  with "Not checked" lines when a lookup fails. A "no value in this
+  column" finding (document ID, document type) that is true of EVERY
+  document scanned is one "Not checked" line, not a finding
+  (`addUnlessUnused`, 2026-12-17 round); the CSV carries each file's
+  kind (`fileKindOf`). **Who is who in Documents** is SharePoint
+  standing, never the app's role; two things sit on top of it, both
+  display only: a controller is always an owner/approver
+  (`docs/groupRule.ts` — the Users register locks the box, the Members
+  dialog and `removeFromGroup` refuse the removal), and "View as user"
+  (`asUser` in `docs/docsScreen.ts`) shows a reader's standing and a
+  reader's rights on each library (`docs/readerPerms.ts`) while
+  SharePoint goes on answering with the person's own. Document controllers
   get **Replace a person…** (`docs/roleReassign.ts`): one person out,
   one in from the pool, roles ticked, a preview count, then per
   document check-out → claims write → minor check-in, published on a

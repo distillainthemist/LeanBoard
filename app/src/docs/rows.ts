@@ -40,6 +40,20 @@ export function extOf(name: string): string {
   return dot > 0 ? name.slice(dot + 1).toLowerCase() : "";
 }
 
+/** What kind of file a name is, in words, for a report a person reads
+ *  ("Word", "Excel"): the family where there is one, else the extension
+ *  in capitals, "" for a name with none (issue review 2026-12-17, issue
+ *  13: the health report's export). */
+export function fileKindOf(name: string): string {
+  const ext = extOf(name);
+  if (["docx", "doc", "docm", "dotx", "dot", "rtf"].includes(ext)) return "Word";
+  if (["xlsx", "xls", "xlsm", "xlsb", "xltx", "csv"].includes(ext)) return "Excel";
+  if (["pptx", "ppt", "pptm", "ppsx", "potx"].includes(ext)) return "PowerPoint";
+  if (["vsdx", "vsd"].includes(ext)) return "Visio";
+  if (ext === "pdf") return "PDF";
+  return ext.toUpperCase();
+}
+
 /** A small glyph per file family — decoration, not information. */
 export function extGlyph(ext: string): string {
   if (["docx", "doc", "dotx"].includes(ext)) return "📄";

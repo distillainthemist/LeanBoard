@@ -1566,3 +1566,38 @@ steps:
 1. Open the document. Read the pane.
 2. Open it as the person who made the request.
 expected: step 1 no request card: the pane is as it was before 2026-12-06; step 2 no card to answer either — the requester sees "Edit access requested…" as before, their own request and nothing to decide
+
+## Journey — issue review 2026-12-17
+
+### UAT-DOC-146 — The folder tree's arrows read as arrows
+persona: reader
+modules: docs/docsScreen.ts style.css docs/tickTree.ts
+preconditions: Documents, with the Folders pane on show and an organisation tree of three levels or more; the Filters pane available
+steps:
+1. Look at the arrows beside the folders that have folders under them.
+2. Open the Filters pane and look at the arrows in a filter's tree, beside the folder tree.
+3. Press an arrow in the folder tree, then press it again.
+expected: step 1 each is a clear arrow, dark, not a small grey dot; step 2 the two trees' arrows are the same size and colour; step 3 the branch folds and opens, the arrow turning with it; a folder with nothing under it has no arrow and its name stays in line with the others.
+
+### UAT-DOC-147 — The health check leaves out a column nobody uses, and its export names each file's kind
+persona: controller
+modules: docs/model.ts docs/healthReport.ts docs/rows.ts
+preconditions: you are a document controller; a site where NO document has a document ID (the column is mapped and unused); for step 4, a site or library where some documents have one and some do not
+steps:
+1. Open Document control health and let the scan finish.
+2. Read the findings, and the grey "Not checked" lines above them.
+3. Press Export CSV and open the file.
+4. On the site where some documents have an ID: run the health check.
+expected: step 2 there is no "No document ID" finding; one line reads "Not checked: Document ID — no document has one, so its check is not shown."; the figure "N of M documents have no warnings" is what it was; step 3 the file has a "File type" column after "Document" reading Word, Excel, PowerPoint, Visio or PDF, or the extension in capitals for anything else; step 4 "No document ID" is listed, with only the documents that have none.
+
+### UAT-DOC-148 — "View as user" shows Documents as a reader has it
+persona: superadmin
+modules: docs/docsScreen.ts docs/readerPerms.ts viewAs.ts
+preconditions: you are a super admin who is ALSO a document controller and the named owner of at least one approved document; a standards library, a working library and Managed Records in view
+steps:
+1. In Settings choose View as → user, then open Documents.
+2. Look at the top of the screen, the ⋮ menu beside the view buttons, and "＋ Add document".
+3. Open a document you own. Read its ⋯ menu, the card at the top of its details, and History.
+4. Open the ⋯ on a row in the list.
+5. Press "Exit view as" in the banner, staying on Documents.
+expected: step 2 a line under the title reads "Viewing as a user. Documents still lists what your own SharePoint rights show."; the ⋮ menu has no controller entries (no ingestion, no health report, no groups, no Settings links); "＋ Add document" offers working libraries only, or is absent where you may add to none; step 3 the ⋯ menu has no Edit properties, Replace content, Start revision, Mark superseded or Mark obsolete; there is no decision card asking you to act; History lists versions with no "Open ↗" links; step 4 the same: nothing a reader does not get; step 5 with no reload, the line goes and every control is back. Drafts a real reader would not be sent can still be in the list: that is said by the line, and is not a failure.

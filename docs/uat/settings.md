@@ -520,3 +520,17 @@ steps:
 3. Open help on the matrix five more times, and reopen Settings → Help.
 4. Close and reopen the app, open Priorities and read the load readout. Then press Help.
 expected: step 1 the matrix reads "1 of N", N being the people on the roster; screens nobody has opened read "0 of N"; the figures arrive a moment after the page and never hold it back; there is no name anywhere, and pressing a figure does nothing; step 2 the Improvement list reads "1 of N"; step 3 the matrix still reads "1 of N": a person counts once a screen; step 4 the list of reads at start has no line for help's words; help opens with the app's own words in place, and Help carries no dot on a screen you have already opened (the record moved to its own column and nothing was lost).
+
+## Journey 11 — Document roles (issue review 2026-12-17)
+
+### UAT-SET-043 — A controller is always an owner/approver
+persona: superadmin
+modules: screens/settings.ts docs/groupMembers.ts docs/groupRule.ts
+preconditions: you are a super admin who owns both document groups in Entra; a test person who is in neither group; if there is one, a person who is a controller and NOT in the owners and approvers group
+steps:
+1. Settings → Users. On the test person's row tick Controller.
+2. Point at the Owner/approver box on that row and try to untick it.
+3. Settings → Access control → the owners and approvers group → Members…. Find the test person and try Remove.
+4. Back in Users, untick Controller for the test person and confirm. Then untick Owner/approver.
+5. Find the person who is a controller outside the owners group. Read their row, then tick Owner/approver.
+expected: step 1 Owner/approver ticks itself and greys, and the row says "Also an owner/approver, as every controller is."; step 2 it cannot be unticked, and its hover reads "Every controller is an owner/approver. Untick Controller first."; step 3 Remove is greyed for them with "Every controller is an owner/approver. Remove them from Document controllers first."; step 4 after Controller is unticked the Owner/approver box is free again and stays ticked (the membership stays, as before); unticking it asks first and then removes them; step 5 their Owner/approver box is unticked with "A controller should be an owner/approver." beside it; ticking it adds them and the note goes.

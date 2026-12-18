@@ -3405,6 +3405,15 @@ export function controlHealth(
   ) => {
     if (hits.length > 0) issues.push({ key, level, title, detail, docs: hits });
   };
+  /** A "no value in this column" finding. Where EVERY document scanned
+   *  has none, the site does not use the column: that is not a finding
+   *  against 2,000 documents, it is one line (issue review 2026-12-17,
+   *  issue 13). Only for these: a finding such as an unreadable review
+   *  date on every document is a real fault and stays. */
+  const addUnlessUnused = (key: string, title: string, detail: string, hits: ControlDoc[], unused: string) => {
+    if (docs.length > 0 && hits.length === docs.length) skipped.push(unused);
+    else add(key, "info", title, detail, hits);
+  };
   // the lifecycle checks answer only for CONTROLLED documents
   const controlled = docs.filter((d) => d.controlled);
   const approved = controlled.filter((d) => d.stage === "approved");
@@ -3482,22 +3491,22 @@ export function controlHealth(
   }
 
   if (roles.docType) {
-    add(
+    addUnlessUnused(
       "noDocType",
-      "info",
       "No document type",
       "The type drives templates, tiles and filtering.",
-      docs.filter((d) => d.docType.trim() === "")
+      docs.filter((d) => d.docType.trim() === ""),
+      "Document type — no document has one, so its check is not shown."
     );
   }
   if (roles.documentId) {
-    add(
+    addUnlessUnused(
       "noDocumentId",
-      "info",
       "No document ID",
       "A controlled document that cannot be cited by number is hard to " +
         "reference from other documents and records.",
-      docs.filter((d) => d.documentId.trim() === "")
+      docs.filter((d) => d.documentId.trim() === ""),
+      "Document ID — no document has one, so its check is not shown."
     );
   }
 

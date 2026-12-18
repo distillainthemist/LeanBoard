@@ -398,6 +398,30 @@ describe("controlHealth", () => {
   });
   const keys = (r: { issues: { key: string }[] }) => r.issues.map((i) => i.key);
 
+  // issue review 2026-12-17, issue 13: a site that does not number its
+  // documents had "No document ID" against all 2,000 of them
+  it("a column no document uses is one line, not a finding against every document", () => {
+    const none = [doc({ documentId: "" }), doc({ itemId: 2, documentId: " " }), doc({ itemId: 3, documentId: "" })];
+    const r = controlHealth(none, ALL, NOW);
+    expect(keys(r)).not.toContain("noDocumentId");
+    expect(r.skipped).toEqual(["Document ID — no document has one, so its check is not shown."]);
+    // the same for a site that sets no document types
+    const untyped = controlHealth([doc({ docType: "" }), doc({ itemId: 2, docType: "" })], ALL, NOW);
+    expect(keys(untyped)).not.toContain("noDocType");
+    expect(untyped.skipped).toEqual(["Document type — no document has one, so its check is not shown."]);
+  });
+  it("a site that does number its documents still sees the ones without", () => {
+    const r = controlHealth([doc(), doc({ itemId: 2, documentId: "" }), doc({ itemId: 3, documentId: "" })], ALL, NOW);
+    const hit = r.issues.find((i) => i.key === "noDocumentId");
+    expect(hit?.docs.map((d) => d.itemId)).toEqual([2, 3]);
+    expect(hit?.level).toBe("info");
+    expect(r.skipped).toEqual([]);
+  });
+  it("only a 'no value' finding is treated so: a fault on every document is still reported", () => {
+    const r = controlHealth([doc({ reviewIso: "", reviewText: "next spring" }), doc({ itemId: 2, reviewIso: "", reviewText: "soon" })], ALL, NOW);
+    expect(keys(r)).toContain("reviewUnreadable");
+  });
+
   it("reports nothing for a healthy corpus", () => {
     const r = controlHealth([doc(), doc({ itemId: 2 })], ALL, NOW);
     expect(r.issues).toEqual([]);

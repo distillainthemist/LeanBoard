@@ -28,7 +28,7 @@ import {
 import { DocLibrary } from "./docsStore";
 import { renderListPage } from "./data";
 import { fetchRegionalSettings } from "./sp";
-import { DocRow, buildRenderViewXml, formatDayMonthYear } from "./rows";
+import { fileKindOf, DocRow, buildRenderViewXml, formatDayMonthYear } from "./rows";
 import { toCsv } from "./views";
 
 export interface ControlHealthOpts {
@@ -107,6 +107,7 @@ export function openControlHealth(opts: ControlHealthOpts): void {
           issue.level === "warn" ? "Warning" : "Information",
           issue.title,
           d.name,
+          fileKindOf(d.name),
           d.libName,
           d.owner,
           d.documentId,
@@ -117,7 +118,7 @@ export function openControlHealth(opts: ControlHealthOpts): void {
       }
     }
     const csv = toCsv(
-      ["Level", "Finding", "Document", "Library", "Owner", "Document ID", "Next review", "Review source", "People"],
+      ["Level", "Finding", "Document", "File type", "Library", "Owner", "Document ID", "Next review", "Review source", "People"],
       rows
     );
     const blob = new Blob(["﻿" + csv], { type: "text/csv;charset=utf-8" });

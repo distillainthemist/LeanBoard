@@ -9,6 +9,8 @@
 // lead-time item) — filtering that silently applied to loaded rows only
 // would lie about the corpus.
 
+import { viewAsRole } from "../viewAs";
+import { readerPerms } from "./readerPerms";
 import { orgRef } from "../../../shared/schema/orgAddress";
 import { mountTermCascade } from "../../../shared/ui/termCascade";
 import { requiredMark } from "./fieldEditors";
@@ -333,6 +335,20 @@ export function mountDocs(
     /** listId → what SharePoint says this user may do. Primed for the
      *  writable libraries at mount, so the kebab can answer instantly. */
     const permsByLib = new Map<string, BasePermissions>();
+    /** "View as user" (issue review 2026-12-17, issue 11): Documents
+     *  decides by SharePoint standing, which View as never touched, so a
+     *  super admin "viewing as a user" kept every controller and owner
+     *  tool. While it holds, the screen shows what a READER gets:
+     *  no controller, pool, owner, approver, reviewer or editor
+     *  standing, and a reader's rights on a library (`readerPerms`).
+     *  Display only, like View as everywhere: SharePoint still answers
+     *  with this person's own rights, so the LIST can hold drafts a real
+     *  reader would not be sent. Read live — it changes under the screen. */
+    const asUser = (): boolean => viewAsRole() === "user";
+    const permsOf = (listId: string): BasePermissions | undefined => {
+      const mine = permsByLib.get(listId);
+      return mine !== undefined && asUser() ? readerPerms(mine, byListId.get(listId)?.libType ?? "") : mine;
+    };
     /** The site's date order — a review column without an ISO twin is
      *  read from its display text (residual issue 3, 2026-10-20). */
     let siteLocaleId = 1033;
@@ -395,7 +411,7 @@ export function mountDocs(
     const canWriteIn = (lib: DocLibrary | null | undefined): boolean =>
       lib != null &&
       (lib.libType === "working" || lib.libType === "revision") &&
-      (permsByLib.get(lib.listId.toLowerCase())?.edit ?? false);
+      (permsOf(lib.listId.toLowerCase())?.edit ?? false);
 
     /** Where check-out/check-in/discard are offered. Working and
      *  revision libraries always (4B); a STANDARD joins them while it is
@@ -406,7 +422,7 @@ export function mountDocs(
     const canEditContent = (lib: DocLibrary | null | undefined, row: DocRow): boolean => {
       if (canWriteIn(lib)) return true;
       if (lib?.libType !== "standard") return false;
-      if (!(permsByLib.get(lib.listId.toLowerCase())?.edit ?? false)) return false;
+      if (!(permsOf(lib.listId.toLowerCase())?.edit ?? false)) return false;
       const stage = stageOfRow(row);
       return stage === "draft" || stage === "inReview";
     };
@@ -620,7 +636,12 @@ export function mountDocs(
       });
       adminReady = remembered !== null ? Promise.resolve() : live;
     }
-    const docAdmin = () => meIsController;
+    const docAdmin = () => meIsController && !asUser();
+    /** Pool standing, the super admin's diagnostics and the app role, as
+     *  the screen should treat them (a reader's while viewing as a user). */
+    const inPool = (): boolean | null => (asUser() ? false : meInPool);
+    const superHere = (): boolean => meIsSuper && !asUser();
+    const roleHere = (): string => (asUser() ? "user" : myRole);
     /** The timing readout on the status line is a diagnostic for super
      *  admins (Ben, 2026-10-12) — everyone else reads the plain count. */
     let meIsSuper = false;
@@ -655,7 +676,7 @@ export function mountDocs(
     const controllerScope = (): Promise<{ site: string; branch: SiteBranch | null }> => {
       scopeP ??= (async () => {
         await Promise.all([myProfileReady, adminReady]);
-        const site = scopedSite({ isController: docAdmin(), isSuper: meIsSuper, site: myProfile.site });
+        const site = scopedSite({ isController: docAdmin(), isSuper: superHere(), site: myProfile.site });
         if (site === "" || app.orgSetId === "") return { site, branch: null };
         const walk = await cachedTermPaths(app.siteUrl, app.orgSetId, 6, 6000).catch(() => null);
         return { site, branch: walk === null ? null : siteBranchOf(site, walk.nodes) };
@@ -789,21 +810,21 @@ export function mountDocs(
         (emails(reviewersInternal).length > 0 ||
           (row.values[reviewersInternal] ?? "").trim() !== "");
       return {
-        isApprover: myEmail !== "" && approvers.includes(myEmail),
+        isApprover: !asUser() && myEmail !== "" && approvers.includes(myEmail),
         hasApprovers: outsideApprovers,
         hasReviewers,
-        isOwner: myEmail !== "" && owners.includes(myEmail),
-        isReviewer: myEmail !== "" && emails(reviewersInternal).includes(myEmail),
+        isOwner: !asUser() && myEmail !== "" && owners.includes(myEmail),
+        isReviewer: !asUser() && myEmail !== "" && emails(reviewersInternal).includes(myEmail),
         // known once the panel has read the history (reviewStates)
         reviewDone: reviewStates.get(row.uniqueId)?.mineDone,
         reviewsOpen: reviewStates.get(row.uniqueId)?.outstanding.length,
         // named owner, not in the group (issue 8): Approve would fail at
         // check-out — the overlay explains instead (unknown pool = open)
-        ownerOutsidePool: myEmail !== "" && owners.includes(myEmail) && meInPool === false && !docAdmin(),
+        ownerOutsidePool: myEmail !== "" && owners.includes(myEmail) && inPool() === false && !docAdmin() && !asUser(),
         isAdmin: docAdmin(),
         // a granted revision editor (5G3) — may drive THIS document's
         // next cycle, never sign anything off
-        isEditor: myEmail !== "" && emails(revEditorsInternal).includes(myEmail),
+        isEditor: !asUser() && myEmail !== "" && emails(revEditorsInternal).includes(myEmail),
       };
     };
     /** The commands this row offers this user — only ever for standards,
@@ -1417,7 +1438,7 @@ export function mountDocs(
         const g = lifecycleGatesFor(row);
         return g.isOwner || g.isAdmin;
       }
-      return permsByLib.get(row.listId.toLowerCase())?.edit ?? false;
+      return permsOf(row.listId.toLowerCase())?.edit ?? false;
     };
     /** The tags column with a term set, when the site maps one. */
     const tagsColOf = (): SiteColumn | null => siteDict.columns.find((c) => c.role === "tags" && c.termSetId !== "" && columnOffered(c)) ?? null;
@@ -3552,10 +3573,10 @@ export function mountDocs(
      *  answer of "unknown" gates OPEN: SharePoint stays the hard gate,
      *  and a Graph hiccup must not strand a legitimate author. */
     const canAddTo = (l: DocLibrary): boolean => {
-      if (!(permsByLib.get(l.listId.toLowerCase())?.add ?? false)) return false;
+      if (!(permsOf(l.listId.toLowerCase())?.add ?? false)) return false;
       if (l.libType === "working" || l.libType === "revision") return true;
       if (l.libType !== "standard") return false;
-      return meInPool !== false || docAdmin();
+      return inPool() !== false || docAdmin();
     };
     void permsReady.then(() => {
       if (libraries.some(canAddTo) && !favMode) addBtn.style.display = "";
@@ -3567,7 +3588,7 @@ export function mountDocs(
         // when a staging library is configured. Unknown pool gates OPEN
         // (the staging library's own permissions are the hard gate).
         const upload =
-          meInPool !== false || docAdmin() ? await resolveStaging() : undefined;
+          inPool() !== false || docAdmin() ? await resolveStaging() : undefined;
         openAddDocument({
           site: app.siteUrl,
           upload,
@@ -3626,6 +3647,30 @@ export function mountDocs(
       topKebab.style.display = "none";
     }
     main.appendChild(titleRow);
+    // "View as user" is display only: say what it cannot change
+    const viewAsNote = el("div", "app-settings-note app-docs-viewasnote", "Viewing as a user. Documents still lists what your own SharePoint rights show.");
+    viewAsNote.style.display = asUser() ? "" : "none";
+    main.appendChild(viewAsNote);
+    {
+      let was = asUser();
+      const onViewAs = (): void => {
+        if (dead || asUser() === was) return;
+        was = asUser();
+        viewAsNote.style.display = was ? "" : "none";
+        // what the screen shows by standing is painted again, and the
+        // list is drawn afresh (its rows carry their own commands)
+        scopeP = null;
+        addBtn.style.display = libraries.some(canAddTo) && !favMode ? "" : "none";
+        for (const fn of standingWatchers) fn();
+        void load(false);
+      };
+      window.addEventListener("leanboard:viewas", onViewAs);
+      window.addEventListener("hashchange", onViewAs);
+      innerCleanups.push(() => {
+        window.removeEventListener("leanboard:viewas", onViewAs);
+        window.removeEventListener("hashchange", onViewAs);
+      });
+    }
 
     const libNames = favMode
       ? "Favourites"
@@ -3643,7 +3688,7 @@ export function mountDocs(
      *  site's or the whole company's. `docs/sharedViews.ts` says who
      *  sees and who manages which. */
     let shared: SharedView[] = parseSharedViews(app.sharedViewsJson);
-    const viewsWho = () => ({ role: myRole, site: myProfile.site, isController: docAdmin() });
+    const viewsWho = () => ({ role: roleHere(), site: myProfile.site, isController: docAdmin() });
     const sharedIs = (v: SharedView, site: string, name: string): boolean => v.name === name && v.site.trim().toLowerCase() === site.trim().toLowerCase();
     const activeSaved = (): DocView | null => {
       if (activeShared !== null) return shared.find((v) => sharedIs(v, activeShared ?? "", activeViewName)) ?? null;
@@ -3753,7 +3798,7 @@ export function mountDocs(
     const openFieldList = () => {
       void Promise.all([import("./fieldUi/entry"), import("./fieldUi/store")]).then(([{ openFieldInterfacesList }, { listInterfaces }]) =>
         openFieldInterfacesList({
-          who: { role: myRole, site: myProfile.site },
+          who: { role: roleHere(), site: myProfile.site },
           list: listInterfaces,
           go: (hash) => {
             window.location.hash = hash;
@@ -4887,7 +4932,7 @@ export function mountDocs(
         const scrolled: { el: Element | Window; top: number }[] = [{ el: window, top: window.scrollY }];
         for (const e of Array.from(wrap.querySelectorAll<HTMLElement>("*"))) if (e.scrollTop > 0) scrolled.push({ el: e, top: e.scrollTop });
         closeViewer = openDocViewer({
-          previewReadout: meIsSuper,
+          previewReadout: superHere(),
           onClose: () => {
             requestAnimationFrame(() => {
               for (const s of scrolled) {
@@ -4904,7 +4949,7 @@ export function mountDocs(
           // view-only reader (Restricted View) gets SharePoint's own
           // viewer, no download, and the current version in place of
           // a history that would be refused (issues 7, 14, 15)
-          perms: permsByLib.get((lib?.listId ?? row.listId).toLowerCase()) ?? null,
+          perms: permsOf((lib?.listId ?? row.listId).toLowerCase()) ?? null,
           // collapsed is the default (5I) — a task-list open, or a
           // document this user holds, arrives with work to do
           detailsOpen: openOpts?.details ?? needsMyActivity(row, lib),
@@ -5666,7 +5711,7 @@ export function mountDocs(
       // (Ben, 2026-08-02). The link carries the site-scoped viewer URL
       // immediately and upgrades to the converted-PDF one when the drive
       // resolves — a cached lookup, so normally before the click.
-      const rowPerms = permsByLib.get((lib?.listId ?? row.listId).toLowerCase()) ?? null;
+      const rowPerms = permsOf((lib?.listId ?? row.listId).toLowerCase()) ?? null;
       const viewOnly = rowPerms !== null && !rowPerms.open;
       let bestPdf = viewOnly && row.ext !== "pdf" ? viewerPageUrl(app.siteUrl, row) : pdfViewUrlFor(app.siteUrl, "", row);
       const openPdf = el("a", "app-cp-menu-item", viewOnly ? "Open in viewer ↗" : "Open PDF ↗") as HTMLAnchorElement;
@@ -5831,8 +5876,8 @@ export function mountDocs(
         bootNoteShown = false;
         return;
       }
-      const timed = loadNote === "" || !meIsSuper ? "" : ` · ${loadNote}`;
-      status.title = meIsSuper ? loadDetail : "";
+      const timed = loadNote === "" || !superHere() ? "" : ` · ${loadNote}`;
+      status.title = superHere() ? loadDetail : "";
       if (error !== "") {
         status.textContent = `Something refused: ${error}${timed}`;
         return;
@@ -6389,7 +6434,7 @@ export function mountDocs(
               if (handle().isOpen) paint();
             });
           };
-          if (myRole === "superadmin") {
+          if (roleHere() === "superadmin") {
             const sharedB = el("button", "app-btn", "Save for…") as HTMLButtonElement;
             sharedB.title = "A view everyone at a site sees, or everyone in the company";
             sharedB.addEventListener("click", () => {
@@ -6932,7 +6977,7 @@ export function mountDocs(
           "(search text is not applied).",
         exportRegister
       );
-      if (docAdmin() || meIsSuper) {
+      if (docAdmin() || superHere()) {
         item(
           "Change properties…",
           "Change one or more properties on every document the current filters match. A preview comes first.",
@@ -7142,7 +7187,7 @@ export function mountDocs(
       // report 10) — the approved-only default is for readers; a view,
       // a task scope or Favourites keep their own answer
       whenStanding(() => {
-        if (bootView === null && !favMode && taskFilter === null && statusInternal !== "" && onlyApproved && (meIsController || meIsSuper)) {
+        if (bootView === null && !favMode && taskFilter === null && statusInternal !== "" && onlyApproved && (docAdmin() || superHere())) {
           onlyApproved = false;
           paintChips();
         }

@@ -579,3 +579,44 @@ changes anywhere in the round.
 On hold, not in any tranche: 10 and 2 (both waiting on their reporters).
 
 ## Build and test, by tranche
+
+### Tranche 1 — issues 16, 13, 14, 11 (built 2026-12-18)
+
+- **Changed since the decision:** nothing that needed Ben. Building
+  started with the build-order message, as the revised process says.
+- **Built:**
+  - **16.** `.app-docs-caret` (`app/src/style.css`): the arrow at
+    17 px in `#3d3a33`, the filter tree's own; the 44 px press area
+    unchanged.
+  - **13.** `addUnlessUnused` in `controlHealth` (`docs/model.ts`): a
+    "no value in this column" finding true of every document scanned
+    is one "Not checked" line. `fileKindOf` (`docs/rows.ts`) and a
+    "File type" column in the CSV (`docs/healthReport.ts`).
+  - **14.** `docs/groupRule.ts` (new, pure): `poolBox`, `mayLeavePool`
+    and the four lines of words. The Users register locks a
+    controller's Owner/approver box and says why as Controller is
+    ticked (`screens/settings.ts`); the Members dialog greys Remove for
+    a controller; `removeFromGroup` (`docs/groupMembers.ts`) refuses it
+    whichever road asks.
+  - **11.** `asUser` in `docs/docsScreen.ts`, read live: `docAdmin()`,
+    `inPool()`, `superHere()`, `roleHere()`, `permsOf()` over
+    `docs/readerPerms.ts` (new, pure), and `lifecycleGatesFor`. A line
+    under the title while it holds; the screen repaints when View as
+    changes, with no reload.
+- **Differs from the decision** (details, none needing him):
+  - 11: the sentence is under Documents' own title, NOT in the top
+    banner — the banner is drawn by the shell, which stands 778 bytes
+    under its size ceiling. "＋ Add document" is not hidden outright: a
+    general user may add to working libraries, so it offers those and
+    nothing else.
+  - 13: the "true of every document" rule is applied to the two "no
+    value" findings (document ID, document type), not to every
+    information finding: an unreadable review date on every document
+    is a real fault and must still show.
+  - 14: in the Members dialog the refusal ends "Remove them from
+    Document controllers first", there being no box to untick.
+- **Not seen running:** ALL of it — Documents needs SharePoint, and the
+  group ticks write to Entra; dev has no harness for the register. The
+  rules are unit-tested (the health rule, the file kinds, the pairing,
+  a reader's rights): 13 new tests, 2,448 in all.
+- UAT-DOC-146, 147, 148; UAT-SET-043.

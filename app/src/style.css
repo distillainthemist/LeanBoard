@@ -2535,10 +2535,12 @@ button.app-docs-navterm.app-docs-navterm-on {
 /* Phase 3a: the group-by tree, its carets, filter add, chooser */
 .app-docs-treerow { display: flex; align-items: center; gap: 0; min-height: 44px; }
 .app-docs-treerow > button.app-docs-navterm { flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
-/* Vault V1: 44×44 caret hit area, same small glyph */
+/* Vault V1: 44×44 caret hit area. The glyph is the filter tree's own
+   (button.app-docs-ftree-caret: 17px, #3d3a33) since issue review
+   2026-12-17, issue 16 — at 10px in grey it was read as a dot point */
 .app-docs-caret {
-  border: none; background: none; cursor: pointer; color: #6d675c;
-  width: 44px; min-height: 44px; flex: none; font-size: 10px; padding: 0; text-align: center;
+  border: none; background: none; cursor: pointer; color: #3d3a33;
+  width: 44px; min-height: 44px; flex: none; font-size: 17px; line-height: 1; padding: 0; text-align: center;
 }
 .app-docs-caret-none { width: 44px; flex: none; display: inline-block; }
 /* the saved-views menu (register kebab) */
