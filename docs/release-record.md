@@ -116,6 +116,61 @@ text stood in `CLAUDE.md` until 2026-12-10 and is unchanged from it.
   review's summary tiles and the task banner heading removed) is
   SOLUTION-CARRYING for the Utilities app only: prod imports the managed
   solution; the LeanBoard app is unchanged. No schema change.
+  v0.110.0 (2026-12-19, app-only, no schema; Utilities unchanged: THE
+  ISSUE REVIEW OF 2026-12-17, `docs/issue-review-2026-12-17.md`, cut at
+  Ben's word ("Cut the release") — the FIRST round run by the revised
+  instructions (`docs/issue-review-prompt.md`, 2026-12-18): 17 issues,
+  one on the fix track, thirteen design items each decided once, two
+  put on hold by Ben to ask their reporters (10, edits made in Word
+  lost at check-in; 2, "archived" initiatives in the link picker); all
+  six tranches built first and ONE test walk after them, as he asked.
+  WHAT IT CARRIED. **Documents:** "Show only approved" means HAS AN
+  APPROVED VERSION IN FORCE — an approved document under revision stays
+  listed for the people with draft rights, marked "revision of v2.0",
+  and the viewer tells a person shown such a draft which version is in
+  force, with one press to it for owners and controllers (15); a
+  records library is offered in "＋ Add document" to whoever SharePoint
+  lets add there, and a record lands PUBLISHED, Approved and effective
+  today (12); "View as user" shows Documents as a reader has it, display
+  only (11); the health check leaves out a "no value" finding that is
+  true of every document and says so in one line, and its CSV names
+  each file's kind (13); a controller is ALWAYS an owner/approver —
+  the box is locked, and the Members dialog refuses the removal (14);
+  the folder tree's arrows read as arrows (16). **Actions:** a press of
+  the complete circle is undone exactly, and offered ("Completed.
+  Undo") (1); an action that needs support shows a chip in the site's
+  Flagged colour (8); the Who boxes on an initiative's board carry each
+  person's role (9). **Priorities and Improvement:** a priority's
+  "Updates" tab (it was "Commentary", for the primary initiative alone)
+  covers every initiative's latest update and what was lately said on
+  its actions, read only when opened (6, 7); "Duplicate…" on an
+  initiative opens the create form filled in (3, 4, 5). **A MESSAGE IS
+  NEVER SENT BY ITSELF (17):** eleven places that sent a Teams card as
+  a side effect now OFFER it — "Send on Teams", "Send by email", "Don't
+  tell them" — and a step that hands work to someone must be answered
+  before its dialog closes; this REVERSES the hand-over rule of
+  2026-11-26, at Ben's own direction; `tools/tell-gate.mjs` keeps it.
+  PROD: install the app, then lock older builds; nothing to import,
+  nothing to set. PEOPLE WILL NOTICE: no Teams card arrives on Submit
+  for review or any other hand-over unless the sender presses a
+  button; the Commentary tab is named Updates; the dot returns once on
+  a priority's "?" (the popup gained two callouts). SEEN BY BEN ON DEV:
+  tests 1 to 13 and 14 — the folder arrows, the health check, the
+  controller tick, View as, the approved filter and the viewer's line,
+  the undo, the chip, the roles, the Updates tab, Duplicate, a record
+  added and published (the probe the build could not run), a document
+  hand-over answered by email with no Teams card. WENT OUT UNSEEN, and
+  recorded as unseen: test 15 — the Issues desk's reply and status
+  change asking how to tell the reporter, a UAT run's panel ("Test in
+  production", Ben); the answers import's choice of Teams, email or
+  nobody; in test 14, a reviewer let in and a tag proposal answered
+  (he passed the test without saying which parts he reached); a
+  reviewer who is neither owner nor controller getting the viewer's
+  line without its link; a shared action's last part undone; a person
+  already left as "controller, not owner/approver"; a record added in
+  PRODUCTION's records library, whose settings may differ from dev's.
+  The rules it left are in CLAUDE.md: "Telling people", and the
+  2026-12-17 lines under Documents, Actions and Priorities.)
   v0.109.0 (2026-12-18, SOLUTION-CARRYING: two columns,
   `ben_helpwords` on `ben_ltksitesettings` and `ben_helpseen` on
   `ben_ltkuserprefs`, no new table; Utilities unchanged: HELP CALLOUTS,

@@ -865,3 +865,7 @@ him at the end of the round, not assumed.)
 (test 14 with two parts unconfirmed). Test 15 was not run on dev: Ben
 said "Test in production." That is not, by itself, his word to cut a
 release, so he was asked.
+
+**Ben, 2026-12-19: "Cut the release, great work".** Released as
+v0.110.0, app-only. Test 15 goes out unseen and is his to run in
+production. Close-out (phase 4) follows the release.
