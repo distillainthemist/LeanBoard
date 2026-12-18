@@ -40,7 +40,7 @@ review request's automatic Teams card is the case that breaks it.
 | 7 | e637d42d-cff9-f111-a2d0-7ced8da2c4f3 | Comments not showing outside of action. | Enhancement | Design, cluster B | | | | | Planned |
 | 8 | ddef1e54-cbf9-f111-a2d0-6045bdc4133d | Flagged for Support Visual | Design gap | Design | | | | | Planned |
 | 9 | 6427e18e-c9f9-f111-a2d0-7c1e528a7790 | Assigning the 'Who' in an initiative now carrying forward into action | Design gap | Design | | | | | Planned |
-| 10 | 8e1ee609-1ef9-f111-a2d0-7ced8da2c4f3 | Edits won't save | Unconfirmed: defect or training | Design (question first) | | | | | Planned |
+| 10 | 8e1ee609-1ef9-f111-a2d0-7ced8da2c4f3 | Edits won't save | Unconfirmed: defect or training | Design (question first) | On hold | | Ben is reviewing it with the reporter (2026-12-18) | | On hold |
 | 11 | ca6f9902-fff8-f111-a2d0-6045bdc41cd5 | View as user doesn't work | Defect + enhancement | Design | | | | | Planned |
 | 12 | 03834392-f3f8-f111-a2d0-6045bdc41cd5 | Unable to upload to Managed Records library | Design gap | Design | | | | | Planned |
 | 13 | 5610255b-f3f8-f111-a2d0-6045bdc41cd5 | Doc control health report shows Doc ID | Design gap + enhancement | Design | | | | | Planned |
@@ -237,3 +237,23 @@ review request's automatic Teams card is the case that breaks it.
 - **Risk & rollback:** the publish-on-add recipe is unmeasured on a
   records library. If the probe fails, this comes back to Ben as an
   exception before anything is built.
+
+### [8e1ee609-1ef9-f111-a2d0-7ced8da2c4f3] Edits won't save (issue 10) — ON HOLD
+
+- **Asked first (2026-12-18):** how the reporter got the document into
+  desktop Word — "Download file", "Edit source ↗" then "Open in desktop
+  app", another way, or unknown.
+- **Ben: "Let's place this issue on hold, and I'll review with her."**
+  No option was offered and nothing is decided. It is NOT built in this
+  round unless he comes back with her answer before the build order.
+- **What the code check found, for when it resumes:** a person holding
+  a revision is offered "Edit source ↗" (`docs/viewer.ts`, the card;
+  `editSourceUrl`, `docs/docsScreen.ts`: Word in the browser on the
+  SharePoint copy); "Download file" is on the same page for ticked
+  document types; the app's check-in checks in whatever SharePoint
+  holds and compares nothing. The reporter had a local copy holding her
+  changes ("Replace content" with it worked), so her edits were saved
+  on her computer, not in SharePoint: that fits a download, or Word
+  opening read-only and saving a copy. Confidence in any one cause: Low.
+- **Held for the options:** a check-in that changes nothing gives no
+  sign.
