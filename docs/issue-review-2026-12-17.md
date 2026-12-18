@@ -106,4 +106,20 @@ review request's automatic Teams card is the case that breaks it.
   review stays in a controller's list with the filter ticked, marked;
   a new draft never approved stays out; superseded and obsolete stay
   out; a reader's list is unchanged; a documents card shows the same.
-
+- **Decided (choice 2 of 2): what opening such a document shows —
+  option 1** (Ben, 2026-12-18: "Option 1"; the recommendation). When a
+  person is shown the draft of a revision, a line at the head of the
+  viewer's details reads "This is the draft of a revision. v<major>.0
+  is the approved version in force." Owners and controllers also get
+  "Open v<major>.0 ↗", opened as the History list opens an earlier
+  version (`versionUrl`; a new tab; a Word or Excel file downloads,
+  SharePoint has no web viewer for old versions). Reviewers and
+  approvers get the words without the link, by Ben's rule of 2026-08-13
+  (`opts.versionLinks`). Offered and not taken: showing the approved
+  copy first with a switch to the draft (needs a probe of whether an
+  earlier version can be previewed at all; an extra press for
+  revisers); nothing.
+- **Affected components:** `docs/docsScreen.ts`, `docs/docsCards.ts`,
+  `docs/viewer.ts`, `docs/rows.ts` or `docs/model.ts` (the one rule),
+  `docs/registerCells.ts` (the status cell), `docs/uat/documents.md`.
+- **Data / schema impact:** none.
