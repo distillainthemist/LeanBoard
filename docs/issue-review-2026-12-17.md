@@ -431,3 +431,41 @@ review request's automatic Teams card is the case that breaks it.
   on one tab; an initiative with no update says so; a confidential
   initiative or action the viewer may not see is left out; the tab adds
   no read until opened (the load readout).
+
+### [1abbabb7-f2f8-f111-a2d0-7ced8da2c4f3] Adding document roles defaults to both controller and ownwe/approver (issue 14)
+
+- **Where it stood:** Ben had already answered the reporter in the
+  thread (2026-12-17): deliberate, because a controller carries out
+  owner functions including a revision editor; "We will make a change
+  so this more explicit."
+- **Root cause:** the link is stated only in the Controller box's hover
+  text (`screens/settings.ts`, the Users register's Document roles);
+  the second box then reads as a tick the person can remove.
+- **What the code check found:** THE APP LETS THE PAIRING BE BROKEN —
+  unticking Owner/approver for a controller removes them from the
+  owners and approvers group while they stay a controller
+  (`removeFromGroup`, `docs/groupMembers.ts`); the same is possible in
+  the "Members…" dialog under Access control (`openGroupMembers`).
+- **Options offered:** 1 show the pairing and lock it; 2 words only;
+  3 make the two boxes independent (the reporter's request, against
+  Ben's reply); 4 do nothing.
+- **Decided: option 1** (Ben, 2026-12-18: "Choice 1"; the
+  recommendation).
+- **Change:** for a controller the Owner/approver box is ticked and
+  cannot be changed; on ticking Controller the row says "Also an
+  owner/approver, as every controller is."; the locked box's hover says
+  "Untick Controller first"; the Members dialog refuses the same
+  removal with the same words — ONE rule for both places.
+- **Stated to Ben with the options, to be built unless it grows:** a
+  person already left as "controller, not owner/approver" shows the
+  box unticked with a note "A controller should be an owner/approver",
+  and ticking it puts them back. It comes back to him only if it needs
+  more than that.
+- **Affected components:** `screens/settings.ts`,
+  `docs/groupMembers.ts`.
+- **Data / schema impact:** none (Entra group membership, as today).
+- **Test cases:** the reported scenario — ticking Controller ticks and
+  locks Owner/approver and says why; the locked box cannot be unticked
+  in the register or in Members…; unticking Controller frees it; a
+  person who is a controller outside the owners group is shown and can
+  be put right. Hosted, and it writes to Entra: Ben's check.
