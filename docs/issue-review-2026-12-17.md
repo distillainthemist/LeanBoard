@@ -831,3 +831,17 @@ him at the end of the round, not assumed.)
   panel's renamed buttons. 5 new tests; 2,487 in all.
 
 **The whole round on dev as ONE build, 2026-12-18** (below).
+
+### The round on dev, and its one test walk
+
+- **On dev 2026-12-18:** `v0.109.0-27-g4d9e8e22`, the push log reading "App pushed
+  successfully". Seven gates, both type checks, 2,487 tests, the build,
+  `chunk-report: OK` (shell 26,961 bytes of a 27,669 ceiling). App-only:
+  no table or column changed.
+- **Built in the round:** 16, 13, 14, 11, 15, 1, 8, 9, 6 + 7, 3 + 4 + 5,
+  12, 17. **On hold:** 10 and 2.
+- **The test walk** (Ben, hosted, one test a message; one round for
+  every tranche, as he asked):
+
+| # | Test | Issue | Result |
+|---|---|---|---|
