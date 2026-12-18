@@ -294,3 +294,40 @@ review request's automatic Teams card is the case that breaks it.
   or add controls, in the list, the viewer and its ⋯ menu; "Exit view
   as" brings them back without a reload; viewing as a site admin is
   unchanged.
+
+### [f0f68a90-fbf9-f111-a2d0-7ced8da2c4f3] Mark Complete tick circle withing action plan (issue 1)
+
+- **Root cause:** the circle completes an action on one press, by
+  design (`completeCircle`, `shared/ui/actionUi.ts`), and on an action
+  one person holds anyone who can use the board may press it.
+- **What the code check found:** UNDOING DOES NOT PUT THE ACTION BACK —
+  pressing again calls `reopenAction` (`shared/schema/actions.ts`),
+  which sets in-progress / Do whatever the action was before (decided
+  for a real reopen, report 21). The circle is one function drawn in
+  three places (an action's row in every list, the kanban card, the
+  Gantt's list). A shared action is already protected: the circle is
+  the viewer's own part and locked to others. The press saves at once
+  and the kanban card moves to Done, with nothing said.
+- **Options offered:** 1 keep one press with an exact, offered undo;
+  2 also ask before completing someone else's action; 3 remove the
+  circle from cards (the reporter's request); 4 do nothing.
+- **Decided: option 1** (Ben, 2026-12-18: "Option 1"; the
+  recommendation).
+- **Change:** after a press, a line on the card for a few seconds:
+  "Completed. Undo". Undo, or the circle pressed again in the same
+  sitting, restores EXACTLY what the action was — status, PDCA state
+  (so its column) and each person's part. A reopen later still goes to
+  Do / Doing (report 21 stands).
+- **Out of scope:** removing the circle; asking before a completion.
+- **Affected components:** `shared/ui/actionUi.ts` (`completeCircle`,
+  the row), `controls/ActionBoard/editor.ts` (card and Gantt list),
+  `shared/schema/actions.ts` (the exact restore, as a pure rule with
+  tests). `shared/` and `controls/` are touched: root typecheck.
+- **Data / schema impact:** none (the prior state is held for the
+  sitting, not stored).
+- **Test cases:** the reported scenario — a press by mistake on a card
+  in To do, then Undo: the card is back in To do in Plan, nobody's part
+  changed; the same from a list row; a completed action reopened the
+  next day goes to Doing; an action that needs endorsement, ticked and
+  undone, is back as it was; a shared action's own part, ticked and
+  undone.
