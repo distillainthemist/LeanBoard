@@ -145,6 +145,57 @@ export function reopenAction(a: { status: ActionStatus; pdca?: ActionPdca }): vo
   a.pdca = "do";
 }
 
+/** Everything a press of the complete circle can change on an action
+ *  (issue review 2026-12-17, issue 1): its status and PDCA state, the
+ *  endorsement, the completion stamp, the history, and each person's
+ *  part. Taken BEFORE the press, so a slip can be undone exactly — a
+ *  reopen (`reopenAction`) puts an action into Do whatever it was. */
+export interface TickState {
+  status: ActionStatus;
+  pdca?: ActionPdca;
+  verified?: Verification;
+  doneAt?: string;
+  history?: ActionHistoryEntry[];
+  parts: Assignee[];
+}
+
+export function tickStateOf(a: LtkAction): TickState {
+  return {
+    status: a.status,
+    ...(a.pdca !== undefined ? { pdca: a.pdca } : {}),
+    ...(a.verified !== undefined ? { verified: { ...a.verified } } : {}),
+    ...(a.doneAt !== undefined ? { doneAt: a.doneAt } : {}),
+    ...(a.history !== undefined ? { history: a.history.map((h) => ({ ...h })) } : {}),
+    parts: a.assignees.map((x) => ({ ...x, ...(x.doneBy ? { doneBy: { ...x.doneBy } } : {}) })),
+  };
+}
+
+/** Put an action back as it was before a press. Only what a press
+ *  changes is touched; a person added to the action since keeps their
+ *  own part. */
+export function restoreTick(a: LtkAction, was: TickState): void {
+  a.status = was.status;
+  if (was.pdca !== undefined) a.pdca = was.pdca;
+  else delete a.pdca;
+  if (was.verified !== undefined) a.verified = { ...was.verified };
+  else delete a.verified;
+  if (was.doneAt !== undefined) a.doneAt = was.doneAt;
+  else delete a.doneAt;
+  if (was.history !== undefined) a.history = was.history.map((h) => ({ ...h }));
+  else delete a.history;
+  const key = (x: { whoId: string; who: string }): string => (x.whoId !== "" ? x.whoId : `name:${x.who}`);
+  const before = new Map(was.parts.map((x) => [key(x), x]));
+  for (const x of a.assignees) {
+    const p = before.get(key(x));
+    if (p === undefined) continue;
+    x.done = p.done;
+    if (p.doneAt !== undefined) x.doneAt = p.doneAt;
+    else delete x.doneAt;
+    if (p.doneBy !== undefined) x.doneBy = { ...p.doneBy };
+    else delete x.doneBy;
+  }
+}
+
 export const ACTION_STATUSES: ActionStatus[] = [
   "open",
   "in-progress",

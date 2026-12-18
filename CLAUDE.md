@@ -507,6 +507,16 @@ workflow (the asset is replaced) and import again.
     raiser, never the writer), the mark `ActionComment.told`, the host
     hook `setActionCommentTeller`; `mergeComments` keeps the mark from
     either copy.
+    A press of the complete circle is undone EXACTLY: `tickStateOf`
+    before the press, `restoreTick` to put it back
+    (`shared/schema/actions.ts`); `completeCircle` remembers it for the
+    sitting and offers "Completed. Undo". `reopenAction` (into Do) is
+    for a reopen with nothing remembered, as report 21 decided — never
+    use it to undo a press. Anything new that a press changes on an
+    action goes into `TickState`. The support flag is `supportFlag()`,
+    a chip in `--ltk-flag`; a card's left edge means done / overdue /
+    open and nothing else. An initiative's people reach an action form
+    with their role (`assigneesFrom`, `Person.role`).
     Closing a shared action from its dialog is
     `shared/ui/closingParts.ts`: Closed ASKS and does the parts,
     leaving Closed puts back what closing did, a circle pressed by hand

@@ -206,7 +206,7 @@ export function mountCardEditor(
     ]);
     // initiative boards: the role-holders front the assignee picker,
     // like a meeting's participants (the roster stays behind the search)
-    let initiativePeople: { whoId: string; who: string }[] = [];
+    let initiativePeople: { whoId: string; who: string; role?: string }[] = [];
     // an adjusted meeting's cards live in its override manifest, not
     // (necessarily) the board's own
     const manifest = board

@@ -997,6 +997,9 @@ export class ActionBoardEditor {
     if (moved) head.appendChild(moved);
     const said = commentGlyph(a);
     if (said) head.appendChild(said);
+    // needs support: a chip in the card's top row (issue review
+    // 2026-12-17, issue 8); the left edge keeps meaning done / overdue
+    if (a.escalated) head.appendChild(supportFlag());
     if (this.grouping() !== "issue" && a.issue.trim() !== "") {
       head.appendChild(el("div", "ltk-ab-card-issue", a.issue));
     }
@@ -1047,12 +1050,7 @@ export class ActionBoardEditor {
     if (a.due !== "") {
       const dueEl = el("span", undefined, `Due ${a.due}`);
       if (isOverdue(a)) dueEl.style.color = this.overdueColor();
-      if (a.escalated) {
-        dueEl.appendChild(supportFlag());
-      }
       meta.appendChild(dueEl);
-    } else if (a.escalated) {
-      whoEl.appendChild(supportFlag());
     }
     card.appendChild(meta);
 

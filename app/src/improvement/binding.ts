@@ -131,20 +131,24 @@ export async function initiativeContext(boardId: string): Promise<InitiativeCont
   return { i, imp: parseImprovementSettings(impRaw), tpl };
 }
 
-function assigneesFrom(i: Initiative, imp: ImprovementSettings): { whoId: string; who: string }[] {
+/** The people of an initiative, for its action forms — each with the
+ *  role they hold on it, in the initiative's own words, in the roles'
+ *  order (issue review 2026-12-17, issue 9: the roles were left off and
+ *  every box read alike). A person in two roles shows the first. */
+export function assigneesFrom(i: Initiative, imp: ImprovementSettings): { whoId: string; who: string; role: string }[] {
   const seen = new Set<string>();
-  const out: { whoId: string; who: string }[] = [];
-  const add = (p: { whoId: string; who: string }) => {
+  const out: { whoId: string; who: string; role: string }[] = [];
+  const add = (p: { whoId: string; who: string }, role: string) => {
     const key = p.whoId !== "" ? p.whoId : p.who;
     if (p.who === "" || seen.has(key)) return;
     seen.add(key);
-    out.push({ whoId: p.whoId, who: p.who });
+    out.push({ whoId: p.whoId, who: p.who, role });
   };
-  for (const people of Object.values(i.roles)) for (const p of people) add(p);
+  for (const [key, people] of Object.entries(i.roles)) for (const p of people) add(p, i.snapshot.roleLabels[key] ?? key);
   const roleKeys = new Set([...Object.keys(i.roles), ...Object.keys(i.snapshot.roleLabels)]);
   for (const std of imp.standardRoles) {
     if (!roleKeys.has(std.key)) continue;
-    for (const p of roleFillersAt(std, i.org.site)) add(p);
+    for (const p of roleFillersAt(std, i.org.site)) add(p, i.snapshot.roleLabels[std.key] ?? std.label);
   }
   return out;
 }
@@ -340,7 +344,7 @@ export async function makeInitiativeBinding(boardId: string, onChanged: () => vo
 export async function initiativeCardSide(
   boardId: string,
   opts: { context: InitiativeContext | null; binds: string[] | null; roster: InitiativeBindingOpts["roster"] }
-): Promise<{ binding: CanvasBinding | undefined; assignees: { whoId: string; who: string }[] }> {
+): Promise<{ binding: CanvasBinding | undefined; assignees: { whoId: string; who: string; role?: string }[] }> {
   if (!opts.context) return { binding: undefined, assignees: [] };
   const binding = opts.binds !== null ? await makeInitiativeBinding(boardId, () => undefined, { context: opts.context, binds: opts.binds, roster: opts.roster }) : null;
   return { binding: binding ?? undefined, assignees: assigneesFrom(opts.context.i, opts.context.imp) };

@@ -145,7 +145,7 @@
   {
    "id": "pri.popup",
    "title": "A priority",
-   "rev": "c5267d37",
+   "rev": "cc47b2c5",
    "callouts": [
     {
      "id": "pri.popup.pillar",
@@ -369,7 +369,7 @@
     {
      "id": "shared.actionrow.done",
      "title": "The circle",
-     "text": "Press the circle when you finish the action.",
+     "text": "Press the circle when you finish the action. Press Undo, which shows for a moment, to put the action back as it was.",
      "at": "left"
     },
     {

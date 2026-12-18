@@ -662,3 +662,50 @@ him at the end of the round, not assumed.)
   such as 2.1 on the row — the whole rule stands on it; read from the
   code and the architecture page, not measured.
 - UAT-DOC-149, 150. 10 new tests; 2,458 in all.
+
+### Tranche 3 — issues 1, 8, 9 (built 2026-12-18)
+
+- **Changed since the decision:** nothing that needed Ben.
+- **Built:**
+  - **1.** `TickState`, `tickStateOf`, `restoreTick`
+    (`shared/schema/actions.ts`, pure): everything a press of the
+    circle can change, taken before the press and put back exactly.
+    `completeCircle` (`shared/ui/actionUi.ts`) remembers it for the
+    sitting (ten minutes, in memory, used once) and offers "Completed.
+    Undo" for seven seconds; the circle pressed again with something
+    remembered restores, with nothing remembered reopens into Do as
+    report 21 decided. The same for a person's own part of a shared
+    action.
+  - **8.** `supportFlag()` is a chip "⚑ Support" in `--ltk-flag` (the
+    site's Flagged colour, already handed to the toolkit by
+    `flagColour.ts`); in the top row of a kanban card, first among a
+    row's marks, beside the dates in the Gantt's list. The left edge is
+    untouched.
+  - **9.** `assigneesFrom` (`improvement/binding.ts`) carries each
+    person's role, in the initiative's own words and the roles' order;
+    `Person.role` (`shared/schema/people.ts`); the Who box shows it
+    (`.ltk-who-role`).
+- **Differs from the decision:**
+  - 1: the "Completed. Undo" line FLOATS where the circle was pressed;
+    it is not drawn on the card. A kanban card moves to Done as it
+    completes — and where a card hides completed actions it leaves the
+    board altogether — so a line on the card would go with it.
+  - 9: the role shows on the boxes of an initiative's OWN board (the
+    reported screen). On a priority's Actions tab the people come from
+    several initiatives and a person's role differs between them, so
+    the boxes there carry none. The sign-off boxes of a saved shared
+    action carry none either.
+- **Seen in the harness, by pictures and presses**
+  (`actionboard.html`): a press on a To do card, the line under where
+  the circle was, the card gone from the board (that harness hides
+  completed actions — the trap exactly); Undo, and the card back first
+  in To do, in Plan; an action flagged from its dialog, the purple chip
+  in the card's top row with the red overdue edge kept, and first among
+  the marks of its row in List.
+- **Not seen running:** the role on a Who box (the harness has no
+  initiative behind its card); a shared action's part undone; an action
+  awaiting endorsement undone; the chip in a site's own Flagged colour;
+  the hub's My day list.
+- `docs/help/shared.md`: the circle's callout says Undo. UAT-ACT-020,
+  021, 022. 8 new tests; 2,466 in all. Root typecheck run (`shared/`,
+  `controls/`).

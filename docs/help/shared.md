@@ -108,7 +108,7 @@ Each row is one action.
 
 ### shared.actionrow.done — The circle
 at: left
-Press the circle when you finish the action.
+Press the circle when you finish the action. Press Undo, which shows for a moment, to put the action back as it was.
 
 ### shared.actionrow.what — What it is
 at: top

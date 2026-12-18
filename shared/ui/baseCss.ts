@@ -590,7 +590,11 @@ export const LTK_BASE_CSS = `
 [data-ltk-tier="phone"] .ltk-action-row { flex-wrap: wrap; row-gap: 6px; }
 [data-ltk-tier="phone"] .ltk-action-main { flex: 1 1 55%; min-width: 55%; }
 [data-ltk-tier="phone"] .ltk-action-right { flex-direction: row; align-items: baseline; gap: 10px; text-align: left; flex-wrap: wrap; }
-.ltk-action-flag { color: var(--ltk-flag, var(--ltk-accent)); font-weight: 600; }
+.ltk-action-flag { display: inline-block; flex: none; background: var(--ltk-flag, #7b3fa0); color: #fff; font-weight: 600; font-size: 11px; line-height: 1; padding: 3px 7px; border-radius: 9px; white-space: nowrap; letter-spacing: 0; text-transform: none; }
+.ltk-who-role { font-size: 11px; color: var(--ltk-muted); margin-left: 6px; white-space: nowrap; }
+.ltk-undo-line { z-index: 10500; display: flex; align-items: center; gap: 10px; padding: 7px 8px 7px 12px; border-radius: 8px; background: #26241f; color: #fff; font-size: 13px; line-height: 1.2; box-shadow: 0 4px 16px rgba(0, 0, 0, 0.25); }
+.ltk-undo-btn { border: 1px solid rgba(255, 255, 255, 0.55); background: none; color: #fff; font: inherit; font-weight: 600; padding: 4px 10px; border-radius: 6px; cursor: pointer; }
+.ltk-undo-btn:hover { background: rgba(255, 255, 255, 0.14); }
 .ltk-action-edit {
   border: none;
   background: none;

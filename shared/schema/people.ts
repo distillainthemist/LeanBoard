@@ -15,6 +15,11 @@ export interface Person {
    *  everyone" box in the action form (the wider roster behind a
    *  meeting's own participants). */
   secondary?: boolean;
+  /** Their role on the initiative the action belongs to, in that
+   *  initiative's own words ("Owner", "Support") — shown on their box in
+   *  the action form, so it is clear who is who (issue review
+   *  2026-12-17, issue 9). Absent off an initiative. */
+  role?: string;
 }
 
 /** Two initials from a display name. Directory names arrive in several
@@ -88,6 +93,7 @@ export interface PersonLike {
   whoId: string;
   who: string;
   crew?: string;
+  role?: string;
 }
 
 /**
@@ -112,6 +118,7 @@ export function assigneePeople(
     initials: initialsFor(p.who),
     crew: p.crew !== undefined && p.crew !== "" ? p.crew : undefined,
     secondary: secondary ? true : undefined,
+    ...(p.role !== undefined && p.role !== "" ? { role: p.role } : {}),
   });
   const seen = new Set<string>();
   const primary: Person[] = [];

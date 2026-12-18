@@ -7,6 +7,8 @@
 // action with a part each, 2026-11-17); actions are never hard-deleted (the danger button cancels); Done/Due/
 // Overdue are capitalised; circle colours are set inline (Safari rule).
 
+import { placePopup } from "./placePopup";
+import { restoreTick, tickStateOf, type TickState } from "../schema/actions";
 import { ActionComment, ActionPdca, ACTION_PDCA, alignPdca, commentAudience, toldLine, reopenAction, assigneesLabel, signedOffWords, canEditComment, cleanSupporters, COMMENT_EDIT_HOURS, duplicateAction, editComment, holdOpenUntilAllParts, isOverdue, isShared, LtkAction, partsOutstanding, tickPart, MAX_ASSIGNEES, mergeAssignees, newAction, newComment, partsLabel, partsTitle, settleFromParts, Supporter, supportLabel, PDCA_LABELS, PDCA_QUARTERS, pdcaOf } from "../schema/actions";
 import { ActionLink, applyLink, boardOnlyTarget, currentLink, isCardKeyed, linkChanges, linkLabel, LinkTarget, searchLinkTargets } from "../schema/actionLinks";
 import { ACTION_MOVED_EVENT, actionAttachments, ActionProblemMark, actionProblemRoad, actionCommentTeller, actionDirectory, ActionDirectoryRoad, ActionLinkContext, actionLinkProvider, actionMessenger, actionTeam, ActionTeamRoad, actionViewer, endorsementFor } from "./actionLinkProvider";
@@ -393,6 +395,9 @@ export function buildActionForm(
       return;
     }
     const item = checkItem(person.who);
+    // who they are on the initiative (issue 9): every box read alike,
+    // and a support person offered under Who looked misplaced
+    if ((person.role ?? "") !== "") item.wrap.appendChild(el("span", "ltk-who-role", person.role));
     if (checked) {
       item.box.checked = true;
       item.wrap.classList.add("ltk-check-on");
@@ -1156,19 +1161,45 @@ export function completeCircle(
       e.stopPropagation();
       const prior = a.status;
       const who = actionViewer();
+      // A SLIP IS UNDONE EXACTLY (issue review 2026-12-17, issue 1). The
+      // press that completes remembers what the action was; the circle
+      // pressed again in the same sitting, or "Undo" on the line that
+      // follows a press, puts exactly that back. A reopen with nothing
+      // remembered (a later day, another device) still goes to Do, in
+      // Doing (report 21).
+      const undo = (): boolean => {
+        const was = takeTick(a.id);
+        if (was === null) return false;
+        restoreTick(a, was);
+        paint();
+        onToggled();
+        return true;
+      };
+      const where = circle.getBoundingClientRect();
       if (isShared(a)) {
         // one person's tick records THEIR part, nothing more (Ben,
         // 2026-11-17); the parts settle the whole — all done closes it,
         // one undone reopens it
-        if (who === null || tickPart(a, who.whoId) === "none") return;
+        const mine = myPart();
+        if (who === null || mine === undefined || a.status === "cancelled") return;
+        if (mine.done && undo()) return;
+        const was = tickStateOf(a);
+        const did = tickPart(a, who.whoId);
+        if (did === "none") return;
         if (a.status !== prior) applyEndorsementRule(a, prior, endorsementFor(a), who, new Date().toISOString());
         paint();
         onToggled();
+        if (did === "done") {
+          keepTick(a.id, was);
+          offerUndo(where, a.status === "done" || a.status === "verify" ? "Completed." : "Your part is done.", undo);
+        }
         return;
       }
       // a tick on a WAITING action reopens it (its work was ticked done;
       // only an endorser closes it — through the dialog)
       const nowDone = a.status !== "done" && a.status !== "verify";
+      if (!nowDone && undo()) return;
+      const was = tickStateOf(a);
       // the PDCA disc follows completion; a reopened action goes back
       // into Do, in Doing (report 21)
       if (nowDone) {
@@ -1179,9 +1210,56 @@ export function completeCircle(
       if (who !== null) applyEndorsementRule(a, prior, endorsementFor(a), who, new Date().toISOString());
       paint();
       onToggled();
+      if (nowDone) {
+        keepTick(a.id, was);
+        offerUndo(where, a.status === "verify" ? "Completed. It waits for endorsement." : "Completed.", undo);
+      }
     });
   }
   return circle;
+}
+
+/** What each action was before its circle was pressed, for the sitting
+ *  (issue 1): held in memory and never stored. An entry is used once. */
+const TICK_SITTING_MS = 10 * 60 * 1000;
+const tickedThisSitting = new Map<string, { was: TickState; at: number }>();
+function keepTick(id: string, was: TickState): void {
+  tickedThisSitting.set(id, { was, at: Date.now() });
+}
+function takeTick(id: string): TickState | null {
+  const t = tickedThisSitting.get(id);
+  tickedThisSitting.delete(id);
+  return t !== undefined && Date.now() - t.at < TICK_SITTING_MS ? t.was : null;
+}
+
+/** "Completed. Undo" — a line where the circle was pressed, for a few
+ *  seconds. It floats (a kanban card moves to Done as it completes, a
+ *  list redraws), so it does not depend on the card still being there. */
+const UNDO_SHOWN_MS = 7000;
+let undoLine: { box: HTMLElement; timer: ReturnType<typeof setTimeout> } | null = null;
+function offerUndo(where: DOMRect, words: string, undo: () => boolean): void {
+  if (undoLine !== null) {
+    clearTimeout(undoLine.timer);
+    undoLine.box.remove();
+  }
+  const box = el("div", "ltk-undo-line");
+  box.setAttribute("role", "status");
+  const go = el("button", "ltk-undo-btn", "Undo") as HTMLButtonElement;
+  go.type = "button";
+  const close = (): void => {
+    if (undoLine?.box !== box) return;
+    clearTimeout(undoLine.timer);
+    box.remove();
+    undoLine = null;
+  };
+  go.addEventListener("click", (e) => {
+    e.stopPropagation();
+    undo();
+    close();
+  });
+  box.append(el("span", undefined, words), go);
+  placePopup(box, { left: where.left, top: where.top, right: where.right, bottom: where.bottom });
+  undoLine = { box, timer: setTimeout(close, UNDO_SHOWN_MS) };
 }
 
 /**
@@ -1220,6 +1298,8 @@ export function actionRow(a: LtkAction, opts: ActionRowOptions): HTMLElement {
   // right: who + date, prominent and right-aligned; the escalation flag
   // trails the date line
   const right = el("div", "ltk-action-right");
+  // needs support: said first, in the Flagged colour (issue 8)
+  if (a.escalated) right.appendChild(supportFlag());
   const whoEl = helpName("shared.actionrow.who", el("div", "ltk-action-who"));
   // one name, or the first and how many more share it (issue 10)
   whoEl.appendChild(document.createTextNode(assigneesLabel(a, "Unassigned")));
@@ -1231,10 +1311,7 @@ export function actionRow(a: LtkAction, opts: ActionRowOptions): HTMLElement {
   if (dateText !== "") {
     const dueEl = helpName("shared.actionrow.due", el("div", "ltk-action-due", dateText));
     if (a.due !== "" && isOverdue(a)) dueEl.classList.add("ltk-action-overdue");
-    if (a.escalated) dueEl.appendChild(supportFlag());
     right.appendChild(dueEl);
-  } else if (a.escalated) {
-    whoEl.appendChild(supportFlag());
   }
   const support = supportLabel(a);
   if (support !== "") right.appendChild(el("div", "ltk-action-support", support));
@@ -1307,7 +1384,10 @@ export interface ActionDialogOptions {
 /** "⚑" on an action that needs support (issue 4, 2026-11-17 — the mark
  *  that read "escalated"), wherever a row or card shows one. */
 export function supportFlag(): HTMLElement {
-  const f = el("span", "ltk-action-flag", " ⚑");
+  // a chip in the site's Flagged colour (`--ltk-flag`), read first on a
+  // card or a row — it was one small grey ⚑ after the due date (issue
+  // review 2026-12-17, issue 8)
+  const f = el("span", "ltk-action-flag", "⚑ Support");
   f.title = "Support required";
   f.setAttribute("aria-label", "Support required");
   return f;

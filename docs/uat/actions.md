@@ -241,3 +241,38 @@ steps:
 5. Press Closed, answer yes, and Save. Open the action again and hover each circle.
 6. Open the second action. Press Closed, then tick three people in Who. Save.
 expected: step 1 Closed is not greyed; a bar inside the dialog asks "3 people have not completed their part. Complete all 3 and close?"; Cancel leaves the state and the circles as they were; step 2 the state is Closed, every circle is ticked and the count reads "3 / 3 people completed"; step 3 the state is Do and the circles are back as they were, "0 / 3": leaving Closed puts back what closing did; step 4 the pressed circle is un-ticked, the other two stay ticked, and the state goes to Do: a circle pressed by hand is a statement about that one part; step 5 the action is closed; each circle reads "Signed off by <you> for <them>" with the date; step 6 Closed is chosen with no question (nobody is on it yet); each person ticked arrives with their part done and the state STAYS Closed — until 2026-12-13 the second tick dropped it to Do and greyed Closed; saved, the action is closed with three parts done
+
+## Journey — issue review 2026-12-17
+
+### UAT-ACT-020 — A completion by mistake is undone exactly
+persona: owner
+modules: ../shared/ui/actionUi.ts ../shared/schema/actions.ts ../controls/ActionBoard/editor.ts
+preconditions: an action card in its Kanban view with: an action in To do whose PDCA state is Plan; an action shared by two people where your part is the last one open; an action completed yesterday
+steps:
+1. Press the circle on the To do action.
+2. Within a few seconds press "Undo" on the dark line that appears where the circle was.
+3. Press the circle again, wait until the line has gone, then press the action's circle in Done.
+4. On the shared action press the circle for your part, then Undo.
+5. Press the circle on the action completed yesterday.
+6. Switch to List and repeat steps 1 and 2 on a row.
+expected: step 1 the action completes and moves to Done (or leaves the board where completed actions are hidden), and a line reads "Completed." with an Undo button; step 2 the action is back in To do, in Plan, in its place, with nobody's part ticked; step 3 the same: pressed again in the same sitting it goes back to To do in Plan, not to Doing; step 4 the line reads "Completed." (yours was the last part) and Undo reopens the action as it was, the other person's part still done and yours not; step 5 with nothing remembered it reopens into Doing, in Do, as before; step 6 the same on a list row. The line goes by itself after about seven seconds.
+
+### UAT-ACT-021 — An action that needs support shows a chip
+persona: owner
+modules: ../shared/ui/actionUi.ts ../controls/ActionBoard/editor.ts ../shared/ui/baseCss.ts
+preconditions: an action card with an open action that is overdue; the site's Flagged colour set under Settings → Priorities → Status
+steps:
+1. Open the overdue action, press "⚑ Flag for support" and Save.
+2. Read its card in Kanban, its row in List and its line in the Gantt's list.
+3. Open it, press the flag button again to take the flag off, and Save.
+expected: step 2 a chip reading "⚑ Support" in the site's Flagged colour stands in the card's top row, at the start of the row's marks on the right in List, and beside the dates in the Gantt's list; the card's left edge is still red for overdue; step 3 the chip is gone everywhere.
+
+### UAT-ACT-022 — The Who boxes on an initiative say who each person is
+persona: owner
+modules: improvement/binding.ts ../shared/ui/actionUi.ts ../shared/schema/people.ts screens/cardEditor.ts
+preconditions: an initiative with a sponsor, an owner and a person in a role named Support; its board open at the Action Plan card; a meeting board with an action card, for step 3
+steps:
+1. On the initiative's Action Plan card press "+ Add action" and read the boxes under Who.
+2. Tick the owner and raise the action. Open it again.
+3. On the meeting board, press "+ Add action" and read the boxes under Who.
+expected: step 1 each person's box carries their role on the initiative in small grey words ("Sponsor", "Owner", "Support"), in the roles' order; none is ticked, and Raise stays disabled until one is; step 2 the action is the owner's alone; nobody was added as Support by the app; step 3 the meeting's people carry no role.
