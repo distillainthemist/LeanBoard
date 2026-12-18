@@ -257,3 +257,40 @@ review request's automatic Teams card is the case that breaks it.
   opening read-only and saving a copy. Confidence in any one cause: Low.
 - **Held for the options:** a check-in that changes nothing gives no
   sign.
+
+### [ca6f9902-fff8-f111-a2d0-6045bdc41cd5] View as user doesn't work (issue 11)
+
+- **Root cause:** "View as" swaps the app's role (`viewAs.ts`:
+  siteadmin or user, display only, downward only). Documents decides by
+  SharePoint standing — the controllers group, the owners and approvers
+  pool, the people named on a document (`docs/docsScreen.ts`:
+  `meIsController`, `meInPool`, `lifecycleGatesFor`) — and nothing
+  under `docs/` reads "View as". The banner (`main.ts`) still says
+  admin controls are hidden.
+- **Options offered:** 1 "View as user" works in Documents; 2 option 1
+  and "View as document owner" for controllers; 3 make the banner
+  honest only; 4 do nothing.
+- **Decided: option 1** (Ben, 2026-12-18: "Option 1"; the
+  recommendation).
+- **Change:** while viewing as a user, Documents hides what a reader
+  does not get — controller tools, Add document, every owner, approver
+  and editor action — at the two points where standing and a
+  document's gates are set. Display only, as everywhere else. On the
+  Documents tab the banner adds "Documents still lists what your own
+  SharePoint rights show".
+- **Told to Ben, and for the reporter's answer:** "View as controller"
+  is in no option. View as works downward only: a person who is not a
+  controller cannot be shown working controller tools (SharePoint
+  would refuse each act), and one who is already sees them.
+- **Out of scope:** "View as document owner" (offered, not taken);
+  changing what SharePoint returns — drafts a real reader would never
+  be sent can still appear in the list.
+- **Affected components:** `docs/docsScreen.ts`, `main.ts` (the
+  banner), `viewAs.ts`; the cards that list documents
+  (`docs/docsCards.ts`) to be checked for the same gates.
+- **Data / schema impact:** none.
+- **Test cases:** the reported scenario — a super admin who is a
+  controller views as a user and Documents shows no controller, owner
+  or add controls, in the list, the viewer and its ⋯ menu; "Exit view
+  as" brings them back without a reload; viewing as a site admin is
+  unchanged.
