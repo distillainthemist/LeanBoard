@@ -1,6 +1,6 @@
 # Advanced winning conditions card: plan
 
-Started 2026-12-21. Status: **walk in progress, nothing built.**
+Started 2026-12-21. Status: **the nine points of the walk are decided (2026-12-21); design and stages next; nothing built.**
 
 This is planned work, so every open point is walked with Ben one at a
 time and its decision recorded here before anything is built.
@@ -89,7 +89,7 @@ board would enter them twice. This card does not read other boards.
 | 7 | Item 6: what hiding the fields and stepping through time do | **AS I DESCRIBED IT** (Ben, 2026-12-21: "Yes, as described"). The run of 7 days ends on the meeting's date, cells narrow. The fields show ONE day, the meeting's date to start, its column outlined; another day is chosen by pressing its heading or by the arrows, and the run follows when the chosen day passes its edge. "Hide fields" takes the fields away and stretches the conditions across the card, four or five weeks at the same narrow cell, the arrows then moving a week at a time. Nothing is kept: the card opens with the fields shown and on the meeting's date every time. On the board the tile is a picture, the 7 days and the fields for the meeting's date; hiding and stepping work in the opened card |
 | 7a | On a continuous crew's row, which shift the fields show | **THE ARROWS STEP BY SHIFT** (Ben, 2026-12-21): the control reads the day and the shift, the arrows go day, night, next day, the chosen half of the cell is outlined, and a day crew's row shows its one value for the day on both steps. The card opens on the shift the meeting falls in, by the roster's own day start. To confirm in the design: `placeOfOccurrence` works that out from a MEETING's settings that follow a roster; a row's roster on a board that follows none needs the same answer from the site pattern itself |
 | 8 | How far back a mark or a field may be changed | **WITHIN THE 7 DAYS ENDING ON THE MEETING'S DATE; OLDER DAYS ARE READ-ONLY** (Ben, 2026-12-21), for marks and fields alike; a closed meeting stays read-only as now (`effectivelyClosed`, `screens/cardEditor.ts`). This is what today's card already allows. The series keeps the last writer (`ben_who`) and no earlier value |
-| 9 | A new card type, or a mode of the existing card | open |
+| 9 | A new card type, or a mode of the existing card | **A NEW CARD TYPE, "Advanced winning conditions"** (Ben, 2026-12-21), sharing the rating cell, the day columns and the series mapping with today's card, lifted out for both. Today's card keeps good and issue only: the several states of point 2a belong to the new card. A Link card can show it read-only on another board. The `cardRegistry` chunk ceiling rises for a new card editor, its stated reason |
 
 Following from decision 1, to carry into the design: the data is keyed
 by the roster row, not the area; a row's grain comes from its roster;
