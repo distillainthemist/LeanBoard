@@ -659,6 +659,7 @@ describe("what the builder does to the settings", () => {
 import { manifestAfterRenames } from "../conditions/renames";
 import mountSrc from "../conditions/advancedCard.ts?raw";
 import editorSrc from "../../../controls/AdvancedConditions/editor.ts?raw";
+import builderSrc from "../conditions/advancedSettings.ts?raw";
 
 describe("a board's manifest after renames in Organisation", () => {
   const manifest = (site: string) =>
@@ -712,3 +713,13 @@ describe("the card's mount applies what its editor supports", () => {
   });
 });
 
+// The card studio keeps the builder out of the page until "Card
+// specific" is opened. A load that repaints only while the pane is
+// attached is dropped when it ends first, and the pane reads
+// "Loading…" for good (Ben, test 1 of the round, 2026-12-21).
+describe("the builder's load", () => {
+  it("repaints whether or not its pane is in the page", () => {
+    expect(builderSrc).not.toMatch(/box\.isConnected/);
+    expect(builderSrc).toMatch(/tree = \{ site: cfg\.site[^\n]*\n\s*\}\n(\s*\/\/[^\n]*\n)*\s*paint\(\);/);
+  });
+});

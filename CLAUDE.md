@@ -737,7 +737,11 @@ workflow (the asset is replaced) and import again.
     MEETING'S own day and shift: `generateSnapshot` does nothing while
     the card is stepped elsewhere. Its mount is a lazy chunk, so
     `mounterWiring.test.ts` does not see it: `advConditions.test.ts`
-    holds its setters instead.
+    holds its setters instead. The BUILDER is seen in the real card
+    studio, `problems.html?studio=1&type=AdvancedConditions`, never
+    only in the card's own harness: the studio keeps a card-specific
+    pane out of the page until its tab is opened, so nothing in it may
+    wait on `isConnected` (test 1 of the round failed on that).
   - **Issues, load and the second app.** `issues/status.ts` is the
     one status list; `issues/answersCsv.ts`, `answersApply.ts` and
     `importAnswers.ts` are the CSV round trip. The warm-up waits for

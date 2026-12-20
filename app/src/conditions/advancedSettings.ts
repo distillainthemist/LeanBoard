@@ -498,6 +498,9 @@ export function mountAdvancedSettings(o: AdvSettingsMount): void {
       console.warn("advanced conditions settings: the site's tree failed to load", err);
       tree = { site: cfg.site, departments: [], patterns: [], teams: [] };
     }
-    if (box.isConnected) paint();
+    // ALWAYS repaint: the studio keeps this pane out of the page until
+    // "Card specific" is opened, and a load that finished before then
+    // was dropped, leaving "Loading…" for good (Ben, test 1, 2026-12-21)
+    paint();
   })();
 }
