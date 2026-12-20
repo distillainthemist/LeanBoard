@@ -105,7 +105,9 @@ fields are entered once per roster row.
 | Marks and values | `ben_ltkcardseries`, key "<row id>|<condition id>" or "<row id>|f:<field id>", date, shift; the key holds 120 characters, so ids are short |
 | A window's size | Seven areas, two rosters, three conditions, seven days, two shifts is about 600 entries; five weeks with the fields hidden about 3,000. `allWhere` pages at 5,000 |
 
-## Stages (proposed, not yet agreed)
+## Stages
+
+**How the rest runs (Ben, 2026-12-21): "Walk the five design items, then build every stage", then ONE test round.**
 
 | Stage | What it carries |
 |---|---|
