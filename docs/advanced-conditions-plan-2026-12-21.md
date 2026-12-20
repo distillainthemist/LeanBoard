@@ -204,3 +204,15 @@ form opened with the right words).
 - A pattern whose grain changes after marks were made (a night added to
   a day-only pattern): the earlier marks are kept under the day and are
   not shown in the split cell.
+
+## The test round (Ben, hosted, on dev)
+
+Dev holds `v0.110.0-24-gafe84ec3` (the push log reads "App pushed
+successfully", 2026-12-21). One test a message. A part not reached is
+recorded as NOT tested.
+
+The shell chunk (`index`) stands at 27,074 bytes of its 27,669 ceiling:
+each new lazy chunk adds a line to its load map.
+
+| Test | What it checks | Result |
+|---|---|---|
