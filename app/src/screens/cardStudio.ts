@@ -557,6 +557,33 @@ export function openCardStudio(opts: StudioOptions): Promise<StudioResult> {
         })
         .catch((err) => console.warn("problem card settings failed to load", err));
     }
+    if (opts.slot.cardType === "AdvancedConditions") {
+      // the card's areas, rows, conditions and fields
+      // (docs/advanced-conditions-plan-2026-12-21.md, D1): its OWN
+      // settings, so they stand under "Card specific"; the builder is
+      // loaded with the card that needs it
+      const advHost = el("div");
+      settingsEditor.setCardSpecificSlot(advHost);
+      void Promise.all([import("../conditions/advancedSettings"), import("../../../controls/AdvancedConditions/types")])
+        .then(([m, t]) =>
+          m.mountAdvancedSettings({
+            host: advHost,
+            boardId: opts.boardId,
+            config: t.parseAdvConfig(draft.extraTop.advConditions),
+            onChanged: (next) => {
+              if (t.isSetUp(next) || next.conditions.length > 0 || next.fields.length > 0) draft.extraTop.advConditions = next;
+              else delete draft.extraTop.advConditions;
+              markDirty();
+              if (remountTimer !== null) clearTimeout(remountTimer);
+              remountTimer = setTimeout(() => {
+                remountTimer = null;
+                mountCard();
+              }, REMOUNT_QUIET_MS);
+            },
+          })
+        )
+        .catch((err) => console.warn("advanced conditions settings failed to load", err));
+    }
     settingsEditor.setDraft(draft, true); // type is fixed: chosen at add time
     settings = settingsEditor;
     mountCard();

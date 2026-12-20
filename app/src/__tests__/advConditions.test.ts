@@ -106,6 +106,21 @@ describe("the settings, made safe", () => {
     for (const id of rowIds) expect(id).toMatch(/^[a-z0-9]{1,12}$/);
   });
 
+  it("settings with no ids read the SAME twice: an id is what the series is keyed by", () => {
+    // found in the harness, 2026-12-21: a place stored with no rows was
+    // given a random row id at every read, so its marks never showed again
+    const raw = { conditions: [{ name: "Staffing" }, { name: "Equipment" }], fields: [{ label: "Note" }], groups: [{ department: "Carbon", area: "Bake", rows: [] }, { department: "Carbon", area: "Green", rows: [{ kind: "hand" }, { kind: "hand" }] }] };
+    const a = parseAdvConfig(raw);
+    const b = parseAdvConfig(JSON.parse(JSON.stringify(raw)));
+    expect(a).toEqual(b);
+    const rowIds = a.groups.flatMap((g) => g.rows.map((r) => r.id));
+    expect(new Set(rowIds).size).toBe(3);
+    expect(a.conditions.map((c) => c.id)).toEqual(["c0", "c1"]);
+    expect(a.fields.map((f) => f.id)).toEqual(["f0"]);
+    // and reading what was read changes nothing
+    expect(parseAdvConfig(a)).toEqual(a);
+  });
+
   it("a condition or a field with no name is dropped, and the limits hold", () => {
     const many = Array.from({ length: 30 }, (_, i) => ({ name: `C${i}` }));
     const cfg = parseAdvConfig({ conditions: [{ name: "  " }, ...many], fields: [{ label: "" }, { label: "Note", type: "nonsense", lines: 99 }] });
@@ -490,3 +505,210 @@ describe("how much fits", () => {
     expect(longRunDays(1200)).toBeGreaterThan(7);
   });
 });
+
+// ---- the site's rosters, and what the builder does to the settings ----
+
+import { cardDayStart, hasCarried, rowChoices, rowRosters, teamsUnder, withLiveGrains } from "../../../controls/AdvancedConditions/rosters";
+import { addHandGroup, addHandRow, groupsFromTicks, hasChoice, inOrganisation, removeRow, rowStillOffered, setChoice } from "../../../controls/AdvancedConditions/build";
+
+const PATTERNS = [
+  { id: "p1", name: "Continuous", pattern: "2D-2N-4O", baseDate: "2026-12-01", crews: ["A", "B", "C", "D"], dayStart: "07:00" },
+  { id: "p2", name: "Four on four off", pattern: "4D-4O", baseDate: "2026-12-01", crews: ["X", "Y"], dayStart: "06:00" },
+];
+const TEAMS = [
+  { department: "Carbon", area: "Bake", team: "Bake A crew", pattern: "p1", place: "A" },
+  { department: "Carbon", area: "Bake", team: "Bake B crew", pattern: "p1", place: "B" },
+  { department: "Carbon", area: "Bake", team: "Bake day crew", pattern: "", place: "" },
+  { department: "Carbon", area: "Green", team: "Green X", pattern: "p2", place: "X" },
+  { department: "Maintenance", area: "Workshop", team: "Workshop days", pattern: "", place: "" },
+  { department: "Maintenance", area: "Workshop", team: "Old roster team", pattern: "gone", place: "A" },
+];
+const BAKE = { department: "Carbon", area: "Bake" };
+
+describe("the rows Organisation offers for a place", () => {
+  it("an area: each roster its teams follow, with its crews, then each team with no roster", () => {
+    const got = rowChoices(BAKE, PATTERNS, TEAMS);
+    expect(got.map((c) => [c.kind, c.name, c.grain])).toEqual([
+      ["pattern", "Continuous", "shift"],
+      ["team", "Bake day crew", "day"],
+    ]);
+    expect(got[0].detail).toBe("A: Bake A crew · B: Bake B crew");
+  });
+
+  it("a pattern with no night is one mark a day", () => {
+    expect(rowChoices({ department: "Carbon", area: "Green" }, PATTERNS, TEAMS)[0]).toMatchObject({ name: "Four on four off", grain: "day" });
+  });
+
+  it("a department gathers its areas' teams, and a team on a pattern the site no longer has is a team by name", () => {
+    const got = rowChoices({ department: "Maintenance", area: "" }, PATTERNS, TEAMS);
+    expect(got.map((c) => c.name)).toEqual(["Old roster team", "Workshop days"]);
+    expect(got[0].detail).toBe("Workshop");
+    expect(teamsUnder(TEAMS, { department: "Carbon", area: "" })).toHaveLength(4);
+  });
+
+  it("a place with no team offers nothing: it is one row, one mark a day", () => {
+    expect(rowChoices({ department: "Carbon", area: "Rodding Room" }, PATTERNS, TEAMS)).toEqual([]);
+  });
+});
+
+describe("each pattern row's roster, as the site holds it now", () => {
+  const cfg = parseAdvConfig({
+    site: "Bell Bay",
+    groups: [
+      { id: "bake", department: "Carbon", area: "Bake", rows: [{ id: "bks", kind: "pattern", pattern: "p1", grain: "day" }, { id: "bkd", kind: "team", team: "Bake day crew" }] },
+      { id: "x", department: "Carbon", area: "Green", rows: [{ id: "lost", kind: "pattern", pattern: "gone", grain: "shift" }] },
+    ],
+  });
+  const rosters = rowRosters(cfg, PATTERNS, TEAMS);
+
+  it("carries the pattern, its places and this area's teams by place", () => {
+    expect(Object.keys(rosters)).toEqual(["bks"]);
+    expect(rosters.bks).toMatchObject({ name: "Continuous", pattern: "2D-2N-4O", places: ["A", "B", "C", "D"], dayStart: "07:00" });
+    expect(rosters.bks.teams).toEqual({ a: ["Bake A crew"], b: ["Bake B crew"] });
+  });
+
+  it("a row's grain is put right from its pattern, and a row with no roster keeps its own", () => {
+    const live = withLiveGrains(cfg, rosters);
+    expect(live.groups[0].rows[0].grain).toBe("shift");
+    expect(live.groups[1].rows[0].grain).toBe("shift");
+    expect(withLiveGrains(live, rosters)).toBe(live);
+  });
+
+  it("the card opens by the first day-and-night row's own day start", () => {
+    expect(cardDayStart(withLiveGrains(cfg, rosters), rosters)).toBe("07:00");
+    expect(cardDayStart(cfg, {})).toBe("06:00");
+  });
+
+  it("knows whether any field in use is carried", () => {
+    expect(hasCarried(cfg)).toBe(false);
+    expect(hasCarried({ ...cfg, fields: [field("a", { carry: true })] })).toBe(true);
+    const spec = { ...cfg, fieldMode: "specific" as const, fields: [field("a", { carry: true })] };
+    expect(hasCarried(spec)).toBe(false);
+  });
+});
+
+describe("what the builder does to the settings", () => {
+  const start = parseAdvConfig({ site: "Bell Bay" });
+  const choices = rowChoices(BAKE, PATTERNS, TEAMS);
+
+  it("a place ticked in the tree is a group with one plain row; one unticked goes; the rest keep their ids", () => {
+    const one = groupsFromTicks(start, [BAKE]);
+    expect(one.groups).toHaveLength(1);
+    expect(one.groups[0].rows[0].kind).toBe("whole");
+    const two = groupsFromTicks(one, [{ department: "Carbon", area: "Green" }, BAKE]);
+    expect(two.groups.map((g) => g.area)).toEqual(["Bake", "Green"]);
+    expect(two.groups[0].id).toBe(one.groups[0].id);
+    expect(two.groups[0].rows[0].id).toBe(one.groups[0].rows[0].id);
+    expect(groupsFromTicks(two, [{ department: "Carbon", area: "Green" }]).groups.map((g) => g.area)).toEqual(["Green"]);
+  });
+
+  it("a heading made by hand is never taken away by the tree", () => {
+    const hand = addHandGroup(start, "Contractors");
+    expect(groupsFromTicks(hand, []).groups.map((g) => g.name)).toEqual(["Contractors"]);
+  });
+
+  it("the first roster ticked takes over the plain row and KEEPS its id, so its history carries on", () => {
+    const one = groupsFromTicks(start, [BAKE]);
+    const id = one.groups[0].rows[0].id;
+    const withRoster = setChoice(one, one.groups[0].id, choices[0], true);
+    expect(withRoster.groups[0].rows).toHaveLength(1);
+    expect(withRoster.groups[0].rows[0]).toMatchObject({ id, kind: "pattern", pattern: "p1", grain: "shift" });
+    expect(hasChoice(withRoster.groups[0], choices[0])).toBe(true);
+  });
+
+  it("a second row is a new row; unticking leaves the other; unticking the last leaves the plain row with the same id", () => {
+    const one = groupsFromTicks(start, [BAKE]);
+    const gid = one.groups[0].id;
+    const both = setChoice(setChoice(one, gid, choices[0], true), gid, choices[1], true);
+    expect(both.groups[0].rows.map((r) => r.kind)).toEqual(["pattern", "team"]);
+    expect(new Set(both.groups[0].rows.map((r) => r.id)).size).toBe(2);
+    const dayOnly = setChoice(both, gid, choices[0], false);
+    expect(dayOnly.groups[0].rows.map((r) => r.team)).toEqual(["Bake day crew"]);
+    const none = setChoice(dayOnly, gid, choices[1], false);
+    expect(none.groups[0].rows).toHaveLength(1);
+    expect(none.groups[0].rows[0]).toMatchObject({ id: dayOnly.groups[0].rows[0].id, kind: "whole", team: "", grain: "day" });
+  });
+
+  it("ticking what is already ticked changes nothing", () => {
+    const one = setChoice(groupsFromTicks(start, [BAKE]), groupsFromTicks(start, [BAKE]).groups[0].id, choices[0], true);
+    expect(one.groups[0].rows).toHaveLength(1);
+  });
+
+  it("a row made by hand has a name and a grain, and is removed like any other", () => {
+    const one = groupsFromTicks(start, [BAKE]);
+    const gid = one.groups[0].id;
+    const hand = addHandRow(one, gid, "Two shifts", "shift");
+    expect(hand.groups[0].rows[0]).toMatchObject({ kind: "hand", name: "Two shifts", grain: "shift", id: one.groups[0].rows[0].id });
+    const two = addHandRow(hand, gid, "Days", "day");
+    expect(two.groups[0].rows).toHaveLength(2);
+    expect(removeRow(two, gid, two.groups[0].rows[1].id).groups[0].rows).toHaveLength(1);
+  });
+
+  it("says when a place, a roster or a team has gone from Organisation", () => {
+    const tree = [{ department: "Carbon", areas: ["Bake", "Green"] }];
+    const g = groupsFromTicks(start, [BAKE, { department: "Carbon", area: "Old area" }, { department: "Gone dept", area: "" }]).groups;
+    expect(g.map((x) => inOrganisation(x, tree))).toEqual([true, false, false]);
+    expect(inOrganisation(addHandGroup(start, "By hand").groups[0], tree)).toBe(true);
+    const rows = parseAdvConfig({ groups: [{ rows: [{ kind: "pattern", pattern: "gone" }, { kind: "pattern", pattern: "p1" }, { kind: "team", team: "bake DAY crew" }, { kind: "hand" }] }] }).groups[0].rows;
+    expect(rows.map((r) => rowStillOffered(r, choices))).toEqual([false, true, true, true]);
+  });
+});
+
+// ---- a board's cards follow a rename made in Organisation ----
+
+import { manifestAfterRenames } from "../conditions/renames";
+import mountSrc from "../conditions/advancedCard.ts?raw";
+import editorSrc from "../../../controls/AdvancedConditions/editor.ts?raw";
+
+describe("a board's manifest after renames in Organisation", () => {
+  const manifest = (site: string) =>
+    JSON.stringify({
+      grid: "3",
+      slots: [
+        { pos: 1, cardId: "c1", cardType: "CaptureCard", settings: { config: { columnsJSON: "[]" } } },
+        { pos: 2, cardId: "c2", cardType: "AdvancedConditions", settings: { config: {}, advConditions: { site, groups: [{ id: "bake", department: "Carbon", area: "Bake", rows: [{ id: "bkd", kind: "team", team: "Bake day crew" }] }] } } },
+      ],
+      archivedSlots: [],
+    });
+  const renames = [{ kind: "area" as const, site: "Bell Bay", department: "Carbon", area: "", oldName: "Bake", newName: "Baking" }];
+
+  it("renames the card's places and keeps everything else as it was", () => {
+    const after = JSON.parse(manifestAfterRenames(manifest("Bell Bay"), "Bell Bay", renames));
+    expect(after.slots[1].settings.advConditions.groups[0].area).toBe("Baking");
+    expect(after.slots[1].settings.advConditions.groups[0].rows[0].id).toBe("bkd");
+    expect(after.slots[0]).toEqual(JSON.parse(manifest("Bell Bay")).slots[0]);
+    expect(after.grid).toBe("3");
+  });
+
+  it("a card set up before its site was known is its board's site's", () => {
+    const after = JSON.parse(manifestAfterRenames(manifest(""), "Bell Bay", renames));
+    expect(after.slots[1].settings.advConditions.groups[0].area).toBe("Baking");
+  });
+
+  it("returns the same text when nothing moved: no card, another site, no rename, an unreadable manifest", () => {
+    const raw = manifest("Bell Bay");
+    expect(manifestAfterRenames(raw, "Bell Bay", [])).toBe(raw);
+    expect(manifestAfterRenames(raw, "Bell Bay", [{ ...renames[0], oldName: "Elsewhere" }])).toBe(raw);
+    expect(manifestAfterRenames(manifest("Weipa"), "Bell Bay", renames)).toBe(manifest("Weipa"));
+    expect(manifestAfterRenames('{"slots":[]}', "Bell Bay", renames)).toBe('{"slots":[]}');
+    expect(manifestAfterRenames("{broken advConditions", "Bell Bay", renames)).toBe("{broken advConditions");
+  });
+});
+
+// The card is mounted from its own lazy module, so the audit of the
+// inline mounters (mounterWiring.test.ts) does not see it: the same
+// check, here. An editor capability the mount never calls is a setting
+// that shows and does nothing.
+describe("the card's mount applies what its editor supports", () => {
+  for (const setter of ["setPeople", "setDisableActions", "setOptions", "setReadOnly", "setTheme", "setChrome", "setActions"]) {
+    it(`calls ${setter}`, () => {
+      expect(editorSrc).toMatch(new RegExp(`\\b${setter}\\s*\\(`));
+      expect(mountSrc).toContain(`.${setter}(`);
+    });
+  }
+
+  it("writes nothing to the series at design time", () => {
+    expect(mountSrc).toMatch(/if \(live\) void applySeries/);
+  });
+});
+

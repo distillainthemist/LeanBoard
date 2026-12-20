@@ -1,6 +1,6 @@
 # Advanced winning conditions card: plan
 
-Started 2026-12-21. Status: **the nine points and the five design items are decided (2026-12-21); building every stage, then one test round.**
+Started 2026-12-21. Status: **built on 2026-12-21, every stage; one test round to come. Not released.**
 
 This is planned work, so every open point is walked with Ben one at a
 time and its decision recorded here before anything is built.
@@ -127,3 +127,80 @@ fields are entered once per roster row.
 | D4 | What an action raised from a cell carries: **WORDS ONLY** (Ben, 2026-12-21): the issue line is filled in with the area, the roster, the crew on shift, the condition, the day and the shift ("Bake · Shift crew B · Cranes available · Mon 21 Dec, night"); a row made by hand names no crew. Nothing changes in how an action is saved: it is raised at the board's organisation and shows under an area when someone who sits there is assigned (`actions/orgStamp.ts`, which stops at area). NOT taken: recording the row's area as where it was raised |
 | D5 | How a carried value is told apart from one entered that day: **GREY, WITH THE DAY AND SHIFT IT WAS ENTERED** (Ben, 2026-12-21), such as "since Fri 18 Dec, night": grey paired with words, as the standard asks. With it: typing in a carried field stores the new value under the chosen day or shift, and it shows as normal from then on; clearing the field stores a deliberate blank for that day or shift, so later shifts see an empty field |
 
+
+
+## What was built (2026-12-21)
+
+| Stage | As built |
+|---|---|
+| A | The card's model and rules, pure, with tests (`controls/AdvancedConditions/types.ts`). A series entry can carry a long value: `ben_valuejson`, in the table since v0.12.0, first written by this card |
+| B to D | The card (`editor.ts`, `styles.ts`), its mount as a lazy chunk (`app/src/conditions/advancedCard.ts`), the card type registered, the builder (`advancedSettings.ts` over `build.ts` and `rosters.ts`) |
+| E | Blocks where the table does not fit; a board's cards follow a rename in Organisation (`renames.ts`, `moveBoardsWithRenames`); UAT-RIT-049 to 054; the architecture page and CLAUDE.md |
+
+**No table or column was added: an app-only release.**
+
+### Corrections to what the plan said
+
+| The plan said | As built |
+|---|---|
+| "The lift": the rating cell, the day columns and the series mapping taken out of today's card for both | NOT lifted. Today's card is untouched. The series mapping was already shared (`store/seriesMap.ts`); the new card's cells and day columns differ enough (narrow history, a wide cell, several states) that sharing them would have changed today's card for no gain. The days are walked by calendar fields in the new card |
+| The `cardRegistry` chunk ceiling rises | It does not. The card is its own lazy chunk, as the Problems card is: a board without one pays for a wrapper only |
+| A value holds about 4,000 characters | True, and it needed the series store taught to use its long column, which it never had |
+
+### Decided while building (not walked; each is a small choice)
+
+| # | Choice | Why |
+|---|---|---|
+| B1 | With the fields hidden, pressing a day in the long run OPENS that day: the fields come back on it | The long run has no wide cell; a day pressed is a day asked for |
+| B2 | A "This meeting" button appears once the card is stepped away from the meeting's day and shift | One press back from anywhere in history |
+| B3 | Where a place has several rows it gets a heading band; where every place has one row, the place's name stands in the row's own head | The slide's look for the simple case, without a wasted column |
+| B4 | A row with more numbered lines than conditions keeps every line the same height, the spare lines empty | The lines stay beside the conditions |
+| B5 | The states are edited in the card's ordinary settings ("States"), not in the builder | It is the safety cross's own field, reused whole |
+| B6 | A choice field's options are typed as a comma-separated list | The capture card's option builder is far larger; icons on options can follow if asked for |
+| B7 | A field has no hint box in the builder | Lean settings; the model holds one |
+| B8 | On the board's overview, a tile too narrow for the whole table shows the conditions and their days WITHOUT the fields, before it falls back to blocks | A tile is looked at, not filled in; blocks showed one row |
+| B9 | The card's stored picture is taken only while the card is on the meeting's own day and shift | The plan's "the tile is the meeting's date" |
+| B10 | A department's rows are gathered from its areas' teams, so a team shows under its area AND under its department | D1, as decided; said here because it reads oddly at first |
+| B11 | Switching conditions or fields to "Specific to each row" gives each row a copy of the standard list with the SAME ids | What was captured under the standard list still shows |
+| B12 | The card opens by the first day-and-night row's roster's day start; six o'clock for a row made by hand | 7a's "to confirm in the design" |
+| B13 | A meeting before the day start belongs to the night that began the day before | A 05:30 handover is the end of last night's shift |
+
+### Found, not part of this work
+
+Today's card walks its seven days in milliseconds
+(`controls/ConditionsCard/types.ts` `buildPeriods`), which loses a day
+from the window in the week after clocks go forward. Sites with
+daylight saving only. Not fixed here: today's card was to stay
+untouched. Raised as a task of its own.
+
+### Seen in the harness (pictures and presses at the place)
+
+The card at a board's width with the slide's four places; marks in the
+wide cell and the cycle of three states; a narrow cell pressed, a day's
+heading, the arrows, "This meeting"; the numbered lines dialog and the
+Canvas card's own number dialog; a carried value with its "since" line,
+including one from 50 days back read by its prefix; Hide fields, the
+long run of four weeks, stepping back two weeks with the earlier weeks
+loaded on demand, a day pressed in the long run; "Older than 7 days:
+read only"; a night meeting opening on the night shift with the
+night's crew; the 380 px blocks and their history; a tile; a read-only
+card; the builder with the tick tree, a roster ticked, a team ticked, a
+row by hand, and the preview following.
+
+Scripted, not pressed by hand: holding a cell to raise an action (the
+form opened with the right words).
+
+### NOT seen — for the test round, or recorded as unseen
+
+- Anything hosted: the real series table, the long column written
+  through the connector, the real card studio saving the builder's
+  settings, a real site's rosters and teams.
+- A touch screen: the wide cell at 44 px tall, a hold with a finger.
+- Two people marking the same card at once.
+- A rename in Organisation moving a live board's card.
+- The Link card showing this card on another board.
+- A tablet sideways keeping the table (measured only at 1,200 px and
+  380 px).
+- A pattern whose grain changes after marks were made (a night added to
+  a day-only pattern): the earlier marks are kept under the day and are
+  not shown in the split cell.

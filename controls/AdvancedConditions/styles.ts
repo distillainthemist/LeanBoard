@@ -201,6 +201,7 @@ export const ADV_CONDITIONS_CSS = `
 .ltk-ac-block { border: 1px solid var(--ltk-hairline); border-radius: 8px; padding: 8px 10px; display: flex; flex-direction: column; gap: 6px; }
 .ltk-ac-blockhead { display: flex; flex-direction: column; gap: 1px; }
 .ltk-ac-blockline { display: grid; column-gap: 2px; align-items: center; }
+.ltk-ac-blockdays .ltk-ac-hd { position: static; padding-bottom: 2px; }
 .ltk-ac-blockline .ltk-ac-cond { border-top: none; height: auto; min-height: var(--ac-line); }
 .ltk-ac-blockline .ltk-ac-condname,
 .ltk-ac-blockline .ltk-ac-condprompt { white-space: normal; }

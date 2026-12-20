@@ -5,6 +5,25 @@ its decision date and enough context to pick it up cold. The phase plans
 (`leanboard-phase5-plan.md`, `leanboard-standard-documents-plan.md`)
 stay the design detail; this is the queue.
 
+## Built, not released: the Advanced winning conditions card (2026-12-21)
+
+`advanced-conditions-plan-2026-12-21.md`. A new card type: several
+areas on one card, a row for each roster, conditions over a narrow run
+of days, capture fields for the chosen day or shift. Walked (nine
+points, five design items), built whole, **one test round to come**.
+App-only. What it leaves:
+
+- **Set aside, with the reasons in the plan:** a card composed of
+  cards, a freer board grid, a board without borders or gaps. To be
+  looked at again when a request arrives that one card type cannot
+  absorb.
+- **Not built:** crews with their OWN boards feeding this card (it does
+  not read other boards, so a crew that also rates winning conditions
+  on its own board enters them twice); several states on today's
+  winning conditions card; icons on a choice field's options.
+- **Found beside it:** today's card loses a day from its window in the
+  week after clocks go forward (`buildPeriods` walks in milliseconds).
+
 ## Released in v0.110.0 (2026-12-19)
 
 **The 2026-12-17 issue round** — 17 reports, `issue-review-2026-12-17.md`,

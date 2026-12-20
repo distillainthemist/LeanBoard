@@ -25,13 +25,12 @@ import { parseStatusCodes, resolveStatusCodes } from "../../../controls/SqdpcCar
 import { defaultPalette, paletteMap } from "../../../shared/palette";
 import { nowIso, todayIso } from "../../../shared/schema/id";
 import { saver } from "../saver";
+import { ADV_SETTINGS_KEY } from "./settingsKey";
 import { getBoard } from "../store/boards";
 import { allSiteTeams, rosterPatternLibrary } from "../store/config";
 import { applySeries, listSeries, listSeriesByPrefix } from "../store/series";
 import { instanceDay } from "../store/seriesMap";
 
-/** The settings key the card's own setup is kept under. */
-export const ADV_SETTINGS_KEY = "advConditions";
 
 const rawOf = (v: unknown): string => (typeof v === "string" ? v : v === undefined || v === null ? "" : JSON.stringify(v));
 

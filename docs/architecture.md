@@ -72,6 +72,10 @@ app/            the code app (vanilla TypeScript, Vite, no framework)
                      the testers' tab, the run PDF; components.json is the
                      component registry; scripts.generated.json is compiled
                      from docs/uat/*.md by tools/uat-compile.mjs (committed)
+  src/conditions/    the Advanced winning conditions card (§3.12): its
+                     mount over the dated series and the site's rosters
+                     (lazy chunk), its settings builder, and the pass
+                     that follows a rename in Organisation
   src/saver.ts       the debounced card save every card type uses
                      (flushed when its screen is left)
   src/tileActions.ts what a board tile shows: its card's actions, or
@@ -1172,6 +1176,50 @@ the message reached may read all of it.
 Both are open to anyone who can use the board they are on. Nothing in
 either asks who owns an organisation; owners are read only to say "for
 whom" a sign-off was given and whom to tell.
+
+### 3.12 The Advanced winning conditions card (2026-12-21, [advanced-conditions-plan-2026-12-21.md](advanced-conditions-plan-2026-12-21.md))
+
+A second winning conditions card, a NEW card type (`AdvancedConditions`)
+beside today's (`ConditionsCard`, untouched): several areas on one
+card, a ROW for each roster inside an area, each row with its
+conditions over a narrow run of days and its own capture fields for the
+one day or shift the card is on.
+
+| Piece | Where | What it holds |
+|---|---|---|
+| The rules | `controls/AdvancedConditions/types.ts` | The settings made safe (areas, rows, conditions and fields, each with a FIXED id), days and shifts, the crew on shift, marks, field values, what a carried field shows. Pure |
+| Rows and rosters | `controls/AdvancedConditions/rosters.ts` | The rows Organisation offers for a place (each roster pattern its teams follow, each team with none), each pattern row's roster as the site holds it now. Pure |
+| The builder's rules | `controls/AdvancedConditions/build.ts` | What ticking a place, a roster or a team does to the settings; a row's id is kept wherever it can be. Pure |
+| The card | `controls/AdvancedConditions/editor.ts`, `styles.ts` | History in narrow cells, a wide cell for the chosen day or shift, the fields beside it; blocks where the table does not fit, measured |
+| The mount | `app/src/conditions/advancedCard.ts` | Reads and writes the dated series; reads the site's patterns and teams; its own lazy chunk behind `advancedConditionsMounter()` in `cardRegistry.ts` |
+| The builder | `app/src/conditions/advancedSettings.ts` | Drawn in the card studio's "Card specific" slot; the site's tree through the tick tree |
+| Renames | `app/src/conditions/renames.ts` | A board's manifest after a rename in Organisation, called by `moveBoardsWithRenames` |
+
+**Where things are kept.** The card's setup is the slot's
+`advConditions` (`settingsKey.ts`); its states are the config field
+`statusCodes`, the SAME field spec as the safety cross
+(`STATUS_CODES_FIELD` in the card registry), resolved by
+`resolveStatusCodes`. Every mark and field value is an entry of
+`ben_ltkcardseries` under the card's own board and card id: `m|row|
+condition`, `f|row|field`, and `c|row|field` for a field carried until
+changed — its own prefix, so the look back before the window is ONE
+read of carried entries and nothing else. A value past 400 characters
+uses the table's long column (`SeriesCell.long`). No table or column
+was added.
+
+**What is read, and when.** The five weeks ending on the meeting's
+date, in the board's one coalesced series read; every carried entry
+before them, only where a field is carried; the site's roster patterns
+and teams, both cached; earlier weeks only when the person steps back
+to them. Nothing is written at design time.
+
+**The crew on shift is never stored.** It is worked out from the site's
+pattern (`crewOnShift`, the one roster engine) and the teams of the
+row's own place, each time the card is drawn.
+
+**Field drawing and editing are the Canvas card's own**
+(`paintCanvasValue`, `canvasFieldDialog`); the one type of this card's
+own is numbered lines.
 
 ### 3.11 Help callouts (`app/src/help/`, stage 0 built 2026-12-17)
 
@@ -2281,6 +2329,7 @@ one-shot copy of it.
 | Links, audit view, tags | [leanboard-relationships-plan.md](leanboard-relationships-plan.md) |
 | Issues/reporting | [leanboard-issues-plan.md](leanboard-issues-plan.md) |
 | The 2026-10-18 issue round — 38 findings, decisions, five tranches, the residual round | [issues-plan-2026-10-19.md](issues-plan-2026-10-19.md) |
+| The Advanced winning conditions card — where it came from, the nine points, the five design items, what was decided while building | [advanced-conditions-plan-2026-12-21.md](advanced-conditions-plan-2026-12-21.md) |
 | Help callouts on the live screen — the decisions, the walks, what loads and when; the words | [help-callouts-plan-2026-12-17.md](help-callouts-plan-2026-12-17.md), [help/](help/) |
 | UAT in the app — the proposal, decisions, format; the scripts | [uat-proposal-2026-10.md](uat-proposal-2026-10.md), [uat/](uat/) |
 | Health checks — the scope, the 13 decisions, what was built | [health-checks-proposal-2026-10.md](health-checks-proposal-2026-10.md) |

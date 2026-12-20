@@ -181,15 +181,22 @@ export function mintId(taken: Set<string>, random: () => number = Math.random): 
   }
 }
 
-/** An id as stored, or a fresh one where it is missing, malformed or
- *  already used in its list. */
-function idOf(raw: unknown, taken: Set<string>): string {
+/** An id as stored; where it is missing, malformed or already used in
+ *  its list, one made from its POSITION (`fallback`). Never a random
+ *  one: an id is what the series is keyed by, and settings read twice
+ *  must give the same ids, or what was captured is lost at the next
+ *  open. (The builder mints its ids when a thing is made, and stores
+ *  them; this is for settings that reach the card without.) */
+function idOf(raw: unknown, taken: Set<string>, fallback: string): string {
   const id = typeof raw === "string" ? raw.trim() : "";
   if (ID_RE.test(id) && !taken.has(id)) {
     taken.add(id);
     return id;
   }
-  return mintId(taken);
+  let made = fallback.slice(0, 10);
+  for (let n = 2; taken.has(made); n++) made = `${fallback.slice(0, 9)}${n.toString(36)}`.slice(0, 12);
+  taken.add(made);
+  return made;
 }
 
 function parseConditionList(raw: unknown): AdvCondition[] {
@@ -202,7 +209,7 @@ function parseConditionList(raw: unknown): AdvCondition[] {
     const o = item as Record<string, unknown>;
     const name = str(o.name);
     if (name === "") continue;
-    out.push({ id: idOf(o.id, taken), name, prompt: str(o.prompt, PROMPT_MAX) });
+    out.push({ id: idOf(o.id, taken, `c${out.length}`), name, prompt: str(o.prompt, PROMPT_MAX) });
   }
   return out;
 }
@@ -220,7 +227,7 @@ function parseFieldList(raw: unknown): AdvField[] {
     if (label === "") continue;
     const lines = typeof o.lines === "number" && Number.isFinite(o.lines) ? Math.max(1, Math.min(MAX_LINES, Math.round(o.lines))) : 3;
     out.push({
-      id: idOf(o.id, taken),
+      id: idOf(o.id, taken, `f${out.length}`),
       type,
       label,
       hint: str(o.hint, PROMPT_MAX),
@@ -263,7 +270,7 @@ export function parseAdvConfig(raw: unknown): AdvConfig {
       const ro = r as Record<string, unknown>;
       const kind = KINDS.includes(ro.kind as RowKind) ? (ro.kind as RowKind) : "whole";
       rows.push({
-        id: idOf(ro.id, rowIds),
+        id: idOf(ro.id, rowIds, `r${groups.length}x${rows.length}`),
         kind,
         pattern: kind === "pattern" ? str(ro.pattern) : "",
         team: kind === "team" ? str(ro.team, 100) : "",
@@ -274,9 +281,9 @@ export function parseAdvConfig(raw: unknown): AdvConfig {
       });
     }
     // a place always has a row: with none chosen it is one row, one
-    // mark a day
-    if (rows.length === 0) rows.push(wholeRow(rowIds));
-    groups.push({ id: idOf(go.id, groupIds), department: str(go.department, 120), area: str(go.area, 120), name: str(go.name), rows });
+    // mark a day — its id from the place's position, never minted here
+    if (rows.length === 0) rows.push({ ...wholeRow(new Set()), id: idOf(undefined, rowIds, `r${groups.length}x0`) });
+    groups.push({ id: idOf(go.id, groupIds, `g${groups.length}`), department: str(go.department, 120), area: str(go.area, 120), name: str(go.name), rows });
   }
   return {
     site: str(o.site, 120),

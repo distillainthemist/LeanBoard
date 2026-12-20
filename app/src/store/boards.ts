@@ -284,10 +284,17 @@ export async function renameBoardsDepartment(
 export async function moveBoardsWithRenames(site: string, renames: PlaceRename[]): Promise<void> {
   if (renames.length === 0) return;
   const rows = await allWhere(Ben_ltkboardsService.getAll, eq("ben_site", site));
+  // an Advanced winning conditions card names places and teams in its own
+  // settings, in the board's manifest: they follow too (2026-12-21).
+  // Loaded here, where a rename is saved — never on the board path.
+  const { manifestAfterRenames } = await import("../conditions/renames");
   for (const row of rows) {
     const was = { raw: row.ben_occurrencesettings ?? "", department: row.ben_department ?? "", area: row.ben_area ?? "", team: row.ben_team ?? "" };
     const now = boardAfterRenames(site, was.raw, was, renames);
     const patch: Record<string, string> = {};
+    const manifestWas = row.ben_manifestjson ?? "";
+    const manifestNow = manifestAfterRenames(manifestWas, site, renames);
+    if (manifestNow !== manifestWas) patch.ben_manifestjson = manifestNow;
     if (now.raw !== was.raw) patch.ben_occurrencesettings = now.raw;
     if (now.department !== was.department) patch.ben_department = now.department;
     if (now.area !== was.area) patch.ben_area = now.area;

@@ -138,6 +138,8 @@ export class AdvancedConditionsEditor {
   /** Blocks: the run of 7 shown in place of the fields. */
   private historyShown = false;
   private blocks = false;
+  /** A tile too narrow for the fields beside the table: they are left out. */
+  private tileNoFields = false;
   private longDays = RUN_DAYS;
   /** The earliest day the card has been given; "" = nothing yet. */
   private loadedFrom = "";
@@ -355,9 +357,15 @@ export class AdvancedConditionsEditor {
 
   private measure(force = false): void {
     const w = this.root.clientWidth;
-    const blocks = w > 0 && w < tableMinWidth(this.hasFields());
+    // on the board's overview the card is looked at, not filled in: where
+    // the whole table does not fit, the conditions and their days are
+    // shown without the fields, before falling back to blocks
+    const tile = this.inTile();
+    const tileNoFields = tile && w > 0 && w < tableMinWidth(this.hasFields()) && w >= tableMinWidth(false);
+    const blocks = w > 0 && w < tableMinWidth(tile ? false : this.hasFields());
     const longDays = w > 0 ? longRunDays(w) : RUN_DAYS;
-    if (!force && blocks === this.blocks && longDays === this.longDays) return;
+    if (!force && blocks === this.blocks && longDays === this.longDays && tileNoFields === this.tileNoFields) return;
+    this.tileNoFields = tileNoFields;
     this.blocks = blocks;
     this.longDays = Math.min(LONG_RUN_MAX, longDays);
     this.render();
@@ -394,7 +402,8 @@ export class AdvancedConditionsEditor {
     const b = el("button", `ltk-btn${extra !== "" ? " " + extra : ""}`, label) as HTMLButtonElement;
     b.type = "button";
     b.title = title;
-    b.setAttribute("aria-label", title);
+    // an arrow has no words of its own; a button that has is named by them
+    if (extra.includes("ltk-ac-step")) b.setAttribute("aria-label", title);
     // a control for the person at the card: left out of its picture
     b.setAttribute(SCREEN_ONLY, "");
     b.addEventListener("click", onClick);
@@ -453,7 +462,7 @@ export class AdvancedConditionsEditor {
   private renderTable(tile: boolean): HTMLElement {
     const long = this.longRun();
     const run = this.run();
-    const showFields = !long && this.hasFields();
+    const showFields = !long && this.hasFields() && !this.tileNoFields;
     const grid = el("div", "ltk-ac-grid");
     const narrow = `repeat(${run.length}, ${NARROW_W}px)`;
     grid.style.gridTemplateColumns = long
@@ -841,6 +850,15 @@ export class AdvancedConditionsEditor {
         block.appendChild(head);
         const conds = conditionsOf(this.cfg, row);
         if (conds.length === 0) block.appendChild(el("div", "ltk-ac-nocond", "No conditions"));
+        if (this.historyShown && conds.length > 0) {
+          // the days over the run, as the table's heading has them
+          const days = el("div", "ltk-ac-blockline ltk-ac-blockdays");
+          days.style.gridTemplateColumns = `minmax(0, 1fr) repeat(${RUN_DAYS}, ${NARROW_W}px) ${WIDE_W}px`;
+          days.appendChild(el("div"));
+          for (const d of run) days.appendChild(this.dayHead(d, tile));
+          days.appendChild(el("div"));
+          block.appendChild(days);
+        }
         for (const cond of conds) {
           const line = el("div", "ltk-ac-blockline");
           line.style.gridTemplateColumns = this.historyShown ? `minmax(0, 1fr) repeat(${RUN_DAYS}, ${NARROW_W}px) ${WIDE_W}px` : `minmax(0, 1fr) ${WIDE_W}px`;

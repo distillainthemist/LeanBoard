@@ -714,6 +714,30 @@ workflow (the asset is replaced) and import again.
     switch. A card popup's footer is pinned: `.app-modal-pinned` with
     a scrolling `.app-cp-modal-body`. A card's table is kept only
     where its columns fit, MEASURED (`fit`), and is blocks otherwise.
+  - **The Advanced winning conditions card** (2026-12-21,
+    `docs/advanced-conditions-plan-2026-12-21.md`; architecture §3.12).
+    A NEW card type beside today's: today's card (`ConditionsCard`) is
+    not touched by it and keeps good and issue only. **An id is the
+    history.** Rows, conditions and fields are keyed in the series by
+    FIXED ids, never by a name, and nothing mints a new id where an old
+    one can be kept: `parseAdvConfig` gives settings without ids an id
+    from POSITION, never a random one (a random one lost every mark at
+    the next open — found in the harness before it shipped), and the
+    builder's rules (`controls/AdvancedConditions/build.ts`) hand a
+    place's plain row to its first roster, id and all. Every rule is
+    pure and lives with the control (`types.ts`, `rosters.ts`,
+    `build.ts`); the app's three files (`app/src/conditions/`) draw the
+    builder, read and write the series, and follow a rename. A mark is
+    made in the WIDE cell of the chosen day or shift; a narrow cell is
+    history and pressing it chooses its day (Ben's choice, D2). A
+    carried field's entries sit under the `c|` prefix so the look back
+    is one read: a field's value is read through `readField` and
+    written through `fieldWrite`, nowhere else. The crew on shift is
+    worked out, never stored. The card's stored picture is the
+    MEETING'S own day and shift: `generateSnapshot` does nothing while
+    the card is stepped elsewhere. Its mount is a lazy chunk, so
+    `mounterWiring.test.ts` does not see it: `advConditions.test.ts`
+    holds its setters instead.
   - **Issues, load and the second app.** `issues/status.ts` is the
     one status list; `issues/answersCsv.ts`, `answersApply.ts` and
     `importAnswers.ts` are the CSV round trip. The warm-up waits for
@@ -968,6 +992,11 @@ day; the plan document holds every decision.
 
 ## Key docs
 
+- docs/advanced-conditions-plan-2026-12-21.md — the Advanced winning
+  conditions card: the three ideas it replaced (a card composed of
+  cards, a freer grid, a borderless board — reviewed and set aside),
+  Ben's description, the nine points and five design items of the walk,
+  what was decided while building, what went out unseen.
 - docs/help-callouts-plan-2026-12-17.md — help callouts on the live
   screen: what the code showed, Ben's eight decisions, the stage 0 walk
   (six items), what loads and when, the stages. docs/help/*.md are the

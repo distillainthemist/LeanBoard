@@ -644,3 +644,89 @@ steps:
 10. Go back to the board and read the card's tile.
 11. Close the meeting. Open the board on it again, read the tile, then open the card.
 expected: step 1 once the send is saved a panel opens, headed "Tell" and the organisations one level down that the send reaches; it is addressed to their owners and never to you; its words name the message, where it was sent from and to, and its due date; it offers Skip, "Send by email" and "Send on Teams"; step 2 the person goes and the words take the change; Skip closes the panel, and the message is sent all the same; step 3 the panel says how the message went; step 4 no panel opens, and the message is sent; step 5 a change of date saves with no question; step 6 the question reads "1 organisation has signed off" and asks whether to keep the sign-offs or ask again; Cancel returns to the form with what was typed still in it, nothing saved; step 7 the area's cell still reads "Signed"; the thread carries a line with your name, "changed the words", "1 sign-off kept" and the day; step 8 the area's cell is owed again on both cards — a "Sign off" button on the area's own; the thread carries a second line, "1 sign-off asked for again"; step 9 no question is asked; the thread still records the change; step 10 the tile is a picture: the organisation's name, "n messages" with the overdue count in the issue colour and the count not started, then up to six messages, each with its due date and "n of m" with a bar; step 11 the closed meeting's tile is the picture taken in it; the opened card shows the messages as they stand today, read-only
+
+## Journey 8 — The Advanced winning conditions card (docs/advanced-conditions-plan-2026-12-21.md)
+
+### UAT-RIT-049 — Setting the card up: areas, rows, conditions and fields
+persona: owner
+modules: conditions/advancedSettings.ts controls/AdvancedConditions/build.ts controls/AdvancedConditions/rosters.ts controls/AdvancedConditions/types.ts controls/CardSettings/registry.ts screens/cardStudio.ts
+preconditions: a site with a department that has two areas; one area has teams on a roster pattern with a night shift and one team with no roster; the other area has no teams; a meeting board on that site
+steps:
+1. Edit the board, add a card and choose "Advanced winning conditions" under Performance. Read the card's preview.
+2. Open "Card specific". Press "Choose areas…", tick both areas and press Done.
+3. Under the first area read the rows offered. Tick the roster, then tick the team with no roster.
+4. Under the second area press "＋ Row by hand", name it and choose "Day and night".
+5. Under Conditions leave "The same for every row", add two conditions, and give one a description.
+6. Choose "Specific to each row". Read the lists. Add a condition to one row only.
+7. Under Capture fields add a field of type "Numbered lines" with 3 lines, and a text field with "Carried until changed" ticked.
+8. Under "States" in the card's settings add a third state with a colour and an icon.
+9. Save the card. Open the board in a meeting and read the card. Edit the card again and read its settings.
+expected: step 1 the preview says no areas are set up yet; step 2 each ticked area is a box in the list, in the tree's order, and can be dragged into another order; step 3 the first area offers its roster by the pattern's name with its crews by place beneath, and the team with no roster by its own name; ticking the roster keeps the area as ONE row, and ticking the team adds a second; step 4 the second area says "One row, one mark a day" until the row by hand is added; step 5 the preview shows both conditions under every row, the description under its condition's name; step 6 every row starts with a copy of the two conditions and the one added shows under its own row only; step 7 the numbered lines show as #1 to #3 beside the conditions and the heading for each field stands once across the top; step 8 the legend shows three states; step 9 the card on the board matches the preview, and the settings read back exactly as saved
+
+### UAT-RIT-050 — Marks: the wide cell, the narrow run and the crew on shift
+persona: participant
+modules: controls/AdvancedConditions/editor.ts controls/AdvancedConditions/types.ts controls/AdvancedConditions/rosters.ts conditions/advancedCard.ts store/series.ts
+preconditions: the card of UAT-RIT-049 on a board; an open meeting held during the day shift
+steps:
+1. Open the card. Read the bar at its top, and the first area's roster row's heading.
+2. Tap the wide cell of one condition three times, slowly. Read the cell and the last narrow cell of its line after each tap.
+3. Tap it until it is empty again.
+4. Press ▶. Read the bar, the row's heading and the wide cells. Press ◀.
+5. Press a narrow cell two days back, on its top-left half. Then on its bottom-right half.
+6. Press a day's heading in the run.
+7. Press "This meeting".
+8. Hold a cell of a roster row for a second. Read the form that opens, then press Cancel.
+9. Leave the board and open it again.
+expected: step 1 the bar reads the meeting's date and "Day"; the roster row names the crew on shift, by its team's name; step 2 the cell takes each state in the order of the legend, with its colour and icon, and the day half of the last narrow cell follows it; step 3 a tap after the last state empties the cell; step 4 the bar reads "Night", the heading names the night's crew, and the wide cells show the night's marks; a row with one mark a day shows the same mark on both; ▶ is greyed once the bar is on the night of the meeting's date; step 5 the bar moves to that day, "Day" then "Night", the chosen half of the cell is edged, and the wide cells and fields show that shift; step 6 the bar moves to that day and keeps the shift; step 7 the card is back on the meeting's day and shift; step 8 the action form opens with its issue line naming the area, the row, the crew on shift, the condition, the day and the shift; step 9 every mark made is still there
+
+### UAT-RIT-051 — Capture fields: numbered lines, blank each time and carried
+persona: participant
+modules: controls/AdvancedConditions/editor.ts controls/AdvancedConditions/types.ts conditions/advancedCard.ts store/series.ts store/seriesMap.ts
+preconditions: the card of UAT-RIT-049; an open meeting held during the day shift
+steps:
+1. Press the numbered lines field of a roster row. Type two lines, press Enter to move between them, and Save.
+2. Press the carried text field of the same row, type a sentence and Save.
+3. Press ▶ to the night shift. Read both fields.
+4. Type in the carried field on the night shift and Save. Press ◀ and read the day shift's value.
+5. Press ▶ again, open the carried field, empty it and Save. Read it. Press ◀ and read it there.
+6. In a text field paste more than 4,000 characters and Save.
+7. Paste about 1,000 characters and Save. Leave the board, open it again and read the field.
+expected: step 1 the dialog is headed with the field's, the area's and the row's names and has one box a line; the lines show beside the conditions, numbered; step 2 the sentence shows in ordinary type; step 3 the numbered lines are empty on the night shift; the carried field shows the day's sentence in grey with "since", the day and "day" under it; step 4 the night's own value shows in ordinary type and the day shift still shows its own; step 5 the night shift's field is empty with no "since" line, and the day shift still shows its sentence; step 6 a message says a field holds about 4,000 characters and nothing is saved; step 7 the long value is shown in full after the board is opened again
+
+### UAT-RIT-052 — History: hiding the fields, stepping back, and the seven days
+persona: participant
+modules: controls/AdvancedConditions/editor.ts controls/AdvancedConditions/types.ts conditions/advancedCard.ts
+preconditions: the card of UAT-RIT-049 with marks made on at least ten days; an open meeting; a closed meeting of the same board
+steps:
+1. Press "Hide fields". Read the bar and the run.
+2. Press ◀ twice, then ▶ once.
+3. Press a cell more than seven days before the meeting's date.
+4. Tap a wide cell, and press a field.
+5. Press ◀ until the bar is on a day within seven days of the meeting's date. Tap a wide cell.
+6. Press "This meeting". Go back to the board and read the card's tile.
+7. Open the closed meeting and its card. Tap a wide cell, press a field, and press ◀.
+expected: step 1 the fields are gone and the conditions run across the card for several whole weeks, the bar reads the first and last day of the run, and a month's first day says its month; step 2 the run moves a week at a time, and earlier weeks fill in a moment after they appear; step 3 the fields come back, the bar is on that day, and "Older than 7 days: read only" stands beside it; step 4 nothing changes and no dialog opens; step 5 the mark is made; step 6 the tile shows the meeting's own day and shift, never the day last stepped to; step 7 nothing can be changed, and ◀ still steps back through the days
+
+### UAT-RIT-053 — The card where it is narrow, and on another board
+persona: participant
+modules: controls/AdvancedConditions/editor.ts controls/AdvancedConditions/styles.ts conditions/advancedCard.ts cardRegistry.ts
+preconditions: the card of UAT-RIT-049 with marks and field values; a phone, or a browser window narrowed to about 400 px; a second board with a Link card whose source is this card
+steps:
+1. Open the card on the phone. Read it.
+2. Tap a wide cell. Press a field and save a value.
+3. Press "Show history". Read a row, then press a narrow cell.
+4. Press "Show fields".
+5. On the second board open the Link card.
+expected: step 1 each row is a block headed by its area and row with the crew on shift under it, each condition a line with its wide cell, and the fields beneath, each under its own label; nothing scrolls sideways; step 2 the mark and the value are saved as on the wide card; step 3 the fields give way to the last seven days beside each condition, with the days named over them, and pressing a narrow cell moves the bar to its day; step 4 the fields return; step 5 the card shows with its marks and values and nothing in it can be changed
+
+### UAT-RIT-054 — The card follows a rename in Organisation
+persona: superadmin
+modules: conditions/renames.ts store/boards.ts controls/AdvancedConditions/types.ts conditions/advancedSettings.ts
+preconditions: the card of UAT-RIT-049 with marks made; Settings → Organisation open for its site
+steps:
+1. Rename one of the card's areas and save.
+2. Open the board and the card. Read its headings and its marks.
+3. Edit the card and open "Choose areas…".
+4. In Organisation remove the other area (or one with no people in it that the card holds), and save. Edit the card and read its settings.
+expected: step 2 the heading has the area's new name and every mark made under the old name is still there; step 3 the renamed area is ticked in the tree under its new name; step 4 the removed area's box stays in the list and says it is no longer in Organisation and that its history stays on the card; it goes only when its × is pressed
+
