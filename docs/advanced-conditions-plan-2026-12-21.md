@@ -121,7 +121,7 @@ fields are entered once per roster row.
 
 | # | Item |
 |---|---|
-| D1 | How areas and rosters are picked in the builder |
+| D1 | How areas and rosters are picked in the builder: **DECIDED AS I DESCRIBED, INCLUDING ROWS MADE BY HAND** (Ben, 2026-12-21). Step 1: tick departments or areas in the site's tree (the tick tree of `messages/sendDialog.ts`), the WHOLE site offered, dragged into order (`shared/ui/dragList.ts`). Step 2: under each, the builder lists each roster pattern its teams follow, with its crews, and each team with no pattern by name; the ticked ones get a row; none ticked is one row, one mark a day. A department's list is gathered from its areas' teams. A row's name can be edited. A row follows a rename in Organisation (`placeAfterRenames`); a row whose area or roster is removed stays with its history and the builder says so. A row may also be made BY HAND: a name, and one mark a day or day and night; it shows no crew on shift |
 | D2 | Narrow cells against a finger: how a mark is made on a touch screen |
 | D3 | The phone layout |
 | D4 | What an action raised from a cell carries: its area, the crew on shift |
