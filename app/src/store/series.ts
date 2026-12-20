@@ -29,6 +29,7 @@ function fromRow(row: Ben_ltkcardserieses): SeriesCell {
     date: (row.ben_date ?? "").slice(0, 10),
     shift: row.ben_shift ?? "-",
     value: row.ben_value ?? "",
+    ...((row.ben_valuejson ?? "") !== "" ? { long: row.ben_valuejson as string } : {}),
   };
 }
 
@@ -190,12 +191,15 @@ async function putCell(boardId: string, cardId: string, c: SeriesCell): Promise<
   const existing = await firstWhere(
     Ben_ltkcardseriesesService.getAll,
     cellFilter(boardId, cardId, c),
-    ["ben_ltkcardseriesid", "ben_value"]
+    ["ben_ltkcardseriesid", "ben_value", ...(c.long !== undefined ? ["ben_valuejson"] : [])]
   );
+  // the long column is written only by a cell that carries one
+  const long = c.long !== undefined ? { ben_valuejson: c.long } : {};
   if (existing) {
-    if ((existing.ben_value ?? "") !== c.value) {
+    if ((existing.ben_value ?? "") !== c.value || (c.long !== undefined && (existing.ben_valuejson ?? "") !== c.long)) {
       await Ben_ltkcardseriesesService.update(existing.ben_ltkcardseriesid, {
         ben_value: c.value,
+        ...long,
         ben_who: who,
       });
     }
@@ -209,6 +213,7 @@ async function putCell(boardId: string, cardId: string, c: SeriesCell): Promise<
     ben_date: c.date,
     ben_shift: c.shift,
     ben_value: c.value,
+    ...long,
     ben_who: who,
   } as never);
 }

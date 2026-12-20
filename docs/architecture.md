@@ -133,7 +133,12 @@ model section) — the canvas/PCF sections there are historical.
   holds the card-type catalog and default tiles; `ben_ltkcardseries`
   holds every dated series (card readings, value-driver actuals at board
   `"vdt"`, a priority's own metric readings at board `"priority"`, and
-  the per-period `spec:*` plan / forecast / limit points — §3.3);
+  the per-period `spec:*` plan / forecast / limit points — §3.3; and,
+  2026-12-21, the Advanced winning conditions card's marks and capture
+  field values, keyed `m|row|condition`, `f|row|field` and — a field
+  carried until changed — `c|row|field`. A value past the 400
+  characters of `ben_value` is kept in `ben_valuejson`, in the table
+  since v0.12.0 and first written by that card: `SeriesCell.long`);
   `ben_ltkaction` is the central actions register (§3.4; an action
   raised ON a priority carries `ben_instanceid` =
   `priority:<priorityId>@<org mark>` and no board, 2026-11-18;

@@ -13,6 +13,11 @@ export interface SeriesCell {
   date: string; // yyyy-mm-dd (a week row uses its Monday)
   shift: string; // "-" | "D" | "N"
   value: string;
+  /** The row's LONG value (`ben_valuejson`, 4,000 characters), for a
+   *  value that passes the 400 of `value`: the Advanced winning
+   *  conditions card's capture fields (2026-12-21). Absent on a read =
+   *  the row has none; absent on a write = leave the column alone. */
+  long?: string;
 }
 
 export const WHOLE_DAY = "-";

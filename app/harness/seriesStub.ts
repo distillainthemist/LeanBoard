@@ -1,6 +1,6 @@
 // Harness stand-in for src/store/series (no Dataverse): an in-memory cell
 // store with the same surface the grid uses.
-export interface SeriesCell { key: string; date: string; shift: string; value: string }
+export interface SeriesCell { key: string; date: string; shift: string; value: string; long?: string }
 const cells = new Map<string, SeriesCell & { boardId: string; cardId: string }>();
 const k = (b: string, c: string, x: { key: string; date: string; shift: string }) => `${b}|${c}|${x.key}|${x.date}|${x.shift}`;
 export function seed(boardId: string, cardId: string, list: SeriesCell[]): void {
