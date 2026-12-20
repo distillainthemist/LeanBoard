@@ -228,6 +228,32 @@ export const THEME_FIELDS: FieldSpec[] = [
 
 // ---- per-card specs ----------------------------------------------------------
 
+/** The states a tap cycles through, on the safety cross and on the
+ *  Advanced winning conditions card: one field, so the two are set up
+ *  the same way (2026-12-21). */
+const STATUS_CODES_FIELD: FieldSpec = {
+  key: "statusCodes",
+  label: "Status codes",
+  kind: "objectList",
+  help:
+    "Up to four tap-cycle states, each with a state-palette colour and glyph (older cards with fixed hex colours keep them).",
+  // no hint that reads as a typed value (report 9): the two codes a
+  // cross starts with are real rows, so an example is on the screen
+  fields: [
+    { key: "code", label: "Code", kind: "text" },
+    { key: "label", label: "Label", kind: "text", placeholder: "Same as code" },
+    { key: "color", label: "Colour", kind: "paletteColor" },
+    { key: "icon", label: "Icon", kind: "text", narrow: true },
+    { key: "definition", label: "Definition", kind: "longtext", placeholder: "Definition: what this rating means" },
+  ],
+  // DEFAULT_CODES of controls/SqdpcCard/types.ts, as rows (a test
+  // holds the two together)
+  defaultRows: [
+    { code: "good", label: "Good", color: "good", icon: "✓" },
+    { code: "issue", label: "Issue", color: "issue", icon: "✕" },
+  ],
+};
+
 export const CARDS: CardSpec[] = [
   {
     type: "FiveWhys",
@@ -660,28 +686,7 @@ export const CARDS: CardSpec[] = [
         help: "A caption under each dimension letter, keyed by the letter.",
         placeholder: "S → Safety",
       },
-      {
-        key: "statusCodes",
-        label: "Status codes",
-        kind: "objectList",
-        help:
-          "Up to four tap-cycle states, each with a state-palette colour and glyph (older cards with fixed hex colours keep them).",
-        // no hint that reads as a typed value (report 9): the two codes a
-        // cross starts with are real rows, so an example is on the screen
-        fields: [
-          { key: "code", label: "Code", kind: "text" },
-          { key: "label", label: "Label", kind: "text", placeholder: "Same as code" },
-          { key: "color", label: "Colour", kind: "paletteColor" },
-          { key: "icon", label: "Icon", kind: "text", narrow: true },
-          { key: "definition", label: "Definition", kind: "longtext", placeholder: "Definition: what this rating means" },
-        ],
-        // DEFAULT_CODES of controls/SqdpcCard/types.ts, as rows (a test
-        // holds the two together)
-        defaultRows: [
-          { code: "good", label: "Good", color: "good", icon: "✓" },
-          { code: "issue", label: "Issue", color: "issue", icon: "✕" },
-        ],
-      },
+      STATUS_CODES_FIELD,
     ],
     appBound: ["instanceId", "peopleJSON"],
     seriesBacked: true,
@@ -732,6 +737,29 @@ export const CARDS: CardSpec[] = [
         kind: "date",
         help:
           "Pin the window to end on a fixed date — overrides the meeting-date window (for pinned reviews). Empty = the meeting's own date, so each meeting shows its own period.",
+      },
+    ],
+    appBound: ["instanceId", "peopleJSON"],
+    seriesBacked: true,
+  },
+  {
+    // docs/advanced-conditions-plan-2026-12-21.md. Its areas, rows,
+    // conditions and fields are set under "Card specific" by the app's
+    // own builder (`app/src/conditions/advancedSettings.ts`) and kept in
+    // the slot's `advConditions`; only the states are a field here.
+    type: "AdvancedConditions",
+    standardContent: "preview",
+    standardContentNote:
+      "This card's data is a dated series — every meeting shows its own days of it. There is nothing to pre-fill; choose its areas, conditions and fields on the right.",
+    label: "Advanced winning conditions",
+    group: "Performance",
+    description:
+      "Winning conditions for several areas and their rosters on one card, with capture fields for each day or shift.",
+    config: [
+      {
+        ...STATUS_CODES_FIELD,
+        label: "States",
+        help: "Up to four states a tap cycles through, in order, each with a state-palette colour and a glyph. One set for the whole card.",
       },
     ],
     appBound: ["instanceId", "peopleJSON"],

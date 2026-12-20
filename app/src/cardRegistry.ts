@@ -338,6 +338,26 @@ function messageCardMounter(): CardMounter {
   };
 }
 
+/** The Advanced winning conditions card (2026-12-21,
+ *  docs/advanced-conditions-plan-2026-12-21.md) lives in src/conditions/
+ *  with its control (lazy chunk) — the board pays only for this wrapper.
+ *  It is an ltk editor with the title strip of its own, so it takes the
+ *  host as it is. */
+function advancedConditionsMounter(): CardMounter {
+  return (opts) => {
+    let dead = false;
+    let inner: (() => void) | null = null;
+    void import("./conditions/advancedCard").then((m) => {
+      if (!dead) inner = m.mountAdvancedConditions(opts);
+    });
+    return () => {
+      dead = true;
+      inner?.();
+      opts.host.replaceChildren();
+    };
+  };
+}
+
 /** The initiative Metrics card (2026-09-08) lives in src/improvement/
  *  (lazy chunk) — the board pays only for this wrapper. */
 function metricsCardMounter(): CardMounter {
@@ -1585,6 +1605,7 @@ const REGISTRY: Record<string, CardMounter> = {
   ProblemCard: problemCardMounter(),
   MessageCard: messageCardMounter(),
   MetricsCard: metricsCardMounter(),
+  AdvancedConditions: advancedConditionsMounter(),
 
   // A live, read-only window onto ANOTHER board's card: resolves the source
   // slot and mounts the source's real card type with the SOURCE's ids and
