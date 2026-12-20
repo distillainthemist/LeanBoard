@@ -1,6 +1,6 @@
 # Advanced winning conditions card: plan
 
-Started 2026-12-21. Status: **the nine points of the walk are decided (2026-12-21); design and stages next; nothing built.**
+Started 2026-12-21. Status: **the nine points and the five design items are decided (2026-12-21); building every stage, then one test round.**
 
 This is planned work, so every open point is walked with Ben one at a
 time and its decision recorded here before anything is built.
@@ -117,7 +117,7 @@ fields are entered once per roster row.
 | D. Time | The arrows by shift, a day chosen by its heading, "Hide fields" and the long run, the 7-day limit on changes |
 | E. The rest | The phone layout, the Link card check, UAT cases, the architecture page and CLAUDE.md |
 
-## Design items still open (smaller than the nine)
+## Design items (walked 2026-12-21, all five decided)
 
 | # | Item |
 |---|---|
@@ -125,5 +125,5 @@ fields are entered once per roster row.
 | D2 | Narrow cells against a finger: **HISTORY IN NARROW CELLS, MARKS MADE IN A WIDE CELL** (Ben, 2026-12-21). The run of 7 is about 22 px a cell and shows history; the chosen day or shift is drawn again as one wide cell for each condition, 44 px (the touch size of `docs/ui-standard.md`), beside the fields, and a tap on it cycles the states. Pressing a narrow cell chooses its day or shift. A split cell appears only in the history; the wide cell is always one whole shift. This CHANGES one thing from point 2: an earlier day is chosen first, then marked. Hold to raise an action stays, on wide and narrow cells alike |
 | D3 | The phone layout: **BLOCKS, SWITCHED BY THE CARD'S MEASURED WIDTH** (Ben, 2026-12-21), the rule of the Problems card (`problems/problemCard.ts`: the table is kept only where its columns fit, measured). In blocks: the arrows and the day and shift stay at the top; each roster row is one block headed by its area and roster; a condition is a line with its name and the wide cell; the fields stack under the conditions, each with its label above, a standard set included; history is behind "Show history", which swaps the fields for the run of 7 narrow cells. A tablet sideways (about 1,000 px) should keep the table: to be measured in the harness |
 | D4 | What an action raised from a cell carries: **WORDS ONLY** (Ben, 2026-12-21): the issue line is filled in with the area, the roster, the crew on shift, the condition, the day and the shift ("Bake · Shift crew B · Cranes available · Mon 21 Dec, night"); a row made by hand names no crew. Nothing changes in how an action is saved: it is raised at the board's organisation and shows under an area when someone who sits there is assigned (`actions/orgStamp.ts`, which stops at area). NOT taken: recording the row's area as where it was raised |
-| D5 | How a carried value is told apart from one entered that day |
+| D5 | How a carried value is told apart from one entered that day: **GREY, WITH THE DAY AND SHIFT IT WAS ENTERED** (Ben, 2026-12-21), such as "since Fri 18 Dec, night": grey paired with words, as the standard asks. With it: typing in a carried field stores the new value under the chosen day or shift, and it shows as normal from then on; clearing the field stores a deliberate blank for that day or shift, so later shifts see an empty field |
 
