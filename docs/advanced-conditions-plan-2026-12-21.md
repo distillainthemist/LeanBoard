@@ -1,0 +1,94 @@
+# Advanced winning conditions card: plan
+
+Started 2026-12-21. Status: **walk in progress, nothing built.**
+
+This is planned work, so every open point is walked with Ben one at a
+time and its decision recorded here before anything is built.
+
+## Where it came from
+
+Ben, 2026-12-19: requests are arriving for cards that combine several
+cards into one. The lead example was a slide, "Our Winning Conditions":
+a row for each area (Bake, Green, Rodding Room, Maintenance), each with
+its own three conditions rated over a week, and a "Top 3 Priorities"
+column, filled in by rotating crews at shift start.
+
+Three ideas were reviewed and set aside for now: a card composed of
+cards, a freer board grid, and a board without borders or gaps. The
+slide needs none of them. They wait for a request that one card type
+cannot absorb.
+
+## Ben's description (2026-12-21, as given)
+
+> The advanced winning conditions card allows a combination of winning
+> conditions capture, but also shift/day specific information to be
+> captured.
+>
+> 1. Select a set of departments or areas which each gets a "Super-row"
+>    within the advanced winning conditions card.
+> 2. Where a set of areas are selected, sets of crew rosters can be
+>    further selected to get sub-rows. This allows for an area that for
+>    example has both day and continuous shift crews defined.
+> 3. There is an option to either: have standard winning conditions for
+>    all "super-rows", or specific winning conditions for each
+>    "super-row".
+> 4. The winning conditions *(the item stops here)*
+> 5. For each super-row, there is the ability to further have specific
+>    data capture fields that are customisable (along the lines of
+>    capture / canvas card options).
+> 6. The general layout is the winning conditions will show a general 7
+>    days, but the specific capture fields can be hidden/unhidden to see
+>    a longer trend, with the ability to move back/forward in time to see
+>    the history.
+> 7. The standard 7 days should be kept a fairly tight width, to allow
+>    for plenty of custom capture space.
+
+## Checked against the code (2026-12-21)
+
+| Need | What exists |
+|---|---|
+| A value for each row, day and shift | `ben_ltkcardseries`, keyed board, card, series key (120), date, shift (`-`, `D`, `N`). The Winning conditions card already keeps its ratings there (`store/seriesMap.ts`, `cardRegistry.ts`) |
+| Capture values by day or shift | The same table: `ben_value` (400), `ben_valuejson` (4000), `ben_who` |
+| History, back and forward | `listSeries(board, card, from, to)` reads by date window |
+| Rosters under an area | `shared/schema/teamRosters.ts`: a site's patterns (`SitePattern`: places, day start), and each team's `pattern` and `place`. `coveredTeams` lists an org's teams on a pattern |
+| Which crew was on | `placeOfOccurrence` and `teamsOnShift` (`store/boards.ts`) |
+| Day crews | A plain Monday to Friday team has NO pattern, so a "day crew" sub-row is the area's teams without a roster |
+| Grain | Today one card setting (`day`, `weekday`, `week`, `shift`). Here it can come from each roster |
+
+No new table or column looks necessary: likely an app-only release. Not
+certain until the design is done.
+
+Today's card (`controls/ConditionsCard`): one flat list of conditions,
+each with a prompt; a header of weekday and date; tap to cycle unset,
+good, issue; hold to raise an action; at shift grain a cell splits
+diagonally into day and night; cells stretch to fill the card's width.
+
+## Where the cost is
+
+| Piece | Why |
+|---|---|
+| The settings editor | Rows holding their own conditions and fields go past the flat `objectList`. It needs its own builder, as `captureColumns` and the card studio have |
+| Tight cells on touch | A narrow cell split into two halves is a very small target |
+| Height | Seven areas of three conditions is 21 lines before a second roster. Needs most of a board, and a stacked layout on a phone |
+| Field types | Canvas has 20. A first version needs a short list that fits a row |
+
+A known limit: a crew that also rates winning conditions on its own
+board would enter them twice. This card does not read other boards.
+
+## The walk
+
+| # | Point | Decision |
+|---|---|---|
+| 1 | What repeats for each roster inside an area | **EVERYTHING: EACH ROSTER IS A FULL ROW** with its own conditions and its own capture fields; the area is the heading over its rosters; an area with one roster is a single row (Ben, 2026-12-21: "Each roster is a full row.") |
+| 2 | Item 4, which stops at "The winning conditions" | open |
+| 3 | Conditions: standard, specific, or standard plus extras | open |
+| 4 | Capture fields: different for each super-row, or one shared set | open |
+| 5 | Field types in the first version | open |
+| 6 | A field's lifetime: blank each day or shift, or carried | open |
+| 7 | Item 6: what hiding the fields and stepping through time do | open |
+| 8 | How far back a mark or a field may be changed | open |
+| 9 | A new card type, or a mode of the existing card | open |
+
+Following from decision 1, to carry into the design: the data is keyed
+by the roster row, not the area; a row's grain comes from its roster;
+fields are entered once per roster row.
