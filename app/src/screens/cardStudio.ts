@@ -569,10 +569,10 @@ export function openCardStudio(opts: StudioOptions): Promise<StudioResult> {
           m.mountAdvancedSettings({
             host: advHost,
             boardId: opts.boardId,
-            config: t.parseAdvConfig(draft.extraTop.advConditions),
+            config: t.parseAdvConfig(draft.extraTop[t.ADV_SETTINGS_KEY]),
             onChanged: (next) => {
-              if (t.isSetUp(next) || next.conditions.length > 0 || next.fields.length > 0) draft.extraTop.advConditions = next;
-              else delete draft.extraTop.advConditions;
+              if (t.isSetUp(next) || next.conditions.length > 0 || next.fields.length > 0) draft.extraTop[t.ADV_SETTINGS_KEY] = next;
+              else delete draft.extraTop[t.ADV_SETTINGS_KEY];
               markDirty();
               if (remountTimer !== null) clearTimeout(remountTimer);
               remountTimer = setTimeout(() => {

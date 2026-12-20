@@ -1196,7 +1196,7 @@ one day or shift the card is on.
 | Renames | `app/src/conditions/renames.ts` | A board's manifest after a rename in Organisation, called by `moveBoardsWithRenames` |
 
 **Where things are kept.** The card's setup is the slot's
-`advConditions` (`settingsKey.ts`); its states are the config field
+`advConditions` (`ADV_SETTINGS_KEY`); its states are the config field
 `statusCodes`, the SAME field spec as the safety cross
 (`STATUS_CODES_FIELD` in the card registry), resolved by
 `resolveStatusCodes`. Every mark and field value is an entry of

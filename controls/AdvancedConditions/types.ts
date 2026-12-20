@@ -25,6 +25,11 @@ import type { CanvasValue } from "../CanvasCard/types";
 
 export const SCHEMA_ID = "ltk/advconditions@1";
 
+/** The key a slot's settings keep this card's own setup under (the
+ *  studio's `draft.extraTop`). One place, so the card, its builder and
+ *  the rename pass agree. */
+export const ADV_SETTINGS_KEY = "advConditions";
+
 /** The document: the picture's carrier, nothing else. */
 export type AdvEnvelope = Envelope<Record<string, never>>;
 

@@ -20,12 +20,11 @@
 import type { CardMount } from "../cardRegistry";
 import { AdvancedConditionsEditor } from "../../../controls/AdvancedConditions/editor";
 import { cardDayStart, hasCarried, rowRosters, withLiveGrains } from "../../../controls/AdvancedConditions/rosters";
-import { addDaysIso, AdvCell, AdvConfig, CARRIED_PREFIX, LONG_RUN_MAX, openingSlot, parseAdvConfig, parseAdvDoc, RowRoster, serializeAdvDoc, stepsByShift } from "../../../controls/AdvancedConditions/types";
+import { addDaysIso, ADV_SETTINGS_KEY, AdvCell, AdvConfig, CARRIED_PREFIX, LONG_RUN_MAX, openingSlot, parseAdvConfig, parseAdvDoc, RowRoster, serializeAdvDoc, stepsByShift } from "../../../controls/AdvancedConditions/types";
 import { parseStatusCodes, resolveStatusCodes } from "../../../controls/SqdpcCard/types";
 import { defaultPalette, paletteMap } from "../../../shared/palette";
 import { nowIso, todayIso } from "../../../shared/schema/id";
 import { saver } from "../saver";
-import { ADV_SETTINGS_KEY } from "./settingsKey";
 import { getBoard } from "../store/boards";
 import { allSiteTeams, rosterPatternLibrary } from "../store/config";
 import { applySeries, listSeries, listSeriesByPrefix } from "../store/series";

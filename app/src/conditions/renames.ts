@@ -6,9 +6,8 @@
 // Pure. Loaded only when a rename is saved: the board path does not pay
 // for it.
 
-import { configAfterRenames, parseAdvConfig } from "../../../controls/AdvancedConditions/types";
+import { ADV_SETTINGS_KEY, configAfterRenames, parseAdvConfig } from "../../../controls/AdvancedConditions/types";
 import type { PlaceRename } from "../../../shared/schema/teams";
-import { ADV_SETTINGS_KEY } from "./settingsKey";
 
 /** A board's manifest with every Advanced winning conditions card's
  *  places and teams renamed. Returns the SAME text when nothing moved,
