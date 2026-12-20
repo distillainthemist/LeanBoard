@@ -94,3 +94,34 @@ board would enter them twice. This card does not read other boards.
 Following from decision 1, to carry into the design: the data is keyed
 by the roster row, not the area; a row's grain comes from its roster;
 fields are entered once per roster row.
+
+## Design notes from the code (2026-12-21, after the walk)
+
+| Matter | Finding |
+|---|---|
+| The settings builder | An app-side module mounted in the card studio's "Card specific" slot (`settingsEditor.setCardSpecificSlot`, `screens/cardStudio.ts`; `problems/cardFilterSettings.ts` is the precedent), so it can read the site's tree, teams and roster patterns (`store/siteTree.ts`) |
+| Size of the settings | A board's manifest holds 1,048,576 characters, an instance's override 100,000: rows, conditions and fields fit |
+| The picture on the board | Made from the card's own DOM (`htmlToSvg`), as today's card; controls for the person editing are marked `SCREEN_ONLY` |
+| Marks and values | `ben_ltkcardseries`, key "<row id>|<condition id>" or "<row id>|f:<field id>", date, shift; the key holds 120 characters, so ids are short |
+| A window's size | Seven areas, two rosters, three conditions, seven days, two shifts is about 600 entries; five weeks with the fields hidden about 3,000. `allWhere` pages at 5,000 |
+
+## Stages (proposed, not yet agreed)
+
+| Stage | What it carries |
+|---|---|
+| A. The lift | The rating cell, the day columns and the series mapping taken out of `controls/ConditionsCard` for both cards; today's card checked unchanged. The new card's model: rows, conditions and fields with fixed ids, the key scheme, parse and serialise, tests |
+| B. The card, conditions only | The new type registered; areas and roster rows; standard or specific conditions; up to four states; the narrow run of 7 days; a row's grain from its roster; marks and hold to raise an action; the picture. The builder's first half: areas, rosters, conditions, states |
+| C. The capture fields | The fields' own switch; the Canvas types that fit a row, and numbered lines; blank each time or carried; the builder's second half |
+| D. Time | The arrows by shift, a day chosen by its heading, "Hide fields" and the long run, the 7-day limit on changes |
+| E. The rest | The phone layout, the Link card check, UAT cases, the architecture page and CLAUDE.md |
+
+## Design items still open (smaller than the nine)
+
+| # | Item |
+|---|---|
+| D1 | How areas and rosters are picked in the builder |
+| D2 | Narrow cells against a finger: how a mark is made on a touch screen |
+| D3 | The phone layout |
+| D4 | What an action raised from a cell carries: its area, the crew on shift |
+| D5 | How a carried value is told apart from one entered that day |
+
