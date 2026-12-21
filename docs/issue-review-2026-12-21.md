@@ -39,7 +39,7 @@ closed as already in the app.
 | 6 | be8e588e-e8fc-f111-a2d0-6045bdc4133d | Improve Good/Bad Metric Selection and Priorities Dashboard | First part: design gap. Second part: defect | First part: Design, cluster C. Second part: Fix | | | | | Planned |
 | 7 | 29e9d362-d3fc-f111-a2d0-6045bdc4133d | Customisable Plan (Target) Values for Objective Metrics | Not a software problem: already in the app | Close, cluster C | Non-software | | The values grid's Plan row sets a plan for each period; Ben closed it 2026-12-21 | | Closed |
 | 8 | 71531bcc-cbfc-f111-a2d0-6045bdc41cd5 | Objectives Metrics Timeframe | Enhancement, unclear | Design (question first), cluster C | Build | 3: a span saved on the priority, optional | Ben's choice over the recommendation (a span for the visit) | | Planned |
-| 9 | dd25b3fa-c8fc-f111-a2d0-7c1e528a7790 | Metrics objectives not completely showing | Design gap | Design, cluster B | | | | | Planned |
+| 9 | dd25b3fa-c8fc-f111-a2d0-7c1e528a7790 | Metrics objectives not completely showing | Design gap | Design, cluster B | Build | 1: two lines when needed | Readable without hover; no tile grows unless it has a long name | | Planned |
 | 10 | 7cb49d6a-c6fc-f111-a2d0-6045bdc41cd5 | Add Home Button for Quick Navigation | Enhancement | Design | | | | | Planned |
 | 11 | 04fbfbe7-c5fc-f111-a2d0-70a8a5567eb6 | Administration & Bulk Data Management Report | New capability | Design, cluster A | | | | | Planned |
 | 12 | 252ce558-c5fc-f111-a2d0-7c1e528a7b5c | Initiative linkage to priority approval | New capability | Design | | | | | Planned |
@@ -132,6 +132,15 @@ closed as already in the app.
 - **Where it applies:** a priority's Objectives tab only. An initiative's board and a meeting's card store a picture everyone sees and keep the standard view.
 - **Data / schema impact:** kept in the priority's existing record (`ben_objectivesjson` or `ben_detailjson`, settled when built); no new column. A priority is copied in ONE place (`copyForOrg`): the span is carried there.
 - **Test cases:** a span set on a priority with a yearly and a monthly metric; a reader sees it; cleared, the standard view returns; a From alone.
+
+### [dd25b3fa-c8fc-f111-a2d0-7c1e528a7790] Metrics objectives not completely showing (cluster B, decision 1 of 2)
+- **Root cause:** a metric's cell on a tile is 92 px wide and its name is one 11 px line cut at the end (`metricTile` in `improvement/initiativeRow.ts`, `.app-ir-metric-name`); the whole name is on hover only, which a touch screen and a wall screen do not have.
+- **Options offered:** (1) two lines when needed; (2) wider cells; (3) do nothing, with naming guidance.
+- **Decided:** option 1. Ben, 2026-12-21: "Two lines when needed". The recommendation.
+- **Change:** a name that does not fit takes a second line and is then cut; charts in one row stay level; a tile with only short names is unchanged. One function draws the cell on a priority's tile, an initiative's row, the executive summary and the walk, so all four follow.
+- **Non-software, in the reporter's answer:** leave the priority's own name out of its metrics' names.
+- **Data / schema impact:** none.
+- **Test cases:** the reported tile ("Zero Harm - Site Maturity …" beside "Zero Harm - AIFR"); a tile of short names is the height it was.
 
 (to be written as each is decided)
 
