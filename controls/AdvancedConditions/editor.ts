@@ -77,6 +77,7 @@ import {
   Slot,
   rowMarking,
   slotWords,
+  splitFill,
   stepsByShift,
   stepSlot,
   tableMinWidth,
@@ -610,8 +611,10 @@ export class AdvancedConditionsEditor {
       const sn = this.stateOf(row, cond, d.date, "N");
       const cD = sd?.color ?? this.unratedTint();
       const cN = sn?.color ?? this.unratedTint();
-      // corner to corner whatever the cell's shape, matching `halfOf`
-      cell.style.background = `linear-gradient(to bottom right, ${cD} 0 50%, ${cN} 50% 100%)`;
+      // the line is the card's own background where a half has a mark,
+      // and a grey one where both are empty and the background would
+      // not show against them
+      cell.style.background = splitFill(cD, cN, sd || sn ? this.theme.background : tint(this.theme.foreground, 0.72));
       cell.title = `${cond.name} · ${d.title}\nDay: ${sd?.label ?? "—"} · Night: ${sn?.label ?? "—"}`;
       if (chosenDay) cell.classList.add(this.chosen.shift === "N" ? "ltk-ac-chosen-n" : "ltk-ac-chosen-d");
     } else {

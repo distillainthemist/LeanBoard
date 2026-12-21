@@ -462,6 +462,20 @@ export function cellShift(grain: Grain, slot: Slot): CellShift {
   return grain === "shift" ? slot.shift : "-";
 }
 
+/** A history cell of a row with a day and a night: the day's colour
+ *  above the diagonal, the night's below it, and ALWAYS a line between
+ *  them, so the split reads where both halves are one colour or both
+ *  are empty (Ben, test 4 of the round, 2026-12-21: "keep a diagonal
+ *  line so it is clear for these rows there is a day night split").
+ *  Corner to corner whatever the cell's shape, matching the half a
+ *  press is read as. */
+export const SPLIT_LINE_PX = 1.5;
+
+export function splitFill(day: string, night: string, line: string): string {
+  const h = SPLIT_LINE_PX / 2;
+  return `linear-gradient(to bottom right, ${day} 0 calc(50% - ${h}px), ${line} calc(50% - ${h}px) calc(50% + ${h}px), ${night} calc(50% + ${h}px) 100%)`;
+}
+
 /** What a row says it is marking, under its name: "Night · Bake C on",
  *  "Day". On a card that steps by shift EVERY row says its own day or
  *  night, because one heading over the wide column called a day crew's

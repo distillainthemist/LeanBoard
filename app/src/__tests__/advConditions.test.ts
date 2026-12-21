@@ -12,6 +12,7 @@ import {
   CellBook,
   cellShift,
   rowMarking,
+  splitFill,
   conditionsOf,
   conditionsToSpecific,
   conditionsToStandard,
@@ -300,6 +301,14 @@ describe("the chosen day and shift", () => {
     expect(rowMarking("day", night, true, "")).toBe("Day");
     expect(rowMarking("day", night, true, "Fitters")).toBe("Day · Fitters on");
     expect(rowMarking("shift", night, true, "")).toBe("Night");
+  });
+
+  it("a day and night cell always has a line between its halves, also where both are one colour", () => {
+    const same = splitFill("#2e7d32", "#2e7d32", "#ffffff");
+    expect(same).toContain("#ffffff calc(50% - 0.75px) calc(50% + 0.75px)");
+    expect(same.startsWith("linear-gradient(to bottom right, #2e7d32 0 calc(50% - 0.75px)")).toBe(true);
+    expect(same.endsWith("#2e7d32 calc(50% + 0.75px) 100%)")).toBe(true);
+    expect(splitFill("#aaa", "#bbb", "#000")).toContain("#aaa 0 ");
   });
 
   it("a card with no night rows says only who is on", () => {
