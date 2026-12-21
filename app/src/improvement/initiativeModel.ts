@@ -6,6 +6,7 @@
 // primary, field values, metrics, the pending gate, stage target dates.
 // History lives in ben_ltkinitiativeevent. Everything here is pure.
 
+import type { LinkRequest } from "./linkRequests";
 import { actionCountsFor, initiativeStatus, StatusInput, StatusMetric, StatusResult, StatusSettings } from "./status";
 import { orgFromKey, orgKey, orgOf, orgWithin } from "../../../shared/schema/orgAddress";
 import { MetricRule, InitiativeTemplate, RolePerson, TemplateMetric, TemplateStage, Gate, activeRoles } from "./templateModel";
@@ -70,6 +71,11 @@ export interface Initiative {
   snapshot: InitiativeSnapshot;
   roles: Record<string, RolePerson[]>;
   priorities: PriorityLink[];
+  /** Requests to link to a priority the person does not manage, and
+   *  the record of those decided (improvement/linkRequests.ts; issue
+   *  12, 2026-12-21). Written ONLY by store/linkRequests.ts, never by a
+   *  save of the initiative. Absent = none. */
+  linkRequests?: LinkRequest[];
   fieldValues: Record<string, string>;
   metrics: TemplateMetric[];
   gate: PendingGate | null;

@@ -85,6 +85,15 @@ Each dashed tile is a priority that waits for an answer. Press it to open it.
 at: right
 This one is on hold. Point at it to read why.
 
+### pri.matrix.linkask — Asking to link
+Someone asks to link this initiative to one of your priorities. Press the tile to open the priority.
+
+### pri.matrix.linkask.approve — {label}
+Press this to link the initiative to the priority.
+
+### pri.matrix.linkask.decline — {label}
+Press this to refuse the link. You can give a reason.
+
 ### pri.matrix.ended — Ends before this year
 This priority's planned end is before the year on screen.
 

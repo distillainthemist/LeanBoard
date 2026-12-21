@@ -839,3 +839,32 @@ steps:
 5. As the second person, open the same priority's Objectives tab.
 6. As the owner, press Edit objectives and press ✕ beside the dates. Press Done.
 expected: step 1 the charts are the usual view, built around today, and the panel shows "Chart span" with two empty date boxes and no ✕; step 2 a grey line reads "Charts show from <date>." and each chart starts at that date's period; step 3 the line reads "Charts show <date> to <date>.", the monthly chart runs over those months and the yearly chart over the years the span touches; step 4 the grid opens on the page that holds the span's last date; step 5 the same line and the same charts, with no date boxes to change; step 6 the line goes and the charts are the usual view again
+
+### UAT-PRI-066 — Asking to link an initiative to a priority you do not manage
+persona: viewer
+modules: improvement/initiativeForm.ts improvement/linkAsk.ts improvement/linkRequests.ts improvement/editDetails.ts improvement/createSubmit.ts store/linkRequests.ts store/linkRule.ts
+preconditions: an initiative you own at an organisation you do not manage; an active priority at another organisation of the same company, with an owner who has an email on record. From one account: View as a user for these steps
+steps:
+1. Open the initiative's Edit details. Press "＋ Link a priority" and read the list.
+2. Press "Ask to link to another priority ›", or type part of the priority's name.
+3. Choose the priority. Read the chip. Press Save details.
+4. Read the message panel, then press Skip.
+5. Open the priority on Priorities and read its Initiatives tab and its tallies.
+6. Open Edit details again. Press × on the waiting chip and save.
+7. Make a NEW initiative, ask to link it to the same priority in its form, and create it.
+expected: step 1 the priorities you may link are listed as before; under them is "Ask to link to another priority ›"; step 2 the company's other open priorities are listed under "Ask to link · its organisation approves", each with its organisation; a completed priority is not offered; step 3 a dashed chip reads the priority's name and "Waiting for approval", beside the links and never among them; the save completes; step 4 a panel "Let the approver know" opens addressed to the owner of the priority's organisation, with Skip, Send by email and Send on Teams; nothing is sent until one is pressed; step 5 the initiative is NOT under the priority and counts in none of its tallies; step 6 the chip is gone after the save, and the request with it; step 7 the initiative is created with the chip waiting, and the same panel is offered
+
+### UAT-PRI-067 — A request to link is approved or declined
+persona: orgowner
+modules: priorities/linkAsks.ts priorities/prioritiesScreen.ts priorities/lifecycle.ts priorities/stepMessageModel.ts store/linkRequests.ts store/initiatives.ts improvement/linkRequests.ts
+preconditions: two initiatives each asking to link to a priority at an organisation you own (UAT-PRI-066); a third account, or View as a user, to read as someone who does not manage it
+steps:
+1. Open Priorities at your organisation. Read the rows under the priorities.
+2. Read a card under "Asking to link". Press the card, away from its buttons.
+3. Read the Initiatives tab. Close the popup.
+4. Press Approve on the first card. Read the message panel and press Skip.
+5. Open the priority and read its Initiatives tab. Open the initiative's Edit details.
+6. Press Decline on the second card, give a reason, and press Decline. Press Skip on the panel.
+7. As the requester, open the second initiative's Edit details. Open its history.
+8. As someone who does not manage the organisation, open Priorities there.
+expected: step 1 a row "Asking to link" stands with the Proposed and Cascaded rows, each card under its priority's column; step 2 the card names the initiative, who asked, and the priority, with Approve and Decline; pressing it opens the priority; step 3 the tab leads with "Waiting for your approval" and the same cards; step 4 the card goes, and a panel "Let them know" is offered to the person who asked, saying it is linked now; step 5 the initiative is under the priority and counts in its tallies; its form shows the priority as an ordinary link; step 6 a prompt asks for the reason; the card goes; the panel offered carries the reason; step 7 no chip waits and the priority is not linked; the history says the link was declined, with the reason; the same priority can be asked for again; step 8 there is no "Asking to link" row and no card

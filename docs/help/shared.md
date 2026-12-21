@@ -161,6 +161,9 @@ The initiative also shows in each organisation you add here.
 ### shared.initform.priorities — {label}
 These are the priorities the initiative serves. One of them is its primary.
 
+### shared.initform.ask — A link that waits
+You asked to link to a priority another organisation manages. Its managers approve or decline the request.
+
 ### shared.initform.roles — {label}
 Each role names the people who hold it on this initiative.
 

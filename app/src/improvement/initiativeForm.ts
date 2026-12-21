@@ -38,6 +38,8 @@ export { alsoSummary, groupFor, isShortKind, pairFields } from "./initiativeForm
 export type { FormGroup } from "./initiativeFormModel";
 import { FormGroup, groupFor, pairFields } from "./initiativeFormModel";
 import { MenuHandle, openPopover } from "../menu";
+import { askCandidates, WAITING_WORDS } from "./linkRequests";
+import type { AskDraft } from "./linkAsk";
 
 // ---- the form -------------------------------------------------------------------
 
@@ -57,6 +59,9 @@ export interface InitiativeDraft {
   /** The process the initiative improves — optional (node id). */
   processNodeId?: string;
   priorities: LinkDraft[];
+  /** Requests to link to a priority the person does not manage, waiting
+   *  on its organisation (issue 12, 2026-12-21). Absent = none. */
+  asks?: AskDraft[];
   roles: Record<string, RolePerson[]>;
   fieldValues: Record<string, string>;
   metrics: TemplateMetric[];
@@ -271,6 +276,9 @@ export function renderInitiativeForm(o: InitiativeFormOpts): InitiativeFormHandl
       : "One priority is the primary — its charter and metric headline it."
   );
   const links = d.priorities;
+  // requests waiting on another organisation's approval: chips of their
+  // own beside the links, never among them (issue 12, 2026-12-21)
+  const asks: AskDraft[] = (o.initial.asks ?? []).map((a) => ({ ...a }));
   const priBox = el("div", "app-im-links");
   const priAdd = btn("＋ Link a priority");
   const paintLinks = () => {
@@ -301,6 +309,20 @@ export function renderInitiativeForm(o: InitiativeFormOpts): InitiativeFormHandl
       }
       priBox.appendChild(chip);
     });
+    asks.forEach((a, ai) => {
+      const chip = helpName("shared.initform.ask", el("span", "app-im-link app-im-link-ask"));
+      chip.appendChild(el("span", undefined, `${a.label} · ${WAITING_WORDS}`));
+      chip.title = "Those who manage this priority's organisation approve or decline it";
+      const x = btn("×", "app-im-link-x");
+      x.title = "Take the request back";
+      x.setAttribute("aria-label", "Take the request back");
+      x.addEventListener("click", () => {
+        asks.splice(ai, 1);
+        paintLinks();
+      });
+      chip.appendChild(x);
+      priBox.appendChild(chip);
+    });
     priBox.appendChild(priAdd);
   };
   priAdd.addEventListener("click", () => {
@@ -320,6 +342,10 @@ export function renderInitiativeForm(o: InitiativeFormOpts): InitiativeFormHandl
       // searchable, and the initiative's own org first (Ben, 2026-10-31):
       // the parents' priorities sit behind one line until asked for, or
       // until a search is typed — unless this org has none of its own
+      // …and the ones they may only ASK for: any other open priority of
+      // the company. Its organisation's managers approve (issue 12)
+      const askable = askCandidates(all, links.map((l) => l.priorityId), asks.map((a) => ({ priorityId: a.priorityId, by: "", byName: "", at: "" })), (p) => may(p));
+      let showAsk = false;
       const search = el("input", "app-input app-im-prisearch") as HTMLInputElement;
       search.type = "search";
       search.placeholder = `Search ${open.length} open ${open.length === 1 ? "priority" : "priorities"}…`;
@@ -363,7 +389,33 @@ export function renderInitiativeForm(o: InitiativeFormOpts): InitiativeFormHandl
           items.appendChild(more);
         } else if (openAbove) {
           for (const g of above) addGroup(g);
-          if (aboveCount === 0 && here.length === 0 && q.trim() === "") items.appendChild(el("div", "app-cp-menu-h", "None you can link — pull a priority to this org on Priorities (＋ Priority → Pull from above)"));
+          if (aboveCount === 0 && here.length === 0 && q.trim() === "" && askable.length === 0) items.appendChild(el("div", "app-cp-menu-h", "None you can link — pull a priority to this org on Priorities (＋ Priority → Pull from above)"));
+        }
+        // ask to link (issue 12): behind one line until asked for or searched
+        const ql = q.trim().toLowerCase();
+        const asking = askable.filter((p) => ql === "" || p.statement.toLowerCase().includes(ql)).slice(0, 30);
+        if (asking.length > 0 && !(showAsk || ql !== "")) {
+          const more = btn("Ask to link to another priority ›", "app-link app-im-primore");
+          more.addEventListener("click", () => {
+            showAsk = true;
+            draw();
+            keys.reset();
+            pop?.place();
+            search.focus();
+          });
+          items.appendChild(more);
+        } else if (asking.length > 0) {
+          items.appendChild(el("div", "app-cp-menu-h", "Ask to link · its organisation approves"));
+          for (const p of asking) {
+            const item = btn(`${p.statement.slice(0, 54)} · ${orgName(p.org)}`, "app-cp-menu-item");
+            item.title = `${p.statement}\nAsk to link: those who manage ${orgName(p.org)} approve or decline`;
+            item.addEventListener("click", () => {
+              closeMenu();
+              asks.push({ priorityId: p.id, label: p.statement.slice(0, 40) });
+              paintLinks();
+            });
+            items.appendChild(item);
+          }
         }
       };
       // keys, as on every search-and-pick (tranche 5, F5): ↑ ↓ walk the
@@ -385,11 +437,12 @@ export function renderInitiativeForm(o: InitiativeFormOpts): InitiativeFormHandl
   });
   paintLinks();
   // chips that arrived as ids read their statements (best effort)
-  if (links.some((l) => l.label === l.priorityId)) {
+  if (links.some((l) => l.label === l.priorityId) || asks.some((a) => a.label === a.priorityId)) {
     void o
       .loadPriorities(o.siteCo[d.org.site] ?? "")
       .then((all) => {
         for (const l of links) l.label = all.find((p) => p.id === l.priorityId)?.statement.slice(0, 40) ?? l.label;
+        for (const a of asks) a.label = all.find((p) => p.id === a.priorityId)?.statement.slice(0, 40) ?? a.label;
         paintLinks();
       })
       .catch(() => undefined);
@@ -511,6 +564,7 @@ export function renderInitiativeForm(o: InitiativeFormOpts): InitiativeFormHandl
     alsoOrgs: d.alsoOrgs.map((x) => ({ ...x })),
     processNodeId: processValue,
     priorities: links.map((l) => ({ ...l })),
+    asks: asks.map((a) => ({ ...a })),
     roles: Object.fromEntries(Object.entries(d.roles).map(([k, v]) => [k, v.map((p) => ({ ...p }))])),
     fieldValues: { ...d.fieldValues },
     metrics: normalizeMetrics(d.metrics.map((m) => ({ ...m }))),

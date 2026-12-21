@@ -89,6 +89,7 @@ import { REOPEN_PRIORITY_KEY } from "../improvement/boardOrigin";
 import { PDCA_TOKENS } from "../improvement/templateModel";
 import { buildMetricState, loadMetricLasts, loadOwnMetricLasts, ownMetricValues, statusMetricsOf } from "../improvement/metricValues";
 import type { DriverLast, MetricValue } from "../improvement/metricValues";
+import { LinkAskCtx, linkAskCard, linkAsksFor } from "./linkAsks";
 import { MenuEntry, openMenu, openPopover } from "../menu";
 import { helpName, helpNone, helpSurface } from "../help/help";
 import { helpShapes } from "../help/dot";
@@ -262,7 +263,7 @@ function makeStatusesFor(
 /** The Proposed row: collapsed until the person opens it, for the session. */
 /** The decision zone's rows (2026-11-18): open unless the person folds
  *  one, for the session. Proposed was folded by default until then. */
-const zoneOpen = { proposed: true, cascaded: true, unplaced: true, plannedOut: false };
+const zoneOpen = { proposed: true, cascaded: true, unplaced: true, plannedOut: false, linkAsks: true };
 
 export function mountPriorities(parent: HTMLElement, opts: PrioritiesMountOpts = {}): () => void {
   const card = opts.card ?? null;
@@ -642,6 +643,18 @@ export function mountPriorities(parent: HTMLElement, opts: PrioritiesMountOpts =
       directory: directoryRoad({ role: viewer.role, site: viewer.site ?? "" }, { site: o.site, department: o.department }, roster),
     });
     const actorRef = () => ({ whoId: viewer.whoId, who: me?.who ?? who?.name ?? "" });
+    /** Asking to link an initiative to a priority (issue review
+     *  2026-12-21, issue 12): what the approver's cards need. The right
+     *  to decide is the right to create a priority at that org. */
+    const linkAskCtx: LinkAskCtx = {
+      initiatives: () => initiativeList,
+      canManage: (o) => canManageOrg(viewer, o, owners),
+      hidden: (i) => i.confidential && viewer.role === "user" && !Object.values(i.roles).some((list) => list.some((x) => x.whoId === viewer.whoId)),
+      actor: actorRef,
+      roster,
+      period: currentPeriod,
+      changed: () => reloadInitiatives(),
+    };
     // ---- a priority's primary initiative and its objectives, as they
     // count NOW (issues 1 and 8, 2026-11-16) — the one road every reader
     // takes: the matrix, the walk, the poster, the dynamic card, the popup
@@ -786,6 +799,7 @@ export function mountPriorities(parent: HTMLElement, opts: PrioritiesMountOpts =
       initiativeById: (id) => initiativeList.find((i) => i.id === id) ?? null,
       viewerAdminScope: adminScopeFor(viewer.role, viewer.site),
       initiativesChanged: reloadInitiatives,
+      linkAsks: linkAskCtx,
       open: (p) => openOverlay(p),
       // past its planned end in the year in view, and the flag's answer
       reviewDue: (p) => endsBefore(settings.period, p, state.period),
@@ -1616,6 +1630,7 @@ export function mountPriorities(parent: HTMLElement, opts: PrioritiesMountOpts =
       const groups: [string, HTMLElement[]][] = [
         ["Proposed", [...proposedFor(state.org).map((p) => proposedCard(p)), ...cardsOf(waiting.fromBelow)]],
         ["Cascaded to you", cardsOf(waiting.fromAbove)],
+        ["Asking to link", linkAsksFor(linkAskCtx, visibleFor(state.org)).map((a) => linkAskCard(linkAskCtx, a, () => ctx.open(a.priority)))],
         [`Planned to end before ${state.period}`, plannedOutFor(state.org).map((p) => plannedOutCard(p))],
       ];
       const unplaced = renderUnplaced();
@@ -1804,7 +1819,7 @@ export function mountPriorities(parent: HTMLElement, opts: PrioritiesMountOpts =
       // person folds it. Dashed, no tallies: none of it counts yet.
       const filtered = onlyL1 !== null || focusNow() !== null;
       /** A row of the zone: the label that folds it, a cell per column. */
-      const zoneRow = (key: "proposed" | "cascaded" | "plannedOut", name: string, tiles: { col: string; card: () => HTMLElement }[]) => {
+      const zoneRow = (key: "proposed" | "cascaded" | "plannedOut" | "linkAsks", name: string, tiles: { col: string; card: () => HTMLElement }[]) => {
         // a tile whose sub-pillar is not a column on screen: hidden by a
         // filter like everything else; with no filter it has lost its
         // column and stands in the first one rather than vanish
@@ -1852,6 +1867,9 @@ export function mountPriorities(parent: HTMLElement, opts: PrioritiesMountOpts =
         });
       zoneRow("proposed", "Proposed", [...proposedFor(state.org).map((p) => ({ col: colOf(p), card: () => proposedCard(p) })), ...waitingTiles(waiting.fromBelow)]);
       zoneRow("cascaded", "Cascaded to you", waitingTiles(waiting.fromAbove));
+      // initiatives asking to link to a priority here, for those who may
+      // decide (issue 12, 2026-12-21): each under its priority's column
+      zoneRow("linkAsks", "Asking to link", linkAsksFor(linkAskCtx, visibleFor(state.org)).map((a) => ({ col: colOf(a.priority), card: () => linkAskCard(linkAskCtx, a, () => ctx.open(a.priority)) })));
       // a year NOT YET BEGUN (report 3, 2026-12-13): open priorities
       // planned to end before it wait here, each under its column, until
       // extended into the year. Folded unless the person opens it.

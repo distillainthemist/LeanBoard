@@ -23,7 +23,12 @@ export type PriorityStep =
   /** a priority linked under a parent after the fact (programme D9) */
   | "linked"
   /** a cascade taken back from one or more orgs (report 8, 2026-12-08) */
-  | "takenback";
+  | "takenback"
+  /** an initiative asks to link to a priority its people do not manage,
+   *  and the answer (issue review 2026-12-21, issue 12) */
+  | "link-asked"
+  | "link-approved"
+  | "link-declined";
 
 export interface StepFacts {
   statement: string;
@@ -39,6 +44,8 @@ export interface StepFacts {
   parent?: string;
   /** A link: what moved column with it, as a sentence ("" = nothing). */
   moved?: string;
+  /** A link request: the initiative's title. */
+  initiative?: string;
 }
 
 const short = (s: string): string => (s.length > 80 ? `${s.slice(0, 77)}…` : s);
@@ -76,6 +83,18 @@ export function stepDraft(step: PriorityStep, f: StepFacts): { title: string; su
         body: `${f.by} has taken the priority ${what} back from ${from !== "" ? from : "your org"}. It is no longer cascaded from ${f.org}.\nNothing was removed: what your org had under it is now your org's own priority, with no parent.`,
       };
     }
+    case "link-asked": {
+      const it = `“${f.initiative ?? "an initiative"}”`;
+      return {
+        title: "Let the approver know",
+        subject: `Asking to link an initiative: ${short(f.statement)}`,
+        body: `${f.by} asks to link the initiative ${it} to ${f.org}'s priority ${what}.\nIt is waiting on Priorities, under “Asking to link” for ${f.org}, and on the priority's Initiatives tab. Approve or decline it there.`,
+      };
+    }
+    case "link-approved":
+      return { title: "Let them know", subject: `Link approved: ${short(f.statement)}`, body: `${f.by} has approved linking “${f.initiative ?? "your initiative"}” to ${f.org}'s priority ${what}. It is linked now.` };
+    case "link-declined":
+      return { title: "Let them know", subject: `Link declined: ${short(f.statement)}`, body: `${f.by} has declined linking “${f.initiative ?? "your initiative"}” to ${f.org}'s priority ${what}.${why}` };
     case "linked": {
       const moved = f.moved && f.moved.trim() !== "" ? `\n${f.moved.trim()}` : "";
       return {

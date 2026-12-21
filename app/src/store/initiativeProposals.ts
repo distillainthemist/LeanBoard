@@ -22,7 +22,7 @@ export interface ProposalPlan {
 }
 
 /** The first owner named at the org or above it — who a proposal waits on. */
-function deciderOf(org: OrgRef, owners: OrgOwnersMap): { whoId: string; who: string } {
+export function deciderOf(org: OrgRef, owners: OrgOwnersMap): { whoId: string; who: string } {
   let node: OrgRef | null = governingOrg(org);
   while (node) {
     const named = (owners[orgKey(node)] ?? []).find((o) => o.who !== "");

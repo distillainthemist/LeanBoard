@@ -68,6 +68,15 @@ export async function createFromForm(o: CreateFromForm): Promise<Initiative | nu
   o.onWriting?.();
   const { createInitiative } = await import("../store/initiatives");
   const made = await createInitiative(o.t, draft, o.actor, o.adopt);
+  // the requests to link its form held, made now that it exists
+  if ((v.asks ?? []).length > 0) {
+    const { settleAsks } = await import("./linkAsk");
+    const askNote = await settleAsks(made, v.asks ?? [], o.actor, o.roster, o.currentPeriod);
+    if (askNote !== "") {
+      const { promptConfirm } = await import("../prompts");
+      await promptConfirm({ title: "Created, with one thing left", note: askNote, confirmLabel: "OK" });
+    }
+  }
   if (proposals && plans.length > 0) {
     const waiting = await proposals.raiseProposals(plans, made.title, o.actor).catch(() => []);
     // one organisation now waits on its owner: offer to tell them

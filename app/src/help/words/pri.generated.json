@@ -3,7 +3,7 @@
   {
    "id": "pri.matrix",
    "title": "The Priorities matrix",
-   "rev": "6c910641",
+   "rev": "1b0005ac",
    "callouts": [
     {
      "id": "pri.matrix.year",
@@ -119,6 +119,21 @@
      "title": "On hold",
      "text": "This one is on hold. Point at it to read why.",
      "at": "right"
+    },
+    {
+     "id": "pri.matrix.linkask",
+     "title": "Asking to link",
+     "text": "Someone asks to link this initiative to one of your priorities. Press the tile to open the priority."
+    },
+    {
+     "id": "pri.matrix.linkask.approve",
+     "title": "{label}",
+     "text": "Press this to link the initiative to the priority."
+    },
+    {
+     "id": "pri.matrix.linkask.decline",
+     "title": "{label}",
+     "text": "Press this to refuse the link. You can give a reason."
     },
     {
      "id": "pri.matrix.ended",

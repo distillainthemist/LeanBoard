@@ -506,6 +506,26 @@ workflow (the asset is replaced) and import again.
     only, and "driven by" is DERIVED (`driversOf`), never stored. The
     org drill-down menu is built in ONE place, `orgMenuEntries`
     (`app/src/orgMenu.ts`), for Priorities and Improvement alike.
+    ASKING TO LINK (2026-12-21, issue 12): a person who may not link
+    an initiative to a priority (`canLinkInitiative`) ASKS, and those
+    who manage the priority's organisation (`canManageOrg`: the right
+    to create a priority there) approve or decline. A request is NOT a
+    link: it is its own column, `ben_linkrequestsjson`
+    (`improvement/linkRequests.ts`, pure), never an entry among the
+    links, and until approved the initiative counts nowhere under the
+    priority. Its ONLY writers are `store/linkRequests.ts` (`askToLink`,
+    `withdrawAsk`, `decideLink`), each from the row AS IT STANDS and one
+    column at a time; `saveInitiative` never writes the column, and its
+    merge keeps a link an approval added when the copy saved was read
+    before that approval (`linksToSave`). Never remove that guard: an
+    initiative is saved whole from many screens. The approver's cards
+    are one piece (`priorities/linkAsks.ts`) for the decision zone and
+    the Initiatives tab; the requester's side is `improvement/linkAsk.ts`
+    (`settleAsks`, after the save, for Edit details and a new initiative
+    alike). Both messages are offered through the one panel
+    (`offerStepMessage`, steps `link-asked`, `link-approved`,
+    `link-declined`), never sent. This partly reverses 2026-11-06:
+    linking upward is possible again, WITH that organisation's approval.
   - **Actions.** `alignPdca` (`shared/schema/actions.ts`) is the ONE
     rule levelling an action's status with its PDCA state; the kanban
     column follows it. A new action needs Action, Who and Due: a red

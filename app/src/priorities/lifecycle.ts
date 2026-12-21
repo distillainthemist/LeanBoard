@@ -28,6 +28,7 @@ import { addModeToggle, modal, modalHelp, field, OrgTree, childOrgs, mountPriori
 // helpName below is a thing a callout in docs/help/priorities.md points at.
 import { helpButton, helpName } from "../help/help";
 import { helpShapes } from "../help/dot";
+import { linkAskSection } from "./linkAsks";
 import PRI_SHAPES from "../help/shapes/pri.generated.json";
 import { getLeaveGuard, setLeaveGuard } from "../navGuard";
 import { CASCADE_STATUS_WORDS, CascadeGroup, CascadeRow, cascadeRows, cascadeRowsToRead, takeBackOutcome, takeBackWords } from "./cascadeRows";
@@ -215,6 +216,9 @@ export interface LifecycleCtx {
   /** After an initiative write from the popup: re-read the initiatives
    *  (rows, tallies) and repaint. */
   initiativesChanged: () => Promise<void>;
+  /** Requests to link an initiative to a priority, for those who may
+   *  decide them (issue review 2026-12-21, issue 12). */
+  linkAsks: import("./linkAsks").LinkAskCtx;
   /** Open the detail overlay for a priority (used by the review list). */
   open: (p: Priority) => void;
   /** Its planned end is before the year in view (`endsBefore`): "Extend
@@ -1575,6 +1579,13 @@ export function openPriorityOverlay(ctx: LifecycleCtx, p: Priority, adoptedAt: O
     const body = el("div", "app-cp-ov-body");
     left.appendChild(body);
     if (tab === "initiatives") {
+      // an initiative ASKING to link to this priority waits here, for
+      // those who manage its organisation (issue 12, 2026-12-21)
+      const asks = linkAskSection({ ...ctx.linkAsks, changed: async () => {
+        await ctx.linkAsks.changed();
+        if (scrim.isConnected) paint();
+      } }, live);
+      if (asks !== null) body.appendChild(asks);
       const rows = ctx.initiativesFor(live);
       const shown = rows.filter((r) => !r.confidentialHidden);
       if (shown.length === 0 && rows.length === 0) {

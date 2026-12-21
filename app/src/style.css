@@ -3945,6 +3945,13 @@ button.app-cp-card-proposed:hover { border-color: var(--app-accent); }
 .app-cp-plannedoutfoot { display: flex; align-items: center; justify-content: space-between; gap: 8px; flex-wrap: wrap; margin-top: 4px; }
 .app-cp-plannedoutfoot .app-cp-proposedmeta { margin-top: 0; }
 .app-cp-plannedoutbtn { font-size: 12px; padding: 2px 8px; }
+/* an initiative asking to link to a priority (issue 12, 2026-12-21): a
+   waiting card with its two answers */
+.app-cp-card-linkask { cursor: default; text-align: left; border-style: dashed; border-left-style: dashed; border-color: #b9b2a4; background: #faf9f7; }
+.app-cp-card-linkask .app-btn { white-space: nowrap; }
+.app-cp-card-linkask[role="button"] { cursor: pointer; }
+.app-cp-linkaskbtns { display: inline-flex; gap: 6px; flex: none; }
+.app-cp-linkasks { display: flex; flex-direction: column; gap: 6px; margin-bottom: 12px; max-width: 560px; }
 .app-cp-proposedmeta { font-size: 11.5px; color: #6d675c; margin-top: 4px; }
 /* a cascade this org has put on hold: still waiting, quieter */
 button.app-cp-card-held { opacity: 0.72; }
@@ -4470,6 +4477,9 @@ a.app-ib-folderbtn { text-decoration: none; white-space: nowrap; }
 }
 .app-im-link > span:first-child { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; max-width: 420px; }
 .app-im-link-primary { border-color: var(--app-accent); font-weight: 700; }
+/* a request to link that waits on another organisation (issue review
+   2026-12-21, issue 12): dashed, as everything that waits on a decision is */
+.app-im-link-ask { border-style: dashed; color: #57534a; background: #faf9f7; }
 .app-im-link-x {
   border: none; background: #f4f1ea; color: #6d675c; cursor: pointer;
   width: 22px; height: 22px; border-radius: 999px; font: inherit; font-size: 13px; line-height: 22px; padding: 0; text-align: center;

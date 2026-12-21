@@ -8,6 +8,7 @@ import { seed as seedSeries } from "./seriesStub";
 import { OWN_SERIES_BOARD, ownSeriesCard } from "../src/priorities/model";
 import { orgRef, Pillar, Priority } from "../src/priorities/model";
 import { saveInitiative } from "../src/store/initiatives";
+import { askToLink } from "../src/store/linkRequests";
 import type { Initiative } from "../src/improvement/initiativeModel";
 import type { TemplateMetric } from "../src/improvement/templateModel";
 import { Ben_ltkboardsService } from "../src/generated/services/Ben_ltkboardsService";
@@ -146,6 +147,12 @@ export async function seed(): Promise<void> {
       stageTargets: {},
     } as Initiative;
     await saveInitiative(i);
+    // an initiative from elsewhere ASKING to link to pr-w2 (issue review
+    // 2026-12-21, issue 12): it waits under "Asking to link" and on the
+    // priority's Initiatives tab until someone who manages the org answers
+    const asking: Initiative = { ...i, id: "in-ask", title: "Crew huddle refresh", boardId: "", priorities: [], metrics: [], org: { company: "PacOps", site: "Weipa", department: "Mine", area: "" }, roles: { owner: [{ whoId: "u9", who: "Okafor, Sam" }] } };
+    await saveInitiative(asking);
+    await askToLink(asking, [{ id: "pr-w2", statement: "Improve Everyday Respect for Our Teams" }], { whoId: "u9", who: "Okafor, Sam" });
     const weeks = ["2026-11-09", "2026-11-16", "2026-11-23", "2026-11-30"];
     seedSeries(boardId, "mc1/cycle", [44, 47, 52, 55].map((v, k) => ({ key: `c${k}`, date: weeks[k], shift: "-", value: String(v) })));
     seedSeries(boardId, "mc1/tyres", [30, 34, 41, 46].map((v, k) => ({ key: `t${k}`, date: weeks[k], shift: "-", value: String(v) })));

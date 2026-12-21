@@ -38,6 +38,10 @@ const tplFields: TemplateField[] = [
 const priorities = [
   { id: "p1", statement: "Leadership in the Field is awesome", status: "active", org: { company: "Pechey", site: "Bendigo", department: "", area: "" } },
   { id: "p2", statement: "Zero harm every shift", status: "active", org: { company: "Pechey", site: "", department: "", area: "" } },
+  // priorities this person does not manage: they can only ASK to link
+  // (issue review 2026-12-21, issue 12)
+  { id: "p3", statement: "Cut changeover time on every bottling line", status: "active", org: { company: "Pechey", site: "Bendigo", department: "Bottling", area: "" } },
+  { id: "p4", statement: "Retired: an old priority", status: "completed", org: { company: "Pechey", site: "Bendigo", department: "Bottling", area: "" } },
 ];
 const host = document.getElementById("host")!;
 const log = document.getElementById("log")!;
@@ -70,6 +74,8 @@ const open = (mode: "create" | "edit", initial: InitiativeDraft) => {
     // the Start year (2026-12-13): its own year, then through ten ahead
     periods: ["2025", "2026", "2027", "2028", "2029", "2030", "2031", "2032", "2033", "2034", "2035", "2036"],
     loadPriorities: async () => priorities,
+    // only the site's own priority may be linked outright
+    linkRule: async () => (p: { id: string }) => p.id === "p1",
   });
   const foot = el("div", "app-modal-footer");
   const cancel = el("button", "app-link", "Cancel") as HTMLButtonElement;

@@ -14,6 +14,7 @@ import type { Ben_ltkinitiatives } from "../generated/models/Ben_ltkinitiativesM
 import { Ben_ltkinitiativeeventsService } from "../generated/services/Ben_ltkinitiativeeventsService";
 import { Ben_ltkboardsService } from "../generated/services/Ben_ltkboardsService";
 import { allWhere, eq, upsertWhere } from "./dv";
+import { linksToSave, parseLinkRequests } from "../improvement/linkRequests";
 import { getBoard } from "./boards";
 import { parseManifest } from "./mappers";
 import { newId, nowIso, todayIso } from "../../../shared/schema/id";
@@ -58,6 +59,10 @@ function fromRow(r: Ben_ltkinitiatives): Initiative {
     snapshot,
     roles: parseRolesJson(r.ben_rolesjson ?? ""),
     priorities: parsePriorityLinks(r.ben_prioritiesjson ?? ""),
+    ...(() => {
+      const linkRequests = parseLinkRequests((r as LinkRequestsRow).ben_linkrequestsjson ?? "");
+      return linkRequests.length > 0 ? { linkRequests } : {};
+    })(),
     fieldValues: parseStringMap(r.ben_fieldsjson ?? ""),
     metrics: parseMetrics(r.ben_metricsjson ?? ""),
     gate: parsePendingGate(r.ben_gatejson ?? ""),
@@ -124,6 +129,11 @@ export async function fillUpdateStamps(list: Initiative[]): Promise<void> {
     }
   }
 }
+
+/** A row with the link requests column (issue 12, 2026-12-21). Named
+ *  here so the store reads it whether or not the generated model has
+ *  been refreshed since the column was added. */
+export type LinkRequestsRow = Ben_ltkinitiatives & { ben_linkrequestsjson?: string };
 
 export async function listInitiatives(): Promise<Initiative[]> {
   // cached 60s; every write bumps "initiatives" (and callers mutate copies)
@@ -210,8 +220,17 @@ export async function saveInitiative(i: Initiative): Promise<string> {
       // write alone, and a stale in-memory copy must not turn it back
       ben_lastupdateat: NO_UPDATE_YET,
     },
-    (_existing, fields) => {
+    (existing, fields) => {
       const { ben_lastupdateat: _stamp, ...rest } = fields;
+      // a link an APPROVAL added is not taken off by a copy read before
+      // it (issue 12, 2026-12-21: an initiative is saved whole, from
+      // whatever copy the saver holds). The requests column itself is
+      // never written here: it belongs to store/linkRequests.ts alone.
+      const kept = linksToSave(
+        { links: parsePriorityLinks(existing.ben_prioritiesjson ?? ""), requests: parseLinkRequests((existing as LinkRequestsRow).ben_linkrequestsjson ?? "") },
+        { links: i.priorities, requests: i.linkRequests ?? [] }
+      );
+      if (kept !== i.priorities) (rest as { ben_prioritiesjson: string }).ben_prioritiesjson = JSON.stringify(kept);
       return rest as typeof fields;
     }
   )));

@@ -948,6 +948,11 @@ export const TABLES = [
       ben_snapshotjson: { ...memo(30000), display: "Template snapshot (JSON)" },
       ben_rolesjson: { ...memo(10000), display: "Roles (JSON)" }, // {roleKey:[{whoId,who}]}
       ben_prioritiesjson: { ...memo(4000), display: "Linked priorities (JSON)" }, // [{priorityId, primary}]
+      // requests to link to a priority the person does not manage, waiting
+      // on its organisation's managers (issue review 2026-12-21, issue 12).
+      // Apart from the links ON PURPOSE: inside them, a build that does not
+      // know requests would read one as a link and save it as one.
+      ben_linkrequestsjson: { ...memo(4000), display: "Link requests (JSON)" }, // [{priorityId, by, byName, at, decided?}]
       ben_fieldsjson: { ...memo(8000), display: "Field values (JSON)" }, // {fieldKey: value}
       ben_metricsjson: { ...memo(10000), display: "Metrics (JSON)" },
       ben_gatejson: { ...memo(4000), display: "Pending gate (JSON)" },

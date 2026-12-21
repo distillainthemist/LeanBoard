@@ -208,6 +208,15 @@ model section) — the canvas/PCF sections there are historical.
   board), `ben_ltkinitiative` (header + snapshot / roles / priority
   links / metrics / gate / stage-target JSON columns;
   `ben_alsoorgsjson` = further departments it is listed under;
+  `ben_linkrequestsjson` = requests to link it to a priority its people
+  do not manage, waiting on that priority's organisation, and the last
+  ten decided (2026-12-21, issue 12; `improvement/linkRequests.ts`).
+  A column of its own, never inside the links: a build that does not
+  know requests would read one as a link and save it as one. Written
+  ONLY by `store/linkRequests.ts`, from the row as it stands; a plain
+  save of the initiative never writes it, and keeps a link that an
+  approval added when the copy being saved was read before it
+  (`linksToSave`);
   `ben_toperiod` = the period it completed in; `ben_lastupdateat` =
   the latest status update's moment, the status rule's recency clock,
   2026-11-17),

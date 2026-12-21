@@ -6,6 +6,7 @@
 // Period is not on the form (edit-details-proposal-2026-10.md §2.2):
 // the spread keeps the record's start period as it is.
 
+import { asksOf, settleAsks } from "./linkAsk";
 import { el, clear } from "../../../shared/ui/dom";
 // help callouts: Edit details is the surface "imp.edit" (docs/help/improvement.md)
 import { helpButton, helpName } from "../help/help";
@@ -154,6 +155,7 @@ export function openEditDetails(o: EditDetailsOpts): void {
         alsoOrgs: (i.alsoOrgs ?? []).map((x) => ({ ...x })),
         processNodeId: i.processNodeId ?? "",
         priorities: i.priorities.map((l) => ({ ...l, label: l.priorityId })),
+        asks: asksOf(i),
         roles: i.roles,
         fieldValues: i.fieldValues,
         metrics: i.metrics,
@@ -236,6 +238,9 @@ export function openEditDetails(o: EditDetailsOpts): void {
         }
         Object.assign(i, next);
         await saveInitiative(i);
+        // the requests to link, made once the initiative is saved
+        const askNote = await settleAsks(i, v.asks ?? [], o.actor, roster, i.period);
+        if (askNote !== "") await promptConfirm({ title: "Saved, with one thing left", note: askNote, confirmLabel: "OK" });
         if (proposals) {
           const waiting = plans.length > 0 ? await proposals.raiseProposals(plans, i.title, o.actor).catch(() => []) : [];
           // an organisation taken off, or a changed primary: a proposal

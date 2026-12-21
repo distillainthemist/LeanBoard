@@ -154,7 +154,7 @@
   {
    "id": "imp.create",
    "title": "A new initiative",
-   "rev": "eea59344",
+   "rev": "448ccd91",
    "callouts": [
     {
      "id": "imp.create.template",
@@ -190,6 +190,11 @@
      "id": "shared.initform.priorities",
      "title": "{label}",
      "text": "These are the priorities the initiative serves. One of them is its primary."
+    },
+    {
+     "id": "shared.initform.ask",
+     "title": "A link that waits",
+     "text": "You asked to link to a priority another organisation manages. Its managers approve or decline the request."
     },
     {
      "id": "shared.initform.roles",
@@ -279,7 +284,7 @@
   {
    "id": "imp.edit",
    "title": "An initiative's details",
-   "rev": "96a4389d",
+   "rev": "be022b32",
    "callouts": [
     {
      "id": "shared.initform.title",
@@ -310,6 +315,11 @@
      "id": "shared.initform.priorities",
      "title": "{label}",
      "text": "These are the priorities the initiative serves. One of them is its primary."
+    },
+    {
+     "id": "shared.initform.ask",
+     "title": "A link that waits",
+     "text": "You asked to link to a priority another organisation manages. Its managers approve or decline the request."
     },
     {
      "id": "shared.initform.roles",
