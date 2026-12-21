@@ -298,6 +298,7 @@ goes through the approval. The schema deploy needs Ben's sign-in.
 
 | # | Test | Issue | Result |
 |---|------|-------|--------|
+| 1 | A good/bad reading is chosen from a drop-down in the values grid and reads on the priority's tile and an initiative's row, never "No data"; the status counts a Bad | 6 | **Pass, with two findings** (Ben, 2026-12-21, build `v0.110.0-70-g6d094cd1`): "Pass, though the cycling is a little slow. I changed an existing metric to good/bad, and notice it incorporated a past value from its past as a value vs target, even though I couldn't edit / see it." |
 
 ## Deferred and declined
 
