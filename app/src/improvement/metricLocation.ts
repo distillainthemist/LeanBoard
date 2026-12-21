@@ -8,6 +8,7 @@
 import { TemplateMetric } from "./templateModel";
 import { Cadence, Aggregate, stateOf } from "./vdt/model";
 import { SPEC_SERIES_PREFIX } from "../../../shared/schema/specSeries";
+import { GOOD_BAD, optionIndexOf } from "../../../controls/KpiTrendCard/tracking";
 
 export interface MetricLocation {
   boardId: string;
@@ -76,4 +77,21 @@ export function trackingDisplay(m: Pick<TemplateMetric, "tracking" | "options">,
     return op ? { label: op.label, rag: op.state, ...(op.ends === true ? { ends: true } : {}) } : { label: raw, rag: null };
   }
   return { label: raw, rag: null };
+}
+
+/** Is a stored value a READING of this metric as it is tracked NOW? A
+ *  metric changed from a number to good / bad (or a picklist) keeps its
+ *  old numbers stored, and one changed the other way keeps its old
+ *  states: neither is a reading of what the metric is now, and none may
+ *  be drawn, counted or taken as the latest (Ben, test 1 of the
+ *  2026-12-21 round: a metric changed to good / bad "incorporated a
+ *  past value from its past as a value vs target, even though I
+ *  couldn't edit / see it"). The rule is the standalone trend card's
+ *  own (`optionIndexOf`). A past number that is exactly 1 or 0 still
+ *  reads as Good or Bad: older good / bad readings were stored that way. */
+export function isReadingOf(m: Pick<TemplateMetric, "tracking" | "options">, raw: string): boolean {
+  if (raw.trim() === "") return false;
+  if (m.tracking === "goodbad") return optionIndexOf({ kind: "goodbad", options: GOOD_BAD }, raw) >= 0;
+  if (m.tracking === "picklist") return optionIndexOf({ kind: "picklist", options: (m.options ?? []).map((o) => ({ label: o.label, state: o.state })) }, raw) >= 0;
+  return Number.isFinite(Number(raw));
 }

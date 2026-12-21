@@ -225,10 +225,21 @@ export function renderValueGrid(o: GridOpts): GridHandle {
   const enterState = (cell: GridCell, label: string | null) => {
     if (label === null) {
       if (cell.actual.existing) queue({ ...cell.actual.existing, value: "" }, true);
-      return;
+      cell.actual.raw = "";
+    } else {
+      const at = cell.actual.existing ?? src.newActual(cell.column);
+      queue({ ...at, value: label }, false);
+      // the cell REMEMBERS its write (the 2026-10-08 lesson, which the
+      // state cells never got): a second pick in the same period before
+      // the re-read would otherwise mint a second reading there
+      cell.actual.existing = at;
+      cell.actual.raw = label;
     }
-    const at = cell.actual.existing ?? src.newActual(cell.column);
-    queue({ ...at, value: label }, false);
+    // a pick is one whole entry, not typing: it is saved at once and not
+    // after the half-second a typist is given (Ben, test 1 of the
+    // 2026-12-21 round: "the cycling is a little slow")
+    if (flushTimer !== null) window.clearTimeout(flushTimer);
+    flushTimer = window.setTimeout(() => void flush(), 0);
   };
 
   /** Apply one entry to a column/row: the write set + an optimistic cell. */
@@ -393,6 +404,15 @@ export function renderValueGrid(o: GridOpts): GridHandle {
             sel.addEventListener("change", () => {
               sel.title = sel.value;
               enterState(c, sel.value === "" ? null : sel.value);
+              // the dot follows the pick AT ONCE; the save and the
+              // re-read come after it
+              td.querySelector(".app-vg-dot")?.remove();
+              const st = sel.value !== "" && src.tracking ? stateOf(src.tracking, sel.value) : null;
+              if (st?.rag) {
+                const dot = el("span", "app-vg-dot");
+                dot.style.background = o.ragColor(st.rag);
+                td.insertBefore(dot, sel);
+              }
             });
             sel.addEventListener("paste", (e) => {
               const text = e.clipboardData?.getData("text/plain") ?? "";

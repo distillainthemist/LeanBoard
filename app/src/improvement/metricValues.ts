@@ -15,7 +15,7 @@ import { Initiative, MetricReading, metricRag, worstMetricRag } from "./initiati
 import { EMPTY_SPEC_SERIES, SPEC_SERIES_PREFIX, specFor, SpecSeries, specSeriesFromCells } from "../../../shared/schema/specSeries";
 import { todayIso } from "../../../shared/schema/id";
 import { READ_FROM_START, readFrom } from "./readWindow";
-import { metricLocation, trackingDisplay } from "./metricLocation";
+import { isReadingOf, metricLocation, trackingDisplay } from "./metricLocation";
 import type { MetricLocation } from "./metricLocation";
 import type { DriverNode } from "./vdt/model";
 import { StaleCadence, staleWords } from "./staleMetric";
@@ -180,8 +180,15 @@ export function buildMetricState(
  *  the metric's own cells. */
 /** A metric's last reading and sparkline tail from its own cells (a
  *  typed metric: every non-spec key is a reading). Pure. */
-export function lastFromCells(cells: { key: string; date: string; shift: string; value: string }[], isActual: (key: string) => boolean, spec: SpecSeries): DriverLast {
-  const pts = cells.filter((c) => isActual(c.key) && c.value !== "").sort((a, b) => (a.date + a.shift < b.date + b.shift ? -1 : 1));
+export function lastFromCells(
+  cells: { key: string; date: string; shift: string; value: string }[],
+  isActual: (key: string) => boolean,
+  spec: SpecSeries,
+  /** Is this stored value a reading of the metric as it is tracked now
+   *  (`isReadingOf`)? Absent: every value with something in it. */
+  isReading?: (value: string) => boolean
+): DriverLast {
+  const pts = cells.filter((c) => isActual(c.key) && c.value !== "" && (isReading === undefined || isReading(c.value))).sort((a, b) => (a.date + a.shift < b.date + b.shift ? -1 : 1));
   const lastPt = pts.length > 0 ? pts[pts.length - 1] : null;
   const n = lastPt ? Number(lastPt.value) : NaN;
   const tail = pts.slice(-SPARK_POINTS).map((c) => Number(c.value)).filter((x) => Number.isFinite(x));
@@ -195,7 +202,7 @@ const FAR = "2999-12-31";
  *  the metric's own cells. Readings are read in a WINDOW by cadence
  *  (readWindow.ts, 2026-11-22); a metric with nothing inside it is
  *  asked for its one latest reading, so it never reads as "no data". */
-async function readLast(loc: MetricLocation, d: DriverNode | null): Promise<DriverLast> {
+async function readLast(loc: MetricLocation, d: DriverNode | null, m?: Pick<TemplateMetric, "tracking" | "options">): Promise<DriverLast> {
   const { listDriverPoints, listDriverRaw, listSpecSeries } = await import("../store/driverSeries");
   const { listSeries, latestSeriesCell } = await import("../store/series");
   const from = readFrom(todayIso(), loc.cadence);
@@ -226,7 +233,7 @@ async function readLast(loc: MetricLocation, d: DriverNode | null): Promise<Driv
     const old = await latestSeriesCell(loc.boardId, loc.cardId).catch(() => null);
     if (old) mine = [old];
   }
-  return lastFromCells(mine, loc.isActual, spec);
+  return lastFromCells(mine, loc.isActual, spec, m ? (v) => isReadingOf(m, v) : undefined);
 }
 
 /** Where a priority's own metric keeps its readings: the driver's series
@@ -266,7 +273,7 @@ export async function loadOwnMetricLasts(items: { id: string; site: string; metr
     })
   );
   const jobs: Promise<void>[] = linked.map(async (x) => {
-    const v = await readLast(x.loc, x.d).catch(() => null);
+    const v = await readLast(x.loc, x.d, x.m).catch(() => null);
     if (v !== null) out.set(`${x.id}|${x.m.key}`, { ...v, cadence: x.loc.cadence });
   });
   if (typed.length > 0) {
@@ -287,7 +294,7 @@ export async function loadOwnMetricLasts(items: { id: string; site: string; metr
               const old = await latestSeriesCell(x.loc.boardId, x.loc.cardId).catch(() => null);
               if (old) mine = [old];
             }
-            out.set(`${x.id}|${x.m.key}`, { ...lastFromCells(mine, x.loc.isActual, specSeriesFromCells(sorted[k].spec)), cadence: x.loc.cadence });
+            out.set(`${x.id}|${x.m.key}`, { ...lastFromCells(mine, x.loc.isActual, specSeriesFromCells(sorted[k].spec), (v) => isReadingOf(x.m, v)), cadence: x.loc.cadence });
           })
         );
       })().catch(() => undefined)
@@ -341,7 +348,7 @@ export async function loadMetricLasts(
         i.metrics.map(async (m) => {
           const d = m.driverId ? (drivers.find((x) => x.id === m.driverId) ?? null) : null;
           const loc = metricLocation(m, i.boardId, metricsCardId, slots, d);
-          const read = await readLast(loc, d).catch(() => null);
+          const read = await readLast(loc, d, m).catch(() => null);
           if (read === null) return;
           const v: DriverLast = { ...read, cadence: loc.cadence };
           out.set(`${i.id}|${m.key}`, v);

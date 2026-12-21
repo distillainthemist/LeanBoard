@@ -148,3 +148,27 @@ describe("an option's label on the state chart's axis", () => {
     expect(axisLabelLines("Supercalifragilisticexpialidocious")).toEqual(["Supercalifragili", "sticexpialidoci…"]);
   });
 });
+
+// the Metrics card draws its state points by this same rule since
+// 2026-12-21 (it drew a reading that was no state as the FIRST state)
+describe("the state points of a shift metric, and of one that used to take numbers", () => {
+  const t = { kind: "goodbad" as const, options: GOOD_BAD };
+  it("leaves the old numbers out and keeps each reading's shift", () => {
+    const got = statePointsFromCells(
+      [
+        { key: "k1", date: "2026-12-01", value: "75" },
+        { key: "k2", date: "2026-12-02", value: "Good", shift: "D" },
+        { key: "k3", date: "2026-12-02", value: "Bad", shift: "N" },
+        { key: "k4", date: "2026-12-03", value: "Good", shift: "-" },
+      ],
+      t,
+      (k) => !k.startsWith("spec:")
+    );
+    expect(got.hidden).toBe(1);
+    expect(got.points.map((p) => [p.id, p.label, p.shift])).toEqual([
+      ["k2", "Good", "D"],
+      ["k3", "Bad", "N"],
+      ["k4", "Good", undefined],
+    ]);
+  });
+});

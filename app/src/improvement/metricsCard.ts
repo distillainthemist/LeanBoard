@@ -15,6 +15,7 @@
 // and it stores a picture of itself for its tile and a closed meeting
 // (`metricsSnapshot.ts`). On an initiative's board nothing changes.
 
+import { statePointsFromCells } from "../../../controls/KpiTrendCard/tracking";
 import type { CardMount } from "../cardRegistry";
 import { el, clear } from "../../../shared/ui/dom";
 import { paletteMap } from "../../../shared/palette";
@@ -37,7 +38,7 @@ import { listSpecSeries } from "../store/driverSeries";
 import { diffPoints, pointsFromCells } from "../store/seriesMap";
 import { ragPaletteKey } from "../priorities/model";
 import { directionOf, normalizeMetrics, TemplateMetric } from "./templateModel";
-import { ledDriver, metricLocation, MetricLocation, seriesDriver } from "./metricLocation";
+import { ledDriver, metricLocation, MetricLocation, seriesDriver, isReadingOf } from "./metricLocation";
 import { DriverNode, DriverTracking, driverDiffPoints, driverDiffStatePoints, driverPointsFromCells, driverStatePointsFromCells, stateOf, trackingOptions } from "./vdt/model";
 import { GridSource, loadGridCells } from "./vdt/grid";
 import { GridCell, pageColumns, pageOriginAround } from "./vdt/gridModel";
@@ -200,7 +201,8 @@ export function mountMetricsCard(opts: CardMount & { source?: MetricsCardSource 
     let lastRaw = "";
     if (tracking) {
       const raw = await listSeries(loc.boardId, loc.cardId, "1900-01-01", until()).catch(() => []);
-      const last = [...raw.filter((c) => loc.isActual(c.key) && c.value !== "")].sort((a, b) => (a.date + a.shift < b.date + b.shift ? -1 : 1)).pop();
+      // the latest reading that IS a state: an old number is not one
+      const last = [...raw.filter((c) => loc.isActual(c.key) && isReadingOf(m, c.value))].sort((a, b) => (a.date + a.shift < b.date + b.shift ? -1 : 1)).pop();
       lastRaw = last ? last.value : "";
     }
     // the chart's span: when were this metric's readings? Read in the
@@ -344,16 +346,12 @@ export function mountMetricsCard(opts: CardMount & { source?: MetricsCardSource 
       let points: { id: string; date: string; value: number; shift?: string; label?: string }[];
       if (r.tracking && r.driver) points = driverStatePointsFromCells(cells, r.tracking).map((p) => ({ ...p, id: prefix + p.id }));
       else if (r.tracking) {
+        // the standalone trend card's own rule: a reading that is none of
+        // the states is LEFT OUT. This drew it as the FIRST state, so a
+        // metric changed from numbers to good / bad showed each old number
+        // as "Good", where the grid showed nothing (Ben, test 1, 2026-12-21)
         const t = r.tracking;
-        const optsList = trackingOptions(t);
-        points = cells
-          .filter((c) => r.loc.isActual(c.key) && c.value !== "")
-          .map((c) => {
-            const st = stateOf(t, c.value);
-            const idx = optsList.findIndex((o) => o.label === st.label);
-            return { id: c.key, date: c.date, value: idx >= 0 ? idx : 0, label: st.label, ...(c.shift && c.shift !== "-" ? { shift: c.shift } : {}) };
-          })
-          .sort((a, b) => (a.date < b.date ? -1 : 1));
+        points = statePointsFromCells(cells, { kind: t.kind === "goodbad" ? "goodbad" : "picklist", options: trackingOptions(t).map((o) => ({ label: o.label, state: o.state })) }, r.loc.isActual).points;
       } else points = r.driver ? driverPointsFromCells(cells).map((p) => ({ ...p, id: prefix + p.id })) : pointsFromCells(cells);
       lastPoints = points.map((p) => ({ ...p }));
       if (shifts) ed.setReadingMode({ cadence: r.loc.cadence, shifts: [...new Set([...shifts, ...points.map((p) => p.shift ?? "").filter((x) => x !== "")])] });

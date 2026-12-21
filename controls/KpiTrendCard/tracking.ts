@@ -77,6 +77,8 @@ export function optionIndexOf(t: CardTracking, raw: string): number {
 }
 
 export interface StatePoint {
+  /** A shift reading's shift ("D" / "N"); absent for a whole day. */
+  shift?: string;
   id: string;
   date: string;
   /** The option's place in the list — what the state trend plots. */
@@ -88,7 +90,7 @@ export interface StatePoint {
  *  none of the options is LEFT OUT, not drawn as the first option: a
  *  card switched from numbers keeps its numbers stored and shows only
  *  its states (`hidden` counts what was left out). */
-export function statePointsFromCells(cells: { key: string; date: string; value: string }[], t: CardTracking, isActual: (key: string) => boolean): { points: StatePoint[]; hidden: number } {
+export function statePointsFromCells(cells: { key: string; date: string; value: string; shift?: string }[], t: CardTracking, isActual: (key: string) => boolean): { points: StatePoint[]; hidden: number } {
   const points: StatePoint[] = [];
   let hidden = 0;
   for (const c of cells) {
@@ -98,7 +100,7 @@ export function statePointsFromCells(cells: { key: string; date: string; value: 
       hidden++;
       continue;
     }
-    points.push({ id: c.key, date: c.date, value: idx, label: t.options[idx].label });
+    points.push({ id: c.key, date: c.date, value: idx, label: t.options[idx].label, ...(c.shift && c.shift !== "-" ? { shift: c.shift } : {}) });
   }
   points.sort((a, b) => (a.date < b.date ? -1 : a.date > b.date ? 1 : 0));
   return { points, hidden };

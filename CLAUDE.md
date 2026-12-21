@@ -687,7 +687,14 @@ workflow (the asset is replaced) and import again.
     option's LABEL ("Good", "Bad"); the second reader knew only "1" and
     "0", so every tile, row and status read "No data" for a reading
     entered in the grid (issue review 2026-12-21, issue 6). A state is
-    chosen from the grid's drop-down, good / bad and picklist alike. An
+    chosen from the grid's drop-down, good / bad and picklist alike. A
+    stored value that is not a reading of the metric AS IT IS TRACKED
+    NOW (an old number under a good / bad metric, an old state under a
+    number) is never drawn, counted or taken as the latest:
+    `isReadingOf` (`metricLocation.ts`), over the trend card's own
+    `optionIndexOf` / `statePointsFromCells`. The Metrics card drew such
+    a reading as the FIRST state until 2026-12-21. A picked state is
+    saved at once and the cell remembers its write (`enterState`). An
     option's label is 32 characters at most (was 24; Ben, 2026-12-21),
     drawn on up to three lines in a tile's chip and two on a state
     chart's axis (`axisLabelLines`); a metric's name on a tile takes two

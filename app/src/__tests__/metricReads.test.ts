@@ -58,3 +58,42 @@ describe("the newest reading among cells", () => {
     expect(latestReading([], "actual")).toBeNull();
   });
 });
+
+// Ben, test 1 of the 2026-12-21 round: a metric changed from a number
+// to good / bad "incorporated a past value from its past as a value vs
+// target, even though I couldn't edit / see it".
+describe("a stored value that is not a reading of the metric as it is tracked now", () => {
+  const c = (key: string, date: string, value: string) => ({ key, date, shift: "-", value });
+  const actual = (k: string) => k !== "" && !k.startsWith("spec:");
+  it("is told by the metric's tracking", async () => {
+    const { isReadingOf } = await import("../improvement/metricLocation");
+    const gb = { tracking: "goodbad" as const };
+    for (const v of ["Good", "bad", "1", "0"]) expect(isReadingOf(gb, v)).toBe(true);
+    for (const v of ["75", "1.4", "On track", ""]) expect(isReadingOf(gb, v)).toBe(false);
+    const pick = { tracking: "picklist" as const, options: [{ label: "On track", state: "green" as const }, { label: "Late", state: "red" as const }] };
+    expect(isReadingOf(pick, "on track")).toBe(true);
+    expect(isReadingOf(pick, "75")).toBe(false);
+    expect(isReadingOf(pick, "Good")).toBe(false);
+    const num = { tracking: "value" as const };
+    expect(isReadingOf(num, "75")).toBe(true);
+    expect(isReadingOf(num, "1.4")).toBe(true);
+    expect(isReadingOf(num, "Good")).toBe(false);
+  });
+  it("is never the latest reading: an old number under a good / bad metric is passed over", async () => {
+    const { isReadingOf } = await import("../improvement/metricLocation");
+    const gb = { tracking: "goodbad" as const };
+    const cells = [c("k1", "2026-10-05", "Bad"), c("k2", "2026-11-02", "75"), c("k3", "2026-11-09", "62")];
+    expect(lastFromCells(cells, actual, EMPTY_SPEC_SERIES, (v) => isReadingOf(gb, v)).raw).toBe("Bad");
+    // with nothing but old numbers there is no reading at all
+    expect(lastFromCells(cells.slice(1), actual, EMPTY_SPEC_SERIES, (v) => isReadingOf(gb, v)).raw).toBe("");
+  });
+  it("and the other way: an old state under a number metric is passed over", async () => {
+    const { isReadingOf } = await import("../improvement/metricLocation");
+    const num = { tracking: "value" as const };
+    const cells = [c("k1", "2026-10-05", "61"), c("k2", "2026-11-02", "Good")];
+    expect(lastFromCells(cells, actual, EMPTY_SPEC_SERIES, (v) => isReadingOf(num, v)).last).toBe(61);
+  });
+  it("without the rule every value still counts, as it always did", () => {
+    expect(lastFromCells([c("k1", "2026-10-05", "61"), c("k2", "2026-11-02", "Good")], actual, EMPTY_SPEC_SERIES).raw).toBe("Good");
+  });
+});
