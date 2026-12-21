@@ -1,0 +1,95 @@
+# LeanBoard Issue Review — 2026-12-21
+
+Export of 2026-12-21 04:31 UTC, 12 issues, app v0.110.0. Run by
+`docs/issue-review-prompt.md` as revised 2026-12-19: two tracks, each
+issue's design decided once, every tranche built, then one test round.
+Reporters are named by initials here.
+
+Dev holds the Advanced winning conditions card, built and tested but
+NOT released (`advanced-conditions-plan-2026-12-21.md`). Whatever this
+round builds goes on top of it, so one release would carry both unless
+Ben releases the card first.
+
+## Summary
+
+12 issues from three reporters (SV 7, BO 4, EB 1). Ten were filed as
+Bug and two as Idea; read against the code, ONE part of one report is a
+repair with nothing to choose, one is already in the app, and the rest
+are design gaps, enhancements or new capabilities.
+
+| Track | Issues |
+|---|---|
+| Fix | 6, its second part (the tile reads "No data") |
+| Design | 3, 4, 6 first part + 8 (cluster C), 5 + 9 (cluster B), 10, 1, 12, 2 + 11 (cluster A) |
+| Close | 7 (already in the app) |
+
+## Decision log
+
+| # | ID | Title | Type | Track | Decision | Option chosen | Reason | Release | Status |
+|---|----|-------|------|-------|----------|---------------|--------|---------|--------|
+| 1 | a2d3d3df-f6fc-f111-a2d0-7ced8da2c4f3 | Capture Card | Enhancement | Design | | | | | Planned |
+| 2 | 680d05e7-f5fc-f111-a2d0-6045bdc41cd5 | Admin interface for priorities and improvement | New capability | Design, cluster A | | | | | Planned |
+| 3 | f88e2bd2-f5fc-f111-a2d0-7c1e528a7b5c | Document approval status | Defect, the refusal's cause not captured; and a design gap (no way to try again) | Design | | | | | Planned |
+| 4 | e3249238-f4fc-f111-a2d0-7c1e528a7790 | Unable to remove MOS tag | Design gap | Design | | | | | Planned |
+| 5 | f8e37636-edfc-f111-a2d0-70a8a5567eb6 | Metrics picklist options are locked to 24 charters only | Enhancement (a deliberate limit) | Design, cluster B | | | | | Planned |
+| 6 | be8e588e-e8fc-f111-a2d0-6045bdc4133d | Improve Good/Bad Metric Selection and Priorities Dashboard | First part: design gap. Second part: defect | First part: Design, cluster C. Second part: Fix | | | | | Planned |
+| 7 | 29e9d362-d3fc-f111-a2d0-6045bdc4133d | Customisable Plan (Target) Values for Objective Metrics | Not a software problem: already in the app | Close, cluster C | | | | | Planned |
+| 8 | 71531bcc-cbfc-f111-a2d0-6045bdc41cd5 | Objectives Metrics Timeframe | Enhancement, unclear | Design (question first), cluster C | | | | | Planned |
+| 9 | dd25b3fa-c8fc-f111-a2d0-7c1e528a7790 | Metrics objectives not completely showing | Design gap | Design, cluster B | | | | | Planned |
+| 10 | 7cb49d6a-c6fc-f111-a2d0-6045bdc41cd5 | Add Home Button for Quick Navigation | Enhancement | Design | | | | | Planned |
+| 11 | 04fbfbe7-c5fc-f111-a2d0-70a8a5567eb6 | Administration & Bulk Data Management Report | New capability | Design, cluster A | | | | | Planned |
+| 12 | 252ce558-c5fc-f111-a2d0-7c1e528a7b5c | Initiative linkage to priority approval | New capability | Design | | | | | Planned |
+
+## Clusters and systemic causes
+
+- **A, looking after priorities and initiatives in bulk (2, 11).** Two
+  reports of the same need on the same day: an administrator has no
+  place to see every priority and initiative of a year and put many
+  right quickly. Issue 2 (BO) is a bounded list of fields; issue 11
+  (SV) asks for much more (actions and their updates, bulk delete,
+  moving actions between initiatives). One design, with 2 as its core
+  and each further part of 11 taken or left by decision.
+- **B, the words of a metric on a priority's tile (5, 9).** A tile
+  gives a metric's name one line and cuts it; a picklist option is held
+  to 24 characters so that its chip fits the same space. Both are the
+  tile's room for words.
+- **C, the values grid is not found or not understood (6 first part,
+  7, 8).** One reporter in one sitting did not find that a good/bad
+  value is chosen in the period's cell, that a plan can be set period
+  by period in the same grid (issue 7 asks for exactly what the Plan
+  row does), or that the grid pages through time. The grid is the one
+  place values are entered, and nothing on the way to it says what it
+  holds.
+
+## Fix track (to be approved as a batch)
+
+| ID | Cause (file · function) | The repair | What the reporter will see | Effort | Risk | How it will be tested |
+|----|-------------------------|------------|----------------------------|--------|------|-----------------------|
+| 6, second part | `app/src/improvement/metricLocation.ts` · `trackingDisplay` reads a good/bad reading only as "1" or "0". The values grid (`improvement/vdt/grid.ts`), the one place values are entered, stores the option's label, "Good" or "Bad". The other reader, `stateOf` (`improvement/vdt/model.ts`), reads both forms, which is why the chart draws the point. `metricValueOf` (`improvement/metricValues.ts`) uses `trackingDisplay`, so the reading comes back empty and the tile says "No data". Confidence High. The only test (`vdtGrid.test.ts`) feeds it "1" | `trackingDisplay` reads a good/bad reading by the same rule as `stateOf`, so there is one rule and not two | The tile reads Good or Bad in its colour. The same holds wherever a metric's value is drawn: an initiative's row and its metrics too | S | Low to medium. A reading of Bad starts to count toward a priority's and an initiative's status, which it never has: that is the design, but some statuses will turn | vitest: the four stored forms. Hosted: enter Bad on a priority's good/bad metric; the tile reads Bad and the priority's status follows |
+
+**Observed, not requested.**
+
+- Issue 2's two attachments are the document screenshots of issue 3,
+  pasted on the wrong report.
+- The two screenshots of issue 6 are fifteen minutes apart and a metric
+  was renamed between them. The cause above does not depend on them.
+- Issue 3: the approve step throws away SharePoint's reason when a
+  publish is refused (`lifecycleCmds.ts`, the `pub.status` it is handed
+  is never shown), so nobody can say why this one failed. Taken inside
+  issue 3.
+- Issue 4: Edit properties says "Empty fields are left unchanged", and
+  that is the rule that stops a field being blanked. The bulk change
+  that put the wrong value on has no undo.
+
+## Design decisions
+
+(to be written as each is decided)
+
+## Tranches and order
+
+(when the last decision is taken)
+
+## Deferred and declined
+
+| ID | Reason | Revisit trigger |
+|----|--------|-----------------|
