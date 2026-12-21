@@ -183,6 +183,14 @@ closed as already in the app.
 - **Data / schema impact:** ONE NEW COLUMN on `ben_ltkinitiative` for the requests, kept apart from `ben_prioritiesjson` (inside the links an older build would read a request as a link and save it as one). The release is schema-carrying.
 - **Test cases:** the reported scenario from one account with View as: a user asks to link to a priority they do not manage; it shows as waiting and is not under the priority; a manager approves and it is linked; a decline with a reason.
 
+### [680d05e7-f5fc-f111-a2d0-6045bdc41cd5] Admin interface for priorities and improvement, with [04fbfbe7-c5fc-f111-a2d0-70a8a5567eb6] (cluster A, decision 1 of 2: the approach)
+- **Root cause:** the app was built on one place to change each thing (the priority's popup, the one initiative form), which is right for an owner and slow for an administrator putting a year in order.
+- **Options offered:** (1) an admin table, edited in place; (2) tick rows and change one field for all; (3) out to Excel and back; (4) do nothing.
+- **Decided:** option 1. Ben, 2026-12-21: "An admin table, edited in place". The recommendation.
+- **Change:** a screen for site and super admins, opened from the ⋮ menu of Priorities and of Improvement. One year at a time. Each priority is a row with its initiatives under it; initiatives with no priority are a group at the end. Cells for the fields of issue 2 (a priority's title, owner, pillar, start year and end year; an initiative's title, start year, primary organisation, other organisations, linked priorities and roles) open that field's own editor and save at once. An initiative's row menu has "Close initiative…", which with a confirmation closes its actions and moves it to completed. Search, and filters for organisation and pillar.
+- **A standing rule is WIDENED, and was flagged as that:** "the priority popup is the one place a priority is changed". The table is a second surface; each cell uses the popup's or the form's own editor and the SAME save, so it stays one rule and one write (the link rule, the approval of issue 12, a priority proposed when an organisation is added, the history entries).
+- **Data / schema impact:** none for the table itself. No new read: the Priorities screen and the Improvement tab already read what it shows.
+
 (to be written as each is decided)
 
 ## Tranches and order
