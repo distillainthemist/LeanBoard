@@ -42,7 +42,7 @@ closed as already in the app.
 | 9 | dd25b3fa-c8fc-f111-a2d0-7c1e528a7790 | Metrics objectives not completely showing | Design gap | Design, cluster B | Build | 1: two lines when needed | Readable without hover; no tile grows unless it has a long name | | Planned |
 | 10 | 7cb49d6a-c6fc-f111-a2d0-6045bdc41cd5 | Add Home Button for Quick Navigation | Enhancement | Design | Build | 1: Home beside Back | Home means the same on every screen; Back keeps its meaning | | Planned |
 | 11 | 04fbfbe7-c5fc-f111-a2d0-70a8a5567eb6 | Administration & Bulk Data Management Report | New capability | Design, cluster A | | | | | Planned |
-| 12 | 252ce558-c5fc-f111-a2d0-7c1e528a7b5c | Initiative linkage to priority approval | New capability | Design | | | | | Planned |
+| 12 | 252ce558-c5fc-f111-a2d0-7c1e528a7b5c | Initiative linkage to priority approval | New capability | Design | Build | 1: ask to link, with approval | The request as written; the approver rule and the place to decide exist. Partly reverses 2026-11-06 | | Planned |
 
 ## Clusters and systemic causes
 
@@ -173,6 +173,15 @@ closed as already in the app.
 - **What holds for the Capture list:** it uses the Capture card's column types and its add-a-row line; one row of `ben_ltkcardseries` for each entry, dated the day it was added, newest read first with a limit; who added it is recorded by the store and not shown; no limit on the list; one entry holds about 4,000 characters and a longer one is refused with a count; one list, the same at every meeting, a closed meeting keeping its picture; a roll-up of Capture cards does not include it. Today's Capture card is not touched, so the setting "Show the newest n entries" is the LIST's, not the Capture card's.
 - **Lists already kept in a Capture card (third decision):** options: (1) "Copy from a Capture card…" in the list's settings; (2) a list starts empty. **Decided:** option 2, NOT the recommendation, which was conditional on a site keeping a list this way today. Ben, 2026-12-21: "2 Start Empty no major users yet". Nothing is built for it.
 - **Backlog, by Ben's direction:** identify the risks of people editing the same card at the same time, across the cards (a card's record is written whole on every save, with no merge in the store).
+
+### [252ce558-c5fc-f111-a2d0-7c1e528a7b5c] Initiative linkage to priority approval
+- **Root cause:** the app refuses the link outright. Since the 2026-11-06 round (#2) a link is allowed only to a priority at an organisation the person manages, by one rule (`canLinkInitiative`, `priorities/model.ts`; `store/linkRule.ts` for the form's picker and the store's backstop). There is no way to ask, so the initiative stays unlinked.
+- **Options offered:** (1) ask to link, with approval; (2) link at once and tell the managers; (3) do nothing.
+- **Decided:** option 1. Ben, 2026-12-21: "Ask to link, with approval". The recommendation. It partly REVERSES the 2026-11-06 decision (linking upward ended; pull the priority first), and was flagged as that: an upward link is possible again, with that organisation's approval.
+- **Change:** the form's picker lists the priorities a person may not link under "Ask to link"; choosing one adds a "Waiting for approval" chip and saving makes the request. Until approved the initiative is NOT linked and counts nowhere under the priority. Those who manage the priority's organisation (`canManageOrg`: the right to create a priority there) see it in the decision zone and on the priority's Initiatives tab, with Approve and Decline (a reason on decline). The requester is offered a message either way; telling the approvers is a hand-over, offered and answered (Teams, email, don't tell).
+- **Stated to Ben and not objected to:** a request can be made for any active priority in the same company; a priority's named owner who does not manage its organisation does not approve.
+- **Data / schema impact:** ONE NEW COLUMN on `ben_ltkinitiative` for the requests, kept apart from `ben_prioritiesjson` (inside the links an older build would read a request as a link and save it as one). The release is schema-carrying.
+- **Test cases:** the reported scenario from one account with View as: a user asks to link to a priority they do not manage; it shows as waiting and is not under the priority; a manager approves and it is linked; a decline with a reason.
 
 (to be written as each is decided)
 
