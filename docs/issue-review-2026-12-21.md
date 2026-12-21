@@ -290,6 +290,15 @@ goes through the approval. The schema deploy needs Ben's sign-in.
 - **Seen in the harness** (`priorities.html`): the menu entry; the table with every column on screen; a priority's owner box; a title changed and saved with the table staying put; an initiative's menu; "Close initiative…", its question, and the row greyed and tagged Completed with its end year.
 - **Not seen running:** an initiative's actions and moving them (the harness has no actions on an initiative); Edit details opened from a cell; Archive; the sub-pillar, start and end boxes; the hand-over from Improvement; a site admin's scope; everything against Dataverse.
 
+## The round on dev, and its one test walk
+
+- **Schema:** `ben_ltkinitiative.ben_linkrequestsjson` deployed to dev on 2026-12-21 (Ben signed in; the deploy log reads "column … created" and "schema deploy complete"); the generated model refreshed (`pac code add-data-source -t ben_ltkinitiative`), one line.
+- **On dev:** build `v0.110.0-70-g6d094cd1`, pushed 2026-12-21; the push log reads "App pushed successfully". Checks at that commit: both typechecks clean, seven gates OK, 2,685 tests in 214 files, the build and the chunk report OK.
+- **Fifteen tests**, in tranche order, one a message.
+
+| # | Test | Issue | Result |
+|---|------|-------|--------|
+
 ## Deferred and declined
 
 | ID | Reason | Revisit trigger |
