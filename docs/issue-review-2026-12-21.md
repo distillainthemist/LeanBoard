@@ -263,6 +263,13 @@ goes through the approval. The schema deploy needs Ben's sign-in.
 - **Differs from the decision:** none.
 - **Not seen running:** all of it. The shell runs only in the player, so there is no harness for the top bar.
 
+### Tranche 5 — issue 1
+- **Changed since the decision:** none.
+- **Built:** a new card type, "Capture list" (`controls/CaptureList/`: `types.ts` pure, `editor.ts`, `styles.ts`; `app/src/capture/listCard.ts`, a lazy chunk; the picker's entry in `controls/CardSettings/registry.ts`, `seriesBacked`). One row of `ben_ltkcardseries` for each entry, keyed `e|<id>` and dated the day it was added; the newest read in one limited read (`listNewestByPrefix`, new in `store/series.ts`); every entry only on "All entries". The card: the Capture card's column types and cells, a row at the TOP to type a new entry in, a grey "Added" column, the newest n (the setting "Show the newest (entries)", empty = all), "All entries" with a search over words and dates, an entry's own dialog with Save and Delete. An entry over about 3,900 characters is refused with a count and stays in the row. 29 tests (`captureList.test.ts`). UAT-RIT-055 to 057. Architecture §3.13.
+- **Differs from the decision:** (1) "All entries (n)" shows its count only once every entry has been read; before that the button reads "All entries", because counting them would cost the read the card avoids. (2) The "nearly full" warning was dropped with the limit it warned of: a list has no ceiling now. (3) Who wrote a row is recorded by the store as the LAST person to write it, so an edit replaces the adder's name; it is not shown.
+- **Seen in the harness** (`capturelist.html`, the real mounter over the series stub): the card with four of ten entries, an entry typed and added at the top by Enter, "All entries" with the cursor in the search, a search by an option's label and a month together ("bake dec": 3 of 10), an entry's dialog, the tile, and the read-only card.
+- **Not seen running:** everything against Dataverse: the newest-first limited read (its order by date then key is the store's, unproven here), two people adding at once, a past meeting's view, the stored picture on a real board, the card in the picker and its settings in the card studio. In a narrow tile the first text column is squeezed by the Who, Area and Added columns.
+
 ## Deferred and declined
 
 | ID | Reason | Revisit trigger |

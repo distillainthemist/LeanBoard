@@ -730,3 +730,41 @@ steps:
 4. In Organisation remove the other area (or one with no people in it that the card holds), and save. Edit the card and read its settings.
 expected: step 2 the heading has the area's new name and every mark made under the old name is still there; step 3 the renamed area is ticked in the tree under its new name; step 4 the removed area's box stays in the list and says it is no longer in Organisation and that its history stays on the card; it goes only when its × is pressed
 
+## Journey 9 — The Capture list (issue review 2026-12-21, issue 1)
+
+### UAT-RIT-055 — A Capture list is added and set up
+persona: owner
+modules: controls/CardSettings/registry.ts cardRegistry.ts capture/listCard.ts controls/CaptureList/types.ts
+preconditions: a meeting board you can edit
+steps:
+1. Edit the board and add a card. Find "Capture list" in the picker and choose it.
+2. In its settings add two columns, a text column "What went well" and a person column "Who". Set "Show the newest (entries)" to 5. Read the note about standard content.
+3. Save the board and open a meeting.
+4. Read the card. Open another meeting of the same board.
+expected: step 1 "Capture list" is offered beside "Capture card", under Rituals; step 2 the columns editor is the Capture card's own; the note says the entries are a running list, the same at every meeting, with nothing to pre-fill; step 3 the card shows its two columns and a grey "Added" column, with a blank row at the top to type in; step 4 the same list shows at every meeting of the board
+
+### UAT-RIT-056 — Entries are added at the top and dated
+persona: participant
+modules: controls/CaptureList/editor.ts controls/CaptureList/types.ts capture/listCard.ts store/series.ts
+preconditions: the card of UAT-RIT-055 in an open meeting; a second person at the same meeting
+steps:
+1. Type an entry in the top row and press Enter. Type a second.
+2. Press an entry. Change its words and press Save.
+3. Press another entry and press Delete.
+4. At the same moment as the second person, each type an entry and press Enter. Both reopen the card.
+5. Type an entry several pages long and press Enter.
+6. Close and reopen the player and open the card.
+expected: step 1 each entry appears at the TOP of the list with today's date in "Added", the newest first, and the cursor is back in the top row; step 2 the dialog is headed with the day the entry was added; the change shows and its date is unchanged; step 3 the entry goes; step 4 both entries are in the list: neither replaced the other; step 5 the entry stays in the top row and a line under the list says how many characters too long it is; nothing is lost; step 6 every entry made is there, with its date
+
+### UAT-RIT-057 — The newest show, and the rest are found
+persona: participant
+modules: controls/CaptureList/editor.ts controls/CaptureList/types.ts capture/listCard.ts store/series.ts
+preconditions: the card of UAT-RIT-055 with more than five entries, made on several days
+steps:
+1. Open the card. Count its entries. Go back to the board and read its tile.
+2. Press "All entries".
+3. Type a word from an old entry. Then clear it and type a month and year, such as "nov 2026".
+4. Press "Newest only".
+5. Edit the card and empty "Show the newest (entries)". Open the card.
+6. Open a closed meeting of the board, and its card.
+expected: step 1 the card shows the newest five and "All entries" under them; the tile shows the same newest entries, with no row to type in and no button; step 2 every entry is listed, newest first, with a search box that has the cursor, and a count; step 3 the list narrows to the entries holding the word, then to those added in that month, and the count reads "n of N"; step 4 the newest five again; step 5 every entry shows and there is no "All entries"; step 6 the list as it stood on that meeting's day, with nothing to type in, and "All entries" still opens the rest

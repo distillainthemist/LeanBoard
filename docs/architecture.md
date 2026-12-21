@@ -72,6 +72,7 @@ app/            the code app (vanilla TypeScript, Vite, no framework)
                      the testers' tab, the run PDF; components.json is the
                      component registry; scripts.generated.json is compiled
                      from docs/uat/*.md by tools/uat-compile.mjs (committed)
+  src/capture/       the Capture list (§3.13): its mount over the series
   src/conditions/    the Advanced winning conditions card (§3.12): its
                      mount over the dated series and the site's rosters
                      (lazy chunk), its settings builder, and the pass
@@ -1220,6 +1221,35 @@ row's own place, each time the card is drawn.
 **Field drawing and editing are the Canvas card's own**
 (`paintCanvasValue`, `canvasFieldDialog`); the one type of this card's
 own is numbered lines.
+
+### 3.13 The Capture list (2026-12-21, [issue-review-2026-12-21.md](issue-review-2026-12-21.md), issue 1)
+
+A running list, newest first: celebrate success, a log. A card type of
+its own beside the Capture card (Ben's choice), which is not touched.
+
+- **Why not the Capture card.** A Capture card keeps every row in ONE
+  record (`ben_outputjson`, about a million characters), written whole
+  on every save: a list that grows for years outgrows it, and two
+  people adding at the same moment write the same record.
+- **The store.** One row of `ben_ltkcardseries` for each entry: key
+  `e|<id>`, the date the day it was added, shift `-`, the entry's cells
+  as JSON in `ben_valuejson` (an entry holds about 3,900 characters;
+  a longer one is refused with a count), a line of its words in
+  `ben_value`. The id is the moment the entry was made plus three random
+  letters, so entries of one day keep their order. `ben_who` records who
+  wrote the row; it is not shown. No table or column was added.
+- **Reads.** The newest entries only, one more than the card shows, in
+  one read (`listNewestByPrefix`: newest first, limited). Every entry
+  only on "All entries" (`listSeriesByPrefix`), or where the card is set
+  to show them all. A past meeting reads no later than its own day.
+- **Writes.** One row put for an entry added or changed, one removed for
+  an entry deleted (`applySeries`). Never the list.
+- **Where the code is.** Rules, pure: `controls/CaptureList/types.ts`.
+  Editor: `controls/CaptureList/editor.ts`, over the Capture card's own
+  column types, cells, add row and row dialog. Mount, a lazy chunk:
+  `app/src/capture/listCard.ts`. The card type is `seriesBacked`, so it
+  is the same list at every meeting and a closed meeting keeps its
+  picture; a roll-up of Capture cards does not include it.
 
 ### 3.11 Help callouts (`app/src/help/`, stage 0 built 2026-12-17)
 

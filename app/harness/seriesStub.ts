@@ -39,3 +39,8 @@ export async function listBoardSeries(boardId: string, from: string, to: string)
 export async function listBoardSpec(boardId: string, prefix: string, to: string): Promise<(SeriesCell & { cardId: string })[]> {
   return [...cells.values()].filter((c) => c.boardId === boardId && c.key.startsWith(prefix) && c.date <= to);
 }
+export async function listNewestByPrefix(boardId: string, cardId: string, prefix: string, to: string, top: number): Promise<SeriesCell[]> {
+  const mine = [...cells.values()].filter((c) => c.boardId === boardId && c.cardId === cardId && c.key.startsWith(prefix) && c.date <= to);
+  mine.sort((a, b) => (a.date !== b.date ? (a.date < b.date ? 1 : -1) : a.key < b.key ? 1 : -1));
+  return mine.slice(0, top);
+}

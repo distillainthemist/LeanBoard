@@ -879,6 +879,32 @@ export const CARDS: CardSpec[] = [
     defaultPolicy: "carry",
   },
   {
+    type: "CaptureList",
+    standardContent: "preview",
+    standardContentNote:
+      "This card's entries are a running list kept one row an entry, the same at every meeting. There is nothing to pre-fill; set its columns on the right.",
+    label: "Capture list",
+    group: "Rituals",
+    description: "A running list, newest first — celebrate success, a log. Each entry is dated; the card shows the newest and finds the rest.",
+    config: [
+      {
+        key: "columnsJSON",
+        label: "Columns",
+        kind: "captureColumns",
+        help: "The list's typed columns, as on a Capture card. The day an entry was added shows in a column of its own.",
+      },
+      {
+        key: "shown",
+        label: "Show the newest (entries)",
+        kind: "number",
+        help: "How many of the newest entries the card and its tile show. “All entries” on the card opens the rest, with a search. Empty shows every entry.",
+        placeholder: "10",
+      },
+    ],
+    appBound: ["peopleJSON"],
+    seriesBacked: true,
+  },
+  {
     type: "CaptureRollup",
     label: "Capture rollup",
     group: "Rituals",

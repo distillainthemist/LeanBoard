@@ -788,6 +788,21 @@ workflow (the asset is replaced) and import again.
     parsed slot's name: `manifestAfterRenames` read the wrong one, its
     test made up the same shape, and no card followed a rename (test
     11). A test of stored JSON builds it with the store's own writer.
+  - **The Capture list** (2026-12-21, issue 1; architecture §3.13). A
+    card type of its own BESIDE the Capture card, which keeps its one
+    record and is not touched: never give the Capture card a second
+    store. Each entry is ONE row of the dated series (`e|<id>`, dated
+    the day it was added, its cells in the long value): the list is
+    read from its newest end (`listNewestByPrefix`) and never whole
+    unless the person asks, and a write is one entry's row, never the
+    list. Every rule is pure and lives with the control
+    (`controls/CaptureList/types.ts`); its editor is built from the
+    Capture card's own pieces (`fields.ts`, `addRow.ts`), so a new
+    column type reaches both. The stored picture is the NEWEST entries:
+    `generateSnapshot` does nothing while the person looks through all
+    of them. Its mount is a lazy chunk, so `captureList.test.ts` holds
+    its setters. A row's cells keep keys the card does not draw (a
+    column since removed), on a read and on a save.
   - **The top bar's way out.** Home is on every operational screen and
     means one thing: the hub, on the tab last used. An INITIATIVE's
     board shows "‹ Back" too (to where it was opened from, a priority's

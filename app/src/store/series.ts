@@ -121,6 +121,19 @@ export async function listSeriesByPrefix(boardId: string, cardId: string, prefix
   return rows.map(fromRow);
 }
 
+/** The NEWEST cells whose key starts with `prefix`, dated ≤ `to`, at
+ *  most `top` of them, newest first (the Capture list, issue review
+ *  2026-12-21: a list that grows for years is read from its newest end,
+ *  never whole). Two cells of one day come in key order, newest key
+ *  first: the list's keys carry the moment they were made. */
+export async function listNewestByPrefix(boardId: string, cardId: string, prefix: string, to: string, top: number): Promise<SeriesCell[]> {
+  const where = `${eq("ben_boardid", boardId)} and ${eq("ben_cardid", cardId)} and startswith(ben_serieskey,'${odata(prefix)}') and ben_date le ${to}`;
+  // a read off the common road: counted by hand (store/reads.ts)
+  const r = await trackRead(Ben_ltkcardseriesesService.getAll({ filter: where, orderBy: ["ben_date desc", "ben_serieskey desc"], top: Math.max(1, Math.min(500, top)) }));
+  if (r.success === false) throw new Error(typeof (r as { error?: { message?: string } }).error?.message === "string" ? (r as { error: { message: string } }).error.message : "the list could not be read");
+  return ((r.data ?? []) as Ben_ltkcardserieses[]).map(fromRow);
+}
+
 /** The newest READING at a location — its latest non-spec cell with a
  *  value — or null when it has none (2026-11-22: readings are read in a
  *  window now, and a metric with nothing inside it still shows its last

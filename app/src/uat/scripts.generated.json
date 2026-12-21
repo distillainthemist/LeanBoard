@@ -5584,6 +5584,81 @@
        "changed": "2026-12-21"
       }
      ]
+    },
+    {
+     "title": "Journey 9 — The Capture list (issue review 2026-12-21, issue 1)",
+     "cases": [
+      {
+       "id": "UAT-RIT-055",
+       "title": "A Capture list is added and set up",
+       "journey": "Journey 9 — The Capture list (issue review 2026-12-21, issue 1)",
+       "persona": "owner",
+       "modules": [
+        "controls/CardSettings/registry.ts",
+        "cardRegistry.ts",
+        "capture/listCard.ts",
+        "controls/CaptureList/types.ts"
+       ],
+       "preconditions": "a meeting board you can edit",
+       "steps": [
+        "Edit the board and add a card. Find \"Capture list\" in the picker and choose it.",
+        "In its settings add two columns, a text column \"What went well\" and a person column \"Who\". Set \"Show the newest (entries)\" to 5. Read the note about standard content.",
+        "Save the board and open a meeting.",
+        "Read the card. Open another meeting of the same board."
+       ],
+       "expected": "step 1 \"Capture list\" is offered beside \"Capture card\", under Rituals; step 2 the columns editor is the Capture card's own; the note says the entries are a running list, the same at every meeting, with nothing to pre-fill; step 3 the card shows its two columns and a grey \"Added\" column, with a blank row at the top to type in; step 4 the same list shows at every meeting of the board",
+       "hash": "a6dd9299",
+       "changed": "2026-12-21"
+      },
+      {
+       "id": "UAT-RIT-056",
+       "title": "Entries are added at the top and dated",
+       "journey": "Journey 9 — The Capture list (issue review 2026-12-21, issue 1)",
+       "persona": "participant",
+       "modules": [
+        "controls/CaptureList/editor.ts",
+        "controls/CaptureList/types.ts",
+        "capture/listCard.ts",
+        "store/series.ts"
+       ],
+       "preconditions": "the card of UAT-RIT-055 in an open meeting; a second person at the same meeting",
+       "steps": [
+        "Type an entry in the top row and press Enter. Type a second.",
+        "Press an entry. Change its words and press Save.",
+        "Press another entry and press Delete.",
+        "At the same moment as the second person, each type an entry and press Enter. Both reopen the card.",
+        "Type an entry several pages long and press Enter.",
+        "Close and reopen the player and open the card."
+       ],
+       "expected": "step 1 each entry appears at the TOP of the list with today's date in \"Added\", the newest first, and the cursor is back in the top row; step 2 the dialog is headed with the day the entry was added; the change shows and its date is unchanged; step 3 the entry goes; step 4 both entries are in the list: neither replaced the other; step 5 the entry stays in the top row and a line under the list says how many characters too long it is; nothing is lost; step 6 every entry made is there, with its date",
+       "hash": "fe0a7885",
+       "changed": "2026-12-21"
+      },
+      {
+       "id": "UAT-RIT-057",
+       "title": "The newest show, and the rest are found",
+       "journey": "Journey 9 — The Capture list (issue review 2026-12-21, issue 1)",
+       "persona": "participant",
+       "modules": [
+        "controls/CaptureList/editor.ts",
+        "controls/CaptureList/types.ts",
+        "capture/listCard.ts",
+        "store/series.ts"
+       ],
+       "preconditions": "the card of UAT-RIT-055 with more than five entries, made on several days",
+       "steps": [
+        "Open the card. Count its entries. Go back to the board and read its tile.",
+        "Press \"All entries\".",
+        "Type a word from an old entry. Then clear it and type a month and year, such as \"nov 2026\".",
+        "Press \"Newest only\".",
+        "Edit the card and empty \"Show the newest (entries)\". Open the card.",
+        "Open a closed meeting of the board, and its card."
+       ],
+       "expected": "step 1 the card shows the newest five and \"All entries\" under them; the tile shows the same newest entries, with no row to type in and no button; step 2 every entry is listed, newest first, with a search box that has the cursor, and a count; step 3 the list narrows to the entries holding the word, then to those added in that month, and the count reads \"n of N\"; step 4 the newest five again; step 5 every entry shows and there is no \"All entries\"; step 6 the list as it stood on that meeting's day, with nothing to type in, and \"All entries\" still opens the rest",
+       "hash": "9ee818be",
+       "changed": "2026-12-21"
+      }
+     ]
     }
    ]
   },
