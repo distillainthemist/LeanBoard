@@ -32,16 +32,16 @@ closed as already in the app.
 | # | ID | Title | Type | Track | Decision | Option chosen | Reason | Release | Status |
 |---|----|-------|------|-------|----------|---------------|--------|---------|--------|
 | 1 | a2d3d3df-f6fc-f111-a2d0-7ced8da2c4f3 | Capture Card | Enhancement | Design | Build | 2: newest first, a limit, each entry dated; B: one row an entry in the dated series; a card type of its own, "Capture list"; a list starts empty | Ben chose B over the recommendation (no extension this round); the type of its own and the dated entry were the recommendations | | Planned |
-| 2 | 680d05e7-f5fc-f111-a2d0-6045bdc41cd5 | Admin interface for priorities and improvement | New capability | Design, cluster A | | | | | Planned |
+| 2 | 680d05e7-f5fc-f111-a2d0-6045bdc41cd5 | Admin interface for priorities and improvement | New capability | Design, cluster A | Build | 1: an admin table, edited in place | What was described; built on the existing editors and saves | | Planned |
 | 3 | f88e2bd2-f5fc-f111-a2d0-7c1e528a7b5c | Document approval status | Defect, the refusal's cause not captured; and a design gap (no way to try again) | Design | Build | 3: the dialog, the document and the health report | The cause is unknown and may be wider than one document; the health finding is what would show it | | Planned |
 | 4 | e3249238-f4fc-f111-a2d0-7c1e528a7790 | Unable to remove MOS tag | Design gap | Design | Build | 1: an emptied field is cleared | The rule the ingestion grid, the Excel round trip and the bulk change already follow | | Planned |
 | 5 | f8e37636-edfc-f111-a2d0-70a8a5567eb6 | Metrics picklist options are locked to 24 charters only | Enhancement (a deliberate limit) | Design, cluster B | Build | 2: raise to 32 | Ben's choice over the recommendation (keep 24); partly reverses the 2026-12-08 decision | | Planned |
-| 6 | be8e588e-e8fc-f111-a2d0-6045bdc4133d | Improve Good/Bad Metric Selection and Priorities Dashboard | First part: design gap. Second part: defect | First part: Design, cluster C. Second part: Fix | | | | | Planned |
+| 6 | be8e588e-e8fc-f111-a2d0-6045bdc4133d | Improve Good/Bad Metric Selection and Priorities Dashboard | First part: design gap. Second part: defect | First part: Design, cluster C. Second part: Fix | Build | First part, 1: the same drop-down as a picklist. Second part: the fix as approved | One way to enter a state; one rule for reading one | | Planned |
 | 7 | 29e9d362-d3fc-f111-a2d0-6045bdc4133d | Customisable Plan (Target) Values for Objective Metrics | Not a software problem: already in the app | Close, cluster C | Non-software | | The values grid's Plan row sets a plan for each period; Ben closed it 2026-12-21 | | Closed |
 | 8 | 71531bcc-cbfc-f111-a2d0-6045bdc41cd5 | Objectives Metrics Timeframe | Enhancement, unclear | Design (question first), cluster C | Build | 3: a span saved on the priority, optional | Ben's choice over the recommendation (a span for the visit) | | Planned |
 | 9 | dd25b3fa-c8fc-f111-a2d0-7c1e528a7790 | Metrics objectives not completely showing | Design gap | Design, cluster B | Build | 1: two lines when needed | Readable without hover; no tile grows unless it has a long name | | Planned |
 | 10 | 7cb49d6a-c6fc-f111-a2d0-6045bdc41cd5 | Add Home Button for Quick Navigation | Enhancement | Design | Build | 1: Home beside Back | Home means the same on every screen; Back keeps its meaning | | Planned |
-| 11 | 04fbfbe7-c5fc-f111-a2d0-70a8a5567eb6 | Administration & Bulk Data Management Report | New capability | Design, cluster A | | | | | Planned |
+| 11 | 04fbfbe7-c5fc-f111-a2d0-70a8a5567eb6 | Administration & Bulk Data Management Report | New capability | Design, cluster A | Build in part | Parts a, b, c, d, e taken; f, g, j left; h, i declined | Ben's split, two parts more than recommended | | Planned |
 | 12 | 252ce558-c5fc-f111-a2d0-7c1e528a7b5c | Initiative linkage to priority approval | New capability | Design | Build | 1: ask to link, with approval | The request as written; the approver rule and the place to decide exist. Partly reverses 2026-11-06 | | Planned |
 
 ## Clusters and systemic causes
@@ -191,11 +191,44 @@ closed as already in the app.
 - **A standing rule is WIDENED, and was flagged as that:** "the priority popup is the one place a priority is changed". The table is a second surface; each cell uses the popup's or the form's own editor and the SAME save, so it stays one rule and one write (the link rule, the approval of issue 12, a priority proposed when an organisation is added, the history entries).
 - **Data / schema impact:** none for the table itself. No new read: the Priorities screen and the Improvement tab already read what it shows.
 
-(to be written as each is decided)
+### Cluster A, decision 2 of 2: the further parts of issue 11
+- **Put to Ben:** ten parts, a to j, each to take or leave, with a recommendation (take a, b, c; leave d, e, f, g, j; decline h, i).
+- **Decided:** Ben, 2026-12-21: "Take a, b, c, d (provide a simple list of actions not a full card), e (but allow multi select then move a set of actions to another initiative); leave f and j, decline h, i". Two more parts than recommended (d and e).
+
+| Part | Decision | What is built |
+|---|---|---|
+| a, sort by any column | Take | A press on a column's heading |
+| b, counts | Take | Initiatives under a priority, open actions on an initiative, and a "no open actions" filter |
+| c, archive | Take | "Archive…" in a priority's and an initiative's row menu, by the archive each already has |
+| d, an initiative's actions | Take, as a simple list | An initiative's row opens to a plain list of its actions (what, who, due, state), not the action card. NO level of updates under an action: a press on an action opens its own dialog, where its updates are |
+| e, move actions | Take, with multi-select | Tick actions in that list, "Move to…", pick another initiative. By the existing rule `applyLink` (`shared/schema/actionLinks.ts`), which the action dialog's own link uses one action at a time: the action MOVES and leaves the card it hung off |
+| f, tick many records and change one field | Leave | |
+| g, replace one person across many records | Leave: not named in Ben's answer; the recommendation was to leave it, and it is recorded as left | |
+| h, edit or remove another person's updates | Decline | An update is its writer's |
+| i, bulk delete | Decline | Archive tidies and keeps the record |
+| j, actions with no initiative | Leave | The hub's action list holds them |
+
+- **Corrected:** in the message I called moving an action "a new rule". It is not: `applyLink` already moves an action to another initiative, one at a time. Part e is that rule applied to a ticked set.
+
 
 ## Tranches and order
 
-(when the last decision is taken)
+Every decision was taken on 2026-12-21. The release is SCHEMA-CARRYING
+(one new column on `ben_ltkinitiative`, issue 12) and would also carry
+the Advanced winning conditions card unless that is released first.
+
+| Tranche | Issues | What |
+|---|---|---|
+| 1 | 6 (both parts), 5, 9 | A metric's words and values: the fix to a good/bad reading, the drop-down, 32 characters with a third line on the chip and two on the chart's axis, a name on two lines |
+| 2 | 6, 7, 8 (cluster C) | The values grid's "?" and callouts, the Plan callout reworded, a priority's optional chart span |
+| 3 | 3, 4 | Documents: the reason and "Publish again", the overlay's line and "Publish now", the health finding; an emptied field is cleared |
+| 4 | 10 | Home beside Back |
+| 5 | 1 | The Capture list, a card type of its own |
+| 6 | 12 | Ask to link, with approval; the new column |
+| 7 | 2, 11 | The admin table: cells, close, archive, counts, sort, an initiative's actions and moving them |
+
+Tranche 6 is built before 7 because the table's linked priorities cell
+goes through the approval. The schema deploy needs Ben's sign-in.
 
 ## Deferred and declined
 
