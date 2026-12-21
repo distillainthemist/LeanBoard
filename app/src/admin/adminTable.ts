@@ -29,7 +29,7 @@ import { actionBelongsTo } from "../../../shared/schema/actions";
 import { openInitiativeRowMenu } from "../improvement/rowMenu";
 import { openMenu, openPopover, MenuHandle } from "../menu";
 import { promptConfirm } from "../prompts";
-import { mountPriorityFields, PriorityFieldsHandle } from "../priorities/dialogs";
+import { mountPriorityFields, pickOwner, PriorityFieldsHandle } from "../priorities/dialogs";
 import { applyPriorityFields, closeDialog, closePriority, LifecycleCtx } from "../priorities/lifecycle";
 import { pillarIdIn, Priority } from "../priorities/model";
 import { AdminAction, AdminFilter, AdminInitiativeRow, AdminSort, AdminSortKey, buildAdminTable, closeWords, filterAdminTable, NO_FILTER, orgChoices, orgLine, rolesLine, sortAdminTable, tallyWords } from "./adminModel";
@@ -192,7 +192,38 @@ export function openAdminTable(d: AdminDeps): () => void {
   };
 
   // ---- a priority's cell: that field of the popup's own editor ---------------
+  // The OWNER's cell opens the picker itself, and a choice is saved at
+  // once through the one save (test 14 of the 2026-12-21 round, Ben's
+  // screenshot). Its field in a box could never work here: the box sat
+  // OVER the picker's dialog (a menu is above a dialog), and a press on
+  // a person, being a press outside the box, closed the box and dropped
+  // the choice before it could be saved.
+  const editOwner = (p: Priority) => {
+    pop?.close();
+    const current = p.ownerId !== "" ? { whoId: p.ownerId, who: p.ownerName } : null;
+    void pickOwner(d.host, ctx.roster, current, "owner", ctx.ownerPickerFor(p.org)).then(async (r) => {
+      if (r === null || dead) return;
+      const data = ctx.data();
+      const live = data.priorities.find((x) => x.id === p.id) ?? p;
+      const h = mountPriorityFields({ host: d.host, priority: live, pillars: data.pillars, periodSettings: ctx.settings.period, viewYear: year, periods: ctx.periodsOnOffer(), roster: ctx.roster, ownerPicker: ctx.ownerPickerFor(live.org), onChange: () => undefined });
+      h.setOwner(r === "clear" ? null : r);
+      if (!h.dirty()) return;
+      say("Saving…");
+      try {
+        await applyPriorityFields(live, h, data, ctx.actor());
+        await ctx.changed();
+        await afterWrite();
+      } catch (e) {
+        say(`Owner not saved: ${e instanceof Error ? e.message : String(e)}`);
+      }
+    });
+  };
+
   const editPriority = (anchor: HTMLElement, p: Priority, part: FieldPart) => {
+    if (part === "owner") {
+      editOwner(p);
+      return;
+    }
     pop?.close();
     let handle: PriorityFieldsHandle | null = null;
     pop = openPopover(

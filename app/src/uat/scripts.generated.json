@@ -8939,14 +8939,14 @@
        "preconditions": "the table of UAT-PRI-068, open",
        "steps": [
         "Press a priority's title. Change it and press Save.",
-        "Press the same priority's owner, then its sub-pillar, its start year and its end year in turn. Change each and save.",
+        "Press the same priority's owner and choose another person. Then press its sub-pillar, its start year and its end year in turn; change each and save.",
         "Close the table and open that priority. Read its Details tab and its History tab.",
         "In the table press an initiative's people, linked priorities, start year or organisation.",
         "Change the initiative's start year and its other organisations in the form and press Save details.",
         "Press a priority's ⋮ and \"Archive…\"; give a reason. Press an initiative's ⋮ and read the menu."
        ],
-       "expected": "step 1 a small box opens on the title alone, with Cancel and Save; Save is greyed until something changes; the table shows the new title without losing its place; step 2 each opens that one field as the priority's popup draws it (the owner's picker, the sub-pillar year by year, the year choosers) and saves; step 3 Details shows every change, and History has an entry for each save; step 4 the initiative's own Edit details form opens; step 5 the table follows; a priority is proposed to a newly added organisation, and a priority the admin may not link asks for approval, exactly as from the Improvement tab; step 6 the priority is asked why it is closing and leaves the year's table; the initiative's menu is its own (Open, Edit details, Duplicate, Flag, Archive) with \"Close initiative…\" at the end",
-       "hash": "222a09ba",
+       "expected": "step 1 a small box opens on the title alone, with Cancel and Save; Save is greyed until something changes; the table shows the new title without losing its place; step 2 the owner's cell opens the \"Choose the owner\" dialog by itself, with no small box beside or over it, and the person chosen is saved at once and shows in the table; Cancel changes nothing; the sub-pillar and the years each open that one field in a small box as the priority's popup draws it (the sub-pillar year by year, the year choosers) and save; step 3 Details shows every change, and History has an entry for each save; step 4 the initiative's own Edit details form opens; step 5 the table follows; a priority is proposed to a newly added organisation, and a priority the admin may not link asks for approval, exactly as from the Improvement tab; step 6 the priority is asked why it is closing and leaves the year's table; the initiative's menu is its own (Open, Edit details, Duplicate, Flag, Archive) with \"Close initiative…\" at the end",
+       "hash": "6147edb1",
        "changed": "2026-12-21"
       },
       {

@@ -546,6 +546,9 @@ export interface PriorityFieldsHandle {
   missing: () => string[];
   /** Differs from the priority as it was handed in. */
   dirty: () => boolean;
+  /** Set the owner as the picker would (null = no owner): for a host
+   *  that opens the picker itself (the admin table's owner cell). */
+  setOwner: (who: PersonRef | null) => void;
   /** Write the fields onto `p`: its home and placements included. */
   apply: (p: Priority) => void;
   focus: () => void;
@@ -781,6 +784,11 @@ export function mountPriorityFields(o: PriorityFieldsOpts): PriorityFieldsHandle
     ...(short ? {} : { parts: { statement: statementField, description: descField, owner: ownerField, period: periodField, planned: plannedField, subs: subBox, notes: notesField } }),
     missing: () => [statement.value.trim() === "" ? "Statement" : "", planNow().complete ? "" : "Sub-pillar"].filter((x) => x !== ""),
     dirty: () => snapshot() !== was,
+    setOwner: (who) => {
+      owner = who;
+      paintOwner();
+      o.onChange();
+    },
     apply: (target) => {
       const home = placementsFromRows(ps, planNow().rows);
       target.statement = statement.value.trim();

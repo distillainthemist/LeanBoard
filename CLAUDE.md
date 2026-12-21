@@ -535,7 +535,12 @@ workflow (the asset is replaced) and import again.
     was widened to a second surface: a priority's cell opens THAT FIELD
     of `mountPriorityFields` (its `parts`) and saves through
     `applyPriorityFields`, the ONE save, which the popup's Details uses
-    too; an initiative's cell opens the one form (`openEditDetails`);
+    too. The OWNER's cell opens the picker itself (`editOwner`,
+    `setOwner` on the handle) and saves the choice at once: A FIELD
+    THAT OPENS A DIALOG CANNOT LIVE IN A POPOVER, which sits above a
+    dialog and closes at a press outside itself, so the choice was
+    dropped (test 14). I had written "the owner's picker … saves" in
+    its UAT case without pressing it; an initiative's cell opens the one form (`openEditDetails`);
     archive is each thing's own; moving actions is `applyLink` for a
     ticked set. Only "Close initiative…" is new: `closeOpenActionsOf`,
     then the initiative's own move to Completed. Never give a cell a
