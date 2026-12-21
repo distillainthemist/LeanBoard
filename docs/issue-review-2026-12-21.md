@@ -31,7 +31,7 @@ closed as already in the app.
 
 | # | ID | Title | Type | Track | Decision | Option chosen | Reason | Release | Status |
 |---|----|-------|------|-------|----------|---------------|--------|---------|--------|
-| 1 | a2d3d3df-f6fc-f111-a2d0-7ced8da2c4f3 | Capture Card | Enhancement | Design | | | | | Planned |
+| 1 | a2d3d3df-f6fc-f111-a2d0-7ced8da2c4f3 | Capture Card | Enhancement | Design | Build | 2: newest first, a limit, each entry dated | "Go back" works by time, which needs a date on the entry | | Planned |
 | 2 | 680d05e7-f5fc-f111-a2d0-6045bdc41cd5 | Admin interface for priorities and improvement | New capability | Design, cluster A | | | | | Planned |
 | 3 | f88e2bd2-f5fc-f111-a2d0-7c1e528a7b5c | Document approval status | Defect, the refusal's cause not captured; and a design gap (no way to try again) | Design | Build | 3: the dialog, the document and the health report | The cause is unknown and may be wider than one document; the health finding is what would show it | | Planned |
 | 4 | e3249238-f4fc-f111-a2d0-7c1e528a7790 | Unable to remove MOS tag | Design gap | Design | Build | 1: an emptied field is cleared | The rule the ingestion grid, the Excel round trip and the bulk change already follow | | Planned |
@@ -157,6 +157,16 @@ closed as already in the app.
 - **Change:** an initiative's board shows "⌂ Home" as well as "‹ Back"; Home is the same link as on every other screen (the hub, on the tab last used). Back keeps its meaning. On a narrow window Home folds to its ⌂ if the bar does not fit.
 - **Data / schema impact:** none.
 - **Test cases:** the reported scenario: Priorities, a priority, its initiative's board, Home: the Priorities page with no popup, in one press. Back still reopens the popup.
+
+### [a2d3d3df-f6fc-f111-a2d0-7ced8da2c4f3] Capture Card
+- **Root cause:** a Capture card set to carry or share its data already keeps its rows from meeting to meeting; it lacks order and a limit. Rows show oldest first, all of them, and a row has no date (`controls/CaptureCard/editor.ts`, `types.ts`).
+- **Options offered:** (1) newest first and only the newest n, with "All entries" and a search; (2) that, and each entry dated; (3) do nothing.
+- **Decided:** option 2. Ben, 2026-12-21: "Newest first, a limit, and each entry dated." The recommendation.
+- **Change:** a card setting "Show the newest [n] entries" (empty = all, as today), for free rows. Set, the card and its tile list the newest first and stop at n; "All entries (n)" opens the whole list with a search box; a new entry is added at the top. The day an entry was added is kept WITH the entry, in a reserved cell key (a row's cells take any key and every build keeps keys it does not know; a new property on the row would be dropped by an older build), and shown in a grey "Added" column. Entries made before this have no date. The card says when its record is nearly full.
+- **Out of scope:** who added an entry.
+- **Data / schema impact:** none. One card's record holds about a million characters.
+- **Test cases:** the reported scenario: a celebrate-success card with more entries than its limit; the newest on top on the card and the tile; an old one found by a word and by its date.
+- **Ben asked with his answer:** "How would we extend to not be limited to 5000 entries?" Answered in the conversation and recorded below.
 
 (to be written as each is decided)
 
