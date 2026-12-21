@@ -38,7 +38,7 @@ closed as already in the app.
 | 5 | f8e37636-edfc-f111-a2d0-70a8a5567eb6 | Metrics picklist options are locked to 24 charters only | Enhancement (a deliberate limit) | Design, cluster B | | | | | Planned |
 | 6 | be8e588e-e8fc-f111-a2d0-6045bdc4133d | Improve Good/Bad Metric Selection and Priorities Dashboard | First part: design gap. Second part: defect | First part: Design, cluster C. Second part: Fix | | | | | Planned |
 | 7 | 29e9d362-d3fc-f111-a2d0-6045bdc4133d | Customisable Plan (Target) Values for Objective Metrics | Not a software problem: already in the app | Close, cluster C | Non-software | | The values grid's Plan row sets a plan for each period; Ben closed it 2026-12-21 | | Closed |
-| 8 | 71531bcc-cbfc-f111-a2d0-6045bdc41cd5 | Objectives Metrics Timeframe | Enhancement, unclear | Design (question first), cluster C | | | | | Planned |
+| 8 | 71531bcc-cbfc-f111-a2d0-6045bdc41cd5 | Objectives Metrics Timeframe | Enhancement, unclear | Design (question first), cluster C | Build | 3: a span saved on the priority, optional | Ben's choice over the recommendation (a span for the visit) | | Planned |
 | 9 | dd25b3fa-c8fc-f111-a2d0-7c1e528a7790 | Metrics objectives not completely showing | Design gap | Design, cluster B | | | | | Planned |
 | 10 | 7cb49d6a-c6fc-f111-a2d0-6045bdc41cd5 | Add Home Button for Quick Navigation | Enhancement | Design | | | | | Planned |
 | 11 | 04fbfbe7-c5fc-f111-a2d0-70a8a5567eb6 | Administration & Bulk Data Management Report | New capability | Design, cluster A | | | | | Planned |
@@ -122,6 +122,16 @@ closed as already in the app.
 - **Change:** the Plan callout becomes "This plan holds for every period. Set a different one for a period in Update values."; the grid's header gains "?" beside its close; callouts, written once as a shared piece, for the paging arrows, the Plan row, the other rows, the Actual row, a state cell, a grey carried value, paste from Excel and CSV.
 - **Data / schema impact:** none.
 - **Test cases:** the "?" on the grid opened from a priority's metric, an initiative's metric and a trend card; the dot; the reworded callout on the metric popup.
+
+### [71531bcc-cbfc-f111-a2d0-6045bdc41cd5] Objectives Metrics Timeframe (cluster C, decision 3 of 3)
+- **The question first:** the report did not say what was wanted. Three readings were put to Ben (follow the year in view; a span the person picks; start at the first reading). Ben, 2026-12-21: "2. Let the person pick a starting date.", then "Sorry make it allow them to choose a span".
+- **Root cause:** a chart's span has two fixed sources and no input: `chartWindow` (`improvement/readWindow.ts`) decides what is read and the chart's own `trendWindow` (`shared/schema/buckets.ts`) its axis, both from today.
+- **Options offered (how long the span holds):** (1) for the visit; (2) remembered for the person; (3) saved on the priority, for everyone; (4) do nothing.
+- **Decided:** option 3, NOT the recommendation (option 1). Ben, 2026-12-21: "Option 3 - but it is an optional setting - otherwise default to standard view."
+- **Change:** a priority may carry a chart span, a From and a To, set by those who manage it in "Edit objectives" and shown to everyone on its Objectives tab. It is optional: with none set, the charts are the standard view, as today. Either end may be left empty (a From alone runs to the usual end). Each chart rounds the span to its own periods; the values grid opens on the span's last page. A chart draws 400 periods at most and says so when a span is cut.
+- **Where it applies:** a priority's Objectives tab only. An initiative's board and a meeting's card store a picture everyone sees and keep the standard view.
+- **Data / schema impact:** kept in the priority's existing record (`ben_objectivesjson` or `ben_detailjson`, settled when built); no new column. A priority is copied in ONE place (`copyForOrg`): the span is carried there.
+- **Test cases:** a span set on a priority with a yearly and a monthly metric; a reader sees it; cleared, the standard view returns; a From alone.
 
 (to be written as each is decided)
 
