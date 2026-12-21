@@ -23,6 +23,10 @@ are design gaps, enhancements or new capabilities.
 | Design | 3, 4, 6 first part + 8 (cluster C), 5 + 9 (cluster B), 10, 1, 12, 2 + 11 (cluster A) |
 | Close | 7 (already in the app) |
 
+**Phase 1 answered (Ben, 2026-12-21): "Approved, and close report 7".**
+The fix track is approved as listed (issue 6, second part). Issue 7 is
+closed as already in the app.
+
 ## Decision log
 
 | # | ID | Title | Type | Track | Decision | Option chosen | Reason | Release | Status |
@@ -33,7 +37,7 @@ are design gaps, enhancements or new capabilities.
 | 4 | e3249238-f4fc-f111-a2d0-7c1e528a7790 | Unable to remove MOS tag | Design gap | Design | | | | | Planned |
 | 5 | f8e37636-edfc-f111-a2d0-70a8a5567eb6 | Metrics picklist options are locked to 24 charters only | Enhancement (a deliberate limit) | Design, cluster B | | | | | Planned |
 | 6 | be8e588e-e8fc-f111-a2d0-6045bdc4133d | Improve Good/Bad Metric Selection and Priorities Dashboard | First part: design gap. Second part: defect | First part: Design, cluster C. Second part: Fix | | | | | Planned |
-| 7 | 29e9d362-d3fc-f111-a2d0-6045bdc4133d | Customisable Plan (Target) Values for Objective Metrics | Not a software problem: already in the app | Close, cluster C | | | | | Planned |
+| 7 | 29e9d362-d3fc-f111-a2d0-6045bdc4133d | Customisable Plan (Target) Values for Objective Metrics | Not a software problem: already in the app | Close, cluster C | Non-software | | The values grid's Plan row sets a plan for each period; Ben closed it 2026-12-21 | | Closed |
 | 8 | 71531bcc-cbfc-f111-a2d0-6045bdc41cd5 | Objectives Metrics Timeframe | Enhancement, unclear | Design (question first), cluster C | | | | | Planned |
 | 9 | dd25b3fa-c8fc-f111-a2d0-7c1e528a7790 | Metrics objectives not completely showing | Design gap | Design, cluster B | | | | | Planned |
 | 10 | 7cb49d6a-c6fc-f111-a2d0-6045bdc41cd5 | Add Home Button for Quick Navigation | Enhancement | Design | | | | | Planned |
@@ -61,7 +65,7 @@ are design gaps, enhancements or new capabilities.
   place values are entered, and nothing on the way to it says what it
   holds.
 
-## Fix track (to be approved as a batch)
+## Fix track (approved as a batch on 2026-12-21)
 
 | ID | Cause (file · function) | The repair | What the reporter will see | Effort | Risk | How it will be tested |
 |----|-------------------------|------------|----------------------------|--------|------|-----------------------|
