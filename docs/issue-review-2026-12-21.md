@@ -40,7 +40,7 @@ closed as already in the app.
 | 7 | 29e9d362-d3fc-f111-a2d0-6045bdc4133d | Customisable Plan (Target) Values for Objective Metrics | Not a software problem: already in the app | Close, cluster C | Non-software | | The values grid's Plan row sets a plan for each period; Ben closed it 2026-12-21 | | Closed |
 | 8 | 71531bcc-cbfc-f111-a2d0-6045bdc41cd5 | Objectives Metrics Timeframe | Enhancement, unclear | Design (question first), cluster C | Build | 3: a span saved on the priority, optional | Ben's choice over the recommendation (a span for the visit) | | Planned |
 | 9 | dd25b3fa-c8fc-f111-a2d0-7c1e528a7790 | Metrics objectives not completely showing | Design gap | Design, cluster B | Build | 1: two lines when needed | Readable without hover; no tile grows unless it has a long name | | Planned |
-| 10 | 7cb49d6a-c6fc-f111-a2d0-6045bdc41cd5 | Add Home Button for Quick Navigation | Enhancement | Design | | | | | Planned |
+| 10 | 7cb49d6a-c6fc-f111-a2d0-6045bdc41cd5 | Add Home Button for Quick Navigation | Enhancement | Design | Build | 1: Home beside Back | Home means the same on every screen; Back keeps its meaning | | Planned |
 | 11 | 04fbfbe7-c5fc-f111-a2d0-70a8a5567eb6 | Administration & Bulk Data Management Report | New capability | Design, cluster A | | | | | Planned |
 | 12 | 252ce558-c5fc-f111-a2d0-7c1e528a7b5c | Initiative linkage to priority approval | New capability | Design | | | | | Planned |
 
@@ -149,6 +149,14 @@ closed as already in the app.
 - **Change:** the limit becomes 32; the tile's chip takes a third line for a label that needs it; the chart's axis writes a long option on two lines instead of cutting at 13. A longer label saved earlier is still kept as it is.
 - **Data / schema impact:** none.
 - **Test cases:** the reported scenario: "Operational Plan in Development" typed whole; it reads whole on the tile's chip and on the chart's axis.
+
+### [7cb49d6a-c6fc-f111-a2d0-6045bdc41cd5] Add Home Button for Quick Navigation
+- **Root cause:** the top bar has one slot that changes meaning: "⌂ Home" on settings, a meeting board and Documents; "‹ Back" on an initiative's board since 2026-08-27 (`main.ts`, `showHome` / `initBoard`). An initiative's board is the one place with no Home, and Back from a board opened from a priority reopens that priority's popup.
+- **Options offered:** (1) Home beside Back; (2) Back skips the popup; (3) do nothing.
+- **Decided:** option 1. Ben, 2026-12-21: "Home beside Back". The recommendation.
+- **Change:** an initiative's board shows "⌂ Home" as well as "‹ Back"; Home is the same link as on every other screen (the hub, on the tab last used). Back keeps its meaning. On a narrow window Home folds to its ⌂ if the bar does not fit.
+- **Data / schema impact:** none.
+- **Test cases:** the reported scenario: Priorities, a priority, its initiative's board, Home: the Priorities page with no popup, in one press. Back still reopens the popup.
 
 (to be written as each is decided)
 
