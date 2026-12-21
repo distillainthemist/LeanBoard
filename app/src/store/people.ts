@@ -11,6 +11,7 @@ import { allWhere, eq, firstWhere, upsertWhere } from "./dv";
 import { memoRead, writing } from "./changes";
 import { personFromRow, RosterPerson } from "./mappers";
 
+import { directoryAsks, mergeDirectoryHits } from "../../../shared/schema/personMatch";
 export async function listPeople(includeInactive = false): Promise<RosterPerson[]> {
   const rows = await allWhere(
     Ben_ltkpeoplesService.getAll,
@@ -109,24 +110,41 @@ export interface EntraHit {
   department: string;
 }
 
-/** Search Entra ID (Office 365 Users connector, SearchUserV2). */
+/** Search Entra ID (Office 365 Users connector, SearchUserV2).
+ *
+ *  The connector takes ONE term and matches it its own way: several
+ *  words ("ben ob") found nobody, an address's start ("ben.ob") did
+ *  (measured by Ben in the app, 2026-12-22). So one word or an address
+ *  is asked once, as before, and several words are asked up to three
+ *  times (`directoryAsks`: as typed, joined as an address would be,
+ *  and the longest word alone), the answers merged and the looser ones
+ *  kept only where they pass the app's own people rule
+ *  (`mergeDirectoryHits`). An ask that fails is left out; the search
+ *  fails only when every ask does. */
 export async function searchEntra(query: string): Promise<EntraHit[]> {
-  const q = query.trim();
-  if (q === "") return [];
-  const result = await Office365UsersService.SearchUserV2(q, 15, true);
-  const users = result.data?.value ?? [];
-  // each hit's sign-in name is kept (logins.ts): a person picked from
-  // this search is then written into SharePoint by the login it knows
-  // them by, with no second lookup
-  for (const u of users) if (u.Mail && u.UserPrincipalName) noteLogin(u.Mail, u.UserPrincipalName);
-  return users
-    .filter((u) => u.Id)
-    .map((u) => ({
-      objectId: u.Id,
-      displayName: u.DisplayName ?? u.UserPrincipalName ?? u.Id,
-      mail: u.Mail ?? u.UserPrincipalName ?? "",
-      department: u.Department ?? "",
-    }));
+  const asks = directoryAsks(query);
+  if (asks.length === 0) return [];
+  const settled = await Promise.allSettled(asks.map((a) => Office365UsersService.SearchUserV2(a.term, a.top, true)));
+  if (settled.every((r) => r.status === "rejected")) throw (settled[0] as PromiseRejectedResult).reason;
+  const answers = settled.map((r) =>
+    r.status === "rejected"
+      ? []
+      : (r.value.data?.value ?? [])
+          .filter((u) => u.Id)
+          .map((u) => {
+            // each hit's sign-in name is kept (logins.ts): a person picked
+            // from this search is then written into SharePoint by the login
+            // it knows them by, with no second lookup
+            if (u.Mail && u.UserPrincipalName) noteLogin(u.Mail, u.UserPrincipalName);
+            return {
+              objectId: u.Id,
+              displayName: u.DisplayName ?? u.UserPrincipalName ?? u.Id,
+              mail: u.Mail ?? u.UserPrincipalName ?? "",
+              department: u.Department ?? "",
+            };
+          })
+  );
+  return mergeDirectoryHits<EntraHit>(query, asks, answers, (h) => h.objectId, (h) => h.displayName, (h) => h.mail);
 }
 
 /** A person's SIGN-IN NAME, found from an address the app holds for

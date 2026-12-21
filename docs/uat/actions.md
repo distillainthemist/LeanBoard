@@ -276,3 +276,16 @@ steps:
 2. Tick the owner and raise the action. Open it again.
 3. On the meeting board, press "+ Add action" and read the boxes under Who.
 expected: step 1 each person's box carries their role on the initiative in small grey words ("Sponsor", "Owner", "Support"), in the roles' order; none is ticked, and Raise stays disabled until one is; step 2 the action is the owner's alone; nobody was added as Support by the app; step 3 the meeting's people carry no role.
+
+### UAT-ACT-023 — A person is found by any words of their name
+persona: owner
+modules: shared/schema/personMatch.ts shared/ui/actionUi.ts store/people.ts priorities/dialogs.ts docs/peopleField.ts actions/message.ts screens/settings.ts
+preconditions: a person in the app whose name has an apostrophe or is written "Last, First", such as "O'Brien, Ben"; a second person in the directory who is NOT in the app yet; you may add people from the directory
+steps:
+1. Open an action. In Who, in the search box, type the first name and the start of the last name, such as "ben ob". Clear it and type them the other way round.
+2. Type the last name with no apostrophe, such as "obrien". Then with a space where the apostrophe is, "o brien".
+3. Type the name exactly as it is written, comma and all. Then type the start of the person's email, such as "ben.ob".
+4. Type two words for the person who is only in the directory, first name then last. Wait for the directory's line.
+5. Try the same person's name in a priority's "Choose the owner", in Settings → Users, and in a document's reviewer box.
+6. Type a few letters from the middle of a name, such as "rien".
+expected: step 1 the person is listed both ways; step 2 listed both times; step 3 listed, as before; step 4 the directory offers the person under the app's own people, though the two words in that order are not how the directory writes the name; step 5 the same words find the same person in each place; step 6 the person is still listed, after anyone whose name starts with those letters

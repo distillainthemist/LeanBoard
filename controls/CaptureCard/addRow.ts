@@ -15,6 +15,7 @@ import type { Person } from "../../shared/schema/people";
 import { FieldEditor, isImageIcon } from "./fields";
 import { CaptureColumn, CellPerson, CellValue, ListOption, encodePeople } from "./types";
 
+import { findWho } from "../../shared/schema/personMatch";
 export interface InlineCell extends FieldEditor {
   /** Put the cursor in this cell. */
   focus: () => void;
@@ -99,7 +100,7 @@ export function buildInlineCell(col: CaptureColumn, people: Person[], textPlaceh
       label: col.label,
       inputClass: "ltk-cc-in",
       noneWords: "No one matches. The name is kept as typed.",
-      local: (ql) => people.filter((x) => x.who.toLowerCase().includes(ql) && !chosen.some((y) => same(y, x))).map((x) => ({ label: x.who, run: () => add({ whoId: x.whoId, who: x.who }) })),
+      local: (ql) => findWho(ql, people.filter((x) => !chosen.some((y) => same(y, x)))).map((x) => ({ label: x.who, run: () => add({ whoId: x.whoId, who: x.who }) })),
     });
     wrap.append(chips, box.el);
     return {

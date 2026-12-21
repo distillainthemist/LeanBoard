@@ -44,6 +44,7 @@ import {
 import { dueTone, relativeDue, statusChip } from "../../shared/ui/format";
 import { LEANHUB_CSS } from "./styles";
 
+import { findWho } from "../../shared/schema/personMatch";
 export interface LeanHubCallbacks {
   /** A tab was fronted (click or selectTab) — the app mirrors it into
    *  the URL so context (e.g. the Report dialog) knows where you are. */
@@ -1551,7 +1552,7 @@ export class LeanHubView {
       inputClass: "ltk-lh-input ltk-lh-person-input",
       noneWords: "No one matches.",
       keepText: true,
-      local: (ql) => this.people.filter((p) => p.who.toLowerCase().includes(ql)).map((p) => ({ label: p.who, run: () => pick(p.whoId) })),
+      local: (ql) => findWho(ql, this.people).map((p) => ({ label: p.who, run: () => pick(p.whoId) })),
     });
     const input = box.input;
     input.type = "search";

@@ -17,6 +17,7 @@ import { buildTypeAhead } from "../../../shared/ui/typeAhead";
 import type { Initiative } from "../improvement/initiativeModel";
 import { categoriesOnOffer, isProblem, ProblemCategory, problemErrors, problemNo, problemOrg } from "./model";
 
+import { matchesWho } from "../../../shared/schema/personMatch";
 export interface ProblemDialogOpts {
   /** The problem to open; absent = raise a new one at `org`. */
   problem?: Initiative;
@@ -152,7 +153,7 @@ export function openProblemDialog(o: ProblemDialogOpts): void {
     noneWords: "No one matches.",
     local: (q) =>
       o.people
-        .filter((x) => q === "" || x.who.toLowerCase().includes(q))
+        .filter((x) => matchesWho(q, x))
         .map((x) => ({
           label: x.who,
           run: () => {

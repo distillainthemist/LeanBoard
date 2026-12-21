@@ -18,6 +18,7 @@ import { appLinkUrl, boardUrl, prioritiesViewUrl } from "../links";
 import { currentViewer } from "../runtime";
 import { defaultRecipients, messageDraft, MessageRecipient, sentLine } from "./messageModel";
 
+import { findWho } from "../../../shared/schema/personMatch";
 const btn = (label: string, cls = "app-btn"): HTMLButtonElement => {
   const b = el("button", cls, label) as HTMLButtonElement;
   b.type = "button";
@@ -137,7 +138,7 @@ export async function openMessagePanel(o: MessagePanelOpts): Promise<void> {
     if (q === "") return closePop();
     const ql = q.toLowerCase();
     const taken = new Set(recips.map((r) => r.email.toLowerCase()));
-    const known = roster.filter((p) => p.active && p.email !== "" && !taken.has(p.email.toLowerCase()) && p.who.toLowerCase().includes(ql)).slice(0, 8);
+    const known = findWho(ql, roster.filter((p) => p.active && p.email !== "" && !taken.has(p.email.toLowerCase()))).slice(0, 8);
     for (const p of known) pop.appendChild(option(p.who, p.email, () => pick({ name: p.who, email: p.email })));
     const knownMails = new Set(roster.map((p) => p.email.toLowerCase()));
     if (q.length < 3) {

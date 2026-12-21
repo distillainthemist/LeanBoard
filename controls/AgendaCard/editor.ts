@@ -43,6 +43,7 @@ import {
 } from "./types";
 import { AGENDA_CSS } from "./styles";
 
+import { findWho } from "../../shared/schema/personMatch";
 export interface AgendaEditorCallbacks {
   onChange: (env: AgendaEnvelope, actions: LtkAction[]) => void;
   onSnapshot?: (svgMarkup: string) => void;
@@ -906,7 +907,7 @@ export class AgendaEditor {
         noneWords: "No one matches.",
         local: (ql) => {
           const pinned = new Set(checks.map((c) => c.person.whoId));
-          return secondary.filter((p) => !pinned.has(p.whoId) && p.who.toLowerCase().includes(ql)).map((person) => ({ label: person.who, run: () => addChip(person, true) }));
+          return findWho(ql, secondary.filter((p) => !pinned.has(p.whoId))).map((person) => ({ label: person.who, run: () => addChip(person, true) }));
         },
       });
       wrap.appendChild(search.el);

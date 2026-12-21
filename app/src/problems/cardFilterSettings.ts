@@ -18,6 +18,7 @@ import { buildTypeAhead } from "../../../shared/ui/typeAhead";
 import { parseImprovementSettings } from "../improvement/templateModel";
 import { categoriesOf, filtersSet, ProblemCategory, ProblemFilters, problemOrg } from "./model";
 
+import { matchesWho } from "../../../shared/schema/personMatch";
 export interface ProblemFiltersMount {
   host: HTMLElement;
   boardId: string;
@@ -106,7 +107,7 @@ export function mountProblemFilters(o: ProblemFiltersMount): void {
       noneWords: "No one matches.",
       local: (q) =>
         people
-          .filter((x) => !f.owners.includes(x.whoId) && (q === "" || x.who.toLowerCase().includes(q)))
+          .filter((x) => !f.owners.includes(x.whoId) && matchesWho(q, x))
           .map((x) => ({
             label: x.who,
             run: () => {

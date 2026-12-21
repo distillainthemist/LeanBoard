@@ -99,6 +99,7 @@ import {
   viewerPerson,
 } from "../store/people";
 
+import { matchesWho } from "../../../shared/schema/personMatch";
 const BOOTSTRAP_CODE = "Taiichi_Ohno_1943";
 const ROLES = ["user", "siteadmin", "superadmin"] as const;
 
@@ -1700,8 +1701,8 @@ async function renderUsers(body: HTMLElement, me: RosterPerson): Promise<void> {
       if (statusFilter === "revoked" && p.active) return false;
       if (query !== "") {
         const title = dir.get(p.whoId)?.jobTitle ?? "";
-        const hay = `${p.who} ${p.email} ${title}`.toLowerCase();
-        if (!hay.includes(query)) return false;
+        // the one people rule (personMatch.ts), or a run inside the job title
+        if (!matchesWho(query, p) && !title.toLowerCase().includes(query)) return false;
       }
       return true;
     });

@@ -33,6 +33,7 @@ import {
   subPillarPlan,
 } from "./model";
 
+import { findWho, matchesWho } from "../../../shared/schema/personMatch";
 // help callouts: the dot on Help needs to know this tab's screens
 helpShapes(PRI_SHAPES);
 
@@ -407,7 +408,7 @@ export function pickOwner(
         return;
       }
       const hits = roster
-        .filter((p) => p.active !== false && (q === "" || p.who.toLowerCase().includes(q)))
+        .filter((p) => p.active !== false && matchesWho(q, p))
         .slice(0, 40);
       for (const p of hits) list.appendChild(personBtn({ whoId: p.whoId, who: p.who }));
       if (hits.length === 0) list.appendChild(el("div", "app-settings-note", q === "" ? "No one on the roster yet." : "No one on the roster matches."));
@@ -451,7 +452,7 @@ export function pickPeople(host: HTMLElement, roster: RosterPerson[], current: P
     const paint = () => {
       clear(list);
       const q = filter.value.trim().toLowerCase();
-      const hits = roster.filter((p) => p.active !== false && (q === "" || p.who.toLowerCase().includes(q))).slice(0, 60);
+      const hits = findWho(q, roster.filter((p) => p.active !== false)).slice(0, 60);
       for (const p of hits) {
         const b = el("button", "app-cp-person" + (chosen.has(p.whoId) ? " app-cp-person-on" : "")) as HTMLButtonElement;
         b.type = "button";

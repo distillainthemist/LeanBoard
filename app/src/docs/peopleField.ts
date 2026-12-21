@@ -16,6 +16,7 @@
 import { TypeAhead, TypeAheadOption, buildTypeAhead } from "../../../shared/ui/typeAhead";
 import type { DocPerson, PeopleSource } from "./accessGates";
 
+import { personMatches } from "../../../shared/schema/personMatch";
 export interface DocPeopleBoxOpts {
   placeholder: string;
   label?: string;
@@ -39,7 +40,7 @@ export interface DocPeopleBoxOpts {
 export function heldMatches(held: DocPerson[], ql: string, taken: string[]): DocPerson[] {
   const off = new Set(taken);
   return held.filter(
-    (p) => p.mail !== "" && !off.has(p.mail.toLowerCase()) && (ql === "" || p.displayName.toLowerCase().includes(ql) || p.mail.toLowerCase().includes(ql))
+    (p) => p.mail !== "" && !off.has(p.mail.toLowerCase()) && personMatches(ql, p.displayName, p.mail)
   );
 }
 

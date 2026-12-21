@@ -96,10 +96,21 @@ const cases: [string, () => void][] = [
     a.pdca = "closed";
     open(a, false);
   }],
+  ["People search", () => {
+    // names as PRODUCTION writes them, "Last, First (ORG)", behind the
+    // search box: the one people rule (personMatch.ts, 2026-12-22)
+    const a = make("B1:C2");
+    a.assignees = [];
+    open(a, false, false, [
+      ...people,
+      ...["O'Brien, Ben (RTA)", "Obuya, Ben (RTA)", "Benson, Ali (RTA)", "Rubens, Carla (RTA)", "Vallance-Smith, Sue (RTA)", "García, José (RTA)", "MacDonald, Flora (RTA)"].map((who, n) => ({ whoId: `s${n}`, who, secondary: true })),
+      { whoId: "pat.lee@x.test", who: "Site Office", secondary: true },
+    ]);
+  }],
   ["Quick add (board open)", () => { openBoardId = "init-I1"; open(make("hub:u1"), true, true); openBoardId = null; }],
 ];
-function open(action: LtkAction, isNew: boolean, linkToOpenBoard = false): void {
-  openActionDialog({ host, action, people, isNew, linkToOpenBoard, onCommit: () => {
+function open(action: LtkAction, isNew: boolean, linkToOpenBoard = false, who = people): void {
+  openActionDialog({ host, action, people: who, isNew, linkToOpenBoard, onCommit: () => {
     (window as unknown as { last: unknown }).last = JSON.parse(JSON.stringify(action));
     console.log("commit", action.instanceId, action.initiativeId ?? "-", action.status);
   } });

@@ -10,6 +10,7 @@ import { personTypeAhead } from "../../shared/ui/personTypeAhead";
 import type { Person } from "../../shared/schema/people";
 import { CaptureColumn, CellPerson, CellValue, ListOption, decodePeople, encodePeople } from "./types";
 
+import { findWho } from "../../shared/schema/personMatch";
 /** An icon is rendered as an image when it's a data URI or a URL. */
 export function isImageIcon(icon: string): boolean {
   return /^(data:|https?:\/\/|\/)/i.test(icon);
@@ -137,7 +138,7 @@ export function buildCaptureField(
     if (people.length > 0) {
       const box = personTypeAhead(
         placeholder,
-        (q) => people.filter((x) => x.who.toLowerCase().includes(q) && !chosen.some((y) => same(y, x))).slice(0, 10),
+        (q) => findWho(q, people.filter((x) => !chosen.some((y) => same(y, x)))).slice(0, 10),
         (person) => {
           add({ whoId: person.whoId, who: person.who });
           box.input.value = "";

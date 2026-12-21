@@ -35,6 +35,7 @@ import {
 import type { DialogHandle } from "./dialog";
 import { closeAllQuestion, closeParts, handPressed, leaveClosing, newClosingParts } from "./closingParts";
 
+import { emailLike, findPeople, findWho, matchesWho } from "../schema/personMatch";
 export interface ActionForm {
   el: HTMLElement;
   focus: () => void;
@@ -435,8 +436,8 @@ export function buildActionForm(
       // the app's people: the chips already shown, then the wider roster
       local: (ql) => {
         const shownIds = new Set(checks.map((c) => c.person.whoId));
-        const among = checks.filter((c) => c.person.who.toLowerCase().includes(ql)).slice(0, 6);
-        const behind = secondary.filter((x) => !shownIds.has(x.whoId) && x.who.toLowerCase().includes(ql)).slice(0, 8);
+        const among = findPeople(ql, checks, (c) => c.person.who, (c) => emailLike(c.person.whoId)).slice(0, 6);
+        const behind = findWho(ql, secondary.filter((x) => !shownIds.has(x.whoId))).slice(0, 8);
         return [
           ...among.map((c) => ({
             label: c.person.who,
@@ -523,7 +524,7 @@ export function buildActionForm(
       label: "Add someone in support",
       local: (ql) =>
         everyone()
-          .filter((person) => person.who.toLowerCase().includes(ql) && !supporters.some((y) => sameWho(y, person)))
+          .filter((person) => matchesWho(ql, person) && !supporters.some((y) => sameWho(y, person)))
           .slice(0, 8)
           .map((person) => ({ label: person.who, sub: "", run: () => addSupporter({ whoId: person.whoId, who: person.who }) })),
       known: () => new Set(everyone().map((person) => person.whoId)),
@@ -737,7 +738,7 @@ export function buildActionForm(
   if (people.length > 0) {
     let road: ActionTeamRoad | null = null;
     let leader: Person | null = null;
-    const leaderBox = personTypeAhead("Leader — type a name…", (q) => people.filter((x) => x.who.toLowerCase().includes(q)).slice(0, 10), (person) => {
+    const leaderBox = personTypeAhead("Leader — type a name…", (q) => findWho(q, people).slice(0, 10), (person) => {
       leader = person;
       leaderBox.input.value = person.who;
       teamNote.textContent = "";

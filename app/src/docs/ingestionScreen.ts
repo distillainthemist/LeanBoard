@@ -90,6 +90,7 @@ import { promptConfirm } from "../prompts";
 import { DocFlag, flagKey, reviewLevelsOf } from "./docFlagsModel";
 import { parseMocRecords } from "./model";
 
+import { matchesWho } from "../../../shared/schema/personMatch";
 const btn = (label: string, cls = "app-btn"): HTMLButtonElement => {
   const b = el("button", cls, label) as HTMLButtonElement;
   b.type = "button";
@@ -2257,7 +2258,7 @@ export function openIngestionTaskEditor(o: IngestionEditorOpts): void {
       paintPeople();
     };
     const rosterMatches = (ql: string) =>
-      (rosterNow() ?? []).filter((p) => p.active && p.email !== "" && !isAssignee(p.email.toLowerCase()) && (p.who.toLowerCase().includes(ql) || p.email.toLowerCase().includes(ql)));
+      (rosterNow() ?? []).filter((p) => p.active && p.email !== "" && !isAssignee(p.email.toLowerCase()) && matchesWho(ql, p));
     const search = buildTypeAhead({
       placeholder: "Add a person…",
       label: "Add an assignee: search people",

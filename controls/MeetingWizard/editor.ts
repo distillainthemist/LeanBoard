@@ -39,6 +39,7 @@ import {
 import { cadenceLabel, parseIntervalWeeks } from "../../shared/schema/recurrence";
 import { WIZARD_CSS } from "./styles";
 
+import { findWho, matchesWho } from "../../shared/schema/personMatch";
 export interface MeetingWizardCallbacks {
   onChange: (draft: WizardDraft) => void;
   /** The Review step's Create button — the maker says the setup is done. */
@@ -623,7 +624,7 @@ export class MeetingWizardView {
         label: "Owner: search people",
         inputClass: "ltk-mw-input",
         noneWords: "No one matches.",
-        local: (ql) => this.people.filter((p) => p.who.toLowerCase().includes(ql)).map((p) => ({ label: p.who, run: () => pick(p, false) })),
+        local: (ql) => findWho(ql, this.people).map((p) => ({ label: p.who, run: () => pick(p, false) })),
         remote: this.directoryRemote(
           () => [],
           (p) => pick(p, true)
@@ -1226,7 +1227,7 @@ export class MeetingWizardView {
       failed: "The directory search failed. Check the connection and type again.",
       search: async (q) => {
         const ql = q.toLowerCase();
-        const off = new Set([...taken(), ...this.people.filter((p) => p.who.toLowerCase().includes(ql)).map((p) => p.whoId)]);
+        const off = new Set([...taken(), ...this.people.filter((p) => matchesWho(ql, p)).map((p) => p.whoId)]);
         return (await dir(q))
           .filter((h) => !off.has(h.whoId))
           .map((h) => ({
@@ -1345,7 +1346,7 @@ export class MeetingWizardView {
         noneWords: "No one matches.",
         local: (ql) =>
           this.people
-            .filter((p) => !taken().includes(p.whoId) && p.who.toLowerCase().includes(ql))
+            .filter((p) => !taken().includes(p.whoId) && matchesWho(ql, p))
             .map((p) => ({ label: p.who, sub: p.team ?? "", run: () => add(p, false) })),
         remote: this.directoryRemote(taken, (p) => add(p, true)),
       });

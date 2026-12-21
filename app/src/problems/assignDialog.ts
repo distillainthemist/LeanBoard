@@ -21,6 +21,7 @@ import { stepRecipients } from "../priorities/stepMessageModel";
 import { orgsBeneath } from "./flag";
 import { problemNo, problemOrg } from "./model";
 
+import { matchesWho } from "../../../shared/schema/personMatch";
 type Who = { whoId: string; who: string };
 
 export interface AssignDialogOpts {
@@ -102,7 +103,7 @@ export function openAssignDialog(o: AssignDialogOpts): void {
       noneWords: "No one matches.",
       local: (q) => {
         const near = target ? seated(target) : [];
-        const pool = q === "" ? near : [...near, ...roster.filter((p) => !near.includes(p))].filter((p) => p.who.toLowerCase().includes(q));
+        const pool = q === "" ? near : [...near, ...roster.filter((p) => !near.includes(p))].filter((p) => matchesWho(q, p));
         return pool.slice(0, 40).map((p) => ({
           label: p.who,
           run: () => {

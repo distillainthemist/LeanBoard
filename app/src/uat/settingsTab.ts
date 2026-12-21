@@ -17,6 +17,7 @@ import { appLinkUrl } from "../links";
 import { UAT_COMPONENTS, UatAssignee, UatResult, UatRun, UatRunCase, UatScripts, casesFor, changedSince, failedCases, progressByPersona, progressByTester, snapshotCases } from "./model";
 import { closeRun, createRun, listResults, listRuns, loadScripts, reopenRun, updateAssignees, updateDescription } from "./store";
 
+import { matchesWho } from "../../../shared/schema/personMatch";
 const note = (text: string) => el("div", "app-settings-note", text);
 const btn = (label: string, cls = "app-btn"): HTMLButtonElement => {
   const b = el("button", cls, label) as HTMLButtonElement;
@@ -255,7 +256,7 @@ export async function renderUatSettings(body: HTMLElement): Promise<void> {
       noneWords: "No one on the roster matches.",
       local: (ql) =>
         roster
-          .filter((r) => r.active && !chosen.some((a) => a.email === r.email.toLowerCase()) && (r.who.toLowerCase().includes(ql) || r.email.toLowerCase().includes(ql)))
+          .filter((r) => r.active && !chosen.some((a) => a.email === r.email.toLowerCase()) && matchesWho(ql, r))
           .map((p) => ({
             label: p.who,
             sub: p.email,

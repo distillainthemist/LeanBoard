@@ -667,6 +667,21 @@ workflow (the asset is replaced) and import again.
     `mobileLink`); "Copy link" stays the web link. The only
     third-party code is `app/src/vendor/qr`, a COPY in the repo —
     never add a dependency to `package.json` for it.
+  - **Finding a person.** Typed text finds a person by ONE rule,
+    `shared/schema/personMatch.ts` (2026-12-22; Ben: "you have to be
+    excessively careful about first name and last name entry"): each
+    word typed must START a word of the name or of the email's own
+    part, in any order, with case, commas, dots, apostrophes and
+    accents ignored; a plain run of characters still matches, last, so
+    nothing found before is lost. A picker asks `matchesWho` or
+    `findWho` (better matches first, the caller's order kept within
+    them) and NEVER `who.toLowerCase().includes(q)`: twenty-two copies
+    of that were the fault, and `personMatch.test.ts` scans the source
+    for its return. The directory (`searchEntra`) takes one term and
+    matches its own way, so several words are asked up to three times
+    (`directoryAsks`) and the looser answers kept only where they pass
+    the same rule (`mergeDirectoryHits`); one word or an address is one
+    call, as before.
   - **Shared UI.** `shared/ui/typeAhead.ts` `buildTypeAhead` is THE
     search-picker (`docs/peopleField.ts` sits over it,
     `docs/docSearch.ts` wears its `app-ta-*` classes, organisation

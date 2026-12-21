@@ -21,6 +21,21 @@ about those that lose something. The series-backed cards (one row a
 value) and the actions are expected to be safe; that is to be shown,
 not assumed.
 
+## Built, not released: finding a person by any words of their name (2026-12-22)
+
+Ben: "when we search for people in various places, I find you have to
+be excessively careful about first name and last name entry, I often
+have to type the suspect email e.g. ben.ob". He chose both halves
+(option 1). **The app's own people:** twenty-two pickers each carried
+`who.toLowerCase().includes(q)`, so the text had to appear in the name
+as one unbroken run; one rule replaces them
+(`shared/schema/personMatch.ts`). **The directory:** one call with the
+text as typed; his measurement in the app ("ben ob", "ob ben",
+"o brien b" find nobody; "ben.ob", "ben.obrien", "obrien" do) is the
+basis for asking several words up to three times and filtering the
+looser answers by the same rule. App-only. Not seen hosted until his
+test. Not built, and not proposed: tolerating a wrong letter.
+
 ## Released in v0.111.0 (2026-12-21)
 
 **The Advanced winning conditions card** (`advanced-conditions-plan-2026-12-21.md`)

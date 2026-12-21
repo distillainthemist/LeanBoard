@@ -28,6 +28,7 @@ import {
   vStrings,
 } from "./types";
 
+import { findWho } from "../../shared/schema/personMatch";
 export interface CanvasFieldDialogOpts {
   host: HTMLElement;
   field: CanvasField;
@@ -203,7 +204,7 @@ function peopleDialog(o: CanvasFieldDialogOpts): void {
     clear(searchBox);
     const q = search.value.trim().toLowerCase();
     if (q === "") return;
-    const hits = o.people.filter((p) => p.who.toLowerCase().includes(q)).slice(0, 12);
+    const hits = findWho(q, o.people).slice(0, 12);
     if (hits.length === 0) {
       searchBox.appendChild(el("div", "ltk-cv-empty", "No one matches."));
       return;
