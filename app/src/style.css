@@ -2548,6 +2548,14 @@ button.app-docs-navterm.app-docs-navterm-on {
 .app-docs-statuswrap { display: inline-flex; align-items: center; gap: 6px; flex-wrap: wrap; }
 .app-docs-revof { font-size: 12px; color: #6d675c; white-space: nowrap; }
 .app-docs-revnote { display: flex; flex-wrap: wrap; align-items: baseline; gap: 4px 10px; padding: 8px 10px; margin-bottom: 8px; border: 1px solid var(--ltk-hairline, #ddd9d1); border-radius: 8px; font-size: 13px; line-height: 1.4; }
+/* approved here, not published in SharePoint (issue review 2026-12-21,
+   issue 3): the note above the decision card, and the block a step's
+   dialog shows under its result. A warning, so the hold colour */
+.app-docs-pubnote { display: flex; flex-wrap: wrap; align-items: center; gap: 6px 10px; padding: 8px 10px; margin-bottom: 8px; border: 1px solid #e0b25a; background: #fdf6e3; border-radius: 8px; font-size: 13px; line-height: 1.35; }
+.app-docs-pubnote-done { border-color: var(--ltk-hairline, #ddd9d1); background: transparent; }
+.app-docs-pubagain { display: flex; flex-wrap: wrap; align-items: center; gap: 6px 10px; margin-top: 8px; }
+.app-docs-pubwhy { flex: 1 1 100%; margin: 0; overflow-wrap: anywhere; }
+.app-docs-publine { font-size: 13px; }
 .app-docs-revopen { padding: 0; text-decoration: underline; color: inherit; }
 /* the saved-views menu (register kebab) */
 .app-docs-viewsmenu { width: 340px; max-width: calc(100vw - 16px); }

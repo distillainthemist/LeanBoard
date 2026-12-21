@@ -11,6 +11,7 @@
 // filter would be a lie about the corpus. Capped, and the cap is
 // reported.
 
+import { unpublishedRow } from "./publishState";
 import { clear, el } from "../../../shared/ui/dom";
 import { openDialog } from "../../../shared/ui/dialog";
 import {
@@ -221,6 +222,7 @@ export function openControlHealth(opts: ControlHealthOpts): void {
             // site-locale rendering we never re-parse (the R6 lesson)
             ...reviewOf(row, roles.review, localeId),
             checkedOutTo: row.checkoutName ?? "",
+            unpublished: unpublishedRow(opts.stageOf(row), row.values["_ModerationStatus"] ?? ""),
             uniqueId: row.uniqueId ?? "",
             // a feed-clipped JSON parses to null → [] — checks may
             // MISS on huge link lists, never false-positive

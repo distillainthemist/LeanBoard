@@ -22,6 +22,7 @@ const IMP_SET = "bbbbbbbb-2222-4222-8222-222222222222";
 const term = (id: string, name: string) => ({ id, labels: [{ name, isDefault: true }] });
 const AREAS = [term("a1", "Metal Delivery General"), term("a2", "Casthouse General"), term("a3", "Crane Ops"), term("a4", "Inspection")];
 const IMPS = [term("high", "High"), term("low", "Low")];
+let refusing = new URLSearchParams(location.search).get("refuse") === "1";
 const log = document.getElementById("log")!;
 const say = (line: string) => (log.textContent = `${log.textContent}${line}\n`);
 
@@ -51,6 +52,15 @@ const say = (line: string) => (log.textContent = `${log.textContent}${line}\n`);
   if (/contenttypes/.test(uri)) return { success: true, data: { value: [] } };
   if (/termStore\/sets\/[^/]+\/children/.test(uri)) return { success: true, data: { value: uri.includes(AREA_SET) ? AREAS : IMPS } };
   if (/termStore/.test(uri)) return { success: true, data: { value: [] } };
+  // ?refuse=1: SharePoint refuses the FIRST publish (both roads), so the
+  // dialog shows its reason and "Publish again", which then succeeds
+  // (issue review 2026-12-21, issue 3)
+  if (/\/Approve$/.test(uri) && refusing) return { success: false, error: { message: "The file is not pending approval." } };
+  if (/ValidateUpdateListItem/.test(uri) && /_ModerationStatus/.test(String(p.body ?? "")) && refusing) {
+    refusing = false;
+    return { success: false, error: { message: "Access denied. You do not have permission to perform this action or access this resource." } };
+  }
+  if (/ListItemAllFields/.test(uri)) return { success: true, data: { OData__ModerationStatus: 3, OData__UIVersionString: "2.4" } };
   if (/EnableModeration/.test(uri)) return { success: true, data: { EnableModeration: true } };
   if (/RegionalSettings/.test(uri)) return { success: true, data: { LocaleId: 5129 } };
   if (/\/items\(\d+\)$/.test(uri)) return { success: true, data: { Title: "Crane SOP", DMSPriorNames: "Hoist procedure.docx" } };

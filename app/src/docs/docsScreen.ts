@@ -56,6 +56,7 @@ import { openFailureWords, rowFieldsToOpen } from "./openWords";
 import { identityReady, isSelf } from "../identity";
 import type { AccessRequest } from "./accessRequests";
 import { GRANT_COLUMN_HINT, alreadyGranted, isPending, presidesOver, requestWords, requestsWaitingOn } from "./requestsModel";
+import { unpublishedRow } from "./publishState";
 import { bareFavourite, favouriteRows } from "./favouriteRows";
 import {
   BasePermissions,
@@ -3624,7 +3625,7 @@ export function mountDocs(
             const t = termForStage(siteDict, "draft", statusTermList);
             return t === null ? null : { internal: statusInternal, label: t.label, termId: t.id };
           })(),
-          onCreated: (row, landed) => {
+          onCreated: (row, landed, pending) => {
             void load(true);
             refreshTasksBadge();
             onRowOpen(row);
@@ -3635,10 +3636,17 @@ export function mountDocs(
               landed === "published"
                 ? `“${row.name}” was added and published — readers can see it now.`
                 : landed === "pending"
-                  ? `“${row.name}” was added, but SharePoint content approval is still PENDING — readers will not see it until a document controller approves it in SharePoint.`
+                  ? `“${row.name}” was added. SharePoint has not published it: readers will not see it yet.`
                   : lib?.libType === "standard" && onlyApproved
                     ? `“${row.name}” was added as a draft — it shows in the register when “Show only approved” is unticked; Submit for review from its ⋯ menu when it is ready.`
                     : `“${row.name}” was added.`;
+            // a refused publish: SharePoint's reason and a way to try
+            // again, beside the line that says so (issue 3, 2026-12-21)
+            if (landed === "pending") {
+              void import("./publishAgain").then(({ publishAgainBlock }) => {
+                status.appendChild(publishAgainBlock({ site: app.siteUrl, listId: row.listId, itemId: row.id, serverUrl: row.serverUrl, comment: pending?.comment ?? "Published" }, pending?.reason ?? "", () => void load(true)));
+              });
+            }
           },
         });
       })();
@@ -5017,6 +5025,26 @@ export function mountDocs(
           },
           // shown the draft of a revision: say which version is in force
           revisionOf: () => revisionOfRow(row),
+          // approved here, not published in SharePoint (issue 3,
+          // 2026-12-21): the row's word is a candidate, a direct read of
+          // the file confirms it, and its owner, its approvers and a
+          // controller may publish it from here
+          unpublished: () => {
+            if (!unpublishedRow(stageOfRow(row), row.values["_ModerationStatus"] ?? "")) return null;
+            const g = lifecycleGatesFor(row);
+            return {
+              confirm: async () => (await (await import("./publishAgain")).isPublished(app.siteUrl, row.serverUrl)) === false,
+              mayPublish: g.isOwner || g.isApprover || g.isAdmin,
+              publish: async () => {
+                const r = await (await import("./publishAgain")).publishAgain({ site: app.siteUrl, listId: row.listId, itemId: row.id, serverUrl: row.serverUrl, comment: "Published" });
+                if (r.ok) {
+                  row.values["_ModerationStatus"] = "Approved";
+                  void load(true);
+                }
+                return r;
+              },
+            };
+          },
           // dictionary order — the same order the add form uses,
           // adjustable under Settings → Documents → Document columns
           columns: lib

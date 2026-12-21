@@ -13,6 +13,8 @@
 // dates through the connector's typed item surface. An empty editor
 // writes nothing — v1 changes values, it does not clear them.
 
+import { NOT_PUBLISHED_WORDS } from "./publishState";
+import { clearedFields, hadValue } from "./clearFields";
 import { newBracket, refused } from "./bracket";
 import { clear, el } from "../../../shared/ui/dom";
 import { openDialog } from "../../../shared/ui/dialog";
@@ -121,8 +123,8 @@ export function openEditProperties(opts: EditPropertiesOpts): void {
       "div",
       "app-field-hint",
       heldByMe
-        ? "Changes ride your check-out — they publish with your next check-in. Empty fields are left unchanged."
-        : "Saves as a minor version (check-out → properties → check-in). Empty fields are left unchanged."
+        ? "Changes ride your check-out — they publish with your next check-in. A field you empty is cleared."
+        : "Saves as a minor version (check-out → properties → check-in). A field you empty is cleared."
     )
   );
 
@@ -153,7 +155,19 @@ export function openEditProperties(opts: EditPropertiesOpts): void {
   const labelOfEditor = (e: BuiltEditor) => opts.dictBy.get(e.field.internal)?.label || e.field.title;
   /** Painted after every change — the date-model hint under Importance. */
   const afterSync: (() => void)[] = [];
+  /** The fields seen holding a value in this sitting (issue 4,
+   *  2026-12-21): a field is cleared only when its saved value ARRIVED
+   *  and the person then emptied it. Noted on every change and before
+   *  every press or key in the form, so a value is seen before the act
+   *  that empties it. */
+  const seenFilled = new Set<string>();
+  const noteFilled = () => {
+    for (const e of editors) if (!e.isEmpty()) seenFilled.add(e.field.internal);
+  };
+  dlg.body.addEventListener("pointerdown", noteFilled, true);
+  dlg.body.addEventListener("keydown", noteFilled, true);
   const sync = () => {
+    noteFilled();
     for (const f of afterSync) f();
     // Save waits for every required field (and the comment, where one
     // is asked for), and says which are left (Ben, 2026-11-22)
@@ -353,7 +367,25 @@ export function openEditProperties(opts: EditPropertiesOpts): void {
       bracket.took = out.ok;
     }
 
-    const { formValues, patch } = splitAddWrites(editors.map((e) => e.read()));
+    // a field that had a value and was emptied is CLEARED (issue 4,
+    // 2026-12-21: the form never wrote an empty field). Never a required
+    // field, the document id or Importance, which have rules of their own.
+    const managedInternals = new Set([opts.dateModel?.importanceInternal ?? "", ...editors.filter((e) => opts.dictBy.get(e.field.internal)?.role === "documentId").map((e) => e.field.internal)]);
+    const reads = editors.map((e) => e.read());
+    const cleared = clearedFields(
+      editors.map((e, k) => ({
+        internal: e.field.internal,
+        kind: e.kind,
+        multi: reads[k].multi,
+        required: e.field.required === true,
+        empty: e.isEmpty(),
+        hadValue: hadValue(initialMap.get(e.field.internal)),
+        seenFilled: seenFilled.has(e.field.internal),
+        managed: managedInternals.has(e.field.internal),
+      }))
+    );
+    const clearing = new Set(cleared.map((c) => c.internal));
+    const { formValues, patch } = splitAddWrites([...reads.filter((r) => !clearing.has(r.internal)), ...cleared]);
     // links ride the same save — untouched writes nothing
     const linksValue = linksEd?.read() ?? null;
     if (opts.links !== undefined && linksValue !== null) {
@@ -459,10 +491,11 @@ export function openEditProperties(opts: EditPropertiesOpts): void {
           if (!pub.ok) {
             // the edit LANDED — the pending state is a warning, and the
             // dialog stays open so it is read
-            status.textContent =
-              "Saved — but SharePoint content approval is still PENDING: readers see the " +
-              "previous properties until a document controller approves it in SharePoint.";
+            const pubComment = comment !== null && comment.value.trim() !== "" ? comment.value.trim() : "Properties updated";
+            status.textContent = `Saved. ${NOT_PUBLISHED_WORDS}`;
             status.classList.add("app-docs-addstatus-warn");
+            const { publishAgainBlock } = await import("./publishAgain");
+            status.insertAdjacentElement("afterend", publishAgainBlock({ site, listId: row.listId, itemId: row.id, serverUrl: row.serverUrl, comment: pubComment }, pub.status, opts.onDone));
             const closeBtn = dlg.root.querySelector(".ltk-btn-secondary") as HTMLButtonElement | null;
             if (closeBtn !== null) closeBtn.textContent = "Close";
             saveBtn.style.display = "none";

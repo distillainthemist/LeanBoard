@@ -17,6 +17,8 @@
 // THE DATE is written the way Approve stamps it (the forms engine, in
 // the site's own date format), inside the same bracket.
 
+import { publishAgainBlock } from "./publishAgain";
+import { NOT_PUBLISHED_WORDS } from "./publishState";
 import { clear, el } from "../../../shared/ui/dom";
 import { openDialog } from "../../../shared/ui/dialog";
 import { requiredMark, stillNeeded } from "./fieldEditors";
@@ -52,7 +54,7 @@ async function recordVersion(o: {
   comment: string;
   readerFacing: boolean;
   say: (text: string) => void;
-}): Promise<{ error: string; pending: boolean }> {
+}): Promise<{ error: string; pending: boolean; pendingReason?: string }> {
   const b = newBracket(o.site, o.serverUrl);
   o.say("Taking the check-out…");
   const out = await timed(checkOutFile(o.site, o.serverUrl), "Check-out");
@@ -75,13 +77,13 @@ async function recordVersion(o: {
       o.say("Publishing (content approval)…");
       const { publishReaderFacing } = await import("./publish");
       const pub = await publishReaderFacing(o.site, o.listId, o.itemId, o.serverUrl, o.comment);
-      if (!pub.ok) return { error: "", pending: true };
+      if (!pub.ok) return { error: "", pending: true, pendingReason: pub.status };
     }
   }
   return { error: "", pending: false };
 }
 
-const PENDING = "SharePoint content approval is still PENDING: readers see the previous version until a document controller approves it in SharePoint.";
+const PENDING = NOT_PUBLISHED_WORDS;
 
 /** A labelled field with the red asterisk every required field wears. */
 function field(label: string, control: HTMLElement): HTMLElement {
@@ -205,6 +207,8 @@ export function openRename(opts: RenameOpts): void {
     }
     if (rec.pending) {
       done(`Renamed to “${newName}”. ${PENDING}`, true);
+      // the file has its NEW address now
+      status.insertAdjacentElement("afterend", publishAgainBlock({ site, listId: row.listId, itemId: row.id, serverUrl: newUrl, comment: renameComment(row.name, newName, opts.actor, reason.value) }, rec.pendingReason ?? ""));
       return;
     }
     dlg.close();
@@ -313,6 +317,7 @@ export function openCorrectDate(opts: CorrectDateOpts): void {
     if (rec.pending) {
       landed = true;
       say(`Corrected. ${PENDING}`, true);
+      status.insertAdjacentElement("afterend", publishAgainBlock({ site, listId: row.listId, itemId: row.id, serverUrl: row.serverUrl, comment: dateComment(opts.label, opts.presentYmd, ymd, review, opts.actor, reason.value) }, rec.pendingReason ?? ""));
       btn.style.display = "none";
       cancel.textContent = "Close";
       return;

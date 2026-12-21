@@ -593,7 +593,24 @@ workflow (the asset is replaced) and import again.
     (a revision starts only from Approved; a document never approved
     is 0.x). `applyNonCurrent` applies it on every road rows arrive
     by; the "review due" lists stay approved-only on purpose. An
-    earlier version's address is `historyUrl`, nowhere else. A health finding of the kind "no value in this
+    earlier version's address is `historyUrl`, nowhere else. From the
+    2026-12-21 round: a refused publish is SAID with SharePoint's
+    reason and can be tried again. `publishReaderFacing` returns both
+    roads' reasons (`bothReasons`); every step that publishes shows
+    `publishAgainBlock` (`docs/publishAgain.ts`) under its result, and
+    never fixed words with the reason dropped. Every retry goes through
+    `publishAgain`, which READS the file's state first: a publish that
+    ran out of time may have landed, and the forms road would then
+    record a second, empty major. "Approved here, not published in
+    SharePoint" is one rule, `docs/publishState.ts` (`unpublishedRow`):
+    a row's text is only a CANDIDATE (it may miss, it must never accuse
+    a published document), the overlay confirms it by a direct read
+    before saying so, and the health check lists it
+    (`approvedUnpublished`). Edit properties CLEARS a field the person
+    emptied (`docs/clearFields.ts` `clearedFields`): one that had a
+    value, was seen filled in this sitting, and is not required, the
+    document id or Importance. "Seen filled" is the guard: a term
+    field's value lands after the form opens. A health finding of the kind "no value in this
     column" is added with `addUnlessUnused` (`controlHealth`): where
     every document scanned has none it is one "Not checked" line.
   - **The field interface and links.** `app/src/docs/fieldUi/`:

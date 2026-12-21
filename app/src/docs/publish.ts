@@ -4,7 +4,8 @@
 // refused (a library without the file approve door, a permission gap)
 // — it publishes too, but records a comment-less major (2026-10-26,
 // UAT DOC-031: "comments not captured").
-import { validateItemErrors } from "./model";
+import { spErrorText, validateItemErrors } from "./model";
+import { bothReasons } from "./publishState";
 import { approveFile, validateUpdateListItem } from "./sp";
 
 export async function publishReaderFacing(
@@ -20,5 +21,7 @@ export async function publishReaderFacing(
   const pub = await validateUpdateListItem(site, listId, itemId, [{ FieldName: "_ModerationStatus", FieldValue: "0" }], false);
   const errs = validateItemErrors(pub.data);
   if (pub.ok && errs.length === 0) return { ok: true, status: "", data: null, road: "forms" };
-  return { ok: false, status: errs.map((e) => `${e.field}: ${e.message}`).join("; ") || pub.status || a.status, data: null, road: "" };
+  // BOTH roads' reasons (issue 3, 2026-12-21): every caller threw the
+  // reason away, and the Approve road's was never returned at all
+  return { ok: false, status: bothReasons(errs.map((e) => `${e.field}: ${e.message}`).join("; ") || spErrorText(pub.status), spErrorText(a.status)), data: null, road: "" };
 }

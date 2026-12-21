@@ -1638,7 +1638,7 @@ steps:
 4. As the reader, open Documents and look for the record with "Show only approved" ticked.
 5. As the person who may not add there, open "＋ Add document" and read "Into library".
 6. As the controller, add a document to a STANDARDS library.
-expected: step 1 the records library is listed, with the working and standards libraries; step 2 the steps run to "Publishing (content approval)…" and the dialog closes; step 3 the line reads "… was added and published — readers can see it now."; the record is at version 1.0, its status is the Approved term and its effective date is today; nobody was asked to review or approve it; step 4 the reader sees it at once; step 5 the records library is not offered; step 6 a standard still lands as a draft at 0.1 and says so. If SharePoint will not take the publish, the line says the record is PENDING and that a controller approves it in SharePoint: record that as a failure of this case.
+expected: step 1 the records library is listed, with the working and standards libraries; step 2 the steps run to "Publishing (content approval)…" and the dialog closes; step 3 the line reads "… was added and published — readers can see it now."; the record is at version 1.0, its status is the Approved term and its effective date is today; nobody was asked to review or approve it; step 4 the reader sees it at once; step 5 the records library is not offered; step 6 a standard still lands as a draft at 0.1 and says so. If SharePoint will not take the publish, the line says SharePoint has not published it, gives SharePoint's reason and offers "Publish again": record that as a failure of this case, with the reason.
 
 ### UAT-DOC-152 — Nothing in Documents sends a message by itself
 persona: controller
@@ -1653,3 +1653,30 @@ steps:
 6. Start an ingestion task and add the second person as an assignee. Save.
 7. Ask the second person what arrived, and by which road, after each step.
 expected: step 1 the step lands and TWO panels show — "Let the next step know" for the reviewers and "Ask the owner to let them in" — each with "Send on Teams", "Send by email" and "Don't tell them"; Close is greyed until both are answered; step 2 each panel says what happened ("Sent by email to …", "The owner was not told. The request is in their Document tasks."); step 3 the reviewer is let in at once and a panel opens, "… is let in. Tell them?", with "Send on Teams", "Send by email" and "Don't tell them"; step 4 the flag is raised, the dialog reads "Flagged. The owners have not been told yet: choose below." and waits for an answer; "Don't tell them" reads "The owners were not told. The flag is in their Document tasks under Flags."; step 5 each answer is recorded at once and a panel offers to tell the proposer, the decline's panel holding the reason you wrote, ready to edit; step 6 the task is saved and a panel offers to tell the people added; step 7 the person received only what was sent, by the road chosen: no Teams card arrived for a step answered "Don't tell them" or by email.
+
+## Journey — issue review 2026-12-21
+
+### UAT-DOC-153 — A field emptied in Edit properties is cleared
+persona: controller
+modules: docs/editProperties.ts docs/clearFields.ts docs/fieldEditors.ts docs/model.ts
+preconditions: an approved standard with a MOS area, a Process area and two tags set; its Organisation is a required field
+steps:
+1. Open the document and press Edit properties. Read the line under the title.
+2. In MOS area, open the first box and choose "None". Remove both tags. Leave everything else. Type a comment and press Save.
+3. Reopen the document and read MOS area and Tags. Open its version history.
+4. Press Edit properties again. Open the first Organisation box.
+5. Open Edit properties on another document and press Save at once, before the boxes have filled.
+expected: step 1 the line ends "A field you empty is cleared."; step 2 the save completes; step 3 MOS area and Tags are blank, Process area and every other field are as they were, and a new version carries the comment; step 4 a required field's empty choice reads "—" and Save is held while it is empty; step 5 Save is held until the form has loaded, and nothing on that document is cleared
+
+### UAT-DOC-154 — Approved in LeanBoard, not published in SharePoint: said, and put right
+persona: owner
+modules: docs/publishState.ts docs/publishAgain.ts docs/viewer.ts docs/docsScreen.ts docs/lifecycleCmds.ts docs/editProperties.ts docs/controllerCmds.ts docs/addDocument.ts docs/healthReport.ts docs/model.ts
+preconditions: a standards library under content approval; an approved standard you own that SharePoint holds as Pending or Draft (in SharePoint: check it out, check it in as a major version, and leave it unapproved); a second approved standard that is published
+steps:
+1. In the register open the unpublished standard. Read the top of its pane.
+2. Open the published standard.
+3. On the unpublished one, press "Publish now".
+4. Run the health check for the library before step 3 on another such document. Read its findings.
+5. As a reader, open a document left unpublished.
+6. Where a step's own publish is refused (an Approve, a Mark reviewed, an Edit properties save or a controller's rename or date on a library where you lack Approve Items): read the dialog.
+expected: step 1 a line reads "Approved, but SharePoint has not published it: readers still see the previous version." with a "Publish now" button, for its owner, its approvers and a document controller; step 2 no such line; step 3 the line becomes "✓ Published. Readers now see this version." and SharePoint shows the version approved; a refusal leaves the button and says "SharePoint said: …" with the reason; step 4 the finding "Approved here, not published in SharePoint" names the document; step 5 the reader sees the previous version and no line; step 6 the dialog says the step was done, that SharePoint has not published it, SharePoint's own reason, and a "Publish again" button beside Close

@@ -15,6 +15,7 @@
 // Working documents ask before opening for edit (the draft's UX).
 
 import { draftOfRevisionWords, historyUrl } from "./inForce";
+import { NOT_PUBLISHED_WORDS, refusalLine } from "./publishState";
 import { el, clear } from "../../../shared/ui/dom";
 import { RequestCard, paintRequestCards } from "./requestCards";
 import { MenuEntry, openMenu } from "../menu";
@@ -116,6 +117,16 @@ interface ViewerOpts {
    *  which version is in force (issue review 2026-12-17, issue 15).
    *  Absent (cards, kiosk) = never said. Re-read per paint. */
   revisionOf?: () => number;
+  /** "Approved here, not published in SharePoint" (issue review
+   *  2026-12-21, issue 3): null when the row gives no sign of it. The
+   *  row's word is only a candidate, so `confirm` reads the file's own
+   *  state before the overlay says so. `mayPublish`: its owner, its
+   *  approvers and document controllers get "Publish now". */
+  unpublished?: () => {
+    confirm: () => Promise<boolean>;
+    mayPublish: boolean;
+    publish: () => Promise<{ ok: boolean; reason: string; already: boolean }>;
+  } | null;
   /** internal → document-management role (O2). Lets the pane promote
    *  the identity roles (docType · documentId · status) to its own
    *  header line, collapse a same-value owner/approver pair, hint the
@@ -516,6 +527,43 @@ export function openDocViewer(opts: ViewerOpts): () => void {
   // the people version links are for — one press to it
   const revNote = el("div", "app-docs-revnote");
   revNote.style.display = "none";
+  // approved here, not published in SharePoint: said on the document,
+  // with a way to publish it (issue 3, 2026-12-21). Asked once an open.
+  const pubNote = el("div", "app-docs-pubnote");
+  pubNote.style.display = "none";
+  let pubAsked = false;
+  const paintPubNote = () => {
+    if (pubAsked) return;
+    const info = opts.unpublished?.() ?? null;
+    if (info === null) return;
+    pubAsked = true;
+    void info.confirm().then((yes) => {
+      if (!yes || !pubNote.isConnected) return;
+      pubNote.style.display = "";
+      const words = el("span", "", `Approved, but ${NOT_PUBLISHED_WORDS}`);
+      pubNote.appendChild(words);
+      if (!info.mayPublish) return;
+      const go = el("button", "app-btn", "Publish now") as HTMLButtonElement;
+      go.type = "button";
+      const why = el("div", "app-field-hint app-docs-pubwhy");
+      go.addEventListener("click", () => {
+        go.disabled = true;
+        why.textContent = "Publishing…";
+        void info.publish().then((r) => {
+          if (r.ok) {
+            words.textContent = r.already ? "✓ It is published. Readers see this version." : "✓ Published. Readers now see this version.";
+            pubNote.classList.add("app-docs-pubnote-done");
+            go.remove();
+            why.remove();
+            return;
+          }
+          go.disabled = false;
+          why.textContent = refusalLine(r.reason);
+        });
+      });
+      pubNote.append(go, why);
+    });
+  };
   // requests waiting on the viewer sit above it, one card each
   const requestsBox = el("div", "app-docs-reqdecisions");
   const actions = el("div", "app-docs-detailactions");
@@ -527,6 +575,7 @@ export function openDocViewer(opts: ViewerOpts): () => void {
 
   const paintActions = () => {
     clear(decision);
+    paintPubNote();
     {
       const major = opts.revisionOf?.() ?? 0;
       clear(revNote);
@@ -800,7 +849,7 @@ export function openDocViewer(opts: ViewerOpts): () => void {
     reader.hidden = reader.children.length === 0;
   };
   paintReader();
-  aside.append(revNote, requestsBox, decision, actions, util, reader);
+  aside.append(revNote, pubNote, requestsBox, decision, actions, util, reader);
 
   // PROPERTIES + VERSION HISTORY (the old properties dialog, folded in)
   const propsBox = el("div", "app-docs-detailprops");

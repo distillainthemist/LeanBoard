@@ -3342,6 +3342,10 @@ export interface ControlDoc {
   people: { role: "owner" | "approvers" | "reviewers"; col: string; names: string[]; emails: string[] }[];
   /** Who holds the check-out ("" = free). */
   checkedOutTo: string;
+  /** At a reader-facing stage here, and SharePoint has NOT published it
+   *  (docs/publishState.ts `unpublishedRow`; issue review 2026-12-21,
+   *  issue 3). Absent = no sign of it. */
+  unpublished?: boolean;
   /** The document's uniqueId GUID ("" = the feed did not carry it). */
   uniqueId: string;
   /** Parsed links (L1). Empty for none — and ALSO for a value the
@@ -3431,6 +3435,16 @@ export function controlHealth(
   } else if (controlled.length > 0) {
     skipped.push("Approval status is not mapped — status and review checks cannot run.");
   }
+
+  // approved here, readers still on the previous version (issue 3,
+  // 2026-12-21): the step's publish was refused and nothing showed it
+  add(
+    "approvedUnpublished",
+    "warn",
+    "Approved here, not published in SharePoint",
+    "Readers still see the previous version. Open the document and press Publish now; its owner, its approvers and a document controller can.",
+    controlled.filter((d) => d.unpublished === true)
+  );
 
   if (roles.owner) {
     add(

@@ -256,7 +256,10 @@ export function buildFieldEditors(opts: FieldEditorOpts): BuiltEditor[] {
       const setId = dictBy.get(f.internal)?.termSetId || f.termSetId;
       if (setId === "") continue;
       const sel = el("select", "app-input") as HTMLSelectElement;
-      placeholder(sel, "—");
+      // the empty choice says what it is on a field that may be blank
+      // (issue 4, 2026-12-21: "—" did not read as "none")
+      const noneWord = f.required ? "—" : "None";
+      placeholder(sel, noneWord);
       const rootId = opts.termRoots?.[f.internal] ?? "";
       void fetchTermPaths(opts.site, setId).then((walk) => {
         for (const n of nodesUnderRoot(walk.nodes, rootId)) {
@@ -301,7 +304,7 @@ export function buildFieldEditors(opts: FieldEditorOpts): BuiltEditor[] {
           nodes: scoped,
           value: init?.term?.termId ?? "",
           selectClass: "app-input",
-          placeholder: (depth) => (depth === 0 ? "—" : "— any —"),
+          placeholder: (depth) => (depth === 0 ? noneWord : "— any —"),
           onChange: (node) => {
             sel.value = node ? JSON.stringify({ label: node.labels[node.labels.length - 1], termId: node.id }) : "";
             if (node && sel.value === "") {

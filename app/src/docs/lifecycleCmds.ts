@@ -32,6 +32,8 @@ import { NotifyContext, handsOver, notToldWords } from "./notifyModel";
 import { attachNotifyPanel } from "./notifyPanel";
 import { DocRow, formatDayMonthYear } from "./rows";
 import { publishReaderFacing } from "./publish";
+import { publishAgainBlock } from "./publishAgain";
+import { NOT_PUBLISHED_WORDS, READER_FACING_STAGES } from "./publishState";
 import { newBracket, refused } from "./bracket";
 import { NO_SEATS, SeatOutcome, seatWords, waitingEmails } from "./reviewerSeatsModel";
 import { ApprovalStep, EVIDENCE_KIND, Person, behalfBase, behalfCard, evidenceParentId } from "./onBehalfModel";
@@ -852,7 +854,8 @@ export function openLifecycleCommand(opts: LifecycleRunOpts): void {
     // UI's own road (VULI _ModerationStatus = 0). Draft-bound
     // transitions (submit for review/approval) must NOT publish — a
     // published draft would undo the moderation wall mid-circulation.
-    const READER_FACING = new Set(["approved", "superseded", "obsolete"]);
+    const READER_FACING = READER_FACING_STAGES;
+    let pubRefused: string | null = null;
     if (READER_FACING.has(command.to)) {
       const mod = await fetchListModeration(site, opts.listId);
       const moderated =
@@ -863,11 +866,11 @@ export function openLifecycleCommand(opts: LifecycleRunOpts): void {
         // the step's comment rides onto the published version
         const pub = await timed(publishReaderFacing(site, opts.listId, row.id, row.serverUrl, comment), "The publish");
         if (!pub.ok) {
-          warnings.push(
-            "SharePoint content approval is still PENDING — readers keep seeing the previous " +
-              "version until a document controller approves it in SharePoint (or approvers " +
-              "are granted the Approve Items permission)."
-          );
+          // SharePoint's reason is KEPT and shown, with a way to try
+          // again (issue 3, 2026-12-21: the reason was thrown away and
+          // the step could not be retried)
+          pubRefused = pub.status;
+          warnings.push(NOT_PUBLISHED_WORDS);
         }
       }
     }
@@ -901,6 +904,7 @@ export function openLifecycleCommand(opts: LifecycleRunOpts): void {
       status.textContent = `${command.key === "approve" ? "Approved" : "Done"}. ${warnings.join(" ")}`;
       status.classList.add("app-docs-addstatus-warn");
       if (againBtn !== null) status.insertAdjacentElement("afterend", againBtn);
+      if (pubRefused !== null) status.insertAdjacentElement("afterend", publishAgainBlock({ site, listId: opts.listId, itemId: row.id, serverUrl: row.serverUrl, comment }, pubRefused, opts.onDone));
       warnState();
       attachOffered();
       opts.onDone();
@@ -1055,8 +1059,9 @@ export function openCancelRevision(opts: CancelRevisionOpts): void {
       status.textContent = "Publishing (content approval)…";
       const pub = await timed(publishReaderFacing(site, opts.listId, row.id, row.serverUrl, `Revision cancelled — restored v${majors[0]}`), "The publish");
       if (!pub.ok) {
-        status.textContent = "Restored — SharePoint content approval is still PENDING: a document controller approves it in SharePoint.";
+        status.textContent = `Restored. ${NOT_PUBLISHED_WORDS}`;
         status.classList.add("app-docs-addstatus-warn");
+        status.insertAdjacentElement("afterend", publishAgainBlock({ site, listId: opts.listId, itemId: row.id, serverUrl: row.serverUrl, comment: `Revision cancelled — restored v${majors[0]}` }, pub.status, opts.onDone));
       }
     }
 
@@ -1245,10 +1250,9 @@ export function openMarkReviewed(opts: MarkReviewedOpts): void {
       const pub = await timed(publishReaderFacing(site, opts.listId, row.id, row.serverUrl, comment), "The publish");
       if (!pub.ok) {
         // the review LANDED — pending is a warning, kept readable
-        status.textContent =
-          "Reviewed — but SharePoint content approval is still PENDING: readers see the " +
-          "previous review dates until a document controller approves it in SharePoint.";
+        status.textContent = `Reviewed. ${NOT_PUBLISHED_WORDS}`;
         status.classList.add("app-docs-addstatus-warn");
+        status.insertAdjacentElement("afterend", publishAgainBlock({ site, listId: opts.listId, itemId: row.id, serverUrl: row.serverUrl, comment }, pub.status, opts.onDone));
         const closeBtn = dlg.root.querySelector(".ltk-btn-secondary") as HTMLButtonElement | null;
         if (closeBtn !== null) closeBtn.textContent = "Close";
         goBtn.style.display = "none";

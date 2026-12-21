@@ -151,7 +151,7 @@ export interface AddDocumentOpts {
    *  "published" (a record: visible at once) or "pending" (a record
    *  whose publish SharePoint would not take — a controller approves it
    *  there). */
-  onCreated: (row: DocRow, landed?: "published" | "pending") => void;
+  onCreated: (row: DocRow, landed?: "published" | "pending", pending?: { reason: string; comment: string }) => void;
   /** H2: the staging-folder source — present only for pool members and
    *  controllers with a staging library configured. Since 2026-10-27
    *  bytes DO cross the connector (the write probe: Create file with
@@ -791,13 +791,19 @@ export function openAddDocument(opts: AddDocumentOpts): void {
     }
 
     let landed: "published" | "pending" | undefined;
+    let pendingInfo: { reason: string; comment: string } | undefined;
     if (asRecord) {
       landed = "published";
       const mod = await timed<Sp>(fetchListModeration(site, lib.listId), 12_000, { ok: false, status: "", data: null });
       if (mod.ok && ((mod.data ?? {}) as { EnableModeration?: unknown }).EnableModeration === true) {
         status("Publishing (content approval)…");
-        const pub = await timed(publishReaderFacing(site, lib.listId, itemId, newUrl, landComment), 25_000, { ok: false, status: "", data: null, road: "" as const });
-        if (!pub.ok) landed = "pending";
+        const pub = await timed(publishReaderFacing(site, lib.listId, itemId, newUrl, landComment), 25_000, { ok: false, status: "The publish did not answer within 25 seconds", data: null, road: "" as const });
+        if (!pub.ok) {
+          landed = "pending";
+          // SharePoint's reason goes with it, so the screen can say why
+          // and offer the publish again (issue 3, 2026-12-21)
+          pendingInfo = { reason: pub.status, comment: landComment };
+        }
       }
     }
 
@@ -842,7 +848,8 @@ export function openAddDocument(opts: AddDocumentOpts): void {
         modified: "",
         values: {},
       },
-      landed
+      landed,
+      pendingInfo
     );
   };
 
