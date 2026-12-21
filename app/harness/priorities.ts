@@ -95,6 +95,27 @@ void (async () => {
     await saveInitiative(i);
     return "linked";
   };
+  //   __initActs()               three actions on the seeded initiative, for
+  //                              the admin table's list (test 15, 2026-12-21)
+  w.__initActs = async () => {
+    const [{ upsertActions }, { newAction }] = await Promise.all([import("../src/store/actions"), import("../../shared/schema/actions")]);
+    const list = (
+      [
+        ["Brief the crews on the new haul route", "2026-12-28"],
+        ["Resurface the Andoom east ramp", "2026-12-10"],
+        ["Review tyre life weekly", "2027-01-15"],
+      ] as const
+    ).map(([what, due]) => {
+      const a = newAction({} as never);
+      a.initiativeId = "in-h1";
+      a.instanceId = "init-in-h1:board";
+      a.description = what;
+      a.due = due;
+      return a;
+    });
+    await upsertActions(list);
+    return list.length;
+  };
   w.__act = async (priorityId: string, org: string) => {
     const [{ upsertActions }, { newAction }, { priorityKey }] = await Promise.all([import("../src/store/actions"), import("../../shared/schema/actions"), import("../../shared/schema/actionLinks")]);
     const a = newAction({} as never);

@@ -66,6 +66,12 @@ export function openAdminTable(d: AdminDeps): () => void {
   const open = new Set<string>();
   /** Ticked actions, by id, with the action as read. */
   const ticked = new Map<string, LtkAction>();
+  // every open list's ticks follow the one set: an initiative linked to
+  // two priorities is listed under both
+  let tickSyncers: (() => void)[] = [];
+  const syncTicks = () => {
+    for (const f of tickSyncers) f();
+  };
   let busy = "";
   let dead = false;
   let pop: MenuHandle | null = null;
@@ -107,7 +113,8 @@ export function openAdminTable(d: AdminDeps): () => void {
   const closeBtn = btn("✕ Close", "app-btn app-adm-close");
   closeBtn.addEventListener("click", close);
   const tools = el("div", "app-adm-tools");
-  tools.append(yearSel, search, orgSel, pillarSel, noOpenLabel);
+  // the filters, then the search (Ben, 2026-12-21, test 15)
+  tools.append(yearSel, orgSel, pillarSel, noOpenLabel, search);
   const right = el("div", "app-adm-right");
   right.append(status, moveBtn, tally, closeBtn);
   head.append(title, tools, right);
@@ -330,7 +337,10 @@ export function openAdminTable(d: AdminDeps): () => void {
                 disabled: from.size === 1 && from.has(i.id),
                 run: async () => {
                   const target: LinkTarget = { kind: "initiative", id: i.id, boardId: i.boardId, title: i.title, detail: "", keywords: "", mine: true, near: true, cards: {} };
-                  const list = [...ticked.values()];
+                  // each ticked action AS IT STANDS NOW: one opened and changed in its
+                  // dialog since it was ticked must not be saved from the older copy
+                  const now = new Map(d.actions().map((a) => [a.id, a]));
+                  const list = [...ticked.keys()].map((id) => now.get(id)).filter((a): a is LtkAction => a !== undefined);
                   for (const a of list) applyLink(a, target, d.viewer.whoId);
                   const { upsertActions } = await import("../store/actions");
                   await upsertActions(list);
@@ -424,6 +434,38 @@ export function openAdminTable(d: AdminDeps): () => void {
     const out: HTMLElement[] = [tr];
     if (open.has(i.id)) {
       const mine = new Map(actionsOfInit(i).map((a) => [a.id, a]));
+      // the people offered up front in the action's dialog: the initiative's own
+      const near = new Map<string, { whoId: string; who: string }>();
+      for (const list of Object.values(i.roles ?? {})) for (const p of list) if (p.whoId !== "") near.set(p.whoId, { whoId: p.whoId, who: p.who });
+      // "All n actions" (Ben, 2026-12-21, test 15): ticks the lot for a move
+      const rowTicks: { id: string; tick: HTMLInputElement }[] = [];
+      const allTick = el("input") as HTMLInputElement;
+      const paintAll = () => {
+        for (const x of rowTicks) x.tick.checked = ticked.has(x.id);
+        const n = rowTicks.filter((x) => ticked.has(x.id)).length;
+        allTick.checked = n > 0 && n === rowTicks.length;
+        allTick.indeterminate = n > 0 && n < rowTicks.length;
+      };
+      if (r.actions.length > 1) {
+        const hr = el("tr", "app-adm-action app-adm-acthead");
+        const htd = el("td", "app-adm-first");
+        htd.colSpan = 9;
+        const lab = el("label", "app-adm-firstin app-adm-actfirst app-adm-actall");
+        allTick.type = "checkbox";
+        allTick.addEventListener("change", () => {
+          for (const x of rowTicks) {
+            const full = mine.get(x.id);
+            if (allTick.checked && full) ticked.set(x.id, full);
+            else ticked.delete(x.id);
+          }
+          syncTicks();
+          paintMove();
+        });
+        lab.append(allTick, el("span", "", `All ${r.actions.length} actions`));
+        htd.appendChild(lab);
+        hr.appendChild(htd);
+        out.push(hr);
+      }
       for (const a of r.actions) {
         const ar = el("tr", "app-adm-action" + (a.state !== "open" ? " app-adm-done" : ""));
         const td = el("td", "app-adm-first");
@@ -437,12 +479,26 @@ export function openAdminTable(d: AdminDeps): () => void {
           const full = mine.get(a.id);
           if (tick.checked && full) ticked.set(a.id, full);
           else ticked.delete(a.id);
+          syncTicks();
           paintMove();
         });
-        tdIn.append(tick, el("span", "app-adm-actwhat", a.what));
+        rowTicks.push({ id: a.id, tick });
+        // the action opens in the dialog every card uses (Ben, test 15),
+        // by the road the Improvement tab's Gantt already takes
+        const what = btn(a.what, "app-adm-cell app-adm-actwhat");
+        what.title = "Open this action";
+        what.addEventListener("click", () => {
+          const full = mine.get(a.id);
+          if (!full) return;
+          pop?.close();
+          void import("../actions/quickAdd").then((m) => m.openActionEditor(full, [...near.values()], () => void afterWrite()));
+        });
+        tdIn.append(tick, what);
         ar.append(td, el("td", "app-adm-people", a.who), el("td", "app-adm-links", ""), el("td", "app-adm-num", ""), el("td", "app-adm-num" + (a.late ? " app-adm-late" : ""), a.due), el("td", "app-adm-org", ""), el("td", "app-adm-org", ""), el("td", "app-adm-num app-adm-quiet", a.state === "open" ? (a.hold ? "On hold" : a.late ? "Late" : "Open") : a.state === "done" ? "Done" : "Cancelled"), el("td", "app-adm-menu"));
         out.push(ar);
       }
+      tickSyncers.push(paintAll);
+      paintAll();
     }
     return out;
   };
@@ -450,6 +506,7 @@ export function openAdminTable(d: AdminDeps): () => void {
   let tableHost: HTMLElement = el("div");
   const paintTable = () => {
     const all = whole();
+    tickSyncers = [];
     const shown = sortAdminTable(filterAdminTable(all, filter, roles), sort);
     tally.textContent = tallyWords(shown);
     paintMove();

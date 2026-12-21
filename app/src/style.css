@@ -6618,8 +6618,14 @@ button.app-link.app-msg-addnote { font-size: 12.5px; flex: none; }
 .app-adm-tag { display: inline-block; margin: 5px 6px 0; padding: 0 6px; border-radius: 8px; background: #ece8e0; font-size: 11px; font-weight: 600; color: #57534a; white-space: nowrap; }
 .app-adm-group td { background: #ece8e0; font-weight: 700; font-size: 12px; text-transform: uppercase; letter-spacing: 0.03em; padding: 6px 10px !important; }
 .app-adm-action td { background: #fcfbf9; font-size: 12.5px; }
-.app-adm-actfirst { gap: 8px; padding: 5px 6px 5px 42px; }
+.app-adm-actfirst { gap: 4px; padding: 0 6px 0 42px; flex-wrap: nowrap; }
+.app-adm-actfirst > input { flex: none; margin: 7px 0 0; }
 .app-adm-actwhat { overflow-wrap: anywhere; }
+.app-adm-actall { gap: 8px; padding-top: 5px; padding-bottom: 5px; font-weight: 600; color: #57534a; cursor: pointer; }
+.app-adm-actall > input { margin: 2px 0 0; }
+/* an action opened from the table: its dialog goes over the table, as
+   it goes over a priority's popup (.app-cp-actionhost) */
+body:has(.app-adm) > .app-quickadd-host { z-index: 9200; }
 .app-adm-menu { width: 1%; }
 .app-adm-more { padding: 2px 7px; min-height: 0; min-width: 0; }
 .app-adm-menu { padding: 4px 2px !important; text-align: center; }

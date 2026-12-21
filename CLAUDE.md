@@ -542,7 +542,9 @@ workflow (the asset is replaced) and import again.
     dropped (test 14). I had written "the owner's picker … saves" in
     its UAT case without pressing it; an initiative's cell opens the one form (`openEditDetails`);
     archive is each thing's own; moving actions is `applyLink` for a
-    ticked set. Only "Close initiative…" is new: `closeOpenActionsOf`,
+    ticked set, each action taken AS IT STANDS at the move, never from
+    the copy that was ticked; an action's words open the dialog every
+    card uses (`openActionEditor`, the Gantt's road). Only "Close initiative…" is new: `closeOpenActionsOf`,
     then the initiative's own move to Completed. Never give a cell a
     save of its own. Its rules are pure (`adminModel.ts`). The screen's
     `render` keeps `.app-adm` over it through a repaint, as it keeps a
