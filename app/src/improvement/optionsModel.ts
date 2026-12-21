@@ -29,9 +29,12 @@ export const MEANINGS: [OptionMeaning, string][] = [
   ["red", "Issue"],
 ];
 
-/** A new or edited label stops here (report 3: a long label was cut at
- *  both ends). A longer label saved earlier is kept as it is. */
-export const OPTION_LABEL_MAX = 24;
+/** A new or edited label stops here. A longer label saved earlier is
+ *  kept as it is. 24 from the 2026-12-08 round (report 3: a long label
+ *  was cut at both ends), raised to 32 by Ben on 2026-12-21 (issue 5,
+ *  over the recommendation to keep 24): the tile's chip takes a third
+ *  line for it and the chart's axis two (`axisLabelLines`). */
+export const OPTION_LABEL_MAX = 32;
 
 /** What a new picklist starts with. */
 export function starterOptions(): EditOption[] {

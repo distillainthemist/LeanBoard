@@ -230,6 +230,15 @@ the Advanced winning conditions card unless that is released first.
 Tranche 6 is built before 7 because the table's linked priorities cell
 goes through the approval. The schema deploy needs Ben's sign-in.
 
+## Build, by tranche
+
+### Tranche 1 — issues 6 (both parts), 5, 9
+- **Changed since the decision:** none.
+- **Built:** `trackingDisplay` (`improvement/metricLocation.ts`) reads a good/bad reading through `stateOf`, so "Good", "Bad", "1" and "0" all read. The values grid's good/bad cell is the grid's drop-down (`improvement/vdt/grid.ts`); a reading stored as "1" or "0" shows as its label; the stepping button and its styles are gone. `OPTION_LABEL_MAX` is 32; the tile's chip takes a third line. The state chart's axis writes a long option on two lines, by the new pure rule `axisLabelLines` (`controls/KpiTrendCard/tracking.ts`), with the whole label as its tooltip. A metric's name on a tile takes a second line, and the cells of a row sit on its bottom so charts stay level. UAT-IMP-023 updated; UAT-IMP-039 and 040 added. The standing rule is in CLAUDE.md.
+- **Differs from the decision:** the chip's third line is allowed for every long label, not only one over 24 characters: a label takes the lines it needs. A row of the chart too short for two lines of type (under 24 px) keeps one line, cut at 16 characters where it was 13.
+- **Seen in the harness:** two-line names with level charts and the three-line chip (`initrows.html`); the axis on two lines (`kpistate.html`); the drop-down, a stored "1" and "0" reading as Good and Bad, and a state set through it.
+- **Not seen running:** a tile on the Priorities matrix and the executive summary; a real press on the drop-down (the state was set by script; it is the picklist's own control); paste from Excel into a good/bad cell; the count 31/32 in the options editor. In a weekly column the drop-down shows "Goo" and "Bac" beside the dot and the arrow, as a picklist's long label is cut there: the whole word is on hover.
+
 ## Deferred and declined
 
 | ID | Reason | Revisit trigger |

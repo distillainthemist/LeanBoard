@@ -6620,12 +6620,12 @@
        "steps": [
         "Read the metric's chip on the initiative's row in the Improvement list, on the priority's tile, and in ▶ Executive summary. Hover it.",
         "Edit the metric. Click into the long option's name. Try to type more letters, then delete some.",
-        "Add an option and type a name longer than 24 characters.",
+        "Add an option and type a name longer than 32 characters.",
         "Open Update values for the metric and hover a cell that holds the long option."
        ],
-       "expected": "step 1 the chip reads \"Support needed from group\" from its first letter, on two smaller lines; nothing is cut from the front; the hover shows the whole label; a short label such as \"On track\" looks as it did; step 2 the label is whole and unchanged; a count shows beside it while typing; it cannot grow but can be shortened; step 3 typing stops at 24 characters and the count reads 24/24; step 4 the hover shows the whole label",
-       "hash": "ea2f53a8",
-       "changed": "2026-12-09"
+       "expected": "step 1 the chip reads \"Support needed from group\" from its first letter, on two or three smaller lines; nothing is cut from the front; the hover shows the whole label; a short label such as \"On track\" looks as it did; step 2 the label is whole and unchanged; a count shows beside it while typing; it cannot grow but can be shortened; step 3 typing stops at 32 characters and the count reads 32/32; step 4 the hover shows the whole label",
+       "hash": "57523a5f",
+       "changed": "2026-12-21"
       },
       {
        "id": "UAT-IMP-024",
@@ -6965,6 +6965,57 @@
        "expected": "step 1 the New initiative form opens at once, titled with the template's name and \"from\" the original; step 2 the title reads \"Copy of …\"; the description, organisation, other organisation, both linked priorities with the same primary, the people in every role, the detail field and both metrics are filled in; the start year is the year in view, or the current one; nothing is locked; step 3 the new initiative has its own board from the template, at its first stage, with NO actions, no readings on its metrics, no updates and no flag; the original is unchanged, and its owner is still the first person; step 4 nothing is created; step 5 from the board and from the priority the Improvement tab opens with the same filled-in form; step 6 the template picker opens first, and the form that follows a choice is filled in from the original.",
        "hash": "28f14848",
        "changed": "2026-12-18"
+      }
+     ]
+    },
+    {
+     "title": "Journey — issue review 2026-12-21",
+     "cases": [
+      {
+       "id": "UAT-IMP-039",
+       "title": "A good / bad reading is chosen from a drop-down and reads everywhere",
+       "journey": "Journey — issue review 2026-12-21",
+       "persona": "lead",
+       "modules": [
+        "improvement/vdt/grid.ts",
+        "improvement/metricLocation.ts",
+        "improvement/metricValues.ts",
+        "improvement/initiativeRow.ts",
+        "style.css"
+       ],
+       "preconditions": "an initiative with a Good / bad metric, linked to a priority; a priority with a Good / bad metric of its own",
+       "steps": [
+        "Open the initiative's Metrics card and press Update values on the Good / bad metric. Read a period's cell.",
+        "Choose Good in one period and Bad in a later one. Press Done.",
+        "Read the metric on the initiative's row in the Improvement list, and the initiative's status.",
+        "On Priorities, open the priority's Objectives tab, press Update values on its own Good / bad metric and choose Bad for this period. Press Done and close the popup. Read the priority's tile.",
+        "In Excel, copy a row of four cells reading Good, Bad, Good, Good. In the grid, press a period's drop-down and paste."
+       ],
+       "expected": "step 1 each period's cell is a drop-down with an arrow, offering empty, Good and Bad, as a picklist metric's cell is; step 2 each chosen cell shows its state with its coloured dot; step 3 the row's metric reads \"Bad\" in the issue colour, never \"No data\", and the status counts it; step 4 the tile's metric reads \"Bad\" in the issue colour; step 5 the four periods take the four states and the note says how many were pasted",
+       "hash": "4436a60a",
+       "changed": "2026-12-21"
+      },
+      {
+       "id": "UAT-IMP-040",
+       "title": "A long metric name and a long option read whole",
+       "journey": "Journey — issue review 2026-12-21",
+       "persona": "lead",
+       "modules": [
+        "improvement/initiativeRow.ts",
+        "improvement/optionsModel.ts",
+        "improvement/optionsEditor.ts",
+        "style.css"
+       ],
+       "preconditions": "a priority with two metrics shown on its tile, one named \"Zero Harm - Site Maturity Uplift\" and one with a short name; a picklist metric",
+       "steps": [
+        "Read the two metrics' names on the priority's tile, and on an initiative's row that shows a long-named metric.",
+        "Read a tile whose metrics all have short names.",
+        "Edit the picklist metric and add the option \"Operational Plan in Development\". Try to type more.",
+        "Enter that option as the latest reading. Read the metric's chip on the tile, and the metric's chart."
+       ],
+       "expected": "step 1 the long name takes a second line and reads whole (a name too long for two lines is cut at the end of the second); the short name beside it sits one line lower so the two charts are level; step 2 the tile is the height it was; step 3 the option is typed whole, the count reads 31/32, and typing stops at 32; step 4 the chip reads the whole option on up to three smaller lines, and the chart's axis writes it on two lines, \"Operational Plan\" over \"in Development\"",
+       "hash": "b4323ede",
+       "changed": "2026-12-21"
       }
      ]
     }

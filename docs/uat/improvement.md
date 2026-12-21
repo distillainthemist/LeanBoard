@@ -263,9 +263,9 @@ preconditions: an initiative under a priority with a picklist metric that has an
 steps:
 1. Read the metric's chip on the initiative's row in the Improvement list, on the priority's tile, and in ▶ Executive summary. Hover it.
 2. Edit the metric. Click into the long option's name. Try to type more letters, then delete some.
-3. Add an option and type a name longer than 24 characters.
+3. Add an option and type a name longer than 32 characters.
 4. Open Update values for the metric and hover a cell that holds the long option.
-expected: step 1 the chip reads "Support needed from group" from its first letter, on two smaller lines; nothing is cut from the front; the hover shows the whole label; a short label such as "On track" looks as it did; step 2 the label is whole and unchanged; a count shows beside it while typing; it cannot grow but can be shortened; step 3 typing stops at 24 characters and the count reads 24/24; step 4 the hover shows the whole label
+expected: step 1 the chip reads "Support needed from group" from its first letter, on two or three smaller lines; nothing is cut from the front; the hover shows the whole label; a short label such as "On track" looks as it did; step 2 the label is whole and unchanged; a count shows beside it while typing; it cannot grow but can be shortened; step 3 typing stops at 32 characters and the count reads 32/32; step 4 the hover shows the whole label
 
 ### UAT-IMP-024 — Metrics are named in the board overview
 persona: lead
@@ -439,3 +439,28 @@ steps:
 5. Open the first initiative's board and press its ⋮ → "Duplicate…". Then open a priority, and on one of its initiatives' rows press ⋮ → "Duplicate…".
 6. Duplicate the initiative whose template was retired.
 expected: step 1 the New initiative form opens at once, titled with the template's name and "from" the original; step 2 the title reads "Copy of …"; the description, organisation, other organisation, both linked priorities with the same primary, the people in every role, the detail field and both metrics are filled in; the start year is the year in view, or the current one; nothing is locked; step 3 the new initiative has its own board from the template, at its first stage, with NO actions, no readings on its metrics, no updates and no flag; the original is unchanged, and its owner is still the first person; step 4 nothing is created; step 5 from the board and from the priority the Improvement tab opens with the same filled-in form; step 6 the template picker opens first, and the form that follows a choice is filled in from the original.
+
+## Journey — issue review 2026-12-21
+
+### UAT-IMP-039 — A good / bad reading is chosen from a drop-down and reads everywhere
+persona: lead
+modules: improvement/vdt/grid.ts improvement/metricLocation.ts improvement/metricValues.ts improvement/initiativeRow.ts style.css
+preconditions: an initiative with a Good / bad metric, linked to a priority; a priority with a Good / bad metric of its own
+steps:
+1. Open the initiative's Metrics card and press Update values on the Good / bad metric. Read a period's cell.
+2. Choose Good in one period and Bad in a later one. Press Done.
+3. Read the metric on the initiative's row in the Improvement list, and the initiative's status.
+4. On Priorities, open the priority's Objectives tab, press Update values on its own Good / bad metric and choose Bad for this period. Press Done and close the popup. Read the priority's tile.
+5. In Excel, copy a row of four cells reading Good, Bad, Good, Good. In the grid, press a period's drop-down and paste.
+expected: step 1 each period's cell is a drop-down with an arrow, offering empty, Good and Bad, as a picklist metric's cell is; step 2 each chosen cell shows its state with its coloured dot; step 3 the row's metric reads "Bad" in the issue colour, never "No data", and the status counts it; step 4 the tile's metric reads "Bad" in the issue colour; step 5 the four periods take the four states and the note says how many were pasted
+
+### UAT-IMP-040 — A long metric name and a long option read whole
+persona: lead
+modules: improvement/initiativeRow.ts improvement/optionsModel.ts improvement/optionsEditor.ts style.css
+preconditions: a priority with two metrics shown on its tile, one named "Zero Harm - Site Maturity Uplift" and one with a short name; a picklist metric
+steps:
+1. Read the two metrics' names on the priority's tile, and on an initiative's row that shows a long-named metric.
+2. Read a tile whose metrics all have short names.
+3. Edit the picklist metric and add the option "Operational Plan in Development". Try to type more.
+4. Enter that option as the latest reading. Read the metric's chip on the tile, and the metric's chart.
+expected: step 1 the long name takes a second line and reads whole (a name too long for two lines is cut at the end of the second); the short name beside it sits one line lower so the two charts are level; step 2 the tile is the height it was; step 3 the option is typed whole, the count reads 31/32, and typing stops at 32; step 4 the chip reads the whole option on up to three smaller lines, and the chart's axis writes it on two lines, "Operational Plan" over "in Development"

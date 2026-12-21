@@ -20,6 +20,7 @@ import { EMPTY_SPEC_SERIES, specFor, SpecSeries } from "../../shared/schema/spec
 import { BucketCadence, bucketSpan, defaultReadingDate, parseDay, trendTickLabel, trendWindow } from "../../shared/schema/buckets";
 import { selectInput } from "../../shared/ui/dialog";
 import { KPITREND_CSS } from "./styles";
+import { axisLabelLines } from "./tracking";
 
 /** The viewBox is MEASURED from the chart's box (card-responsiveness-
  *  review-2026-10-30, R2): one unit is one pixel, so tick and label text
@@ -476,8 +477,18 @@ export class KpiTrendEditor {
       st.fill = t.color(op.state);
       st.opacity = "0.14";
       svg.appendChild(band);
-      const lbl = svgEl("text", { x: left - 8, y: yTop + rowH / 2 + 3, class: "ltk-kt-tick", "text-anchor": "end" });
-      lbl.textContent = op.label.length > 14 ? op.label.slice(0, 13) + "…" : op.label;
+      // a long option takes two lines where the row has the height for
+      // them (issue 5, 2026-12-21); the whole label is its tooltip
+      const lines = axisLabelLines(op.label, rowH >= 24 ? 2 : 1);
+      const lbl = svgEl("text", { x: left - 8, y: yTop + rowH / 2 + 3 - (lines.length - 1) * 6, class: "ltk-kt-tick", "text-anchor": "end" });
+      lines.forEach((line, li) => {
+        const sp = svgEl("tspan", { x: left - 8, dy: li === 0 ? 0 : 12 });
+        sp.textContent = line;
+        lbl.appendChild(sp);
+      });
+      const tipText = svgEl("title", {});
+      tipText.textContent = op.label;
+      lbl.appendChild(tipText);
       svg.appendChild(lbl);
       const sep = svgEl("line", { x1: left, y1: yTop, x2: left + plotW, y2: yTop, class: "ltk-kt-axis" });
       svg.appendChild(sep);

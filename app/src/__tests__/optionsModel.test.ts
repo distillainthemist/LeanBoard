@@ -29,10 +29,11 @@ describe("a meaning is required", () => {
 });
 
 describe("the label limit (report 3)", () => {
-  it("is 24, and a longer label saved earlier keeps its length", () => {
-    expect(OPTION_LABEL_MAX).toBe(24);
-    expect(labelCap("On track")).toBe(24);
-    expect(labelCap("Support needed from group")).toBe(25);
+  it("is 32, and a longer label saved earlier keeps its length", () => {
+    expect(OPTION_LABEL_MAX).toBe(32);
+    expect(labelCap("On track")).toBe(32);
+    expect(labelCap("Operational Plan in Development")).toBe(32);
+    expect(labelCap("Support needed from the group this quarter")).toBe(42);
   });
 });
 

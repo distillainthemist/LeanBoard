@@ -112,3 +112,28 @@ export function removedStatePoints(prev: { id: string; date: string }[], next: {
   const kept = new Set(next.map((p) => p.id));
   return prev.filter((p) => p.id !== "" && !kept.has(p.id)).map((p) => ({ key: p.id, date: p.date, shift: "-", value: "" }));
 }
+
+/** How many characters of an option fit one line of the state chart's
+ *  axis (10 px type in the 88 px left of the plot). */
+export const AXIS_LINE_CHARS = 16;
+
+/** An option's label for the state chart's axis: one line when it
+ *  fits, else two, broken between words; what still does not fit is cut
+ *  with "…" (issue review 2026-12-21, issue 5: the axis cut every label
+ *  at 13 characters, so "Not Yet Commenced" read "Not Yet Comme…").
+ *  `lines`: how many the row has room for. Pure. */
+export function axisLabelLines(label: string, lines: 1 | 2 = 2, max = AXIS_LINE_CHARS): string[] {
+  const text = label.trim().replace(/\s+/g, " ");
+  const cut = (s: string): string => (s.length > max ? s.slice(0, max - 1) + "…" : s);
+  if (text.length <= max || lines === 1) return [cut(text)];
+  const words = text.split(" ");
+  let first = "";
+  let k = 0;
+  while (k < words.length && (first === "" ? words[k].length : first.length + 1 + words[k].length) <= max) {
+    first = first === "" ? words[k] : `${first} ${words[k]}`;
+    k++;
+  }
+  // a first word too long for a line: break inside it
+  if (first === "") return [text.slice(0, max), cut(text.slice(max))];
+  return [first, cut(words.slice(k).join(" "))];
+}

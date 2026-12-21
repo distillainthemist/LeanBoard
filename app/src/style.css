@@ -4912,8 +4912,6 @@ a.app-ib-folderbtn { text-decoration: none; white-space: nowrap; }
 /* non-numeric drivers: state chips + grid state cells */
 .app-vd-statechip { display: inline-block; padding: 3px 10px; border-radius: 999px; color: #fff; font-weight: 600; font-size: 12px; }
 .app-vd-statechip-none { background: none; border: 1px solid #d9d3c8; color: #6d675c; font-weight: 400; }
-.app-vg-statebtn { width: 100%; height: 36px; border: none; background: transparent; font: inherit; font-size: 13px; font-weight: 600; text-align: right; padding: 0 10px 0 22px; cursor: pointer; color: #26241f; }
-.app-vg-statebtn-none { color: #9a948a; font-weight: 400; }
 .app-vg-statesel { text-align: right; padding-right: 6px; appearance: auto; }
 .app-tw-tr-hidden > *:not(.app-tw-rolehide) { opacity: 0.45; }
 .app-tw-rolehide { justify-self: end; }
@@ -5804,16 +5802,21 @@ button.app-ir-info:hover, button.app-ir-info:focus-visible, button.app-ir-info[a
 .app-ir-dot-zero { opacity: 0.28; }
 .app-ir-actsupport { font-size: 11px; color: #6d675c; margin-top: 3px; white-space: nowrap; }
 .app-ir-none { font-size: 12px; color: #a39d92; }
-.app-ir-metrics { display: flex; align-items: flex-start; gap: 12px; min-width: 0; }
+.app-ir-metrics { display: flex; align-items: flex-end; gap: 12px; min-width: 0; }
 .app-ir-metric { width: 92px; flex: 0 1 auto; min-width: 0; display: flex; flex-direction: column; gap: 2px; }
-.app-ir-metric-name { font-size: 11px; color: #26241f; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+/* a name that does not fit takes a second line, then is cut (issue 9,
+   2026-12-21: one line cut "Zero Harm - Site Maturit…", and the whole
+   name was on hover only). Cells sit on the row's BOTTOM so the charts
+   of one row stay level when one name takes two lines */
+.app-ir-metric-name { font-size: 11px; line-height: 1.2; color: #26241f; display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 2; line-clamp: 2; overflow: hidden; overflow-wrap: anywhere; }
 /* no number line under the chart (2026-11-18): the chart has its height */
 .app-ir-metric .app-spark { height: 36px; }
 .app-ir-metric-state { height: 36px; display: flex; align-items: center; justify-content: center; border-radius: 3px; background: #ece8e0; font-size: 11.5px; font-weight: 600; padding: 0 5px; overflow: hidden; }
 /* the label reads from its first letter and is cut at the END (report 3,
-   2026-12-08); a long one takes two smaller lines before it is cut */
+   2026-12-08); a long one takes up to THREE smaller lines before it is
+   cut (issue 5, 2026-12-21: a label may be 32 characters) */
 .app-ir-metric-state-text { min-width: 0; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; text-align: center; }
-.app-ir-metric-state-long .app-ir-metric-state-text { white-space: normal; display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 2; line-clamp: 2; font-size: 0.86em; line-height: 1.12; overflow-wrap: anywhere; }
+.app-ir-metric-state-long .app-ir-metric-state-text { white-space: normal; display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 3; line-clamp: 3; font-size: 0.86em; line-height: 1.12; overflow-wrap: anywhere; }
 .app-ir-metric-state-on { color: #fff; }
 .app-ir-metric-none { color: #8a8478; font-weight: 400; }
 .app-ir-metric-more { align-self: center; font-size: 12px; font-weight: 700; color: #57534a; }

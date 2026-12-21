@@ -6,7 +6,7 @@
 // for readings (the link is an influence, not a series).
 
 import { TemplateMetric } from "./templateModel";
-import { Cadence, Aggregate } from "./vdt/model";
+import { Cadence, Aggregate, stateOf } from "./vdt/model";
 import { SPEC_SERIES_PREFIX } from "../../../shared/schema/specSeries";
 
 export interface MetricLocation {
@@ -63,9 +63,13 @@ export function ledDriver<D extends { id: string }>(m: Pick<TemplateMetric, "dri
 /** The register's display for a non-value metric's last reading. */
 export function trackingDisplay(m: Pick<TemplateMetric, "tracking" | "options">, raw: string): { label: string; rag: "green" | "amber" | "red" | null; ends?: boolean } {
   if (m.tracking === "goodbad") {
-    if (raw === "1") return { label: "Good", rag: "green" };
-    if (raw === "0") return { label: "Bad", rag: "red" };
-    return { label: "", rag: null };
+    // ONE rule for a good / bad reading, the grid's own (`stateOf`): the
+    // values grid stores the option's label, "Good" or "Bad", and the
+    // initiative form stored "1" or "0". This read only the second, so a
+    // reading entered in the grid came back empty and every tile, row
+    // and status read "No data" (issue review 2026-12-21, issue 6).
+    const st = stateOf({ kind: "goodbad", options: [] }, raw);
+    return st.rag === null ? { label: "", rag: null } : { label: st.label, rag: st.rag };
   }
   if (m.tracking === "picklist") {
     const op = (m.options ?? []).find((o) => o.label === raw);

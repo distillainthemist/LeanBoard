@@ -219,6 +219,13 @@ describe("reading defaults / metric locations", () => {
     expect(metricLocation({ ...base, driverId: "vd1", driverLink: "leads" }, "init-1", "metrics-9", slots, d)).toMatchObject({ boardId: "init-1", cardId: "kpi-1", driverId: "" });
     expect(metricLocation({ ...base, key: "cost", cadence: "monthly" }, "init-1", "metrics-9", slots, null)).toMatchObject({ boardId: "init-1", cardId: "metrics-9/cost", cadence: "monthly", aggregate: "last" });
     expect(trackingDisplay({ tracking: "goodbad" }, "1")).toEqual({ label: "Good", rag: "green" });
+    // the values grid stores the option's LABEL: read by the same rule
+    // (issue review 2026-12-21, issue 6: it read "No data" on every tile)
+    expect(trackingDisplay({ tracking: "goodbad" }, "Good")).toEqual({ label: "Good", rag: "green" });
+    expect(trackingDisplay({ tracking: "goodbad" }, "Bad")).toEqual({ label: "Bad", rag: "red" });
+    expect(trackingDisplay({ tracking: "goodbad" }, "0")).toEqual({ label: "Bad", rag: "red" });
+    expect(trackingDisplay({ tracking: "goodbad" }, "")).toEqual({ label: "", rag: null });
+    expect(trackingDisplay({ tracking: "goodbad" }, "maybe")).toEqual({ label: "", rag: null });
     expect(trackingDisplay({ tracking: "picklist", options: [{ label: "Late", state: "red" }] }, "Late")).toEqual({ label: "Late", rag: "red" });
     expect(trackingDisplay({ tracking: "picklist", options: [] }, "")).toEqual({ label: "", rag: null });
   });

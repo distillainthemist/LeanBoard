@@ -3,7 +3,7 @@
 // 2026-11-27).
 
 import { describe, expect, it } from "vitest";
-import { DEFAULT_OPTIONS, GOOD_BAD, optionIndexOf, parseCardTracking, removedStatePoints, statePointsFromCells } from "../../../controls/KpiTrendCard/tracking";
+import { axisLabelLines, DEFAULT_OPTIONS, GOOD_BAD, optionIndexOf, parseCardTracking, removedStatePoints, statePointsFromCells } from "../../../controls/KpiTrendCard/tracking";
 
 const isReading = (key: string) => key !== "" && !key.startsWith("spec:");
 
@@ -126,5 +126,25 @@ describe("what the card itself may write for a state card", () => {
     ];
     expect(removedStatePoints(prev, [{ id: "k1" }])).toEqual([{ key: "k2", date: "2026-11-16", shift: "-", value: "" }]);
     expect(removedStatePoints(prev, prev)).toEqual([]);
+  });
+});
+
+// issue review 2026-12-21, issue 5: the axis cut every label at 13
+// characters; a label may now be 32
+describe("an option's label on the state chart's axis", () => {
+  it("is one line when it fits", () => {
+    expect(axisLabelLines("On track")).toEqual(["On track"]);
+    expect(axisLabelLines("Not Yet Commence")).toEqual(["Not Yet Commence"]);
+  });
+  it("takes two lines, broken between words", () => {
+    expect(axisLabelLines("Not Yet Commenced")).toEqual(["Not Yet", "Commenced"]);
+    expect(axisLabelLines("Operational Plan in Development")).toEqual(["Operational Plan", "in Development"]);
+  });
+  it("cuts what two lines do not hold, and a row with room for one", () => {
+    expect(axisLabelLines("Support needed from the group this quarter")).toEqual(["Support needed", "from the group …"]);
+    expect(axisLabelLines("Operational Plan in Development", 1)).toEqual(["Operational Pla…"]);
+  });
+  it("breaks inside a word too long for a line", () => {
+    expect(axisLabelLines("Supercalifragilisticexpialidocious")).toEqual(["Supercalifragili", "sticexpialidoci…"]);
   });
 });

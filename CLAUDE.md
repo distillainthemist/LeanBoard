@@ -623,12 +623,22 @@ workflow (the asset is replaced) and import again.
     `shared/palette.ts`), and a name becomes a colour in one place
     (`paintPaletteColor`, `resolveStatusCodes`). A picklist metric has
     one options editor (`improvement/optionsEditor.ts`,
-    `optionsModel.ts`; a label is 24 characters at most). The app has
+    `optionsModel.ts`; a label is 32 characters at most). The app has
     one Gantt: it takes the kanban's groups in the board and
     initiative scopes, priority headings and one bar an initiative in
     the org scope (`improvement/ganttPriorities.ts`), its window
     arithmetic is `improvement/ganttWindow.ts`, and its card is
-    "Initiatives Gantt". A toolbar's wrap is MEASURED, never guessed
+    "Initiatives Gantt". A good / bad or picklist READING becomes words
+    and a state by ONE rule, `stateOf` (`improvement/vdt/model.ts`):
+    `trackingDisplay` asks it for good / bad. The values grid stores the
+    option's LABEL ("Good", "Bad"); the second reader knew only "1" and
+    "0", so every tile, row and status read "No data" for a reading
+    entered in the grid (issue review 2026-12-21, issue 6). A state is
+    chosen from the grid's drop-down, good / bad and picklist alike. An
+    option's label is 32 characters at most (was 24; Ben, 2026-12-21),
+    drawn on up to three lines in a tile's chip and two on a state
+    chart's axis (`axisLabelLines`); a metric's name on a tile takes two
+    lines, and the cells of a row sit on its bottom so charts stay level. A toolbar's wrap is MEASURED, never guessed
     from a width (`fitToolsRow` in `controls/ActionBoard/editor.ts`).
     CSS goes into a card's picture ONLY through `styleTextForXml`
     (`shared/export/styleText.ts`): a picture is an SVG FILE, and one

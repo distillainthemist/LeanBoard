@@ -359,18 +359,15 @@ export function renderValueGrid(o: GridOpts): GridHandle {
           if (dot) td.appendChild(dot);
         }
         if (stateMode && kind === "actual") {
-          // good / bad cycles on click; a picklist is a select
-          const cur = c.actual.raw ?? "";
+          // a state is chosen from a drop-down, good / bad and a picklist
+          // alike (issue review 2026-12-21, issue 6: good / bad was a
+          // borderless "—" that stepped Good, Bad, none on each press,
+          // and nothing said it was a button). A reading stored in the
+          // initiative form's "1" / "0" shows as its label.
+          const stored = c.actual.raw ?? "";
+          const cur = src.tracking?.kind === "goodbad" && stored !== "" ? stateOf(src.tracking, stored).label : stored;
           if (src.readOnly) td.appendChild(el("span", "app-vg-ro", cur || ""));
-          else if (src.tracking?.kind === "goodbad") {
-            const b = btn(cur || "—", "app-vg-statebtn" + (cur === "" ? " app-vg-statebtn-none" : ""));
-            b.title = "Click to cycle: Good → Bad → none";
-            b.addEventListener("click", () => {
-              const next = cur === "" ? "Good" : cur === "Good" ? "Bad" : null;
-              enterState(c, next);
-            });
-            td.appendChild(b);
-          } else {
+          else {
             const sel = el("select", "app-vg-in app-vg-statesel") as HTMLSelectElement;
             const none = el("option", "", "—") as HTMLOptionElement;
             none.value = "";
@@ -499,7 +496,7 @@ export function renderValueGrid(o: GridOpts): GridHandle {
     wrap.appendChild(scroll);
     // footer: paste hint · csv · host extras
     const foot = el("div", "app-vg-foot");
-    foot.appendChild(el("span", "app-cp-muted app-vg-hint", src.readOnly ? "Read-only." : stateMode ? (src.tracking?.kind === "goodbad" ? "Click a period to cycle Good → Bad → none." : "Pick a state per period; paste a row of labels from Excel into any cell.") : "Grey = carried forward from the previous period (or the level plan). Paste a block from Excel into any cell."));
+    foot.appendChild(el("span", "app-cp-muted app-vg-hint", src.readOnly ? "Read-only." : stateMode ? "Pick a state per period; paste a row of labels from Excel into any cell." : "Grey = carried forward from the previous period (or the level plan). Paste a block from Excel into any cell."));
     const csv = btn("CSV", "app-link");
     csv.addEventListener("click", () => {
       const text = stateMode

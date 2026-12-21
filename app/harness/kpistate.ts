@@ -18,6 +18,7 @@ const cells = (values: string[]) => values.map((value, i) => ({ key: `k${i}`, da
 seed("b1", "plant", cells(["Running", "Running", "Reduced", "Down", "Reduced", "Running", "Running"]));
 seed("b1", "audit", cells(["Good", "Good", "Bad", "Good", "1", "0", "Good"]));
 seed("b1", "switched", cells(["61", "63", "59", "On track", "At risk", "On track"]));
+seed("b1", "plan", cells(["Not Yet Commenced", "Not Yet Commenced", "Operational Plan in Development", "Operational Plan in Development", "Complete"]));
 
 const host = document.getElementById("host")!;
 const theme = defaultTheme();
@@ -52,6 +53,17 @@ mount("plant", "Plant status", {
     { label: "Running", state: "green" },
     { label: "Reduced", state: "amber" },
     { label: "Down", state: "red" },
+  ],
+});
+// a long option's label takes two lines on the axis (issue review
+// 2026-12-21, issue 5)
+mount("plan", "Kangwinan operational plan", {
+  tracking: "picklist",
+  cadence: "weekly",
+  trackingOptions: [
+    { label: "Not Yet Commenced", state: "amber" },
+    { label: "Operational Plan in Development", state: "amber" },
+    { label: "Complete", state: "green" },
   ],
 });
 mount("audit", "Housekeeping audit", { tracking: "goodbad", cadence: "weekly" });
