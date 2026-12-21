@@ -5,6 +5,22 @@ its decision date and enough context to pick it up cold. The phase plans
 (`leanboard-phase5-plan.md`, `leanboard-standard-documents-plan.md`)
 stay the design detail; this is the queue.
 
+## To do: two people editing one card at the same time (Ben, 2026-12-21)
+
+"In general, add the backlog identify risks of people simultaneously
+editing the same card." Raised in the 2026-12-21 issue round (issue 1),
+on finding that a card's record (`ben_outputjson`) is written WHOLE on
+every save (`store/cards.ts`) with no merge in the store: if two people
+change one card in the same moment, the later save may replace the
+earlier. Not yet checked: whether a board guards against it elsewhere
+(a re-read before a save, the `ltk-…-changed` events), and which cards
+are exposed. The work: list every card type by where it keeps its data
+(one record, the dated series, the actions table, its own table), say
+for each what two people at once would lose, and propose what to do
+about those that lose something. The series-backed cards (one row a
+value) and the actions are expected to be safe; that is to be shown,
+not assumed.
+
 ## Built, not released: the Advanced winning conditions card (2026-12-21)
 
 `advanced-conditions-plan-2026-12-21.md`. A new card type: several

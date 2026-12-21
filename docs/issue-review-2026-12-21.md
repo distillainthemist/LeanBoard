@@ -166,7 +166,10 @@ closed as already in the app.
 - **Out of scope:** who added an entry.
 - **Data / schema impact:** none. One card's record holds about a million characters.
 - **Test cases:** the reported scenario: a celebrate-success card with more entries than its limit; the newest on top on the card and the tile; an old one found by a word and by its date.
-- **Ben asked with his answer:** "How would we extend to not be limited to 5000 entries?" Answered in the conversation and recorded below.
+- **Ben asked with his answer:** "How would we extend to not be limited to 5000 entries?" Two ways were set out: (A) roll the oldest entries into archive records of the same card; (B) one row for each entry in the dated series table (`ben_ltkcardseries`, the Advanced winning conditions card's store). The recommendation was neither in this round, with A recorded as the planned extension.
+- **Decided:** B, in this round, NOT the recommendation. Ben, 2026-12-21: "No, build B in this round. In general, add the backlog identify risks of people simultaneously editing the same card."
+- **What B changes in the decision above:** the entries are no longer kept in the card's one record, so the limit of about a million characters goes, each entry is its own write, and an entry is held to what one series row takes (about 4,000 characters). The form it takes (a setting of the Capture card, or a card type of its own) and what happens to lists already kept in a Capture card are put to Ben next, one decision a message.
+- **Backlog, by Ben's direction:** identify the risks of people editing the same card at the same time, across the cards (a card's record is written whole on every save, with no merge in the store).
 
 (to be written as each is decided)
 
