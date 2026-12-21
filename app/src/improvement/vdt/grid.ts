@@ -318,7 +318,11 @@ export function renderValueGrid(o: GridOpts): GridHandle {
       mid.appendChild(home);
     }
     strip.append(prev, mid, next);
-    helpName("imp.values.page", strip);
+    // the callout points at the LABEL in the middle, never at the strip:
+    // the strip runs the grid's whole width, so its marker sat at the far
+    // left and the help list lay over part of it on either side (Ben,
+    // test 3 of the 2026-12-21 round)
+    helpName("imp.values.page", lbl);
     wrap.appendChild(strip);
     const scroll = el("div", "app-vg-scroll");
     const table = el("table", "app-vg-table") as HTMLTableElement;
