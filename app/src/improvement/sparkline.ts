@@ -149,3 +149,90 @@ export function sparklineSvg(values: number[], spec: SparkSpec, colours: SparkCo
   }
   return svg;
 }
+
+// ---- a STATE metric's stepped line (issue review 2026-12-21) ---------------
+// A good / bad or picklist metric showed its latest state as a word in a
+// chip. Ben chose the Objectives chart in miniature in its place (over
+// the recommendation, a strip with the word kept): the options as bands
+// in their colours, top to bottom in their listed order, and a line
+// stepping through them, reading by reading. The word is the tooltip.
+
+export interface StateSparkGeometry {
+  /** One band an option, top to bottom. */
+  rows: { y: number; h: number }[];
+  /** The stepped line: each reading held until the next. */
+  path: { x: number; y: number }[];
+  /** The latest reading's point, or null with none. */
+  end: { x: number; y: number } | null;
+}
+
+/** Lay a state metric's readings out in a `w` × `h` box. `tail`: each
+ *  reading's option, by its place in the list (0 = the first option, at
+ *  the top), oldest first. `n`: how many options. A reading whose place
+ *  is not an option is left out. */
+export function stateSparkGeometry(tail: number[], n: number, w: number, h: number): StateSparkGeometry {
+  const count = Math.max(1, n);
+  const rowH = h / count;
+  const rows = Array.from({ length: count }, (_, i) => ({ y: i * rowH, h: rowH }));
+  const vals = tail.filter((v) => Number.isInteger(v) && v >= 0 && v < count);
+  const yOf = (i: number): number => (i + 0.5) * rowH;
+  const xOf = (k: number): number => (vals.length === 1 ? w / 2 : (k / (vals.length - 1)) * w);
+  const path: { x: number; y: number }[] = [];
+  vals.forEach((v, k) => {
+    path.push({ x: xOf(k), y: yOf(v) });
+    // held until the next reading, then the step
+    if (k < vals.length - 1 && vals[k + 1] !== v) path.push({ x: xOf(k + 1), y: yOf(v) });
+  });
+  const last = vals.length > 0 ? { x: xOf(vals.length - 1), y: yOf(vals[vals.length - 1]) } : null;
+  return { rows, path, end: last };
+}
+
+/** The drawn stepped line. `fills`: each option's colour, top to bottom
+ *  ("" = an option that counts as nothing: plain). */
+export function stateSparkSvg(tail: number[], fills: string[], line: string, w = 120, h = 40, label = ""): SVGSVGElement {
+  const g = stateSparkGeometry(tail, fills.length, w, h);
+  const svg = document.createElementNS(NS, "svg");
+  svg.setAttribute("viewBox", `0 0 ${w} ${h}`);
+  svg.setAttribute("class", "app-spark app-spark-state");
+  svg.setAttribute("preserveAspectRatio", "none");
+  svg.setAttribute("role", "img");
+  if (label !== "") {
+    svg.setAttribute("aria-label", label);
+    const t = document.createElementNS(NS, "title");
+    t.textContent = label;
+    svg.appendChild(t);
+  }
+  g.rows.forEach((row, i) => {
+    const r = document.createElementNS(NS, "rect");
+    r.setAttribute("x", "0");
+    r.setAttribute("y", row.y.toFixed(2));
+    r.setAttribute("width", String(w));
+    r.setAttribute("height", row.h.toFixed(2));
+    const fill = fills[i] ?? "";
+    if (fill === "") r.setAttribute("class", "app-spark-plain");
+    else {
+      r.style.fill = fill;
+      r.style.opacity = "0.26";
+    }
+    svg.appendChild(r);
+  });
+  if (g.path.length > 1) {
+    const pl = document.createElementNS(NS, "polyline");
+    pl.setAttribute("points", g.path.map((p) => `${p.x.toFixed(2)},${p.y.toFixed(2)}`).join(" "));
+    pl.setAttribute("fill", "none");
+    pl.setAttribute("vector-effect", "non-scaling-stroke");
+    pl.style.stroke = line;
+    pl.style.strokeWidth = "1.6";
+    pl.style.strokeLinejoin = "round";
+    svg.appendChild(pl);
+  }
+  if (g.end) {
+    const dot = document.createElementNS(NS, "circle");
+    dot.setAttribute("cx", Math.max(2.5, Math.min(w - 2.5, g.end.x)).toFixed(2));
+    dot.setAttribute("cy", g.end.y.toFixed(2));
+    dot.setAttribute("r", "2.5");
+    dot.style.fill = line;
+    svg.appendChild(dot);
+  }
+  return svg;
+}

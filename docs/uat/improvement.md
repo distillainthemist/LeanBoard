@@ -261,11 +261,11 @@ persona: lead
 modules: improvement/initiativeRow.ts improvement/optionsEditor.ts improvement/vdt/grid.ts style.css
 preconditions: an initiative under a priority with a picklist metric that has an option "Support needed from group" (saved before this release), whose latest reading is that option
 steps:
-1. Read the metric's chip on the initiative's row in the Improvement list, on the priority's tile, and in ▶ Executive summary. Hover it.
+1. Read the metric on the initiative's row in the Improvement list, on the priority's tile, and in ▶ Executive summary. Hover it.
 2. Edit the metric. Click into the long option's name. Try to type more letters, then delete some.
 3. Add an option and type a name longer than 32 characters.
 4. Open Update values for the metric and hover a cell that holds the long option.
-expected: step 1 the chip reads "Support needed from group" from its first letter, on two or three smaller lines; nothing is cut from the front; the hover shows the whole label; a short label such as "On track" looks as it did; step 2 the label is whole and unchanged; a count shows beside it while typing; it cannot grow but can be shortened; step 3 typing stops at 32 characters and the count reads 32/32; step 4 the hover shows the whole label
+expected: step 1 the metric is drawn as a stepped line through bands in its options' colours, ending in the band of "Support needed from group"; there is no chip and no word on the tile (the chip is kept only for a metric with no reading, where it says "No data"); the hover says the metric's name and the whole label; step 2 the label is whole and unchanged; a count shows beside it while typing; it cannot grow but can be shortened; step 3 typing stops at 32 characters and the count reads 32/32; step 4 the hover shows the whole label
 
 ### UAT-IMP-024 — Metrics are named in the board overview
 persona: lead
@@ -452,7 +452,7 @@ steps:
 3. Read the metric on the initiative's row in the Improvement list, and the initiative's status.
 4. On Priorities, open the priority's Objectives tab, press Update values on its own Good / bad metric and choose Bad for this period. Press Done and close the popup. Read the priority's tile.
 5. In Excel, copy a row of four cells reading Good, Bad, Good, Good. In the grid, press a period's drop-down and paste.
-expected: step 1 each period's cell is a drop-down with an arrow, offering empty, Good and Bad, as a picklist metric's cell is; step 2 each chosen cell shows its state with its coloured dot; step 3 the row's metric reads "Bad" in the issue colour, never "No data", and the status counts it; step 4 the tile's metric reads "Bad" in the issue colour; step 5 the four periods take the four states and the note says how many were pasted
+expected: step 1 each period's cell is a drop-down with an arrow, offering empty, Good and Bad, as a picklist metric's cell is; step 2 each chosen cell shows its state with its coloured dot; step 3 the row's metric is a stepped line through a Good band over a Bad band, ending in Bad, never "No data"; its hover says Bad; the status counts it; step 4 the tile's metric is the same stepped line, ending in the Bad band; step 5 the four periods take the four states and the note says how many were pasted
 
 ### UAT-IMP-040 — A long metric name and a long option read whole
 persona: lead
@@ -462,8 +462,8 @@ steps:
 1. Read the two metrics' names on the priority's tile, and on an initiative's row that shows a long-named metric.
 2. Read a tile whose metrics all have short names.
 3. Edit the picklist metric and add the option "Operational Plan in Development". Try to type more.
-4. Enter that option as the latest reading. Read the metric's chip on the tile, and the metric's chart.
-expected: step 1 the long name takes a second line and reads whole (a name too long for two lines is cut at the end of the second); the short name beside it sits one line lower so the two charts are level; step 2 the tile is the height it was; step 3 the option is typed whole, the count reads 31/32, and typing stops at 32; step 4 the chip reads the whole option on up to three smaller lines, and the chart's axis writes it on two lines, "Operational Plan" over "in Development"
+4. Enter that option as the latest reading. Read the metric on the tile, hover it, and read the metric's chart.
+expected: step 1 the long name takes a second line and reads whole (a name too long for two lines is cut at the end of the second); the short name beside it sits one line lower so the two charts are level; step 2 the tile is the height it was; step 3 the option is typed whole, the count reads 31/32, and typing stops at 32; step 4 the tile draws the metric as a stepped line ending in that option's band; the hover says the whole option; the chart's axis writes it on two lines, "Operational Plan" over "in Development"
 
 ### UAT-IMP-041 — Help on the values grid
 persona: lead
@@ -489,3 +489,15 @@ steps:
 5. Narrow the window until the bar's buttons lose their words.
 6. Open Settings, a meeting board and Documents in turn and read the bar.
 expected: step 1 the bar ends Add action, ⌂ Home, ‹ Back; step 2 the Priorities page with the priority's popup open again, as before; step 3 the Priorities page with no popup, in one press; step 4 Home opens the hub on the tab last used, and Back returns to the Improvement tab; step 5 Home shows as ⌂ alone, like the others; step 6 each shows one Home and no Back, as before
+
+### UAT-IMP-043 — A state metric's tile is a stepped line
+persona: lead
+modules: improvement/sparkline.ts improvement/metricValues.ts improvement/initiativeRow.ts
+preconditions: a picklist metric with at least four readings that moved between options, some sharing a colour; a good / bad metric with readings of both; a state metric with no reading; a number metric
+steps:
+1. Read the picklist metric on a priority's tile, on its initiative's row, and in ▶ Executive summary.
+2. Hover it.
+3. Read the good / bad metric's tile.
+4. Read the state metric with no reading, and the number metric.
+5. Enter a new reading for the picklist metric and close the grid.
+expected: step 1 a stepped line through one band an option, top to bottom in the options' order and each in its colour; each reading is held until the next, then steps; a dot marks the latest; no word; step 2 the hover says the metric's name and the latest option's whole label; step 3 two bands, Good over Bad, and the line stepping between them; step 4 a grey chip reading "No data"; the number metric's sparkline as before; step 5 the line gains the reading at its right end

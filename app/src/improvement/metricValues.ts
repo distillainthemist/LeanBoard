@@ -4,6 +4,7 @@
 // read + one rows read cover every initiative; the result is a map the
 // RAG rollups and the tab's metric column both use.
 
+import { GOOD_BAD, optionIndexOf } from "../../../controls/KpiTrendCard/tracking";
 import { directionOf } from "./templateModel";
 import type { TemplateMetric } from "./templateModel";
 import { OWN_SERIES_BOARD, ownSeriesCard } from "../priorities/model";
@@ -38,6 +39,27 @@ export interface DriverLast {
   /** The cadence its readings are kept at — what "stale" is judged by
    *  (staleMetric.ts, 2026-11-25). Absent: the definition's own. */
   cadence?: StaleCadence;
+  /** The last few readings as stored, oldest first: a state metric's
+   *  stepped line is drawn from them (2026-12-21). */
+  rawTail?: string[];
+  /** …or, for a good / bad or picklist DRIVER, already as states. */
+  states?: StateTail;
+}
+
+/** A state metric's last readings for its tile's stepped line: each
+ *  reading's option by its place in the list (0 = the first), oldest
+ *  first, and each option's state in listed order. */
+export interface StateTail {
+  tail: number[];
+  rags: ("green" | "amber" | "red" | null)[];
+}
+
+/** Stored readings as a state tail. A value that is none of the options
+ *  is left out (`optionIndexOf`, the trend card's own rule). */
+export function stateTailOf(kind: "goodbad" | "picklist", options: { label: string; state: "green" | "amber" | "red" | null | "" }[], raws: string[]): StateTail {
+  const opts = kind === "goodbad" ? GOOD_BAD : options.map((o) => ({ label: o.label, state: (o.state === "" ? null : o.state) as "green" | "amber" | "red" }));
+  const tail = raws.map((r) => optionIndexOf({ kind, options: opts }, r)).filter((i) => i >= 0);
+  return { tail: tail.slice(-SPARK_POINTS), rags: opts.map((o) => o.state ?? null) };
 }
 
 /** How many readings a sparkline shows. */
@@ -60,6 +82,9 @@ export interface MetricValue {
    *  first, and the spec in force. Empty tail = nothing to draw (a
    *  good / bad or picklist metric, or no reading yet). */
   tail: number[];
+  /** A good / bad or picklist metric's readings, for its stepped line
+   *  (2026-12-21). Absent: none, or a number metric. */
+  states?: StateTail;
   usl: number | null;
   lsl: number | null;
   direction: "up" | "down" | "range";
@@ -100,11 +125,12 @@ export function metricValueOf(
   const ended = ml?.display ? ml.display.ends === true : def.tracking === "picklist" && trackingDisplay(def, ml?.raw ?? "").ends === true;
   const stale = !ended && ml && ml.date !== "" ? staleWords(ml.date, ml.cadence ?? def.cadence ?? "weekly", today) : "";
   if (ml?.display) {
-    return { key, name: def.name, unit: "", last: null, display: ml.display.label, target: null, rag: ml.display.rag, starred: def.primary === true, objective: def.objective ?? "", tail: [], usl: null, lsl: null, direction: directionOf(def), stale };
+    return { key, name: def.name, unit: "", last: null, display: ml.display.label, target: null, rag: ml.display.rag, starred: def.primary === true, objective: def.objective ?? "", tail: [], ...(ml.states ? { states: ml.states } : {}), usl: null, lsl: null, direction: directionOf(def), stale };
   }
   if (def.tracking !== "value") {
     const disp = trackingDisplay(def, ml?.raw ?? "");
-    return { key, name: def.name, unit: "", last: null, display: disp.label, target: null, rag: disp.rag, starred: def.primary === true, objective: def.objective ?? "", tail: [], usl: null, lsl: null, direction: directionOf(def), stale };
+    const states = stateTailOf(def.tracking === "goodbad" ? "goodbad" : "picklist", def.options ?? [], ml?.rawTail ?? (ml && ml.raw !== "" ? [ml.raw] : []));
+    return { key, name: def.name, unit: "", last: null, display: disp.label, target: null, rag: disp.rag, starred: def.primary === true, objective: def.objective ?? "", tail: [], ...(states.tail.length > 0 ? { states } : {}), usl: null, lsl: null, direction: directionOf(def), stale };
   }
   const points = doc?.points ?? [];
   const last = ml ? ml.last : points.length > 0 ? points[points.length - 1].value : null;
@@ -192,7 +218,7 @@ export function lastFromCells(
   const lastPt = pts.length > 0 ? pts[pts.length - 1] : null;
   const n = lastPt ? Number(lastPt.value) : NaN;
   const tail = pts.slice(-SPARK_POINTS).map((c) => Number(c.value)).filter((x) => Number.isFinite(x));
-  return { last: Number.isFinite(n) ? n : null, raw: lastPt ? lastPt.value : "", date: lastPt ? lastPt.date : "", spec, tail };
+  return { last: Number.isFinite(n) ? n : null, raw: lastPt ? lastPt.value : "", date: lastPt ? lastPt.date : "", spec, tail, rawTail: pts.slice(-SPARK_POINTS).map((c) => c.value) };
 }
 
 const FAR = "2999-12-31";
@@ -214,7 +240,9 @@ async function readLast(loc: MetricLocation, d: DriverNode | null, m?: Pick<Temp
     let lastPt: { date: string; shift: string; value: string } | null = [...raw].sort((a, b) => (a.date + a.shift < b.date + b.shift ? -1 : 1)).pop() ?? null;
     if (lastPt === null && bounded) lastPt = await latestSeriesCell("vdt", loc.driverId, "actual").catch(() => null);
     const st = stateOf(d.tracking, lastPt ? lastPt.value : "");
-    return { last: null, raw: lastPt ? lastPt.value : "", date: lastPt ? lastPt.date.slice(0, 10) : "", spec: EMPTY_SPEC_SERIES, display: st };
+    const sorted = [...raw].filter((c) => c.value !== "").sort((a, b) => (a.date + a.shift < b.date + b.shift ? -1 : 1));
+    const states = stateTailOf(d.tracking.kind === "goodbad" ? "goodbad" : "picklist", d.tracking.options, sorted.length > 0 ? sorted.map((c) => c.value) : lastPt ? [lastPt.value] : []);
+    return { last: null, raw: lastPt ? lastPt.value : "", date: lastPt ? lastPt.date.slice(0, 10) : "", spec: EMPTY_SPEC_SERIES, display: st, ...(states.tail.length > 0 ? { states } : {}) };
   }
   if (loc.driverId !== "") {
     const [inWindow, spec] = await Promise.all([listDriverPoints(loc.driverId, from, FAR), listSpecSeries("vdt", loc.driverId, FAR).catch(() => EMPTY_SPEC_SERIES)]);

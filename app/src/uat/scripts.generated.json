@@ -6751,13 +6751,13 @@
        ],
        "preconditions": "an initiative under a priority with a picklist metric that has an option \"Support needed from group\" (saved before this release), whose latest reading is that option",
        "steps": [
-        "Read the metric's chip on the initiative's row in the Improvement list, on the priority's tile, and in ▶ Executive summary. Hover it.",
+        "Read the metric on the initiative's row in the Improvement list, on the priority's tile, and in ▶ Executive summary. Hover it.",
         "Edit the metric. Click into the long option's name. Try to type more letters, then delete some.",
         "Add an option and type a name longer than 32 characters.",
         "Open Update values for the metric and hover a cell that holds the long option."
        ],
-       "expected": "step 1 the chip reads \"Support needed from group\" from its first letter, on two or three smaller lines; nothing is cut from the front; the hover shows the whole label; a short label such as \"On track\" looks as it did; step 2 the label is whole and unchanged; a count shows beside it while typing; it cannot grow but can be shortened; step 3 typing stops at 32 characters and the count reads 32/32; step 4 the hover shows the whole label",
-       "hash": "57523a5f",
+       "expected": "step 1 the metric is drawn as a stepped line through bands in its options' colours, ending in the band of \"Support needed from group\"; there is no chip and no word on the tile (the chip is kept only for a metric with no reading, where it says \"No data\"); the hover says the metric's name and the whole label; step 2 the label is whole and unchanged; a count shows beside it while typing; it cannot grow but can be shortened; step 3 typing stops at 32 characters and the count reads 32/32; step 4 the hover shows the whole label",
+       "hash": "2c3b7ee4",
        "changed": "2026-12-21"
       },
       {
@@ -7124,8 +7124,8 @@
         "On Priorities, open the priority's Objectives tab, press Update values on its own Good / bad metric and choose Bad for this period. Press Done and close the popup. Read the priority's tile.",
         "In Excel, copy a row of four cells reading Good, Bad, Good, Good. In the grid, press a period's drop-down and paste."
        ],
-       "expected": "step 1 each period's cell is a drop-down with an arrow, offering empty, Good and Bad, as a picklist metric's cell is; step 2 each chosen cell shows its state with its coloured dot; step 3 the row's metric reads \"Bad\" in the issue colour, never \"No data\", and the status counts it; step 4 the tile's metric reads \"Bad\" in the issue colour; step 5 the four periods take the four states and the note says how many were pasted",
-       "hash": "4436a60a",
+       "expected": "step 1 each period's cell is a drop-down with an arrow, offering empty, Good and Bad, as a picklist metric's cell is; step 2 each chosen cell shows its state with its coloured dot; step 3 the row's metric is a stepped line through a Good band over a Bad band, ending in Bad, never \"No data\"; its hover says Bad; the status counts it; step 4 the tile's metric is the same stepped line, ending in the Bad band; step 5 the four periods take the four states and the note says how many were pasted",
+       "hash": "359a5817",
        "changed": "2026-12-21"
       },
       {
@@ -7144,10 +7144,10 @@
         "Read the two metrics' names on the priority's tile, and on an initiative's row that shows a long-named metric.",
         "Read a tile whose metrics all have short names.",
         "Edit the picklist metric and add the option \"Operational Plan in Development\". Try to type more.",
-        "Enter that option as the latest reading. Read the metric's chip on the tile, and the metric's chart."
+        "Enter that option as the latest reading. Read the metric on the tile, hover it, and read the metric's chart."
        ],
-       "expected": "step 1 the long name takes a second line and reads whole (a name too long for two lines is cut at the end of the second); the short name beside it sits one line lower so the two charts are level; step 2 the tile is the height it was; step 3 the option is typed whole, the count reads 31/32, and typing stops at 32; step 4 the chip reads the whole option on up to three smaller lines, and the chart's axis writes it on two lines, \"Operational Plan\" over \"in Development\"",
-       "hash": "b4323ede",
+       "expected": "step 1 the long name takes a second line and reads whole (a name too long for two lines is cut at the end of the second); the short name beside it sits one line lower so the two charts are level; step 2 the tile is the height it was; step 3 the option is typed whole, the count reads 31/32, and typing stops at 32; step 4 the tile draws the metric as a stepped line ending in that option's band; the hover says the whole option; the chart's axis writes it on two lines, \"Operational Plan\" over \"in Development\"",
+       "hash": "f7785953",
        "changed": "2026-12-21"
       },
       {
@@ -7191,6 +7191,28 @@
        ],
        "expected": "step 1 the bar ends Add action, ⌂ Home, ‹ Back; step 2 the Priorities page with the priority's popup open again, as before; step 3 the Priorities page with no popup, in one press; step 4 Home opens the hub on the tab last used, and Back returns to the Improvement tab; step 5 Home shows as ⌂ alone, like the others; step 6 each shows one Home and no Back, as before",
        "hash": "19f833cc",
+       "changed": "2026-12-21"
+      },
+      {
+       "id": "UAT-IMP-043",
+       "title": "A state metric's tile is a stepped line",
+       "journey": "Journey — issue review 2026-12-21",
+       "persona": "lead",
+       "modules": [
+        "improvement/sparkline.ts",
+        "improvement/metricValues.ts",
+        "improvement/initiativeRow.ts"
+       ],
+       "preconditions": "a picklist metric with at least four readings that moved between options, some sharing a colour; a good / bad metric with readings of both; a state metric with no reading; a number metric",
+       "steps": [
+        "Read the picklist metric on a priority's tile, on its initiative's row, and in ▶ Executive summary.",
+        "Hover it.",
+        "Read the good / bad metric's tile.",
+        "Read the state metric with no reading, and the number metric.",
+        "Enter a new reading for the picklist metric and close the grid."
+       ],
+       "expected": "step 1 a stepped line through one band an option, top to bottom in the options' order and each in its colour; each reading is held until the next, then steps; a dot marks the latest; no word; step 2 the hover says the metric's name and the latest option's whole label; step 3 two bands, Good over Bad, and the line stepping between them; step 4 a grey chip reading \"No data\"; the number metric's sparkline as before; step 5 the line gains the reading at its right end",
+       "hash": "1ac918be",
        "changed": "2026-12-21"
       }
      ]

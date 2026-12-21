@@ -696,8 +696,11 @@ workflow (the asset is replaced) and import again.
     a reading as the FIRST state until 2026-12-21. A picked state is
     saved at once and the cell remembers its write (`enterState`). An
     option's label is 32 characters at most (was 24; Ben, 2026-12-21),
-    drawn on up to three lines in a tile's chip and two on a state
-    chart's axis (`axisLabelLines`); a metric's name on a tile takes two
+    drawn on two lines of a state chart's axis (`axisLabelLines`). A
+    state metric's TILE is a stepped line through its options' bands
+    (`stateSparkSvg`, `stateTailOf`; Ben, 2026-12-21, over the
+    recommendation to keep the word): no word on the tile, the chip
+    only for "No data", the label on hover; a metric's name on a tile takes two
     lines, and the cells of a row sit on its bottom so charts stay level.
     A priority may carry an optional CHART SPAN (`Priority.chartSpan`,
     a `{ span }` entry of the objectives column; issue 8, 2026-12-21):

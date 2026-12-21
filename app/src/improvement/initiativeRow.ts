@@ -24,7 +24,7 @@ import { staleMark } from "./staleMark";
 import { el } from "../../../shared/ui/dom";
 import { pdcaQuadrant } from "../../../shared/ui/actionUi";
 import type { MetricValue } from "./metricValues";
-import { sparklineSvg } from "./sparkline";
+import { sparklineSvg, stateSparkSvg } from "./sparkline";
 import { ActionCounts, PriorityState, StatusResult, statusTag, whyLines } from "./status";
 import { PDCA_TOKENS } from "./templateModel";
 // help callouts: this row is drawn on three screens, so it names its own
@@ -152,6 +152,12 @@ export function metricTile(mv: MetricValue, o: Pick<InitiativeRowOpts, "colour" 
   tile.appendChild(name);
   if (mv.tail.length > 0) {
     tile.appendChild(sparklineSvg(mv.tail, { target: mv.target, usl: mv.usl, lsl: mv.lsl, direction: mv.direction }, { good: o.colour("good"), bad: o.colour("bad"), line: "#26241f" }, 92, h, title));
+  } else if (mv.states && mv.states.tail.length > 0) {
+    // a good / bad or picklist metric: its readings as a stepped line
+    // through the options' bands, the Objectives chart in miniature
+    // (Ben, 2026-12-21, over the recommendation to keep the word in a
+    // chip). The word is the tooltip; the chip stays for no reading
+    tile.appendChild(stateSparkSvg(mv.states.tail, mv.states.rags.map((r) => (r ? o.metricColour(r) : "")), "#26241f", 92, h, title));
   } else {
     // the label reads from its first letter (report 3, 2026-12-08: the
     // chip centred one line and cut it at BOTH ends). A long one takes
