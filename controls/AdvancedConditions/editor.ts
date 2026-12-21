@@ -75,6 +75,7 @@ import {
   RUN_DAYS,
   runEndFor,
   Slot,
+  rowMarking,
   slotWords,
   stepsByShift,
   stepSlot,
@@ -247,6 +248,11 @@ export class AdvancedConditionsEditor {
 
   private byShift(): boolean {
     return stepsByShift(this.cfg);
+  }
+
+  /** The line under a row's name: its own day or night, and who is on. */
+  private markingOf(row: AdvRow): string {
+    return rowMarking(row.grain, this.chosen, this.byShift(), this.crewOf(row, this.chosen.date, cellShift(row.grain, this.chosen)));
   }
 
   private hasFields(): boolean {
@@ -477,8 +483,8 @@ export class AdvancedConditionsEditor {
     grid.appendChild(el("div", "ltk-ac-hd"));
     run.forEach((d, i) => grid.appendChild(this.dayHead(d, tile, i === 0)));
     if (!long) {
-      const byShift = this.byShift();
-      grid.appendChild(el("div", "ltk-ac-hd ltk-ac-widehead", byShift ? (this.chosen.shift === "N" ? "Night" : "Day") : "Mark"));
+      // a plain heading: each row says its own day or night (rowMarking)
+      grid.appendChild(el("div", "ltk-ac-hd ltk-ac-widehead", "Mark"));
     }
     if (long) grid.appendChild(el("div", "ltk-ac-hd"));
     else if (showFields) {
@@ -572,8 +578,8 @@ export class AdvancedConditionsEditor {
       head.appendChild(el("div", "ltk-ac-rowname", name));
     }
     if (!this.longRun()) {
-      const crew = this.crewOf(row, this.chosen.date, cellShift(row.grain, this.chosen));
-      if (crew !== "") head.appendChild(el("div", "ltk-ac-crew", `${crew} on`));
+      const marking = this.markingOf(row);
+      if (marking !== "") head.appendChild(el("div", "ltk-ac-crew", marking));
     }
     return head;
   }
@@ -845,8 +851,8 @@ export class AdvancedConditionsEditor {
         const head = el("div", "ltk-ac-blockhead");
         const name = this.rowName(row);
         head.appendChild(el("div", "ltk-ac-rowname", name !== "" ? `${groupTitle(g)} · ${name}` : groupTitle(g)));
-        const crew = this.crewOf(row, this.chosen.date, cellShift(row.grain, this.chosen));
-        if (crew !== "") head.appendChild(el("div", "ltk-ac-crew", `${crew} on`));
+        const marking = this.markingOf(row);
+        if (marking !== "") head.appendChild(el("div", "ltk-ac-crew", marking));
         block.appendChild(head);
         const conds = conditionsOf(this.cfg, row);
         if (conds.length === 0) block.appendChild(el("div", "ltk-ac-nocond", "No conditions"));

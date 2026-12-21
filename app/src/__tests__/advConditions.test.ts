@@ -11,6 +11,7 @@ import {
   AdvField,
   CellBook,
   cellShift,
+  rowMarking,
   conditionsOf,
   conditionsToSpecific,
   conditionsToStandard,
@@ -287,6 +288,24 @@ describe("the chosen day and shift", () => {
   it("a day row keeps one entry a day, whichever shift the card is on", () => {
     expect(cellShift("day", { date: "2026-12-21", shift: "N" })).toBe("-");
     expect(cellShift("shift", { date: "2026-12-21", shift: "N" })).toBe("N");
+  });
+
+  // one heading over the wide column called a day crew's mark a night's
+  // (Ben, test 3 of the round): each row says its own
+  it("each row says its own day or night, and a day row says Day on a night", () => {
+    const night = { date: "2026-12-21", shift: "N" as const };
+    const day = { date: "2026-12-21", shift: "D" as const };
+    expect(rowMarking("shift", night, true, "Bake C")).toBe("Night · Bake C on");
+    expect(rowMarking("shift", day, true, "Bake A")).toBe("Day · Bake A on");
+    expect(rowMarking("day", night, true, "")).toBe("Day");
+    expect(rowMarking("day", night, true, "Fitters")).toBe("Day · Fitters on");
+    expect(rowMarking("shift", night, true, "")).toBe("Night");
+  });
+
+  it("a card with no night rows says only who is on", () => {
+    const slot = { date: "2026-12-21", shift: "D" as const };
+    expect(rowMarking("day", slot, false, "Bake A")).toBe("Bake A on");
+    expect(rowMarking("day", slot, false, "")).toBe("");
   });
 
   it("opens on the shift the meeting falls in, by the roster's day start", () => {

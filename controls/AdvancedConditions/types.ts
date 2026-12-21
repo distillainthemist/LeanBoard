@@ -462,6 +462,18 @@ export function cellShift(grain: Grain, slot: Slot): CellShift {
   return grain === "shift" ? slot.shift : "-";
 }
 
+/** What a row says it is marking, under its name: "Night · Bake C on",
+ *  "Day". On a card that steps by shift EVERY row says its own day or
+ *  night, because one heading over the wide column called a day crew's
+ *  mark a night's (Ben, test 3 of the round, 2026-12-21): a row with one
+ *  mark a day is marking its DAY whichever shift the card stands on. A
+ *  card with no night rows says only who is on. */
+export function rowMarking(grain: Grain, slot: Slot, byShift: boolean, crew: string): string {
+  const what = !byShift ? "" : cellShift(grain, slot) === "N" ? "Night" : "Day";
+  const who = crew !== "" ? `${crew} on` : "";
+  return [what, who].filter((w) => w !== "").join(" · ");
+}
+
 /** Has the card a row with a day half and a night half? Then the arrows
  *  step by shift (plan, point 7a). */
 export function stepsByShift(cfg: AdvConfig): boolean {
