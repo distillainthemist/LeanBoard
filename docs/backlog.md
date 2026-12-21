@@ -21,27 +21,39 @@ about those that lose something. The series-backed cards (one row a
 value) and the actions are expected to be safe; that is to be shown,
 not assumed.
 
-## Built, not released: the Advanced winning conditions card (2026-12-21)
+## Released in v0.111.0 (2026-12-21)
 
-`advanced-conditions-plan-2026-12-21.md`. A new card type: several
-areas on one card, a row for each roster, conditions over a narrow run
-of days, capture fields for the chosen day or shift. Walked (nine
-points, five design items), built whole, **test round complete
-2026-12-21: twelve tests passed on dev** (tests 1 and 11 on their
-second run; five findings fixed in the round). Dev holds
-`v0.110.0-41-g376ca941`. App-only. Not seen: the hold on a touch
-screen, a real phone, two people at once. What it leaves:
+**The Advanced winning conditions card** (`advanced-conditions-plan-2026-12-21.md`)
+and **the 2026-12-21 issue round** (12 reports, `issue-review-2026-12-21.md`).
+Solution-carrying: one column. What it carried is in
+`release-record.md`. What it LEFT:
 
-- **Set aside, with the reasons in the plan:** a card composed of
-  cards, a freer board grid, a board without borders or gaps. To be
-  looked at again when a request arrives that one card type cannot
-  absorb.
-- **Not built:** crews with their OWN boards feeding this card (it does
-  not read other boards, so a crew that also rates winning conditions
-  on its own board enters them twice); several states on today's
-  winning conditions card; icons on a choice field's options.
-- **Found beside it:** today's card loses a day from its window in the
-  week after clocks go forward (`buildPeriods` walks in milliseconds).
+- **Owed by Ben in production:** tests 11 and 12 of the round, ask to
+  link and its approval, which have never run against Dataverse; the
+  reason SharePoint gives the first time a publish is refused there
+  (why the reported document's approval failed is still not known); a
+  look at the admin table as a site admin.
+- **Left by Ben's split of issue 11:** f (bulk import and export), g
+  (replace a person everywhere; not named in his answer, recorded as
+  left), j. **Declined:** h, i.
+- **Offered and open:** single-field boxes for an initiative's title
+  and start year in the admin table, if its form proves slow there; the
+  owner's cell waiting for a Save press like the other cells (it saves
+  on the choice; my choice, told to Ben, not objected to).
+- **Known limits:** a past NUMBER of exactly 1 or 0 under a metric
+  since changed to good/bad still reads Good or Bad; two options of one
+  colour look alike on a state metric's tile (the cost of the stepped
+  line, named before Ben chose it); a tile's sparkline does not follow
+  a priority's chart span (Ben's choice, test 4).
+- **The Advanced card, set aside with the reasons in its plan:** a card
+  composed of cards, a freer board grid, a board without borders or
+  gaps. **Not built:** crews with their OWN boards feeding the card;
+  several states on today's winning conditions card; icons on a choice
+  field's options. **Found beside it:** today's card loses a day from
+  its window in the week after clocks go forward (`buildPeriods` walks
+  in milliseconds).
+- **Still on hold from the 2026-12-17 round:** issues 10 and 2, with
+  Ben and their reporters; production's test 15 of that round.
 
 ## Released in v0.110.0 (2026-12-19)
 

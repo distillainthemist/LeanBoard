@@ -116,6 +116,73 @@ text stood in `CLAUDE.md` until 2026-12-10 and is unchanged from it.
   review's summary tiles and the task banner heading removed) is
   SOLUTION-CARRYING for the Utilities app only: prod imports the managed
   solution; the LeanBoard app is unchanged. No schema change.
+  v0.111.0 (2026-12-21, SOLUTION-CARRYING: one column,
+  `ben_linkrequestsjson` on `ben_ltkinitiative`; Utilities unchanged.
+  TWO PIECES OF WORK, cut at Ben's word ("Pass, cut the release"): THE
+  ADVANCED WINNING CONDITIONS CARD, `docs/advanced-conditions-plan-2026-12-21.md`,
+  and THE ISSUE REVIEW OF 2026-12-21, `docs/issue-review-2026-12-21.md`
+  (12 reports: one closed by Ben as already in the app, eleven built).
+  WHAT IT CARRIED. **A new card, "Advanced winning conditions":**
+  several areas on one card, a row for each roster, conditions over a
+  narrow run of days with up to four states, capture fields for the
+  chosen day or shift (carried or blank each day, by field), the crew
+  on shift worked out, never stored; today's winning conditions card is
+  untouched. **A new card, "Capture list" (issue 1):** a running list,
+  newest first, each entry dated and stored as its own row of the dated
+  series, so it has no size limit; a limit on what shows, "All entries"
+  with a search; the Capture card is untouched. **Metrics:** a good/bad
+  reading entered in the grid no longer reads "No data" on tiles, rows
+  and status (6, the defect); a state is chosen from a drop-down and
+  saved at once (6); a stored value that is not a reading of the metric
+  as it is tracked now is never drawn or counted; an option's label is
+  32 characters (5, Ben over the recommendation); a metric's name takes
+  two lines on a tile (9); a state metric's TILE is a stepped line
+  through its options' bands, no word (Ben, at test 4, over the
+  recommendation); the values grid has its own "?" (cluster C); a
+  priority may carry an optional chart span, set in Edit objectives and
+  seen by everyone (8). **Documents:** a refused publish is said with
+  SharePoint's reason and can be tried again; "Approved here, not
+  published in SharePoint" shows on the document with "Publish now" and
+  in the health check (3); Edit properties clears a field the person
+  emptied (4). **The shell:** Home beside Back on an initiative's board
+  (10). **Priorities and Improvement:** ASK TO LINK, with approval (12)
+  — a person who may not link an initiative to a priority asks, and
+  those who manage the priority's organisation approve or decline;
+  partly reverses the 2026-11-06 ban on linking upward. THE ADMIN TABLE
+  (2, 11): a year's priorities and initiatives for a site or super
+  admin, each cell opening that thing's own editor, an initiative's
+  actions listed, ticked (one or all) and moved as a set, an action
+  opened in its own dialog, "Close initiative…". PROD: import the
+  managed solution FIRST (the new column), then install the app, then
+  lock older builds — an older bundle saves an initiative without the
+  requests column's guard. Nothing to set. PEOPLE WILL NOTICE: two new
+  card types in the picker; a good/bad or picklist metric's tile is a
+  line, not a word; Home on an initiative's board; "Admin table…" in
+  the ⋮ of Priorities and Improvement for admins; an emptied field in
+  Edit properties is now cleared. SEEN BY BEN ON DEV: the card's twelve
+  tests (1 and 11 on a second run), and the round's tests 1 to 10 and
+  13 to 16 (3 and 14 on a second run after a fix; 15 with three
+  additions he asked for). WENT OUT UNSEEN, and recorded as unseen:
+  tests 11 and 12 of the round — ASK TO LINK AND ITS APPROVAL have never
+  run against Dataverse ("Test in prod", Ben; `askToLink`,
+  `withdrawAsk`, `decideLink` write the new column); the "Publish again"
+  in a step's own dialog, and WHY the reported document's approval was
+  refused (no refusal came back; the first one in production shows
+  SharePoint's reason, and it returns to Ben if it points at the app's
+  publish); two people adding a Capture list entry at once; a Capture
+  list at a closed meeting from before the list existed; the Home
+  button on a narrow window; the admin table as a site admin, if not
+  read through View as; the Advanced card's hold on a touch screen, a
+  real phone, two people at once. FOUND IN THE WALK AND FIXED: the
+  metric drawn as its first state from an old number (test 1); the help
+  list over the grid's markers (3); THE OWNER COULD NOT BE CHANGED FROM
+  THE ADMIN TABLE AT ALL (14: its field box lay over the picker's dialog
+  and dropped the choice; the UAT case had said it saved, unpressed); a
+  move saving each action from the copy held when it was ticked (15).
+  The rules it left are in CLAUDE.md: the Advanced card, the Capture
+  list, the top bar's way out, ASKING TO LINK, the admin table, and the
+  2026-12-21 lines under Documents and Shared UI. The answers for the
+  reporters: `docs/issue-resolutions-2026-12-21.csv`.)
   v0.110.0 (2026-12-19, app-only, no schema; Utilities unchanged: THE
   ISSUE REVIEW OF 2026-12-17, `docs/issue-review-2026-12-17.md`, cut at
   Ben's word ("Cut the release") — the FIRST round run by the revised
