@@ -34,7 +34,7 @@ closed as already in the app.
 | 1 | a2d3d3df-f6fc-f111-a2d0-7ced8da2c4f3 | Capture Card | Enhancement | Design | | | | | Planned |
 | 2 | 680d05e7-f5fc-f111-a2d0-6045bdc41cd5 | Admin interface for priorities and improvement | New capability | Design, cluster A | | | | | Planned |
 | 3 | f88e2bd2-f5fc-f111-a2d0-7c1e528a7b5c | Document approval status | Defect, the refusal's cause not captured; and a design gap (no way to try again) | Design | Build | 3: the dialog, the document and the health report | The cause is unknown and may be wider than one document; the health finding is what would show it | | Planned |
-| 4 | e3249238-f4fc-f111-a2d0-7c1e528a7790 | Unable to remove MOS tag | Design gap | Design | | | | | Planned |
+| 4 | e3249238-f4fc-f111-a2d0-7c1e528a7790 | Unable to remove MOS tag | Design gap | Design | Build | 1: an emptied field is cleared | The rule the ingestion grid, the Excel round trip and the bulk change already follow | | Planned |
 | 5 | f8e37636-edfc-f111-a2d0-70a8a5567eb6 | Metrics picklist options are locked to 24 charters only | Enhancement (a deliberate limit) | Design, cluster B | | | | | Planned |
 | 6 | be8e588e-e8fc-f111-a2d0-6045bdc4133d | Improve Good/Bad Metric Selection and Priorities Dashboard | First part: design gap. Second part: defect | First part: Design, cluster C. Second part: Fix | | | | | Planned |
 | 7 | 29e9d362-d3fc-f111-a2d0-6045bdc4133d | Customisable Plan (Target) Values for Objective Metrics | Not a software problem: already in the app | Close, cluster C | Non-software | | The values grid's Plan row sets a plan for each period; Ben closed it 2026-12-21 | | Closed |
@@ -96,6 +96,16 @@ closed as already in the app.
 - **Out of scope:** telling anyone by message that a publish failed.
 - **Data / schema impact:** none. SharePoint's approval state already arrives with each row.
 - **Test cases:** the reported scenario cannot be forced on dev (a refusal is needed); the dialog's reason and button are tested by a refused publish where one can be made, the overlay's line on a document left pending by hand in SharePoint.
+
+### [e3249238-f4fc-f111-a2d0-7c1e528a7790] Unable to remove MOS tag
+- **Root cause:** Edit properties never writes an empty field ("Empty fields are left unchanged"; `splitAddWrites` in `docs/model.ts` skips an empty editor). The ingestion grid, the Excel round trip and the bulk change already treat a saved value that is emptied as a clear, and `splitAddWrites` writes one for every field type (`clear: true`). The same rule means removing a document's last tag saves nothing.
+- **Options offered:** (1) an emptied field is cleared; (2) a "Clear" link on each field; (3) do nothing.
+- **Decided:** option 1. Ben, 2026-12-21: "An emptied field is cleared". The recommendation.
+- **Change:** in Edit properties a field that had a value, that the person emptied IN THIS SITTING, and that is not required is written as blank, for every field type (tags and people included). The line becomes "A field you empty is cleared". The top box's empty choice reads "None" on a term field that is not required.
+- **Guard:** a term field's saved value arrives a moment after the dialog opens; a field is cleared only when the person changed it, never because its value had not yet arrived.
+- **Out of scope:** an undo for a bulk change.
+- **Data / schema impact:** none.
+- **Test cases:** the reported scenario: a document with a MOS area, the first box set to None, Save; the value is gone and a new version says so. Removing the last tag. A required field cannot be emptied.
 
 (to be written as each is decided)
 
