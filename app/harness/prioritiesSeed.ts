@@ -65,6 +65,9 @@ export async function seed(): Promise<void> {
   // last is short of plan, so the priority reads off track on it alone
   await pri("pr-w2", weipa, "Improve Everyday Respect for Our Teams", "S2", {
     ownMetrics: [{ key: "respect_index", name: "Respect index", objective: "Above 80 by year end", unit: "%", target: 80, lsl: 60, goodDirection: "up", tracking: "value", kind: "own", cadence: "weekly" }],
+    // converted to measures, so "Edit objectives" and its chart span show
+    // (issue review 2026-12-21, issue 8)
+    measures: [{ own: "respect_index" }],
   });
   // (the harness keeps series in seriesStub, not the Dataverse stub)
   seedSeries(OWN_SERIES_BOARD, ownSeriesCard("pr-w2", "respect_index"), [

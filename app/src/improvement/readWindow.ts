@@ -13,7 +13,7 @@
 //    last twelve readings THROUGH TO TODAY (the gap is drawn), unless
 //    the last reading is too old for that to be readable.
 
-import { addBuckets, bucketSpan, BucketCadence, isoDate, parseDay } from "../../../shared/schema/buckets";
+import { addBuckets, bucketSpan, BucketCadence, ChartSpan, isoDate, parseDay, spanBuckets } from "../../../shared/schema/buckets";
 
 /** "Everything": the read is not bounded. */
 export const READ_FROM_START = "1900-01-01";
@@ -62,4 +62,13 @@ export function chartWindow(today: string, cadence: BucketCadence, readingDates:
   const stale = addBuckets(last, cadence, STALE_PERIODS) < bucketSpan(today, cadence).from;
   if (stale) return { from: twelfth, to: bucketSpan(last, cadence).to, asOf: last };
   return { from: twelfth < page.from ? twelfth : page.from, to: page.to, asOf: "" };
+}
+
+/** What a chart reads under a span someone chose (a priority's optional
+ *  chart span, issue review 2026-12-21, issue 8): whole buckets, from
+ *  the span's first to its last; an end left empty is `usual`'s. `cut`:
+ *  the span was longer than a chart draws. */
+export function spanChartWindow(span: ChartSpan, cadence: BucketCadence, usual: ChartWindow): ChartWindow & { cut: boolean } {
+  const b = spanBuckets(span, cadence, { from: bucketSpan(usual.from, cadence).from, to: bucketSpan(usual.to, cadence).from });
+  return { from: b.from, to: bucketSpan(b.to, cadence).to, asOf: "", cut: b.cut };
 }

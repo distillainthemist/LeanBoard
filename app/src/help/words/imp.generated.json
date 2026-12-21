@@ -394,7 +394,7 @@
   {
    "id": "imp.metric",
    "title": "A metric",
-   "rev": "211b3c93",
+   "rev": "9926546f",
    "callouts": [
     {
      "id": "imp.metric.name",
@@ -424,7 +424,7 @@
     {
      "id": "imp.metric.plan",
      "title": "{label}",
-     "text": "The plan is the number the metric should reach."
+     "text": "This plan holds for every period. Set a different one for a period in Update values."
     },
     {
      "id": "imp.metric.limits",
@@ -555,6 +555,53 @@
      "id": "imp.board.files",
      "title": "Attachments and links",
      "text": "Files and links that belong to the initiative sit here."
+    }
+   ]
+  },
+  {
+   "id": "imp.values",
+   "title": "The values grid",
+   "rev": "bbdf1849",
+   "callouts": [
+    {
+     "id": "imp.values.page",
+     "title": "The periods",
+     "text": "Press an arrow to move earlier or later. Press Today to come back."
+    },
+    {
+     "id": "imp.values.plan",
+     "title": "The Plan row",
+     "text": "Type a plan under any period. It carries forward until you type another."
+    },
+    {
+     "id": "imp.values.limits",
+     "title": "Forecast and limits",
+     "text": "These rows work as Plan does. A grey value comes from an earlier period."
+    },
+    {
+     "id": "imp.values.actual",
+     "title": "The Actual row",
+     "text": "Type each period's reading here. The dot shows how it stands against the plan."
+    },
+    {
+     "id": "imp.values.state",
+     "title": "The state",
+     "text": "Choose each period's state from its list."
+    },
+    {
+     "id": "imp.values.paste",
+     "title": "Paste from Excel",
+     "text": "Copy a row of cells in Excel. Then press a cell here and paste."
+    },
+    {
+     "id": "imp.values.csv",
+     "title": "{label}",
+     "text": "Press this to download the values as a file."
+    },
+    {
+     "id": "imp.values.done",
+     "title": "{label}",
+     "text": "Press this to close the grid. The grid saves each value as you enter it."
     }
    ]
   }

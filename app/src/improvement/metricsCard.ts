@@ -31,7 +31,8 @@ import { applySeries, latestSeriesCell, listSeries } from "../store/series";
 import { staleWords } from "./staleMetric";
 import { staleTag } from "./staleMark";
 import { parseDay } from "../../../shared/schema/buckets";
-import { chartWindow, ChartWindow, READ_FROM_START, readFrom } from "./readWindow";
+import { chartWindow, ChartWindow, READ_FROM_START, readFrom, spanChartWindow } from "./readWindow";
+import { ChartSpan, SPAN_MAX_BUCKETS } from "../../../shared/schema/buckets";
 import { listSpecSeries } from "../store/driverSeries";
 import { diffPoints, pointsFromCells } from "../store/seriesMap";
 import { ragPaletteKey } from "../priorities/model";
@@ -72,6 +73,9 @@ interface Row {
   stale: string;
   /** The page around today — where the values grid opens. */
   page: { from: string; to: string };
+  /** A chosen span was longer than a chart draws: it shows its last
+   *  periods, and says so. */
+  spanCut: boolean;
 }
 
 /** The tracking a metric row is measured under. */
@@ -109,6 +113,12 @@ export interface MetricsCardSource {
   noteFor?: (m: TemplateMetric) => string;
   /** A button in this metric's title strip ("Open initiative"). */
   titleActionFor?: (m: TemplateMetric) => { label: string; title?: string; run: () => void } | null;
+  /** A span the host chose for every chart (a priority's optional
+   *  chart span, issue review 2026-12-21, issue 8). Absent = each chart
+   *  is the standard view. Only a host with NO stored picture hands one
+   *  in: an initiative's board and a meeting's card keep the standard
+   *  view, because their picture is everyone's. */
+  span?: ChartSpan;
 }
 
 /** An initiative's board, or an initiative template's: the list there
@@ -178,7 +188,9 @@ export function mountMetricsCard(opts: CardMount & { source?: MetricsCardSource 
     const d = seriesDriver(m, drivers);
     const loc = opts.source ? opts.source.locate(m, d) : metricLocation(m, opts.boardId, opts.cardId, slots, d);
     const source = sourceFor(m, loc, d);
-    const origin = pageOriginAround(ref(), loc.cadence);
+    // a chosen span: the grid opens on its last page
+    const span = opts.source?.span ?? null;
+    const origin = pageOriginAround(span && span.to !== "" ? span.to : ref(), loc.cadence);
     const cols = pageColumns(loc.cadence, origin);
     const tracking = trackingFor(m, d);
     // a past meeting reads no later than its own day
@@ -203,7 +215,9 @@ export function mountMetricsCard(opts: CardMount & { source?: MetricsCardSource 
       if (old && old.date.slice(0, 10) <= until()) dates = [old.date];
     }
     const newest = dates.reduce((a, b) => (b > a ? b : a), "");
-    return { m, loc, driver: d, leads: ledDriver(m, drivers)?.name ?? "", source, cells, lastRaw, tracking, win: chartWindow(ref(), loc.cadence, dates, page), page, stale: tracking && stateOf(tracking, lastRaw).ends === true ? "" : staleWords(newest, loc.cadence, ref()) };
+    const usual = chartWindow(ref(), loc.cadence, dates, page);
+    const chosen = span ? spanChartWindow(span, loc.cadence, usual) : null;
+    return { m, loc, driver: d, leads: ledDriver(m, drivers)?.name ?? "", source, cells, lastRaw, tracking, win: chosen ?? usual, spanCut: chosen?.cut === true, page, stale: tracking && stateOf(tracking, lastRaw).ends === true ? "" : staleWords(newest, loc.cadence, ref()) };
   };
 
   const load = async () => {
@@ -305,8 +319,10 @@ export function mountMetricsCard(opts: CardMount & { source?: MetricsCardSource 
     editors.push(ed);
     ed.setTheme(opts.theme);
     const lastSeen = r.win.asOf !== "" ? ` · last reading ${parseDay(r.win.asOf).toLocaleDateString(undefined, { day: "numeric", month: "short", year: "numeric" })}` : "";
-    ed.setChrome(`${r.m.primary ? "★ " : ""}${r.m.name}${r.driver ? " · VDT" : ""}\n${r.loc.cadence}${r.driver ? ` · from value driver ${r.driver.name}` : r.leads !== "" ? ` · leads ${r.leads}` : ""}${sourceNote(r.m)}${lastSeen}`, "");
+    const cutNote = r.spanCut ? ` · the last ${SPAN_MAX_BUCKETS} periods of the span` : "";
+    ed.setChrome(`${r.m.primary ? "★ " : ""}${r.m.name}${r.driver ? " · VDT" : ""}\n${r.loc.cadence}${r.driver ? ` · from value driver ${r.driver.name}` : r.leads !== "" ? ` · leads ${r.leads}` : ""}${sourceNote(r.m)}${lastSeen}${cutNote}`, "");
     ed.setTrendAsOf(r.win.asOf);
+    ed.setTrendSpan(opts.source?.span ?? null);
     ed.setReadOnly(readOnlyOf(r.m));
     ed.setPeople(opts.people);
     ed.setActions(opts.actions);

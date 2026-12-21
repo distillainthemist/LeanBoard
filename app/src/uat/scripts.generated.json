@@ -7016,6 +7016,28 @@
        "expected": "step 1 the long name takes a second line and reads whole (a name too long for two lines is cut at the end of the second); the short name beside it sits one line lower so the two charts are level; step 2 the tile is the height it was; step 3 the option is typed whole, the count reads 31/32, and typing stops at 32; step 4 the chip reads the whole option on up to three smaller lines, and the chart's axis writes it on two lines, \"Operational Plan\" over \"in Development\"",
        "hash": "b4323ede",
        "changed": "2026-12-21"
+      },
+      {
+       "id": "UAT-IMP-041",
+       "title": "Help on the values grid",
+       "journey": "Journey — issue review 2026-12-21",
+       "persona": "lead",
+       "modules": [
+        "improvement/vdt/grid.ts",
+        "improvement/vdt/gridDialog.ts",
+        "help/words/imp.generated.json"
+       ],
+       "preconditions": "an initiative with a Value vs target metric that has Plan ticked, and a Status picklist metric; a priority with a metric of its own; a board with a trend card",
+       "steps": [
+        "On the initiative's Metrics card press Update values on the Value vs target metric. Press \"?\" at the right of the grid's title.",
+        "Read the list. Press Escape, then Done.",
+        "Open Update values on the picklist metric and press \"?\".",
+        "Open the same grid from the priority's Objectives tab, and from the trend card on a board. Press \"?\" in each.",
+        "Edit a metric, and press \"?\" on the Edit metric popup. Read the callout for Plan (target)."
+       ],
+       "expected": "step 1 numbered markers stand on the arrows, the Plan row, the Actual row, the paste hint, CSV and Done, with a list beside them; a dot marks the \"?\" until it has been opened once; step 2 the list says a plan typed under a period carries forward, and that the grid saves each value as it is entered; Escape closes help and leaves the grid open; step 3 the list has \"The state\" in place of the Plan and Actual rows; step 4 the \"?\" is there and reads the same on all three roads; step 5 the callout reads \"This plan holds for every period. Set a different one for a period in Update values.\"",
+       "hash": "90fa710b",
+       "changed": "2026-12-21"
       }
      ]
     }
@@ -8613,6 +8635,36 @@
        "expected": "step 1 the list of reads has no line for initiatives' updates; step 2 the popup opens as fast as before; on Updates the blocks draw at once with \"Loading…\" where a latest update will be, and the words arrive a moment later from one read.",
        "hash": "b38fa916",
        "changed": "2026-12-18"
+      }
+     ]
+    },
+    {
+     "title": "Journey — issue review 2026-12-21",
+     "cases": [
+      {
+       "id": "UAT-PRI-065",
+       "title": "A priority's optional chart span",
+       "journey": "Journey — issue review 2026-12-21",
+       "persona": "orgowner",
+       "modules": [
+        "priorities/measuresTab.ts",
+        "priorities/model.ts",
+        "improvement/metricsCard.ts",
+        "improvement/readWindow.ts",
+        "store/priorities.ts"
+       ],
+       "preconditions": "a priority you manage, converted to measures, with a weekly or monthly metric of its own that has readings, and a yearly one; a second account, or View as a user, to read it",
+       "steps": [
+        "Open the priority's Objectives tab and read its charts. Press Edit objectives.",
+        "In \"Chart span\" choose a From date at the start of next year and leave To empty. Press Done.",
+        "Press Edit objectives, set a To date two years after the From, and press Done. Read both charts.",
+        "Press Update values on a chart.",
+        "As the second person, open the same priority's Objectives tab.",
+        "As the owner, press Edit objectives and press ✕ beside the dates. Press Done."
+       ],
+       "expected": "step 1 the charts are the usual view, built around today, and the panel shows \"Chart span\" with two empty date boxes and no ✕; step 2 a grey line reads \"Charts show from <date>.\" and each chart starts at that date's period; step 3 the line reads \"Charts show <date> to <date>.\", the monthly chart runs over those months and the yearly chart over the years the span touches; step 4 the grid opens on the page that holds the span's last date; step 5 the same line and the same charts, with no date boxes to change; step 6 the line goes and the charts are the usual view again",
+       "hash": "55763118",
+       "changed": "2026-12-21"
       }
      ]
     }

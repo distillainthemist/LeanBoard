@@ -122,7 +122,7 @@ The unit follows each number, such as min or %.
 Tick the rows the grid should take for each period, besides the actual reading.
 
 ### imp.metric.plan — {label}
-The plan is the number the metric should reach.
+This plan holds for every period. Set a different one for a period in Update values.
 
 ### imp.metric.limits — The limits
 A reading beyond a limit shows red. Leave a limit empty to have none.
@@ -201,3 +201,33 @@ same: imp.board.band.add
 
 ### imp.board.files — Attachments and links
 Files and links that belong to the initiative sit here.
+
+## imp.values — The values grid
+covers: improvement/vdt/grid.ts improvement/vdt/gridDialog.ts
+> One dialog, opened by "Update values" on a priority's metric, an
+> initiative's metric and a trend card (issue review 2026-12-21: one
+> person did not find the Plan row, the state cell or the paging).
+
+### imp.values.page — The periods
+Press an arrow to move earlier or later. Press Today to come back.
+
+### imp.values.plan — The Plan row
+Type a plan under any period. It carries forward until you type another.
+
+### imp.values.limits — Forecast and limits
+These rows work as Plan does. A grey value comes from an earlier period.
+
+### imp.values.actual — The Actual row
+Type each period's reading here. The dot shows how it stands against the plan.
+
+### imp.values.state — The state
+Choose each period's state from its list.
+
+### imp.values.paste — Paste from Excel
+Copy a row of cells in Excel. Then press a cell here and paste.
+
+### imp.values.csv — {label}
+Press this to download the values as a file.
+
+### imp.values.done — {label}
+Press this to close the grid. The grid saves each value as you enter it.

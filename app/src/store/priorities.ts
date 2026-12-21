@@ -18,7 +18,7 @@ import {
   AssignmentStatus,
   isAssignmentStatus,
   isPriorityStatus,
-  parseObjectives, parseOwnMetrics, parseMeasures, objectivesJson,
+  parseObjectives, parseOwnMetrics, parseMeasures, parseChartSpan, objectivesJson,
   parsePlacements,
   OrgRef,
   Pillar,
@@ -165,6 +165,7 @@ function priorityFromRow(
     ownMetrics: parseOwnMetrics(row.ben_objectivesjson),
     // undefined until "Convert measures" has run on it (report 20)
     measures: parseMeasures(row.ben_objectivesjson) ?? undefined,
+    chartSpan: parseChartSpan(row.ben_objectivesjson),
     placements: parsePlacements(row.ben_placementsjson),
   };
 }

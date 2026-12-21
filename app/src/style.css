@@ -3257,6 +3257,14 @@ button.app-doclist-hsort:hover { color: var(--app-accent, #2563eb); }
 .app-ms-gonenote { font-size: 12.5px; color: #92610f; margin-bottom: 8px; }
 .app-ms-charts .app-cp-ov-owncharts { margin-top: 0; }
 .app-ms-head { display: flex; align-items: center; gap: 10px; }
+/* a priority's optional chart span (issue review 2026-12-21, issue 8):
+   one row under the panel's head; on the charts, one grey line saying it */
+.app-ms-span { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; margin: 2px 0 10px; }
+.app-ms-span:empty { display: none; }
+.app-ms-spanlabel { font-size: 12px; font-weight: 600; color: #57534a; }
+.app-ms-spandate { width: 150px; }
+.app-ms-spanclear { padding: 4px 9px; }
+.app-ms-spannote { font-size: 12px; color: #6b665c; margin: 0 0 6px; }
 .app-ms-title { font-weight: 700; font-size: 14px; color: #26241f; }
 .app-ms-count { font-size: 12.5px; color: #6d675c; margin-right: auto; }
 .app-ms-rows { display: flex; flex-direction: column; gap: 4px; }

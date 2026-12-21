@@ -136,6 +136,7 @@ export function mountOwnMetrics(o: OwnMetricsOpts): { refresh: () => void } {
       onSave: () => undefined,
       onActions: () => undefined,
       source: {
+        span: p.chartSpan,
         metrics: metrics.map((m) => ({ ...m })),
         site,
         locate: (m, d) => ownMetricLocation(p.id, m, d),

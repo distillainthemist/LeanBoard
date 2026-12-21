@@ -21,6 +21,7 @@ export { atArea, companyKey, isDescendant, isNoOrg, ORG_LEVELS, orgFromKey, orgK
 export type { OrgLevel, OrgRef } from "../../../shared/schema/orgAddress";
 import { isDescendant, orgKey, orgLevel, orgName, orgParent, orgPath, orgRef, sameOrg } from "../../../shared/schema/orgAddress";
 import type { OrgLevel, OrgRef } from "../../../shared/schema/orgAddress";
+import { ChartSpan, chartSpanOf } from "../../../shared/schema/buckets";
 
 /** The link picker's shape (Ben, 2026-08-29): priorities grouped by the
  *  org level they belong to, ordered top-down (company → the
@@ -208,6 +209,11 @@ export interface Priority {
   /** With no primary initiative: the metrics picked from the linked
    *  initiatives as this priority's objectives (issue 8, 2026-11-16). */
   objectives: PriorityObjective[];
+  /** An optional span for the charts of its Objectives tab (issue review
+   *  2026-12-21, issue 8): set by those who manage the priority, seen by
+   *  everyone. Absent = each chart is the standard view. Kept in the one
+   *  objectives column as a `{ span }` entry. */
+  chartSpan?: ChartSpan;
   /** Metrics defined ON the priority (2026-11-18): its own objectives,
    *  shown ahead of its initiatives'. Stored beside the picks in the one
    *  objectives column; their readings live in the series table at
@@ -364,7 +370,8 @@ export function parseMeasures(raw: unknown): Measure[] | null {
  *  then the picks. "" when it has nothing and is not converted. A build
  *  older than 2026-11-27 reads the entries, drops the mark when it
  *  saves, and the priority is back on the old rule — lock older builds. */
-export function objectivesJson(p: Pick<Priority, "objectives" | "ownMetrics" | "measures">): string {
+export function objectivesJson(p: Pick<Priority, "objectives" | "ownMetrics" | "measures" | "chartSpan">): string {
+  const span: unknown[] = p.chartSpan && (p.chartSpan.from !== "" || p.chartSpan.to !== "") ? [{ span: { from: p.chartSpan.from, to: p.chartSpan.to } }] : [];
   const defs = (p.ownMetrics ?? []).slice(0, OWN_METRIC_CAP).map((m) => {
     const { primary: _starred, ...rest } = m;
     return rest;
@@ -382,10 +389,33 @@ export function objectivesJson(p: Pick<Priority, "objectives" | "ownMetrics" | "
       } else entries.push({ initiativeId: m.initiativeId, metricKey: m.metricKey });
     }
     for (const d of defs) if (!written.has(d.key)) entries.push({ own: d });
-    return JSON.stringify(entries);
+    return JSON.stringify([...entries, ...span]);
   }
   const own = defs.map((d) => ({ own: d }));
-  return own.length + p.objectives.length > 0 ? JSON.stringify([...own, ...p.objectives]) : "";
+  return own.length + p.objectives.length + span.length > 0 ? JSON.stringify([...own, ...p.objectives, ...span]) : "";
+}
+
+/** A priority's chart span: the `{ span: { from, to } }` entry of the
+ *  objectives column, or undefined. A build older than 2026-12-21 reads
+ *  the other entries, drops this one when it saves, and the charts are
+ *  the standard view again — lock older builds. */
+export function parseChartSpan(raw: unknown): ChartSpan | undefined {
+  let v: unknown = raw;
+  if (typeof v === "string") {
+    try {
+      v = JSON.parse(v || "[]");
+    } catch {
+      return undefined;
+    }
+  }
+  if (!Array.isArray(v)) return undefined;
+  for (const x of v) {
+    if (!x || typeof x !== "object") continue;
+    const sp = (x as Record<string, unknown>).span as Record<string, unknown> | undefined;
+    if (!sp || typeof sp !== "object") continue;
+    return chartSpanOf(typeof sp.from === "string" ? sp.from : "", typeof sp.to === "string" ? sp.to : "") ?? undefined;
+  }
+  return undefined;
 }
 
 /** The series table's "board" for a priority's own readings (the value

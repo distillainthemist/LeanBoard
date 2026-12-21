@@ -28,6 +28,7 @@ import { chartedMeasures, GONE_WORDS, hasMeasure, measureRows, moveMeasure, room
 import { MEASURE_CAP, Measure, OWN_SERIES_BOARD, Priority, isOwnMeasure, ragPaletteKey } from "./model";
 import type { TemplateMetric } from "../improvement/templateModel";
 import { defaultTheme } from "../../../shared/tokens";
+import { chartSpanOf, parseDay } from "../../../shared/schema/buckets";
 import { helpName } from "../help/help";
 
 export interface MeasureChoice {
@@ -83,8 +84,11 @@ export function mountMeasures(o: MeasuresOpts): void {
   // the two views: the bar holds the one button that swaps them
   const bar = el("div", "app-ms-bar");
   const chartsBox = helpName("pri.popup.obj.charts", el("div", "app-ms-charts"));
+  // the priority's optional chart span (issue review 2026-12-21, issue
+  // 8): set here by those who manage it, seen by everyone on the charts
+  const spanBox = helpName("pri.popup.obj.span", el("div", "app-ms-span"));
   const panel = el("div", "app-ms-panel");
-  panel.append(head, rowsBox, addBox, err, ownHead, ownHost);
+  panel.append(head, spanBox, rowsBox, addBox, err, ownHead, ownHost);
   o.host.append(bar, chartsBox, panel);
   const mayArrange = o.canManage || o.canEditOwn;
   let view: "charts" | "panel" = "charts";
@@ -118,6 +122,13 @@ export function mountMeasures(o: MeasuresOpts): void {
       );
     }
     if (drawn.length === 0) return;
+    // a span is someone's choice, not the usual view: the charts say so
+    const sp = p.chartSpan;
+    if (sp) {
+      const day = (d: string): string => parseDay(d).toLocaleDateString(undefined, { day: "numeric", month: "short", year: "numeric" });
+      const words = sp.from !== "" && sp.to !== "" ? `${day(sp.from)} to ${day(sp.to)}` : sp.from !== "" ? `from ${day(sp.from)}` : `to ${day(sp.to)}`;
+      chartsBox.appendChild(helpName("pri.popup.obj.spannote", el("div", "app-ms-spannote", `Charts show ${words}.`)));
+    }
     // a referenced measure's readings live on its initiative's board:
     // which card holds them is in that board's manifest
     const refs = drawn.filter((d): d is Extract<typeof d, { kind: "ref" }> => d.kind === "ref");
@@ -160,6 +171,7 @@ export function mountMeasures(o: MeasuresOpts): void {
       onSave: () => undefined,
       onActions: () => undefined,
       source: {
+        span: p.chartSpan,
         // a star is an initiative's word, not the priority's
         metrics: drawn.map((d) => {
           const { primary: _star, ...rest } = d.metric;
@@ -260,6 +272,51 @@ export function mountMeasures(o: MeasuresOpts): void {
     if (!(e.target instanceof Element) || e.target.closest(".app-ms-menu, .app-ms-kebab") === null) closeMenus();
   });
 
+  /** The chart span's row: two date boxes and a ✕ that clears both. It
+   *  saves as it goes, like the list; a date still being typed is not
+   *  one, and saves nothing. */
+  const paintSpan = () => {
+    clear(spanBox);
+    if (!o.canManage) return;
+    const from = el("input", "app-input app-ms-spandate") as HTMLInputElement;
+    const to = el("input", "app-input app-ms-spandate") as HTMLInputElement;
+    for (const b of [from, to]) b.type = "date";
+    from.value = p.chartSpan?.from ?? "";
+    to.value = p.chartSpan?.to ?? "";
+    from.setAttribute("aria-label", "Chart span from");
+    to.setAttribute("aria-label", "Chart span to");
+    const clearBtn = btn("✕", "app-btn app-ms-spanclear");
+    clearBtn.title = "Clear the span: the charts go back to the standard view";
+    clearBtn.setAttribute("aria-label", "Clear the chart span");
+    const store = async (next: ReturnType<typeof chartSpanOf>) => {
+      const was = p.chartSpan;
+      if ((next?.from ?? "") === (was?.from ?? "") && (next?.to ?? "") === (was?.to ?? "")) return;
+      if (next === null) delete p.chartSpan;
+      else p.chartSpan = next;
+      err.textContent = "";
+      try {
+        await o.save();
+      } catch (e) {
+        if (was === undefined) delete p.chartSpan;
+        else p.chartSpan = was;
+        err.textContent = `The span was not saved: ${e instanceof Error ? e.message : String(e)}`;
+      }
+      if (spanBox.isConnected) paintSpan();
+    };
+    const changed = () => {
+      // an emptied box clears that end; a part-typed date waits
+      const partTyped = [from, to].some((b) => b.value === "" && !b.validity.valid);
+      if (!partTyped) void store(chartSpanOf(from.value, to.value));
+    };
+    from.addEventListener("change", changed);
+    to.addEventListener("change", changed);
+    clearBtn.addEventListener("click", () => void store(null));
+    spanBox.append(el("span", "app-ms-spanlabel", "Chart span"), from, el("span", "app-cp-muted", "to"), to);
+    // the ✕ only where there is a span to clear (a button's own display
+    // rule beats the `hidden` attribute)
+    if (p.chartSpan !== undefined) spanBox.appendChild(clearBtn);
+  };
+
   const paint = () => {
     if (view !== "panel") return;
     const measures = list();
@@ -280,6 +337,7 @@ export function mountMeasures(o: MeasuresOpts): void {
     }
     // "Done" ends the row, where "Measures" was
     head.appendChild(swapButton());
+    paintSpan();
     // ---- the list ---------------------------------------------------------
     clear(rowsBox);
     if (measures.length === 0) rowsBox.appendChild(el("div", "app-cp-muted", "No measure set"));

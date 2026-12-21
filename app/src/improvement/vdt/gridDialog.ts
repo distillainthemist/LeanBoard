@@ -3,6 +3,9 @@
 // the improvement chunk stays out of a board's first paint.
 
 import { el } from "../../../../shared/ui/dom";
+import { helpButton, helpName } from "../../help/help";
+import { helpShapes } from "../../help/dot";
+import IMP_SHAPES from "../../help/shapes/imp.generated.json";
 import { paletteMap } from "../../../../shared/palette";
 import { appPalettes } from "../../store/config";
 import { ragPaletteKey } from "../../priorities/model";
@@ -10,6 +13,8 @@ import { Cadence, CADENCE_LABELS, DriverTracking, NodeFormat } from "./model";
 import { cardGridSource, driverGridSource, renderValueGrid } from "./grid";
 import { GridLevel } from "./gridModel";
 import { SpecRows } from "../../../../shared/schema/specSeries";
+
+helpShapes(IMP_SHAPES);
 
 export interface GridDialogOpts {
   title: string;
@@ -40,7 +45,11 @@ export async function openValueGridDialog(o: GridDialogOpts): Promise<void> {
   const scrim = el("div", "app-modal-overlay");
   const box = el("div", "app-modal app-modal-wide app-vg-modal");
   const head = el("div", "app-modal-title", o.title);
-  box.appendChild(head);
+  // its own "?" (issue review 2026-12-21): the grid covers the top bar,
+  // and it was the one popup here that said nothing about itself
+  const titleRow = el("div", "app-modal-titlerow");
+  titleRow.append(head, helpButton("imp.values", box));
+  box.appendChild(titleRow);
   box.appendChild(
     el(
       "div",
@@ -73,7 +82,7 @@ export async function openValueGridDialog(o: GridDialogOpts): Promise<void> {
     csvName: o.title.replace(/[^a-z0-9]+/gi, "-").toLowerCase() || "kpi-values",
   });
   const foot = el("div", "app-modal-footer");
-  const close = el("button", "app-btn app-btn-primary", "Done") as HTMLButtonElement;
+  const close = helpName("imp.values.done", el("button", "app-btn app-btn-primary", "Done") as HTMLButtonElement);
   close.type = "button";
   close.addEventListener("click", () => {
     close.disabled = true;

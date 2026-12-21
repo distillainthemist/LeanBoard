@@ -96,11 +96,68 @@ export function trendWindow(dates: string[], cadence: BucketCadence, today: stri
     buckets.push(cur);
     cur = addBuckets(cur, cadence, 1);
   }
-  // a quarter's label is its months ("Jan–Mar 26"), twice a month's
-  // width: every other one is named
+  return { from, to, buckets, labelEvery: labelEveryFor(cadence, buckets.length) };
+}
+
+/** Label every nth bucket. A quarter's label is its months ("Jan–Mar
+ *  26"), twice a month's width: every other one is named. */
+function labelEveryFor(cadence: BucketCadence, count: number): number {
   const base = cadence === "shiftly" || cadence === "daily" ? 7 : cadence === "weekly" || cadence === "quarterly" ? 2 : 1;
-  const labelEvery = Math.max(base, Math.ceil(buckets.length / 13));
-  return { from, to, buckets, labelEvery };
+  return Math.max(base, Math.ceil(count / 13));
+}
+
+// ---- a span someone chose (issue review 2026-12-21, issue 8) --------------
+// A priority may carry a chart span for its Objectives tab: a From and a
+// To, either left empty. With none, a chart is the standard view above.
+
+/** A chosen span. "" = that end is left to the chart. */
+export interface ChartSpan {
+  from: string;
+  to: string;
+}
+
+/** The most buckets a chart draws; a longer span keeps its LAST ones. */
+export const SPAN_MAX_BUCKETS = 400;
+
+const isDay = (d: string): boolean => /^\d{4}-\d{2}-\d{2}$/.test(d);
+
+/** A span from two date boxes: null when neither holds a whole date (a
+ *  year still being typed is not a date); the two swapped when the
+ *  From is after the To. */
+export function chartSpanOf(from: string, to: string): ChartSpan | null {
+  const f = isDay(from) ? from : "";
+  const t = isDay(to) ? to : "";
+  if (f === "" && t === "") return null;
+  return f !== "" && t !== "" && f > t ? { from: t, to: f } : { from: f, to: t };
+}
+
+/** The first and last bucket STARTS a span covers at a cadence. An end
+ *  left empty is the standard view's (`natural`, bucket starts); a span
+ *  that then starts after its end, or ends before its start, runs the
+ *  cadence's floor from the end it has. `cut`: it was longer than a
+ *  chart draws and lost its earliest buckets. Pure. */
+export function spanBuckets(span: ChartSpan, cadence: BucketCadence, natural: { from: string; to: string }): { from: string; to: string; cut: boolean } {
+  let from = span.from !== "" ? bucketSpan(span.from, cadence).from : natural.from;
+  let to = span.to !== "" ? bucketSpan(span.to, cadence).from : natural.to;
+  const floor = TREND_FLOOR[cadence] - 1;
+  if (span.to === "" && to < from) to = addBuckets(from, cadence, floor);
+  if (span.from === "" && from > to) from = addBuckets(to, cadence, -floor);
+  if (from > to) from = to;
+  const earliest = addBuckets(to, cadence, -(SPAN_MAX_BUCKETS - 1));
+  const cut = from < earliest;
+  return { from: cut ? earliest : from, to, cut };
+}
+
+/** The window a trend draws under a chosen span. */
+export function spanTrendWindow(span: ChartSpan, cadence: BucketCadence, natural: TrendWindow): TrendWindow {
+  const { from, to } = spanBuckets(span, cadence, natural);
+  const buckets: string[] = [];
+  let cur = from;
+  while (cur <= to && buckets.length < SPAN_MAX_BUCKETS) {
+    buckets.push(cur);
+    cur = addBuckets(cur, cadence, 1);
+  }
+  return { from, to, buckets, labelEvery: labelEveryFor(cadence, buckets.length) };
 }
 
 const MONTHS = ["Jan", "Feb", "Mar", "Apr", "May", "Jun", "Jul", "Aug", "Sep", "Oct", "Nov", "Dec"];

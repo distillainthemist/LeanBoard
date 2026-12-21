@@ -17,7 +17,7 @@ import { htmlToPng, htmlToSvg, saveSvg, SnapshotScheduler } from "../../shared/e
 import { newId, nowIso, todayIso } from "../../shared/schema/id";
 import { KpiPoint, KpiTrendEnvelope, SCHEMA_ID } from "./types";
 import { EMPTY_SPEC_SERIES, specFor, SpecSeries } from "../../shared/schema/specSeries";
-import { BucketCadence, bucketSpan, defaultReadingDate, parseDay, trendTickLabel, trendWindow } from "../../shared/schema/buckets";
+import { BucketCadence, bucketSpan, ChartSpan, defaultReadingDate, parseDay, spanTrendWindow, trendTickLabel, trendWindow } from "../../shared/schema/buckets";
 import { selectInput } from "../../shared/ui/dialog";
 import { KPITREND_CSS } from "./styles";
 import { axisLabelLines } from "./tracking";
@@ -109,6 +109,7 @@ export class KpiTrendEditor {
   private specSeries: SpecSeries = EMPTY_SPEC_SERIES;
   private reading: ReadingMode = { cadence: "daily", shifts: null };
   private tracking: StateTracking | null = null;
+  private trendSpan: ChartSpan | null = null;
   /** Linked-driver name for the kebab ("Unlink from …"); "" = none. */
   private linkedTo = "";
   private readonly snapshots: SnapshotScheduler;
@@ -193,6 +194,13 @@ export class KpiTrendEditor {
    *  subtitle. */
   setTrendAsOf(date: string): void {
     this.trendAsOf = date;
+  }
+
+  /** A span the HOST chose for the time axis (a priority's optional
+   *  chart span, issue 8, 2026-12-21); null = the axis the readings
+   *  give, as always. The host hands in only the readings inside it. */
+  setTrendSpan(span: ChartSpan | null): void {
+    this.trendSpan = span;
   }
 
   /** Non-numeric mode (null = a run chart of numbers). */
@@ -530,7 +538,8 @@ export class KpiTrendEditor {
    *  the year even with two readings, and a missed period is a gap. */
   private timeAxis(points: KpiPoint[], left: number, plotW: number): { x: (i: number) => number; ticks: (svg: SVGSVGElement) => void } {
     const cadence = this.reading.cadence;
-    const w = trendWindow(points.map((p) => p.date), cadence, this.trendAsOf !== "" ? this.trendAsOf : todayIso());
+    const natural = trendWindow(points.map((p) => p.date), cadence, this.trendAsOf !== "" ? this.trendAsOf : todayIso());
+    const w = this.trendSpan ? spanTrendWindow(this.trendSpan, cadence, natural) : natural;
     const t0 = parseDay(w.from).getTime();
     const t1 = parseDay(w.to).getTime();
     const pos = (date: string) =>

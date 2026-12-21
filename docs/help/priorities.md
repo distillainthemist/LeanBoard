@@ -231,6 +231,12 @@ This says that a measure has lost its metric or its initiative.
 ### pri.popup.obj.edit — {label}
 Press this to change the priority's measures. Press it again to go back to the charts.
 
+### pri.popup.obj.span — The chart span
+Set the dates the charts run between, for everyone. Press ✕ to go back to the usual view.
+
+### pri.popup.obj.spannote — A chosen span
+Someone set the dates these charts run between.
+
 ### pri.popup.obj.add — {label}
 Press this to add a measure. A priority shows four measures at most.
 

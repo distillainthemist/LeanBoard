@@ -638,7 +638,17 @@ workflow (the asset is replaced) and import again.
     option's label is 32 characters at most (was 24; Ben, 2026-12-21),
     drawn on up to three lines in a tile's chip and two on a state
     chart's axis (`axisLabelLines`); a metric's name on a tile takes two
-    lines, and the cells of a row sit on its bottom so charts stay level. A toolbar's wrap is MEASURED, never guessed
+    lines, and the cells of a row sit on its bottom so charts stay level.
+    A priority may carry an optional CHART SPAN (`Priority.chartSpan`,
+    a `{ span }` entry of the objectives column; issue 8, 2026-12-21):
+    set in "Edit objectives" by those who manage it, seen by everyone,
+    absent = the standard view. Its rules are pure (`chartSpanOf`,
+    `spanBuckets`, `spanTrendWindow` in `shared/schema/buckets.ts`;
+    `spanChartWindow`). ONLY a host with no stored picture hands a span
+    to the Metrics card (`MetricsCardSource.span`): an initiative's
+    board and a meeting's card keep the standard view, because their
+    picture is everyone's. The values grid has its own "?" (surface
+    `imp.values`): a change to the grid updates those callouts. A toolbar's wrap is MEASURED, never guessed
     from a width (`fitToolsRow` in `controls/ActionBoard/editor.ts`).
     CSS goes into a card's picture ONLY through `styleTextForXml`
     (`shared/export/styleText.ts`): a picture is an SVG FILE, and one

@@ -824,3 +824,18 @@ steps:
 1. Close and reopen the app, open Priorities and read the load readout.
 2. Open the priority and stay on its Initiatives tab. Then open Updates.
 expected: step 1 the list of reads has no line for initiatives' updates; step 2 the popup opens as fast as before; on Updates the blocks draw at once with "Loading…" where a latest update will be, and the words arrive a moment later from one read.
+
+## Journey — issue review 2026-12-21
+
+### UAT-PRI-065 — A priority's optional chart span
+persona: orgowner
+modules: priorities/measuresTab.ts priorities/model.ts improvement/metricsCard.ts improvement/readWindow.ts store/priorities.ts
+preconditions: a priority you manage, converted to measures, with a weekly or monthly metric of its own that has readings, and a yearly one; a second account, or View as a user, to read it
+steps:
+1. Open the priority's Objectives tab and read its charts. Press Edit objectives.
+2. In "Chart span" choose a From date at the start of next year and leave To empty. Press Done.
+3. Press Edit objectives, set a To date two years after the From, and press Done. Read both charts.
+4. Press Update values on a chart.
+5. As the second person, open the same priority's Objectives tab.
+6. As the owner, press Edit objectives and press ✕ beside the dates. Press Done.
+expected: step 1 the charts are the usual view, built around today, and the panel shows "Chart span" with two empty date boxes and no ✕; step 2 a grey line reads "Charts show from <date>." and each chart starts at that date's period; step 3 the line reads "Charts show <date> to <date>.", the monthly chart runs over those months and the yearly chart over the years the span touches; step 4 the grid opens on the page that holds the span's last date; step 5 the same line and the same charts, with no date boxes to change; step 6 the line goes and the charts are the usual view again

@@ -145,7 +145,7 @@
   {
    "id": "pri.popup",
    "title": "A priority",
-   "rev": "f148dc14",
+   "rev": "b8ad9ec5",
    "callouts": [
     {
      "id": "pri.popup.pillar",
@@ -479,6 +479,16 @@
      "id": "pri.popup.obj.edit",
      "title": "{label}",
      "text": "Press this to change the priority's measures. Press it again to go back to the charts."
+    },
+    {
+     "id": "pri.popup.obj.span",
+     "title": "The chart span",
+     "text": "Set the dates the charts run between, for everyone. Press ✕ to go back to the usual view."
+    },
+    {
+     "id": "pri.popup.obj.spannote",
+     "title": "A chosen span",
+     "text": "Someone set the dates these charts run between."
     },
     {
      "id": "pri.popup.obj.add",

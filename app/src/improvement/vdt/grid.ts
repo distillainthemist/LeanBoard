@@ -12,6 +12,7 @@
 // "actual") and an own KPI card (its board/card · point ids as keys).
 
 import { el, clear } from "../../../../shared/ui/dom";
+import { helpName } from "../../help/help";
 import { newId, todayIso } from "../../../../shared/schema/id";
 import { applySeries } from "../../store/series";
 import { loadGridCells } from "../../store/gridCells";
@@ -306,6 +307,7 @@ export function renderValueGrid(o: GridOpts): GridHandle {
       mid.appendChild(home);
     }
     strip.append(prev, mid, next);
+    helpName("imp.values.page", strip);
     wrap.appendChild(strip);
     const scroll = el("div", "app-vg-scroll");
     const table = el("table", "app-vg-table") as HTMLTableElement;
@@ -347,7 +349,13 @@ export function renderValueGrid(o: GridOpts): GridHandle {
     };
     for (const [kind, label, sub] of rows) {
       const tr = el("tr", `app-vg-row app-vg-row-${kind}`);
-      tr.appendChild(rowLabel(label, sub));
+      const rowHead = rowLabel(label, sub);
+      // help callouts (issue review 2026-12-21): what each row is for
+      if (kind === "plan") helpName("imp.values.plan", rowHead);
+      else if (kind !== "actual") helpName("imp.values.limits", rowHead);
+      else if (stateMode) helpName("imp.values.state", rowHead);
+      else helpName("imp.values.actual", rowHead);
+      tr.appendChild(rowHead);
       cells.forEach((c, ci) => {
         const td = el("td", "app-vg-cell" + colClass(c));
         const spec = kind === "actual" ? null : c[kind];
@@ -496,8 +504,8 @@ export function renderValueGrid(o: GridOpts): GridHandle {
     wrap.appendChild(scroll);
     // footer: paste hint · csv · host extras
     const foot = el("div", "app-vg-foot");
-    foot.appendChild(el("span", "app-cp-muted app-vg-hint", src.readOnly ? "Read-only." : stateMode ? "Pick a state per period; paste a row of labels from Excel into any cell." : "Grey = carried forward from the previous period (or the level plan). Paste a block from Excel into any cell."));
-    const csv = btn("CSV", "app-link");
+    foot.appendChild(helpName("imp.values.paste", el("span", "app-cp-muted app-vg-hint", src.readOnly ? "Read-only." : stateMode ? "Pick a state per period; paste a row of labels from Excel into any cell." : "Grey = carried forward from the previous period (or the level plan). Paste a block from Excel into any cell.")));
+    const csv = helpName("imp.values.csv", btn("CSV", "app-link"));
     csv.addEventListener("click", () => {
       const text = stateMode
         ? [["Period", ...all.map((c) => c.column.label)], ["Date", ...all.map((c) => c.column.anchor)], ["State", ...all.map((c) => c.actual.raw ?? "")]].map((r) => r.join(",")).join("\n")

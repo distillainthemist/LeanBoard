@@ -464,3 +464,15 @@ steps:
 3. Edit the picklist metric and add the option "Operational Plan in Development". Try to type more.
 4. Enter that option as the latest reading. Read the metric's chip on the tile, and the metric's chart.
 expected: step 1 the long name takes a second line and reads whole (a name too long for two lines is cut at the end of the second); the short name beside it sits one line lower so the two charts are level; step 2 the tile is the height it was; step 3 the option is typed whole, the count reads 31/32, and typing stops at 32; step 4 the chip reads the whole option on up to three smaller lines, and the chart's axis writes it on two lines, "Operational Plan" over "in Development"
+
+### UAT-IMP-041 — Help on the values grid
+persona: lead
+modules: improvement/vdt/grid.ts improvement/vdt/gridDialog.ts help/words/imp.generated.json
+preconditions: an initiative with a Value vs target metric that has Plan ticked, and a Status picklist metric; a priority with a metric of its own; a board with a trend card
+steps:
+1. On the initiative's Metrics card press Update values on the Value vs target metric. Press "?" at the right of the grid's title.
+2. Read the list. Press Escape, then Done.
+3. Open Update values on the picklist metric and press "?".
+4. Open the same grid from the priority's Objectives tab, and from the trend card on a board. Press "?" in each.
+5. Edit a metric, and press "?" on the Edit metric popup. Read the callout for Plan (target).
+expected: step 1 numbered markers stand on the arrows, the Plan row, the Actual row, the paste hint, CSV and Done, with a list beside them; a dot marks the "?" until it has been opened once; step 2 the list says a plan typed under a period carries forward, and that the grid saves each value as it is entered; Escape closes help and leaves the grid open; step 3 the list has "The state" in place of the Plan and Actual rows; step 4 the "?" is there and reads the same on all three roads; step 5 the callout reads "This plan holds for every period. Set a different one for a period in Update values."
