@@ -143,6 +143,13 @@ const modeText = el("span", "", "Settings");
 modeLink.append(modeIcon, modeText);
 modeLink.href = "#/settings";
 modeLink.setAttribute("aria-label", "Settings");
+// an initiative's board shows Home AS WELL AS Back (issue review
+// 2026-12-21, issue 10): it was the one screen with no Home, and Back
+// from a board opened from a priority reopens that priority's popup
+const homeLink = el("a", "app-btn app-btn-bar app-link-cog") as HTMLAnchorElement;
+homeLink.append(el("span", "app-mode-icon", "\u2302"), el("span", "", "Home"));
+homeLink.href = "#/";
+homeLink.setAttribute("aria-label", "Home");
 nav.appendChild(gap);
 nav.appendChild(reportLink);
 nav.appendChild(modeLink);
@@ -336,8 +343,12 @@ function route(): void {
     modeLink.href = showHome ? "#/" : "#/settings";
   }
   // Settings reads before Add action; Home / Back goes after it, far right
-  if (showHome || initBoard) nav.append(addActionLink, modeLink);
-  else nav.append(modeLink, addActionLink);
+  if (initBoard) nav.append(addActionLink, homeLink, modeLink);
+  else {
+    homeLink.remove();
+    if (showHome) nav.append(addActionLink, modeLink);
+    else nav.append(modeLink, addActionLink);
+  }
   // the focused meeting view runs full-bleed — its own title row carries
   // the meeting name and Back; the document KIOSK (5I) is chrome-free by
   // design (a scanned code reads a procedure, nothing else)

@@ -788,6 +788,12 @@ workflow (the asset is replaced) and import again.
     parsed slot's name: `manifestAfterRenames` read the wrong one, its
     test made up the same shape, and no card followed a rename (test
     11). A test of stored JSON builds it with the store's own writer.
+  - **The top bar's way out.** Home is on every operational screen and
+    means one thing: the hub, on the tab last used. An INITIATIVE's
+    board shows "‹ Back" too (to where it was opened from, a priority's
+    popup reopened), and has both since 2026-12-21 (issue 10): never
+    make Back skip the popup to serve "go home". `main.ts` is the
+    shell: read the chunk report's `index` line after touching it.
   - **Issues, load and the second app.** `issues/status.ts` is the
     one status list; `issues/answersCsv.ts`, `answersApply.ts` and
     `importAnswers.ts` are the CSV round trip. The warm-up waits for

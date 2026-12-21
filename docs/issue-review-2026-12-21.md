@@ -257,6 +257,12 @@ goes through the approval. The schema deploy needs Ben's sign-in.
 - **Seen in the harness:** on a fake SharePoint that refuses the first publish (`doccontrol.html?refuse=1`), the date dialog showing the reason and "Publish again", and a press on it publishing and clearing the warning.
 - **Not seen running:** everything against a real library. The overlay's line and the health finding rest on the row carrying SharePoint's approval state as the English word ("Approved", "Pending", "Draft"), which is what the app's own test fixture holds and I could not measure; if the feed gives something else they find nothing (they cannot accuse a published document). Clearing a term field through the forms road is the bulk change's existing road for tags, unseen here for a single term. The promise stands: the first "Publish again" on the reported document shows SharePoint's reason, and if it points to a fault in the app's publish it comes back to Ben.
 
+### Tranche 4 — issue 10
+- **Changed since the decision:** none.
+- **Built:** an initiative's board shows "⌂ Home" between Add action and "‹ Back" (`main.ts`). Home is the same link as on every other screen. Back is unchanged. On a narrow window the bar's existing rule drops the words, so Home shows as ⌂ alone. The shell stays under its ceiling (`index` 26.7 kB). UAT-IMP-042.
+- **Differs from the decision:** none.
+- **Not seen running:** all of it. The shell runs only in the player, so there is no harness for the top bar.
+
 ## Deferred and declined
 
 | ID | Reason | Revisit trigger |

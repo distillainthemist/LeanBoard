@@ -476,3 +476,16 @@ steps:
 4. Open the same grid from the priority's Objectives tab, and from the trend card on a board. Press "?" in each.
 5. Edit a metric, and press "?" on the Edit metric popup. Read the callout for Plan (target).
 expected: step 1 numbered markers stand on the arrows, the Plan row, the Actual row, the paste hint, CSV and Done, with a list beside them; a dot marks the "?" until it has been opened once; step 2 the list says a plan typed under a period carries forward, and that the grid saves each value as it is entered; Escape closes help and leaves the grid open; step 3 the list has "The state" in place of the Plan and Actual rows; step 4 the "?" is there and reads the same on all three roads; step 5 the callout reads "This plan holds for every period. Set a different one for a period in Update values."
+
+### UAT-IMP-042 — Home beside Back on an initiative's board
+persona: lead
+modules: main.ts
+preconditions: a priority with an initiative that has a board
+steps:
+1. On Priorities open the priority, and from its Initiatives tab open the initiative's board. Read the top bar.
+2. Press Back.
+3. Open the board again and press Home.
+4. Open an initiative's board from the Improvement tab. Press Home, then open it again and press Back.
+5. Narrow the window until the bar's buttons lose their words.
+6. Open Settings, a meeting board and Documents in turn and read the bar.
+expected: step 1 the bar ends Add action, ⌂ Home, ‹ Back; step 2 the Priorities page with the priority's popup open again, as before; step 3 the Priorities page with no popup, in one press; step 4 Home opens the hub on the tab last used, and Back returns to the Improvement tab; step 5 Home shows as ⌂ alone, like the others; step 6 each shows one Home and no Back, as before
