@@ -234,3 +234,25 @@ each new lazy chunk adds a line to its load map.
 | 11, first run | A rename and a removal in Organisation, hosted | **FAILED at step 2** (Ben, 2026-12-21, build `v0.110.0-34-g1dd639fd`): an area renamed from Rehab to Regrowth still read "Rehab" on the card, and the card's settings said the area was no longer in Organisation. Steps 3 to 6 not reached |
 | 11, the cause and the fix | `manifestAfterRenames` (`app/src/conditions/renames.ts`) read a slot's settings under `settings`, the name the PARSED slot has in memory. A stored manifest keeps them under `settingsJSON` (`slotToJson`, `store/mappers.ts`), so the rule found no card on any real board and wrote nothing. Its test had made up a manifest with the same wrong key, so it passed. Fixed: the rule reads and writes `settingsJSON`, as an object or as text; the test builds its manifest with the store's own `serializeManifest` and reads the result with `parseManifest`, with cases for an archived slot and for settings held as text | Built 2026-12-21. Checked by tests only: a rename cannot be made in the harness. Ben's card is put right by renaming the area back and then again, which is the retest |
 | 11, second run | The same test on build `v0.110.0-41-g376ca941`, by renaming the area back to Rehab and again to Regrowth: the note gone from the card's settings, the heading and the issue line reading "Regrowth" with every mark kept, Regrowth ticked in the tree, and an area removed in Organisation kept on the card with its note | **Pass** (Ben, 2026-12-21). Ben did not say that step 7, the removal, was skipped |
+| 12 | What the new card must not have changed, hosted: today's Winning conditions card (rating, the hold, its tile), the SQDPC card's status codes setting changed, saved and shown, the Canvas card's long text popup six lines tall and its other field types as before | **Pass** (Ben, 2026-12-21, build `v0.110.0-41-g376ca941`) |
+
+**The test round is complete (2026-12-21).** Twelve tests, all passed; tests 1 and 11 failed on their first run and passed on their second. Dev holds build `v0.110.0-41-g376ca941`. Not released: a release waits for Ben's word.
+
+Found in the round and fixed in it:
+
+| Test | Finding | Kind |
+|---|---|---|
+| 1 | The builder stayed on "Loading…" in the real card studio | Fault |
+| 3 | A night chosen labelled the whole wide column "Night" | Design, decided by Ben |
+| 4 | A diagonal line on every day and night history cell | Request |
+| 5 | The long text popup opened one line tall; the Card specific pane jumped to its top on every change | Request and fault |
+| 11 | A rename in Organisation did not reach the card | Fault |
+
+Not recorded as seen:
+
+| What | Why |
+|---|---|
+| The hold to raise an action on a touch screen | Ben did not say a touch screen was used (test 7) |
+| The card on a real phone | Ben did not say whether a phone or a narrowed window was used (test 9) |
+| Two people marking the card at once | Dev has no second account |
+| A tablet held sideways | Not in the round |
