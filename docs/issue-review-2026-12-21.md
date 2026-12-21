@@ -35,7 +35,7 @@ closed as already in the app.
 | 2 | 680d05e7-f5fc-f111-a2d0-6045bdc41cd5 | Admin interface for priorities and improvement | New capability | Design, cluster A | | | | | Planned |
 | 3 | f88e2bd2-f5fc-f111-a2d0-7c1e528a7b5c | Document approval status | Defect, the refusal's cause not captured; and a design gap (no way to try again) | Design | Build | 3: the dialog, the document and the health report | The cause is unknown and may be wider than one document; the health finding is what would show it | | Planned |
 | 4 | e3249238-f4fc-f111-a2d0-7c1e528a7790 | Unable to remove MOS tag | Design gap | Design | Build | 1: an emptied field is cleared | The rule the ingestion grid, the Excel round trip and the bulk change already follow | | Planned |
-| 5 | f8e37636-edfc-f111-a2d0-70a8a5567eb6 | Metrics picklist options are locked to 24 charters only | Enhancement (a deliberate limit) | Design, cluster B | | | | | Planned |
+| 5 | f8e37636-edfc-f111-a2d0-70a8a5567eb6 | Metrics picklist options are locked to 24 charters only | Enhancement (a deliberate limit) | Design, cluster B | Build | 2: raise to 32 | Ben's choice over the recommendation (keep 24); partly reverses the 2026-12-08 decision | | Planned |
 | 6 | be8e588e-e8fc-f111-a2d0-6045bdc4133d | Improve Good/Bad Metric Selection and Priorities Dashboard | First part: design gap. Second part: defect | First part: Design, cluster C. Second part: Fix | | | | | Planned |
 | 7 | 29e9d362-d3fc-f111-a2d0-6045bdc4133d | Customisable Plan (Target) Values for Objective Metrics | Not a software problem: already in the app | Close, cluster C | Non-software | | The values grid's Plan row sets a plan for each period; Ben closed it 2026-12-21 | | Closed |
 | 8 | 71531bcc-cbfc-f111-a2d0-6045bdc41cd5 | Objectives Metrics Timeframe | Enhancement, unclear | Design (question first), cluster C | Build | 3: a span saved on the priority, optional | Ben's choice over the recommendation (a span for the visit) | | Planned |
@@ -141,6 +141,14 @@ closed as already in the app.
 - **Non-software, in the reporter's answer:** leave the priority's own name out of its metrics' names.
 - **Data / schema impact:** none.
 - **Test cases:** the reported tile ("Zero Harm - Site Maturity …" beside "Zero Harm - AIFR"); a tile of short names is the height it was.
+
+### [f8e37636-edfc-f111-a2d0-70a8a5567eb6] Metrics picklist options are locked to 24 charters only (cluster B, decision 2 of 2)
+- **Root cause:** the limit is deliberate (`OPTION_LABEL_MAX` in `improvement/optionsModel.ts`), set in the 2026-12-08 round on a report from the same reporter that long labels were cut at both ends on a tile. The chart's axis cuts a label at 13 characters, so a label within the limit is already cut there.
+- **Options offered:** (1) keep 24, and the chart's axis shows a long option on two lines; (2) raise to 32, the chip takes a third line, the axis two; (3) do nothing.
+- **Decided:** option 2, NOT the recommendation (option 1). Ben, 2026-12-21: "Option 2". This partly REVERSES the 2026-12-08 decision (24 characters), and was flagged as that.
+- **Change:** the limit becomes 32; the tile's chip takes a third line for a label that needs it; the chart's axis writes a long option on two lines instead of cutting at 13. A longer label saved earlier is still kept as it is.
+- **Data / schema impact:** none.
+- **Test cases:** the reported scenario: "Operational Plan in Development" typed whole; it reads whole on the tile's chip and on the chart's axis.
 
 (to be written as each is decided)
 
