@@ -107,6 +107,14 @@ closed as already in the app.
 - **Data / schema impact:** none.
 - **Test cases:** the reported scenario: a document with a MOS area, the first box set to None, Save; the value is gone and a new version says so. Removing the last tag. A required field cannot be emptied.
 
+### [be8e588e-e8fc-f111-a2d0-6045bdc4133d] Improve Good/Bad Metric Selection, first part (cluster C, decision 1 of 3)
+- **Root cause:** in the values grid a good/bad cell is a borderless button reading "—" that steps Good, Bad, empty on each press (`improvement/vdt/grid.ts`); a picklist in the same grid is an ordinary drop-down.
+- **Options offered:** (1) the same drop-down as a picklist; (2) two buttons in the cell; (3) keep the button, make it look like one; (4) do nothing.
+- **Decided:** option 1. Ben, 2026-12-21: "The same drop-down as a picklist". The recommendation.
+- **Change:** the good/bad cell becomes the grid's own drop-down (empty, Good, Bad), replacing the stepping button; a pasted run of values works for it as for a picklist. One change for a priority's metrics, an initiative's and the trend card.
+- **Data / schema impact:** none: the stored values stay "Good" and "Bad".
+- **Test cases:** the reported scenario: a good/bad metric, Update values, the period's cell shows a drop-down; choosing Bad stores Bad, the chart and (with the fix track's repair) the tile follow.
+
 (to be written as each is decided)
 
 ## Tranches and order
