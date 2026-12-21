@@ -115,6 +115,14 @@ closed as already in the app.
 - **Data / schema impact:** none: the stored values stay "Good" and "Bad".
 - **Test cases:** the reported scenario: a good/bad metric, Update values, the period's cell shows a drop-down; choosing Bad stores Bad, the chart and (with the fix track's repair) the tile follow.
 
+### Help on the values grid (cluster C, decision 2 of 3; serves issues 6, 7 and 8)
+- **Root cause:** the metric popup's callout for Plan reads "The plan is the number the metric should reach", with nothing pointing to a plan for each period; the values grid explains itself in one grey line and is the one popup in Priorities and Improvement with no "?".
+- **Options offered:** (1) reword the Plan callout only; (2) that, and a "?" on the grid with about seven callouts; (3) do nothing.
+- **Decided:** option 2. Ben, 2026-12-21: "Reword the Plan callout, and a "?" on the grid". The recommendation.
+- **Change:** the Plan callout becomes "This plan holds for every period. Set a different one for a period in Update values."; the grid's header gains "?" beside its close; callouts, written once as a shared piece, for the paging arrows, the Plan row, the other rows, the Actual row, a state cell, a grey carried value, paste from Excel and CSV.
+- **Data / schema impact:** none.
+- **Test cases:** the "?" on the grid opened from a priority's metric, an initiative's metric and a trend card; the dot; the reworded callout on the metric popup.
+
 (to be written as each is decided)
 
 ## Tranches and order
