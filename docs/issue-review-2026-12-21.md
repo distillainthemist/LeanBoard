@@ -33,7 +33,7 @@ closed as already in the app.
 |---|----|-------|------|-------|----------|---------------|--------|---------|--------|
 | 1 | a2d3d3df-f6fc-f111-a2d0-7ced8da2c4f3 | Capture Card | Enhancement | Design | | | | | Planned |
 | 2 | 680d05e7-f5fc-f111-a2d0-6045bdc41cd5 | Admin interface for priorities and improvement | New capability | Design, cluster A | | | | | Planned |
-| 3 | f88e2bd2-f5fc-f111-a2d0-7c1e528a7b5c | Document approval status | Defect, the refusal's cause not captured; and a design gap (no way to try again) | Design | | | | | Planned |
+| 3 | f88e2bd2-f5fc-f111-a2d0-7c1e528a7b5c | Document approval status | Defect, the refusal's cause not captured; and a design gap (no way to try again) | Design | Build | 3: the dialog, the document and the health report | The cause is unknown and may be wider than one document; the health finding is what would show it | | Planned |
 | 4 | e3249238-f4fc-f111-a2d0-7c1e528a7790 | Unable to remove MOS tag | Design gap | Design | | | | | Planned |
 | 5 | f8e37636-edfc-f111-a2d0-70a8a5567eb6 | Metrics picklist options are locked to 24 charters only | Enhancement (a deliberate limit) | Design, cluster B | | | | | Planned |
 | 6 | be8e588e-e8fc-f111-a2d0-6045bdc4133d | Improve Good/Bad Metric Selection and Priorities Dashboard | First part: design gap. Second part: defect | First part: Design, cluster C. Second part: Fix | | | | | Planned |
@@ -86,6 +86,16 @@ closed as already in the app.
   that put the wrong value on has no undo.
 
 ## Design decisions
+
+### [f88e2bd2-f5fc-f111-a2d0-7c1e528a7b5c] Document approval status
+- **Root cause:** the publish to SharePoint is tried once, inside the step's dialog, and nothing on the document afterwards knows it is unpublished; `publishReaderFacing` hands back SharePoint's reason and the approve step (`docs/lifecycleCmds.ts`) drops it. WHY SharePoint refused this one is unknown, because the reason was thrown away. The same fixed warning is in six places: approve, mark reviewed, restore a version, Edit properties, the controller's rename and date, Add document.
+- **Options offered:** (1) the six warnings show the reason and gain "Publish again"; (2) and a warning line with "Publish now" on the document's overlay, for its owner, approvers and controllers; (3) and a finding in the health report; (4) do nothing.
+- **Decided:** option 3. Ben, 2026-12-21: "The dialog, the document and the health report". The recommendation.
+- **Change:** the reason in words and "Publish again" in the six dialogs; the overlay's line and "Publish now"; one health finding listing documents approved here and unpublished in SharePoint.
+- **Promised back:** the first "Publish again" on the reported document shows SharePoint's reason; if it points to a fault in the app's own publish, it comes back to Ben as an exception.
+- **Out of scope:** telling anyone by message that a publish failed.
+- **Data / schema impact:** none. SharePoint's approval state already arrives with each row.
+- **Test cases:** the reported scenario cannot be forced on dev (a refusal is needed); the dialog's reason and button are tested by a refused publish where one can be made, the overlay's line on a document left pending by hand in SharePoint.
 
 (to be written as each is decided)
 
