@@ -10,8 +10,11 @@ stay the design detail; this is the queue.
 `advanced-conditions-plan-2026-12-21.md`. A new card type: several
 areas on one card, a row for each roster, conditions over a narrow run
 of days, capture fields for the chosen day or shift. Walked (nine
-points, five design items), built whole, **one test round to come**.
-App-only. What it leaves:
+points, five design items), built whole, **test round complete
+2026-12-21: twelve tests passed on dev** (tests 1 and 11 on their
+second run; five findings fixed in the round). Dev holds
+`v0.110.0-41-g376ca941`. App-only. Not seen: the hold on a touch
+screen, a real phone, two people at once. What it leaves:
 
 - **Set aside, with the reasons in the plan:** a card composed of
   cards, a freer board grid, a board without borders or gaps. To be
