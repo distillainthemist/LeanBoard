@@ -31,18 +31,18 @@ closed as already in the app.
 
 | # | ID | Title | Type | Track | Decision | Option chosen | Reason | Release | Status |
 |---|----|-------|------|-------|----------|---------------|--------|---------|--------|
-| 1 | a2d3d3df-f6fc-f111-a2d0-7ced8da2c4f3 | Capture Card | Enhancement | Design | Build | 2: newest first, a limit, each entry dated; B: one row an entry in the dated series; a card type of its own, "Capture list"; a list starts empty | Ben chose B over the recommendation (no extension this round); the type of its own and the dated entry were the recommendations | | Planned |
-| 2 | 680d05e7-f5fc-f111-a2d0-6045bdc41cd5 | Admin interface for priorities and improvement | New capability | Design, cluster A | Build | 1: an admin table, edited in place | What was described; built on the existing editors and saves | | Planned |
-| 3 | f88e2bd2-f5fc-f111-a2d0-7c1e528a7b5c | Document approval status | Defect, the refusal's cause not captured; and a design gap (no way to try again) | Design | Build | 3: the dialog, the document and the health report | The cause is unknown and may be wider than one document; the health finding is what would show it | | Planned |
-| 4 | e3249238-f4fc-f111-a2d0-7c1e528a7790 | Unable to remove MOS tag | Design gap | Design | Build | 1: an emptied field is cleared | The rule the ingestion grid, the Excel round trip and the bulk change already follow | | Planned |
-| 5 | f8e37636-edfc-f111-a2d0-70a8a5567eb6 | Metrics picklist options are locked to 24 charters only | Enhancement (a deliberate limit) | Design, cluster B | Build | 2: raise to 32 | Ben's choice over the recommendation (keep 24); partly reverses the 2026-12-08 decision | | Planned |
-| 6 | be8e588e-e8fc-f111-a2d0-6045bdc4133d | Improve Good/Bad Metric Selection and Priorities Dashboard | First part: design gap. Second part: defect | First part: Design, cluster C. Second part: Fix | Build | First part, 1: the same drop-down as a picklist. Second part: the fix as approved | One way to enter a state; one rule for reading one | | Planned |
+| 1 | a2d3d3df-f6fc-f111-a2d0-7ced8da2c4f3 | Capture Card | Enhancement | Design | Build | 2: newest first, a limit, each entry dated; B: one row an entry in the dated series; a card type of its own, "Capture list"; a list starts empty | Ben chose B over the recommendation (no extension this round); the type of its own and the dated entry were the recommendations | v0.111.0 | Resolved |
+| 2 | 680d05e7-f5fc-f111-a2d0-6045bdc41cd5 | Admin interface for priorities and improvement | New capability | Design, cluster A | Build | 1: an admin table, edited in place | What was described; built on the existing editors and saves | v0.111.0 | Resolved |
+| 3 | f88e2bd2-f5fc-f111-a2d0-7c1e528a7b5c | Document approval status | Defect, the refusal's cause not captured; and a design gap (no way to try again) | Design | Build | 3: the dialog, the document and the health report | The cause is unknown and may be wider than one document; the health finding is what would show it | v0.111.0 | Partially resolved |
+| 4 | e3249238-f4fc-f111-a2d0-7c1e528a7790 | Unable to remove MOS tag | Design gap | Design | Build | 1: an emptied field is cleared | The rule the ingestion grid, the Excel round trip and the bulk change already follow | v0.111.0 | Resolved |
+| 5 | f8e37636-edfc-f111-a2d0-70a8a5567eb6 | Metrics picklist options are locked to 24 charters only | Enhancement (a deliberate limit) | Design, cluster B | Build | 2: raise to 32 | Ben's choice over the recommendation (keep 24); partly reverses the 2026-12-08 decision | v0.111.0 | Resolved |
+| 6 | be8e588e-e8fc-f111-a2d0-6045bdc4133d | Improve Good/Bad Metric Selection and Priorities Dashboard | First part: design gap. Second part: defect | First part: Design, cluster C. Second part: Fix | Build | First part, 1: the same drop-down as a picklist. Second part: the fix as approved | One way to enter a state; one rule for reading one | v0.111.0 | Resolved |
 | 7 | 29e9d362-d3fc-f111-a2d0-6045bdc4133d | Customisable Plan (Target) Values for Objective Metrics | Not a software problem: already in the app | Close, cluster C | Non-software | | The values grid's Plan row sets a plan for each period; Ben closed it 2026-12-21 | | Closed |
-| 8 | 71531bcc-cbfc-f111-a2d0-6045bdc41cd5 | Objectives Metrics Timeframe | Enhancement, unclear | Design (question first), cluster C | Build | 3: a span saved on the priority, optional | Ben's choice over the recommendation (a span for the visit) | | Planned |
-| 9 | dd25b3fa-c8fc-f111-a2d0-7c1e528a7790 | Metrics objectives not completely showing | Design gap | Design, cluster B | Build | 1: two lines when needed | Readable without hover; no tile grows unless it has a long name | | Planned |
-| 10 | 7cb49d6a-c6fc-f111-a2d0-6045bdc41cd5 | Add Home Button for Quick Navigation | Enhancement | Design | Build | 1: Home beside Back | Home means the same on every screen; Back keeps its meaning | | Planned |
-| 11 | 04fbfbe7-c5fc-f111-a2d0-70a8a5567eb6 | Administration & Bulk Data Management Report | New capability | Design, cluster A | Build in part | Parts a, b, c, d, e taken; f, g, j left; h, i declined | Ben's split, two parts more than recommended | | Planned |
-| 12 | 252ce558-c5fc-f111-a2d0-7c1e528a7b5c | Initiative linkage to priority approval | New capability | Design | Build | 1: ask to link, with approval | The request as written; the approver rule and the place to decide exist. Partly reverses 2026-11-06 | | Planned |
+| 8 | 71531bcc-cbfc-f111-a2d0-6045bdc41cd5 | Objectives Metrics Timeframe | Enhancement, unclear | Design (question first), cluster C | Build | 3: a span saved on the priority, optional | Ben's choice over the recommendation (a span for the visit) | v0.111.0 | Resolved |
+| 9 | dd25b3fa-c8fc-f111-a2d0-7c1e528a7790 | Metrics objectives not completely showing | Design gap | Design, cluster B | Build | 1: two lines when needed | Readable without hover; no tile grows unless it has a long name | v0.111.0 | Resolved |
+| 10 | 7cb49d6a-c6fc-f111-a2d0-6045bdc41cd5 | Add Home Button for Quick Navigation | Enhancement | Design | Build | 1: Home beside Back | Home means the same on every screen; Back keeps its meaning | v0.111.0 | Resolved |
+| 11 | 04fbfbe7-c5fc-f111-a2d0-70a8a5567eb6 | Administration & Bulk Data Management Report | New capability | Design, cluster A | Build in part | Parts a, b, c, d, e taken; f, g, j left; h, i declined | Ben's split, two parts more than recommended | v0.111.0 | Partially resolved |
+| 12 | 252ce558-c5fc-f111-a2d0-7c1e528a7b5c | Initiative linkage to priority approval | New capability | Design | Build | 1: ask to link, with approval | The request as written; the approver rule and the place to decide exist. Partly reverses 2026-11-06 | v0.111.0 | Resolved, NOT tested on dev |
 
 ## Clusters and systemic causes
 
@@ -331,3 +331,37 @@ goes through the approval. The schema deploy needs Ben's sign-in.
 
 | ID | Reason | Revisit trigger |
 |----|--------|-----------------|
+| 11, part f (tick many records and change one field) | Left by Ben's split, 2026-12-21 | The admin table proving slow for a change made to many rows |
+| 11, part g (replace one person across many records) | Not named in Ben's answer; the recommendation was to leave it, and it is recorded as left | A person leaving with many priorities or initiatives in their name |
+| 11, part j (actions with no initiative) | Left: the hub's action list holds them | A request to tidy such actions from the admin table |
+| 11, part h (edit or remove another person's updates) | Declined: an update is its writer's | None |
+| 11, part i (bulk delete) | Declined: archive tidies and keeps the record | None |
+| 8, a tile's sparkline following the span | Not built: Ben, test 4, "Leave it as with option 1" | A request to read one period across the matrix |
+
+
+## Close-out (2026-12-21)
+
+Released as **v0.111.0** at Ben's word ("Pass, cut the release"), with
+the Advanced winning conditions card. Schema-carrying: one column,
+`ben_linkrequestsjson` on `ben_ltkinitiative`. Release run 50768227717
+green; three assets (`LeanBoardApp_v0.111.0.zip`,
+`LeanBoardUtilitiesApp_v0.111.0.zip`, `LeanBoard_v0.111.0_managed.zip`);
+Dev held the tag's own build ("push-gate: OK — dist is v0.111.0")
+before the tag was pushed, and the workflow's own check that the
+managed solution carries the tag's app passed. The answers for the
+reporters: `issue-resolutions-2026-12-21.csv`.
+
+| ID | Final status | Release | Tested (Y/N, how) | Deviation from decision |
+|----|--------------|---------|-------------------|-------------------------|
+| 1 | Resolved | v0.111.0 | Y: tests 9 and 10 on dev. Not tested: two people at once; a closed meeting from before the list | None |
+| 2 | Resolved | v0.111.0 | Y: tests 13, 14 (second run) and 15 on dev | The owner's cell opens the picker itself and saves on the choice, with no small box: its box could not work (test 14) |
+| 3 | Partially resolved | v0.111.0 | Y in part: test 7 on dev. Not tested: "Publish again" in a step's own dialog | None. The cause of the reported refusal is still not known |
+| 4 | Resolved | v0.111.0 | Y: test 6 on dev | None |
+| 5 | Resolved | v0.111.0 | Y: test 2 on dev | The third line given to a tile's chip serves nothing since the tile became a stepped line (Ben, test 4) |
+| 6 | Resolved | v0.111.0 | Y: tests 1 (with two findings fixed), 3 (second run) and 5 on dev | A state metric's tile is a stepped line, not a word (Ben, test 4, over the recommendation) |
+| 7 | Not a software issue | | Closed by Ben | None |
+| 8 | Resolved | v0.111.0 | Y: test 4 on dev | None |
+| 9 | Resolved | v0.111.0 | Y: test 2 on dev | None |
+| 10 | Resolved | v0.111.0 | Y: test 8 on dev. Not confirmed on a narrow window | None |
+| 11 | Partially resolved | v0.111.0 | Y: tests 13 to 15 on dev | Three additions at test 15: an action opens its own dialog, "All n actions", the search after the filters |
+| 12 | Resolved, NOT tested on dev | v0.111.0 | **N.** Tests 11 and 12 went to production at Ben's word. Seen only in the harness | None. Its row in the resolution file says to import it only after the production test passes |

@@ -182,7 +182,11 @@ text stood in `CLAUDE.md` until 2026-12-10 and is unchanged from it.
   The rules it left are in CLAUDE.md: the Advanced card, the Capture
   list, the top bar's way out, ASKING TO LINK, the admin table, and the
   2026-12-21 lines under Documents and Shared UI. The answers for the
-  reporters: `docs/issue-resolutions-2026-12-21.csv`.)
+  reporters: `docs/issue-resolutions-2026-12-21.csv`. THE WORKFLOW:
+  Release run 50768227717 green; three assets —
+  `LeanBoardApp_v0.111.0.zip`, `LeanBoardUtilitiesApp_v0.111.0.zip`,
+  `LeanBoard_v0.111.0_managed.zip`; Dev held the tag's own build
+  ("push-gate: OK — dist is v0.111.0") before the tag was pushed.)
   v0.110.0 (2026-12-19, app-only, no schema; Utilities unchanged: THE
   ISSUE REVIEW OF 2026-12-17, `docs/issue-review-2026-12-17.md`, cut at
   Ben's word ("Cut the release") — the FIRST round run by the revised
