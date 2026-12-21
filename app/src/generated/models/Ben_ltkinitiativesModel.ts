@@ -29,6 +29,7 @@ export interface Ben_ltkinitiativesBase {
   ben_initiativeid: string;
   ben_kind?: string;
   ben_lastupdateat?: string;
+  ben_linkrequestsjson?: string;
   ben_ltkinitiativeid: string;
   ben_method?: string;
   ben_metricsjson?: string;

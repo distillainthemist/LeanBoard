@@ -177,6 +177,14 @@
           "x-ms-schema-name": "ben_lastupdateat",
           "maxLength": 30
         },
+        "ben_linkrequestsjson": {
+          "type": "string",
+          "title": "Link requests (JSON)",
+          "x-ms-dataverse-attribute": "ben_linkrequestsjson",
+          "x-ms-dataverse-type": "MemoType",
+          "x-ms-schema-name": "ben_linkrequestsjson",
+          "maxLength": 4000
+        },
         "ben_ltkinitiativeid": {
           "type": "string",
           "title": "LeanBoard Initiative",
