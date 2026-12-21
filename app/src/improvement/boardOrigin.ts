@@ -30,3 +30,9 @@ export function boardOrigin(): BoardOrigin | null {
     return null;
   }
 }
+
+/** Improvement's ⋮ → "Admin table…": the table lives over the
+ *  Priorities screen, which holds what it shows, so the person is sent
+ *  there with this mark and the screen opens it (issue review
+ *  2026-12-21, issues 2 and 11). */
+export const OPEN_ADMIN_KEY = "ltk-open-admin";

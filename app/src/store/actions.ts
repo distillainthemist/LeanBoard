@@ -312,6 +312,27 @@ export async function upsertActions(
   }
 }
 
+/** An initiative is CLOSED from the admin table (issue review
+ *  2026-12-21, issue 2): every action of it still open, or waiting for
+ *  an endorser, closes with it. Cancelled and done ones are left as they
+ *  are. Each is read fresh by the write, as any action save is. Returns
+ *  how many closed. */
+export async function closeOpenActionsOf(i: { id: string; boardId: string }): Promise<number> {
+  const open = (await actionsForInitiatives()).filter((a) => a.status !== "done" && a.status !== "cancelled" && actionBelongsTo(i, a));
+  for (const a of open) {
+    a.status = "done";
+    a.pdca = "closed";
+    for (const x of a.assignees) x.done = true;
+    stampCompletion(a);
+    await upsertWhere(Ben_ltkactionsService, eq("ben_actionid", a.id), (row) => row.ben_ltkactionid, actionToRow(a, undefined));
+  }
+  if (open.length > 0) {
+    bumpChange("actions");
+    window.dispatchEvent(new CustomEvent("ltk-actions-changed"));
+  }
+  return open.length;
+}
+
 /** Endorsement was switched OFF on an initiative: what was waiting for an
  *  endorser closes (Ben, 2026-09-30). Returns how many closed. */
 export async function closeAwaitingEndorsement(i: { id: string; boardId: string }): Promise<number> {

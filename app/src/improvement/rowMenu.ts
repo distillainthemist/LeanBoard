@@ -24,6 +24,9 @@ export interface RowMenuDeps {
   /** "Duplicate…" where the create form is at hand (the Improvement
    *  tab). Absent: the copy is handed to that tab, which opens it. */
   onDuplicate?: (i: Initiative) => void;
+  /** More entries, after the standing ones (the admin table's "Close
+   *  initiative…", issue review 2026-12-21). */
+  extra?: (i: Initiative) => MenuEntry[];
 }
 
 /** May this viewer act on the initiative: a role on it, or an admin
@@ -99,6 +102,7 @@ export function openInitiativeRowMenu(anchor: HTMLElement, i: Initiative, d: Row
   item("Health check (next update)", () => undefined, true);
   item("Move stage (next update)", () => undefined, true);
   item(i.status === "archived" ? "Restore" : "Archive", () => void archive(), !mine);
+  for (const e of d.extra?.(i) ?? []) entries.push(e);
 
   const menu = openMenu(anchor, entries);
   return () => menu.close();

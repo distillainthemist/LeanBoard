@@ -6572,3 +6572,57 @@ button.app-link.app-msg-addnote { font-size: 12.5px; flex: none; }
 /* a card popup with a pinned footer: its body scrolls, its head and its Cancel / Save row stay */
 .app-pb-dialog.app-modal-pinned { overflow: hidden; }
 .app-pb-dialog > .app-cp-modal-body.app-pb-body { display: flex; flex-direction: column; gap: 12px; padding-right: 6px; }
+
+/* ---- the admin table (issue review 2026-12-21, issues 2 and 11) ----------
+   One year's priorities, each with its initiatives under it, for a site
+   or super admin. It fills the app's window over the Priorities screen,
+   under the priority popup (9000) and every modal (10000). */
+.app-adm { position: fixed; inset: 0; z-index: 8000; background: #f4f2ee; display: flex; flex-direction: column; }
+.app-adm-head { display: flex; align-items: center; gap: 12px; flex-wrap: wrap; padding: 10px 16px; background: #fff; border-bottom: 1px solid var(--ltk-hairline, #ddd9d1); }
+.app-adm-title { font-size: 17px; font-weight: 700; margin-right: 4px; }
+.app-adm-tools { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; flex: 1 1 420px; min-width: 0; }
+.app-adm-tools .app-input { width: auto; min-width: 0; }
+.app-adm-year { flex: 0 0 92px; }
+.app-adm-search { flex: 1 1 180px; max-width: 260px; }
+.app-adm-org, .app-adm-pillar { flex: 0 1 170px; }
+.app-adm-check { display: inline-flex; align-items: center; gap: 4px; font-size: 13px; white-space: nowrap; }
+.app-adm-right { display: flex; align-items: center; gap: 10px; flex-wrap: wrap; margin-left: auto; }
+.app-adm-tally, .app-adm-status { font-size: 12.5px; color: #6b665c; white-space: nowrap; }
+.app-adm-body { flex: 1; min-height: 0; display: flex; padding: 12px 16px 16px; }
+.app-adm-scroll { flex: 1; min-width: 0; overflow: auto; background: #fff; border: 1px solid var(--ltk-hairline, #ddd9d1); border-radius: 8px; }
+.app-adm-table { border-collapse: separate; border-spacing: 0; width: 100%; min-width: 980px; table-layout: fixed; font-size: 13px; }
+.app-adm-table th { position: sticky; top: 0; z-index: 1; background: #faf9f7; text-align: left; font-size: 11px; font-weight: 600; text-transform: uppercase; letter-spacing: 0.03em; color: #57534a; padding: 6px 6px; border-bottom: 1px solid var(--ltk-hairline, #ddd9d1); vertical-align: bottom; }
+.app-adm-table td { padding: 2px 4px; border-bottom: 1px solid #efece6; vertical-align: top; }
+.app-adm-sort { all: unset; cursor: pointer; font: inherit; color: inherit; text-transform: inherit; letter-spacing: inherit; }
+.app-adm-sort:hover { text-decoration: underline; }
+.app-adm-sort:focus-visible { outline: 2px solid var(--app-accent); outline-offset: 2px; }
+/* a cell that can be changed is a button that looks like its text */
+.app-adm-cell { all: unset; display: block; box-sizing: border-box; width: 100%; padding: 5px 6px; border-radius: 5px; cursor: pointer; font: inherit; color: inherit; overflow-wrap: anywhere; }
+.app-adm-cell:hover { background: #f0ede7; }
+.app-adm-cell:focus-visible { outline: 2px solid var(--app-accent); outline-offset: -2px; }
+.app-adm-table td:not(:has(.app-adm-cell)) { padding: 7px 10px; }
+.app-adm-pri td { background: #f7f5f1; font-weight: 600; }
+.app-adm-pri .app-adm-cell { font-weight: 600; }
+.app-adm-firstin { display: flex; align-items: flex-start; flex-wrap: wrap; gap: 2px; padding-left: 14px; }
+.app-adm-firstin .app-adm-tag { margin: 0 0 4px 28px; flex-basis: auto; }
+.app-adm-firstin .app-adm-cell { flex: 1; min-width: 0; }
+.app-adm-tog { all: unset; cursor: pointer; width: 20px; text-align: center; padding: 5px 0; color: #57534a; flex: none; }
+.app-adm-tog:disabled { visibility: hidden; }
+.app-adm-tog:focus-visible { outline: 2px solid var(--app-accent); }
+.app-adm-num { white-space: nowrap; }
+.app-adm-table td:nth-child(8) { white-space: normal; }
+.app-adm-people, .app-adm-links, .app-adm-org { overflow-wrap: anywhere; }
+.app-adm-quiet { color: #8a8478; }
+.app-adm-late { color: #b42318; font-weight: 600; }
+.app-adm-done td, .app-adm-done .app-adm-cell { color: #8a8478; }
+.app-adm-tag { display: inline-block; margin: 5px 6px 0; padding: 0 6px; border-radius: 8px; background: #ece8e0; font-size: 11px; font-weight: 600; color: #57534a; white-space: nowrap; }
+.app-adm-group td { background: #ece8e0; font-weight: 700; font-size: 12px; text-transform: uppercase; letter-spacing: 0.03em; padding: 6px 10px !important; }
+.app-adm-action td { background: #fcfbf9; font-size: 12.5px; }
+.app-adm-actfirst { gap: 8px; padding: 5px 6px 5px 42px; }
+.app-adm-actwhat { overflow-wrap: anywhere; }
+.app-adm-menu { width: 1%; }
+.app-adm-more { padding: 2px 7px; min-height: 0; min-width: 0; }
+.app-adm-menu { padding: 4px 2px !important; text-align: center; }
+.app-adm-empty { padding: 28px 12px !important; text-align: center; color: #6b665c; }
+.app-adm-pop { min-width: 300px; max-width: 420px; padding: 10px 12px; }
+.app-adm-popfoot { display: flex; justify-content: flex-end; align-items: center; gap: 12px; margin-top: 10px; }

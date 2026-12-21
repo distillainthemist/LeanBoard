@@ -324,6 +324,20 @@ export function closeDialog(
 
 // ---- lifecycle writes -------------------------------------------------------------
 
+/** The ONE save of a priority's fields: what its Details tab saves, and
+ *  what a cell of the admin table saves (issue review 2026-12-21, issue
+ *  2: the table is a second surface, never a second rule). The fields
+ *  are written onto a copy, the row saved, the live priority brought up
+ *  to date, and the change put in its history. */
+export async function applyPriorityFields(live: Priority, fields: PriorityFieldsHandle, data: CascadeData, actor: { whoId: string; who: string }): Promise<void> {
+  const before = live.statement;
+  const copy: Priority = { ...live, org: { ...live.org }, placements: [...live.placements] };
+  fields.apply(copy);
+  await savePriority(copy, data);
+  Object.assign(live, copy);
+  await appendEvent(live, "edited", before !== live.statement ? { from: before, to: live.statement } : { fields: "properties" }, actor);
+}
+
 export async function closePriority(
   ctx: LifecycleCtx,
   p: Priority,
@@ -1140,13 +1154,8 @@ export function openPriorityOverlay(ctx: LifecycleCtx, p: Priority, adoptedAt: O
     }
     const data = ctx.data();
     const live = data.priorities.find((x) => x.id === p.id) ?? p;
-    const before = live.statement;
-    const copy: Priority = { ...live, org: { ...live.org }, placements: [...live.placements] };
-    d.fields.apply(copy);
     d.save.disabled = true;
-    await savePriority(copy, data);
-    Object.assign(live, copy);
-    await appendEvent(live, "edited", before !== live.statement ? { from: before, to: live.statement } : { fields: "properties" }, ctx.actor());
+    await applyPriorityFields(live, d.fields, data, ctx.actor());
     details = null;
     events = null;
     await ctx.changed();

@@ -526,6 +526,22 @@ workflow (the asset is replaced) and import again.
     (`offerStepMessage`, steps `link-asked`, `link-approved`,
     `link-declined`), never sent. This partly reverses 2026-11-06:
     linking upward is possible again, WITH that organisation's approval.
+  - **The admin table** (`app/src/admin/`, 2026-12-21, issues 2 and
+    11): one year's priorities with their initiatives, for a site or
+    super admin, over the Priorities screen ("Admin table…" in the ⋮ of
+    Priorities and of Improvement, which hands over with
+    `OPEN_ADMIN_KEY`). **IT HAS NO WRITE OF ITS OWN**, and that is the
+    term on which "the popup is the one place a priority is changed"
+    was widened to a second surface: a priority's cell opens THAT FIELD
+    of `mountPriorityFields` (its `parts`) and saves through
+    `applyPriorityFields`, the ONE save, which the popup's Details uses
+    too; an initiative's cell opens the one form (`openEditDetails`);
+    archive is each thing's own; moving actions is `applyLink` for a
+    ticked set. Only "Close initiative…" is new: `closeOpenActionsOf`,
+    then the initiative's own move to Completed. Never give a cell a
+    save of its own. Its rules are pure (`adminModel.ts`). The screen's
+    `render` keeps `.app-adm` over it through a repaint, as it keeps a
+    popup: without that the table went at its first save.
   - **Actions.** `alignPdca` (`shared/schema/actions.ts`) is the ONE
     rule levelling an action's status with its PDCA state; the kanban
     column follows it. A new action needs Action, Who and Due: a red

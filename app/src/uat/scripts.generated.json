@@ -8876,6 +8876,80 @@
        "expected": "step 1 a row \"Asking to link\" stands with the Proposed and Cascaded rows, each card under its priority's column; step 2 the card names the initiative, who asked, and the priority, with Approve and Decline; pressing it opens the priority; step 3 the tab leads with \"Waiting for your approval\" and the same cards; step 4 the card goes, and a panel \"Let them know\" is offered to the person who asked, saying it is linked now; step 5 the initiative is under the priority and counts in its tallies; its form shows the priority as an ordinary link; step 6 a prompt asks for the reason; the card goes; the panel offered carries the reason; step 7 no chip waits and the priority is not linked; the history says the link was declined, with the reason; the same priority can be asked for again; step 8 there is no \"Asking to link\" row and no card",
        "hash": "0565c15e",
        "changed": "2026-12-21"
+      },
+      {
+       "id": "UAT-PRI-068",
+       "title": "The admin table: a year's priorities and initiatives",
+       "journey": "Journey — issue review 2026-12-21",
+       "persona": "superadmin",
+       "modules": [
+        "admin/adminTable.ts",
+        "admin/adminModel.ts",
+        "priorities/prioritiesScreen.ts",
+        "improvement/improvementTab.ts",
+        "improvement/boardOrigin.ts"
+       ],
+       "preconditions": "a year with several priorities, some with initiatives and one with none; an initiative linked to no priority; an initiative with open actions and one with none",
+       "steps": [
+        "On Priorities press ⋮. Read the menu, and press \"Admin table…\".",
+        "Read the table and the tally at the top right.",
+        "Change the year. Type part of an initiative's name in the search. Clear it and choose an organisation, then a sub-pillar. Clear both and tick \"No open actions\".",
+        "Press a column's heading, then press it again, and a third time.",
+        "Press ✕ Close. On the Improvement tab press ⋮ and \"Admin table…\".",
+        "As a site admin, open the table. As an ordinary user, open the ⋮ menu of Priorities and of Improvement."
+       ],
+       "expected": "step 1 the menu has \"Admin table…\" under \"Admin\"; the table fills the window; step 2 each priority of the year is a bold row with its owner, sub-pillar, start and end years, organisation and how many initiatives it has; its initiatives stand under it with their people, linked priorities, start year, organisations and open actions; an initiative linked to two priorities stands under both; initiatives with no priority are a group at the end; a proposed or completed priority is greyed and tagged; step 3 the year's own rows show; the search keeps the matching initiative under its priority alone; an organisation keeps what stands there; a sub-pillar keeps its priorities; \"No open actions\" keeps only such initiatives; the tally follows; step 4 the rows are in that column's order, then the reverse, then the table's own order; step 5 the Priorities screen is as it was; from Improvement the app opens Priorities with the table over it; step 6 a site admin sees their own site's priorities and initiatives only; an ordinary user has no \"Admin table…\" in either menu",
+       "hash": "74ba3a46",
+       "changed": "2026-12-21"
+      },
+      {
+       "id": "UAT-PRI-069",
+       "title": "The admin table changes a priority and an initiative by their own editors",
+       "journey": "Journey — issue review 2026-12-21",
+       "persona": "superadmin",
+       "modules": [
+        "admin/adminTable.ts",
+        "priorities/lifecycle.ts",
+        "priorities/dialogs.ts",
+        "improvement/editDetails.ts",
+        "improvement/rowMenu.ts"
+       ],
+       "preconditions": "the table of UAT-PRI-068, open",
+       "steps": [
+        "Press a priority's title. Change it and press Save.",
+        "Press the same priority's owner, then its sub-pillar, its start year and its end year in turn. Change each and save.",
+        "Close the table and open that priority. Read its Details tab and its History tab.",
+        "In the table press an initiative's people, linked priorities, start year or organisation.",
+        "Change the initiative's start year and its other organisations in the form and press Save details.",
+        "Press a priority's ⋮ and \"Archive…\"; give a reason. Press an initiative's ⋮ and read the menu."
+       ],
+       "expected": "step 1 a small box opens on the title alone, with Cancel and Save; Save is greyed until something changes; the table shows the new title without losing its place; step 2 each opens that one field as the priority's popup draws it (the owner's picker, the sub-pillar year by year, the year choosers) and saves; step 3 Details shows every change, and History has an entry for each save; step 4 the initiative's own Edit details form opens; step 5 the table follows; a priority is proposed to a newly added organisation, and a priority the admin may not link asks for approval, exactly as from the Improvement tab; step 6 the priority is asked why it is closing and leaves the year's table; the initiative's menu is its own (Open, Edit details, Duplicate, Flag, Archive) with \"Close initiative…\" at the end",
+       "hash": "222a09ba",
+       "changed": "2026-12-21"
+      },
+      {
+       "id": "UAT-PRI-070",
+       "title": "The admin table closes an initiative and moves actions",
+       "journey": "Journey — issue review 2026-12-21",
+       "persona": "superadmin",
+       "modules": [
+        "admin/adminTable.ts",
+        "admin/adminModel.ts",
+        "store/actions.ts",
+        "store/initiatives.ts"
+       ],
+       "preconditions": "the table of UAT-PRI-068; an active initiative with three open actions and one done; a second active initiative",
+       "steps": [
+        "Press ▸ beside the first initiative. Read its actions.",
+        "Tick two of its open actions. Read the top of the table. Press \"Move 2 actions to…\" and choose the second initiative.",
+        "Open the second initiative's board and read its Action Plan. Open one of the moved actions.",
+        "Back in the table, press the first initiative's ⋮ and \"Close initiative…\". Read the question, and press Cancel. Press it again and confirm.",
+        "Open that initiative's board. Read its stage, its actions and its history.",
+        "Press ⋮ on an initiative that is already completed."
+       ],
+       "expected": "step 1 a plain list of its actions under it: what, who, the due date and Open, Late, On hold, Done or Cancelled; open ones first; step 2 a button \"Move 2 actions to…\" appears; its list is a search of the initiatives; the two actions leave the first initiative and its count falls; step 3 the two actions are on the second initiative's plan; the action's own dialog shows it linked there; step 4 the question says the initiative moves to Completed and that its one open action is closed with it; Cancel changes nothing; confirmed, the row is greyed and tagged Completed with its end year; step 5 the board reads Complete, the open action is closed, the done one is as it was, and the history says it was closed from the admin table with one open action; step 6 \"Close initiative…\" is greyed",
+       "hash": "af1d6ec6",
+       "changed": "2026-12-21"
       }
      ]
     }

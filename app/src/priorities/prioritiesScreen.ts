@@ -85,7 +85,7 @@ import type { LtkAction } from "../../../shared/schema/actions";
 import { priorityCounts, statusLegend } from "../improvement/statusUi";
 import { objectiveCharts } from "../improvement/initiativeRow";
 import { offerStepMessage } from "./stepMessage";
-import { REOPEN_PRIORITY_KEY } from "../improvement/boardOrigin";
+import { OPEN_ADMIN_KEY, REOPEN_PRIORITY_KEY } from "../improvement/boardOrigin";
 import { PDCA_TOKENS } from "../improvement/templateModel";
 import { buildMetricState, loadMetricLasts, loadOwnMetricLasts, ownMetricValues, statusMetricsOf } from "../improvement/metricValues";
 import type { DriverLast, MetricValue } from "../improvement/metricValues";
@@ -848,7 +848,10 @@ export function mountPriorities(parent: HTMLElement, opts: PrioritiesMountOpts =
         rememberShared(orgKey(state.org), state.period);
         rememberPriorities({ status: state.status, l1: state.l1 });
       }
-      const keep = Array.from(wrap.children).filter((c) => c.classList.contains("app-cp-scrim"));
+      // what stands OVER the screen stays over it through a repaint: a
+      // priority's popup, and the admin table (which repaints the screen
+      // under it after every save — it was taken off with the first one)
+      const keep = Array.from(wrap.children).filter((c) => c.classList.contains("app-cp-scrim") || c.classList.contains("app-adm"));
       renderBody();
       for (const k of keep) wrap.appendChild(k);
     };
@@ -1481,6 +1484,34 @@ export function mountPriorities(parent: HTMLElement, opts: PrioritiesMountOpts =
       return chip;
     };
 
+    /** The admin table over this screen (admin/adminTable.ts). It reads
+     *  what this screen holds, and after a write everything is read again. */
+    let closeAdmin: (() => void) | null = null;
+    const openAdmin = () => {
+      void import("../admin/adminTable").then(({ openAdminTable }) => {
+        if (dead) return;
+        closeAdmin?.();
+        closeAdmin = openAdminTable({
+          host: wrap,
+          ctx,
+          initiatives: () => initiativeList,
+          actions: () => initiativeActions,
+          refresh: async () => {
+            const { actionsForInitiatives } = await import("../store/actions");
+            initiativeActions = await actionsForInitiatives().catch(() => initiativeActions);
+            await refreshMetrics();
+            await reload();
+          },
+          viewer: { whoId: viewer.whoId },
+          openBoard: (i) => {
+            closeAdmin?.();
+            rememberBoardOrigin("#/priorities", "");
+            window.location.hash = `#/board/${i.boardId}`;
+          },
+        });
+        cleanups.push(() => closeAdmin?.());
+      });
+    };
     const openViewOptions = (anchor: HTMLElement) => {
       const item = (label: string, on: boolean, run: () => void): MenuEntry => ({ label: (on ? "● " : "○ ") + label, on, run });
       // the period left this menu (Ben, 2026-11-01): the year pill in the
@@ -1514,6 +1545,9 @@ export function mountPriorities(parent: HTMLElement, opts: PrioritiesMountOpts =
             state.showHealth = !state.showHealth;
             render();
           }),
+          // the admin table (issue review 2026-12-21, issues 2 and 11):
+          // a year's priorities and initiatives, for a site or super admin
+          ...(adminScopeFor(viewer.role, viewer.site) !== null ? [{ heading: "Admin" } as MenuEntry, { label: "Admin table…", run: () => openAdmin() } as MenuEntry] : []),
           // a permalink to THIS view (Ben, 2026-10-07): org, period, status,
           // view, pillar filter, rule, toggles — the player's URL, never the
           // page's own; the menu stays open to say it copied
@@ -2331,6 +2365,15 @@ export function mountPriorities(parent: HTMLElement, opts: PrioritiesMountOpts =
     // returned from an initiative board's crumb: reopen the overlay it
     // was opened from (boardOrigin handoff; tab mode only)
     if (!card) {
+      // …or sent here from Improvement's ⋮ to open the admin table
+      try {
+        if (sessionStorage.getItem(OPEN_ADMIN_KEY) !== null) {
+          sessionStorage.removeItem(OPEN_ADMIN_KEY);
+          if (adminScopeFor(viewer.role, viewer.site) !== null) openAdmin();
+        }
+      } catch {
+        /* the tab itself is the landing */
+      }
       try {
         const reopenId = sessionStorage.getItem(REOPEN_PRIORITY_KEY);
         if (reopenId !== null) {

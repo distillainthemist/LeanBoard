@@ -7,6 +7,7 @@
 // P5 stand-ins: metric values, health scores, Tiles view and the board's
 // header band arrive with P6 — the columns say so plainly.
 
+import { OPEN_ADMIN_KEY } from "./boardOrigin";
 import { duplicateDraft, takeDuplicate } from "./duplicate";
 import { el, clear } from "../../../shared/ui/dom";
 // help callouts (docs/help-callouts-plan-2026-12-17.md): the list is the
@@ -484,6 +485,24 @@ export function mountImprovement(parent: HTMLElement, _opts: ImprovementMountOpt
       more.addEventListener("click", () => {
         const menu = openMenu(more, [
           { label: "Due-date moves…", title: "How often action due dates moved later, by the reason given", run: () => openMoveReport() },
+          // the admin table (issue review 2026-12-21): it stands over
+          // the Priorities screen, which holds what it shows
+          ...(viewer.adminScope !== null
+            ? [
+                {
+                  label: "Admin table…",
+                  title: "A year's priorities and initiatives in one table, for a site or super admin",
+                  run: () => {
+                    try {
+                      sessionStorage.setItem(OPEN_ADMIN_KEY, "1");
+                    } catch {
+                      /* it opens Priorities without the table */
+                    }
+                    window.location.hash = "#/priorities";
+                  },
+                },
+              ]
+            : []),
         ]);
         cleanups.push(() => menu.close());
       });
