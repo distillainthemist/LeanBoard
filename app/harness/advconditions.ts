@@ -32,7 +32,8 @@ const WHEN = `${DAY}T${q.has("night") ? "19:00" : "07:00"}:00Z`;
 
 const cond = (id: string, name: string, prompt = "") => ({ id, name, prompt });
 const top3 = { id: "top3", type: "lines", label: "Top 3 priorities", lines: 3 };
-const limit = { id: "limit", type: "text", label: "Standing constraint", carry: true };
+// ?long=1: the carried field is a long text one, to see its popup
+const limit = { id: "limit", type: new URLSearchParams(location.search).has("long") ? "longtext" : "text", label: "Standing constraint", carry: true };
 const hands = { id: "hands", type: "number", label: "On shift" };
 
 const slide = {

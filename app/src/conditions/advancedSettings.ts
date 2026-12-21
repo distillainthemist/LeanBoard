@@ -337,6 +337,18 @@ export function mountAdvancedSettings(o: AdvSettingsMount): void {
   };
 
   const paint = (): void => {
+    // hold the pane's height while it is redrawn: emptied, it collapsed,
+    // the properties pane lost its scroll and every change sent the
+    // person back to the top (Ben, test 5 of the round, 2026-12-21)
+    box.style.minHeight = `${box.offsetHeight}px`;
+    try {
+      paintInto();
+    } finally {
+      box.style.minHeight = "";
+    }
+  };
+
+  const paintInto = (): void => {
     clear(box);
     // ---- areas and rows ----
     const head = el("div", "app-pb-filterhead");

@@ -742,6 +742,10 @@ workflow (the asset is replaced) and import again.
     only in the card's own harness: the studio keeps a card-specific
     pane out of the page until its tab is opened, so nothing in it may
     wait on `isConnected` (test 1 of the round failed on that).
+    A pane that redraws itself by emptying its box holds the box's
+    height while it does (`paint` in `advancedSettings.ts`): emptied,
+    it collapsed and the properties pane jumped to its top on every
+    change (test 5).
   - **Issues, load and the second app.** `issues/status.ts` is the
     one status list; `issues/answersCsv.ts`, `answersApply.ts` and
     `importAnswers.ts` are the CSV round trip. The warm-up waits for

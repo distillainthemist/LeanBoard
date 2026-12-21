@@ -751,3 +751,11 @@ describe("the builder's load", () => {
     expect(builderSrc).toMatch(/tree = \{ site: cfg\.site[^\n]*\n\s*\}\n(\s*\/\/[^\n]*\n)*\s*paint\(\);/);
   });
 });
+
+// Every change redraws the builder. Emptied first, its pane collapsed
+// and the properties pane's scroll went to the top (Ben, test 5).
+describe("the builder's redraw", () => {
+  it("holds the pane's height while it is emptied and drawn again", () => {
+    expect(builderSrc).toMatch(/box\.style\.minHeight = `\$\{box\.offsetHeight\}px`;\s*try \{\s*paintInto\(\);\s*\} finally \{\s*box\.style\.minHeight = "";/);
+  });
+});

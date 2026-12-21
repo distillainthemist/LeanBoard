@@ -7,7 +7,7 @@
 // add/edit-row flow belongs to the card — canvasFieldDialog returns false
 // and the caller says "edit on the source card".
 
-import { checkItem, openDialog, textInput } from "../../shared/ui/dialog";
+import { checkItem, openDialog, textInput, textArea } from "../../shared/ui/dialog";
 import { clear, el } from "../../shared/ui/dom";
 import { fileToDataUrl, shrinkImage } from "../../shared/ui/imageIngest";
 import { initialsFor, Person, splitWho } from "../../shared/schema/people";
@@ -44,6 +44,9 @@ export function statusLabel(key: string): string {
   const s = key.replace(/_/g, " ").trim();
   return s === "" ? key : s[0].toUpperCase() + s.slice(1);
 }
+
+/** How tall a long text field's box opens, in lines. */
+export const LONGTEXT_ROWS = 6;
 
 /** Open the right dialog for the field's type. false = not dialog-editable
  *  (mini-table) — the caller directs the user to the source card. */
@@ -517,8 +520,11 @@ function typingDialog(o: CanvasFieldDialogOpts): void {
   let body: HTMLElement;
 
   if (t === "longtext") {
-    const ta = el("textarea", "ltk-cv-dlgtext") as HTMLTextAreaElement;
-    ta.value = vString(o.value);
+    // the toolkit's own text area, six lines tall: the bare box it was
+    // opened one line high (Ben, 2026-12-21, on the Advanced winning
+    // conditions card, which opens this same dialog)
+    const ta = textArea(vString(o.value), { rows: LONGTEXT_ROWS });
+    ta.classList.add("ltk-cv-dlgtext");
     body = ta;
     read = () => (ta.value.trim() === "" ? undefined : ta.value);
   } else if (t === "daterange") {
