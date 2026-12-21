@@ -746,6 +746,11 @@ workflow (the asset is replaced) and import again.
     height while it does (`paint` in `advancedSettings.ts`): emptied,
     it collapsed and the properties pane jumped to its top on every
     change (test 5).
+    A rule that rewrites a board's STORED manifest reads a slot's
+    settings under `settingsJSON` (`slotToJson`), never `settings`, the
+    parsed slot's name: `manifestAfterRenames` read the wrong one, its
+    test made up the same shape, and no card followed a rename (test
+    11). A test of stored JSON builds it with the store's own writer.
   - **Issues, load and the second app.** `issues/status.ts` is the
     one status list; `issues/answersCsv.ts`, `answersApply.ts` and
     `importAnswers.ts` are the CSV round trip. The warm-up waits for
