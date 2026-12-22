@@ -1,0 +1,235 @@
+// =====================================================================
+// LeanBoard actions in a canvas app: read one person's actions, mark
+// their part closed, and link to the action in LeanBoard.
+//
+// Written 2026-12-22 from LeanBoard's schema (data/schema.mjs) and its
+// save rules (shared/schema/actions.ts, actionEndorsement.ts).
+// NOT RUN: check each formula in the app before relying on it.
+//
+// The link in section 5 needs LeanBoard build v0.111.0-6 or later.
+// On 2026-12-22 that build is on dev only.
+// =====================================================================
+
+
+// ---------------------------------------------------------------------
+// 0. BEFORE YOU START
+// ---------------------------------------------------------------------
+// Data sources to add (Dataverse, same environment):
+//     LTK Actions              (ben_ltkaction)
+//     LeanBoard Initiatives    (ben_ltkinitiative)   used by section 4
+// Connector to add:
+//     Office 365 Users                               used by section 2
+//
+// Every user of the canvas app needs the "LeanBoard User" security
+// role. Without it the reads come back EMPTY, with no error.
+//
+// Two rules for everything below:
+//   - Patch ONLY the columns you change. Never write a whole row back.
+//   - Never delete a row. LeanBoard cancels (ben_status = "cancelled").
+
+
+// ---------------------------------------------------------------------
+// 1. NAMED FORMULAS                                   (App > Formulas)
+// ---------------------------------------------------------------------
+// LeanBoard's own address. These are DEV's ids. Production has its own
+// environment id and app id: copy them from LeanBoard's address there.
+
+LeanBoardBase = "https://apps.powerapps.com/play/e/5636a57c-b563-ea93-9772-1c883cc88cc0/app/82469410-d9ad-45cf-bf87-da62f880f4e3?tenantId=346199b2-daee-4f51-a061-4b547660c94d";
+
+
+// ---------------------------------------------------------------------
+// 2. WHO                                               (App > OnStart)
+// ---------------------------------------------------------------------
+// A person's id on an action is their Entra object id.
+// varMe  = whoever is using the canvas app (recorded when they close
+//          someone else's part).
+// varWho = the person whose actions are shown.
+//
+// CHECK ONCE: open one row of LTK Actions, read "Assignees (JSON)", and
+// confirm the whoId there matches varWho for that person.
+
+Set(varMe, Lower(Text(User().EntraObjectId)));
+Set(varMeName, User().FullName);
+
+// The person, from their email. Put this where the person is chosen,
+// for example the OnSelect of a button beside an email box.
+Set(varWho, Lower(Office365Users.UserProfileV2(txtEmail.Text).id));
+Set(varNeedle, """whoId"":""" & varWho & """");
+
+// To show the signed-in person's own actions instead:
+//     Set(varWho, varMe);
+//     Set(varNeedle, """whoId"":""" & varWho & """");
+
+
+// ---------------------------------------------------------------------
+// 3. READ ONE PERSON'S OPEN ACTIONS
+// ---------------------------------------------------------------------
+// Run after varWho is set, and again after every close (section 4).
+//
+// The Filter is the server's part: open actions that name the person.
+// MyOpenPart is the app's part: true when the person has a part of the
+// action that is not yet done. A shared action stays open after one
+// person finishes, so without MyOpenPart it would keep showing for them.
+//
+// "verify" means finished and awaiting the owner's endorsement, so it
+// is left out along with done and cancelled.
+//
+// Confidential actions are hidden by LeanBoard itself, NOT by Dataverse.
+// The ben_confidential line keeps them out of this app. Do not remove it.
+//
+// If Power Apps shows a delegation warning on the "in" line, the list
+// is only complete up to the app's row limit (Settings > General).
+//
+// If AddColumns rejects MyOpenPart, your app uses the older syntax:
+// write the column name in quotes, "MyOpenPart".
+
+ClearCollect(
+    colTheirs,
+    AddColumns(
+        Filter(
+            'LTK Actions',
+            ben_status <> "done" && ben_status <> "cancelled" && ben_status <> "verify",
+            ben_confidential <> true,
+            varNeedle in ben_assigneesjson
+        ),
+        MyOpenPart,
+        CountRows(
+            Filter(
+                ForAll(
+                    Table(ParseJSON(Coalesce(ben_assigneesjson, "[]"))) As S,
+                    {
+                        whoId: Lower(Text(S.Value.whoId)),
+                        done: Coalesce(Boolean(S.Value.done), false)
+                    }
+                ),
+                whoId = varWho && !done
+            )
+        ) > 0
+    )
+);
+
+// Gallery.Items
+//     SortByColumns(Filter(colTheirs, MyOpenPart), "ben_due", SortOrder.Ascending)
+//
+// Useful columns for the gallery's labels:
+//     ThisItem.ben_issue          the issue (may be blank)
+//     ThisItem.ben_description    what will be done
+//     ThisItem.ben_due            due date (date only)
+//     ThisItem.ben_status         open | in-progress
+//     ThisItem.ben_actionid       the Action Id, used by sections 4 and 5
+//
+// Overdue, for a label's colour:
+//     !IsBlank(ThisItem.ben_due) && ThisItem.ben_due < Today()
+
+
+// ---------------------------------------------------------------------
+// 4. MARK THE PERSON'S PART CLOSED          (the Close button, OnSelect)
+// ---------------------------------------------------------------------
+// What "closed" means here: the PERSON'S PART of the action.
+//   - One assignee: the action closes.
+//   - Several assignees: only this person's part closes. The action
+//     closes when the last part does.
+// Writing "done" straight onto the row would close a shared action for
+// everyone on it, so this formula never does that on its own.
+//
+// What it writes, as LeanBoard does:
+//   - the person's part: done, with the moment (doneAt);
+//   - who pressed it, when that is not the person themselves (doneBy);
+//   - when every part is done: status, PDCA "closed" and the done time;
+//   - "verify" in place of "done" when the action's initiative has
+//     "Owner endorses completions" on. The owner then endorses it in
+//     LeanBoard. Never write "done" over a "verify" row.
+//
+// The row is read fresh first, so a part someone else closed a moment
+// ago is kept.
+
+With(
+    { row: LookUp('LTK Actions', ben_actionid = ThisItem.ben_actionid) },
+    With(
+        {
+            parts: ForAll(
+                Table(ParseJSON(Coalesce(row.ben_assigneesjson, "[]"))) As S,
+                With(
+                    {
+                        hit: Lower(Text(S.Value.whoId)) = varWho
+                             && !Coalesce(Boolean(S.Value.done), false)
+                    },
+                    {
+                        whoId: Text(S.Value.whoId),
+                        who: Text(S.Value.who),
+                        done: Coalesce(Boolean(S.Value.done), false) || hit,
+                        doneAt: If(hit, Text(Now(), DateTimeFormat.UTC), Text(S.Value.doneAt)),
+                        doneBy: If(
+                            hit && varMe <> varWho,
+                            { whoId: varMe, who: varMeName },
+                            { whoId: Text(S.Value.doneBy.whoId), who: Text(S.Value.doneBy.who) }
+                        )
+                    }
+                )
+            ),
+            waits: !IsBlank(row.ben_initiativeid)
+                   && LookUp(
+                          'LeanBoard Initiatives',
+                          ben_initiativeid = row.ben_initiativeid,
+                          ben_endorsement && !ben_singleaction
+                      )
+        },
+        If(
+            CountIf(parts, !done) = 0,
+            // every part is done: the action closes, or waits for endorsement
+            Patch(
+                'LTK Actions',
+                row,
+                {
+                    ben_assigneesjson: JSON(parts, JSONFormat.Compact),
+                    ben_status: If(waits, "verify", "done"),
+                    ben_pdca: "closed",
+                    ben_doneat: Now()
+                }
+            ),
+            // others still have a part open: only the parts change
+            Patch(
+                'LTK Actions',
+                row,
+                { ben_assigneesjson: JSON(parts, JSONFormat.Compact) }
+            )
+        )
+    )
+);
+// Then run section 3 again so the list drops the action.
+
+// A confirmation first is worth having, because LeanBoard has no
+// one-press undo from outside the app. For example, set a variable on
+// the Close button and run the formula above from a "Yes, close it"
+// button in a confirmation popup.
+
+
+// ---------------------------------------------------------------------
+// 5. OPEN THE ACTION IN LEANBOARD            (the link button, OnSelect)
+// ---------------------------------------------------------------------
+// Opens LeanBoard in a new tab at the action: on its board (or the
+// Priorities tab, or the hub), with the action open in its dialog.
+// The link carries the Action Id alone. LeanBoard works out where the
+// action lives, so the link still works after the action is moved.
+
+Launch(
+    LeanBoardBase & "&ltkaction=" & EncodeUrl(ThisItem.ben_actionid),
+    {},
+    LaunchTarget.New
+);
+
+
+// ---------------------------------------------------------------------
+// 6. WHAT THIS APP SHOULD NOT DO
+// ---------------------------------------------------------------------
+// - Change who is assigned. LeanBoard restamps the action's
+//   organisation and, for a confidential action, who may see it.
+// - Rewrite comments (ben_commentsjson). They carry ids, times and who
+//   was told, and a rebuilt column loses them.
+// - Endorse or send back an action that is awaiting endorsement.
+// - Reopen an action. Do that in LeanBoard, which clears the stamps.
+// - Delete a row.
+//
+// Two people saving the same action at the same moment: the later save
+// of ben_assigneesjson wins. Section 4 reads the row just before it
+// writes, which keeps the window small but does not close it.
