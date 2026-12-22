@@ -71,6 +71,7 @@ Observed, not requested, while reading:
 |---|-------|------|-------|----------|---------------|--------|---------|--------|
 | 6 | The "Move actions to" list overlaps itself | Defect | Fix | Build | — | approved with the batch | | Planned |
 | 2, second part | Actions raised in a problem do not show on the board | Defect | Fix | Build | — | approved with the batch | | Planned |
+| 2, first part | A card's categories | Design gap | Design | Build | 1 | the recommendation | | Planned |
 | 3 | A white zone after scrolling | Defect, cause not proven | Design | Build the recording and the guard; the fault itself deferred | 2 | Ben's choice over the recommendation (1) | | Planned |
 
 ## Design decisions
@@ -108,6 +109,29 @@ Observed, not requested, while reading:
   alone: it cannot be tested.
 - **Test cases:** a report filed on dev carries the three new lines;
   the original scenario cannot be tested.
+
+### [c473c6e6] 2, first part. A card's categories
+
+- **Root cause:** the card's categories are a FILTER on what it shows
+  (`ProblemFilters.categories`); the popup is handed the company's whole
+  list (`problemCard.ts`) and `categoriesOnOffer` (`problems/model.ts`)
+  knows nothing of the card. A problem raised from the card in another
+  category is saved and is then not on the card.
+- **Options offered:** 1 offer the card's categories only
+  (recommended); 2 offer all and say so under the box; 3 do nothing.
+- **Decided:** option 1 (Ben, 2026-12-22: "Offer the card's categories
+  only"). The recommendation.
+- **Change:** `categoriesOnOffer` takes the card's set. From a card
+  that names categories the popup offers those, plus the one a problem
+  already carries; exactly one named = a new problem starts with it
+  chosen; none named = all, as now; every named one retired = all.
+  Both doors from a card: its list and its "Past problems".
+- **Out of scope:** the card's other filters (owner, team, flagged),
+  which can hide a new problem the same way; a problem made from an
+  action, which has no card.
+- **Test cases:** on a card set to two categories, a new problem offers
+  those two; on a card set to one, it is chosen; on a card set to none,
+  all are offered (the original scenario).
 
 (to be written as each is decided)
 
