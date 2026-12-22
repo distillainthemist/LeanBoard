@@ -360,11 +360,15 @@ export const AT_PARAM = "at";
  *  app reads the action and works out where it lives today, so a link
  *  written before the action moved still finds it. */
 export const ACTION_PARAM = "ltkaction";
-
-/** The route an action link lands on: a passing screen that reads the
- *  action, goes to its home and opens it (`actions/actionLink.ts`). */
-export function actionHash(actionId: string): string {
-  return `#/action/${encodeURIComponent(actionId)}`;
+const actionHeld = launchHolder();
+/** The action a launch named: the hub's mount reads it, settles it and
+ *  hands it to `actions/actionLink.ts`, which goes to the action's home
+ *  and opens it. Settled at the FIRST read: the open is not the mount's
+ *  own work, so the launch's second hub mount must not start another. */
+export function takePendingAction(): string {
+  const id = actionHeld.read();
+  actionHeld.settle();
+  return id;
 }
 
 /** Where the Power Apps player lives (commercial cloud, region "prod"). */
@@ -480,7 +484,10 @@ function targetFor(param: (name: string) => string): string {
   // ONE ACTION: it rules over a board named beside it, because the
   // action knows where it lives now and the link may be old
   const act = param(ACTION_PARAM);
-  if (act !== "") return actionHash(act);
+  if (act !== "") {
+    actionHeld.put(act);
+    return "#/"; // the hub's mount takes it from here
+  }
   const boardId = param(LAUNCH_PARAM);
   return boardId === "" ? "" : boardHash(boardId, param(AT_PARAM));
 }

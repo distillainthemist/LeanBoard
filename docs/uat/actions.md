@@ -292,7 +292,7 @@ expected: step 1 the person is listed both ways; step 2 listed both times; step 
 
 ### UAT-ACT-024 — A link opens one action where it lives
 persona: assignee
-modules: links.ts actions/actionLink.ts actions/message.ts actions/commentTell.ts main.ts
+modules: links.ts actions/actionLink.ts actions/message.ts actions/commentTell.ts screens/hub.ts
 preconditions: an action on a ritual board, an action on an initiative, an action on a priority and a personal action raised from the hub; for each, its link: the one a "Message about this action" carries, or the app's own address with `ltkaction=<the action's Action Id>` added, the id read from the LTK Actions table; a confidential action you are not party to, and its link
 steps:
 1. Open the board action's link in a new browser tab.
@@ -302,4 +302,4 @@ steps:
 5. Move the board action to another board (its Linked to box), then open its OLD link again.
 6. Open the confidential action's link. Open a link whose id is made up.
 7. From an action, send "Message about this action" to someone on Teams. They open the message's link.
-expected: step 1 LeanBoard opens on that action's board at its latest meeting, with the action open in its dialog over the board; step 2 the dialog saves as it does anywhere and the board shows the new date; step 3 Back does not reopen the action; step 4 the initiative's board, the Priorities tab and the hub in turn, each with the action open in its dialog; step 5 the action opens on the board it lives on NOW; step 6 both land on the hub with "This action is not available", in the same words, so the notice does not say whether a confidential action exists; step 7 the link opens the action itself, not only its board
+expected: step 1 LeanBoard opens, says "Opening the action…" for a moment, then shows that action's board at its latest meeting with the action open in its dialog over the board; step 2 the dialog saves as it does anywhere and the board shows the new date; step 3 Back leads to the hub and does not reopen the action; step 4 the initiative's board, the Priorities tab and the hub in turn, each with the action open in its dialog; step 5 the action opens on the board it lives on NOW; step 6 both land on the hub with "This action is not available", in the same words, so the notice does not say whether a confidential action exists; step 7 the link opens the action itself, not only its board

@@ -1,7 +1,7 @@
 import { afterEach, describe, expect, it } from "vitest";
 import {
-  actionHash,
   actionUrl,
+  takePendingAction,
   boardUrl,
   readScannedLink,
   routeForScanned,
@@ -180,27 +180,36 @@ describe("the action link (Ben, 2026-12-22)", () => {
     expect(actionUrl("a_1x2y")).toBe(`https://apps.powerapps.com/play/e/${HOST.environmentId}/app/${HOST.appId}?tenantId=${HOST.tenantId}&ltkaction=a_1x2y`);
   });
 
-  it("a launch naming an action lands on the action's passing route", () => {
+  it("a launch naming an action lands on the hub and leaves the id for it", () => {
     setAppHost({ ...HOST, queryParams: { ltkaction: "a_1x2y" } });
-    expect(launchTarget()).toBe("#/action/a_1x2y");
-    // however the host spells the parameter's name
-    setAppHost({ ...HOST, queryParams: { LtkAction: "a_9" } });
-    expect(launchTarget()).toBe(actionHash("a_9"));
+    expect(launchTarget()).toBe("#/");
+    expect(takePendingAction()).toBe("a_1x2y");
+  });
+
+  it("the id is handed over ONCE: the launch's second hub mount starts nothing", () => {
+    setAppHost({ ...HOST, queryParams: { LtkAction: "a_9" } }); // however the host spells the name
+    launchTarget();
+    expect(takePendingAction()).toBe("a_9");
+    expect(takePendingAction()).toBe("");
   });
 
   it("the action rules over a board named beside it: it knows where it lives now", () => {
     setAppHost({ ...HOST, queryParams: { ltkaction: "a_1", ritual: "old-board" } });
-    expect(launchTarget()).toBe("#/action/a_1");
+    expect(launchTarget()).toBe("#/");
+    expect(takePendingAction()).toBe("a_1");
   });
 
-  it("an id is carried whole through the route", () => {
-    expect(decodeURIComponent(actionHash("a/b c").slice("#/action/".length))).toBe("a/b c");
+  it("a plain launch leaves no action", () => {
+    setAppHost(HOST);
+    launchTarget();
+    expect(takePendingAction()).toBe("");
   });
 
-  it("a scanned action link is named as one, and opens on the same route", () => {
+  it("a scanned action link is named as one, and opens by the same rule", () => {
     setAppHost(HOST);
     const link = readScannedLink(actionUrl("a_7"));
     expect(link).toMatchObject({ kind: "other", what: "an action" });
-    expect(link.kind === "other" ? routeForScanned(link.params) : "").toBe("#/action/a_7");
+    expect(link.kind === "other" ? routeForScanned(link.params) : "").toBe("#/");
+    expect(takePendingAction()).toBe("a_7");
   });
 });

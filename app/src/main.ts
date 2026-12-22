@@ -384,11 +384,6 @@ function route(): void {
         // docs modules load on demand and never ride the startup bundle
         const { mountFieldRoute } = await import("./docs/fieldUi/route");
         mount = () => mountFieldRoute(screenRoot, hash);
-      } else if (parts[0] === "action" && parts[1]) {
-        // an action link (2026-12-22): a passing screen — it reads the
-        // action, goes to its home and opens it there
-        const { mountActionLink } = await import("./actions/actionLink");
-        mount = () => mountActionLink(screenRoot, decodeURIComponent(parts[1]));
       } else if (parts[0] === "boards") {
         const { mountBoards } = await import("./screens/boards");
         mount = () => mountBoards(screenRoot);

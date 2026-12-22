@@ -116,22 +116,19 @@ void (async () => {
     await upsertActions(list);
     return list.length;
   };
-  //   __actionLink(id)           what the route "#/action/<id>" mounts: the
-  //                              passing screen that reads the action, goes
-  //                              to its home and opens it (2026-12-22). The
-  //                              harness has no router, so the home shows
-  //                              in the address bar's hash alone.
   //   __initActIds()             [id, words] of each action on an initiative
   w.__initActIds = async () => {
     const { actionsForInitiatives } = await import("../src/store/actions");
     return (await actionsForInitiatives()).map((a) => [a.id, a.description]);
   };
+  //   __actionLink(id)           what the hub does with an action link's
+  //                              id: read the action, go to its home, open
+  //                              it (2026-12-22). The harness has no router,
+  //                              so the home shows in the address's hash alone.
   w.__actionLink = async (id: string) => {
-    const { mountActionLink } = await import("../src/actions/actionLink");
-    const root = document.createElement("div");
-    document.body.appendChild(root);
-    mountActionLink(root, id);
-    return "mounted";
+    const { openLinkedAction } = await import("../src/actions/actionLink");
+    void openLinkedAction(id);
+    return "asked";
   };
   w.__act = async (priorityId: string, org: string) => {
     const [{ upsertActions }, { newAction }, { priorityKey }] = await Promise.all([import("../src/store/actions"), import("../../shared/schema/actions"), import("../../shared/schema/actionLinks")]);

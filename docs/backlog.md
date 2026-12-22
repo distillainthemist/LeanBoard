@@ -29,13 +29,16 @@ marks their part closed. He asked for "a link that we can open in a
 new tab to take them to the action in context in the LeanBoard app".
 There was none: LeanBoard's own messages said "a link to the action"
 and carried the board's. Asked, he said "Yes, add the action link".
-Built: launch parameter `ltkaction`, the passing route `#/action/<id>`
-and `actionUrl` (architecture.md, 3.4); both of LeanBoard's messages
-about an action now carry it. App-only. Seen in the harness: an
-initiative's action opened from the route with its home in the
-address, and the notice for an id that names nothing. NOT seen: the
-launch itself (the player handing `ltkaction` to the app), a board
-behind the dialog, and a message's link, which are hosted only. Held
+Built: launch parameter `ltkaction` and `actionUrl`, held for the hub
+as every launch link is (architecture.md, 3.4); both of LeanBoard's
+messages about an action now carry it. App-only. The first build gave
+it a route of its own and took the startup chunk 0.2 kB over its
+ceiling; reworked before it was pushed. Seen in the harness: an
+initiative's action and a priority's action opened by the opener with
+their homes in the address, and the notice for an id that names
+nothing. NOT seen: the launch itself (the player handing `ltkaction`
+to the app, the hub taking it), a board behind the dialog, and a
+message's link, which are hosted only. Held
 with the people search for the incoming round's release. Offered, not
 built: "Copy link" in an action's menu.
 

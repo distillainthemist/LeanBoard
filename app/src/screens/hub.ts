@@ -16,7 +16,7 @@ import { effectiveTabs } from "../../../shared/schema/hubTabs";
 import { parseOrgTree } from "../../../shared/schema/meeting";
 import { parsePeople } from "../../../shared/schema/people";
 import { appTheme, editorHost } from "../cardHost";
-import { boardHash, boardUrl, hasPendingDocView, hasPendingPrioritiesView, hasPendingWorkDoc } from "../links";
+import { boardHash, boardUrl, hasPendingDocView, hasPendingPrioritiesView, hasPendingWorkDoc, takePendingAction } from "../links";
 import { currentViewer, detectHost } from "../runtime";
 import { readTaskCount } from "../taskBadge";
 import { tabFronted } from "../store/changes";
@@ -195,6 +195,11 @@ async function fetchHubData(viewer: {
 
 export function mountHub(parent: HTMLElement): () => void {
   const host = editorHost(parent);
+  // an action link launched the app (2026-12-22): the opener reads
+  // the action, goes to its home and opens it. It is not this mount's
+  // work and outlives it, so it is taken here, once, before any wait.
+  const linked = takePendingAction();
+  if (linked !== "") void import("../actions/actionLink").then((m) => m.openLinkedAction(linked));
   // the My-day rollup pulls boards, roster, actions, org and prefs —
   // hold the card with the spinner + quote until it's all in
   const stopLoading = showLoading(host);
