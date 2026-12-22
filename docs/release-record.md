@@ -178,7 +178,11 @@ text stood in `CLAUDE.md` until 2026-12-10 and is unchanged from it.
   line of the lessons ledger, and the 2026-12-22 lines under Shared UI,
   Problems and Issues. The answers for the reporters:
   `docs/issue-resolutions-2026-12-22.csv`. UAT delta since v0.111.0:
-  197 cases, 54 source files.)
+  197 cases, 54 source files. THE WORKFLOW: Release run 51007033261
+  green; three assets — `LeanBoardApp_v0.112.0.zip`,
+  `LeanBoardUtilitiesApp_v0.112.0.zip`, `LeanBoard_v0.112.0_managed.zip`;
+  Dev held the tag's own build ("push-gate: OK — dist is v0.112.0")
+  before the tag was pushed.)
   v0.111.0 (2026-12-21, SOLUTION-CARRYING: one column,
   `ben_linkrequestsjson` on `ben_ltkinitiative`; Utilities unchanged.
   TWO PIECES OF WORK, cut at Ben's word ("Pass, cut the release"): THE

@@ -395,3 +395,39 @@ Ben: "Pass, cut the release".
 
 | # | Reason | Revisit trigger |
 |---|--------|-----------------|
+| 3 | The white lower half of the screen was not reproduced ("I can't reproduce it right now", Ben) and its cause is not proven: the app's own layout cannot draw it. Ben chose option 2: record where the app sits in the window on every report, and add a scroll guard. Both shipped in v0.112.0; the record was tested (test 4), the guard cannot be | The next report of it: read its `inView`, `page` and `screen` lines. `inView` at 100% with a white zone on screen points at the browser's painting; less points at the page that frames the app |
+
+Nothing was declined. Out of scope, by item, and open: the Problems
+card's other filters (owner, team, flagged); the options editor's name
+box, too narrow for a 32-character label; a metric's name longer than
+two lines on a tile; widening the daily and shift read to a year, not
+without a measurement in production.
+
+## Close-out (2026-12-22)
+
+Released as **v0.112.0** at Ben's word ("Pass, cut the release"), with
+the people search and the action link, both held for this round's
+release. App-only: no schema, Utilities unchanged. Release run
+51007033261 green; three assets (`LeanBoardApp_v0.112.0.zip`,
+`LeanBoardUtilitiesApp_v0.112.0.zip`, `LeanBoard_v0.112.0_managed.zip`);
+Dev held the tag's own build ("push-gate: OK — dist is v0.112.0",
+"App pushed successfully") before the tag was pushed, and the
+workflow's own check that the managed solution carries the tag's app
+passed. The answers for the reporters:
+`issue-resolutions-2026-12-22.csv`.
+
+| ID | Final status | Release | Tested (Y/N, how) | Deviation from decision |
+|----|--------------|---------|-------------------|-------------------------|
+| 1 | Resolved | v0.112.0 | Y: test 7 on dev | Nothing under a chip, which already says its word; the charts of one row now sit level |
+| 2 | Resolved | v0.112.0 | Y: test 3 on dev. Which steps were reached was not stated (the one-category card, the action from before the build) | None |
+| 3 | **Deferred, awaiting evidence** | (v0.112.0 carries the record and the guard) | Y for the record: test 4 on dev. **N** for the guard, which cannot be tested. The fault itself was never reproduced | The report form's grey line now names the window's layout |
+| 4 | Resolved | v0.112.0 | Y: test 5 on dev | None |
+| 5 | Resolved | v0.112.0 | Y: test 6 on dev. Which steps were reached was not stated | A planned number metric with no reading draws its zones, not a "No data" chip. Known limit: daily and shift metrics hold six months of readings |
+| 6 | Resolved | v0.112.0 | Y: test 1 on dev | None |
+| 7 | Resolved | v0.112.0 | Y: test 2 on dev. Not seen: dragging by touch | Two columns of the options editor narrowed for the grip |
+
+Beside the round, in the same release: the people search (Ben, "Pass",
+build `v0.111.0-2-gb4969923`) and the action link (test 8, Pass; not
+tested: a confidential action's link opened by someone not party to
+it, a second person opening a message's link).
+
