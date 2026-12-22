@@ -23,6 +23,9 @@ enhancements.
 | Design | 3, 2 first part, 4, 5 + 1 (cluster A, the metric on a priority's tile), 7 |
 | Close | none |
 
+**Phase 1 answered (Ben, 2026-12-22): "Approve".** The fix track is
+approved as listed: issue 6, and the second part of issue 2.
+
 ## Triage
 
 | # | Issue id | Title | By | Type | Cluster | Sev | Value | Clear? | Track |
@@ -35,7 +38,7 @@ enhancements.
 | 6 | 041d5437-90fd-f111-a2d0-7ced8da2c4f3 | The "Move actions to" list overlaps itself | BO | Defect | — | 4 | M | yes | Fix |
 | 7 | a529084b-f8fc-f111-a2d0-6045bdc4133d | No way to reorder a picklist metric's options | SV | Enhancement | — | 3 | M | yes | Design |
 
-## Fix track (proposed 2026-12-22, awaiting approval)
+## Fix track (approved as a batch, Ben, 2026-12-22: "Approve")
 
 | # | Cause (file · function) | The repair | What the reporter will see | Effort | Risk | How it will be tested |
 |---|--------------------------|------------|----------------------------|--------|------|-----------------------|
