@@ -39,7 +39,7 @@ import type { Initiative } from "../improvement/initiativeModel";
 import { rememberBoardOrigin } from "../improvement/boardOrigin";
 import { popupTabFor, rememberPopupTab } from "../sessionView";
 import { promptChoice, promptConfirm, promptUnsaved } from "../prompts";
-import { initiativeRow, initiativeRowHead, rowRank } from "../improvement/initiativeRow";
+import { initiativeRow, initiativeRowHead, rowRank, yearOfPeriod } from "../improvement/initiativeRow";
 import { offerStepMessage } from "./stepMessage";
 import { openOwn } from "./actionsTabModel";
 import { relinkPillarPlan, relinkPillarWords } from "./relinkPillar";
@@ -1701,6 +1701,7 @@ export function openPriorityOverlay(ctx: LifecycleCtx, p: Priority, adoptedAt: O
             layout: "popup",
             colour: ctx.stateColour,
             metricColour: (rag) => ctx.palette[ragPaletteKey(rag)] ?? "#9a948a",
+            year: yearOfPeriod(ctx.viewYear()),
             tools: [starCell, kebabCell],
             onOpen: r.boardId !== "" ? openBoard : undefined,
             openTitle: "Open the initiative board",

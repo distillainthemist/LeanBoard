@@ -317,6 +317,52 @@ after v0.111.0 and held for this round.
   report's own case (a 2027 span seen on 22 December 2026).
 - **UAT:** UAT-PRI-072; UAT-PRI-065 step 4 reworded.
 
+### Tranche 3 — issues 5 and 1
+
+- **Changed since the decision:** none.
+- **Built, issue 5:** `improvement/sparkline.ts` rewritten around the
+  year: `yearFraction` (by UTC days, so a daylight-saving change costs
+  no hour), `yearSparkGeometry` (readings at their dates; the year cut
+  at each date the plan or a limit changes, each stretch banded by the
+  spec in force when it begins, equal neighbours drawn as one),
+  `yearStateSparkGeometry` (a state metric's stepped line on the same
+  axis), `yearOfPeriod`. `metricValues.ts`: every read keeps each
+  reading's DATE (`DriverLast.dated`, `statesDated`), and a
+  `MetricValue` carries `dated`, `statesDated`, `plan` (the spec's
+  history and the level under it) and `tracking`. `initiativeRow.ts`
+  draws from them over `InitiativeRowOpts.year`, handed over by the
+  overview, the popup, the executive summary and the Improvement list
+  (its own year; "all years" = this year). The old even-spaced
+  geometry and its two builders are deleted, not kept beside it.
+- **Built, issue 1:** `initiativeRow.ts` `metricFigures`, asked for by
+  `objectiveCharts` alone (a priority's tile): a dot in the metric's
+  status colour, the reading with its unit, "· plan" and the plan.
+- **Differs from the decision, without needing Ben:**
+  - *5.* A number metric that has NEVER been read but has a plan draws
+    its zones (no line) and no "No data" chip; the words "No data" are
+    then on the tile's line of figures, and in the hover elsewhere. One
+    with neither plan nor reading keeps the chip.
+  - *1.* Where a chip stands in place of a chart, the line under it
+    does not repeat the chip's word; the line is still there, empty, so
+    a row's charts stay level.
+  - *1.* A tile's two-to-a-row grid now sits its cells on the row's
+    bottom (`.app-cp-objcharts { align-items: end }`): the rule the
+    rows got with issue 9 of 2026-12-21, which this grid never had, so
+    a one-line name left its chart higher than its neighbour's. Seen in
+    Sue's own screenshot once looked for.
+- **Seen in the harness** (`initrows.html`, its data given dates): two
+  metrics read in different months on one axis; the boundary stepping
+  at 1 July for a plan of 40 then 50 (zones measured: green 11.4 deep
+  before, 5.7 after); a state metric's stepped line across the year; a
+  planned, unread metric's zones with "No data · plan 80%"; an
+  unplanned one's chip with nothing under it; two charts of one row
+  level (both 86 to 114).
+- **Not seen running:** real readings and a real plan history on the
+  overview; next year's view; the rows in the popup, the summary and
+  the Improvement list at their own years.
+- **UAT:** UAT-PRI-073; UAT-IMP-043 reworded.
+- **Help:** `pri.matrix.tile.charts`, `shared.initrow.metrics`.
+
 (written as each lands)
 
 ## The round on dev, and its one test walk

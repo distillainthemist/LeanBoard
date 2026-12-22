@@ -3,7 +3,7 @@
   {
    "id": "pri.matrix",
    "title": "The Priorities matrix",
-   "rev": "1b0005ac",
+   "rev": "c698ffae",
    "callouts": [
     {
      "id": "pri.matrix.year",
@@ -96,7 +96,7 @@
     {
      "id": "pri.matrix.tile.charts",
      "title": "The charts",
-     "text": "Each small chart is one objective. Point at one to read its latest reading and its plan."
+     "text": "Each small chart is one objective over the year in view. The line under it gives the latest reading and the plan."
     },
     {
      "id": "pri.matrix.tile.menu",
@@ -160,7 +160,7 @@
   {
    "id": "pri.popup",
    "title": "A priority",
-   "rev": "b8ad9ec5",
+   "rev": "4d218367",
    "callouts": [
     {
      "id": "pri.popup.pillar",
@@ -292,7 +292,7 @@
     {
      "id": "shared.initrow.metrics",
      "title": "Key metrics",
-     "text": "Each small chart is one key metric. Point at one to read its latest reading and its plan."
+     "text": "Each small chart is one key metric over the year. Point at one to read its latest reading and its plan."
     },
     {
      "id": "shared.initrow.support",
@@ -787,7 +787,7 @@
   {
    "id": "pri.summary",
    "title": "The executive summary",
-   "rev": "843dd968",
+   "rev": "b9e347a4",
    "callouts": [
     {
      "id": "pri.summary.where",
@@ -842,7 +842,7 @@
     {
      "id": "pri.summary.card.metrics",
      "title": "Key metrics",
-     "text": "Each small chart is one key metric. Point at one to read its latest reading and its plan."
+     "text": "Each small chart is one key metric over the year. Point at one to read its latest reading and its plan."
     },
     {
      "id": "pri.summary.card.menu",
@@ -897,7 +897,7 @@
     {
      "id": "shared.initrow.metrics",
      "title": "Key metrics",
-     "text": "Each small chart is one key metric. Point at one to read its latest reading and its plan."
+     "text": "Each small chart is one key metric over the year. Point at one to read its latest reading and its plan."
     },
     {
      "id": "shared.initrow.support",

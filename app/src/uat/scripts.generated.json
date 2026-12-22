@@ -7293,9 +7293,9 @@
         "Read the state metric with no reading, and the number metric.",
         "Enter a new reading for the picklist metric and close the grid."
        ],
-       "expected": "step 1 a stepped line through one band an option, top to bottom in the options' order and each in its colour; each reading is held until the next, then steps; a dot marks the latest; no word; step 2 the hover says the metric's name and the latest option's whole label; step 3 two bands, Good over Bad, and the line stepping between them; step 4 a grey chip reading \"No data\"; the number metric's sparkline as before; step 5 the line gains the reading at its right end",
-       "hash": "1ac918be",
-       "changed": "2026-12-21"
+       "expected": "step 1 a stepped line through one band an option, top to bottom in the options' order and each in its colour, drawn across the calendar year in view with each reading at its own date; each reading is held until the next, then steps; a dot marks the latest; no word on the row or in the summary, and on the priority's tile the latest option's name is on the line of figures under the chart; step 2 the hover says the metric's name and the latest option's whole label; step 3 two bands, Good over Bad, and the line stepping between them; step 4 a grey chip reading \"No data\"; the number metric's sparkline over the same year; step 5 the line gains the reading at its date",
+       "hash": "bcc34a48",
+       "changed": "2026-12-22"
       },
       {
        "id": "UAT-IMP-044",
@@ -9116,6 +9116,34 @@
        ],
        "expected": "step 1 the line reads \"Charts show 1 Jan <year> to 31 Dec <year>.\"; step 2 the grid runs January to December of that year, the same months as the chart beside it; the arrow moves a page on and Today goes to the page around today, as before; step 3 with no span the grid opens around today, as before, with this month third from the right",
        "hash": "a0ce545a",
+       "changed": "2026-12-22"
+      },
+      {
+       "id": "UAT-PRI-073",
+       "title": "A tile's chart runs over the calendar year, its zones follow the plan, and its figures are under it",
+       "journey": "Journey — issue review 2026-12-21",
+       "persona": "viewer",
+       "modules": [
+        "improvement/sparkline.ts",
+        "improvement/metricValues.ts",
+        "improvement/initiativeRow.ts",
+        "priorities/prioritiesScreen.ts",
+        "priorities/walk.ts",
+        "priorities/lifecycle.ts",
+        "improvement/improvementTab.ts"
+       ],
+       "preconditions": "the Priorities overview with Objectives on, in this year, showing: a monthly number metric read since January; one first read in the second half of the year; one whose plan was changed part-way through the year in its values grid; one with a plan and no reading yet; a status picklist metric with readings; a metric with neither plan nor reading; a metric last read in an earlier year; a priority planned into next year with a plan entered for it",
+       "steps": [
+        "Read the charts of the first two metrics side by side.",
+        "Read the chart of the metric whose plan changed part-way through the year.",
+        "Read the line under each chart on the tiles.",
+        "Read the metric with a plan and no reading, the one with neither, and the one last read in an earlier year.",
+        "Read the picklist metric's chart and its line.",
+        "Step the year to next year and read the planned priority's tile. Step back.",
+        "Open a priority and read its initiatives' rows; open ▶ Executive summary; open the Improvement list."
+       ],
+       "expected": "step 1 both charts run from January at the left edge to December at the right, each reading sitting at its own month: the first metric's line starts at the left, the second's in the right half, and the months ahead are empty; step 2 the green and red boundary steps up or down at the month the plan changed, and is level either side of it; step 3 each chart has one small line under it: a dot in the metric's status colour, the latest reading with its unit, then \"· plan\" and the plan with its unit, and the charts of one row sit level whether a name takes one line or two; step 4 the planned one shows its zones with no line and reads \"No data · plan …\"; the one with neither is a grey \"No data\" chip with nothing repeated under it; the one last read in an earlier year shows its zones and no line, with its latest reading still on the line of figures; step 5 the stepped line across the year, and under it the latest option's name beside its dot; step 6 the tile shows next year's zones from the plan entered, and no line; step 7 the rows, the summary and the list draw the same year's chart with NO line of figures under it",
+       "hash": "2a9fa314",
        "changed": "2026-12-22"
       }
      ]

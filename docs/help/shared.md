@@ -35,7 +35,7 @@ This shows the stage the initiative has reached.
 The circles count its actions: done, future and late.
 
 ### shared.initrow.metrics — Key metrics
-Each small chart is one key metric. Point at one to read its latest reading and its plan.
+Each small chart is one key metric over the year. Point at one to read its latest reading and its plan.
 
 ### shared.initrow.support — Support needed
 This column shows the note that someone wrote when they asked for support.

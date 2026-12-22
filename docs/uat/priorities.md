@@ -927,3 +927,17 @@ steps:
 2. Read the grid's first and last columns. Press the right arrow, then Today.
 3. Close the grid. On the second priority, press Update values on its monthly metric.
 expected: step 1 the line reads "Charts show 1 Jan <year> to 31 Dec <year>."; step 2 the grid runs January to December of that year, the same months as the chart beside it; the arrow moves a page on and Today goes to the page around today, as before; step 3 with no span the grid opens around today, as before, with this month third from the right
+
+### UAT-PRI-073 — A tile's chart runs over the calendar year, its zones follow the plan, and its figures are under it
+persona: viewer
+modules: improvement/sparkline.ts improvement/metricValues.ts improvement/initiativeRow.ts priorities/prioritiesScreen.ts priorities/walk.ts priorities/lifecycle.ts improvement/improvementTab.ts
+preconditions: the Priorities overview with Objectives on, in this year, showing: a monthly number metric read since January; one first read in the second half of the year; one whose plan was changed part-way through the year in its values grid; one with a plan and no reading yet; a status picklist metric with readings; a metric with neither plan nor reading; a metric last read in an earlier year; a priority planned into next year with a plan entered for it
+steps:
+1. Read the charts of the first two metrics side by side.
+2. Read the chart of the metric whose plan changed part-way through the year.
+3. Read the line under each chart on the tiles.
+4. Read the metric with a plan and no reading, the one with neither, and the one last read in an earlier year.
+5. Read the picklist metric's chart and its line.
+6. Step the year to next year and read the planned priority's tile. Step back.
+7. Open a priority and read its initiatives' rows; open ▶ Executive summary; open the Improvement list.
+expected: step 1 both charts run from January at the left edge to December at the right, each reading sitting at its own month: the first metric's line starts at the left, the second's in the right half, and the months ahead are empty; step 2 the green and red boundary steps up or down at the month the plan changed, and is level either side of it; step 3 each chart has one small line under it: a dot in the metric's status colour, the latest reading with its unit, then "· plan" and the plan with its unit, and the charts of one row sit level whether a name takes one line or two; step 4 the planned one shows its zones with no line and reads "No data · plan …"; the one with neither is a grey "No data" chip with nothing repeated under it; the one last read in an earlier year shows its zones and no line, with its latest reading still on the line of figures; step 5 the stepped line across the year, and under it the latest option's name beside its dot; step 6 the tile shows next year's zones from the plan entered, and no line; step 7 the rows, the summary and the list draw the same year's chart with NO line of figures under it

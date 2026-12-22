@@ -5853,11 +5853,21 @@ button.app-ir-info:hover, button.app-ir-info:focus-visible, button.app-ir-info[a
 .app-ir-metric-state-long .app-ir-metric-state-text { white-space: normal; display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 3; line-clamp: 3; font-size: 0.86em; line-height: 1.12; overflow-wrap: anywhere; }
 .app-ir-metric-state-on { color: #fff; }
 .app-ir-metric-none { color: #8a8478; font-weight: 400; }
+/* the line of figures under a chart on a PRIORITY'S tile (issue review
+   2026-12-22, issue 1): a dot in the metric's status colour, the result
+   with its unit, the plan. One line, cut at its end, whole on hover.
+   Always there, even empty, so the charts of a row stay level. */
+.app-ir-metric-fig { display: flex; align-items: center; gap: 4px; min-width: 0; font-size: 10.5px; line-height: 1.3; color: #57534a; }
+.app-ir-metric-figdot { flex: none; width: 7px; height: 7px; border-radius: 50%; background: #c4bfb5; }
+.app-ir-metric-figtext { min-width: 0; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 .app-ir-metric-more { align-self: center; font-size: 12px; font-weight: 700; color: #57534a; }
 /* a priority's objectives INSIDE its tile (2026-11-18): two charts to a
    row, the tile growing with them; one to a row where the columns are
    many and narrow */
-.app-cp-objcharts { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 6px 10px; margin-top: 8px; }
+/* cells sit on the row's BOTTOM (2026-12-22): the rule the rows have
+   had since issue 9 of 2026-12-21, which this grid never got, so a
+   one-line name left its chart higher than its neighbour's */
+.app-cp-objcharts { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 6px 10px; margin-top: 8px; align-items: end; }
 .app-cp-objcharts:empty { display: none; }
 .app-cp-objcharts .app-ir-metric { width: auto; }
 .app-cp-objcharts .app-ir-metric .app-spark, .app-cp-objcharts .app-ir-metric-state { height: 28px; }

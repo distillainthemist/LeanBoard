@@ -69,7 +69,7 @@ One short paragraph says what the priority means here.
 The circles count its initiatives: on track, needing support and off track. Point at them to read why.
 
 ### pri.matrix.tile.charts — The charts
-Each small chart is one objective. Point at one to read its latest reading and its plan.
+Each small chart is one objective over the year in view. The line under it gives the latest reading and the plan.
 
 ### pri.matrix.tile.menu — A tile's ⋮
 at: left

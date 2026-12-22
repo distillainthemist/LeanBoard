@@ -18,6 +18,7 @@ import { todayIso } from "../../../shared/schema/id";
 import { READ_FROM_START, readFrom } from "./readWindow";
 import { isReadingOf, metricLocation, trackingDisplay } from "./metricLocation";
 import type { MetricLocation } from "./metricLocation";
+import type { DatedState, DatedValue } from "./sparkline";
 import type { DriverNode } from "./vdt/model";
 import { StaleCadence, staleWords } from "./staleMetric";
 
@@ -44,6 +45,15 @@ export interface DriverLast {
   rawTail?: string[];
   /** …or, for a good / bad or picklist DRIVER, already as states. */
   states?: StateTail;
+  /** EVERY reading the read brought back, as stored, each with its
+   *  date, oldest first (issue review 2026-12-22, issue 5): a sparkline
+   *  places a reading at its date in the calendar year. The read
+   *  already carried them; until then only the last twelve VALUES were
+   *  kept and their dates dropped. */
+  dated?: { date: string; value: string }[];
+  /** …and a good / bad or picklist DRIVER's, already as places in its
+   *  option list. */
+  statesDated?: DatedState[];
 }
 
 /** A state metric's last readings for its tile's stepped line: each
@@ -62,7 +72,15 @@ export function stateTailOf(kind: "goodbad" | "picklist", options: { label: stri
   return { tail: tail.slice(-SPARK_POINTS), rags: opts.map((o) => o.state ?? null) };
 }
 
-/** How many readings a sparkline shows. */
+/** Dated readings as places in the option list (0 = the first option);
+ *  a value that is none of the options is left out. */
+export function statesDatedOf(kind: "goodbad" | "picklist", options: { label: string; state: "green" | "amber" | "red" | null | "" }[], dated: { date: string; value: string }[]): DatedState[] {
+  const opts = kind === "goodbad" ? GOOD_BAD : options.map((o) => ({ label: o.label, state: (o.state === "" ? null : o.state) as "green" | "amber" | "red" }));
+  return dated.map((r) => ({ date: r.date.slice(0, 10), at: optionIndexOf({ kind, options: opts }, r.value) })).filter((r) => r.at >= 0);
+}
+
+/** How many readings a sparkline's `tail` keeps (what "has it ever been
+ *  read" and the older tests read; the drawing reads `dated`). */
 export const SPARK_POINTS = 12;
 
 export interface MetricValue {
@@ -85,6 +103,17 @@ export interface MetricValue {
   /** A good / bad or picklist metric's readings, for its stepped line
    *  (2026-12-21). Absent: none, or a number metric. */
   states?: StateTail;
+  /** What the calendar-year sparkline draws (issue review 2026-12-22,
+   *  issue 5). All optional, so a value built before then still reads:
+   *  `tracking` says whether the metric is a number or a state;
+   *  `dated` are a number metric's readings with their dates;
+   *  `statesDated` a state metric's, as places in its option list;
+   *  `plan` the spec's own history and the level under it, from which
+   *  the green and red zones step through the year. */
+  tracking?: "value" | "state";
+  dated?: DatedValue[];
+  statesDated?: DatedState[];
+  plan?: { series: SpecSeries; level: { target: number | null; usl: number | null; lsl: number | null } };
   usl: number | null;
   lsl: number | null;
   direction: "up" | "down" | "range";
@@ -125,12 +154,14 @@ export function metricValueOf(
   const ended = ml?.display ? ml.display.ends === true : def.tracking === "picklist" && trackingDisplay(def, ml?.raw ?? "").ends === true;
   const stale = !ended && ml && ml.date !== "" ? staleWords(ml.date, ml.cadence ?? def.cadence ?? "weekly", today) : "";
   if (ml?.display) {
-    return { key, name: def.name, unit: "", last: null, display: ml.display.label, target: null, rag: ml.display.rag, starred: def.primary === true, objective: def.objective ?? "", tail: [], ...(ml.states ? { states: ml.states } : {}), usl: null, lsl: null, direction: directionOf(def), stale };
+    return { key, name: def.name, unit: "", last: null, display: ml.display.label, target: null, rag: ml.display.rag, starred: def.primary === true, objective: def.objective ?? "", tail: [], tracking: "state", statesDated: ml.statesDated ?? [], ...(ml.states ? { states: ml.states } : {}), usl: null, lsl: null, direction: directionOf(def), stale };
   }
   if (def.tracking !== "value") {
     const disp = trackingDisplay(def, ml?.raw ?? "");
     const states = stateTailOf(def.tracking === "goodbad" ? "goodbad" : "picklist", def.options ?? [], ml?.rawTail ?? (ml && ml.raw !== "" ? [ml.raw] : []));
-    return { key, name: def.name, unit: "", last: null, display: disp.label, target: null, rag: disp.rag, starred: def.primary === true, objective: def.objective ?? "", tail: [], ...(states.tail.length > 0 ? { states } : {}), usl: null, lsl: null, direction: directionOf(def), stale };
+    const kind = def.tracking === "goodbad" ? "goodbad" : "picklist";
+    const statesDated = statesDatedOf(kind, def.options ?? [], ml?.dated ?? []);
+    return { key, name: def.name, unit: "", last: null, display: disp.label, target: null, rag: disp.rag, starred: def.primary === true, objective: def.objective ?? "", tail: [], tracking: "state", statesDated, ...(states.tail.length > 0 ? { states } : {}), usl: null, lsl: null, direction: directionOf(def), stale };
   }
   const points = doc?.points ?? [];
   const last = ml ? ml.last : points.length > 0 ? points[points.length - 1].value : null;
@@ -159,6 +190,13 @@ export function metricValueOf(
     starred: def.primary === true,
     objective: def.objective ?? "",
     tail: ml ? (ml.tail ?? []) : points.slice(-SPARK_POINTS).map((pt) => pt.value),
+    tracking: "value",
+    // each reading with its date: the series' own, else the older
+    // in-card document's points (which carry a date each)
+    dated: ml
+      ? (ml.dated ?? []).map((r) => ({ date: r.date.slice(0, 10), value: Number(r.value) })).filter((r) => r.value !== null && Number.isFinite(r.value))
+      : points.filter((pt): pt is { value: number; date: string } => typeof (pt as { date?: unknown }).date === "string").map((pt) => ({ date: pt.date.slice(0, 10), value: pt.value })),
+    plan: { series: ml ? ml.spec : EMPTY_SPEC_SERIES, level },
     usl: reading.usl,
     lsl: reading.lsl,
     direction: reading.goodDirection,
@@ -218,7 +256,7 @@ export function lastFromCells(
   const lastPt = pts.length > 0 ? pts[pts.length - 1] : null;
   const n = lastPt ? Number(lastPt.value) : NaN;
   const tail = pts.slice(-SPARK_POINTS).map((c) => Number(c.value)).filter((x) => Number.isFinite(x));
-  return { last: Number.isFinite(n) ? n : null, raw: lastPt ? lastPt.value : "", date: lastPt ? lastPt.date : "", spec, tail, rawTail: pts.slice(-SPARK_POINTS).map((c) => c.value) };
+  return { last: Number.isFinite(n) ? n : null, raw: lastPt ? lastPt.value : "", date: lastPt ? lastPt.date : "", spec, tail, rawTail: pts.slice(-SPARK_POINTS).map((c) => c.value), dated: pts.map((c) => ({ date: c.date.slice(0, 10), value: c.value })) };
 }
 
 const FAR = "2999-12-31";
@@ -242,7 +280,8 @@ async function readLast(loc: MetricLocation, d: DriverNode | null, m?: Pick<Temp
     const st = stateOf(d.tracking, lastPt ? lastPt.value : "");
     const sorted = [...raw].filter((c) => c.value !== "").sort((a, b) => (a.date + a.shift < b.date + b.shift ? -1 : 1));
     const states = stateTailOf(d.tracking.kind === "goodbad" ? "goodbad" : "picklist", d.tracking.options, sorted.length > 0 ? sorted.map((c) => c.value) : lastPt ? [lastPt.value] : []);
-    return { last: null, raw: lastPt ? lastPt.value : "", date: lastPt ? lastPt.date.slice(0, 10) : "", spec: EMPTY_SPEC_SERIES, display: st, ...(states.tail.length > 0 ? { states } : {}) };
+    const asDated = (sorted.length > 0 ? sorted : lastPt ? [lastPt] : []).map((c) => ({ date: c.date.slice(0, 10), value: c.value }));
+    return { last: null, raw: lastPt ? lastPt.value : "", date: lastPt ? lastPt.date.slice(0, 10) : "", spec: EMPTY_SPEC_SERIES, display: st, ...(states.tail.length > 0 ? { states } : {}), statesDated: statesDatedOf(d.tracking.kind === "goodbad" ? "goodbad" : "picklist", d.tracking.options, asDated) };
   }
   if (loc.driverId !== "") {
     const [inWindow, spec] = await Promise.all([listDriverPoints(loc.driverId, from, FAR), listSpecSeries("vdt", loc.driverId, FAR).catch(() => EMPTY_SPEC_SERIES)]);
@@ -253,7 +292,7 @@ async function readLast(loc: MetricLocation, d: DriverNode | null, m?: Pick<Temp
       if (old && Number.isFinite(n)) pts = [{ date: old.date, shift: old.shift || "-", value: n }];
     }
     const lastPt = pts.length > 0 ? pts[pts.length - 1] : null;
-    return { last: lastPt ? lastPt.value : null, raw: lastPt ? String(lastPt.value) : "", date: lastPt ? lastPt.date : "", spec, tail: pts.slice(-SPARK_POINTS).map((pt) => pt.value) };
+    return { last: lastPt ? lastPt.value : null, raw: lastPt ? String(lastPt.value) : "", date: lastPt ? lastPt.date : "", spec, tail: pts.slice(-SPARK_POINTS).map((pt) => pt.value), dated: pts.map((pt) => ({ date: pt.date.slice(0, 10), value: String(pt.value) })) };
   }
   const [cells, spec] = await Promise.all([listSeries(loc.boardId, loc.cardId, from, FAR), listSpecSeries(loc.boardId, loc.cardId, FAR).catch(() => EMPTY_SPEC_SERIES)]);
   let mine = cells;

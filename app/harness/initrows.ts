@@ -9,9 +9,47 @@ import { DEFAULT_STATUS_SETTINGS, initiativeStatus, statusColour, StatusInput } 
 const palette: Record<string, string> = { good: "#107c10", atrisk: "#c19c00", issue: "#d13438", neutral: "#808080", flagged: "#7b3fa0" };
 const colour = (s: "good" | "flagged" | "bad" | "none") => statusColour(s, DEFAULT_STATUS_SETTINGS, palette);
 const metricColour = (rag: "green" | "amber" | "red") => ({ green: palette.good, amber: palette.atrisk, red: palette.issue })[rag];
-const mv = (name: string, tail: number[], target: number | null, direction: "up" | "down" | "range", rag: MetricValue["rag"], extra: Partial<MetricValue> = {}): MetricValue => ({ key: name, name, unit: "", last: tail[tail.length - 1] ?? null, display: tail.length > 0 ? String(tail[tail.length - 1]) : "", target, rag, starred: true, objective: "", tail, usl: null, lsl: null, direction, ...extra });
-const Y = mv("Yield", [20, 35, 44, 49, 51, 51], 50, "up", "green");
-const P = mv("Production", [3.6, 3.4, 3.8, 4], 5, "range", "amber", { lsl: 4.5, usl: 6 });
+// The harness's year is THIS year: a sparkline is drawn over the calendar
+// year in view (issue review 2026-12-22, issue 5), and every tile here
+// is drawn with none chosen. Readings are spread a month apart from
+// `from` (1 = January), as a monthly metric's are.
+const YEAR = new Date().getFullYear();
+const day = (month: number): string => `${YEAR}-${String(Math.min(12, Math.max(1, month))).padStart(2, "0")}-15`;
+const mv = (name: string, tail: number[], target: number | null, direction: "up" | "down" | "range", rag: MetricValue["rag"], extra: Partial<MetricValue> & { from?: number; unit?: string } = {}): MetricValue => {
+  const from = extra.from ?? 1;
+  const unit = extra.unit ?? "";
+  const states = extra.states;
+  const base: MetricValue = {
+    key: name,
+    name,
+    unit,
+    last: tail[tail.length - 1] ?? null,
+    display: tail.length > 0 ? `${tail[tail.length - 1]}${unit}` : "",
+    target,
+    rag,
+    starred: true,
+    objective: "",
+    tail,
+    usl: null,
+    lsl: null,
+    direction,
+    stale: "",
+    tracking: states || (tail.length === 0 && extra.display !== undefined) ? "state" : "value",
+    dated: tail.map((value, k) => ({ date: day(from + k), value })),
+    ...(states ? { statesDated: states.tail.map((at, k) => ({ date: day(from + k), at })) } : {}),
+  };
+  const { from: _f, ...rest } = extra;
+  void _f;
+  return { ...base, ...rest };
+};
+// Yield: a plan of 40 that rises to 50 from 1 July — the boundary steps
+const Y = mv("Yield", [20, 35, 44, 49, 51, 51], 50, "up", "green", { unit: "%", plan: { series: { plan: [{ date: `${YEAR}-01-01`, value: 40 }, { date: `${YEAR}-07-01`, value: 50 }], forecast: [], lsl: [], usl: [] }, level: { target: 50, usl: null, lsl: null } } });
+// Production: read from August on — its line sits late in the year, on
+// the same axis as Yield's
+const P = mv("Production", [3.6, 3.4, 3.8, 4], 5, "range", "amber", { lsl: 4.5, usl: 6, from: 8, unit: "kt" });
+// planned and never read: its zones and no line; and nothing at all
+const NEW = mv("New measure", [], 80, "up", null, { unit: "%" });
+const NONE = mv("Unplanned measure", [], null, "up", null);
 // a state metric's tile is a stepped line since 2026-12-21: a picklist
 // that went At risk and came back, and a good / bad one
 const A = mv("Audit status", [], null, "up", "green", { display: "On track", states: { tail: [0, 0, 1, 2, 1, 0, 0], rags: ["green", "amber", "red"] } });
@@ -81,6 +119,7 @@ if (tiles) {
   const sets: [string, MetricValue[]][] = [
     ["Zero Harm - Critical Risk Management (CRM) Maturity Uplift", [O(Y, "CRM verifications completed against plan"), O(P, ""), O(A, "Audit actions closed on time")]],
     ["Improve Everyday Respect for Our Teams", [O(Y, "Every leader completes the respect module"), O(P, "Engagement score"), O(A, ""), O(Y, ""), O(P, "A fifth objective with a long description that must cut off")]],
+    ["Planned, not yet read", [O(NEW, ""), O(NONE, ""), O(GB, "Housekeeping audit"), O(L, "")]],
     ["Leadership Capability Uplift", []],
   ];
   for (const [cls, width] of [["app-cp-comfortable", 300], ["app-cp-compact", 210], ["app-cp-scroll", 150]] as [string, number][]) {

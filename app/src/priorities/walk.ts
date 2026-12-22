@@ -24,7 +24,7 @@ import { helpShapes } from "../help/dot";
 import PRI_SHAPES from "../help/shapes/pri.generated.json";
 import { rememberBoardOrigin } from "../improvement/boardOrigin";
 import type { MetricValue } from "../improvement/metricValues";
-import { initiativeRow, initiativeRowHead, metricTiles, rowRank } from "../improvement/initiativeRow";
+import { initiativeRow, initiativeRowHead, metricTiles, rowRank, yearOfPeriod } from "../improvement/initiativeRow";
 import { actionCounts } from "../improvement/status";
 import { actionCircles, priorityCounts } from "../improvement/statusUi";
 import { todayIso } from "../../../shared/schema/id";
@@ -224,6 +224,7 @@ export function mountWalk(o: WalkOpts): () => void {
   const paint0 = {
     colour: o.ctx.stateColour,
     metricColour: (rag: "green" | "amber" | "red") => o.ctx.palette[ragPaletteKey(rag)] ?? "#9a948a",
+    year: yearOfPeriod(o.period),
   };
 
   type InitRow = ReturnType<LifecycleCtx["initiativesFor"]>[number];

@@ -38,7 +38,7 @@ import { rowsForInitiativeBoards } from "../store/cards";
 import { buildMetricState, loadMetricLasts, statusMetricsOf } from "./metricValues";
 import { actionCountsFor, PriorityState, statusColour, StatusResult } from "./status";
 import { actionCircles, statusChip } from "./statusUi";
-import { initiativeRow, InitiativeRowData, initiativeRowHead } from "./initiativeRow";
+import { initiativeRow, InitiativeRowData, initiativeRowHead, yearOfPeriod } from "./initiativeRow";
 import { actionBelongsTo, newAction } from "../../../shared/schema/actions";
 import type { LtkAction } from "../../../shared/schema/actions";
 import { parseOrgTree } from "../../../shared/schema/meeting";
@@ -715,7 +715,15 @@ export function mountImprovement(parent: HTMLElement, _opts: ImprovementMountOpt
     };
 
     /** What the shared row and its metric tiles paint with. */
-    const rowPaint = { colour: stateHex, metricColour: (rag: "green" | "amber" | "red") => ragColor(rag) };
+    // the list's own year; "all years" draws this year (2026-12-22)
+    const rowPaint = {
+      colour: stateHex,
+      metricColour: (rag: "green" | "amber" | "red") => ragColor(rag),
+      // read when a row is drawn: the year filter changes under this object
+      get year(): number | undefined {
+        return yearOfPeriod(f.period);
+      },
+    };
     /** A list row — the ONE initiative row (initiativeRow.ts; Ben,
      *  2026-11-17: the popup, this list and the executive summary each
      *  drew an initiative their own way). This screen adds Org and Your

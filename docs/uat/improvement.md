@@ -500,7 +500,7 @@ steps:
 3. Read the good / bad metric's tile.
 4. Read the state metric with no reading, and the number metric.
 5. Enter a new reading for the picklist metric and close the grid.
-expected: step 1 a stepped line through one band an option, top to bottom in the options' order and each in its colour; each reading is held until the next, then steps; a dot marks the latest; no word; step 2 the hover says the metric's name and the latest option's whole label; step 3 two bands, Good over Bad, and the line stepping between them; step 4 a grey chip reading "No data"; the number metric's sparkline as before; step 5 the line gains the reading at its right end
+expected: step 1 a stepped line through one band an option, top to bottom in the options' order and each in its colour, drawn across the calendar year in view with each reading at its own date; each reading is held until the next, then steps; a dot marks the latest; no word on the row or in the summary, and on the priority's tile the latest option's name is on the line of figures under the chart; step 2 the hover says the metric's name and the latest option's whole label; step 3 two bands, Good over Bad, and the line stepping between them; step 4 a grey chip reading "No data"; the number metric's sparkline over the same year; step 5 the line gains the reading at its date
 
 ### UAT-IMP-044 — A picklist's options are put in order by a grip
 persona: lead

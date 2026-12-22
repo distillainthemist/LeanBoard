@@ -3,7 +3,7 @@
   {
    "id": "imp.list",
    "title": "The Improvement list",
-   "rev": "367f078f",
+   "rev": "98ad10f5",
    "callouts": [
     {
      "id": "imp.list.org",
@@ -73,7 +73,7 @@
     {
      "id": "shared.initrow.metrics",
      "title": "Key metrics",
-     "text": "Each small chart is one key metric. Point at one to read its latest reading and its plan."
+     "text": "Each small chart is one key metric over the year. Point at one to read its latest reading and its plan."
     },
     {
      "id": "shared.initrow.support",

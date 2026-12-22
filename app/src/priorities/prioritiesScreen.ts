@@ -83,7 +83,7 @@ import { ownBelow } from "./ownBelow";
 import { priorityKey } from "../../../shared/schema/actionLinks";
 import type { LtkAction } from "../../../shared/schema/actions";
 import { priorityCounts, statusLegend } from "../improvement/statusUi";
-import { objectiveCharts } from "../improvement/initiativeRow";
+import { objectiveCharts, yearOfPeriod } from "../improvement/initiativeRow";
 import { offerStepMessage } from "./stepMessage";
 import { OPEN_ADMIN_KEY, REOPEN_PRIORITY_KEY } from "../improvement/boardOrigin";
 import { PDCA_TOKENS } from "../improvement/templateModel";
@@ -1600,6 +1600,11 @@ export function mountPriorities(parent: HTMLElement, opts: PrioritiesMountOpts =
     const tilePaint = {
       colour: (st: string) => stateHex(st as PriorityState),
       metricColour: (rag: "green" | "amber" | "red") => palette[ragPaletteKey(rag)] ?? "#9a948a",
+      // every sparkline is drawn over the year in view (2026-12-22),
+      // read when a tile is drawn: the year changes under this object
+      get year(): number | undefined {
+        return yearOfPeriod(state.period);
+      },
     };
 
     // ---- the matrix -------------------------------------------------------

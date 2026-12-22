@@ -24,7 +24,10 @@ import { staleMark } from "./staleMark";
 import { el } from "../../../shared/ui/dom";
 import { pdcaQuadrant } from "../../../shared/ui/actionUi";
 import type { MetricValue } from "./metricValues";
-import { sparklineSvg, stateSparkSvg } from "./sparkline";
+import { SparkSpec, yearSparkEmpty, yearSparkGeometry, yearSparklineSvg, yearStateSparkSvg } from "./sparkline";
+import { EMPTY_SPEC_SERIES, specFor } from "../../../shared/schema/specSeries";
+// the screens that draw rows and tiles turn their year in view into a number here
+export { yearOfPeriod } from "./sparkline";
 import { ActionCounts, PriorityState, StatusResult, statusTag, whyLines } from "./status";
 import { PDCA_TOKENS } from "./templateModel";
 // help callouts: this row is drawn on three screens, so it names its own
@@ -71,6 +74,10 @@ export interface InitiativeRowOpts {
   tools?: HTMLElement[];
   onOpen?: () => void;
   openTitle?: string;
+  /** The calendar year every sparkline here is drawn over (issue review
+   *  2026-12-22, issue 5): the year in view. Absent = this year, where
+   *  no year is chosen. */
+  year?: number;
 }
 
 /** How many metric tiles a row shows before "+n". */
@@ -131,12 +138,54 @@ export function metricTileTitle(mv: MetricValue): string {
   return `${head} — ${reading}${plan}${mv.stale !== "" ? ` · ${mv.stale}` : ""}`;
 }
 
-/** One metric as a tile: its caption, then the sparkline over its good
- *  band (or its state as a chip where there is no trend to draw). NO
- *  numbers (Ben, 2026-11-18): the line that read "92% · plan 100%" gave
- *  its height to the chart; the reading, the plan and the limits are the
- *  tooltip. `caption` defaults to the metric's name. */
-export function metricTile(mv: MetricValue, o: Pick<InitiativeRowOpts, "colour" | "metricColour">, h = 36, caption = ""): HTMLElement {
+/** A number metric's year, laid out: its readings at their dates over
+ *  zones that step with the plan (`sparkline.ts`). Pure but for nothing. */
+function yearOf(mv: MetricValue, year: number, h: number): ReturnType<typeof yearSparkGeometry> {
+  const plan = mv.plan ?? { series: EMPTY_SPEC_SERIES, level: { target: mv.target, usl: mv.usl, lsl: mv.lsl } };
+  const specAt = (date: string): SparkSpec => {
+    const sp = specFor(plan.series, date, plan.level);
+    return { target: sp.target, usl: sp.usl, lsl: sp.lsl, direction: mv.direction };
+  };
+  const changes = [...plan.series.plan, ...plan.series.lsl, ...plan.series.usl].map((p) => p.date);
+  return yearSparkGeometry(mv.dated ?? [], specAt, changes, year, 92, h);
+}
+
+/** The line of figures under a chart on a PRIORITY'S tile (issue review
+ *  2026-12-22, issue 1; Sue: "clearly display the unit of measurement,
+ *  current result, target and performance status … without opening
+ *  individual priorities"): a dot in the metric's status colour, the
+ *  result with its unit, and the plan. A state metric shows its current
+ *  option. This puts back, on the tile alone, the line taken off on
+ *  2026-11-18, and for a state metric the word left off on 2026-12-21:
+ *  Ben's decision, both reversals said to him. `chipShown`: a chip is
+ *  drawn above in place of a chart, and it already says the reading
+ *  (its word in its colour, or "No data"), so the line does not say it
+ *  twice. The line is ALWAYS there, even empty, so the charts of a row
+ *  stay level. */
+export function metricFigures(mv: MetricValue, o: Pick<InitiativeRowOpts, "metricColour">, chipShown = false): HTMLElement {
+  const line = el("div", "app-ir-metric-fig");
+  const plan = mv.target !== null ? `plan ${mv.target}${mv.unit}` : "";
+  const reading = chipShown ? "" : mv.display !== "" ? mv.display : "No data";
+  const words = [reading, plan].filter((w) => w !== "").join(" · ");
+  if (reading !== "") {
+    const dot = el("span", "app-ir-metric-figdot");
+    if (mv.rag) dot.style.background = o.metricColour(mv.rag);
+    line.appendChild(dot);
+  }
+  // a line with nothing to say still takes its height
+  line.appendChild(el("span", "app-ir-metric-figtext", words !== "" ? words : "\u00a0"));
+  if (words !== "") line.title = words;
+  return line;
+}
+
+/** One metric as a tile: its caption, then the sparkline of its year
+ *  over its good band (or its state as a chip where there is nothing to
+ *  draw). On an initiative's row it carries NO numbers (Ben,
+ *  2026-11-18): the line that read "92% · plan 100%" gave its height to
+ *  the chart, and the reading, the plan and the limits are the tooltip.
+ *  A priority's tile asks for `figures` (2026-12-22). `caption` defaults
+ *  to the metric's name. */
+export function metricTile(mv: MetricValue, o: Pick<InitiativeRowOpts, "colour" | "metricColour" | "year">, h = 36, caption = "", figures = false): HTMLElement {
   const tile = el("div", "app-ir-metric");
   const title = metricTileTitle(mv);
   tile.title = title;
@@ -150,14 +199,22 @@ export function metricTile(mv: MetricValue, o: Pick<InitiativeRowOpts, "colour" 
   }
   name.appendChild(document.createTextNode(caption !== "" ? caption : mv.name));
   tile.appendChild(name);
-  if (mv.tail.length > 0) {
-    tile.appendChild(sparklineSvg(mv.tail, { target: mv.target, usl: mv.usl, lsl: mv.lsl, direction: mv.direction }, { good: o.colour("good"), bad: o.colour("bad"), line: "#26241f" }, 92, h, title));
+  const year = o.year ?? new Date().getFullYear();
+  // a value built before 2026-12-22 says nothing of its tracking: a
+  // tail of numbers is a number metric
+  const isNumber = mv.tracking === "value" || (mv.tracking === undefined && mv.tail.length > 0);
+  const g = isNumber ? yearOf(mv, year, h) : null;
+  let chipShown = false;
+  if (g !== null && !(mv.display === "" && yearSparkEmpty(g))) {
+    // read at some time, or planned: its year. A metric last read in an
+    // earlier year draws its zones and no line; its status still shows
+    tile.appendChild(yearSparklineSvg(g, { good: o.colour("good"), bad: o.colour("bad"), line: "#26241f" }, 92, h, title));
   } else if (mv.states && mv.states.tail.length > 0) {
     // a good / bad or picklist metric: its readings as a stepped line
     // through the options' bands, the Objectives chart in miniature
     // (Ben, 2026-12-21, over the recommendation to keep the word in a
     // chip). The word is the tooltip; the chip stays for no reading
-    tile.appendChild(stateSparkSvg(mv.states.tail, mv.states.rags.map((r) => (r ? o.metricColour(r) : "")), "#26241f", 92, h, title));
+    tile.appendChild(yearStateSparkSvg(mv.statesDated ?? [], mv.states.rags.map((r) => (r ? o.metricColour(r) : "")), year, "#26241f", 92, h, title));
   } else {
     // the label reads from its first letter (report 3, 2026-12-08: the
     // chip centred one line and cut it at BOTH ends). A long one takes
@@ -170,7 +227,9 @@ export function metricTile(mv: MetricValue, o: Pick<InitiativeRowOpts, "colour" 
       chip.classList.add("app-ir-metric-state-on");
     }
     tile.appendChild(chip);
+    chipShown = true;
   }
+  if (figures) tile.appendChild(metricFigures(mv, o, chipShown));
   return tile;
 }
 
@@ -178,12 +237,13 @@ export function metricTile(mv: MetricValue, o: Pick<InitiativeRowOpts, "colour" 
  *  a row of their own under the priorities): two charts to a row, as
  *  many rows as it takes, each titled by the objective's own words, or
  *  the metric's name where none were written. */
-export function objectiveCharts(list: MetricValue[], o: Pick<InitiativeRowOpts, "colour" | "metricColour">, cap = 0): HTMLElement {
+export function objectiveCharts(list: MetricValue[], o: Pick<InitiativeRowOpts, "colour" | "metricColour" | "year">, cap = 0): HTMLElement {
   const box = el("div", "app-cp-objcharts");
   // a priority shows at most four measures (Ben, 2026-11-27); one
   // carried in with more shows the first four and "+n"
   const shown = cap > 0 ? list.slice(0, cap) : list;
-  for (const mv of shown) box.appendChild(metricTile(mv, o, 28, mv.objective !== "" ? mv.objective : mv.name));
+  // a priority's tile says each measure's figures under its chart (2026-12-22)
+  for (const mv of shown) box.appendChild(metricTile(mv, o, 28, mv.objective !== "" ? mv.objective : mv.name, true));
   if (list.length > shown.length) {
     const more = el("div", "app-ir-metric-more", `+${list.length - shown.length}`);
     more.title = list.slice(shown.length).map((m) => m.name).join("\n");
@@ -193,7 +253,7 @@ export function objectiveCharts(list: MetricValue[], o: Pick<InitiativeRowOpts, 
 }
 
 /** A row's (or a priority card's) metric tiles: `cap`, then "+n". */
-export function metricTiles(list: MetricValue[], cap: number, o: Pick<InitiativeRowOpts, "colour" | "metricColour">, h = 36, none = ""): HTMLElement {
+export function metricTiles(list: MetricValue[], cap: number, o: Pick<InitiativeRowOpts, "colour" | "metricColour" | "year">, h = 36, none = ""): HTMLElement {
   const box = el("div", "app-ir-metrics");
   for (const mv of list.slice(0, cap)) box.appendChild(metricTile(mv, o, h));
   if (list.length > cap) {
