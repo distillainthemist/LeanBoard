@@ -1,0 +1,77 @@
+# LeanBoard Issue Review — 2026-12-22
+
+Export of 2026-12-22 03:49 UTC, 7 issues, app v0.111.0 (one report was
+filed on v0.110.0). Run by `docs/issue-review-prompt.md` as revised
+2026-12-19: two tracks, each issue's design decided once, every tranche
+built, then one test round. Reporters are named by initials here.
+
+Dev already holds two pieces built after v0.111.0 and NOT released:
+the people search (tested, passed) and the action link (pushed, its
+test not yet answered). Ben held the release for this round, so one
+release carries all three unless he says otherwise.
+
+## Summary
+
+7 issues from two reporters (SV 3, BO 4). All were filed as Bug. Read
+against the code, two are repairs with nothing to choose (one of them a
+part of a two-part report) and the rest are design gaps or
+enhancements.
+
+| Track | Issues |
+|---|---|
+| Fix | 6; 2, its second part (actions raised in a problem do not show on the board) |
+| Design | 3, 2 first part, 4, 5 + 1 (cluster A, the metric on a priority's tile), 7 |
+| Close | none |
+
+## Triage
+
+| # | Issue id | Title | By | Type | Cluster | Sev | Value | Clear? | Track |
+|---|----------|-------|----|------|---------|-----|-------|--------|-------|
+| 1 | f5b6badf-b0fd-f111-a2d0-7c1e528a7790 | Units, result and target on the overview tiles | SV | Enhancement | A | 3 | H | yes | Design |
+| 2 | c473c6e6-aefd-f111-a2d0-7c1e528a7b5c | Problem card: categories, and its actions | BO | Design gap (first part); Defect (second part) | — | 2 | H | yes | Design (first part); Fix (second part) |
+| 3 | 6f37f0b9-aefd-f111-a2d0-6045bdc41cd5 | A white zone after scrolling | BO | Defect, cause not proven | — | 2 | H | partly | Design, a question first |
+| 4 | 7df1f890-9efd-f111-a2d0-6045bdc4133d | The values grid opens on March | SV | Design gap | (shares the calendar year with 5) | 3 | M | yes | Design |
+| 5 | 6168c077-90fd-f111-a2d0-70a8a5567eb6 | Sparkline: the calendar year, and zones that follow the plan | BO | Enhancement; reverses a choice of 2026-12-21 | A | 3 | M | yes | Design |
+| 6 | 041d5437-90fd-f111-a2d0-7ced8da2c4f3 | The "Move actions to" list overlaps itself | BO | Defect | — | 4 | M | yes | Fix |
+| 7 | a529084b-f8fc-f111-a2d0-6045bdc4133d | No way to reorder a picklist metric's options | SV | Enhancement | — | 3 | M | yes | Design |
+
+## Fix track (proposed 2026-12-22, awaiting approval)
+
+| # | Cause (file · function) | The repair | What the reporter will see | Effort | Risk | How it will be tested |
+|---|--------------------------|------------|----------------------------|--------|------|-----------------------|
+| 6 | `app/src/style.css`: `.app-ta-pop` is a column with a height limit, and `button.app-ta-opt` has `min-height: 40px` and may shrink. When the list is taller than its limit every option is squeezed to 40 px, and a title on two lines spills over the next option. | An option never shrinks (`flex: none`), as the app's menu items already do (`.app-cp-menu > …`). The list scrolls, as it does now. | Each initiative on its own lines, in the admin table and in every other search list where names wrap. | S | Low | The harness's type-ahead with long names, by picture; then Ben's admin table. |
+| 2, second part | `app/src/problems/problemActions.ts` `write` saves with no board, and `app/src/store/actions.ts` `stampedBoard` stamps nothing for a card key when the caller names no board. A NEW action's `ben_boardid` stays empty, and the board's actions card reads by that column (`actionsForBoard`). | The store stamps the board named by the action's own key when the caller names none and the row has none. Rows already saved without it are found by their key when their board is read, and stamped then, as initiative ids are (`healInitiativeIds`). | An action added under a problem shows on that board's actions card, including the ones already raised. | S to M | Low to medium: the one write path, covered by tests of the stamp rule. | Raise an action in a problem on a board; it is on the board's actions card. One raised before the fix is there too. |
+
+Observed, not requested, while reading:
+
+- The values grid's first page puts today's month third from the
+  right on every grid, not only a priority's (issue 4's cause).
+- There are 41 calls that scroll an element into view. Issue 3 may
+  come from one of them; that is its hypothesis, not a finding.
+
+## Design items, in order
+
+1. **3, the white zone.** First, because it may be the most serious
+   and its cause is not proven: its first message is a question.
+2. **2, first part: a card's categories.** Small, and beside a fix in
+   the same file.
+3. **4, the values grid's first page.**
+4. **5, the sparkline's horizon and zones.** It reverses the choice of
+   2026-12-21 that a tile keeps the latest twelve readings.
+5. **1, what a tile says about a metric.** After 5, because 5 decides
+   the chart that 1 puts words beside.
+6. **7, reordering a picklist's options.**
+
+## Decision log
+
+| # | Title | Type | Track | Decision | Option chosen | Reason | Release | Status |
+|---|-------|------|-------|----------|---------------|--------|---------|--------|
+
+## Design decisions
+
+(to be written as each is decided)
+
+## Deferred and declined
+
+| # | Reason | Revisit trigger |
+|---|--------|-----------------|
