@@ -74,6 +74,7 @@ Observed, not requested, while reading:
 | 2, first part | A card's categories | Design gap | Design | Build | 1 | the recommendation | | Planned |
 | 4 | The values grid opens on March | Design gap | Design | Build | 1 | the recommendation | | Planned |
 | 5 | The sparkline's horizon and zones | Enhancement; reverses 2026-12-21 | Design | Build | 1 | the recommendation, as asked | | Planned |
+| 1 | What a tile says about a metric | Enhancement; reverses 2026-11-18 | Design | Build | 1 | the recommendation | | Planned |
 | 3 | A white zone after scrolling | Defect, cause not proven | Design | Build the recording and the guard; the fault itself deferred | 2 | Ben's choice over the recommendation (1) | | Planned |
 
 ## Design decisions
@@ -197,6 +198,36 @@ Observed, not requested, while reading:
 - **Test cases:** two tiles with readings in different months sit on
   the same axis; a metric whose plan rises in July shows the boundary
   step there; a year not begun shows zones and no line.
+
+### [f5b6badf] 1. What a tile says about a metric
+
+- **The report, in full:** "Enhance the Priorities overview cards to
+  clearly display the unit of measurement, current result, target and
+  performance status. Improve the visual presentation of measures of
+  success through clearer labels, readable trend graphs and
+  colour-coded indicators, allowing users to quickly assess performance
+  without opening individual priorities." Ben asked for it word for
+  word before deciding.
+- **Root cause (a request):** the figures were on the tile and were
+  taken off on purpose (`initiativeRow.ts` `metricTile`: "NO numbers
+  (Ben, 2026-11-18)"); they are the hover text (`metricTileTitle`).
+- **REVERSES** 2026-11-18 (no numbers on a tile) and, for a state
+  metric, 2026-12-21 (no word on the tile). Said to Ben in the item.
+- **Options offered:** 1 a line of figures under each chart, always
+  (recommended); 2 the same behind a "Figures" switch; 3 a status dot
+  beside the name, no figures; 4 do nothing.
+- **Decided:** option 1 (Ben, 2026-12-22: "Line of figures - ok with
+  option 1"). The recommendation.
+- **Change:** on a PRIORITY'S TILE only (`.app-cp-objcharts`): one
+  small line under each chart, a dot in the metric's status colour,
+  then the result with its unit and the plan ("● 92% · plan 100%"); a
+  state metric shows its current option's name. The chart keeps its
+  height. Initiative rows and the executive summary are unchanged.
+- **Out of scope:** names longer than two lines (still cut, whole on
+  hover; her screenshot shows two such); initiative rows; the summary.
+- **Test cases:** a number metric with a plan, one without, a state
+  metric, one with no reading, a stale one (the original screenshot's
+  pillar).
 
 (to be written as each is decided)
 
