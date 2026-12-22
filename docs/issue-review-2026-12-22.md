@@ -69,8 +69,45 @@ Observed, not requested, while reading:
 
 | # | Title | Type | Track | Decision | Option chosen | Reason | Release | Status |
 |---|-------|------|-------|----------|---------------|--------|---------|--------|
+| 6 | The "Move actions to" list overlaps itself | Defect | Fix | Build | — | approved with the batch | | Planned |
+| 2, second part | Actions raised in a problem do not show on the board | Defect | Fix | Build | — | approved with the batch | | Planned |
+| 3 | A white zone after scrolling | Defect, cause not proven | Design | Build the recording and the guard; the fault itself deferred | 2 | Ben's choice over the recommendation (1) | | Planned |
 
 ## Design decisions
+
+### [6f37f0b9] 3. A white zone after scrolling
+
+- **Root cause:** NOT proven. The screenshot, pulled from the PDF at
+  full size and measured: the zone is pure white (255,255,255), edge to
+  edge, with one hard edge; the Power Apps header and the TOP of the app
+  are in place; the problem's popup is cut through a field at the edge.
+  The popup's backdrop is `position: fixed` (`.app-modal-overlay`) and
+  the app's page is one window tall, so the app's own layout cannot draw
+  this. Two causes are left: (A) the browser stops painting part of the
+  app; (B) the Power Apps page around it moved or cut it.
+- **The question asked first** (what happens when the window is resized
+  while the zone shows): Ben, 2026-12-22, "I can't reproduce it right
+  now". Not answered; nothing was assumed from it.
+- **Web check (2026-12-22):** an IntersectionObserver with no root,
+  inside a framed page, measures against the top-level document, so the
+  app can record how much of itself is in view. `overscroll-behavior`
+  on a framed page's root is not reliable in Chrome (Mozilla bug
+  1857130 reports Chrome honouring it on `body` and not on `html`).
+- **Options offered:** 1 record it in every issue report's context and
+  repair nothing yet (recommended); 2 the same and the scroll guard;
+  3 hold.
+- **Decided:** option 2 (Ben, 2026-12-22: "Option 2"). NOT the
+  recommendation.
+- **Change:** `app/src/issues/report.ts` `contextBlob` gains: how much
+  of the app the browser says is in view, the app page's own scroll,
+  and the screen area against the window. `overscroll-behavior: none`
+  on `html` and `body` in `app/src/style.css`.
+- **Out of scope:** any repair for cause A.
+- **Status at close-out:** Deferred, awaiting evidence, unless a report
+  made after the release shows the cause. Never Resolved on the guard
+  alone: it cannot be tested.
+- **Test cases:** a report filed on dev carries the three new lines;
+  the original scenario cannot be tested.
 
 (to be written as each is decided)
 
