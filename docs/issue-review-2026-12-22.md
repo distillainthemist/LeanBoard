@@ -379,6 +379,7 @@ after v0.111.0 and held for this round.
 | # | Test | Issue | Result |
 |---|------|-------|--------|
 | 1 | The "Move n actions to…" list in the admin table, on build `v0.111.0-19-g80fbf1a4`: every initiative's name clear of its organisation line and of the next option, scrolled, and after typing | 6 | **Pass** (Ben, 2026-12-22: "Pass next") |
+| 2 | A picklist's options put in order by the grip: the row, the drag and Save, the grid's drop-down, the chart and tile, a value driver's options | 7 | **Pass** (Ben, 2026-12-22: "Pass next") |
 
 ## Deferred and declined
 
