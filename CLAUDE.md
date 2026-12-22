@@ -246,6 +246,15 @@ workflow (the asset is replaced) and import again.
   `powerplatformusercontent.com` and its URL opens nothing for the
   person who receives it. Three notification links had this wrong
   (2026-09-29).
+- **A link to ONE action is `actionUrl`** (`links.ts`, 2026-12-22;
+  launch parameter `ltkaction`, the id alone): every message about an
+  action carries it, never the board's link. The hub takes the held id
+  once (`takePendingAction`) and `actions/actionLink.ts` reads the
+  action, goes to its home (`homeHashOf`) and opens it. It has no
+  route of its own: the first build's branch in `main.ts` took the
+  shell 0.2 kB over its ceiling. A new launch link is HELD for the hub
+  (`launchHolder`), not routed. Another app builds the same address;
+  the Power Fx for one is `docs/canvas-app-actions-powerfx.txt`.
 - **`main.ts` imports nothing heavy statically.** `./runtime` carries
   the host SDK and is loaded by a dynamic import at boot; a static
   `import { currentViewer } from "./runtime"` moved 7 kB into the
