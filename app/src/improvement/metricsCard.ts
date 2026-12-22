@@ -74,6 +74,8 @@ interface Row {
   stale: string;
   /** The page around today — where the values grid opens. */
   page: { from: string; to: string };
+  /** The chart's window when the host chose a span, else null. */
+  openOn: { from: string; to: string } | null;
   /** A chosen span was longer than a chart draws: it shows its last
    *  periods, and says so. */
   spanCut: boolean;
@@ -189,7 +191,8 @@ export function mountMetricsCard(opts: CardMount & { source?: MetricsCardSource 
     const d = seriesDriver(m, drivers);
     const loc = opts.source ? opts.source.locate(m, d) : metricLocation(m, opts.boardId, opts.cardId, slots, d);
     const source = sourceFor(m, loc, d);
-    // a chosen span: the grid opens on its last page
+    // a chosen span: this page, around the span's end, is what the row
+    // READS; the grid opens on the months the chart shows (`openOn`)
     const span = opts.source?.span ?? null;
     const origin = pageOriginAround(span && span.to !== "" ? span.to : ref(), loc.cadence);
     const cols = pageColumns(loc.cadence, origin);
@@ -219,7 +222,7 @@ export function mountMetricsCard(opts: CardMount & { source?: MetricsCardSource 
     const newest = dates.reduce((a, b) => (b > a ? b : a), "");
     const usual = chartWindow(ref(), loc.cadence, dates, page);
     const chosen = span ? spanChartWindow(span, loc.cadence, usual) : null;
-    return { m, loc, driver: d, leads: ledDriver(m, drivers)?.name ?? "", source, cells, lastRaw, tracking, win: chosen ?? usual, spanCut: chosen?.cut === true, page, stale: tracking && stateOf(tracking, lastRaw).ends === true ? "" : staleWords(newest, loc.cadence, ref()) };
+    return { m, loc, driver: d, leads: ledDriver(m, drivers)?.name ?? "", source, cells, lastRaw, tracking, win: chosen ?? usual, spanCut: chosen?.cut === true, page, openOn: chosen ? { from: chosen.from, to: chosen.to } : null, stale: tracking && stateOf(tracking, lastRaw).ends === true ? "" : staleWords(newest, loc.cadence, ref()) };
   };
 
   const load = async () => {
@@ -272,7 +275,7 @@ export function mountMetricsCard(opts: CardMount & { source?: MetricsCardSource 
    *  run chart or, for good / bad and picklist, the category trend. The
    *  grid dialog ("Update values…") is the one place values are entered. */
   const mountChart = (host: HTMLElement, r: Row): KpiTrendEditor => {
-    // the chart reads its own span; the grid still opens around today
+    // the chart reads its own span, and the grid opens on it (`openOn`)
     const window = { from: r.win.from, to: r.win.to };
     const prefix = `${r.m.key}:`;
     let lastPoints: { id: string; date: string; value: number; shift?: string; label?: string }[] = [];
@@ -309,6 +312,9 @@ export function mountMetricsCard(opts: CardMount & { source?: MetricsCardSource 
             rows: r.source.rows,
             tracking: r.tracking ?? undefined,
             window: r.page,
+            // the grid opens on the months its chart shows (issue review
+            // 2026-12-22, issue 4); with no span, on its own rule
+            openOn: r.openOn ?? undefined,
             ownerWords: ownerWords(),
             readOnly: readOnlyOf(r.m),
             onClosed: (changed) => {

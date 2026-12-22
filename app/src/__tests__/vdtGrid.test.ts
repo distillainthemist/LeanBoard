@@ -5,6 +5,7 @@ import {
   bucketSpan,
   pageColumns,
   pageOriginAround,
+  pageOriginInSpan,
   columnsWindow,
   foldValues,
   gridColumns,
@@ -228,5 +229,49 @@ describe("reading defaults / metric locations", () => {
     expect(trackingDisplay({ tracking: "goodbad" }, "maybe")).toEqual({ label: "", rag: null });
     expect(trackingDisplay({ tracking: "picklist", options: [{ label: "Late", state: "red" }] }, "Late")).toEqual({ label: "Late", rag: "red" });
     expect(trackingDisplay({ tracking: "picklist", options: [] }, "")).toEqual({ label: "", rag: null });
+  });
+});
+
+// Issue review 2026-12-22, issue 4: "Update values" on a priority whose
+// charts show 1 Jan to 31 Dec 2027 opened on March 2027 to February 2028.
+describe("pageOriginInSpan — the grid opens on the months its chart shows", () => {
+  const year27 = { from: "2027-01-01", to: "2027-12-31" };
+
+  it("a year's span, monthly, opens on January: the report's own case", () => {
+    // seen from before the year, as reported (22 December 2026)
+    expect(pageOriginInSpan(year27, "2026-12-22", "monthly")).toBe("2027-01-01");
+    expect(pageColumns("monthly", pageOriginInSpan(year27, "2026-12-22", "monthly")).map((c) => c.from.slice(0, 7))).toEqual(["2027-01", "2027-02", "2027-03", "2027-04", "2027-05", "2027-06", "2027-07", "2027-08", "2027-09", "2027-10", "2027-11", "2027-12"]);
+  });
+
+  it("…and stays on January all through that year, where the old rule slid with today", () => {
+    expect(pageOriginInSpan(year27, "2027-01-05", "monthly")).toBe("2027-01-01");
+    expect(pageOriginInSpan(year27, "2027-12-20", "monthly")).toBe("2027-01-01");
+    // after the year too
+    expect(pageOriginInSpan(year27, "2028-03-01", "monthly")).toBe("2027-01-01");
+  });
+
+  it("a span that starts mid-month opens on that month", () => {
+    expect(pageOriginInSpan({ from: "2027-04-15", to: "2027-09-30" }, "2026-12-22", "monthly")).toBe("2027-04-01");
+  });
+
+  it("a page too narrow for the span opens on the part that holds today, never before the span", () => {
+    // six months fit: in February today is on the first page
+    expect(pageOriginInSpan(year27, "2027-02-10", "monthly", 6)).toBe("2027-01-01");
+    // in October it is not: today third from the right
+    expect(pageOriginInSpan(year27, "2027-10-10", "monthly", 6)).toBe("2027-07-01");
+    expect(pageOriginInSpan(year27, "2027-10-10", "monthly", 6)).toBe(pageOriginAround("2027-10-10", "monthly", 6));
+  });
+
+  it("a span of several years opens on the page that holds today", () => {
+    const three = { from: "2026-01-01", to: "2028-12-31" };
+    expect(pageOriginInSpan(three, "2026-05-01", "monthly")).toBe("2026-01-01");
+    expect(pageOriginInSpan(three, "2027-06-15", "monthly")).toBe("2026-09-01");
+    expect(pageOriginInSpan(three, "2030-01-01", "monthly")).toBe("2026-01-01");
+  });
+
+  it("a weekly span opens on its first week", () => {
+    const origin = pageOriginInSpan({ from: "2027-01-01", to: "2027-03-31" }, "2026-12-22", "weekly");
+    expect(origin <= "2027-01-01").toBe(true);
+    expect(pageColumns("weekly", origin)[0].to >= "2027-01-01").toBe(true);
   });
 });

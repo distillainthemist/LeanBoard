@@ -829,7 +829,7 @@ expected: step 1 the list of reads has no line for initiatives' updates; step 2 
 
 ### UAT-PRI-065 — A priority's optional chart span
 persona: orgowner
-modules: priorities/measuresTab.ts priorities/model.ts improvement/metricsCard.ts improvement/readWindow.ts store/priorities.ts
+modules: priorities/measuresTab.ts priorities/model.ts improvement/metricsCard.ts improvement/readWindow.ts improvement/vdt/gridModel.ts improvement/vdt/grid.ts store/priorities.ts
 preconditions: a priority you manage, converted to measures, with a weekly or monthly metric of its own that has readings, and a yearly one; a second account, or View as a user, to read it
 steps:
 1. Open the priority's Objectives tab and read its charts. Press Edit objectives.
@@ -838,7 +838,7 @@ steps:
 4. Press Update values on a chart.
 5. As the second person, open the same priority's Objectives tab.
 6. As the owner, press Edit objectives and press ✕ beside the dates. Press Done.
-expected: step 1 the charts are the usual view, built around today, and the panel shows "Chart span" with two empty date boxes and no ✕; step 2 a grey line reads "Charts show from <date>." and each chart starts at that date's period; step 3 the line reads "Charts show <date> to <date>.", the monthly chart runs over those months and the yearly chart over the years the span touches; step 4 the grid opens on the page that holds the span's last date; step 5 the same line and the same charts, with no date boxes to change; step 6 the line goes and the charts are the usual view again
+expected: step 1 the charts are the usual view, built around today, and the panel shows "Chart span" with two empty date boxes and no ✕; step 2 a grey line reads "Charts show from <date>." and each chart starts at that date's period; step 3 the line reads "Charts show <date> to <date>.", the monthly chart runs over those months and the yearly chart over the years the span touches; step 4 the grid opens on the months the chart shows: its first column is the span's first period, and a span longer than one page opens on the page that holds today, or on the span's start when today is outside it; step 5 the same line and the same charts, with no date boxes to change; step 6 the line goes and the charts are the usual view again
 
 ### UAT-PRI-066 — Asking to link an initiative to a priority you do not manage
 persona: viewer
@@ -917,3 +917,13 @@ steps:
 2. Read the list under the search box, and scroll it.
 3. Type a few letters that match several initiatives.
 expected: step 1 the list opens under the box; step 2 every initiative's name, on one line or two, sits clear above its own organisation line and above the next initiative, and the list scrolls; step 3 the shorter list reads the same way
+
+### UAT-PRI-072 — "Update values" opens on the year the charts show
+persona: orgowner
+modules: improvement/vdt/gridModel.ts improvement/vdt/grid.ts improvement/vdt/gridDialog.ts improvement/metricsCard.ts
+preconditions: a priority you manage with a monthly metric of its own; its Chart span set to 1 January to 31 December of one year; a second priority with a monthly metric and NO chart span; a window wide enough for twelve months
+steps:
+1. Open the first priority's Objectives tab. Read the grey line over the charts, then press Update values on the monthly metric.
+2. Read the grid's first and last columns. Press the right arrow, then Today.
+3. Close the grid. On the second priority, press Update values on its monthly metric.
+expected: step 1 the line reads "Charts show 1 Jan <year> to 31 Dec <year>."; step 2 the grid runs January to December of that year, the same months as the chart beside it; the arrow moves a page on and Today goes to the page around today, as before; step 3 with no span the grid opens around today, as before, with this month third from the right

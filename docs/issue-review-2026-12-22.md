@@ -301,6 +301,22 @@ after v0.111.0 and held for this round.
   which cannot be tested at all.
 - **UAT:** UAT-PRI-071, UAT-IMP-044, UAT-RIT-058, UAT-ISS-012.
 
+### Tranche 2 — issue 4
+
+- **Changed since the decision:** none.
+- **Built:** `improvement/vdt/gridModel.ts` `pageOriginInSpan` (pure):
+  the span's first bucket leads; a span longer than the page opens on
+  the part that holds today, never before the span; else on its start.
+  `grid.ts` takes `openOn` and uses it for the first page;
+  `gridDialog.ts` passes it; `metricsCard.ts` hands over the chart's
+  own window when the host chose a span (`Row.openOn`).
+- **Differs from the decision:** none. `home` (the page the row reads,
+  and what "Fill plan from targets" folds) is unchanged; only the
+  first page moves.
+- **Not seen running:** the grid itself. The rule is tested with the
+  report's own case (a 2027 span seen on 22 December 2026).
+- **UAT:** UAT-PRI-072; UAT-PRI-065 step 4 reworded.
+
 (written as each lands)
 
 ## The round on dev, and its one test walk

@@ -30,6 +30,9 @@ export interface GridDialogOpts {
   rows?: SpecRows;
   /** The card's window — the first page opens around today anyway. */
   window: { from: string; to: string };
+  /** The months the chart beside the button shows, where its host chose
+   *  a span: the grid opens on them. */
+  openOn?: { from: string; to: string };
   readOnly: boolean;
   /** Whose readings an own metric's are, in the note under the title
    *  ("this priority's readings"); default "this card's own readings". */
@@ -75,6 +78,7 @@ export async function openValueGridDialog(o: GridDialogOpts): Promise<void> {
     host,
     source,
     home: o.window,
+    openOn: o.openOn,
     ragColor,
     onSaved: () => {
       changed = true;

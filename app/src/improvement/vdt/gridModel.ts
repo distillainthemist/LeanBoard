@@ -137,6 +137,24 @@ export function pageOriginAround(date: string, cadence: Cadence, size = PAGE_BUC
   return addBuckets(bucketSpan(date, cadence).from, cadence, -(size - Math.min(3, size)));
 }
 
+/** The page a grid opens on when it is opened FOR A SPAN: the months
+ *  its chart shows (issue review 2026-12-22, issue 4: a priority's chart
+ *  span of January to December opened the grid on March to February,
+ *  because the span's last month was put third from the right).
+ *
+ *  The span's FIRST bucket leads, so a span that fits the page shows
+ *  whole. A span longer than the page (a narrow window, or several
+ *  years) opens on the part that holds today when today is inside it,
+ *  never before the span's start; otherwise on its start. */
+export function pageOriginInSpan(span: { from: string; to: string }, today: string, cadence: Cadence, size = PAGE_BUCKETS[cadence]): string {
+  const first = bucketSpan(span.from, cadence).from;
+  if (today < span.from || today > span.to) return first;
+  const now = bucketSpan(today, cadence).from;
+  if (now <= addBuckets(first, cadence, size - 1)) return first;
+  const around = pageOriginAround(today, cadence, size);
+  return around < first ? first : around;
+}
+
 /** The read window covering every column (full buckets). */
 export function columnsWindow(cols: GridColumn[]): { from: string; to: string } {
   if (cols.length === 0) return { from: "2999-12-31", to: "1900-01-01" };

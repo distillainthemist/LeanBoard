@@ -31,6 +31,7 @@ import {
   PAGE_BUCKETS,
   pageColumns,
   pageOriginAround,
+  pageOriginInSpan,
   parsePasteBlock,
   ROW_ORDER,
   rowsFor,
@@ -97,6 +98,10 @@ export interface GridOpts {
    *  is inside it, else on its start; "Fill plan from targets" folds it.
    *  Paging itself is unbounded either way. */
   home?: { from: string; to: string };
+  /** The months the chart beside this grid shows, when its host chose
+   *  a span for it: the grid opens on them (`pageOriginInSpan`), so the
+   *  two agree. Absent = the first page is `home`'s rule. */
+  openOn?: { from: string; to: string };
   /** State colours — ALWAYS the site palette (the host resolves). */
   ragColor: (rag: "green" | "amber" | "red") => string;
   /** After a write lands. */
@@ -136,7 +141,11 @@ export function renderValueGrid(o: GridOpts): GridHandle {
   let all: GridCell[] = [];
   /** The page's first bucket anchor — moves without bound. */
   const today = todayIso();
-  let origin = o.home && !(today >= o.home.from && today <= o.home.to) ? bucketSpan(o.home.from, src.cadence).from : pageOriginAround(today, src.cadence, perPageEarly());
+  let origin = o.openOn
+    ? pageOriginInSpan(o.openOn, today, src.cadence, perPageEarly())
+    : o.home && !(today >= o.home.from && today <= o.home.to)
+      ? bucketSpan(o.home.from, src.cadence).from
+      : pageOriginAround(today, src.cadence, perPageEarly());
   let pending: { put: Map<string, { key: string; date: string; shift: string; value: string }>; del: Map<string, { key: string; date: string; shift: string; value: string }> } = { put: new Map(), del: new Map() };
   let flushTimer: number | null = null;
   let flushing: Promise<void> = Promise.resolve();
