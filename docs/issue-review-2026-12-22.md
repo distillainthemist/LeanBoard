@@ -383,6 +383,7 @@ after v0.111.0 and held for this round.
 | 3 | A Problems card's categories in the popup (two named, one named, none) and in Past problems; an action raised under a problem on the board's Actions card, one from before the build included | 2 | **Pass** (Ben, 2026-12-22: "Pass next"). Ben was asked to say if the one-category card or the older action could not be set up, and named neither; which parts were reached was not stated |
 | 4 | A filed report carries `inView`, `page` and `screen` under viewport in its PDF; the form's grey line names the window's layout | 3 | **Pass** (Ben, 2026-12-22: "Pass next"). The record works. The scroll guard cannot be tested and the white screen's cause is not proven: the issue stays Deferred, awaiting evidence |
 | 5 | "Update values" under a chart span of 1 January to 31 December opens on January to December; the arrow and Today as before; with no span the grid opens around today | 4 | **Pass** (Ben, 2026-12-22: "Pass next") |
+| 6 | A tile's chart over the calendar year: readings at their dates, zones stepping with the plan, a planned metric with no reading, a picklist metric, next year's view, and the rows, summary and Improvement list | 5 | **Pass** (Ben, 2026-12-22: "Pass next"). Ben was asked to name any kind of metric he could not find, and named none; which of the six steps were reached was not stated |
 
 ## Deferred and declined
 
