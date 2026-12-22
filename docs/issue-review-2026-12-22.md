@@ -72,6 +72,7 @@ Observed, not requested, while reading:
 | 6 | The "Move actions to" list overlaps itself | Defect | Fix | Build | — | approved with the batch | | Planned |
 | 2, second part | Actions raised in a problem do not show on the board | Defect | Fix | Build | — | approved with the batch | | Planned |
 | 2, first part | A card's categories | Design gap | Design | Build | 1 | the recommendation | | Planned |
+| 4 | The values grid opens on March | Design gap | Design | Build | 1 | the recommendation | | Planned |
 | 3 | A white zone after scrolling | Defect, cause not proven | Design | Build the recording and the guard; the fault itself deferred | 2 | Ben's choice over the recommendation (1) | | Planned |
 
 ## Design decisions
@@ -132,6 +133,31 @@ Observed, not requested, while reading:
 - **Test cases:** on a card set to two categories, a new problem offers
   those two; on a card set to one, it is chosen; on a card set to none,
   all are offered (the original scenario).
+
+### [7df1f890] 4. The values grid opens on March
+
+- **Root cause:** two rules, both as built. With no chart span the grid
+  puts today's bucket third from the right (`pageOriginAround`,
+  `vdt/gridModel.ts`). With a chart span (the screenshot: "Charts show
+  1 Jan 2027 to 31 Dec 2027") `metricsCard.ts` puts the span's LAST
+  bucket third from the right ("the grid opens on its last page", built
+  2026-12-21 with the span), so a January to December span opens on
+  March to February and the chart and grid disagree.
+- **Options offered:** 1 the grid opens on the months its chart shows
+  (recommended); 2 a priority's grid always on the calendar year; 3
+  every monthly grid on the calendar year; 4 do nothing.
+- **Decided:** option 1 (Ben, 2026-12-22: "The grid opens on the months
+  its chart shows"). The recommendation.
+- **Change:** `metricsCard.ts` and `vdt/grid.ts`: with a chart span the
+  grid's first column is the span's first bucket; with none, as now; on
+  a window too narrow for the whole span, the part that holds today.
+  Whatever issue 5 decides for a priority's standard view, the grid
+  follows through this rule.
+- **Out of scope:** the grid on a board's KPI card and on an
+  initiative's metric (no span there); the arrows and "Today".
+- **Test cases:** a priority with a span of 1 Jan to 31 Dec, monthly:
+  "Update values" opens on January to December (the original scenario);
+  a priority with no span opens as before.
 
 (to be written as each is decided)
 
