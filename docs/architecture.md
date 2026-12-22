@@ -931,8 +931,8 @@ initiative health check (`healthQuestions`, `__health`) was removed.
   `settleFromParts` (`shared/schema/actions.ts`): every assignee's part
   done → the action is done / Closed, the endorsement rule applied as
   the list's circle applies it; a part undone → open / Do. The hub's
-  "my part is done" tick applies it both ways (before, it only marked
-  the part and the action stayed open everywhere else); the store's
+  rows are the shared row and its circle since 2026-12-23 (until then
+  a "my part is done" tick of its own applied the rule); the store's
   `upsertActions` applies the closing half as the backstop, never a
   reopen (the dialog's Do and a kanban drop are explicit acts). A
   kanban drop stores the PDCA its column implies; the dialog keeps a

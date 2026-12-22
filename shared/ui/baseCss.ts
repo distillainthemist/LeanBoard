@@ -552,6 +552,7 @@ export const LTK_BASE_CSS = `
   transition: border-color 150ms ease, background 150ms ease;
 }
 .ltk-action-circle:hover { border-color: var(--ltk-muted); }
+.ltk-action-nocircle, .ltk-action-nocircle:hover { border-color: transparent; cursor: default; }
 .ltk-action-main { flex: 1; min-width: 0; cursor: pointer; text-align: left; }
 .ltk-action-issue {
   font-size: 11px;

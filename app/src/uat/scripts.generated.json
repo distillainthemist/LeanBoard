@@ -1,5 +1,5 @@
 {
- "generatedAt": "2026-12-22",
+ "generatedAt": "2026-12-23",
  "releases": [
   {
    "tag": "v0.112.0",
@@ -5903,14 +5903,14 @@
        "preconditions": "TWO accounts, A and B, both on an initiative with an Action card; a third person C on it; nobody else editing",
        "steps": [
         "As A: ＋ Add action; tick A, B and C in Who; Raise. Read the card on List, Kanban and Gantt.",
-        "As B: My day → find the action → tick \"my part\". As A, WITHOUT reloading: tick the action's circle on the Action card. As someone who is NOT on the action, look at the same circle.",
+        "As B: My day → find the action → press its circle. As A, WITHOUT reloading: tick the action's circle on the Action card. As someone who is NOT on the action, look at the same circle.",
         "As A: open the action from the card; read the people's boxes; press anywhere on C's box; Save.",
         "As A: open it again, set PDCA to Do, Save. Open it once more and try Closed with a part still to do; drag its card into Done on the Kanban.",
         "As A: open an action that has several people, untick one of them, Save."
        ],
        "expected": "step 1 ticking a second person does NOT untick the first (no explanatory line appears under the people); the card names the first person \"+2\" with a \"0 / 3 done\" chip (who is still to do it on hover) on every view; step 2 B's tick shows \"1 / 3 done\" for everyone; A's tick on the card records A's OWN part only — the circle becomes an outlined tick, the action stays open and reads \"2 / 3 done\" — and, made from a screen that had not seen B's tick, does not undo it; for someone who is not on the action the circle is dashed and does nothing, and its tooltip says how many parts are done; step 3 the Who grid of this saved shared action lists ONLY the three people on it — the people who have to sign off — with \"Search everyone…\" as its first box (typing there finds and adds anyone else, the rest of the meeting included); each person's box is a SIGN-OFF box, not a tick box: a circle at its left — green with a tick for a part that is done, empty for one still to do — and a small ✕ at its right that takes the person off the action; pressing anywhere on the box records that person's part and can never untick them by accident; \"n / 3 people completed\" sits at the right of the \"＋ Cascade to reports…\" line —; there is no separate Parts list and no explanatory line under the people or under the PDCA row; pressing C's box closes the action on Save (Closed, struck through; on an initiative that asks for endorsement it waits for its endorser instead); step 4 reopening reopens every part (\"0 / 3 done\"); with a part still to do, Closed ASKS before it closes (\"<n> people have not completed their part. Complete all <n> and close?\" — UAT-ACT-019; until 2026-12-13 it was greyed) — a shared action closes ONLY when every person's part is done, and the last circle ticked closes it by itself; a card dragged into Done goes back and the card says why for a few seconds; step 5 the other people stay on the action with their parts as they were — only the unticked person leaves (before this release a save from the dialog kept one person)",
-       "hash": "4f9d305c",
-       "changed": "2026-12-15"
+       "hash": "04ddcf31",
+       "changed": "2026-12-23"
       },
       {
        "id": "UAT-ACT-009",
@@ -6301,6 +6301,37 @@
        "expected": "step 1 LeanBoard opens, says \"Opening the action…\" for a moment, then shows that action's board at its latest meeting with the action open in its dialog over the board; step 2 the dialog saves as it does anywhere and the board shows the new date; step 3 Back leads to the hub and does not reopen the action; step 4 the initiative's board, the Priorities tab and the hub in turn, each with the action open in its dialog; step 5 the action opens on the board it lives on NOW; step 6 both land on the hub with \"This action is not available\", in the same words, so the notice does not say whether a confidential action exists; step 7 the link opens the action itself, not only its board",
        "hash": "22a81562",
        "changed": "2026-12-22"
+      }
+     ]
+    },
+    {
+     "title": "Journey — the hub's Actions tab (Ben, 2026-12-23)",
+     "cases": [
+      {
+       "id": "UAT-ACT-025",
+       "title": "The add line raises an Action with a due date, and the hub's rows are the boards' rows",
+       "journey": "Journey — the hub's Actions tab (Ben, 2026-12-23)",
+       "persona": "assignee",
+       "modules": [
+        "controls/LeanHub/editor.ts",
+        "controls/LeanHub/styles.ts",
+        "shared/ui/actionUi.ts",
+        "shared/ui/baseCss.ts"
+       ],
+       "preconditions": "you have open actions from a ritual board and an initiative, one of them shared with another person, one flagged for support, one that carries an Issue and an Action; an action you are named on in SUPPORT; a personal action added from this line before this change (its words are in Issue); a second person B with actions of their own",
+       "steps": [
+        "Home → Actions. Read the add line and its Add button. Type an action's words and press Enter with no date.",
+        "Pick a due date. Press Add. Read the new row and its group; open it from the row.",
+        "Read the rows against an Action card's List on a board: the circle, the issue, the PDCA disc, who, due, the support chip, the pencil. Read the row of the old personal action.",
+        "Press the circle of an action that is yours alone. Press Undo on the line that shows. Press the circle of the shared action.",
+        "Read the rows under \"Supporting\". Open My day and read \"My actions\".",
+        "Choose B in the person box. Read the add line; add an action for B with a date. Press the circle of a shared action of B's that you are not on.",
+        "Choose Organisation. Read the rows.",
+        "Narrow the window to a phone's width and read a row."
+       ],
+       "expected": "step 1 Add is greyed until the line has BOTH its words and a date (resting on it says an action needs its words and a due date); Enter with no date adds nothing, puts a red edge on the date box and moves to it; step 2 the action is added under \"Personal\"; in the dialog the words are in ACTION, Issue is empty and Due holds the date; step 3 the hub's row is the board's row — the circle at the left, the Issue as a small capital heading over the action's words, the PDCA disc beside them, at the right the first person's name (\"+1\" and an \"n / n done\" chip when shared), \"Due yyyy-mm-dd\" (red when overdue), the purple \"⚑ Support\" chip, and a pencil; there is no checkbox and no \"in 3 days\" wording; the old personal action shows its words ONCE, as the row's text, with no heading over them; step 4 the action completes and leaves the list, and a line reads \"Completed.\" with Undo; Undo puts the action back exactly as it was; the shared action's circle records YOUR part only (an outlined tick, the chip counts one more) and the action moves under \"Done\"; step 5 a \"Supporting\" row has NO circle, its words start in line with the rows above, and pressing it opens the action; My day's rows are the same rows; step 6 the placeholder names B and \"→ B\" follows the line; the action is added to B's list; the circle of B's shared action is dashed and does nothing (you hold no part of it), where a checkbox used to tick B's part; step 7 an organisation's rows carry the circle, as a board's do; step 8 the row is two lines — circle and words, then who, due and the pencil at the end of the second line; the pencil never sits on a line of its own",
+       "hash": "66a27bc0",
+       "changed": "2026-12-23"
       }
      ]
     }

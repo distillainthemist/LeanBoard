@@ -1032,6 +1032,10 @@ export interface ActionRowOptions {
   /** Show the PDCA quadrant disc beside the description (action cards). */
   showPdca?: boolean;
   readOnly?: boolean;
+  /** Leave the complete circle out: a row for someone who holds no part
+   *  of the action (the hub's "Supporting" and "Awaiting your
+   *  endorsement" lists, 2026-12-23). The row still opens the action. */
+  noCircle?: boolean;
   /** Fired after the complete circle toggles (commit actions here). */
   onChanged: () => void;
   onEdit: (a: LtkAction) => void;
@@ -1287,7 +1291,9 @@ export function actionRow(a: LtkAction, opts: ActionRowOptions): HTMLElement {
 
   // left: issue (caps) stacked over the description
   const main = el("div", "ltk-action-main");
-  if (opts.showIssue && a.issue.trim() !== "") {
+  // the heading only over an action's own words: with no Action the
+  // issue IS the row's text (below), and it read twice (2026-12-23)
+  if (opts.showIssue && a.issue.trim() !== "" && a.description.trim() !== "") {
     main.appendChild(el("div", "ltk-action-issue", a.issue));
   }
   if (opts.showPdca) {
@@ -1334,6 +1340,12 @@ export function actionRow(a: LtkAction, opts: ActionRowOptions): HTMLElement {
     row.append(circle, main, right, helpName("shared.actionrow.edit", edit));
   } else {
     row.append(circle, main, right);
+  }
+  if (opts.noCircle) {
+    // its place is kept, so the words of every row start on one line
+    const gap = el("span", "ltk-action-circle ltk-action-nocircle");
+    gap.setAttribute("aria-hidden", "true");
+    circle.replaceWith(gap);
   }
   helpName("shared.actionrow.done", circle);
   helpName("shared.actionrow.what", main);

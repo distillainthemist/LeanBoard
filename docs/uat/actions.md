@@ -102,7 +102,7 @@ modules: shared/ui/actionUi.ts shared/schema/actions.ts store/actions.ts control
 preconditions: TWO accounts, A and B, both on an initiative with an Action card; a third person C on it; nobody else editing
 steps:
 1. As A: ＋ Add action; tick A, B and C in Who; Raise. Read the card on List, Kanban and Gantt.
-2. As B: My day → find the action → tick "my part". As A, WITHOUT reloading: tick the action's circle on the Action card. As someone who is NOT on the action, look at the same circle.
+2. As B: My day → find the action → press its circle. As A, WITHOUT reloading: tick the action's circle on the Action card. As someone who is NOT on the action, look at the same circle.
 3. As A: open the action from the card; read the people's boxes; press anywhere on C's box; Save.
 4. As A: open it again, set PDCA to Do, Save. Open it once more and try Closed with a part still to do; drag its card into Done on the Kanban.
 5. As A: open an action that has several people, untick one of them, Save.
@@ -303,3 +303,20 @@ steps:
 6. Open the confidential action's link. Open a link whose id is made up.
 7. From an action, send "Message about this action" to someone on Teams. They open the message's link.
 expected: step 1 LeanBoard opens, says "Opening the action…" for a moment, then shows that action's board at its latest meeting with the action open in its dialog over the board; step 2 the dialog saves as it does anywhere and the board shows the new date; step 3 Back leads to the hub and does not reopen the action; step 4 the initiative's board, the Priorities tab and the hub in turn, each with the action open in its dialog; step 5 the action opens on the board it lives on NOW; step 6 both land on the hub with "This action is not available", in the same words, so the notice does not say whether a confidential action exists; step 7 the link opens the action itself, not only its board
+
+## Journey — the hub's Actions tab (Ben, 2026-12-23)
+
+### UAT-ACT-025 — The add line raises an Action with a due date, and the hub's rows are the boards' rows
+persona: assignee
+modules: controls/LeanHub/editor.ts controls/LeanHub/styles.ts shared/ui/actionUi.ts shared/ui/baseCss.ts
+preconditions: you have open actions from a ritual board and an initiative, one of them shared with another person, one flagged for support, one that carries an Issue and an Action; an action you are named on in SUPPORT; a personal action added from this line before this change (its words are in Issue); a second person B with actions of their own
+steps:
+1. Home → Actions. Read the add line and its Add button. Type an action's words and press Enter with no date.
+2. Pick a due date. Press Add. Read the new row and its group; open it from the row.
+3. Read the rows against an Action card's List on a board: the circle, the issue, the PDCA disc, who, due, the support chip, the pencil. Read the row of the old personal action.
+4. Press the circle of an action that is yours alone. Press Undo on the line that shows. Press the circle of the shared action.
+5. Read the rows under "Supporting". Open My day and read "My actions".
+6. Choose B in the person box. Read the add line; add an action for B with a date. Press the circle of a shared action of B's that you are not on.
+7. Choose Organisation. Read the rows.
+8. Narrow the window to a phone's width and read a row.
+expected: step 1 Add is greyed until the line has BOTH its words and a date (resting on it says an action needs its words and a due date); Enter with no date adds nothing, puts a red edge on the date box and moves to it; step 2 the action is added under "Personal"; in the dialog the words are in ACTION, Issue is empty and Due holds the date; step 3 the hub's row is the board's row — the circle at the left, the Issue as a small capital heading over the action's words, the PDCA disc beside them, at the right the first person's name ("+1" and an "n / n done" chip when shared), "Due yyyy-mm-dd" (red when overdue), the purple "⚑ Support" chip, and a pencil; there is no checkbox and no "in 3 days" wording; the old personal action shows its words ONCE, as the row's text, with no heading over them; step 4 the action completes and leaves the list, and a line reads "Completed." with Undo; Undo puts the action back exactly as it was; the shared action's circle records YOUR part only (an outlined tick, the chip counts one more) and the action moves under "Done"; step 5 a "Supporting" row has NO circle, its words start in line with the rows above, and pressing it opens the action; My day's rows are the same rows; step 6 the placeholder names B and "→ B" follows the line; the action is added to B's list; the circle of B's shared action is dashed and does nothing (you hold no part of it), where a checkbox used to tick B's part; step 7 an organisation's rows carry the circle, as a board's do; step 8 the row is two lines — circle and words, then who, due and the pencil at the end of the second line; the pencil never sits on a line of its own

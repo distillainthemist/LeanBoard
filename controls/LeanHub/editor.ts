@@ -19,11 +19,9 @@ import { copyText } from "../../shared/ui/clipboard";
 import { clear, el, ensureStylesheet } from "../../shared/ui/dom";
 import { buildTypeAhead } from "../../shared/ui/typeAhead";
 import { parsePrompts, Prompts, renderGhost, renderTitleBar } from "../../shared/ui/chrome";
-import { pdcaOf, isOnHold, isOverdue, LtkAction, newAction, settleFromParts, isSupporter, supportLabel } from "../../shared/schema/actions";
-import { actionViewer, endorsementFor } from "../../shared/ui/actionLinkProvider";
-import { applyEndorsementRule } from "../../shared/schema/actionEndorsement";
+import { isOnHold, isOverdue, LtkAction, newAction, isSupporter } from "../../shared/schema/actions";
 import { Person } from "../../shared/schema/people";
-import { openActionDialog, pdcaDisc, confidentialGlyph, commentGlyph, endorseGlyph, movedGlyph } from "../../shared/ui/actionUi";
+import { openActionDialog, actionRow } from "../../shared/ui/actionUi";
 import { DAY_LABELS, MONTH_LABELS, isoLocal, occurrenceTitle, startOfDay } from "../../shared/schema/recurrence";
 import { OrgSite } from "../../shared/schema/meeting";
 import {
@@ -41,7 +39,6 @@ import {
   ScopeKind,
   sourceLabel,
   timeToMinutes, ActionsScope } from "./types";
-import { dueTone, relativeDue, statusChip } from "../../shared/ui/format";
 import { LEANHUB_CSS } from "./styles";
 
 import { findWho } from "../../shared/schema/personMatch";
@@ -971,7 +968,7 @@ export class LeanHubView {
     if (waiting.length > 0) {
       const box = el("div", "ltk-lh-endorse");
       box.appendChild(el("div", "ltk-lh-group ltk-lh-endorse-h", `Awaiting your endorsement · ${waiting.length}`));
-      for (const a of waiting) box.appendChild(this.renderActionRow(a));
+      for (const a of waiting) box.appendChild(this.renderActionRow(a, true));
       wrap.appendChild(box);
     }
     if (!isMe && this.scopedActions === null && this.scopeRequested !== this.actScope) {
@@ -1100,7 +1097,7 @@ export class LeanHubView {
       head.title = "Actions you are named on in support. Completing them stays with whoever they are assigned to.";
       wrap.appendChild(head);
       supportingShown.sort((a, b) => ((a.due || "9999") < (b.due || "9999") ? -1 : 1));
-      for (const action of supportingShown) wrap.appendChild(this.renderActionRow(action));
+      for (const action of supportingShown) wrap.appendChild(this.renderActionRow(action, true));
     }
 
     if (raisedShown.length > 0) {
@@ -1137,29 +1134,47 @@ export class LeanHubView {
   }
 
   /**
-   * Ad-hoc capture: a personal action minted right here — assigned to the
-   * viewer, instanceId "hub-<viewerId>" (a stable personal bucket for the
-   * central-table upsert), grouped under Personal.
+   * Quick capture: a personal action raised right here, assigned to the
+   * person in scope (the viewer by default) and grouped under Personal.
+   * The words typed are the ACTION, as in the dialog every card uses, and
+   * a due date is required, as it is there (Ben, 2026-12-23). Until then
+   * the words went to Issue, with no Action and no date asked for.
    */
   private renderActionComposer(): HTMLElement {
     const row = el("div", "ltk-lh-compose");
     const who = this.focusWho();
     const focus = this.people.find((p) => p.whoId === who);
     const forOther = who !== "" && who !== this.viewerId;
-    const issue = el("input", "ltk-lh-input ltk-lh-compose-issue") as HTMLInputElement;
-    issue.type = "text";
-    issue.placeholder = forOther ? `Add an action for ${focus?.who ?? "this person"}…` : "Add an action…";
+    const what = el("input", "ltk-lh-input ltk-lh-compose-issue") as HTMLInputElement;
+    what.type = "text";
+    what.placeholder = forOther ? `Add an action for ${focus?.who ?? "this person"}…` : "Add an action…";
+    what.setAttribute("aria-label", "Action");
     const due = el("input", "ltk-lh-input ltk-lh-compose-due") as HTMLInputElement;
     due.type = "date";
-    due.title = "Due date (optional)";
+    due.title = "Due date (required)";
+    due.required = true;
+    due.setAttribute("aria-label", "Due date, required");
     const add = el("button", "ltk-lh-btn", "＋ Add") as HTMLButtonElement;
     add.type = "button";
+    const ready = () => what.value.trim() !== "" && due.value !== "";
+    const sync = () => {
+      add.disabled = !ready();
+      add.title = ready() ? "" : "An action needs its words and a due date";
+      if (due.value !== "") due.classList.remove("ltk-field-missing");
+    };
     const submit = () => {
-      const text = issue.value.trim();
+      const text = what.value.trim();
       if (text === "") return;
+      if (due.value === "") {
+        // the date is what is missing: say so on the box and go to it
+        due.classList.add("ltk-field-missing");
+        due.focus();
+        return;
+      }
       const action = newAction({ source: "leanhub", sourceId: "" });
-      action.instanceId = who !== "" ? `hub-${who}` : "hub";
-      action.issue = text;
+      // the personal key the top bar's "Add action" writes
+      action.instanceId = who !== "" ? `hub:${who}` : "hub";
+      action.description = text;
       action.due = due.value;
       // assigned to the scoped person (me by default) — the placeholder
       // and the chip say so
@@ -1173,14 +1188,19 @@ export class LeanHubView {
       }
       this.render();
     };
-    issue.addEventListener("keydown", (e) => {
-      if (e.key === "Enter") {
-        e.preventDefault();
-        submit();
-      }
-    });
+    for (const box of [what, due]) {
+      box.addEventListener("input", sync);
+      box.addEventListener("change", sync);
+      box.addEventListener("keydown", (e) => {
+        if (e.key === "Enter") {
+          e.preventDefault();
+          submit();
+        }
+      });
+    }
     add.addEventListener("click", submit);
-    row.append(issue, due, add);
+    sync();
+    row.append(what, due, add);
     if (forOther) row.appendChild(el("span", "ltk-lh-compose-for", `→ ${focus?.who ?? "this person"}`));
     return row;
   }
@@ -1202,45 +1222,27 @@ export class LeanHubView {
     if (!same) this.render();
   }
 
-  private renderActionRow(action: LtkAction): HTMLElement {
-    const row = el("div", "ltk-lh-action");
-    const my = this.myPart(action);
-    if (my) {
-      const tick = el("input", "ltk-lh-tick") as HTMLInputElement;
-      tick.type = "checkbox";
-      tick.checked = my.done;
-      tick.title = "My part is done";
-      tick.disabled = this.readOnly;
-      tick.addEventListener("click", (e) => e.stopPropagation());
-      tick.addEventListener("change", () => {
-        const prior = action.status;
-        action.assignees[my.idx].done = tick.checked;
-        // the last part done closes the action; a part undone reopens it
-        // — the same rule the boards' circle applies, endorsement included
-        if (settleFromParts(action, { reopen: true })) {
-          const who = actionViewer();
-          if (who !== null) applyEndorsementRule(action, prior, endorsementFor(action), who, new Date().toISOString());
-        }
+  /**
+   * One action, drawn by the row every card uses (`actionRow`; Ben,
+   * 2026-12-23: "standardise the look and feel of the cards to align to
+   * action cards elsewhere"). Until then the hub drew its own: a
+   * checkbox with no undo, the support flag as plain words. The circle
+   * is the shared one, so it marks the VIEWER'S own part in every scope.
+   * `noCircle` is for a list of actions the viewer holds no part of.
+   */
+  private renderActionRow(action: LtkAction, noCircle = false): HTMLElement {
+    return actionRow(action, {
+      doneColor: this.theme.legend[1] ?? "#107c10",
+      showIssue: true,
+      showPdca: true,
+      readOnly: this.readOnly,
+      noCircle,
+      onChanged: () => {
         this.emitFor(action);
         this.render();
-      });
-      row.appendChild(tick);
-    }
-    // PDCA progression at a glance (Ben, 2026-09-01)
-    row.appendChild(pdcaDisc(pdcaOf(action), 15));
-    const lock = confidentialGlyph(action);
-    if (lock) row.appendChild(lock);
-    const moved = movedGlyph(action);
-    if (moved) row.appendChild(moved);
-    const said = commentGlyph(action);
-    if (said) row.appendChild(said);
-    const waits = endorseGlyph(action);
-    if (waits) row.appendChild(waits);
-    // the row edits in place — same dialog as the boards
-    if (!this.readOnly) {
-      row.classList.add("ltk-lh-action-edit");
-      row.title = "Edit action";
-      row.addEventListener("click", () => {
+      },
+      // the row edits in place — same dialog as the boards
+      onEdit: () =>
         openActionDialog({
           host: this.root,
           action,
@@ -1267,40 +1269,8 @@ export class LeanHubView {
                 this.render();
               },
             }),
-        });
-      });
-    }
-    const main = el("div", "ltk-lh-action-main");
-    const title = el("div", "ltk-lh-action-issue", action.issue || action.description);
-    if (my?.done) title.classList.add("ltk-lh-done");
-    main.appendChild(title);
-    if (action.issue !== "" && action.description !== "") {
-      main.appendChild(el("div", "ltk-lh-action-desc", action.description));
-    }
-    row.appendChild(main);
-    const others = action.assignees.filter((x) => x.whoId !== this.focusWho());
-    if (others.length > 0) {
-      row.appendChild(
-        el("span", "ltk-lh-action-with", `with ${others.map((o) => o.who).join(", ")}`)
-      );
-    }
-    const support = supportLabel(action);
-    if (support !== "") row.appendChild(el("span", "ltk-lh-action-with", support));
-    if (action.due !== "") {
-      // humanized pill, ISO in the tooltip (design review Phase 1.2);
-      // "T00:00" parses the date-only string as LOCAL midnight — bare
-      // yyyy-mm-dd would parse UTC and shift the day near midnight
-      const rel = relativeDue(`${action.due}T00:00`);
-      const pill = statusChip(
-        `${rel.tone === "overdue" ? "⚑ " : ""}${rel.label}`,
-        dueTone(rel.tone)
-      );
-      pill.classList.add("ltk-lh-action-due");
-      pill.title = action.due;
-      row.appendChild(pill);
-    }
-    if (action.escalated) row.appendChild(el("span", "ltk-lh-esc", "⚑ Support required"));
-    return row;
+        }),
+    });
   }
 
   // ---- settings ----

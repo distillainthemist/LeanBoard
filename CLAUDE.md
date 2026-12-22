@@ -377,9 +377,10 @@ workflow (the asset is replaced) and import again.
   chooser had promised it since 2026-07-30).
 - **A part done is not the action done — until every part is.**
   `settleFromParts` (shared/schema/actions.ts) is the one rule: the
-  hub's "my part" tick applies it both ways, the store's write
+  complete circle applies it both ways (`tickPart`), the store's write
   applies the closing half. Before 2026-10-06 the hub only marked the
-  part and the action stayed open everywhere else.
+  part and the action stayed open everywhere else. The hub has had no
+  tick of its own since 2026-12-23: its rows are `actionRow`.
 - **Admin over an initiative is ONE rule**: `adminOver(i, scope)` with
   `adminScopeFor(role, site)` (`improvement/initiativeModel.ts`) — a
   super admin everywhere, a site admin over their own site's initiatives
@@ -577,6 +578,19 @@ workflow (the asset is replaced) and import again.
     a chip in `--ltk-flag`; a card's left edge means done / overdue /
     open and nothing else. An initiative's people reach an action form
     with their role (`assigneesFrom`, `Person.role`).
+    AN ACTION IS DRAWN AS A ROW BY `actionRow` (`shared/ui/actionUi.ts`)
+    AND NOWHERE ELSE, the hub's Actions tab and My day included (Ben,
+    2026-12-23, who chose the row AS IT IS over a hub-only relative due
+    date and a lock mark): the hub drew its own until then, with a
+    checkbox that had no undo and ticked the part of the person in
+    scope. The circle is the viewer's own part in every scope. A list
+    of actions the viewer holds no part of (the hub's "Supporting" and
+    "Awaiting your endorsement") passes `noCircle`. The Issue is a
+    heading only over an action's own words: with no Action the issue
+    IS the row's text. The hub's add line (`renderActionComposer`)
+    writes the typed words to the ACTION (`description`), never to
+    Issue, under the personal key `hub:<id>`, and needs a due date as
+    the dialog does; actions it made before keep their words in Issue.
     Closing a shared action from its dialog is
     `shared/ui/closingParts.ts`: Closed ASKS and does the parts,
     leaving Closed puts back what closing did, a circle pressed by hand

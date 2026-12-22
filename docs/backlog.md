@@ -5,7 +5,7 @@ its decision date and enough context to pick it up cold. The phase plans
 (`leanboard-phase5-plan.md`, `leanboard-standard-documents-plan.md`)
 stay the design detail; this is the queue.
 
-## In walk, nothing built: the hub's Actions tab (Ben, 2026-12-23)
+## Built, not released: the hub's Actions tab; its personal plan still to walk (Ben, 2026-12-23)
 
 Three questions from Ben, answered from the code, then walked one
 decision a message. Planned work: every item is decided before any of
@@ -15,7 +15,22 @@ it is built.
 |---|------|----------------------|----------|
 | 1 | The "Add an action…" line on the Actions tab | `renderActionComposer` (`controls/LeanHub/editor.ts`) writes the typed words to `issue` and leaves `description` (the Action) empty; Due is optional; key `hub-<id>` where the top bar's dialog writes `hub:<id>` (both read as Personal). Every other surface puts the words in Action. | **Keep the line; the words go to Action; Due is required, as everywhere else** (Ben, 2026-12-23, over the recommendation to leave Due optional). Actions already added by the line keep their words in Issue; every row falls back to it, so they still read. |
 | 2 | The hub's action rows against the cards elsewhere | The hub draws its own row (`renderActionRow`): a checkbox with no undo, the support flag as plain text, relative due words, the lock mark. Eleven cards and the Gantt use `actionRow` (`shared/ui/actionUi.ts`). The hub's tick marks the part of the PERSON IN SCOPE; the shared circle marks the viewer's own. A stored picture must never hold relative due words. | **The hub uses the shared row as it is** (Ben, 2026-12-23, over the recommendation to keep the relative due words as a hub-only option and add the lock mark to the row). Accepted with it: the hub shows "Due yyyy-mm-dd" and no lock mark; the circle marks the VIEWER'S own part and completes a one-person action, in every scope, so nobody ticks another person's part of a shared action from their list; organisation scope gains the circle. Held either way: "Supporting" rows keep no tick; the groups, filter chips and the "Done" disclosure stay. |
-| 3 | A personal plan (GTD / ZTD) | Nothing on the action changes. Needs a column on the person's row (preferences is 4,000 characters), so a schema-carrying release; an action with no plan entry is the inbox. | open |
+| 3 | A personal plan (GTD / ZTD) | Nothing on the action changes. Needs a column on the person's row (preferences is 4,000 characters), so a schema-carrying release; an action with no plan entry is the inbox. | **Walked after items 1 and 2 are seen** (Ben, 2026-12-23: "Build items 1 and 2 now, walk the plan after"). About six decisions: the lists, a personal "do on" day, contexts, the ZTD daily limit, My day, the phone. |
+
+**Items 1 and 2 built 2026-12-23** (UAT-ACT-025, `hubActionRow.test.ts`).
+Seen in the app's demo mode, by real presses: the add line (greyed Add,
+Enter with no date marks the date box, an action added under Personal
+with its words in Action), the circle and "Completed. Undo", the dialog
+from a row, My day, a phone's width. Decided while building, none asked:
+the shared row gained `noCircle` (the hub's "Supporting" and "Awaiting
+your endorsement" rows had no tick and keep none); its Issue heading
+shows only over an action's own words (an old quick-added action read
+its words twice); the add line's key became `hub:<id>`, the top bar's;
+on a phone the hub keeps the pencil on the second line. NOT seen: a
+shared action's own part (demo mode knows no viewer), another person's
+scope, organisation scope, anything hosted. Open, not asked for: the
+boards' own rows on a phone can drop the pencil to a third line (the
+hub's rule is the hub's alone).
 
 ## To do: two people editing one card at the same time (Ben, 2026-12-21)
 

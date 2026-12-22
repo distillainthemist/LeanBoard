@@ -113,6 +113,8 @@ export const LEANHUB_CSS = `
   cursor: pointer;
 }
 .ltk-lh-btn:hover { border-color: var(--ltk-accent); color: var(--ltk-accent); }
+/* greyed as the dialog's Raise is (.ltk-btn:disabled) until the add line has its words and its date */
+.ltk-lh-btn:disabled, .ltk-lh-btn:disabled:hover { opacity: 0.45; cursor: not-allowed; border-color: var(--ltk-hairline); color: var(--ltk-fg); }
 .ltk-lh-range { font-size: 12.5px; font-weight: 600; color: var(--ltk-muted); }
 
 /* ---- calendar grid ---- */
@@ -318,46 +320,9 @@ export const LEANHUB_CSS = `
   color: var(--ltk-muted);
   padding: 10px 2px 2px;
 }
-.ltk-lh-action-edit { cursor: pointer; }
-.ltk-lh-action-edit:hover { background: #f7f6f3; }
-.ltk-lh-action {
-  display: flex;
-  align-items: center;
-  gap: 10px;
-  border: 1px solid var(--ltk-hairline);
-  border-radius: 8px;
-  min-height: 44px; /* touch floor: the tick's row is its target */
-  padding: 8px 10px;
-}
-.ltk-lh-tick {
-  width: 22px;
-  height: 22px;
-  flex: 0 0 auto;
-  margin: 0;
-  accent-color: var(--ltk-accent);
-  cursor: pointer;
-}
-.ltk-lh-action-main { flex: 1; min-width: 0; }
-.ltk-lh-action-issue { font-size: 13px; font-weight: 600; }
-.ltk-lh-action-issue.ltk-lh-done { text-decoration: line-through; color: var(--ltk-muted); }
-.ltk-lh-action-desc {
-  font-size: 12px;
-  color: var(--ltk-muted);
-  white-space: nowrap;
-  overflow: hidden;
-  text-overflow: ellipsis;
-}
-.ltk-lh-action-with { flex: none; font-size: 11.5px; color: var(--ltk-muted); font-style: italic; }
-.ltk-lh-action-due {
-  flex: none;
-  font-size: 11.5px;
-  font-weight: 700;
-  border: 1px solid var(--ltk-hairline);
-  border-radius: 999px;
-  padding: 2px 8px;
-}
-.ltk-lh-overdue { color: #d13438; border-color: #d13438; }
-.ltk-lh-esc { flex: none; color: #d13438; }
+/* an action is drawn by the shared row (.ltk-action-row, baseCss): the
+   hub has no row styles of its own since 2026-12-23 */
+.ltk-lh-actions .ltk-action-row { min-height: 44px; border-radius: 8px; }
 
 /* ---- settings tab ---- */
 .ltk-lh-form {
@@ -440,10 +405,10 @@ export const LEANHUB_CSS = `
      next tab is the scroll cue */
   .ltk-lh-tabs { padding: 0 8px; }
   .ltk-lh-tab { padding: 12px 12px 10px; font-size: 15px; }
-  .ltk-lh-action { flex-wrap: wrap; row-gap: 6px; padding: 10px; }
-  .ltk-lh-action-main { min-width: 55%; }
-  .ltk-lh-action-with { white-space: nowrap; }
   .ltk-lh-actions { padding: 8px 10px 12px; }
+  /* who and due take the second line less the pencil's 44px and the
+     gap, so the pencil ends that line instead of dropping to a third */
+  .ltk-lh-actions .ltk-action-right { flex: 1 1 calc(100% - 54px); min-width: 0; }
   .ltk-lh-bar { padding: 8px 10px; gap: 8px; }
   .ltk-lh-bar .ltk-lh-person-pick { flex: 1 1 160px; display: flex; }
   .ltk-lh-bar .ltk-lh-person-input { flex: 1; width: auto; min-width: 0; }
