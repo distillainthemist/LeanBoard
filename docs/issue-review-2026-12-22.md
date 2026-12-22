@@ -385,6 +385,11 @@ after v0.111.0 and held for this round.
 | 5 | "Update values" under a chart span of 1 January to 31 December opens on January to December; the arrow and Today as before; with no span the grid opens around today | 4 | **Pass** (Ben, 2026-12-22: "Pass next") |
 | 6 | A tile's chart over the calendar year: readings at their dates, zones stepping with the plan, a planned metric with no reading, a picklist metric, next year's view, and the rows, summary and Improvement list | 5 | **Pass** (Ben, 2026-12-22: "Pass next"). Ben was asked to name any kind of metric he could not find, and named none; which of the six steps were reached was not stated |
 | 7 | The line of figures under each chart on a priority's tile: reading and plan, a state's name, "No data · plan", nothing under a chip, charts of a row level, none on rows or in the summary | 1 | **Pass** (Ben, 2026-12-22: "Pass next") |
+| 8 | The action link (not of this round; built 2026-12-22 for Ben's canvas app): a board action's link opens its board with the dialog over it, saves, Back leads to the hub; an initiative's, a priority's and a personal action's; a made-up id; the link a message carries | (action link) | **Pass** (Ben, 2026-12-22: "Pass, cut the release"). NOT tested, no second account on dev: a confidential action opened by someone not party to it, and a second person opening a message's link |
+
+**The walk is closed (2026-12-22).** Eight tests, eight answered Pass, none
+failed and none re-run. Parts not tested are named in rows 3, 4, 6 and 8.
+Ben: "Pass, cut the release".
 
 ## Deferred and declined
 
