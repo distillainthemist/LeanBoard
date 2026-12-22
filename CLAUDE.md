@@ -695,7 +695,10 @@ workflow (the asset is replaced) and import again.
     search-picker (`docs/peopleField.ts` sits over it,
     `docs/docSearch.ts` wears its `app-ta-*` classes, organisation
     owners go through `pickOwner` + `directoryRoad`); never hand-copy
-    the pattern. A date box's year stops at four digits
+    the pattern. An option of its list never shrinks
+    (`button.app-ta-opt { flex: none }`; issue 6, 2026-12-22): a column
+    with a height limit squeezes its children before it scrolls, and a
+    two-line name ran over the next option. A date box's year stops at four digits
     (`capDateYears()` at each app's start), and a date filter acts
     only on a four-digit year. A dialog relays Escape to the focused
     field (`ESCAPE_RELAY`, `onEscape` in `shared/ui/dom.ts`); an entry
@@ -707,7 +710,9 @@ workflow (the asset is replaced) and import again.
     `shared/palette.ts`), and a name becomes a colour in one place
     (`paintPaletteColor`, `resolveStatusCodes`). A picklist metric has
     one options editor (`improvement/optionsEditor.ts`,
-    `optionsModel.ts`; a label is 32 characters at most). The app has
+    `optionsModel.ts`; a label is 32 characters at most; an option is
+    put in order by its grip, `draggableRow`, issue 7 of 2026-12-22).
+    The app has
     one Gantt: it takes the kanban's groups in the board and
     initiative scopes, priority headings and one bar an initiative in
     the org scope (`improvement/ganttPriorities.ts`), its window
@@ -729,10 +734,23 @@ workflow (the asset is replaced) and import again.
     option's label is 32 characters at most (was 24; Ben, 2026-12-21),
     drawn on two lines of a state chart's axis (`axisLabelLines`). A
     state metric's TILE is a stepped line through its options' bands
-    (`stateSparkSvg`, `stateTailOf`; Ben, 2026-12-21, over the
+    (`yearStateSparkSvg`, `statesDatedOf`; Ben, 2026-12-21, over the
     recommendation to keep the word): no word on the tile, the chip
     only for "No data", the label on hover; a metric's name on a tile takes two
     lines, and the cells of a row sit on its bottom so charts stay level.
+    EVERY tile chart runs over the CALENDAR YEAR in view (2026-12-22,
+    issue 5): January at the left edge, December at the right, each
+    reading at its own date, the green and red zones stepping where the
+    plan changes (`yearSparkGeometry`, `yearSparklineSvg` in
+    `improvement/sparkline.ts`). The edge-to-edge sparkline of the last
+    few readings is DELETED: two charts side by side were on different
+    time scales and a changed plan showed only its last value. Whoever
+    draws a row hands over the year (`InitiativeRowOpts.year`,
+    `yearOfPeriod`), and a metric's value carries its dated readings
+    and its plan's history (`MetricValue.dated`, `statesDated`, `plan`).
+    A priority's TILE alone has a line of figures under each chart
+    (`metricFigures`; issue 1): the latest reading and the plan, and
+    nothing under a chip, which already says its word.
     A priority may carry an optional CHART SPAN (`Priority.chartSpan`,
     a `{ span }` entry of the objectives column; issue 8, 2026-12-21):
     set in "Edit objectives" by those who manage it, seen by everyone,
@@ -742,7 +760,11 @@ workflow (the asset is replaced) and import again.
     to the Metrics card (`MetricsCardSource.span`): an initiative's
     board and a meeting's card keep the standard view, because their
     picture is everyone's. The values grid has its own "?" (surface
-    `imp.values`): a change to the grid updates those callouts. A toolbar's wrap is MEASURED, never guessed
+    `imp.values`): a change to the grid updates those callouts. Under a
+    chart span the grid OPENS on the months its chart shows
+    (`pageOriginInSpan`, the grid's `openOn`; issue 4, 2026-12-22): the
+    span's first bucket leads, so a span that fits the page shows
+    whole. My rule of the day before opened it on its last page. A toolbar's wrap is MEASURED, never guessed
     from a width (`fitToolsRow` in `controls/ActionBoard/editor.ts`).
     CSS goes into a card's picture ONLY through `styleTextForXml`
     (`shared/export/styleText.ts`): a picture is an SVG FILE, and one
@@ -800,7 +822,15 @@ workflow (the asset is replaced) and import again.
     (Ben, twice): nothing about them asks who owns an organisation. A
     problem's actions are linked ON THE PROBLEM (`problem.actions`),
     never on the action; an action reaches an initiative by `applyLink`
-    alone. An initiative is created in ONE place,
+    alone. A Problems card that names categories offers ONLY those in
+    its popup, and starts on the one it names if it names one
+    (`categoriesOnOffer(all, current, only)`, `startingCategory`; issue
+    2, 2026-12-22): a problem raised under another category vanished
+    from the card that raised it. An action keeps its BOARD when a save
+    arrives without one (`boardWhenUnstamped`, in `upsertActions`), and
+    `actionsForBoard` finds an older unstamped one by its instance id
+    and mends it: a problem's action never reached the board's Actions
+    card. An initiative is created in ONE place,
     `improvement/createSubmit.ts` `createFromForm`, for the Improvement
     tab and for a problem made one. Each organisation's order and
     backlog are saved by reading the site's afresh and replacing its
@@ -888,7 +918,13 @@ workflow (the asset is replaced) and import again.
     shell: read the chunk report's `index` line after touching it.
   - **Issues, load and the second app.** `issues/status.ts` is the
     one status list; `issues/answersCsv.ts`, `answersApply.ts` and
-    `importAnswers.ts` are the CSV round trip. The warm-up waits for
+    `importAnswers.ts` are the CSV round trip. A report says where the
+    app sits in the window (`issues/viewProbe.ts`: `inView`, `page`,
+    `screen`; issue 3, 2026-12-22), for a white lower half of the
+    screen nobody could reproduce. ITS CAUSE IS NOT KNOWN: the app's
+    layout cannot draw it, and the `overscroll-behavior` guard on
+    `html, body` is unproven. Never call that issue fixed; read the
+    three lines in the next report of it. The warm-up waits for
     the first screen (`store/reads.ts`), and Priorities shows super
     admins a load readout (`priorities/loadTiming.ts`). LeanBoard
     Utilities asks for the Outlook connection only.

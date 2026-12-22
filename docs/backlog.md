@@ -21,7 +21,43 @@ about those that lose something. The series-backed cards (one row a
 value) and the actions are expected to be safe; that is to be shown,
 not assumed.
 
-## Built, not released: a link that opens one action (2026-12-22)
+## Released in v0.112.0 (2026-12-22)
+
+**The 2026-12-22 issue round** (7 reports, `issue-review-2026-12-22.md`),
+**finding a person** by any words of their name, and **a link that
+opens one action**. App-only. What it carried is in
+`release-record.md`. What it LEFT:
+
+- **Deferred, awaiting evidence:** issue 3, the white lower half of the
+  screen. Not reproduced, cause not proven. Every report now carries
+  `inView`, `page` and `screen`; read them in the next report of it.
+  The scroll guard that went in with it is unproven.
+- **Owed by Ben in production:** `LeanBoardBase` in the canvas app set
+  to production's own environment and app ids; a confidential action's
+  link opened by someone not party to it; a second person opening a
+  message's link. The Power Fx in `canvas-app-actions-powerfx.txt` has
+  never been run.
+- **Offered and open:** "Copy link" in an action's menu; the options
+  editor's name box, too narrow to show a 32-character label (observed,
+  said to Ben, not asked for); the Problems card's OTHER filters
+  (owner, team, flagged), which can still hide a problem just raised
+  from that card.
+- **Known limits:** a DAILY or SHIFT metric's tile chart holds the last
+  six months of readings only, because that is how far back they are
+  read (`readFrom`); monthly, quarterly and weekly reach the whole
+  year. Widening that read is NOT to be done without a measurement in
+  production. Dragging an option's grip by touch has not been seen.
+- **Reversed, flagged to Ben at triage:** his choice of 2026-12-21 that
+  tiles keep the latest twelve readings. The chart span still reaches
+  the popup's charts only.
+- **Not built, and not proposed:** a people search that tolerates a
+  wrong letter.
+- **Still owed from v0.111.0:** tests 11 and 12 of the 2026-12-21
+  round (ask to link) in production, and the import of
+  `issue-resolutions-2026-12-21.csv`. **Still on hold from the
+  2026-12-17 round:** issues 10 and 2.
+
+## Record, released in v0.112.0: a link that opens one action (2026-12-22)
 
 Ben is building a canvas app, in another solution of the same
 environment, that reads one person's actions from `ben_ltkaction` and
@@ -42,7 +78,7 @@ message's link, which are hosted only. Held
 with the people search for the incoming round's release. Offered, not
 built: "Copy link" in an action's menu.
 
-## Built, not released: finding a person by any words of their name (2026-12-22)
+## Record, released in v0.112.0: finding a person by any words of their name (2026-12-22)
 
 Ben: "when we search for people in various places, I find you have to
 be excessively careful about first name and last name entry, I often

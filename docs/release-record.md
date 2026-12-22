@@ -116,6 +116,69 @@ text stood in `CLAUDE.md` until 2026-12-10 and is unchanged from it.
   review's summary tiles and the task banner heading removed) is
   SOLUTION-CARRYING for the Utilities app only: prod imports the managed
   solution; the LeanBoard app is unchanged. No schema change.
+  v0.112.0 (2026-12-22, app-only, no schema; Utilities unchanged.
+  THREE PIECES OF WORK, cut at Ben's word ("Pass, cut the release"):
+  THE ISSUE REVIEW OF 2026-12-22, `docs/issue-review-2026-12-22.md` (7
+  reports: six built, one deferred with a record added), FINDING A
+  PERSON by any words of their name, and A LINK THAT OPENS ONE ACTION.
+  WHAT IT CARRIED. **Tiles and metrics:** every tile chart runs over
+  the calendar year in view, each reading at its own date, with green
+  and red zones that step where the plan changes (5; the edge-to-edge
+  sparkline is deleted); a priority's tile has a line of figures under
+  each chart, the latest reading and the plan (1); "Update values"
+  under a chart span opens on the months its chart shows (4: the rule
+  of 2026-12-21 opened it on its last page, and was wrong for a span
+  that fits one page); a picklist's options are put in order by a grip
+  (7). **Problems and actions:** a Problems card that names categories
+  offers only those in its popup; an action raised under a problem
+  keeps its board and shows on the board's Actions card, older ones
+  found and mended as they are read (2). **Lists:** an option of a
+  type-ahead list no longer shrinks, so a two-line name does not run
+  over the next (6, found on the admin table's "Move n actions to…").
+  **Issue reports:** a report carries where the app sits in the window
+  (`inView`, `page`, `screen`), and the page no longer overscrolls (3).
+  **People:** typed text finds a person by any words of their name, in
+  any order, across twenty-two pickers and the directory search
+  (`shared/schema/personMatch.ts`). **Links:** launch parameter
+  `ltkaction` opens LeanBoard at one action, where it lives, in its
+  dialog; both of LeanBoard's messages about an action carry it, where
+  they carried the board's. `docs/canvas-app-actions-powerfx.txt` is
+  the Power Fx for Ben's canvas app. PROD: install the app, then lock
+  older builds. Nothing to set. The canvas app's `LeanBoardBase` needs
+  production's own environment and app ids, and its link works there
+  only from this release. PEOPLE WILL NOTICE: tile charts look
+  different, with empty months ahead and a line that may start part-way
+  across; figures under the charts on a priority's tile; a grip on a
+  picklist's options; a message about an action opens the action; a
+  name typed either way round finds the person; the report form's grey
+  line names the window's layout. DIFFERS FROM WHAT BEN DECIDED, told
+  to him at the head of the test walk: two columns of the options
+  editor narrowed for the grip; a planned number metric never read
+  draws its zones, not a "No data" chip; nothing under a chip; the
+  charts of one row now sit level. SEEN BY BEN ON DEV: the people
+  search ("Pass", build `v0.111.0-2-gb4969923`) and the round's eight
+  tests, all Pass at the first run (build `v0.111.0-19-g80fbf1a4`), the
+  eighth being the action link. WENT OUT UNSEEN, and recorded as
+  unseen: ISSUE 3 IS NOT FIXED AND IS NOT CLAIMED FIXED — the white
+  lower half of the screen was not reproduced, its cause is not proven,
+  and the scroll guard cannot be tested; the issue is Deferred,
+  awaiting the three new lines in the next report of it. A confidential
+  action's link opened by someone not party to it, and a second person
+  opening a message's link (no second account on dev). Which steps of
+  tests 3 and 6 Ben reached (he was asked to name what he could not
+  set up, and named nothing). The Power Fx in the text file has never
+  been run. Dragging a grip by touch. KNOWN LIMIT: a daily or shift
+  metric's tile chart holds the last six months of readings only, the
+  reach of its read; not widened without a measurement in production.
+  REVERSES Ben's choice of 2026-12-21 that tiles keep the latest twelve
+  readings, flagged to him at triage. FOUND WHILE BUILDING AND FIXED BEFORE ANY PUSH: the action
+  link's first build gave it a route of its own and took the shell 0.2
+  kB over its ceiling; it is held for the hub like every launch link.
+  The rules it left are in CLAUDE.md: Finding a person, the `actionUrl`
+  line of the lessons ledger, and the 2026-12-22 lines under Shared UI,
+  Problems and Issues. The answers for the reporters:
+  `docs/issue-resolutions-2026-12-22.csv`. UAT delta since v0.111.0:
+  197 cases, 54 source files.)
   v0.111.0 (2026-12-21, SOLUTION-CARRYING: one column,
   `ben_linkrequestsjson` on `ben_ltkinitiative`; Utilities unchanged.
   TWO PIECES OF WORK, cut at Ben's word ("Pass, cut the release"): THE
