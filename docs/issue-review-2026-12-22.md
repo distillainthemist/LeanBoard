@@ -363,11 +363,21 @@ after v0.111.0 and held for this round.
 - **UAT:** UAT-PRI-073; UAT-IMP-043 reworded.
 - **Help:** `pri.matrix.tile.charts`, `shared.initrow.metrics`.
 
-(written as each lands)
 
 ## The round on dev, and its one test walk
 
-(written when the round is pushed)
+- **On dev:** build `v0.111.0-19-g80fbf1a4`, pushed 2026-12-22; the
+  log reads "push-gate: OK … tree clean" and "App pushed successfully".
+  Checks at that commit: root typecheck exit 0, app `tsc` clean, seven
+  gates OK, 217 files and 2,758 tests passed (under TZ=Pacific/Auckland),
+  build exit 0, chunk report OK (`index` 26.9 kB, `cardRegistry`
+  381.6 kB). App-only: no table or column changes.
+- **Also on this build, from before the round:** the people search
+  (tested, passed) and the action link (its test not yet answered; it
+  is test 8 here).
+
+| # | Test | Issue | Result |
+|---|------|-------|--------|
 
 ## Deferred and declined
 
