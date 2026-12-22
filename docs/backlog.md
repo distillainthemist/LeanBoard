@@ -33,8 +33,19 @@ as one unbroken run; one rule replaces them
 text as typed; his measurement in the app ("ben ob", "ob ben",
 "o brien b" find nobody; "ben.ob", "ben.obrien", "obrien" do) is the
 basis for asking several words up to three times and filtering the
-looser answers by the same rule. App-only. Not seen hosted until his
-test. Not built, and not proposed: tolerating a wrong letter.
+looser answers by the same rule. App-only. Not built, and not
+proposed: tolerating a wrong letter.
+
+**Tested on dev (Ben, 2026-12-22): "Pass"**, build
+`v0.111.0-2-gb4969923`, on the six steps of UAT-ACT-023 as sent: the
+name both ways round, "obrien" and "o brien", the start of the
+address, two words for a person only in the directory, the same words
+in a priority's owner picker and Settings, Users, and letters from the
+middle of a name. His answer was the one word, so no step is recorded
+apart from the others; the directory step (4) is the one that could
+only be seen hosted. Changed from the proposal and told to him: a run
+of letters inside a name still matches, ranked last. Not released: a
+release waits on his word.
 
 ## Released in v0.111.0 (2026-12-21)
 
