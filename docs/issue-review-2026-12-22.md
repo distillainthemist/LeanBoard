@@ -75,6 +75,7 @@ Observed, not requested, while reading:
 | 4 | The values grid opens on March | Design gap | Design | Build | 1 | the recommendation | | Planned |
 | 5 | The sparkline's horizon and zones | Enhancement; reverses 2026-12-21 | Design | Build | 1 | the recommendation, as asked | | Planned |
 | 1 | What a tile says about a metric | Enhancement; reverses 2026-11-18 | Design | Build | 1 | the recommendation | | Planned |
+| 7 | Reordering a picklist's options | Enhancement | Design | Build | 1 | the recommendation | | Planned |
 | 3 | A white zone after scrolling | Defect, cause not proven | Design | Build the recording and the guard; the fault itself deferred | 2 | Ben's choice over the recommendation (1) | | Planned |
 
 ## Design decisions
@@ -229,7 +230,47 @@ Observed, not requested, while reading:
   metric, one with no reading, a stale one (the original screenshot's
   pillar).
 
-(to be written as each is decided)
+### [a529084b] 7. Reordering a picklist's options
+
+- **Root cause (a request):** `improvement/optionsEditor.ts` adds and
+  removes options and has no way to move one.
+- **What the code check found:** one editor, two places (a metric on a
+  priority or initiative, a value driver's settings). A reading is
+  stored by its option's NAME (`optionIndexOf`), so a move changes no
+  reading. The order is the grid's drop-down and the bands of the chart
+  and of the tile's stepped line. The app's reordering is
+  `shared/ui/dragList.ts` `draggableRow`, a grip, in eight screens.
+- **Options offered:** 1 a grip to drag (recommended); 2 a grip and up
+  and down arrows; 3 do nothing.
+- **Decided:** option 1 (Ben, 2026-12-22: "A grip to drag"). The
+  recommendation.
+- **Change:** a grip at the left of each option's row, `draggableRow`;
+  saved with the metric's Save.
+- **Out of scope:** the name box's width (too narrow for 32
+  characters; observed, said to Ben, not asked for); touch.
+- **Test cases:** drag the last option to the top and save; the grid's
+  drop-down and the chart's bands follow; readings keep their options
+  (the original scenario).
+
+## Tranches and order
+
+All seven issues build. App-only: no table or column changes. The
+release would also carry the people search and the action link, built
+after v0.111.0 and held for this round.
+
+| Tranche | Issues | Why together |
+|---|---|---|
+| 1. Lists and the problem card | 6, 7, 2 (both parts), 3 | Small and independent of one another; 2's two parts are in the same files |
+| 2. The values grid | 4 | One rule in the grid and the Metrics card |
+| 3. A metric on a tile | 5, then 1 | One function draws both; 5 changes the chart that 1 puts figures under |
+
+## Build, by tranche
+
+(written as each lands)
+
+## The round on dev, and its one test walk
+
+(written when the round is pushed)
 
 ## Deferred and declined
 
