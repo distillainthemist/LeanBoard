@@ -73,6 +73,7 @@ Observed, not requested, while reading:
 | 2, second part | Actions raised in a problem do not show on the board | Defect | Fix | Build | — | approved with the batch | | Planned |
 | 2, first part | A card's categories | Design gap | Design | Build | 1 | the recommendation | | Planned |
 | 4 | The values grid opens on March | Design gap | Design | Build | 1 | the recommendation | | Planned |
+| 5 | The sparkline's horizon and zones | Enhancement; reverses 2026-12-21 | Design | Build | 1 | the recommendation, as asked | | Planned |
 | 3 | A white zone after scrolling | Defect, cause not proven | Design | Build the recording and the guard; the fault itself deferred | 2 | Ben's choice over the recommendation (1) | | Planned |
 
 ## Design decisions
@@ -158,6 +159,44 @@ Observed, not requested, while reading:
 - **Test cases:** a priority with a span of 1 Jan to 31 Dec, monthly:
   "Update values" opens on January to December (the original scenario);
   a priority with no span opens as before.
+
+### [6168c077] 5. The sparkline's horizon and zones
+
+- **Root cause (a request):** a tile's sparkline draws the latest
+  twelve readings evenly spaced (`MetricValue.tail`, bare values with no
+  dates) over a flat band from the target in force now
+  (`sparkGeometry`). Tiles cover different stretches of time, and a plan
+  that changes through the year shows as one level.
+- **What the code check found:** one place draws every sparkline
+  (`initiativeRow.ts`: tiles, initiative rows, the executive summary,
+  the phone). The plan's history is already read whole
+  (`DriverLast.spec`) and never reaches the sparkline. Monthly,
+  quarterly and weekly readings are read back far enough for a year;
+  daily and shift readings six months (`readFrom`).
+- **REVERSES** Ben's choice of 2026-12-21 ("Leave it as with option
+  1": tiles keep the latest twelve). Flagged to him at triage and in
+  the item. The chart span stays for the popup's charts only.
+- **Options offered:** 1 the calendar year, and zones that follow the
+  plan (recommended, as asked); 2 zones follow the plan, horizon
+  unchanged; 3 the last twelve months to today; 4 do nothing.
+- **Decided:** option 1 (Ben, 2026-12-22: "The calendar year, and
+  zones that follow the plan"). The recommendation.
+- **Change:** a new pure geometry in `improvement/sparkline.ts`: left
+  edge 1 January, right edge 31 December, of the year in view (this
+  year where none is chosen); each reading at its date; the months
+  ahead empty; the good / not-good boundary stepping with the plan's
+  history. Number and state metrics alike. A tile is handed dated
+  readings and the plan history.
+- **Told to Ben with the option, and accepted with it:** in January the
+  line is a dot or nothing; a metric last read in an earlier year draws
+  no line, its status still shows; a daily or shift metric shows its
+  last six months, and that read is NOT widened without a measurement
+  in production.
+- **Out of scope:** the popup's charts and their span; widening the
+  daily read.
+- **Test cases:** two tiles with readings in different months sit on
+  the same axis; a metric whose plan rises in July shows the boundary
+  step there; a year not begun shows zones and no line.
 
 (to be written as each is decided)
 
