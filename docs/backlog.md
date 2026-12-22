@@ -44,8 +44,10 @@ in a priority's owner picker and Settings, Users, and letters from the
 middle of a name. His answer was the one word, so no step is recorded
 apart from the others; the directory step (4) is the one that could
 only be seen hosted. Changed from the proposal and told to him: a run
-of letters inside a name still matches, ranked last. Not released: a
-release waits on his word.
+of letters inside a name still matches, ranked last. **Held (Ben,
+2026-12-22):** "hold it for the moment, as there are some incoming
+issues/bugs to resolve". It goes out with that round's release, not on
+its own.
 
 ## Released in v0.111.0 (2026-12-21)
 
