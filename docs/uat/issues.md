@@ -129,3 +129,13 @@ steps:
 6. Import the answers file with "Tell people by email" chosen and press Apply.
 7. Ask the reporters what arrived.
 expected: step 1 the reply is on the thread at once and the line reads "Saved to the thread. Nobody has been told yet." with three buttons — "Send on Teams" (solid), "Send by email", "Don't tell them"; nothing has gone; step 2 the line reads "Saved to the thread, and sent." and the thread refreshes; step 3 the status has moved and the words are on the thread; the dialog reads "… Nobody has been told yet." with "Send on Teams", "Send by email" and "Don't tell anyone", and Close is greyed until one is pressed; step 4 the dialog closes and nobody was messaged; step 5 no question is asked: "You are the only person on this report."; step 6 each person's line reads "sent ✓", one message a person; step 7 the first reporter has an EMAIL quoting their own report and no Teams card; nobody on the second report heard anything; the import's people each have one email listing their answers. Each person is written to separately: nobody sees another reporter's name.
+
+### UAT-ISS-012 — A report says where the app sits in the window
+persona: reporter
+modules: issues/report.ts issues/viewProbe.ts issues/exportPdf.ts
+preconditions: you may report an issue; a super admin who can export issues to PDF
+steps:
+1. Press Report. Read the grey line at the foot of the form.
+2. File the report.
+3. As a super admin, export the issue to PDF and read "Context captured by the app".
+expected: step 1 the line says the report carries the app version, the screen you are on, your device type, how the window is laid out and the time; step 2 it files as before; step 3 under viewport there are three more lines: inView (a percentage and two sizes: with the whole app on screen it reads 100%), page (how far the app's page is scrolled, and its height against the window's) and screen

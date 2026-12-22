@@ -5,7 +5,7 @@
 import { actionBelongsTo, actionVisibleTo, Assignee, holdOpenUntilAllParts, LtkAction, mergeComments, mergeParts, stampCompletion, visibleSetFor, settleFromParts } from "../../../shared/schema/actions";
 import { applyEndorsementRule } from "../../../shared/schema/actionEndorsement";
 import { ACTION_RULED_EVENT } from "../../../shared/ui/actionLinkProvider";
-import { homeBoardOf, homeCardOf, homeForStamp, PRIORITY_KEY_PREFIX } from "../../../shared/schema/actionLinks";
+import { boardWhenUnstamped, homeBoardOf, homeCardOf, homeForStamp, PRIORITY_KEY_PREFIX } from "../../../shared/schema/actionLinks";
 import { bumpChange } from "./changes";
 import { whenSettled } from "./inflight";
 import { Ben_ltkactionsService } from "../generated/services/Ben_ltkactionsService";
@@ -62,10 +62,26 @@ export async function actionsForInstance(instanceId: string): Promise<LtkAction[
   return visible(rows.map(actionFromRow));
 }
 
+/** A board's actions: by the board column — and (2026-12-22, issue 2)
+ *  the rows KEYED to the board that were saved before the store stamped
+ *  them, found by their key and stamped once, as initiative ids are
+ *  (`healInitiativeIds`). The second half of the filter matches only
+ *  rows with no board at all, so it never takes another board's. */
 export async function actionsForBoard(boardId: string): Promise<LtkAction[]> {
   await whenSettled();
-  const rows = await allWhere(Ben_ltkactionsService.getAll, eq("ben_boardid", boardId));
+  const key = odata(`${boardId}:`);
+  const rows = await allWhere(Ben_ltkactionsService.getAll, `${eq("ben_boardid", boardId)} or (startswith(ben_instanceid,'${key}') and (ben_boardid eq null or ben_boardid eq ''))`);
+  void healBoardIds(boardId, rows.filter((r) => (r.ben_boardid ?? "") === "")).catch(() => undefined);
   return visible(rows.map(actionFromRow));
+}
+
+const boardHealed = new Set<string>();
+async function healBoardIds(boardId: string, rows: Ben_ltkactions[]): Promise<void> {
+  const todo = rows.filter((r) => !boardHealed.has(r.ben_actionid));
+  for (const r of todo) boardHealed.add(r.ben_actionid);
+  for (let i = 0; i < todo.length; i += 10) {
+    await Promise.all(todo.slice(i, i + 10).map((r) => upsertWhere(Ben_ltkactionsService, eq("ben_actionid", r.ben_actionid), (row) => row.ben_ltkactionid, { ben_boardid: boardId }).catch(() => undefined)));
+  }
 }
 
 /** The initiative an action belongs to, from the board it lives on
@@ -257,12 +273,17 @@ export async function upsertActions(
     if (!action.initiativeId && home.startsWith("init-")) action.initiativeId = await initiativeIdForBoard(home);
     // the key decides when it names a channel (a link made in the dialog
     // moved the action — even from a card editor that passes ITS board)
-    const stamped = stampedBoard(action.instanceId, boardId);
+    const asked = stampedBoard(action.instanceId, boardId);
     // the row as it stands NOW — read once: what others wrote since
     // this screen loaded is merged in (comments since 2026-11-16, parts
     // since 2026-11-17), and the endorsement backstop needs its status
     const existing = await firstWhere(Ben_ltkactionsService.getAll, eq("ben_actionid", action.id));
     const rowNow = existing ? mapActionRow(existing) : null;
+    // …and a save that names no board, on a row with none, takes the
+    // board its own key names (2026-12-22, issue 2): a problem's dialog
+    // saved its actions with an empty board column, and the board never
+    // listed them
+    const stamped = boardWhenUnstamped(action.instanceId, asked, existing?.ben_boardid);
     if (rowNow) {
       // shared actions: lay only the parts THIS screen changed over the
       // row's — two people ticking their own parts must not undo each other

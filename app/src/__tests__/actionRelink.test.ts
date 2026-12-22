@@ -140,7 +140,7 @@ describe("the route", () => {
 
 // action-link-review-2026-10-30: the open board as a target the list does
 // not carry, and the one stamp rule.
-import { boardOnlyTarget, homeForStamp } from "../../../shared/schema/actionLinks";
+import { boardOnlyTarget, boardWhenUnstamped, homeForStamp } from "../../../shared/schema/actionLinks";
 
 describe("boardOnlyTarget / applyLink", () => {
   it("links a new action to the open initiative board by key alone; the store stamps the id", () => {
@@ -168,5 +168,30 @@ describe("homeForStamp — the store stamps from the action's own key", () => {
     expect(homeForStamp("", "init-in1")).toBe("init-in1");
     expect(homeForStamp("", undefined)).toBe("");
     expect(homeForStamp("improvement:in9", "init-in1")).toBe("");
+  });
+});
+
+// Issue review 2026-12-22, issue 2: an action raised inside a problem
+// was saved with no board, and its board's actions card never showed it.
+describe("boardWhenUnstamped — a save that names no board, on a row with none", () => {
+  it("takes the board the action's own card key names", () => {
+    expect(boardWhenUnstamped("board-7:card-3", undefined, null)).toBe("board-7");
+    expect(boardWhenUnstamped("board-7:card-3", undefined, "")).toBe("board-7");
+    expect(boardWhenUnstamped("board-7:card-3", undefined, undefined)).toBe("board-7");
+  });
+
+  it("keeps a board the row already has: a hub edit must not move an action a surface rolled up", () => {
+    expect(boardWhenUnstamped("board-7:card-3", undefined, "board-9")).toBeUndefined();
+  });
+
+  it("what the store's own rule gave stands, the empty board of a personal key included", () => {
+    expect(boardWhenUnstamped("board-7:card-3", "board-2", null)).toBe("board-2");
+    expect(boardWhenUnstamped("hub:me", "", null)).toBe("");
+  });
+
+  it("a key that names no board gives none", () => {
+    expect(boardWhenUnstamped("priority:p1@ab12", undefined, null)).toBeUndefined();
+    expect(boardWhenUnstamped("improvement:in-1", undefined, null)).toBeUndefined();
+    expect(boardWhenUnstamped("", undefined, null)).toBeUndefined();
   });
 });

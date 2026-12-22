@@ -248,8 +248,21 @@ export function parseCategories(v: unknown): ProblemCategory[] {
 
 /** The categories a NEW choice is made from: the live ones, and the one
  *  the problem already carries even if it has since been retired. */
-export function categoriesOnOffer(all: ProblemCategory[], current: string): ProblemCategory[] {
-  return all.filter((c) => c.retired !== true || c.key === current);
+/** `only` is the set a CARD shows (its category filter; issue review
+ *  2026-12-22, issue 2): from such a card the choice is among those,
+ *  so a problem raised there cannot be given a category the card then
+ *  hides. Empty = every category. Where none of the card's is live any
+ *  more, all are offered: a problem must still be raisable. */
+export function categoriesOnOffer(all: ProblemCategory[], current: string, only: string[] = []): ProblemCategory[] {
+  const live = all.filter((c) => c.retired !== true || c.key === current);
+  if (only.length === 0 || !live.some((c) => only.includes(c.key))) return live;
+  return live.filter((c) => only.includes(c.key) || c.key === current);
+}
+
+/** The category a NEW problem starts with: the one on offer when there
+ *  is exactly one (a card set to a single category), else none. */
+export function startingCategory(offered: ProblemCategory[]): string {
+  return offered.length === 1 ? offered[0].key : "";
 }
 
 export const categoryLabel = (all: ProblemCategory[], key: string): string => all.find((c) => c.key === key)?.label ?? key;

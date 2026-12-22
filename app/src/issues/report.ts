@@ -25,6 +25,7 @@ import type { Ben_ltkissues } from "../generated/models/Ben_ltkissuesModel";
 import { shrinkImage } from "../../../shared/ui/imageIngest";
 import { IMAGE_ACCEPT, imageVerdict, typedImage } from "../imagePick";
 import { STATUS_WORDS, knownFilter } from "./status";
+import { startViewProbe, stopViewProbe, viewContext } from "./viewProbe";
 
 export type IssueArea = "boards" | "cards" | "priorities" | "improvement" | "documents" | "settings" | "other";
 
@@ -64,6 +65,9 @@ function contextBlob(): Record<string, string> {
     userAgent: navigator.userAgent,
     viewport: `${window.innerWidth}×${window.innerHeight}`,
     when: new Date().toISOString(),
+    // where the app sits in the window (viewProbe.ts): what a layout
+    // fault that cannot be reproduced leaves behind
+    ...viewContext(),
   };
 }
 
@@ -97,7 +101,10 @@ export function openReportDialog(opts: { host: HTMLElement; prefill?: ReportPref
     host: dlgHost,
     title: "Report a problem or idea",
     maxWidth: 520,
-    onClose: () => dlgHost.remove(),
+    onClose: () => {
+      stopViewProbe();
+      dlgHost.remove();
+    },
     buttons: [
       { label: "Cancel", kind: "secondary", onClick: () => { if (!running) dlg.close(); } },
       { label: "Send report", kind: "primary", onClick: () => void send() },
@@ -293,13 +300,15 @@ export function openReportDialog(opts: { host: HTMLElement; prefill?: ReportPref
   });
 
   // ---- the quiet disclosure line -----------------------------------------
+  // the probe is asked now and read when the report is sent
+  startViewProbe();
   const ctx = contextBlob();
   dlg.body.appendChild(
     el(
       "div",
       "app-field-hint",
       `Sent with your report: app version ${ctx.version}, the screen you're on, ` +
-        "your device type and the time — so nobody has to ask."
+        "your device type, how the window is laid out and the time — so nobody has to ask."
     )
   );
   const status = el("div", "app-docs-addstatus");

@@ -5,10 +5,15 @@
 // optionsModel.ts.
 
 import { el, clear } from "../../../shared/ui/dom";
+import { draggableRow } from "../../../shared/ui/dragList";
 import { EditOption, labelCap, MEANINGS, OptionMeaning } from "./optionsModel";
 
 /** Renders into `host`; mutates `options` in place. `focusUnset` puts
  *  the cursor on the first option that counts as nothing yet. */
+/** Each editor on the page is its own drag group: an option is never
+ *  dropped into another metric's list. */
+let editors = 0;
+
 export function renderOptionsEditor(host: HTMLElement, options: EditOption[]): { refresh: () => void; focusUnset: () => void } {
   // a label saved longer than the limit keeps its length, row by row
   const caps = new Map<EditOption, number>();
@@ -20,11 +25,12 @@ export function renderOptionsEditor(host: HTMLElement, options: EditOption[]): {
     }
     return c;
   };
+  const group = `im-opt-${++editors}`;
   const paint = () => {
     clear(host);
     if (options.length > 0) {
       const head = el("div", "app-im-optrow app-im-opthead");
-      head.append(el("span", undefined, "Option"), el("span", undefined, "Counts as"), el("span", "app-im-optends", "Ends the metric"), el("span"));
+      head.append(el("span"), el("span", undefined, "Option"), el("span", undefined, "Counts as"), el("span", "app-im-optends", "Ends the metric"), el("span"));
       host.appendChild(head);
     }
     options.forEach((op, k) => {
@@ -81,7 +87,13 @@ export function renderOptionsEditor(host: HTMLElement, options: EditOption[]): {
         options.splice(k, 1);
         paint();
       });
-      row.append(cell, st, endsCell, x);
+      // the order is the grid's drop-down and the chart's bands (issue
+      // review 2026-12-22, issue 7): moved by the app's one grip. A
+      // reading is stored by its option's NAME, so a move changes none
+      const grip = el("span", "app-drag-handle app-im-optgrip", "⠿");
+      grip.title = "Drag to reorder the options";
+      draggableRow(row, grip, group, k, options, paint);
+      row.append(grip, cell, st, endsCell, x);
       host.appendChild(row);
     });
     const add = el("button", "app-link", "＋ Option") as HTMLButtonElement;

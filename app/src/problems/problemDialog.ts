@@ -15,7 +15,7 @@ import { OrgRef, orgName, orgPath } from "../../../shared/schema/orgAddress";
 import { pdcaDisc } from "../../../shared/ui/actionUi";
 import { buildTypeAhead } from "../../../shared/ui/typeAhead";
 import type { Initiative } from "../improvement/initiativeModel";
-import { categoriesOnOffer, isProblem, ProblemCategory, problemErrors, problemNo, problemOrg } from "./model";
+import { categoriesOnOffer, isProblem, ProblemCategory, problemErrors, problemNo, problemOrg, startingCategory } from "./model";
 
 import { matchesWho } from "../../../shared/schema/personMatch";
 export interface ProblemDialogOpts {
@@ -26,6 +26,9 @@ export interface ProblemDialogOpts {
    *  team on shift, on a board several teams share. */
   raisedAt?: OrgRef;
   categories: ProblemCategory[];
+  /** The categories the CARD it is opened from shows (its filter);
+   *  empty or absent = every category. The choice is among these. */
+  onlyCategories?: string[];
   /** Who may be named as its owner: the meeting's people first. */
   people: { whoId: string; who: string }[];
   actor: { whoId: string; who: string };
@@ -116,12 +119,14 @@ export function openProblemDialog(o: ProblemDialogOpts): void {
   // ---- the fields, two columns --------------------------------------------
   const p = i?.problem;
   const category = el("select", "app-input") as HTMLSelectElement;
-  for (const c of [{ key: "", label: "Choose…" }, ...categoriesOnOffer(o.categories, p?.category ?? "")]) {
+  const offered = categoriesOnOffer(o.categories, p?.category ?? "", o.onlyCategories ?? []);
+  for (const c of [{ key: "", label: "Choose…" }, ...offered]) {
     const opt = el("option", undefined, c.label) as HTMLOptionElement;
     opt.value = c.key;
     category.appendChild(opt);
   }
-  category.value = p?.category ?? "";
+  // a new problem on a card set to ONE category starts with it chosen
+  category.value = p?.category ?? startingCategory(offered);
   const area = (value: string, placeholder: string, rows: number): HTMLTextAreaElement => {
     const t = el("textarea", "app-input app-pb-text") as HTMLTextAreaElement;
     t.value = value;

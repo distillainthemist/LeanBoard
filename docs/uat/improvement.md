@@ -501,3 +501,15 @@ steps:
 4. Read the state metric with no reading, and the number metric.
 5. Enter a new reading for the picklist metric and close the grid.
 expected: step 1 a stepped line through one band an option, top to bottom in the options' order and each in its colour; each reading is held until the next, then steps; a dot marks the latest; no word; step 2 the hover says the metric's name and the latest option's whole label; step 3 two bands, Good over Bad, and the line stepping between them; step 4 a grey chip reading "No data"; the number metric's sparkline as before; step 5 the line gains the reading at its right end
+
+### UAT-IMP-044 — A picklist's options are put in order by a grip
+persona: lead
+modules: improvement/optionsEditor.ts improvement/optionsModel.ts
+preconditions: a status picklist metric with four or more options and readings entered for at least two of them, on a priority or an initiative you may edit
+steps:
+1. Open the metric to edit it. Read each option's row from its left.
+2. Take the LAST option by its grip, drag it above the first and let go. Press Save.
+3. Open the values grid for the metric and open a cell's drop-down.
+4. Read the metric's chart, and its tile on the overview.
+5. Open a value driver's settings and read its picklist's options.
+expected: step 1 each row starts with a grip (⠿), then the option's name, what it counts as, whether it ends the metric and ×; step 2 a line shows where the row will land while it is dragged, the option is first when dropped, and nothing is saved until Save; step 3 the drop-down lists the options in the new order; step 4 the chart's bands follow the new order and every reading is still against the option it was entered as; step 5 the same grip is there

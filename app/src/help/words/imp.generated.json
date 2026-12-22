@@ -404,7 +404,7 @@
   {
    "id": "imp.metric",
    "title": "A metric",
-   "rev": "9926546f",
+   "rev": "f4a6fd98",
    "callouts": [
     {
      "id": "imp.metric.name",
@@ -419,7 +419,7 @@
     {
      "id": "imp.metric.options",
      "title": "{label}",
-     "text": "These are the choices people pick from."
+     "text": "These are the choices people pick from. Drag an option by its grip to change the order."
     },
     {
      "id": "imp.metric.unit",

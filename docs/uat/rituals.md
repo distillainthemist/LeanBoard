@@ -768,3 +768,16 @@ steps:
 5. Edit the card and empty "Show the newest (entries)". Open the card.
 6. Open a closed meeting of the board, and its card.
 expected: step 1 the card shows the newest five and "All entries" under them; the tile shows the same newest entries, with no row to type in and no button; step 2 every entry is listed, newest first, with a search box that has the cursor, and a count; step 3 the list narrows to the entries holding the word, then to those added in that month, and the count reads "n of N"; step 4 the newest five again; step 5 every entry shows and there is no "All entries"; step 6 the list as it stood on that meeting's day, with nothing to type in, and "All entries" still opens the rest
+
+### UAT-RIT-058 — A card's categories are the ones offered, and a problem's actions are on the board
+persona: participant
+modules: problems/problemDialog.ts problems/model.ts problems/problemCard.ts problems/pastProblems.ts store/actions.ts
+preconditions: a meeting board with an Actions card and a Problems card whose settings name TWO categories; a second Problems card (on this or another board) that names ONE; a third that names none; a problem on the first card that had an action added under it before this release
+steps:
+1. On the card that names two categories, press to raise a problem. Open Category.
+2. On the card that names one, press to raise a problem. Read Category.
+3. On the card that names none, press to raise a problem. Open Category.
+4. On the first card, open a problem and add an action under Containment. Save it and close the problem.
+5. Read the board's Actions card.
+6. Open "Past problems" from the first card, open one and open Category.
+expected: step 1 only the card's two categories are offered; step 2 the card's one category is already chosen; step 3 every live category of the company is offered, as before; step 4 the action saves as before; step 5 the new action is on the board's Actions card, and so is the one added before this release; step 6 the card's categories, and the one this problem already carries if it is another

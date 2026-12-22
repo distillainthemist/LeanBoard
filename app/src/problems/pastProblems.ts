@@ -18,6 +18,8 @@ export interface PastProblemsOpts {
   onChanged: () => void;
   /** Where an action raised under one of these lives (the card's key). */
   actionHome?: string;
+  /** The categories the card shows (its filter); empty = every one. */
+  onlyCategories?: string[];
 }
 
 /** "16 Dec 2026": past problems span years. */
@@ -100,6 +102,7 @@ export function openPastProblems(o: PastProblemsOpts): void {
             actor: o.actor,
             canEdit: o.canEdit,
             actionHome: o.actionHome,
+            onlyCategories: o.onlyCategories,
             onChanged: () => {
               o.onChanged();
               void load();

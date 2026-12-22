@@ -30,6 +30,12 @@
 }
 
 html, body { height: 100%; }
+/* A scroll that runs past the end of a list in the app is not passed on
+   to the page that hosts it (issue review 2026-12-22, issue 3; Ben's
+   choice, option 2). A GUARD, NOT A FIX: the cause of the white zone is
+   not known, this cannot be tested, and Chrome is reported to honour it
+   on body and not on html for a framed page, hence both. */
+html, body { overscroll-behavior: none; }
 
 body {
   margin: 0;
@@ -4922,7 +4928,9 @@ a.app-ib-folderbtn { text-decoration: none; white-space: nowrap; }
 .app-mc-expandfoot { display: flex; justify-content: flex-end; }
 .app-im-optlist { display: flex; flex-direction: column; gap: 6px; }
 /* option · counts as · ends the metric · remove (report 5, 2026-12-08) */
-.app-im-optrow { display: grid; grid-template-columns: minmax(0, 1fr) 118px 74px 28px; gap: 6px; align-items: center; }
+.app-im-optrow { display: grid; grid-template-columns: 16px minmax(0, 1fr) 112px 66px 28px; gap: 6px; align-items: center; }
+/* the grip (issue review 2026-12-22, issue 7): the row's first cell */
+.app-im-optgrip { padding: 0; text-align: center; }
 .app-im-opthead { font-size: 11.5px; color: #6d675c; line-height: 1.15; align-items: end; }
 .app-im-optstate { width: 100%; }
 .app-im-optstate.app-im-opt-unset { border-color: #b3261e; box-shadow: 0 0 0 1px #b3261e; }
@@ -5937,7 +5945,13 @@ button.app-ir-info:hover, button.app-ir-info:focus-visible, button.app-ir-info[a
   max-height: 290px; overflow-y: auto; scrollbar-width: thin;
   background: #fff; border: 1px solid #e4dfd6; border-radius: 8px; box-shadow: 0 8px 24px rgba(0, 0, 0, 0.18);
 }
+/* An option NEVER shrinks (issue review 2026-12-22, issue 6). The list
+   is a column with a height limit; a flex child gives way down to its
+   min-height, so in a list taller than its limit every option was
+   squeezed to 40 px and a name on two lines ran over the next option.
+   The menu's items carry the same rule (.app-cp-menu > …). */
 button.app-ta-opt {
+  flex: none;
   display: flex; flex-direction: column; align-items: flex-start; gap: 1px; text-align: left;
   border: none; background: none; color: #26241f; font: inherit; font-size: 14px;
   padding: 8px 10px; border-radius: 6px; cursor: pointer; min-height: 40px; justify-content: center;

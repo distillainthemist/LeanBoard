@@ -182,6 +182,22 @@ export function homeForStamp(instanceId: string, callerBoardId: string | undefin
   return instanceId === "" ? (callerBoardId ?? "") : "";
 }
 
+/** The board column for a save that names no board of its own, on a
+ *  row that has none (issue review 2026-12-22, issue 2): the board the
+ *  action's own key names. A problem's dialog saves an action keyed
+ *  "board:card" with no caller board, and the row was left with an
+ *  empty board column, so the board's action surface, which reads by
+ *  that column, never listed it. `stamped` is what the store's own rule
+ *  gave (undefined = "keep what the row has"); a row that HAS a board
+ *  keeps it (a hub edit across boards), and a personal or a priority's
+ *  key names none. */
+export function boardWhenUnstamped(instanceId: string, stamped: string | undefined, rowBoard: string | null | undefined): string | undefined {
+  if (stamped !== undefined) return stamped;
+  if ((rowBoard ?? "") !== "") return undefined;
+  const own = homeBoardOf(instanceId);
+  return own !== "" ? own : undefined;
+}
+
 /** Would applying `target` change anything? The same target is a change
  *  only when the action hangs off a card (it moves to the board). */
 export function linkChanges(origin: ActionLink, target: LinkTarget | null): boolean {

@@ -104,7 +104,7 @@ export async function issueBlocks(
     } catch {
       ctx = { raw: issue.ben_context ?? "" };
     }
-    const order = ["version", "route", "host", "viewport", "when", "userAgent"];
+    const order = ["version", "route", "host", "viewport", "inView", "page", "screen", "when", "userAgent"];
     const keys = [...order.filter((k) => ctx[k] !== undefined), ...Object.keys(ctx).filter((k) => !order.includes(k))];
     if (keys.length === 0) blocks.push({ kind: "p", text: "(none)" });
     for (const k of keys) blocks.push({ kind: "kv", key: k, value: String(ctx[k]), mono: k === "userAgent" || k === "route" || k === "raw" });

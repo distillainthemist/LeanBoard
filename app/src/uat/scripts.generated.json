@@ -5661,6 +5661,31 @@
        "expected": "step 1 the card shows the newest five and \"All entries\" under them; the tile shows the same newest entries, with no row to type in and no button; step 2 every entry is listed, newest first, with a search box that has the cursor, and a count; step 3 the list narrows to the entries holding the word, then to those added in that month, and the count reads \"n of N\"; step 4 the newest five again; step 5 every entry shows and there is no \"All entries\"; step 6 the list as it stood on that meeting's day, with nothing to type in, and \"All entries\" still opens the rest",
        "hash": "9ee818be",
        "changed": "2026-12-21"
+      },
+      {
+       "id": "UAT-RIT-058",
+       "title": "A card's categories are the ones offered, and a problem's actions are on the board",
+       "journey": "Journey 9 — The Capture list (issue review 2026-12-21, issue 1)",
+       "persona": "participant",
+       "modules": [
+        "problems/problemDialog.ts",
+        "problems/model.ts",
+        "problems/problemCard.ts",
+        "problems/pastProblems.ts",
+        "store/actions.ts"
+       ],
+       "preconditions": "a meeting board with an Actions card and a Problems card whose settings name TWO categories; a second Problems card (on this or another board) that names ONE; a third that names none; a problem on the first card that had an action added under it before this release",
+       "steps": [
+        "On the card that names two categories, press to raise a problem. Open Category.",
+        "On the card that names one, press to raise a problem. Read Category.",
+        "On the card that names none, press to raise a problem. Open Category.",
+        "On the first card, open a problem and add an action under Containment. Save it and close the problem.",
+        "Read the board's Actions card.",
+        "Open \"Past problems\" from the first card, open one and open Category."
+       ],
+       "expected": "step 1 only the card's two categories are offered; step 2 the card's one category is already chosen; step 3 every live category of the company is offered, as before; step 4 the action saves as before; step 5 the new action is on the board's Actions card, and so is the one added before this release; step 6 the card's categories, and the one this problem already carries if it is another",
+       "hash": "10d6ce11",
+       "changed": "2026-12-22"
       }
      ]
     }
@@ -7271,6 +7296,27 @@
        "expected": "step 1 a stepped line through one band an option, top to bottom in the options' order and each in its colour; each reading is held until the next, then steps; a dot marks the latest; no word; step 2 the hover says the metric's name and the latest option's whole label; step 3 two bands, Good over Bad, and the line stepping between them; step 4 a grey chip reading \"No data\"; the number metric's sparkline as before; step 5 the line gains the reading at its right end",
        "hash": "1ac918be",
        "changed": "2026-12-21"
+      },
+      {
+       "id": "UAT-IMP-044",
+       "title": "A picklist's options are put in order by a grip",
+       "journey": "Journey — issue review 2026-12-21",
+       "persona": "lead",
+       "modules": [
+        "improvement/optionsEditor.ts",
+        "improvement/optionsModel.ts"
+       ],
+       "preconditions": "a status picklist metric with four or more options and readings entered for at least two of them, on a priority or an initiative you may edit",
+       "steps": [
+        "Open the metric to edit it. Read each option's row from its left.",
+        "Take the LAST option by its grip, drag it above the first and let go. Press Save.",
+        "Open the values grid for the metric and open a cell's drop-down.",
+        "Read the metric's chart, and its tile on the overview.",
+        "Open a value driver's settings and read its picklist's options."
+       ],
+       "expected": "step 1 each row starts with a grip (⠿), then the option's name, what it counts as, whether it ends the metric and ×; step 2 a line shows where the row will land while it is dragged, the option is first when dropped, and nothing is saved until Save; step 3 the drop-down lists the options in the new order; step 4 the chart's bands follow the new order and every reading is still against the option it was entered as; step 5 the same grip is there",
+       "hash": "6e03ac37",
+       "changed": "2026-12-22"
       }
      ]
     }
@@ -9029,6 +9075,25 @@
        "expected": "step 1 a plain list of its actions under it: what, who, the due date and Open, Late, On hold, Done or Cancelled; open ones first; the action opens in the dialog every card uses, over the table; saved, the table is still open and shows the new date; step 2 \"All 4 actions\" heads the list and ticks every action, and reads half-ticked once two are unticked; a button \"Move 2 actions to…\" appears; its list is a search of the initiatives; the two actions leave the first initiative and its count falls; step 3 the two actions are on the second initiative's plan; the action's own dialog shows it linked there; step 4 the question says the initiative moves to Completed and that its one open action is closed with it; Cancel changes nothing; confirmed, the row is greyed and tagged Completed with its end year; step 5 the board reads Complete, the open action is closed, the done one is as it was, and the history says it was closed from the admin table with one open action; step 6 \"Close initiative…\" is greyed",
        "hash": "5f087175",
        "changed": "2026-12-21"
+      },
+      {
+       "id": "UAT-PRI-071",
+       "title": "A long search list keeps each name on its own lines",
+       "journey": "Journey — issue review 2026-12-21",
+       "persona": "superadmin",
+       "modules": [
+        "admin/adminTable.ts",
+        "style.css"
+       ],
+       "preconditions": "the admin table with more than eight initiatives the viewer may move actions to, at least two of them with names long enough to take two lines in the list",
+       "steps": [
+        "Tick two or more actions and press \"Move n actions to…\".",
+        "Read the list under the search box, and scroll it.",
+        "Type a few letters that match several initiatives."
+       ],
+       "expected": "step 1 the list opens under the box; step 2 every initiative's name, on one line or two, sits clear above its own organisation line and above the next initiative, and the list scrolls; step 3 the shorter list reads the same way",
+       "hash": "3b7f32ec",
+       "changed": "2026-12-22"
       }
      ]
     }
@@ -10325,6 +10390,26 @@
        "expected": "step 1 the reply is on the thread at once and the line reads \"Saved to the thread. Nobody has been told yet.\" with three buttons — \"Send on Teams\" (solid), \"Send by email\", \"Don't tell them\"; nothing has gone; step 2 the line reads \"Saved to the thread, and sent.\" and the thread refreshes; step 3 the status has moved and the words are on the thread; the dialog reads \"… Nobody has been told yet.\" with \"Send on Teams\", \"Send by email\" and \"Don't tell anyone\", and Close is greyed until one is pressed; step 4 the dialog closes and nobody was messaged; step 5 no question is asked: \"You are the only person on this report.\"; step 6 each person's line reads \"sent ✓\", one message a person; step 7 the first reporter has an EMAIL quoting their own report and no Teams card; nobody on the second report heard anything; the import's people each have one email listing their answers. Each person is written to separately: nobody sees another reporter's name.",
        "hash": "66452a36",
        "changed": "2026-12-18"
+      },
+      {
+       "id": "UAT-ISS-012",
+       "title": "A report says where the app sits in the window",
+       "journey": "Journey 2 — Answering reports, one at a time and in bulk",
+       "persona": "reporter",
+       "modules": [
+        "issues/report.ts",
+        "issues/viewProbe.ts",
+        "issues/exportPdf.ts"
+       ],
+       "preconditions": "you may report an issue; a super admin who can export issues to PDF",
+       "steps": [
+        "Press Report. Read the grey line at the foot of the form.",
+        "File the report.",
+        "As a super admin, export the issue to PDF and read \"Context captured by the app\"."
+       ],
+       "expected": "step 1 the line says the report carries the app version, the screen you are on, your device type, how the window is laid out and the time; step 2 it files as before; step 3 under viewport there are three more lines: inView (a percentage and two sizes: with the whole app on screen it reads 100%), page (how far the app's page is scrolled, and its height against the window's) and screen",
+       "hash": "36a69aaa",
+       "changed": "2026-12-22"
       }
      ]
     }

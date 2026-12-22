@@ -266,6 +266,41 @@ after v0.111.0 and held for this round.
 
 ## Build, by tranche
 
+### Tranche 1 — issues 6, 7, 2 (both parts), 3
+
+- **Changed since the decision:** none.
+- **Built:**
+  - *6.* `app/src/style.css`: `button.app-ta-opt { flex: none }`.
+  - *7.* `improvement/optionsEditor.ts`: a grip on each row,
+    `draggableRow`; each editor its own drag group.
+  - *2, the actions.* `shared/schema/actionLinks.ts`
+    `boardWhenUnstamped` (pure), used at the store's save
+    (`store/actions.ts` `upsertActions`); `actionsForBoard` also reads
+    the rows keyed to the board that carry no board, and stamps them
+    once (`healBoardIds`).
+  - *2, the categories.* `problems/model.ts` `categoriesOnOffer` takes
+    the card's set, `startingCategory`; `problemDialog.ts`
+    `onlyCategories`, handed over by `problemCard.ts` at both doors
+    (its list, "Past problems").
+  - *3.* `issues/viewProbe.ts`: `inView`, `page`, `screen` in a
+    report's context (`issues/report.ts`), printed by the PDF export;
+    `overscroll-behavior: none` on `html` and `body`.
+- **Differs from the decision:**
+  - *7.* The "Counts as" and "Ends the metric" columns are 6 and 8 px
+    narrower, so the grip does not take its width from the name box.
+  - *3.* The grey line at the foot of the report form now says the
+    report carries "how the window is laid out" as well: nothing is
+    collected unsaid.
+- **Seen in the harness:** *6* by measurement and picture: with the old
+  rule five options of twelve were squeezed to 40 px against 44 to 52
+  needed; with the new one none is. *7* by a real drag: the last option
+  dropped first, its "ends the metric" tick with it.
+- **Not seen running:** the card's categories in the popup; an action
+  raised in a problem on the board's Actions card, and the heal of an
+  older one; the three new lines in a filed report; the scroll guard,
+  which cannot be tested at all.
+- **UAT:** UAT-PRI-071, UAT-IMP-044, UAT-RIT-058, UAT-ISS-012.
+
 (written as each lands)
 
 ## The round on dev, and its one test walk

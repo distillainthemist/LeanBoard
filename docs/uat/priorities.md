@@ -907,3 +907,13 @@ steps:
 5. Open that initiative's board. Read its stage, its actions and its history.
 6. Press ⋮ on an initiative that is already completed.
 expected: step 1 a plain list of its actions under it: what, who, the due date and Open, Late, On hold, Done or Cancelled; open ones first; the action opens in the dialog every card uses, over the table; saved, the table is still open and shows the new date; step 2 "All 4 actions" heads the list and ticks every action, and reads half-ticked once two are unticked; a button "Move 2 actions to…" appears; its list is a search of the initiatives; the two actions leave the first initiative and its count falls; step 3 the two actions are on the second initiative's plan; the action's own dialog shows it linked there; step 4 the question says the initiative moves to Completed and that its one open action is closed with it; Cancel changes nothing; confirmed, the row is greyed and tagged Completed with its end year; step 5 the board reads Complete, the open action is closed, the done one is as it was, and the history says it was closed from the admin table with one open action; step 6 "Close initiative…" is greyed
+
+### UAT-PRI-071 — A long search list keeps each name on its own lines
+persona: superadmin
+modules: admin/adminTable.ts style.css
+preconditions: the admin table with more than eight initiatives the viewer may move actions to, at least two of them with names long enough to take two lines in the list
+steps:
+1. Tick two or more actions and press "Move n actions to…".
+2. Read the list under the search box, and scroll it.
+3. Type a few letters that match several initiatives.
+expected: step 1 the list opens under the box; step 2 every initiative's name, on one line or two, sits clear above its own organisation line and above the next initiative, and the list scrolls; step 3 the shorter list reads the same way

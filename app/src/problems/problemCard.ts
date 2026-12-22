@@ -170,7 +170,7 @@ export function mountProblemCard(opts: CardMount): () => void {
     if (i && !isProblem(i) && i.boardId !== "") return openInitiativeBoard(i.boardId);
     const at = org;
     void import("./problemDialog").then((m) =>
-      m.openProblemDialog({ problem: i, org: at, raisedAt: i ? undefined : raisedAt, categories, people: opts.people.map((p) => ({ whoId: p.whoId, who: p.who })), actor: opts.viewer, canEdit, actionHome: opts.instanceKey, onChanged: changed })
+      m.openProblemDialog({ problem: i, org: at, raisedAt: i ? undefined : raisedAt, categories, people: opts.people.map((p) => ({ whoId: p.whoId, who: p.who })), actor: opts.viewer, canEdit, actionHome: opts.instanceKey, onlyCategories: filters.categories, onChanged: changed })
     );
   };
 
@@ -543,7 +543,7 @@ export function mountProblemCard(opts: CardMount): () => void {
     past.addEventListener("click", () => {
       if (!org) return;
       const at = org;
-      void import("./pastProblems").then((m) => m.openPastProblems({ org: at, categories, people: opts.people.map((p) => ({ whoId: p.whoId, who: p.who })), actor: opts.viewer, canEdit, actionHome: opts.instanceKey, onChanged: changed }));
+      void import("./pastProblems").then((m) => m.openPastProblems({ org: at, categories, people: opts.people.map((p) => ({ whoId: p.whoId, who: p.who })), actor: opts.viewer, canEdit, actionHome: opts.instanceKey, onlyCategories: filters.categories, onChanged: changed }));
     });
     tools.appendChild(past);
     if (canEdit) {

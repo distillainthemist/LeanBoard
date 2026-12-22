@@ -5,6 +5,7 @@ import type { Initiative } from "../improvement/initiativeModel";
 import {
   beganAsProblem,
   categoriesOnOffer,
+  startingCategory,
   categoryKey,
   categoryLabel,
   isProblem,
@@ -115,6 +116,30 @@ describe("the company's categories", () => {
     expect(categoriesOnOffer(all, "b").map((c) => c.key)).toEqual(["a", "b"]);
     expect(categoryLabel(all, "b")).toBe("B");
     expect(categoryLabel(all, "gone")).toBe("gone");
+  });
+  // issue review 2026-12-22, issue 2: a card set to some categories
+  it("from a card that shows some categories, only those are offered", () => {
+    const all = [{ key: "a", label: "A" }, { key: "b", label: "B" }, { key: "c", label: "C" }, { key: "d", label: "D", retired: true }];
+    expect(categoriesOnOffer(all, "", ["b", "c"]).map((c) => c.key)).toEqual(["b", "c"]);
+    // the company's order, not the order the card's ticks were made in
+    expect(categoriesOnOffer(all, "", ["c", "a"]).map((c) => c.key)).toEqual(["a", "c"]);
+    // a card that names none offers them all, as before
+    expect(categoriesOnOffer(all, "", []).map((c) => c.key)).toEqual(["a", "b", "c"]);
+    // the one a problem already carries stays on offer, though the card hides it
+    expect(categoriesOnOffer(all, "a", ["b"]).map((c) => c.key)).toEqual(["a", "b"]);
+    expect(categoriesOnOffer(all, "d", ["b"]).map((c) => c.key)).toEqual(["b", "d"]);
+  });
+  it("a card whose categories have all been retired offers every live one: a problem can still be raised", () => {
+    const all = [{ key: "a", label: "A" }, { key: "d", label: "D", retired: true }];
+    expect(categoriesOnOffer(all, "", ["d"]).map((c) => c.key)).toEqual(["a"]);
+    expect(categoriesOnOffer(all, "", ["gone"]).map((c) => c.key)).toEqual(["a"]);
+  });
+  it("a new problem starts with the category when there is exactly one to choose", () => {
+    const all = [{ key: "a", label: "A" }, { key: "b", label: "B" }];
+    expect(startingCategory(categoriesOnOffer(all, "", ["b"]))).toBe("b");
+    expect(startingCategory(categoriesOnOffer(all, "", ["a", "b"]))).toBe("");
+    expect(startingCategory(categoriesOnOffer(all, "", []))).toBe("");
+    expect(startingCategory([])).toBe("");
   });
   it("a new one gets a key from its label, unique", () => {
     expect(categoryKey("Food Safety!", [])).toBe("food-safety");
