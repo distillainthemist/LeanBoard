@@ -32,6 +32,12 @@ scope, organisation scope, anything hosted. Open, not asked for: the
 boards' own rows on a phone can drop the pencil to a third line (the
 hub's rule is the hub's alone).
 
+**Items 1 and 2 answered "Pass" on dev** (Ben, 2026-12-23, build
+`v0.112.0-4-gd398eec4`; he did not say which of the six steps he
+reached, so the shared part, another person's scope and organisation
+scope are recorded as not stated). The walk of the personal plan
+follows, one decision a message.
+
 ## To do: two people editing one card at the same time (Ben, 2026-12-21)
 
 "In general, add the backlog identify risks of people simultaneously
