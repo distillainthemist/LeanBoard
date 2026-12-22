@@ -353,6 +353,20 @@ export function docLinkUrlMobile(listId: string, itemId: number): string {
 /** Player query parameter pinning one occurrence ("yyyy-mm-ddTHH:MM"). */
 export const AT_PARAM = "at";
 
+/** Player query parameter naming ONE ACTION by its id (Ben, 2026-12-22:
+ *  a canvas app lists a person's actions and wants a link that opens
+ *  each one "in context"; LeanBoard's own messages said "a link to the
+ *  action" and landed on its board). The link carries the id ALONE: the
+ *  app reads the action and works out where it lives today, so a link
+ *  written before the action moved still finds it. */
+export const ACTION_PARAM = "ltkaction";
+
+/** The route an action link lands on: a passing screen that reads the
+ *  action, goes to its home and opens it (`actions/actionLink.ts`). */
+export function actionHash(actionId: string): string {
+  return `#/action/${encodeURIComponent(actionId)}`;
+}
+
 /** Where the Power Apps player lives (commercial cloud, region "prod"). */
 const PLAYER = "https://apps.powerapps.com/play";
 
@@ -379,6 +393,19 @@ export function boardUrl(boardId: string, iso = ""): string {
     `${PLAYER}/e/${host.environmentId}/app/${host.appId}?${q.toString()}` +
     boardHash(boardId, iso)
   );
+}
+
+/** The absolute URL that opens ONE action: in its dialog, on the board
+ *  (or the Priorities tab, or the hub) it lives on. */
+export function actionUrl(actionId: string): string {
+  if (!host || host.appId === "" || host.environmentId === "") {
+    const base = window.location.href.split("#")[0].split("?")[0];
+    return `${base}?${ACTION_PARAM}=${encodeURIComponent(actionId)}#/`;
+  }
+  const q = new URLSearchParams();
+  if (host.tenantId !== "") q.set("tenantId", host.tenantId);
+  q.set(ACTION_PARAM, actionId);
+  return `${PLAYER}/e/${host.environmentId}/app/${host.appId}?${q.toString()}`;
 }
 
 /**
@@ -450,6 +477,10 @@ function targetFor(param: (name: string) => string): string {
   // the interface and, after it, the place inside it
   const find = param(FIND_PARAM);
   if (find !== "") return fieldRouteOf(find);
+  // ONE ACTION: it rules over a board named beside it, because the
+  // action knows where it lives now and the link may be old
+  const act = param(ACTION_PARAM);
+  if (act !== "") return actionHash(act);
   const boardId = param(LAUNCH_PARAM);
   return boardId === "" ? "" : boardHash(boardId, param(AT_PARAM));
 }
@@ -597,7 +628,7 @@ export function readScannedLink(text: string, here: { origin: string; pathname: 
   }
   // a link this device cannot be sure is this app's is not offered to open
   if (!sure) return { kind: "text" };
-  const what = (params[DOCVIEW_PARAM] ?? "") !== "" ? "a Documents view" : (params[PRVIEW_PARAM] ?? "") !== "" ? "a priorities view" : (params[LAUNCH_PARAM] ?? "") !== "" ? "a ritual board" : "LeanBoard";
+  const what = (params[DOCVIEW_PARAM] ?? "") !== "" ? "a Documents view" : (params[PRVIEW_PARAM] ?? "") !== "" ? "a priorities view" : (params[ACTION_PARAM] ?? "") !== "" ? "an action" : (params[LAUNCH_PARAM] ?? "") !== "" ? "a ritual board" : "LeanBoard";
   return { kind: "other", what, params };
 }
 

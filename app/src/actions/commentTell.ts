@@ -9,8 +9,7 @@
 // import gate's sanctioned door.
 
 import type { ActionComment, LtkAction } from "../../../shared/schema/actions";
-import { homeBoardOf, PRIORITY_KEY_PREFIX } from "../../../shared/schema/actionLinks";
-import { appLinkUrl, boardUrl, prioritiesViewUrl } from "../links";
+import { actionUrl } from "../links";
 import { currentViewer } from "../runtime";
 import { tellFailureWords, tellMessage, tellNames, tellRecipients, TellPerson } from "./commentTellModel";
 
@@ -51,9 +50,8 @@ export async function tellOfComments(req: { action: LtkAction; comments: ActionC
     return;
   }
   const draft = tellMessage(a, req.comments, me.name);
-  const home = homeBoardOf(a.instanceId);
-  // an action on a priority has no board: the link opens Priorities
-  const link = home !== "" ? boardUrl(home) : a.instanceId.startsWith(PRIORITY_KEY_PREFIX) ? prioritiesViewUrl("{}") : appLinkUrl();
+  // the action itself, opened where it lives (2026-12-22)
+  const link = actionUrl(a.id);
   let why = "";
   try {
     const { sendNotifyTeams } = await import("../docs/notify");

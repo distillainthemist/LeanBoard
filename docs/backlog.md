@@ -21,6 +21,24 @@ about those that lose something. The series-backed cards (one row a
 value) and the actions are expected to be safe; that is to be shown,
 not assumed.
 
+## Built, not released: a link that opens one action (2026-12-22)
+
+Ben is building a canvas app, in another solution of the same
+environment, that reads one person's actions from `ben_ltkaction` and
+marks their part closed. He asked for "a link that we can open in a
+new tab to take them to the action in context in the LeanBoard app".
+There was none: LeanBoard's own messages said "a link to the action"
+and carried the board's. Asked, he said "Yes, add the action link".
+Built: launch parameter `ltkaction`, the passing route `#/action/<id>`
+and `actionUrl` (architecture.md, 3.4); both of LeanBoard's messages
+about an action now carry it. App-only. Seen in the harness: an
+initiative's action opened from the route with its home in the
+address, and the notice for an id that names nothing. NOT seen: the
+launch itself (the player handing `ltkaction` to the app), a board
+behind the dialog, and a message's link, which are hosted only. Held
+with the people search for the incoming round's release. Offered, not
+built: "Copy link" in an action's menu.
+
 ## Built, not released: finding a person by any words of their name (2026-12-22)
 
 Ben: "when we search for people in various places, I find you have to

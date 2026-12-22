@@ -1,6 +1,10 @@
 import { afterEach, describe, expect, it } from "vitest";
 import {
+  actionHash,
+  actionUrl,
   boardUrl,
+  readScannedLink,
+  routeForScanned,
   docLinkUrlWork,
   docsViewUrl,
   hasPendingDocView,
@@ -170,3 +174,33 @@ describe("a payload a launch delivers (issue review 2026-11-29, cluster B)", () 
   });
 });
 
+describe("the action link (Ben, 2026-12-22)", () => {
+  it("builds a player URL carrying the action's id alone", () => {
+    setAppHost(HOST);
+    expect(actionUrl("a_1x2y")).toBe(`https://apps.powerapps.com/play/e/${HOST.environmentId}/app/${HOST.appId}?tenantId=${HOST.tenantId}&ltkaction=a_1x2y`);
+  });
+
+  it("a launch naming an action lands on the action's passing route", () => {
+    setAppHost({ ...HOST, queryParams: { ltkaction: "a_1x2y" } });
+    expect(launchTarget()).toBe("#/action/a_1x2y");
+    // however the host spells the parameter's name
+    setAppHost({ ...HOST, queryParams: { LtkAction: "a_9" } });
+    expect(launchTarget()).toBe(actionHash("a_9"));
+  });
+
+  it("the action rules over a board named beside it: it knows where it lives now", () => {
+    setAppHost({ ...HOST, queryParams: { ltkaction: "a_1", ritual: "old-board" } });
+    expect(launchTarget()).toBe("#/action/a_1");
+  });
+
+  it("an id is carried whole through the route", () => {
+    expect(decodeURIComponent(actionHash("a/b c").slice("#/action/".length))).toBe("a/b c");
+  });
+
+  it("a scanned action link is named as one, and opens on the same route", () => {
+    setAppHost(HOST);
+    const link = readScannedLink(actionUrl("a_7"));
+    expect(link).toMatchObject({ kind: "other", what: "an action" });
+    expect(link.kind === "other" ? routeForScanned(link.params) : "").toBe("#/action/a_7");
+  });
+});

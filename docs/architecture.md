@@ -707,6 +707,22 @@ initiative health check (`healthQuestions`, `__health`) was removed.
 
 ### 3.4 Actions
 
+- **An action travels as a link** (Ben, 2026-12-22; `links.ts`
+  `actionUrl`, `actions/actionLink.ts`): launch parameter
+  `ltkaction=<ben_actionid>` → the passing route `#/action/<id>`,
+  which reads the action (`actionsByIds`, so confidentiality is the
+  store's rule), REPLACES the route with the action's home
+  (`homeHashOf`: its board at the latest meeting, `#/priorities`, else
+  the hub) and opens it with `openActionEditor`, the dialog every card
+  uses. The link carries the id ALONE: the home is read from the
+  action, so a link survives a relink or a move. An action that is
+  confidential to the viewer and an id that names nothing give the
+  same notice. LeanBoard's own messages about an action
+  (`actions/message.ts`, `actions/commentTell.ts`) carry this link;
+  until then they carried the board's. Another app (a canvas app
+  reading `ben_ltkaction`) builds the same address: the app's player
+  URL plus `&ltkaction=<Action Id>`.
+
 - **Shared actions (2026-11-17).** Several assignees make ONE action
   with a part each (`Assignee.done` / `doneAt`); `settleFromParts`
   closes it when all are done. The dialog's Who is tick-several and an

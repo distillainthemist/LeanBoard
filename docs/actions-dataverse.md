@@ -1,5 +1,17 @@
 # Actions in Dataverse — Power Fx recipes
 
+> **Read this first (2026-12-22).** These recipes were written for the
+> PCF controls, before the code app. The table has grown since: the
+> status "verify", a PDCA state, supporters, completion stamps on the
+> action and on each person's part, a history, confidentiality, and
+> the organisation stamps. Recipes 1 to 3 round-trip WHOLE rows and
+> would strip those. The table's columns of record are in
+> `data/schema.mjs`; the rules LeanBoard applies at a save are in
+> `shared/schema/actions.ts` and `shared/schema/actionEndorsement.ts`.
+> A canvas app that reads actions and closes a person's part patches
+> ONLY the columns it changes, and links to an action with the app's
+> player URL plus `&ltkaction=<Action Id>` (architecture.md, 3.4).
+
 How to persist the [actions channel](controls/README.md#the-actions-channel-actionsoutputjson)
 in a central Dataverse table, and the Power Fx to move actions between the
 controls' JSON and canvas-app collections.

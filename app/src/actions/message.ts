@@ -13,8 +13,7 @@ import { el, clear, onEscape } from "../../../shared/ui/dom";
 import { markDialog } from "../../../shared/ui/focusTrap";
 import type { ActionMessageRequest } from "../../../shared/ui/actionLinkProvider";
 import { newComment } from "../../../shared/schema/actions";
-import { homeBoardOf, PRIORITY_KEY_PREFIX } from "../../../shared/schema/actionLinks";
-import { appLinkUrl, boardUrl, prioritiesViewUrl } from "../links";
+import { actionUrl } from "../links";
 import { currentViewer } from "../runtime";
 import { defaultRecipients, messageDraft, MessageRecipient, sentLine } from "./messageModel";
 
@@ -276,15 +275,15 @@ export async function openActionMessage(req: ActionMessageRequest): Promise<void
   const me = currentViewer();
   const a = req.action;
   const draft = messageDraft(a);
-  const home = homeBoardOf(a.instanceId);
   await openMessagePanel({
     title: "Message about this action",
     note: "Sends a Teams message or an email with a link to the action. A line is added to the action's comments saying who was told.",
     recipients: (emailOf) => defaultRecipients(a.assignees, emailOf, me?.objectId ?? ""),
     subject: draft.subject,
     body: draft.body,
-    // an action on a priority has no board: the link opens Priorities
-    link: home !== "" ? boardUrl(home) : a.instanceId.startsWith(PRIORITY_KEY_PREFIX) ? prioritiesViewUrl("{}") : appLinkUrl(),
+    // the action itself, opened where it lives (2026-12-22; until then
+    // the link went to its board and the reader looked for it there)
+    link: actionUrl(a.id),
     onSent: async (to, how, say) => {
       // the trail: one comment on the action, written through the one
       // write path; the open dialog adopts it so its Save keeps it
