@@ -5,6 +5,18 @@ its decision date and enough context to pick it up cold. The phase plans
 (`leanboard-phase5-plan.md`, `leanboard-standard-documents-plan.md`)
 stay the design detail; this is the queue.
 
+## In walk, nothing built: the hub's Actions tab (Ben, 2026-12-23)
+
+Three questions from Ben, answered from the code, then walked one
+decision a message. Planned work: every item is decided before any of
+it is built.
+
+| # | Item | What the code showed | Decision |
+|---|------|----------------------|----------|
+| 1 | The "Add an action…" line on the Actions tab | `renderActionComposer` (`controls/LeanHub/editor.ts`) writes the typed words to `issue` and leaves `description` (the Action) empty; Due is optional; key `hub-<id>` where the top bar's dialog writes `hub:<id>` (both read as Personal). Every other surface puts the words in Action. | **Keep the line; the words go to Action; Due is required, as everywhere else** (Ben, 2026-12-23, over the recommendation to leave Due optional). Actions already added by the line keep their words in Issue; every row falls back to it, so they still read. |
+| 2 | The hub's action rows against the cards elsewhere | The hub draws its own row (`renderActionRow`): a checkbox with no undo, the support flag as plain text, relative due words, the lock mark. Eleven cards and the Gantt use `actionRow` (`shared/ui/actionUi.ts`). The hub's tick marks the part of the PERSON IN SCOPE; the shared circle marks the viewer's own. A stored picture must never hold relative due words. | open |
+| 3 | A personal plan (GTD / ZTD) | Nothing on the action changes. Needs a column on the person's row (preferences is 4,000 characters), so a schema-carrying release; an action with no plan entry is the inbox. | open |
+
 ## To do: two people editing one card at the same time (Ben, 2026-12-21)
 
 "In general, add the backlog identify risks of people simultaneously
