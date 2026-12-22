@@ -382,6 +382,7 @@ after v0.111.0 and held for this round.
 | 2 | A picklist's options put in order by the grip: the row, the drag and Save, the grid's drop-down, the chart and tile, a value driver's options | 7 | **Pass** (Ben, 2026-12-22: "Pass next") |
 | 3 | A Problems card's categories in the popup (two named, one named, none) and in Past problems; an action raised under a problem on the board's Actions card, one from before the build included | 2 | **Pass** (Ben, 2026-12-22: "Pass next"). Ben was asked to say if the one-category card or the older action could not be set up, and named neither; which parts were reached was not stated |
 | 4 | A filed report carries `inView`, `page` and `screen` under viewport in its PDF; the form's grey line names the window's layout | 3 | **Pass** (Ben, 2026-12-22: "Pass next"). The record works. The scroll guard cannot be tested and the white screen's cause is not proven: the issue stays Deferred, awaiting evidence |
+| 5 | "Update values" under a chart span of 1 January to 31 December opens on January to December; the arrow and Today as before; with no span the grid opens around today | 4 | **Pass** (Ben, 2026-12-22: "Pass next") |
 
 ## Deferred and declined
 
