@@ -53,7 +53,7 @@ its projects (the "By source" groups).
 |---|----------|--------------|
 | P1 | Which lists | **Four, GTD's own, fixed and the same for everyone: Inbox (any action not yet placed; nothing stored), Next, Waiting for, Someday / Maybe. No Today list** (2026-12-24). First answered "Choice 1" to five lists with a Today; then corrected to GTD, which has no daily list. The ZTD daily limit is dropped with it. The stored value is a list's key, so own lists could come later. |
 | P2 | Contexts | **Each person's own** (2026-12-24), from a short suggested set they can change. An action has one context or none; Next is grouped by them, with "No context" for the rest; a context is stored by its own key, so a rename touches no action; deleting one sends its actions to "No context", never off the plan. |
-| P3 | A personal "do on" day (GTD's tickler) | open |
+| P3 | A personal "not before" day (GTD's tickler) | **Yes, kept in the plan only** (2026-12-24). The action leaves Next for a closed "Not before · n" line and returns on its day to the list it came from. An action overdue or due today ALWAYS shows, whatever day was set: a personal day never hides late work. The action's own Due and Start are not touched (Start draws its bar on the Gantt). |
 | P4 | "Waiting for" and the actions a person raised for others | open |
 | P5 | The weekly review | open |
 | P6 | The phone | open |
