@@ -107,6 +107,13 @@ two chunks then shared). It is one chunk now (`plan/entry.ts`), and
 `store/plan.ts` reaches the service through `store/config.ts`. The next
 new chunk of any kind will need the shell's ceiling looked at.
 
+**On dev as `v0.112.0-14-gbef9cb29`** (2026-12-24; the push log reads
+"push-gate: OK", "App pushed successfully"). The test walk follows, one
+test a message:
+
+| # | Test | Result |
+|---|------|--------|
+
 ## To do: two people editing one card at the same time (Ben, 2026-12-21)
 
 "In general, add the backlog identify risks of people simultaneously
