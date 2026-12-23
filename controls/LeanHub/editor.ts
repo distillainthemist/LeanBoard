@@ -30,6 +30,9 @@ import {
   HubInstance,
   HubMeeting,
   HubPrefs,
+  PlanHostContext,
+  PlanMount,
+  PlanRenderer,
   instanceForPerson,
   meetingForPerson,
   meetingMatchesOrg,
@@ -79,7 +82,13 @@ export class LeanHubView {
   /** "1,500 read so far…" while a wide scope is still arriving. */
   private scopedLoading = "";
   private endorseQueue: LtkAction[] = [];
-  private actGroupBy: "" | "source" | "person" = "";
+  private actGroupBy: "" | "source" | "person" | "plan" = "";
+  /** "My plan" (2026-12-24) is drawn by the host: the hub hands it a box
+   *  and keeps that box through its own repaints, so the plan is read
+   *  once and a repaint of the hub does not start it again. */
+  private planRenderer: PlanRenderer | null = null;
+  private planHost: HTMLElement | null = null;
+  private planMount: PlanMount | null = null;
   private actScopeTouched = false;
   /** The scope the host was last asked for — a non-me scope that was never
    *  requested (e.g. restored) asks on render rather than hang on Loading. */
@@ -429,7 +438,17 @@ export class LeanHubView {
     }
   }
 
+  /** The host can draw "My plan": the grouping is offered on the
+   *  viewer's own list from then on. */
+  setPlanRenderer(renderer: PlanRenderer): void {
+    this.planRenderer = renderer;
+    this.render();
+  }
+
   destroy(): void {
+    this.planMount?.destroy();
+    this.planMount = null;
+    this.planHost = null;
     this.root.remove();
   }
 
@@ -947,13 +966,26 @@ export class LeanHubView {
     }
     // group by: source (a person's list) or person (an organisation's) —
     // the chips sit on the filter row, right-aligned
-    const groupBy: "source" | "person" = this.actGroupBy !== "" ? this.actGroupBy : this.actScope.kind === "org" ? "person" : "source";
+    // "My plan" (2026-12-24) is the viewer's own: offered on their own
+    // list only, and the grouping they last chose there is remembered
+    const mineHere = this.scopeIsMe();
+    const planOffered = mineHere && this.planRenderer !== null && this.viewerId !== "";
+    const chosen = this.actGroupBy !== "" ? this.actGroupBy : mineHere ? (this.prefs.actionsGroup ?? "") : "";
+    const fallback: "source" | "person" = this.actScope.kind === "org" ? "person" : "source";
+    const groupBy: "source" | "person" | "plan" = chosen === "" || (chosen === "plan" && !planOffered) ? fallback : chosen;
     const gb = el("span", "ltk-lh-fchips ltk-lh-groupby");
-    for (const [k, l] of [["source", "By source"], ["person", "By person"]] as const) {
+    const groupings: ["source" | "person" | "plan", string][] = [["source", "By source"], ["person", "By person"]];
+    if (planOffered) groupings.push(["plan", "My plan"]);
+    for (const [k, l] of groupings) {
       const b = el("button", "ltk-lh-fchip" + (groupBy === k ? " ltk-lh-fchip-on" : ""), l) as HTMLButtonElement;
       b.type = "button";
+      b.setAttribute("aria-pressed", String(groupBy === k));
       b.addEventListener("click", () => {
         this.actGroupBy = k;
+        if (mineHere && this.prefs.actionsGroup !== k) {
+          this.prefs.actionsGroup = k;
+          this.cb.onPrefs(this.prefs);
+        }
         this.render();
       });
       gb.appendChild(b);
@@ -970,6 +1002,26 @@ export class LeanHubView {
       box.appendChild(el("div", "ltk-lh-group ltk-lh-endorse-h", `Awaiting your endorsement · ${waiting.length}`));
       for (const a of waiting) box.appendChild(this.renderActionRow(a, true));
       wrap.appendChild(box);
+    }
+    if (groupBy === "plan" && this.planRenderer !== null) {
+      // the plan is its own lists: no filter chips, and the tab's full
+      // width for its columns. The add line above still adds — into the
+      // plan's Inbox, where anything not yet placed is.
+      const chipRow = el("div", "ltk-lh-fchips ltk-lh-fchips-row");
+      chipRow.appendChild(el("span", "ltk-lh-bar-gap"));
+      chipRow.appendChild(gb);
+      wrap.appendChild(chipRow);
+      wrap.classList.add("ltk-lh-actions-plan");
+      const ctx = this.planContext();
+      if (this.planHost === null || this.planMount === null) {
+        this.planHost = el("div", "ltk-lh-plan");
+        wrap.appendChild(this.planHost);
+        this.planMount = this.planRenderer(this.planHost, ctx);
+      } else {
+        wrap.appendChild(this.planHost);
+        this.planMount.update(ctx);
+      }
+      return;
     }
     if (!isMe && this.scopedActions === null && this.scopeRequested !== this.actScope) {
       this.scopeRequested = this.actScope;
@@ -1242,35 +1294,58 @@ export class LeanHubView {
         this.render();
       },
       // the row edits in place — same dialog as the boards
-      onEdit: () =>
+      onEdit: () => this.editAction(action),
+    });
+  }
+
+  /** Open an action in the dialog every card uses. */
+  private editAction(action: LtkAction): void {
+    openActionDialog({
+      host: this.root,
+      action,
+      people: this.people,
+      isNew: false,
+      onCommit: () => {
+        this.emitFor(action);
+        this.render();
+      },
+      // "Duplicate…" (issue 11, 2026-11-17): the copy opens as a new
+      // action; raised, it is written on its own — it keeps the
+      // source's home, and joins this list if it is the viewer's
+      onDuplicate: (copy) =>
         openActionDialog({
           host: this.root,
-          action,
+          action: copy,
           people: this.people,
-          isNew: false,
+          isNew: true,
+          prefill: true,
           onCommit: () => {
-            this.emitFor(action);
+            const who = this.viewerId;
+            if (this.actions.includes(action) && (who === "" || copy.assignees.some((x) => x.whoId === who))) this.actions.push(copy);
+            this.cb.onActions([copy]);
             this.render();
           },
-          // "Duplicate…" (issue 11, 2026-11-17): the copy opens as a new
-          // action; raised, it is written on its own — it keeps the
-          // source's home, and joins this list if it is the viewer's
-          onDuplicate: (copy) =>
-            openActionDialog({
-              host: this.root,
-              action: copy,
-              people: this.people,
-              isNew: true,
-              prefill: true,
-              onCommit: () => {
-                const who = this.viewerId;
-                if (this.actions.includes(action) && (who === "" || copy.assignees.some((x) => x.whoId === who))) this.actions.push(copy);
-                this.cb.onActions([copy]);
-                this.render();
-              },
-            }),
         }),
     });
+  }
+
+  /** What the plan is handed at each paint. */
+  private planContext(): PlanHostContext {
+    return {
+      actions: this.actions,
+      viewerId: this.viewerId,
+      readOnly: this.readOnly,
+      colors: {
+        done: this.theme.legend[1] ?? "#107c10",
+        overdue: this.theme.legend[2] ?? "#d13438",
+        open: this.theme.legend[0] ?? "#f2c811",
+      },
+      onChanged: (a) => {
+        this.emitFor(a);
+        this.render();
+      },
+      onEdit: (a) => this.editAction(a),
+    };
   }
 
   // ---- settings ----

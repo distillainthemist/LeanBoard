@@ -62,6 +62,32 @@ export interface ActionsScope {
   org: OrgScope;
 }
 
+// ---- the personal plan (Ben, 2026-12-24) --------------------------------------
+// "My plan" on the Actions tab is drawn by the HOST (the app: plan/
+// planView.ts, a chunk of its own): the hub hands it a box and what it
+// needs, and keeps the box through its own repaints.
+
+/** What the hub hands the plan each time it paints. */
+export interface PlanHostContext {
+  /** The viewer's WHOLE list of actions, closed ones included: the plan
+   *  tidies itself against it, and a partial list would drop entries. */
+  actions: import("../../shared/schema/actions").LtkAction[];
+  viewerId: string;
+  readOnly: boolean;
+  colors: { done: string; overdue: string; open: string };
+  /** An action changed (its circle was pressed): save it, repaint. */
+  onChanged: (a: import("../../shared/schema/actions").LtkAction) => void;
+  /** Open the action in the dialog every card uses. */
+  onEdit: (a: import("../../shared/schema/actions").LtkAction) => void;
+}
+
+export interface PlanMount {
+  update: (ctx: PlanHostContext) => void;
+  destroy: () => void;
+}
+
+export type PlanRenderer = (host: HTMLElement, ctx: PlanHostContext) => PlanMount;
+
 export interface HubPrefs {
   /** (2026-09-23: no longer written — the Actions tab always opens on me;
    *  still parsed so older blobs load.) */
@@ -71,6 +97,9 @@ export interface HubPrefs {
   person: string;
   /** The viewer's default site / department / area (cascading). */
   org: OrgScope;
+  /** How the viewer's own Actions tab is grouped, as last chosen
+   *  (2026-12-24); absent = by source. */
+  actionsGroup?: "source" | "person" | "plan";
   view: "day" | "week";
   weekStart: 0 | 1; // Sun | Mon
   dayStart: number; // first visible hour
@@ -327,6 +356,8 @@ export function parsePrefs(raw: string | null | undefined): HubPrefs {
       if (kind === "department") d.org.department = value;
       if (kind === "area") d.org.area = value;
     }
+    const group = asStr(o.actionsGroup);
+    if (group === "source" || group === "person" || group === "plan") d.actionsGroup = group;
     const act = (o.actions ?? null) as Record<string, unknown> | null;
     if (act && typeof act === "object") {
       const ak = asStr(act.kind);

@@ -20,6 +20,7 @@ export interface Ben_ltkuserprefsesBase {
   ben_helpseen?: string;
   ben_ltkuserprefsid: string;
   ben_name?: string;
+  ben_plan?: string;
   ben_preferences?: string;
   ben_userid: string;
   importsequencenumber?: number;

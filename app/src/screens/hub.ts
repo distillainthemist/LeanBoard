@@ -10,6 +10,7 @@ import {
   parsePrefs,
   parseProtectedTimes,
 } from "../../../controls/LeanHub/types";
+import type { PlanMount } from "../../../controls/LeanHub/types";
 import { boardChannelKey, LtkAction, parseActionsJson } from "../../../shared/schema/actions";
 import { priorityOfKey } from "../../../shared/schema/actionLinks";
 import { effectiveTabs } from "../../../shared/schema/hubTabs";
@@ -20,7 +21,7 @@ import { boardHash, boardUrl, hasPendingDocView, hasPendingPrioritiesView, hasPe
 import { currentViewer, detectHost } from "../runtime";
 import { readTaskCount } from "../taskBadge";
 import { tabFronted } from "../store/changes";
-import { actionsForViewer, openActions, openActionsInOrg, upsertActions } from "../store/actions";
+import { actionsForViewer, actionsRaisedBy, openActions, openActionsInOrg, upsertActions } from "../store/actions";
 import { scopeToken } from "../actions/orgStamp";
 import { canViewBoard, listBoards } from "../store/boards";
 import { selfHealCatalog } from "../store/catalog";
@@ -301,14 +302,68 @@ export function mountHub(parent: HTMLElement): () => void {
       },
       // merge, not overwrite: other areas (Priorities view prefs) keep
       // their own keys in the same ben_preferences JSON
-      onPrefs: (prefs) =>
-        hosted
-          ? void mergeUserPrefs(viewerId, prefs as unknown as Record<string, unknown>)
-          : console.log("demo: prefs", prefs),
+      onPrefs: (prefs) => {
+        // the sitting's own copy too (2026-12-24): coming back to the hub
+        // paints from it first, and without this a grouping chosen a
+        // moment ago ("My plan") showed as the one before until the
+        // fresh read landed
+        if (hubCache !== null) {
+          let held: Record<string, unknown> = {};
+          try {
+            const o = JSON.parse(hubCache.prefsRaw || "{}") as unknown;
+            if (o && typeof o === "object" && !Array.isArray(o)) held = o as Record<string, unknown>;
+          } catch {
+            held = {};
+          }
+          hubCache.prefsRaw = JSON.stringify({ ...held, ...(prefs as unknown as Record<string, unknown>) });
+        }
+        if (hosted) void mergeUserPrefs(viewerId, prefs as unknown as Record<string, unknown>);
+        else console.log("demo: prefs", prefs);
+      },
       onProtected: (times) =>
         hosted && site !== ""
           ? void saveProtectedTimes(site, JSON.stringify(times))
           : console.log("demo: protected", times),
+    });
+    // "My plan" (2026-12-24): the viewer's own GTD view of their
+    // actions. The view and its store are a chunk of their own, loaded
+    // when the grouping is first chosen; with no host the plan is kept
+    // in memory, so the demo and a harness can show it.
+    let demoPlan = "";
+    const planSource = {
+      load: () => (hosted ? import("../store/plan").then((m) => m.planJsonOf(viewerId)) : Promise.resolve(demoPlan)),
+      change: (apply: (raw: string) => string) =>
+        hosted
+          ? import("../store/plan").then((m) => m.changePlan(viewerId, apply))
+          : Promise.resolve((demoPlan = apply(demoPlan))),
+      // the demo's actions are all the viewer's own, so one is shown as
+      // if raised for someone else: the line then has a row to show
+      raised: () =>
+        hosted
+          ? actionsRaisedBy(viewerId)
+          : Promise.resolve(
+              parseActionsJson(JSON.stringify(ACTIONS)).map((a, k) =>
+                k === 0 ? { ...a, id: `${a.id}-held`, assignees: [{ whoId: "demo-other", who: "Sam Patel", done: false }] } : a
+              )
+            ),
+    };
+    view.setPlanRenderer((box, ctx) => {
+      let mount: PlanMount | null = null;
+      let latest = ctx;
+      let gone = false;
+      void import("../plan/planView").then((m) => {
+        if (!gone) mount = m.mountPlan(box, latest, planSource);
+      });
+      return {
+        update: (c) => {
+          latest = c;
+          mount?.update(c);
+        },
+        destroy: () => {
+          gone = true;
+          mount?.destroy();
+        },
+      };
     });
     view.setTheme(appTheme());
     // no title bar — the tabs are the hub's top edge

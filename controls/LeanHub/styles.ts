@@ -320,6 +320,9 @@ export const LEANHUB_CSS = `
   color: var(--ltk-muted);
   padding: 10px 2px 2px;
 }
+/* "My plan" (2026-12-24): its columns take the tab's whole width */
+.ltk-lh-actions.ltk-lh-actions-plan { max-width: none; }
+.ltk-lh-plan { min-width: 0; }
 /* an action is drawn by the shared row (.ltk-action-row, baseCss): the
    hub has no row styles of its own since 2026-12-23 */
 .ltk-lh-actions .ltk-action-row { min-height: 44px; border-radius: 8px; }
@@ -416,7 +419,10 @@ export const LEANHUB_CSS = `
   .ltk-lh-compose { flex-wrap: wrap; }
   .ltk-lh-compose-issue { flex: 1 1 100%; }
   .ltk-lh-compose-due { flex: 1 1 auto; width: auto; min-width: 0; }
-  .ltk-lh-fchips-row { flex-wrap: nowrap; overflow-x: auto; scrollbar-width: none; padding-bottom: 2px; }
+  /* flex: none — the tab is a column with a height limit, and a row
+     that scrolls sideways has no minimum height of its own: under a
+     long list it was squeezed to a sliver (seen 2026-12-24) */
+  .ltk-lh-fchips-row { flex: none; flex-wrap: nowrap; overflow-x: auto; scrollbar-width: none; padding-bottom: 2px; }
   .ltk-lh-fchips-row::-webkit-scrollbar { display: none; }
   .ltk-lh-fchips-row .ltk-lh-bar-gap { display: none; }
   .ltk-lh-fchip { flex: none; white-space: nowrap; }

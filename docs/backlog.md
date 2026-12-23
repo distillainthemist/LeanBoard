@@ -5,7 +5,7 @@ its decision date and enough context to pick it up cold. The phase plans
 (`leanboard-phase5-plan.md`, `leanboard-standard-documents-plan.md`)
 stay the design detail; this is the queue.
 
-## Built, not released: the hub's Actions tab; its personal plan still to walk (Ben, 2026-12-23)
+## Built, not released: the hub's Actions tab and the personal plan (Ben, 2026-12-23 and 24)
 
 Three questions from Ben, answered from the code, then walked one
 decision a message. Planned work: every item is decided before any of
@@ -69,6 +69,36 @@ Inbox; contexts start from "At desk", "On the floor", "In a meeting",
 "Raised by you, held by others" shows once the line has been opened
 (it is the read); the plan is read when "My plan" is opened, one narrow
 read, not at the hub's start (I had told Ben it would cost no read).
+
+**The personal plan is BUILT (2026-12-24), not released.** Its one new
+column, `ben_ltkuserprefs.ben_plan`, was deployed to dev on Ben's
+sign-in (the deploy log reads "column ben_ltkuserprefs.ben_plan
+created", "schema deploy complete") and the app's types regenerated; so
+THE NEXT RELEASE CARRIES SCHEMA: production imports the managed
+solution first, then installs the app. Green at the commit: both
+typechecks, seven gates, 2,806 tests (48 of them the plan's:
+`planModel.test.ts`, `planWiring.test.ts`); UAT-ACT-026 and 027. Seen in the app's
+demo mode by real presses and drags, the plan kept in memory: the five
+columns at 1,440 px, a drag from Inbox onto a context under Next and
+onto other columns, the drop on "Not before" and its day box, a late
+action staying on show with its day noted, the card menu, the add line
+landing in the Inbox, the contexts editor (remove, add, Save), the
+"Raised by you" line with a row, "Reviewed", the page of groups at
+820 px and at a phone's width, and the board's own kanban still
+dragging after its card was lifted into `shared/ui/actionCard.ts`. NOT
+seen: anything saved to Dataverse, the plan after a reload, a second
+window, another person's view of a planned action, a real "raised by
+you" read, touch. Found and mended on the way: on a phone the hub's
+chip row was squeezed to a sliver once the list under it was long
+(`flex: none`); the hub's session copy of the preferences did not keep
+a choice made in the sitting; a card repeated an issue-only action's
+words (the row's rule, now the card's too, on every board). Decided
+while building, none asked: five columns need 1,000 px of the view's
+own width (a 1,024 px window gets the page of groups); a context is
+dropped onto under Next, and its chip shows only on a card that is not
+under its heading; the contexts editor is a popup with Save and Cancel;
+at most 12 contexts of 24 characters; the day box says when a late
+action will stay on show.
 
 ## To do: two people editing one card at the same time (Ben, 2026-12-21)
 

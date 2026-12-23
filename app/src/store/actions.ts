@@ -203,6 +203,17 @@ export async function openActions(onPage?: (soFar: LtkAction[]) => void): Promis
 /** How many rows the whole-company scope asks for at a time. */
 const SCOPE_PAGE = 500;
 
+/** Open actions this person RAISED (the personal plan's "Raised by you,
+ *  held by others", 2026-12-24), from who raised each action
+ *  (`ben_createdby`, stamped at the first save). Read only when that
+ *  line is opened; whose they are is the plan's rule (`heldByOthers`). */
+export async function actionsRaisedBy(whoId: string): Promise<LtkAction[]> {
+  if (whoId === "") return [];
+  await whenSettled();
+  const rows = await allWhere(Ben_ltkactionsService.getAll, `${OPEN_ACTIONS} and ${eq("ben_createdby", whoId)}`);
+  return visible(rows.map(actionFromRow));
+}
+
 /** The organisation scope, filtered BY THE SERVER (programme E13,
  *  2026-11-25): the open actions whose assignees sit at `token`'s org
  *  (actions/orgStamp.ts `scopeToken`), and those RAISED there. Until

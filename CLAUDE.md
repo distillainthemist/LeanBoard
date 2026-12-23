@@ -924,6 +924,37 @@ workflow (the asset is replaced) and import again.
     of them. Its mount is a lazy chunk, so `captureList.test.ts` holds
     its setters. A row's cells keep keys the card does not draw (a
     column since removed), on a read and on a save.
+  - **The personal plan** (`app/src/plan/`, 2026-12-24; architecture
+    §3.14; the walk, P1 to P6, is in `docs/backlog.md`). "My plan" on
+    the hub's Actions tab is ONE person's own GTD view of their actions
+    (Ben: "definitely … a GTD framework (not ZTD)", "a personal view of
+    how they are working to get actions done"). **IT NEVER CHANGES AN
+    ACTION** beyond what every card can do (the circle, the dialog) and
+    no other person's screen reads it: never add a road from `plan/` to
+    the actions store, never draw a plan's list, context or day on a
+    board, and never give it a Today list or a daily limit (those are
+    ZTD's, offered and refused). Four fixed lists; THE INBOX IS NOT
+    STORED (no entry = Inbox). An action late or due today ALWAYS shows,
+    whatever "not before" day was set (`pressing`): never weaken that,
+    it is what keeps a personal day from hiding late work. Every rule
+    is pure (`plan/model.ts`); the one value is
+    `ben_ltkuserprefs.ben_plan`, written by `changePlan`
+    (`store/plan.ts`) over the plan AS IT STANDS and tidied there
+    against the person's WHOLE list (`tidy`: a partial list would drop
+    entries). The view and its store are a chunk of their own, imported
+    dynamically by `screens/hub.ts`; the hub (`controls/LeanHub`) knows
+    nothing of lists, hands the host a box (`setPlanRenderer`) and
+    keeps it through its own repaints. Columns need 1,000 px of the
+    view's OWN width, else the page of groups. A review that is due is
+    said in grey and never by a message. Privacy is APP-LEVEL: the row
+    stays readable through Dataverse; say so when asked. Left out, said
+    to Ben: placing several actions at once, a guided review, a "track
+    this" mark on single raised actions, own lists.
+    **A CARD is drawn by `actionCard` (`shared/ui/actionCard.ts`) and
+    nowhere else**, as a row is by `actionRow`: it was lifted out of the
+    Actions card's kanban for the plan's columns. Its Issue shows only
+    over an action's own words, the row's rule. `planWiring.test.ts`
+    holds all of this.
   - **The top bar's way out.** Home is on every operational screen and
     means one thing: the hub, on the tab last used. An INITIATIVE's
     board shows "‹ Back" too (to where it was opened from, a priority's
@@ -1240,7 +1271,8 @@ day; the plan document holds every decision.
 - docs/cadence-current-state-plan-2026-11.md — the Utilities app and
   its first tool, decisions, the Phase 0 calendar probe, the tweaks.
 - docs/backlog.md — decisions of record and the open queue; its head
-  carries the current state and the recent decisions.
+  carries the current state and the recent decisions; the walk of the personal plan
+  (2026-12-24, P1 to P6) is there, not in a plan document of its own.
 
 - docs/sharepoint-writes.md — the SP write cookbook (VULI vs connector
   patch, moderation, dates-in-locale vs ISO).

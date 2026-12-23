@@ -12,10 +12,11 @@ import { selectInput } from "../../shared/ui/dialog";
 import { parsePrompts, Prompts, renderGhost, renderTitleBar } from "../../shared/ui/chrome";
 import { renderKebab } from "../../shared/ui/menu";
 import {
-  pdcaDisc, actionRow, completeCircle, openActionDialog, confidentialGlyph, commentGlyph, movedGlyph, partsChip, supportFlag } from "../../shared/ui/actionUi";
+  actionRow, completeCircle, openActionDialog, supportFlag } from "../../shared/ui/actionUi";
 import { makeInteractive } from "../../shared/interact/drag";
+import { actionCard } from "../../shared/ui/actionCard";
 import { cssForSubtree, htmlToPng, htmlToSvg, saveSvg, SnapshotScheduler } from "../../shared/export/png";
-import { alignPdca, assigneesLabel, isShared, pdcaOf, ActionStatus, isOverdue, LtkAction, newAction, partsOutstanding, partsTitle, RECENT_DONE_DAYS, recentlyDone, supportLabel } from "../../shared/schema/actions";
+import { alignPdca, assigneesLabel, isShared, pdcaOf, ActionStatus, isOverdue, LtkAction, newAction, partsOutstanding, partsTitle, RECENT_DONE_DAYS, recentlyDone } from "../../shared/schema/actions";
 import { todayIso } from "../../shared/schema/id";
 import { applyEndorsementRule } from "../../shared/schema/actionEndorsement";
 import { endorsementFor } from "../../shared/ui/actionLinkProvider";
@@ -974,86 +975,22 @@ export class ActionBoardEditor {
     return board;
   }
 
+  /** The card every kanban column draws: `actionCard` (shared/ui), which
+   *  the hub's personal plan draws too (2026-12-24). This board adds only
+   *  what is its own: the tag of a card's home, what "by person" says in
+   *  place of the names, and the drag. */
   private renderKanbanCard(a: LtkAction, columnKey = ""): HTMLElement {
-    const card = helpName("shared.actions.card", el("div", "ltk-ab-card"));
-    if (this.readOnly) card.classList.add("ltk-readonly");
-    // left edge colour signals state (inline for Safari)
-    const edge =
-      a.status === "done"
-        ? this.doneColor()
-        : isOverdue(a)
-          ? this.overdueColor()
-          : this.openColor();
-    card.style.borderLeftColor = edge;
-
-    // top row: complete circle beside the issue tag (or standing alone)
-    const head = el("div", "ltk-ab-card-head");
-    const circle = completeCircle(a, this.doneColor(), () => this.commit(), this.readOnly);
-    head.appendChild(circle);
-    head.appendChild(pdcaDisc(pdcaOf(a), 16));
-    const lock = confidentialGlyph(a);
-    if (lock) head.appendChild(lock);
-    const moved = movedGlyph(a);
-    if (moved) head.appendChild(moved);
-    const said = commentGlyph(a);
-    if (said) head.appendChild(said);
-    // needs support: a chip in the card's top row (issue review
-    // 2026-12-17, issue 8); the left edge keeps meaning done / overdue
-    if (a.escalated) head.appendChild(supportFlag());
-    if (this.grouping() !== "issue" && a.issue.trim() !== "") {
-      head.appendChild(el("div", "ltk-ab-card-issue", a.issue));
-    }
-    card.appendChild(head);
-    // which home it belongs to, when the card shows several
     const sec = this.sectionOf?.(a) ?? null;
-    if (sec && sec.label !== "") {
-      const tag = el("div", "ltk-ab-card-tag", sec.label);
-      tag.title = sec.label;
-      card.appendChild(tag);
-    }
-
-    const desc = el(
-      "div",
-      "ltk-ab-card-desc" + (a.status === "done" ? " ltk-ab-done" : ""),
-      a.description || a.issue
-    );
-    card.appendChild(desc);
-
-    const meta = el("div", "ltk-ab-card-meta");
-    // by person the column already names them: a shared action says who
-    // ELSE is on it and whether this person's own part is done
-    const byPerson = this.grouping() === "person";
-    const whoEl = el("span", undefined, byPerson ? (isShared(a) ? `with ${a.assignees.length - 1} other${a.assignees.length === 2 ? "" : "s"}` : "") : assigneesLabel(a, "Unassigned"));
-    if (byPerson && isShared(a)) whoEl.title = assigneesLabel(a, "Unassigned");
-    meta.appendChild(whoEl);
-    if (byPerson && isShared(a) && a.status !== "done" && partDoneBy(a, columnKey)) {
-      const mine = el("span", "ltk-ab-partdone", "✓ part done");
-      mine.title = "This person has done their part; the action closes when everyone has";
-      meta.appendChild(mine);
-    }
-    // a shared action: how many parts are done, who is still to do it
-    const parts = partsChip(a);
-    if (parts) meta.appendChild(parts);
-    // supporters: a count on the card, the names in its tooltip
-    const support = supportLabel(a);
-    if (support !== "") {
-      const sup = el("span", "ltk-ab-support", `＋${(a.supporters ?? []).length}`);
-      sup.title = support;
-      meta.appendChild(sup);
-    }
-    if (a.status === "verify") {
-      const verify = el("span", "ltk-ab-verify", "◐");
-      verify.title = "Awaiting endorsement";
-      verify.appendChild(el("span", "ltk-ab-verify-words", " awaiting endorsement"));
-      meta.appendChild(verify);
-    }
-    if (a.due !== "") {
-      const dueEl = el("span", undefined, `Due ${a.due}`);
-      if (isOverdue(a)) dueEl.style.color = this.overdueColor();
-      meta.appendChild(dueEl);
-    }
-    card.appendChild(meta);
-
+    const card = actionCard(a, {
+      doneColor: this.doneColor(),
+      overdueColor: this.overdueColor(),
+      openColor: this.openColor(),
+      readOnly: this.readOnly,
+      showIssue: this.grouping() !== "issue",
+      tag: sec?.label ?? "",
+      ...(this.grouping() === "person" ? { byPerson: { partDone: partDoneBy(a, columnKey) } } : {}),
+      onChanged: () => this.commit(),
+    });
     if (!this.readOnly) this.attachDrag(card, a, columnKey);
     return card;
   }

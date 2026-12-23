@@ -291,6 +291,12 @@ export const TABLES = [
       // stage 4 kept it inside ben_preferences, whose 4,000 characters
       // every other area shares.
       ben_helpseen: { ...memo(100000), display: "Help: screens opened (JSON)" },
+      // The personal plan (Ben, 2026-12-24): how ONE person is working
+      // through their own actions, GTD's way: which of their actions sit
+      // in Next, Waiting for or Someday, each one's context and "not
+      // before" day, their contexts, and the day they last reviewed.
+      // Nothing on an action changes and nobody else's screen reads it.
+      ben_plan: { ...memo(100000), display: "Personal plan (JSON)" },
     },
     key: ["ben_userid"],
   },

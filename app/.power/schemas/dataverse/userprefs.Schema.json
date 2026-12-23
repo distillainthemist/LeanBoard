@@ -61,6 +61,14 @@
           "x-ms-dataverse-primary-name": true,
           "maxLength": 100
         },
+        "ben_plan": {
+          "type": "string",
+          "title": "Personal plan (JSON)",
+          "x-ms-dataverse-attribute": "ben_plan",
+          "x-ms-dataverse-type": "MemoType",
+          "x-ms-schema-name": "ben_plan",
+          "maxLength": 100000
+        },
         "ben_preferences": {
           "type": "string",
           "title": "Preferences (JSON)",

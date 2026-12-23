@@ -172,7 +172,8 @@ model section) — the canvas/PCF sections there are historical.
   settings (period definition, the status rule's recency days and
   state colours — §3.3a), and `ben_helpwords`, the app's own help words
   and links (§3.11). A person's `ben_ltkuserprefs` row carries
-  `ben_helpseen`, the screens they have opened help on (§3.11).
+  `ben_helpseen`, the screens they have opened help on (§3.11), and
+  `ben_plan`, their personal plan (§3.14).
   **Cascaded priorities:** `ben_ltkpillar` (with `ben_fromperiod` /
   `ben_toperiod` = the span it is in force, and `ben_succeedsjson` = the
   rows it FOLLOWS, a JSON list of ids — one for a rename, several for a
@@ -1379,6 +1380,62 @@ callouts placed, 206 written. Stage 4 (the dot) was built the same day.
   one column `ben_helpseen` of every preferences row (`allHelpSeen`),
   counts a person once a screen (`countSeen`) and shows no names; its
   "of how many" is the roster.
+
+### 3.14 The personal plan (`app/src/plan/`, 2026-12-24)
+
+"My plan" on the hub's Actions tab: ONE person's own GTD view of their
+actions. Ben's frame: "a personal view of how they are working to get
+actions done" — nothing on an action changes, and no other person's
+screen reads a plan. The decisions (P1 to P6) are in `backlog.md`.
+
+- **What it is.** Four fixed lists, GTD's own — Inbox, Next, Waiting
+  for, Someday / Maybe — each person's own contexts, a personal "not
+  before" day, and the day of the last weekly review. There is no Today
+  list: GTD's calendar is My day and its projects are the "By source"
+  groups. THE INBOX IS NOT STORED: an action with no entry is in it, so
+  an action someone assigns arrives there by itself.
+- **Where it is kept.** One JSON value on the person's own row,
+  `ben_ltkuserprefs.ben_plan` (100,000 characters; refused at 95,000):
+  `{ e: { <action id>: { l, c?, b? } }, c?: [{ id, n }], r? }` — list,
+  context id, "not before" day; the contexts; the review date. It is
+  read when "My plan" is opened (`planJsonOf`, one narrow read) and
+  never at the hub's start. A change is laid over the plan AS IT STANDS
+  at the write (`changePlan`: read, apply, save; one person's writes
+  queued), so the same person in two windows does not undo themselves,
+  and it is tidied there (`tidy`) against the person's WHOLE list of
+  actions: an entry goes once its action is no longer theirs or has
+  been closed for more than a day (a day, so "Completed. Undo" finds
+  its place).
+- **The rules are pure** (`plan/model.ts`). `columnOf` is where an
+  action stands today; `pressing` is the rule that an action late or
+  due today ALWAYS shows, whatever "not before" day was set
+  (`overruledDay` lets the card say so); a context is stored by its id,
+  so a rename touches no action, and deleting one sends its actions to
+  "No context", never off the plan; `heldByOthers` is "Raised by you,
+  held by others", found from `ben_createdby` by one read made only
+  when that line is opened (`actionsRaisedBy`, through the actions
+  store's own visibility filter), nothing stored.
+- **How it is drawn** (`plan/planView.ts`, a chunk of its own with
+  `planCss.ts`; the hub's screen imports both dynamically). Five
+  columns where the view's OWN width allows 1,000 px — Inbox and Next
+  wide with the board's card, then Waiting for, Not before and Someday
+  / Maybe narrow with a one-line card — and one page of groups
+  otherwise (a phone, a split pane). A card is dragged between columns
+  (`makeInteractive`, the kanban's own helper) or onto a context under
+  Next; a card's ⋮ menu (`openMenu`) moves it, sets its context and its
+  day, for touch and the narrow layout. The detailed card is
+  `actionCard` (`shared/ui/actionCard.ts`), LIFTED out of the Actions
+  card's kanban on the same day so that two surfaces draw one card; a
+  row is `actionRow`.
+- **The hub's part** (`controls/LeanHub`). The hub knows nothing of
+  lists: it offers a third grouping, "My plan", on the viewer's own
+  list only, hands the host a box and a `PlanHostContext`
+  (`setPlanRenderer`) and keeps that box through its own repaints, so a
+  repaint of the hub does not read the plan again. The grouping last
+  chosen is remembered (`HubPrefs.actionsGroup`).
+- **Privacy is app-level.** No screen but the person's own reads
+  `ben_plan`; the row stays readable through Dataverse like every
+  other. Say so when asked.
 
 ## 4. The document management system
 
