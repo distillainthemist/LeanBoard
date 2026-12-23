@@ -38,6 +38,26 @@ reached, so the shared part, another person's scope and organisation
 scope are recorded as not stated). The walk of the personal plan
 follows, one decision a message.
 
+**The personal plan: the walk** (planned work, every item decided
+before any of it is built). Ben's frame, 2026-12-24: "definitely … a GTD
+framework (not ZTD)", and "this is a personal view of how they are
+working to get actions done" — so nothing on the action changes and
+nobody else sees a person's plan. Found before the walk: each person
+already has a row of their own (`ben_ltkuserprefs`, where `ben_helpseen`
+is kept) that the hub reads at start (`userPrefsAndHelp`), so a plan
+column there costs no extra read. Already in LeanBoard, so not lists of
+the plan: GTD's calendar (My day: Late, Due today, Due this week) and
+its projects (the "By source" groups).
+
+| # | Decision | Ben's answer |
+|---|----------|--------------|
+| P1 | Which lists | **Four, GTD's own, fixed and the same for everyone: Inbox (any action not yet placed; nothing stored), Next, Waiting for, Someday / Maybe. No Today list** (2026-12-24). First answered "Choice 1" to five lists with a Today; then corrected to GTD, which has no daily list. The ZTD daily limit is dropped with it. The stored value is a list's key, so own lists could come later. |
+| P2 | Contexts | open |
+| P3 | A personal "do on" day (GTD's tickler) | open |
+| P4 | "Waiting for" and the actions a person raised for others | open |
+| P5 | The weekly review | open |
+| P6 | The phone | open |
+
 ## To do: two people editing one card at the same time (Ben, 2026-12-21)
 
 "In general, add the backlog identify risks of people simultaneously
