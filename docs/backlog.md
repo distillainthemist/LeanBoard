@@ -56,7 +56,19 @@ its projects (the "By source" groups).
 | P3 | A personal "not before" day (GTD's tickler) | **Yes, kept in the plan only** (2026-12-24). The action leaves Next for a closed "Not before · n" line and returns on its day to the list it came from. An action overdue or due today ALWAYS shows, whatever day was set: a personal day never hides late work. The action's own Due and Start are not touched (Start draws its bar on the Gantt). |
 | P4 | "Waiting for" and the actions a person raised for others | **What the person places there, plus a separate closed line under it, "Raised by you, held by others · n"** (2026-12-24). Found from `ben_createdby` (already stamped on every action, `stampVisibility`), read only when the line is opened, nothing stored; its rows have no circle, show who holds the action and its due date, and open it. Kept apart because "raised by" is whoever typed the action, and a meeting's leader types many they do not wait on. A "track this" mark on single ones was offered as a later addition. |
 | P5 | The weekly review | **A line and a count** (2026-12-24): the Inbox count on the plan, and "Last reviewed … " with a "Reviewed" button; one date stored in the plan. No guided walk (offered; the largest single piece; can be built on this later). The reminder is on screen only, never a message, and shows in grey, not a status colour. |
-| P6 | How the plan is shown and an action is placed (widened from "the phone") | **Columns, over the recommendation of one page of groups** (2026-12-24): "I like the four columns, with most detail on the Inbox and next, and a simple card on Waiting For / Not Before / Someday. On a mobile, have the second layout." So: a detailed card in Inbox and Next, a simple card in the other three, drag between columns, and the one page of groups where the columns do not fit. Found in the code: the boards' kanban card is private to `controls/ActionBoard/editor.ts` (`renderKanbanCard`), so a detailed card that looks like theirs means lifting it into `shared/ui`, not copying it. STILL OPEN inside this item: where "Not before" sits, since he named five places and four columns. |
+| P6 | How the plan is shown and an action is placed (widened from "the phone") | **Columns, over the recommendation of one page of groups** (2026-12-24): "I like the four columns, with most detail on the Inbox and next, and a simple card on Waiting For / Not Before / Someday. On a mobile, have the second layout." So: a detailed card in Inbox and Next, a simple card in the other three, drag between columns, and the one page of groups where the columns do not fit. Found in the code: the boards' kanban card is private to `controls/ActionBoard/editor.ts` (`renderKanbanCard`), so a detailed card that looks like theirs means lifting it into `shared/ui`, not copying it. "Not before" is a column of its own: **five across, Inbox and Next wide, then Waiting for, Not before and Someday / Maybe as three narrow columns** (2026-12-24, "Option 1"); where the pane is too narrow for five, by its own measured width, the page of groups. A small menu on each card sets its context and its "not before" day and moves it, for touch and for the narrow layout; dropping a card on "Not before" asks for the day. Left out of this version, said to Ben: placing several actions at once. |
+
+**The walk of the personal plan is complete (P1 to P6, 2026-12-24).**
+Rules I am settling myself while building, each to be said to Ben in
+the build-order message: the plan holds the open actions ASSIGNED to
+the person whose own part is not done (not what they support); an entry
+is dropped once its action has been closed for a day, or is no longer
+theirs; the add line stays above the plan and what it adds lands in the
+Inbox; contexts start from "At desk", "On the floor", "In a meeting",
+"On a call"; the grouping last chosen is remembered; the count on
+"Raised by you, held by others" shows once the line has been opened
+(it is the read); the plan is read when "My plan" is opened, one narrow
+read, not at the hub's start (I had told Ben it would cost no read).
 
 ## To do: two people editing one card at the same time (Ben, 2026-12-21)
 
