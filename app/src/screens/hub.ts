@@ -330,11 +330,12 @@ export function mountHub(parent: HTMLElement): () => void {
     // when the grouping is first chosen; with no host the plan is kept
     // in memory, so the demo and a harness can show it.
     let demoPlan = "";
+    const planParts = () => import("../plan/entry");
     const planSource = {
-      load: () => (hosted ? import("../store/plan").then((m) => m.planJsonOf(viewerId)) : Promise.resolve(demoPlan)),
+      load: () => (hosted ? planParts().then((m) => m.planJsonOf(viewerId)) : Promise.resolve(demoPlan)),
       change: (apply: (raw: string) => string) =>
         hosted
-          ? import("../store/plan").then((m) => m.changePlan(viewerId, apply))
+          ? planParts().then((m) => m.changePlan(viewerId, apply))
           : Promise.resolve((demoPlan = apply(demoPlan))),
       // the demo's actions are all the viewer's own, so one is shown as
       // if raised for someone else: the line then has a row to show
@@ -351,7 +352,7 @@ export function mountHub(parent: HTMLElement): () => void {
       let mount: PlanMount | null = null;
       let latest = ctx;
       let gone = false;
-      void import("../plan/planView").then((m) => {
+      void planParts().then((m) => {
         if (!gone) mount = m.mountPlan(box, latest, planSource);
       });
       return {

@@ -8,14 +8,14 @@
 // window's change. Only the column is written, so nothing of any other
 // area on the row is touched.
 
-import { Ben_ltkuserprefsesService } from "../generated/services/Ben_ltkuserprefsesService";
+import { userPrefsService } from "./config";
 import { allWhere, eq, upsertWhere } from "./dv";
 import { track } from "./inflight";
 
 /** The person's plan as it is kept ("" = none yet). One narrow read. */
 export async function planJsonOf(whoId: string): Promise<string> {
   if (whoId === "") return "";
-  const rows = await allWhere(Ben_ltkuserprefsesService.getAll, eq("ben_userid", whoId), ["ben_plan"]);
+  const rows = await allWhere(userPrefsService.getAll, eq("ben_userid", whoId), ["ben_plan"]);
   return rows[0]?.ben_plan ?? "";
 }
 
@@ -33,7 +33,7 @@ export function changePlan(whoId: string, apply: (raw: string) => string): Promi
     const next = apply(was);
     if (next === was) return was;
     await upsertWhere(
-      Ben_ltkuserprefsesService,
+      userPrefsService,
       eq("ben_userid", whoId),
       (row) => row.ben_ltkuserprefsid,
       { ben_userid: whoId, ben_name: whoId, ben_plan: next }

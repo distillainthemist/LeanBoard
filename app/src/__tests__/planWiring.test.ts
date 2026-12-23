@@ -67,9 +67,13 @@ describe("the plan never changes an action", () => {
 });
 
 describe("the plan loads only when it is asked for", () => {
-  it("is a dynamic import in the hub's screen, with its store", () => {
-    expect(hubScreen).toContain('import("../plan/planView")');
-    expect(hubScreen).toContain('import("../store/plan")');
+  it("is ONE dynamic import in the hub's screen, the view and its store together", () => {
+    expect(hubScreen).toContain('import("../plan/entry")');
+    // a second import made a second chunk, and the shell carries every
+    // chunk's name: it stood 0.1 kB over its ceiling
+    expect(hubScreen.match(/import\("\.\.\/(plan|store\/plan)[^"]*"\)/g)).toHaveLength(1);
+    // and the view brings none of the Priorities screen's helpers with it
+    expect(view).not.toContain("priorities/dialogs");
     expect(hubScreen).not.toMatch(/^import .* from "\.\.\/plan\//m);
     expect(hubScreen).not.toMatch(/^import .* from "\.\.\/store\/plan"/m);
   });

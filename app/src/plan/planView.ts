@@ -17,12 +17,12 @@ import { makeInteractive } from "../../../shared/interact/drag";
 import { actionCard } from "../../../shared/ui/actionCard";
 import { actionRow, completeCircle } from "../../../shared/ui/actionUi";
 import { draggableRow } from "../../../shared/ui/dragList";
+import { openDialog } from "../../../shared/ui/dialog";
 import { assigneesLabel, isOverdue, type LtkAction } from "../../../shared/schema/actions";
 import { isoLocal } from "../../../shared/schema/recurrence";
 import { ACTIONBOARD_CSS } from "../../../controls/ActionBoard/styles";
 import type { PlanHostContext, PlanMount } from "../../../controls/LeanHub/types";
 import { closeMenus, openMenu, openPopover, type MenuEntry } from "../menu";
-import { modal } from "../priorities/dialogs";
 import { PLAN_CSS } from "./planCss";
 import {
   addContext,
@@ -246,7 +246,26 @@ export function mountPlan(host: HTMLElement, first: PlanHostContext, source: Pla
   const editContexts = (): void => {
     let draft: Plan = { ...plan, contexts: [...contextsOf(plan)] };
     const use = contextUse(plan);
-    const m = modal(document.body, "Your contexts");
+    // the dialog every card's own forms use (shared/ui/dialog.ts), over
+    // the hub: it is in the hub's chunk already, where the Priorities
+    // screen's modal would have brought that screen's helpers with it
+    const m = openDialog({
+      host: (root.closest(".ltk-root") as HTMLElement | null) ?? document.body,
+      title: "Your contexts",
+      maxWidth: 460,
+      buttons: [
+        { label: "Cancel", kind: "secondary", onClick: () => m.close() },
+        {
+          label: "Save",
+          kind: "primary",
+          onClick: () => {
+            const set = contextsOf(draft);
+            m.close();
+            mutate((p) => setContexts(p, set));
+          },
+        },
+      ],
+    });
     const list = el("div");
     const refusal = el("div", "app-plan-refusal");
     refusal.setAttribute("role", "alert");
@@ -322,17 +341,6 @@ export function mountPlan(host: HTMLElement, first: PlanHostContext, source: Pla
     add.addEventListener("click", doAdd);
     addRow.append(name, add);
     m.body.append(list, addRow, refusal);
-    const save = el("button", "app-btn app-btn-primary", "Save") as HTMLButtonElement;
-    save.type = "button";
-    const cancel = el("button", "app-link", "Cancel") as HTMLButtonElement;
-    cancel.type = "button";
-    save.addEventListener("click", () => {
-      const set = contextsOf(draft);
-      m.close();
-      mutate((p) => setContexts(p, set));
-    });
-    cancel.addEventListener("click", () => m.close());
-    m.footer.append(cancel, save);
     paintList();
   };
 

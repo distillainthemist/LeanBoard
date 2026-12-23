@@ -99,6 +99,13 @@ dropped onto under Next, and its chip shows only on a card that is not
 under its heading; the contexts editor is a popup with Save and Cancel;
 at most 12 contexts of 24 characters; the day box says when a late
 action will stay on show.
+THE SHELL CHUNK STANDS 75 BYTES UNDER ITS CEILING (27,594 of 27,669).
+The plan first put it 41 bytes over without touching `main.ts`: the
+shell carries the name of every chunk in its preload list, and the plan
+had made three (its view, its store, and the person-row service, which
+two chunks then shared). It is one chunk now (`plan/entry.ts`), and
+`store/plan.ts` reaches the service through `store/config.ts`. The next
+new chunk of any kind will need the shell's ceiling looked at.
 
 ## To do: two people editing one card at the same time (Ben, 2026-12-21)
 

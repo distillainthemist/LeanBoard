@@ -759,6 +759,13 @@ export async function userPrefsJson(whoId: string): Promise<string> {
   return (await userPrefsAndHelp(whoId)).prefs;
 }
 
+/** The person-row service, for `store/plan.ts` (2026-12-24). That file
+ *  is in a chunk loaded on demand; had it imported the generated service
+ *  itself, the service would have become a chunk of its own, shared by
+ *  two, and its name one more entry in the shell's preload list — which
+ *  put the shell 41 bytes over its ceiling. */
+export const userPrefsService = Ben_ltkuserprefsesService;
+
 /** The same ONE read, with the person's record of the screens they have
  *  opened help on beside it (a column of its own, `ben_helpseen`): the
  *  home screen hands that to the dot, so the dot costs no read. */

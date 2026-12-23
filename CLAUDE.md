@@ -944,7 +944,14 @@ workflow (the asset is replaced) and import again.
     entries). The view and its store are a chunk of their own, imported
     dynamically by `screens/hub.ts`; the hub (`controls/LeanHub`) knows
     nothing of lists, hands the host a box (`setPlanRenderer`) and
-    keeps it through its own repaints. Columns need 1,000 px of the
+    keeps it through its own repaints. ONE dynamic import
+    (`plan/entry.ts`), and `store/plan.ts` reaches the person-row
+    service through `store/config.ts` (`userPrefsService`): the shell
+    carries every chunk's NAME in its preload list, and three new
+    chunks put it 41 bytes over its ceiling with `main.ts` untouched.
+    It stands 75 bytes under. A NEW CHUNK ANYWHERE CAN FAIL THE SHELL:
+    read the chunk report's `index` line after adding a dynamic import.
+    Columns need 1,000 px of the
     view's OWN width, else the page of groups. A review that is due is
     said in grey and never by a message. Privacy is APP-LEVEL: the row
     stays readable through Dataverse; say so when asked. Left out, said
