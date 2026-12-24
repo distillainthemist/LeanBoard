@@ -1080,8 +1080,12 @@ this round's release) and the Power BI reload (decided and built after
 the walk). SOLUTION-CARRYING: `ben_plan`, `ben_sitesjson`,
 `ben_sitenamesjson`. Utilities unchanged. Dev held the tag's own build
 ("push-gate: OK — dist is v0.113.0, tree clean", "App pushed
-successfully") before the tag was pushed. The answers for the
-reporters: `issue-resolutions-2026-12-24.csv`, 18 rows.
+successfully") before the tag was pushed. Release run 51557662181
+green, its check that the managed solution carries the tag's app
+passed; three assets (`LeanBoardApp_v0.113.0.zip`,
+`LeanBoardUtilitiesApp_v0.113.0.zip`, `LeanBoard_v0.113.0_managed.zip`).
+The answers for the reporters: `issue-resolutions-2026-12-24.csv`, 18
+rows.
 
 | # | Final status | Release | Tested (Y/N, how) | Deviation from decision |
 |---|--------------|---------|-------------------|-------------------------|

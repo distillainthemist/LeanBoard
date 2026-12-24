@@ -185,7 +185,12 @@ text stood in `CLAUDE.md` until 2026-12-10 and is unchanged from it.
   Documents and Issues, and the Power BI line under "Things the
   browser will not tell you". The answers for the reporters:
   `docs/issue-resolutions-2026-12-24.csv`. UAT delta since v0.112.0:
-  280 cases, 68 source files.)
+  280 cases, 68 source files. THE WORKFLOW: Release run 51557662181
+  green, with its own check that the managed solution carries the
+  tag's app; three assets — `LeanBoardApp_v0.113.0.zip`,
+  `LeanBoardUtilitiesApp_v0.113.0.zip`, `LeanBoard_v0.113.0_managed.zip`;
+  Dev held the tag's own build ("push-gate: OK — dist is v0.113.0")
+  before the tag was pushed.)
   v0.112.0 (2026-12-22, app-only, no schema; Utilities unchanged.
   THREE PIECES OF WORK, cut at Ben's word ("Pass, cut the release"):
   THE ISSUE REVIEW OF 2026-12-22, `docs/issue-review-2026-12-22.md` (7
