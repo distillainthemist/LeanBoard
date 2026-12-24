@@ -527,6 +527,30 @@ Observed, not requested, while reading:
   completes nothing; the ⋮ no longer lists it. A proposed and a closed
   priority: their headers as before. One he does not manage: no button.
 
+### [12] Bookmark a filtered view of the Improvement tab
+
+- **Underlying need:** come back to the same cut of the initiatives (an
+  organisation, a year, a method, the Gantt) without setting the
+  filters again, and hand that cut to someone else.
+- **What the code check found:** the tab's view is ten things: the
+  organisation in scope, and `ImprovementView` (`sessionView.ts`):
+  year, PDCA stage, status, flagged only, method, team scope, process,
+  the view (list, tiles, Gantt) and the search. It is remembered for
+  the SITTING only. Hosted, the address bar does not follow the
+  filters, so the browser's own bookmark saves nothing. Priorities has
+  the answer already: "🔗 Copy link to this view" in its ⋮
+  (`priorities/viewLink.ts`, `links.ts` `prioritiesViewUrl`, launch
+  parameter `prview`, held for every mount by `launchHolder`).
+  Documents has saved views, kept by site in its own config. Launch
+  parameters are read in `links.ts`, a chunk of its own, so a new one
+  costs the shell nothing. Improvement has a ⋮ menu of its own.
+- **Options offered:** 1 "Copy link to this view" in Improvement's ⋮,
+  as Priorities has (fits P2, P7 and P1); 2 named views saved inside
+  the app for each person (fits P1, strains P7 and P8: it needs a place
+  to keep them and screens to manage them, for one report); 3 the tab
+  reopens as it was last left (fits P7; one view only, and nothing to
+  hand to another person); 4 nothing built.
+
 (to be written as each is decided)
 
 ## Tranches and order
