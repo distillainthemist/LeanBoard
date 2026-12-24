@@ -1035,7 +1035,7 @@ The order puts first what could NOT be seen before the push.
 | 5 | A link to a view of the Improvement tab, opened | 12 | **Passed** (Ben, 2026-12-24: "Pass next"; steps not stated one by one). NOT tested: a second person opening the link, and a mangled link |
 | 6 | Admin table: the Actions filter and the search | 15 | **Passed** (Ben, 2026-12-24: "Pass next"; steps not stated one by one). He was told that "In progress" and "Not started" are not offered, and did not object |
 | 7 | Admin table: a ticked set closed, and closed and copied; the list of initiatives | 16, 4, 6, 5 | **Passed** (Ben, 2026-12-24: "Pass next"; steps not stated one by one). Not stated: whether the list held enough initiatives to scroll, with a name on two lines (issue 5's own case), and whether a copy was made into another YEAR's initiative (issue 16's own case). SV's width of 1,158 px not tested |
-| 8 | A winning conditions card takes its board's site | 7 | |
+| 8 | A winning conditions card takes its board's site | 7 | **Passed** (Ben, 2026-12-24: "Pass next"; steps not stated one by one). Not stated: whether a kept area had a roster's row to lose. He was told a roster's row is removed and ticked again, and did not object |
 | 9 | "Complete…" in a priority's header | 18 | |
 | 10 | A template offered at some sites | 10 | |
 | 11 | A site's own names for the pillars | 13 | |
