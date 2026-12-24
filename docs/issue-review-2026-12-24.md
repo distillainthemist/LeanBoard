@@ -664,6 +664,32 @@ Observed, not requested, while reading:
   strains P2: a site could word a pillar away from its meaning); 2
   super admins only, in Settings → Priorities (fits P2, strains P6 and
   P1). Recommended and taken: 1, P6 deciding.
+- **Follow-on (b), decided (Ben, 2026-12-24): "Option 1".** Both
+  levels take a site's name: any chip and any column, each the
+  company's name until the site gives its own. Options weighed: 1 both
+  (fits P2 and P6); 2 sub-pillars only and 3 pillars only (each strains
+  P2 and P3: "Pillar › Sub-pillar" would mix two vocabularies on one
+  line, and neither saves anything in the build). Recommended and
+  taken: 1, P2 deciding.
+- **Change:** ONE display rule, `pillarLabel(pillar, site)`, pure, in
+  `priorities/model.ts`, and every direct read of a pillar's `name` for
+  DISPLAY goes through it (the editor of the company's pillars, the
+  year-change panel's own lists and anything that compares or sorts by
+  the company's name keep `name`). The site is the site of the
+  organisation in view; at company level, and for a site with no name
+  of its own, the company's name shows. The company's name is the
+  hover text wherever a site's label shows. A source-scan test keeps
+  direct display reads from coming back.
+- **Schema:** one column on `ben_ltkpillar`, `ben_sitenamesjson`
+  (site → label, JSON). Written one column at a time from the row AS
+  IT STANDS, so a site admin's save never carries a stale copy of the
+  company's fields. A successor row made at a year change carries it.
+- **Test cases:** a site admin words a column and a chip for their
+  site; the matrix, a tile's popup, the poster, the executive summary,
+  the admin table and Improvement's rows show the site's words at that
+  site and the company's at another site and at company level; an
+  emptied box returns the company's name; a plain user has no menu
+  row; after a year change the successor keeps the site's words.
 
 (to be written as each is decided)
 
