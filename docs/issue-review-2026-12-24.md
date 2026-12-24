@@ -1057,13 +1057,59 @@ the release", so it too goes out unseen.
 
 | # | Action | Owner | Due |
 |---|--------|-------|-----|
+| 8 | In production, edit ONE record's properties and read its row and history, before bulk change is used | Ben | Before the row is imported |
+| 11 | In production, open Ingestion tasks as a controller: the count, the three groups, a task from each | Ben | Before the row is imported |
+| all | Import the managed solution first, install the app, then "Lock every older build" | Ben | At the production install |
+| all | Import `issue-resolutions-2026-12-24.csv`, holding rows 8 and 11 until their checks pass | Ben | After the production checks |
 
 ## Deferred and declined
 
 | # | Reason | Revisit trigger |
 |---|--------|-----------------|
+| 15, in part | "In progress" and "Not started" are not states of an action; a flat list of the year by owner was option 2, not taken | SV asks again with the table in use |
+| 1, in part | A button straight to the Rituals LIST was her request; Ben chose the meeting's wizard | A report that two presses is too many |
+| 8, in part | Renaming a record, and bulk change by a record's owner, were out of scope | A request for either |
 
-## Close-out (completed in Phase 4)
+Nothing in the round was declined outright or deferred whole.
+
+## Close-out (2026-12-24)
+
+Released as **v0.113.0** at Ben's word ("Test in prod, cut the
+release"), with the hub's Actions tab and the personal plan (held for
+this round's release) and the Power BI reload (decided and built after
+the walk). SOLUTION-CARRYING: `ben_plan`, `ben_sitesjson`,
+`ben_sitenamesjson`. Utilities unchanged. Dev held the tag's own build
+("push-gate: OK — dist is v0.113.0, tree clean", "App pushed
+successfully") before the tag was pushed. The answers for the
+reporters: `issue-resolutions-2026-12-24.csv`, 18 rows.
 
 | # | Final status | Release | Tested (Y/N, how) | Deviation from decision |
 |---|--------------|---------|-------------------|-------------------------|
+| 1 | Resolved | v0.113.0 | Y: test 4, second run. N: a participant, an owner who is no admin, a phone | The button became an entry of the meeting's ⋮, which moved to the toolbar; the meeting's link is the ritual's own (both Ben's, at the test) |
+| 2 | Resolved | v0.113.0 | Y: test 1 on dev, the report's page line 995 in 995. N: her own machine | The health check's host is made once and kept, not removed on close |
+| 3 | Resolved | v0.113.0 | As issue 2 | As issue 2 |
+| 4 | Resolved | v0.113.0 | Y: test 7 | An action waiting for its endorser reads Done and is left |
+| 5 | Resolved | v0.113.0 | Y: test 7. Not stated: a list long enough to scroll with a two-line name | None |
+| 6 | Resolved | v0.113.0 | Y: test 7. N: her width of 1,158 px | None |
+| 7 | Resolved | v0.113.0 | Y: test 8. Not stated: a kept area with a roster's row | A roster's row is removed even in a kept area |
+| 8 | **Resolved, NOT TESTED** | v0.113.0 | **N.** To production unseen at Ben's word | A record's edit publishes whatever its status reads |
+| 9 | Resolved | v0.113.0 | Y: test 1 | As issue 2 |
+| 10 | Resolved | v0.113.0 | Y: test 10. N: a site rename, no site in scope | None |
+| 11 | **Resolved, NOT TESTED** | v0.113.0 | **N.** To production unseen at Ben's word | None |
+| 12 | Resolved | v0.113.0 | Y: test 5. N: a second person, a mangled link | A method or process the opener does not have is dropped |
+| 13 | Resolved | v0.113.0 | Y: test 11. Not stated: the summary, PDF and admin table. N: a site admin's sign-in, a year change | The admin table words a sub-pillar by each priority's own site; a card's stored pillar keeps the company's name |
+| 14 | Resolved | v0.113.0 | Y: on dev 2026-12-23 and 24, before the round | None (closed in triage as built) |
+| 15 | Partially resolved | v0.113.0 | Y: test 6 | None. Two state words and a flat view by owner not given |
+| 16 | Resolved | v0.113.0 | Y: test 7. Not stated: a copy into another year's initiative | The copy is written before the original is closed |
+| 17 | Resolved | v0.111.0 | Y: in the 2026-12-21 round | None (the same answer, given again) |
+| 18 | Resolved | v0.113.0 | Y: test 9. N: a phone, a priority he does not manage | Stays in the ⋮ on a phone and while a cascade waits |
+
+**Exceptions for Ben before the file is imported:**
+
+| Row | Why |
+|-----|-----|
+| 8 | Built, never seen. Import only after it has passed on one record in production; otherwise Deferred |
+| 11 | Built, never seen. Import only after the popup has been read in production; otherwise Deferred |
+| 2, 3 | Resolved on Ben's evidence. SV's machine is not tested, and her message asks her to report again if she still sees it |
+| 5 | The message says it was answered as fixed before when it was not |
+| 16 | The answer differs from what she asked (one action across years): each year keeps its own |
