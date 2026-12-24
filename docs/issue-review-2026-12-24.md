@@ -369,15 +369,26 @@ Observed, not requested, while reading:
   (fits P5, P2 and P7); 2 the record's owner as well (strains P4); 3
   nothing built: a record is evidence, corrected in SharePoint by
   someone with rights there (strains P1, P6 and P5).
-- **Decided (Ben, 2026-12-24): "Option 1"**, the recommendation. For a
-  document controller, "Edit properties…" appears on a record and
-  "Change properties…" takes records libraries, both by the standards'
-  own road with its required comment. The file is never touched.
+- **Decided (Ben, 2026-12-24): "Option 1"**, the recommendation, then
+  minutes later **"Actually option 2 as well"**: controllers AND the
+  record's owner. Over the recommendation; the P4 strain (more hands on
+  evidence) was stated and is his to accept. For a document controller,
+  "Edit properties…" appears on a record and "Change properties…" takes
+  records libraries, both by the standards' own road with its required
+  comment. The person named as the record's owner is offered "Edit
+  properties…" too, as on a standard. The file is never touched.
+- **A limit, told to Ben with the next message:** the app changes no
+  SharePoint permission. By the deployment guide a general user has
+  Read on a records library, so SharePoint would refuse an owner's
+  check-out. The owner is therefore offered the entry only where
+  SharePoint itself lets them edit that library (`permsOf(…).edit`),
+  never an entry that ends in a refusal. Bulk change stays the
+  controller's tool, as it is for standards.
 - **Change:** `docs/docsScreen.ts` `canEditProps` and
   `openBulkChangeMenu` (and its words); `docs/bulkChange.ts` where it
   names the kinds. Through `docAdmin()`, so "View as" stays true.
-- **Out of scope:** renaming a record; the record's owner; any change
-  to SharePoint's own permissions.
+- **Out of scope:** renaming a record; bulk change by an owner; any
+  change to SharePoint's own permissions.
 - **Data / schema impact:** none.
 - **Not seen before the push:** the publish after an edit on a records
   library. Its test comes early in the walk.
