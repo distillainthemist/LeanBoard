@@ -94,6 +94,13 @@ describe("which documents change", () => {
     expect(p.state).toBe("change");
     expect(p.readerFacing).toBe(false);
   });
+  it("a record is changed and published: it lands published, whatever its status reads", () => {
+    // issue review 2026-12-24, issue 8
+    const p = planDoc(doc({ libType: "record", stage: "" }), [change()], ctx);
+    expect(p.state).toBe("change");
+    expect(p.readerFacing).toBe(true);
+    expect(p.notes).toEqual([]);
+  });
   it("a draft is changed and marked", () => {
     const p = planDoc(doc({ stage: "draft" }), [change()], ctx);
     expect(p.state).toBe("change");

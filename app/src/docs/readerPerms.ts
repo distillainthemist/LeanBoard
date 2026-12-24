@@ -27,3 +27,11 @@ export function readerPerms(mine: BasePermissions, libType: string): BasePermiss
   if (READER_WRITES.has(libType)) return mine;
   return { add: false, edit: false, remove: false, open: mine.open, viewVersions: mine.viewVersions };
 }
+
+/** Who may edit a RECORD's properties (issue review 2026-12-24, issue 8;
+ *  Ben: controllers, then "option 2 as well", the record's owner). A
+ *  controller always. The owner only where SharePoint itself lets them
+ *  edit the library: the app changes no SharePoint permission, and by
+ *  the deployment guide a general user has Read on a records library,
+ *  where a check-out would be refused. */
+export const mayEditRecordProps = (who: { isAdmin: boolean; isOwner: boolean; spEdit: boolean }): boolean => who.isAdmin || (who.isOwner && who.spEdit);

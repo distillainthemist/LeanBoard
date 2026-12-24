@@ -236,7 +236,9 @@ export function planDoc(doc: BulkDoc, changes: BulkChange[], ctx: PlanContext): 
   const notes: string[] = [];
   if (doc.libType === "standard" && doc.stage === "draft") notes.push(DRAFT_NOTE);
   if (review !== null && review.due) notes.push("Its new review date is already past: it becomes due for review at once.");
-  return { doc, state: "change", reason: "", notes, writes, review, readerFacing: doc.libType === "standard" && READER_FACING.has(doc.stage) };
+  // a record lands published, so its change is published too (issue
+  // review 2026-12-24, issue 8); a standard only at a reader-facing stage
+  return { doc, state: "change", reason: "", notes, writes, review, readerFacing: doc.libType === "record" || (doc.libType === "standard" && READER_FACING.has(doc.stage)) };
 }
 
 // ---- words ---------------------------------------------------------------------

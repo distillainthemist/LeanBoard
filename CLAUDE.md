@@ -693,6 +693,19 @@ workflow (the asset is replaced) and import again.
     field's value lands after the form opens. A health finding of the kind "no value in this
     column" is added with `addUnlessUnused` (`controlHealth`): where
     every document scanned has none it is one "Not checked" line.
+    From the 2026-12-24 round: a RECORD's properties may be edited
+    (issue 8; until then a record was evidence nobody could re-file):
+    by a controller, singly and in bulk, and by its owner singly, but
+    ONLY where SharePoint itself lets that owner edit the library
+    (`mayEditRecordProps` in `docs/readerPerms.ts`; the app changes no
+    SharePoint permission, and Ben took the owner over the
+    recommendation). An edit on a record PUBLISHES, whatever its status
+    reads (`landsPublished`), singly and in bulk. Renaming a record is
+    still not offered. A controller's ingestion tasks are split
+    (`splitOwnTasks`, issue 11): her own listed and counted on the
+    button, the others under "Other controllers' tasks (n)".
+    `canSeeTask` is NOT changed: every controller still sees every
+    task, or a colleague's stalled run could not be ended.
   - **The field interface and links.** `app/src/docs/fieldUi/`:
     `model.ts` is pure and a definition is self-contained, so the page
     reads ONE row before its list; `page.ts` runs over a `FieldSource`

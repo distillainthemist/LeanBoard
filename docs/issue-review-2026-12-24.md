@@ -825,6 +825,34 @@ managed solution first, then installs the app.
   meeting; a roster row (the harness sites have no rosters; the rule is
   covered by the tests); the hosted store.
 
+### Tranche 4: Documents (issues 8 and 11)
+
+- Issue 8. `docs/readerPerms.ts`: `mayEditRecordProps` (a controller;
+  the owner only where SharePoint lets them edit the library).
+  `docs/docsScreen.ts`: `canEditProps` takes a record by that rule,
+  through `lifecycleGatesFor` and `permsOf`, so "View as" stays true;
+  an edit on a record publishes whatever its status reads
+  (`landsPublished`); "Change properties…" takes records libraries and
+  says so. `docs/bulkChangeModel.ts`: a record's change is published.
+  Renaming a record is not offered, as decided.
+- Issue 11. `docs/ingestionModel.ts`: `isOwnTask`, `splitOwnTasks`;
+  `canSeeTask` unchanged. `docs/docsScreen.ts`: the button counts and
+  lights for the viewer's own open tasks; the popup lists them, then
+  "Other controllers' tasks (n)" under a heading that opens, each row
+  ending "made by <name>", then "Closed tasks (n)" as before. The two
+  folds are one helper.
+- **Settled while building, within the decisions:** a record's edit
+  publishes even when its status column reads nothing, because a record
+  lands published and an edit left pending would hide it from readers.
+- Tests: `readerPerms.test.ts` (4 new), `bulkChange.test.ts` (1 new),
+  `ingestionModel.test.ts` (4 new). UAT-DOC-098 reworded; UAT-DOC-155
+  and 156 added.
+- **NOT seen before the push, any of it:** Documents has no harness
+  that reaches SharePoint or its tasks popup. The rules are covered by
+  tests; the popup, the menu entry on a record, the check-out, write,
+  check-in and publish on a records library, and bulk change there are
+  the first tests of the walk.
+
 ## The round on dev, and its one test walk
 
 | # | Test | Issue | Result |

@@ -694,7 +694,7 @@ steps:
 2. Click "▸ Closed tasks (n)". Read a row. Click it.
 3. End your last open task. Read the Ingestion tasks button.
 4. As the assignee, open Ingestion tasks.
-expected: step 1 the button counts OPEN tasks only ("Ingestion tasks · 1"); the panel lists "Open tasks (1)" and, under it, a collapsed heading "▸ Closed tasks (n)"; step 2 the heading opens to the closed tasks, most recently ended first, each with a green "✓ Closed" pill, the task's name and "→ <library> · ended <date>"; more than twenty show the first twenty and "Show all n"; a row opens the task's sheet, which reads "This task is closed — its log is below." with the run log, a "▶ Run started (name, time)" line for each run; step 3 with no open task the button stays, reading "Ingestion tasks" with no count, so the closed tasks can still be reached; step 4 the assignee sees only the closed tasks they were assigned or created
+expected: step 1 the button counts your own OPEN tasks only ("Ingestion tasks · 1"); the panel lists "Open tasks (1)" and, under it, a collapsed heading "▸ Closed tasks (n)"; step 2 the heading opens to the closed tasks, most recently ended first, each with a green "✓ Closed" pill, the task's name and "→ <library> · ended <date>"; more than twenty show the first twenty and "Show all n"; a row opens the task's sheet, which reads "This task is closed — its log is below." with the run log, a "▶ Run started (name, time)" line for each run; step 3 with no open task the button stays, reading "Ingestion tasks" with no count, so the closed tasks can still be reached; step 4 the assignee sees only the closed tasks they were assigned or created
 
 ### UAT-DOC-099 — A term renamed after a file was tagged
 persona: controller
@@ -1680,3 +1680,30 @@ steps:
 5. As a reader, open a document left unpublished.
 6. Where a step's own publish is refused (an Approve, a Mark reviewed, an Edit properties save or a controller's rename or date on a library where you lack Approve Items): read the dialog.
 expected: step 1 a line reads "Approved, but SharePoint has not published it: readers still see the previous version." with a "Publish now" button, for its owner, its approvers and a document controller; step 2 no such line; step 3 the line becomes "✓ Published. Readers now see this version." and SharePoint shows the version approved; a refusal leaves the button and says "SharePoint said: …" with the reason; step 4 the finding "Approved here, not published in SharePoint" names the document; step 5 the reader sees the previous version and no line; step 6 the dialog says the step was done, that SharePoint has not published it, SharePoint's own reason, and a "Publish again" button beside Close
+
+### UAT-DOC-155 — A controller's own ingestion tasks come first
+persona: controller
+modules: docs/docsScreen.ts docs/ingestionModel.ts
+preconditions: two document controllers; one open ingestion task that controller A made, one that controller B made with A as an assignee, and two that B made for other people; an assignee who is not a controller
+steps:
+1. As controller A, read the "Ingestion tasks" button.
+2. Press it. Read the panel.
+3. Press "▸ Other controllers' tasks (2)". Read a row and press it.
+4. As controller B, end both of A's own tasks. As controller A, read the button and press it.
+5. As the assignee who is not a controller, press "Ingestion tasks".
+expected: step 1 the button reads "Ingestion tasks · 2": the task A made and the one A is assigned to, never B's other two; step 2 "Open tasks (2)" lists those two; under them a collapsed heading "▸ Other controllers' tasks (2)", then "▸ Closed tasks (n)" where there are any; step 3 the heading opens to B's other two tasks, each ending "· made by <B's name>"; a row opens the task's sheet as before, and a controller can still run or end it; step 4 the button stays, reading "Ingestion tasks" with no count and no highlight, and the panel reads "Open tasks (0)" with the others still one press away; step 5 the assignee sees only their own tasks and no "Other controllers' tasks" heading
+
+### UAT-DOC-156 — A record's properties are corrected by a controller, or by its owner
+persona: controller
+modules: docs/docsScreen.ts docs/readerPerms.ts docs/editProperties.ts docs/bulkChangeModel.ts docs/bulkChange.ts
+preconditions: a records library with content approval, holding approved records filed under the wrong process area; a reader; a person named as a record's owner who has Read on the library, and (if the site has one) an owner with Edit rights there
+steps:
+1. As a controller, press ⋮ on a record. Press "Edit properties…".
+2. Change its process area, leave the check-in comment or write one, and Save.
+3. Read the record's row, its version history, and open the register as a reader.
+4. Filter the register to several records and choose "Change properties…" from the register's menu. Change one property with a reason, preview and run it.
+5. Press ⋮ on a record: read whether "Rename…" is there.
+6. As the record's owner with Read on the library, press ⋮ on that record. As an owner with Edit rights there, do the same.
+7. As a controller, use "View as user" and press ⋮ on a record.
+expected: step 1 the menu has "Edit properties…" and the form opens with the record's fields and a required check-in comment; step 2 it saves: checked out, written, checked in and published, with no "not published" warning; step 3 the row shows the new area and still reads Approved; the history has a new published version carrying the comment; the reader sees the record under the new area; the file itself is unchanged; step 4 the dialog names the records library among those it works on; each record is changed and published, and the report lists them; step 5 no "Rename…" on a record; step 6 the owner with Read has no "Edit properties…"; the owner with Edit rights has it and it saves; step 7 no "Edit properties…"
+

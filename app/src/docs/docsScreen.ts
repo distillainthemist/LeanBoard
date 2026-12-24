@@ -11,7 +11,7 @@
 
 import { WORKING_STAGES, inForce, kindOfLabel, kindOfStage, revisionOf, type StatusKind } from "./inForce";
 import { viewAsRole } from "../viewAs";
-import { addRidesSharePoint, readerPerms } from "./readerPerms";
+import { addRidesSharePoint, landsPublished, mayEditRecordProps, readerPerms } from "./readerPerms";
 import { orgRef } from "../../../shared/schema/orgAddress";
 import { mountTermCascade } from "../../../shared/ui/termCascade";
 import { requiredMark } from "./fieldEditors";
@@ -118,7 +118,7 @@ import {
 } from "../links";
 import { rememberTaskCount } from "../taskBadge";
 import { TaskAction, taskGroupHeader, taskRowEl } from "./taskRows";
-import { CLOSED_SHOWN, closedTasksForPanel, savedTerm, tasksForPanel, IngestionTask } from "./ingestionModel";
+import { CLOSED_SHOWN, closedTasksForPanel, savedTerm, splitOwnTasks, tasksForPanel, IngestionTask } from "./ingestionModel";
 import { isUatHidden } from "./uatLibraries";
 import { SiteBranch, SiteVerdict, docSiteVerdict, scopedSite, siteBranchOf, taskInSite } from "./siteScope";
 import { approvalStep, behalfCandidates } from "./onBehalfModel";
@@ -1430,7 +1430,7 @@ export function mountDocs(
     const canEditProps = (row: DocRow, lib: DocLibrary | null | undefined): boolean => {
       if (
         lib == null ||
-        (lib.libType !== "working" && lib.libType !== "revision" && lib.libType !== "standard")
+        (lib.libType !== "working" && lib.libType !== "revision" && lib.libType !== "standard" && lib.libType !== "record")
       ) {
         return false;
       }
@@ -1438,6 +1438,14 @@ export function mountDocs(
       if (lib.libType === "standard") {
         const g = lifecycleGatesFor(row);
         return g.isOwner || g.isAdmin;
+      }
+      // a RECORD (issue review 2026-12-24, issue 8): a controller, to
+      // correct where it is filed; and its owner, but only where
+      // SharePoint itself lets them edit that library, so the entry never
+      // ends in a refusal. The file is not touched by this.
+      if (lib.libType === "record") {
+        const g = lifecycleGatesFor(row);
+        return mayEditRecordProps({ isAdmin: g.isAdmin, isOwner: g.isOwner, spEdit: permsOf(row.listId.toLowerCase())?.edit ?? false });
       }
       return permsOf(row.listId.toLowerCase())?.edit ?? false;
     };
@@ -1601,7 +1609,9 @@ export function mountDocs(
           standards: libraries.filter((l) => l.libType === "standard"),
           // a quick edit on a reader-facing document publishes under
           // moderation (CA1) — a mid-circulation draft never does
-          readerFacingStage: ["approved", "superseded", "obsolete"].includes(stageOfRow(row)),
+          // …and a record lands published, whatever its status reads: an
+          // edit left pending would hide it from readers (2026-12-24)
+          readerFacingStage: landsPublished(lib.libType) || ["approved", "superseded", "obsolete"].includes(stageOfRow(row)),
           // Part II S2: the manager's sub-headings section the form
           sections:
             siteDict.columns.length > 0 ? dialogSections(siteDict, lib.libType) : undefined,
@@ -1787,12 +1797,17 @@ export function mountDocs(
     let closedTasks: IngestionTask[] = [];
     // the count is the OPEN tasks; the button also stays while there is
     // a closed task to re-read (its log), without a count
+    // …and the count is the viewer's OWN open tasks (issue review
+    // 2026-12-24, issue 11): a controller sees every task, and the count
+    // of all of them called her to work that was not hers. The button
+    // stays on show while there is anything to open.
     const paintIngestBtn = (tasks: IngestionTask[], closed: IngestionTask[] = []) => {
       ingestionTasks = tasks;
       closedTasks = closed;
-      ingestBtn.textContent = tasks.length > 0 ? `Ingestion tasks · ${tasks.length}` : "Ingestion tasks";
+      const own = splitOwnTasks(tasks, myEmail).own.length;
+      ingestBtn.textContent = own > 0 ? `Ingestion tasks · ${own}` : "Ingestion tasks";
       ingestBtn.style.display = tasks.length > 0 || closed.length > 0 ? "" : "none";
-      ingestBtn.classList.toggle("app-docs-actionneeded-hot", tasks.length > 0);
+      ingestBtn.classList.toggle("app-docs-actionneeded-hot", own > 0);
     };
     ingestBtn.addEventListener("click", () => {
       const scrim = el("div", "app-docs-tasksscrim");
@@ -1826,18 +1841,46 @@ export function mountDocs(
         closePanel();
         void import("./ingestionScreen").then(({ openIngestionTask }) => openIngestionTask({ task, isController: docAdmin(), onChanged: refreshTasksBadge }));
       };
-      bodyEl.appendChild(taskGroupHeader("Open tasks", ingestionTasks.length));
-      // closed tasks, under a heading that opens them: the run logs stay
-      // reachable after End task (2026-11-22)
-      const paintClosed = () => {
-        if (closedTasks.length === 0) return;
-        const head = el("button", "app-docs-tasksgroup app-docs-tasksgroup-fold", `▸ Closed tasks (${closedTasks.length})`) as HTMLButtonElement;
+      const { own, others } = splitOwnTasks(ingestionTasks, myEmail);
+      bodyEl.appendChild(taskGroupHeader("Open tasks", own.length));
+      const openRow = (task: IngestionTask, by = false): HTMLElement =>
+        taskRowEl({
+          // Running only while the run's heartbeat keeps the row fresh
+          // (an interrupted run left the word on the row for ever)
+          pill: tonePill(readsRunning(task.status, runStamp(task.modifiedOn, task.log)) ? "◐ Running" : "⇪ Ingest", "amber"),
+          name: task.name,
+          meta: `→ ${destName(task)} · ${task.assignees.length} assignee${task.assignees.length === 1 ? "" : "s"}${by && task.createdByName !== "" ? ` · made by ${task.createdByName}` : ""}`,
+          onOpen: () => openTask(task),
+        });
+      /** A group under a heading that opens it on a press. */
+      const fold = (label: string, count: number, fill: (list: HTMLElement) => void) => {
+        const head = el("button", "app-docs-tasksgroup app-docs-tasksgroup-fold", `▸ ${label} (${count})`) as HTMLButtonElement;
         head.type = "button";
         head.setAttribute("aria-expanded", "false");
         const list = el("div");
         list.style.display = "none";
+        head.addEventListener("click", () => {
+          const open = list.style.display === "none";
+          list.style.display = open ? "" : "none";
+          head.textContent = `${open ? "▾" : "▸"} ${label} (${count})`;
+          head.setAttribute("aria-expanded", String(open));
+          if (open && list.childElementCount === 0) fill(list);
+        });
+        bodyEl.append(head, list);
+      };
+      for (const task of own) bodyEl.appendChild(openRow(task));
+      // a controller's view of everyone else's open tasks: one press
+      // away, so a colleague's stalled run can still be found and ended
+      if (others.length > 0) {
+        fold("Other controllers' tasks", others.length, (list) => {
+          for (const task of others) list.appendChild(openRow(task, true));
+        });
+      }
+      // closed tasks, under a heading that opens them: the run logs stay
+      // reachable after End task (2026-11-22)
+      if (closedTasks.length > 0) {
         let all = false;
-        const fill = () => {
+        const fillClosed = (list: HTMLElement) => {
           clear(list);
           for (const task of all ? closedTasks : closedTasks.slice(0, CLOSED_SHOWN)) {
             list.appendChild(
@@ -1854,33 +1897,13 @@ export function mountDocs(
             more.type = "button";
             more.addEventListener("click", () => {
               all = true;
-              fill();
+              fillClosed(list);
             });
             list.appendChild(more);
           }
         };
-        head.addEventListener("click", () => {
-          const open = list.style.display === "none";
-          list.style.display = open ? "" : "none";
-          head.textContent = `${open ? "▾" : "▸"} Closed tasks (${closedTasks.length})`;
-          head.setAttribute("aria-expanded", String(open));
-          if (open && list.childElementCount === 0) fill();
-        });
-        bodyEl.append(head, list);
-      };
-      for (const task of ingestionTasks) {
-        bodyEl.appendChild(
-          taskRowEl({
-            // Running only while the run's heartbeat keeps the row fresh
-            // (an interrupted run left the word on the row for ever)
-            pill: tonePill(readsRunning(task.status, runStamp(task.modifiedOn, task.log)) ? "◐ Running" : "⇪ Ingest", "amber"),
-            name: task.name,
-            meta: `→ ${destName(task)} · ${task.assignees.length} assignee${task.assignees.length === 1 ? "" : "s"}`,
-            onOpen: () => openTask(task),
-          })
-        );
+        fold("Closed tasks", closedTasks.length, fillClosed);
       }
-      paintClosed();
     });
 
     interface TaskRow {
@@ -6720,9 +6743,11 @@ export function mountDocs(
     /** "Change properties…" (N3): a controller changes one or more
      *  properties on everything the filters match. */
     const openBulkChangeMenu = () => {
-      const libs = viewLibs().filter((l) => l.libType === "standard" || l.libType === "working");
+      // records too (issue review 2026-12-24, issue 8): filed under the
+      // wrong area, they are corrected by the standards' own road
+      const libs = viewLibs().filter((l) => l.libType === "standard" || l.libType === "working" || l.libType === "record");
       if (libs.length === 0) {
-        status.textContent = "Change properties works on Controlled standards and Working documents. None is in view.";
+        status.textContent = "Change properties works on Controlled standards, Records and Working documents. None is in view.";
         return;
       }
       void Promise.all([import("./bulkChange"), controllerScope()]).then(([{ openBulkChange }, scope]) => {

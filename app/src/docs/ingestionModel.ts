@@ -278,6 +278,24 @@ export function tasksForPanel(all: IngestionTask[], viewerEmail: string, isContr
   return all.filter((t) => t.status !== "closed" && canSeeTask(t, viewerEmail, isController)).sort((a, b) => (a.createdAt < b.createdAt ? 1 : a.createdAt > b.createdAt ? -1 : 0));
 }
 
+/** A task that is the viewer's OWN: they made it or are assigned to it,
+ *  the rule by which anyone who is not a controller sees a task. */
+export function isOwnTask(t: IngestionTask, viewerEmail: string): boolean {
+  return canSeeTask(t, viewerEmail, false);
+}
+
+/** A panel's open tasks, split (issue review 2026-12-24, issue 11). A
+ *  controller sees every task, so that a colleague's stalled run can be
+ *  ended; but the tasks listed up front, and the count on the button,
+ *  are the viewer's own. The others stay one press away. For anyone who
+ *  is not a controller every task they see is their own. Order kept. */
+export function splitOwnTasks(tasks: IngestionTask[], viewerEmail: string): { own: IngestionTask[]; others: IngestionTask[] } {
+  const own: IngestionTask[] = [];
+  const others: IngestionTask[] = [];
+  for (const t of tasks) (isOwnTask(t, viewerEmail) ? own : others).push(t);
+  return { own, others };
+}
+
 /** A file's term column as it reads NOW: the current name of each term
  *  it carries, found by id. SharePoint keeps a label on the item and
  *  updates it some time after a rename, so the stored label of a renamed

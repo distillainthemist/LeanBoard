@@ -1,7 +1,7 @@
 // Document ingestion's pure parts (ingestionModel.ts, 2026-10-08).
 import { describe, expect, it } from "vitest";
 import { closedTasksForPanel } from "../docs/ingestionModel";
-import { blanksToFill, canSeeTask, compareByFolderThenName, dirOf, duplicateNames, folderGroups, folderLabel, ingestComment, labelsOutsideRoot, latestByFile, logSummary, missingFor, rowFromTask, siteTermRoots, subFolderOf, subtreeUnder, taskFolderName, taskFromRow, tasksForPanel, IngestionTask } from "../docs/ingestionModel";
+import { blanksToFill, canSeeTask, isOwnTask, splitOwnTasks, compareByFolderThenName, dirOf, duplicateNames, folderGroups, folderLabel, ingestComment, labelsOutsideRoot, latestByFile, logSummary, missingFor, rowFromTask, siteTermRoots, subFolderOf, subtreeUnder, taskFolderName, taskFromRow, tasksForPanel, IngestionTask } from "../docs/ingestionModel";
 
 const modelOf = () => ({ taskFromRow, rowFromTask, siteTermRoots, subtreeUnder, labelsOutsideRoot });
 
@@ -151,5 +151,33 @@ describe("sub-folders in a task (2026-11-01)", () => {
     ]);
     // a tree without root files has no root group
     expect(folderGroups([file("1", `${F}/P/x.pdf`)], F).map((x) => x.path)).toEqual(["P"]);
+  });
+});
+
+// Issue review 2026-12-24, issue 11: a controller sees every task, and
+// read through tasks, and a count, that were other controllers'.
+describe("a controller's own tasks, and the others", () => {
+  const mine = task({ rowId: "made", createdByEmail: "eb@x.test", assignees: [] });
+  const given = task({ rowId: "given", createdByEmail: "zed@x.test", assignees: [{ email: "EB@x.test", name: "EB" }] });
+  const theirs = task({ rowId: "theirs", createdByEmail: "zed@x.test", assignees: [{ email: "kim@x.test", name: "Kim" }] });
+  it("her own are what she made or is assigned to, by whichever address she is known", () => {
+    expect(isOwnTask(mine, "eb@x.test")).toBe(true);
+    expect(isOwnTask(given, "eb@x.test")).toBe(true);
+    expect(isOwnTask(theirs, "eb@x.test")).toBe(false);
+    expect(isOwnTask(mine, "")).toBe(false);
+  });
+  it("the panel's list is split, each part in the order it came", () => {
+    const got = splitOwnTasks(tasksForPanel([theirs, mine, given], "eb@x.test", true), "eb@x.test");
+    expect(got.own.map((t) => t.rowId).sort()).toEqual(["given", "made"]);
+    expect(got.others.map((t) => t.rowId)).toEqual(["theirs"]);
+  });
+  it("every controller still SEES every task: the rule itself is not changed", () => {
+    expect(canSeeTask(theirs, "eb@x.test", true)).toBe(true);
+    expect(tasksForPanel([theirs, mine, given], "eb@x.test", true)).toHaveLength(3);
+  });
+  it("for anyone who is not a controller every task they see is their own", () => {
+    const seen = tasksForPanel([theirs, mine, given], "eb@x.test", false);
+    expect(splitOwnTasks(seen, "eb@x.test").others).toEqual([]);
+    expect(seen).toHaveLength(2);
   });
 });
