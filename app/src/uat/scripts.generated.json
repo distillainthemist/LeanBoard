@@ -5759,6 +5759,30 @@
        "expected": "step 2 a line says the areas are from the first site and the board is at the second, with one button \"Use <second site>\"; the areas listed are still the first site's; step 3 the hover says areas with the same name are kept, the others removed with their rows, a roster's rows chosen again, and that conditions and fields stay; pressed, the line goes, the area of the same name stays with its row made by hand and any team of the same name, its roster row is gone and the second site's own rosters and teams are offered as tick boxes, the other area is gone, and the conditions and capture fields are as they were; step 4 the tree is the second site's; step 5 nothing was kept: the line and the first site's areas are back; step 6 no line: a card whose site is its board's shows none",
        "hash": "bfdaf455",
        "changed": "2026-12-24"
+      },
+      {
+       "id": "UAT-RIT-060",
+       "title": "\"Edit meeting\" on a meeting's own board",
+       "journey": "Journey 9 — The Capture list (issue review 2026-12-21, issue 1)",
+       "persona": "siteadmin",
+       "modules": [
+        "screens/board.ts",
+        "screens/ritualScope.ts",
+        "screens/wizard.ts"
+       ],
+       "preconditions": "a meeting at your site that you do not own; its owner, who is no admin; a participant; a site admin of another site in which the meeting is also shown; an initiative's board",
+       "steps": [
+        "As a site admin of the meeting's site, open the meeting from Settings → Rituals with \"Open board\". Read its header.",
+        "Press \"Edit meeting\".",
+        "Press Cancel in the wizard.",
+        "As the meeting's owner, open the board from the hub's Cadence tab. Read its header and press \"Edit meeting\".",
+        "As a participant, open the board.",
+        "As the site admin of the other site, open the board.",
+        "Open an initiative's board. Open the meeting's board on a phone."
+       ],
+       "expected": "step 1 the header has \"Edit meeting\", left of the health check and Live board; step 2 the wizard opens for THIS meeting, on its first step; step 3 you land on Settings → Rituals, the list; step 4 the owner has the button and the wizard opens for them; step 5 no \"Edit meeting\"; step 6 no \"Edit meeting\": the meeting is the primary site's to change; step 7 an initiative's board has no such button, and on a phone the button is not shown",
+       "hash": "43d29b98",
+       "changed": "2026-12-24"
       }
      ]
     }
@@ -7482,6 +7506,31 @@
        "expected": "step 1 each row starts with a grip (⠿), then the option's name, what it counts as, whether it ends the metric and ×; step 2 a line shows where the row will land while it is dragged, the option is first when dropped, and nothing is saved until Save; step 3 the drop-down lists the options in the new order; step 4 the chart's bands follow the new order and every reading is still against the option it was entered as; step 5 the same grip is there",
        "hash": "6e03ac37",
        "changed": "2026-12-22"
+      },
+      {
+       "id": "UAT-IMP-045",
+       "title": "A link to a view of the Improvement tab",
+       "journey": "Journey — issue review 2026-12-21",
+       "persona": "member",
+       "modules": [
+        "improvement/viewLink.ts",
+        "improvement/improvementTab.ts",
+        "links.ts",
+        "sessionView.ts"
+       ],
+       "preconditions": "the hosted app; initiatives at two organisations, in two years and of two methods; a second person who cannot see one of the confidential initiatives in that view",
+       "steps": [
+        "On Improvement, move to an organisation below your own, open Filters and choose a year and a method, type a word in the search, and choose Gantt.",
+        "Press ⋮ and \"🔗 Copy link to this view\". Read the menu.",
+        "Close the player completely. Paste the link into the browser's address bar and open it.",
+        "Change a filter, go to another tab and come back.",
+        "Send the link to the second person, who opens it.",
+        "Open the app by its plain link, with no view in it.",
+        "Paste the link again with a few characters of its end deleted, and open it."
+       ],
+       "expected": "step 2 the first row of the menu reads \"✓ Link copied\" for a moment and the menu closes; where the host refuses the clipboard a box shows the link to copy; step 3 the app opens on the Improvement tab at that organisation, with that year, method, search word and the Gantt; step 4 after a few seconds the tab is as you left it, not as the link said; step 5 they see the same organisation, filters and view, without what they may not see; step 6 the app opens as it always has; step 7 the app opens on the Improvement tab in its plain view (or the hub), with no error",
+       "hash": "3c8a28a0",
+       "changed": "2026-12-24"
       }
      ]
     }
@@ -7882,15 +7931,15 @@
         "Read the Actions tab: its heading, its rows, the tools row, and the title row's buttons while this tab shows. Switch to Gantt and read the group.",
         "Open the second priority (the one with an initiative) → Actions. Press ＋ Add action and read the \"Linked to\" choice; raise one on \"This priority\". Read the headings and their order.",
         "Open the late action from the list, press ✕ on its \"Linked to\" chip, search for the initiative, pick it and Save. Read the list and the first priority's tile.",
-        "Close the popup. On the first priority's ⋮ choose Complete…; read the dialog; Cancel.",
+        "Close the popup. Open the first priority and press Complete… in its header; read the dialog; Cancel.",
         "Open ▶ Executive summary and find the first priority's row.",
         "On the ADOPTED priority's tile press ⋮, read the menu, and raise an action on it. Then, as the company's owner, open the same priority at the company and read its Actions tab.",
         "As the person who does not manage the site, open the first priority: read the title row, its ⋮ on the tile, and the Actions tab. Open one of its actions and mark your part done if you are assigned.",
         "As the assignee of one of these actions, open the hub's actions list and read the group the action sits under. Open it and press Message."
        ],
        "expected": "step 1 the menu holds \"Add action…\", \"Move up\" and \"Move down\", and no more (with \"Extend to <year>\" only while the tile shows its review flag); step 2 the standard action dialog opens with a \"Linked to\" chip reading PRIORITY and the priority's statement; Action, Who and Due carry a red asterisk and Raise is disabled until all three are filled; step 3 the tile's edge turns to the off-track colour and the circles' tooltip ends \"· 1 late priority action\"; NOTHING is added beside the circles (no action count on the tile); step 4 the title row holds an outline \"Add action\" to the left of the one solid \"Add initiative\"; after raising, the popup turns to its Actions tab; step 5 a heading \"This priority · 2\" with both actions; the tools row is the action card's own (List | Kanban | Gantt, Show all completed, All assignees, ＋ Add action) and the title row no longer shows a second \"Add action\" on this tab; the Gantt shows one group \"This priority · 2\"; step 6 the select reads \"Linked to\" and offers \"This priority\" first, then each initiative; \"This priority\" stands above the initiative headings; step 7 the action moves under the initiative's heading and the first priority's tile loses its off-track edge (the action now counts toward the initiative); step 8 the dialog opens with a line \"1 action on this priority is still open. It stays open.\" (the number is the open ones) above the reasons; step 9 the row shows the initiative circles and, beside them, \"Priority actions\" with Done / Future / Late circles; step 10 the adopted tile's ⋮ holds \"Add action…\" alone; the action shows at your site on that priority, and NOT at the company — the company's own Actions tab does not list it and the company's tile is unchanged; step 11 no \"Add action\" in the title row and no ⋮ on the tile; the Actions tab lists the priority's actions with no ＋ Add action when the priority has no initiatives; an assigned person can still open the action and mark their part done; step 12 the group reads \"Priority · <statement>\"; the message's link opens the app at Priorities",
-       "hash": "b38d8aa9",
-       "changed": "2026-12-09"
+       "hash": "8287510d",
+       "changed": "2026-12-24"
       }
      ]
     },
@@ -8430,12 +8479,12 @@
         "Click History, then Cascade, then Details again.",
         "Press ✕. Answer Cancel.",
         "Press Escape. Answer Discard. Open the priority again.",
-        "Change the statement again. From ⋮ choose Complete…. Answer Save changes.",
+        "Change the statement again. Press Complete… in the header. Answer Save changes.",
         "Change a field, empty the statement, and press ✕. Answer Save changes."
        ],
        "expected": "step 1 a small dot shows beside \"Details\"; step 2 the other tabs open with no question asked and the dot stays; back on Details the typed statement is still there; step 3 one question, \"Unsaved changes\", with Save changes, Discard and Cancel; Cancel leaves the popup open with the typed text; step 4 the same question; Discard closes the popup and the priority is as it was; step 5 the question is asked BEFORE the Complete dialog; Save changes saves the statement and then the Complete dialog opens; step 6 nothing is saved and the popup stays open on Details, where Save's tooltip says the statement is still needed",
-       "hash": "5d8181a9",
-       "changed": "2026-12-09"
+       "hash": "dab1aa3a",
+       "changed": "2026-12-24"
       },
       {
        "id": "UAT-PRI-034",
@@ -9261,6 +9310,28 @@
        ],
        "expected": "step 1 the list opens under the box; step 2 every initiative's name, on one line or two, sits clear above its own organisation line and above the next initiative, and the list scrolls; step 3 the shorter list reads the same way",
        "hash": "ce90aab7",
+       "changed": "2026-12-24"
+      },
+      {
+       "id": "UAT-PRI-076",
+       "title": "\"Complete…\" is a button in a priority's header",
+       "journey": "Journey — issue review 2026-12-21",
+       "persona": "orgowner",
+       "modules": [
+        "priorities/lifecycle.ts"
+       ],
+       "preconditions": "an active priority at an organisation you manage, one that is proposed, one that is completed, and one at an organisation you do not manage; a priority cascaded to your organisation and awaiting your decision, whose own organisation you also manage (if you have one)",
+       "steps": [
+        "Open the active priority you manage. Read the buttons in its header, and press ⋮.",
+        "Press Complete…. Read the dialog and press Cancel.",
+        "Change the statement on Details without saving, and press Complete….",
+        "Press Help (the \"?\" in the popup's header) and find the callouts for Complete… and for the ⋮ menu.",
+        "Open the proposed priority, the completed one, and the one you do not manage.",
+        "Open the priority that awaits your decision.",
+        "Open the active priority at a phone's width."
+       ],
+       "expected": "step 1 the header reads Add action, Add initiative, Complete…, ⋮ and ✕, with Add initiative the one solid button; the ⋮ menu holds Archive…, \"Move back to proposed…\" where you may accept, and Delete…, and no Complete…; step 2 the dialog asks why the priority is closing; Cancel completes nothing; step 3 you are asked about the unsaved change first; step 4 a callout says to press Complete… when the priority is finished and that it asks why; the menu's callout says it archives or deletes and can move it back to proposed; step 5 none of the three has Complete… in its header (the completed one has Reopen where you manage it); step 6 the header is Decline…, Hold…, Customise… and Accept, with no Complete… beside them; Complete… is still in its ⋮; step 7 on a phone the header is as it was before (Add action, Add initiative, ⋮, ? and ✕) and Complete… is in the ⋮ menu",
+       "hash": "aa108ea0",
        "changed": "2026-12-24"
       },
       {

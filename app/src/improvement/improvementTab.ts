@@ -19,7 +19,8 @@ import { modalHelp } from "../priorities/dialogs";
 import { isPhoneWindow } from "../phone";
 import { showLoading } from "../loading";
 import { currentViewer } from "../runtime";
-import { boardHash, boardUrl } from "../links";
+import { boardHash, boardUrl, improvementViewUrl, takePendingImprovementView } from "../links";
+import { decodeImprovementView, encodeImprovementView, fitImprovementView } from "./viewLink";
 import { rememberBoardOrigin } from "./boardOrigin";
 import { renderMetricsList } from "./metricsList";
 import { staleTag } from "./staleMark";
@@ -135,6 +136,15 @@ export function mountImprovement(parent: HTMLElement, _opts: ImprovementMountOpt
     // O1): opening on the current year hid an active initiative that
     // starts in a later one, and following the matrix's year made the tab
     // open differently depending on what was last done on another tab.
+    // a link to a view (issue review 2026-12-24, issue 12) is laid into
+    // the session's own memory BEFORE that is read below, so the tab
+    // opens in it by its one road. Read, not taken: the hub mounts a
+    // tab twice during a launch, and the holder forgets it by itself.
+    const linked = decodeImprovementView(takePendingImprovementView());
+    if (linked) {
+      if (linked.org !== "") rememberSharedOrg(linked.org);
+      rememberImprovement(fitImprovementView(linked.view, { methods: imp.methods, hasProcess: (id) => processNodes.some((n) => n.nodeId === id) }));
+    }
     const session = sharedView();
     const sessionOrg = session.org ? orgFromKey(session.org) : null;
     const sessionImp = improvementView();
@@ -484,6 +494,26 @@ export function mountImprovement(parent: HTMLElement, _opts: ImprovementMountOpt
       more.setAttribute("aria-label", "More");
       more.addEventListener("click", () => {
         const menu = openMenu(more, [
+          // this cut of the register as a link, to come back to or to hand
+          // on (issue 12): the player's URL, never the page's own; the menu
+          // stays open to say it copied, as on Priorities
+          {
+            label: "🔗 Copy link to this view",
+            keepOpen: true,
+            run: (m, link) => {
+              const url = improvementViewUrl(encodeImprovementView(orgKey(scope), { period: f.period, pdca: f.pdca, status: f.status, flagOnly: f.flagOnly, method: f.method, teamScope: f.teamScope, process: f.process, viewMode, search }));
+              navigator.clipboard.writeText(url).then(
+                () => {
+                  link.textContent = "✓ Link copied";
+                  setTimeout(() => m.close(), 1200);
+                },
+                () => {
+                  m.close();
+                  void import("../prompts").then(({ promptText }) => promptText({ title: "Copy this link", note: "The host refused the clipboard — copy it from here.", initial: url, confirmLabel: "Done" }));
+                }
+              );
+            },
+          },
           { label: "Due-date moves…", title: "How often action due dates moved later, by the reason given", run: () => openMoveReport() },
           // the admin table (issue review 2026-12-21): it stands over
           // the Priorities screen, which holds what it shows

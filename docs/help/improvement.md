@@ -28,7 +28,7 @@ Press this to narrow the list, by status and more. A number counts the filters i
 Press one to change how the screen shows the initiatives.
 
 ### imp.list.more — The ⋮ menu
-This menu holds a report of how often due dates moved.
+This menu copies a link to this view. It also holds a report of how often due dates moved.
 
 > The List view: the shared row, with this screen's two columns and its ⋮.
 

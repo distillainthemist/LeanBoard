@@ -1428,9 +1428,25 @@ export function openPriorityOverlay(ctx: LifecycleCtx, p: Priority, adoptedAt: O
       });
       headBtns.appendChild(reopen);
     }
+    // "Complete…" is a button in the header, after "Add initiative"
+    // (issue review 2026-12-24, issue 18; Ben: it was hidden away in the
+    // ⋮). Outline: "Add initiative" stays the one solid button. While a
+    // cascade waits for an answer here the header is the answer's, and
+    // Complete stays in the menu.
+    // On a phone the header's buttons already stand three rows deep
+    // beside the title (looked at, 2026-12-24): a fourth row squeezed
+    // the title further, so there it stays in the menu as it was.
+    const phone = typeof window.matchMedia === "function" && window.matchMedia("(max-width: 599px)").matches;
+    const completeInHead = can && live.status === "active" && !(waiting !== null && decideAt !== null) && !phone;
+    if (completeInHead) {
+      const complete = helpName("pri.popup.complete", btn("Complete…", "app-btn"));
+      complete.title = "Close this priority as completed";
+      complete.addEventListener("click", guarded(() => void doClose(live, "complete")));
+      headBtns.appendChild(complete);
+    }
     if (can && live.status === "active") {
       const more = btn("⋮", "app-btn app-cp-ov-morebtn");
-      more.title = "Complete · Archive · Delete";
+      more.title = completeInHead ? "Archive · Delete" : "Complete · Archive · Delete";
       helpName("pri.popup.more", more);
       more.addEventListener("click", () => {
         const entries: MenuEntry[] = [];
@@ -1440,7 +1456,7 @@ export function openPriorityOverlay(ctx: LifecycleCtx, p: Priority, adoptedAt: O
           entries.push({ label, run: guarded(run), danger });
         };
         // (Edit is the Details tab and Cascade the Cascade tab — report 11)
-        item("Complete…", () => void doClose(live, "complete"));
+        if (!completeInHead) item("Complete…", () => void doClose(live, "complete"));
         item("Archive…", () => void doClose(live, "archive"));
         // the undo of Accept — for whoever may accept
         if (ctx.canApprove(live.org)) {

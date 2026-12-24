@@ -853,6 +853,47 @@ managed solution first, then installs the app.
   check-in and publish on a records library, and bulk change there are
   the first tests of the walk.
 
+### Tranche 5: three doors (issues 1, 18 and 12)
+
+- Issue 1. `screens/board.ts`: "Edit meeting" in a meeting board's
+  header, left of the health check, for whoever `ritualStanding` says
+  may manage the ritual; it opens `#/wizard/<board>`. Asked with the
+  viewer's row and the meeting's owner the health check's block already
+  reads. Not shown on a phone.
+- Issue 18. `priorities/lifecycle.ts`: "Complete…" in the popup's
+  header after "Add initiative" (`completeInHead`), outline, asked
+  about unsaved Details first; it leaves the ⋮, whose hover now reads
+  "Archive · Delete". Help: a callout for the button, the menu's
+  reworded.
+- Issue 12. `improvement/viewLink.ts` (pure), `links.ts` (`impview`,
+  its holder, its URL, its route), `improvement/improvementTab.ts`
+  (the tab reads the link into the session's memory before it reads
+  that; "🔗 Copy link to this view" first in its ⋮).
+- **Settled while building, within the decisions:**
+  - On a PHONE "Complete…" stays in the ⋮ menu. The header there was
+    already three rows of buttons beside the title, and a fourth row
+    squeezed the title further (looked at, as the decision said to).
+  - While a cascade waits for an answer in the popup, the header is
+    the answer's (Decline, Hold, Customise, Accept) and "Complete…"
+    stays in the ⋮.
+  - A link's method that the site no longer offers, and a process not
+    in the tree, are dropped for the person who opens it: either would
+    filter everything away with no pill lit to say why.
+- Tests: `improvementViewLink.test.ts` (10). UAT-RIT-060, UAT-PRI-076
+  and UAT-IMP-045 added; two older steps that said "From ⋮ choose
+  Complete…" reworded.
+- **Seen before the push (harness, real presses):** a priority's
+  header reads Add action, Add initiative, Complete…, ⋮, ?, ✕;
+  "Complete…" opens "Complete priority · Why is this closing?" and
+  Cancel closes it; the ⋮ holds Archive…, Move back to proposed… and
+  Delete…; at a phone's width the header is as before. Improvement's ⋮
+  opens with "🔗 Copy link to this view" first; pressed, the row reads
+  "✓ Link copied" and the link is the player's, carrying
+  `{"o":"PacOps|Weipa||","v":"gantt"}`. **Not seen:** "Edit meeting"
+  (no harness opens a meeting's board with a signed-in person's row);
+  a link OPENED (the launch is the host's: demo mode reads no launch
+  parameter). Both are hosted tests in the walk.
+
 ## The round on dev, and its one test walk
 
 | # | Test | Issue | Result |

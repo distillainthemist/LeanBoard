@@ -160,7 +160,7 @@
   {
    "id": "pri.popup",
    "title": "A priority",
-   "rev": "4d218367",
+   "rev": "55e07298",
    "callouts": [
     {
      "id": "pri.popup.pillar",
@@ -239,9 +239,14 @@
      "text": "This menu customises the priority for this organisation, or drops it."
     },
     {
+     "id": "pri.popup.complete",
+     "title": "{label}",
+     "text": "Press this when the priority is finished. It asks why it is closing."
+    },
+    {
      "id": "pri.popup.more",
      "title": "The ⋮ menu",
-     "text": "This menu completes, archives or deletes the priority."
+     "text": "This menu archives or deletes the priority. It can also move it back to proposed."
     },
     {
      "id": "pri.popup.tabs",

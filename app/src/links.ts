@@ -115,6 +115,27 @@ export function prioritiesViewUrl(encoded: string): string {
   return `${PLAYER}/e/${host.environmentId}/app/${host.appId}?${q.toString()}`;
 }
 
+/** Player query parameter carrying a shared IMPROVEMENT view (issue
+ *  review 2026-12-24, issue 12): the organisation and the tab's filters
+ *  — `improvement/viewLink.ts` encodes it. Held like the Priorities
+ *  view: read by every mount inside the window. */
+export const IMPVIEW_PARAM = "impview";
+const impViewHeld = launchHolder();
+export function takePendingImprovementView(): string {
+  return impViewHeld.read();
+}
+/** The absolute player URL for an Improvement view. */
+export function improvementViewUrl(encoded: string): string {
+  if (!host || host.appId === "" || host.environmentId === "") {
+    const base = window.location.href.split("#")[0].split("?")[0];
+    return `${base}?${IMPVIEW_PARAM}=${encodeURIComponent(encoded)}#/improvement`;
+  }
+  const q = new URLSearchParams();
+  if (host.tenantId !== "") q.set("tenantId", host.tenantId);
+  q.set(IMPVIEW_PARAM, encoded);
+  return `${PLAYER}/e/${host.environmentId}/app/${host.appId}?${q.toString()}`;
+}
+
 /** The docview payload the launch delivered — readable by every
  *  Documents mount inside the grace window, gone after it. */
 /** Hand the Documents screen a view to open from INSIDE the app (the
@@ -459,6 +480,11 @@ function targetFor(param: (name: string) => string): string {
     prViewHeld.put(pv);
     return "#/priorities"; // the hub fronts Priorities; its mount reads it
   }
+  const iv = param(IMPVIEW_PARAM);
+  if (iv !== "") {
+    impViewHeld.put(iv);
+    return "#/improvement"; // the hub fronts the tab its route names
+  }
   const doc = param(DOC_PARAM);
   if (doc !== "") {
     lastDocHandled = doc;
@@ -635,7 +661,7 @@ export function readScannedLink(text: string, here: { origin: string; pathname: 
   }
   // a link this device cannot be sure is this app's is not offered to open
   if (!sure) return { kind: "text" };
-  const what = (params[DOCVIEW_PARAM] ?? "") !== "" ? "a Documents view" : (params[PRVIEW_PARAM] ?? "") !== "" ? "a priorities view" : (params[ACTION_PARAM] ?? "") !== "" ? "an action" : (params[LAUNCH_PARAM] ?? "") !== "" ? "a ritual board" : "LeanBoard";
+  const what = (params[DOCVIEW_PARAM] ?? "") !== "" ? "a Documents view" : (params[PRVIEW_PARAM] ?? "") !== "" ? "a priorities view" : (params[IMPVIEW_PARAM] ?? "") !== "" ? "an improvement view" : (params[ACTION_PARAM] ?? "") !== "" ? "an action" : (params[LAUNCH_PARAM] ?? "") !== "" ? "a ritual board" : "LeanBoard";
   return { kind: "other", what, params };
 }
 

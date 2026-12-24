@@ -1008,6 +1008,19 @@ workflow (the asset is replaced) and import again.
     Actions card's kanban for the plan's columns. Its Issue shows only
     over an action's own words, the row's rule. `planWiring.test.ts`
     holds all of this.
+  - **Three doors of 2026-12-24.** A MEETING's board has "Edit
+    meeting" in its header for whoever `ritualStanding`
+    (`screens/ritualScope.ts`) says may manage it: the Rituals list's
+    one rule, asked with what the health check's block already read,
+    so no read is added (issue 1; Ben chose the wizard over the list,
+    and the owner as well as admins). A priority's "Complete…" is a
+    header button after "Add initiative" (`completeInHead` in
+    `priorities/lifecycle.ts`, issue 18), outline, guarded like the
+    menu's entries; it stays in the ⋮ on a phone, whose header is
+    already three rows deep, and while a cascade waits for an answer
+    there. An Improvement view is a link (`improvement/viewLink.ts`,
+    `impview`, issue 12): it is laid into the session's memory before
+    the tab reads it, never applied by a second road.
   - **The top bar's way out.** Home is on every operational screen and
     means one thing: the hub, on the tab last used. An INITIATIVE's
     board shows "‹ Back" too (to where it was opened from, a priority's

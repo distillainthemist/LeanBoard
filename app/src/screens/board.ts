@@ -39,6 +39,7 @@ import {
   STALE_MS,
 } from "../relock";
 import { viewerPerson } from "../store/people";
+import { ritualStanding } from "./ritualScope";
 import { BoardSummary, parseManifest, slotLinkSource } from "../store/mappers";
 import { isActionSurface } from "../store/policies";
 import { cardLabel } from "../../../controls/CardSettings/registry";
@@ -232,6 +233,19 @@ async function renderBoard(
         const people = parsePeople(board.peopleRaw);
         const mine = info?.owner?.whoId === whoId || people.some((p) => p.whoId === whoId);
         const isAdmin = adminOverSite(board.site, scope);
+        // "Edit meeting" (issue review 2026-12-24, issue 1; Ben: "admins
+        // and the rituals owner should have button to take them straight
+        // to the rituals with the settings wizard opened"): for whoever
+        // may change this ritual by the ONE rule the Rituals list and the
+        // wizard ask. It adds no read: the viewer's row and the meeting's
+        // owner are already in hand for the health check. Leaving the
+        // wizard lands on Settings → Rituals.
+        if (ritualStanding({ role: viewerRow?.role ?? "user", site: viewerRow?.site ?? "", whoId }, { site: board.site, ownerId: info?.owner?.whoId ?? "", alsoSites: (info?.alsoOrgs ?? []).map((o) => o.site) }) === "manage") {
+          const edit = el("a", "app-btn app-board-editmeeting", "Edit meeting") as HTMLAnchorElement;
+          edit.href = `#/wizard/${board.boardId}`;
+          edit.title = "Change this meeting: its cadence, people and cards";
+          bar.insertBefore(edit, liveBtn);
+        }
         await mountHealthButton({
           host,
           parent: bar,

@@ -199,7 +199,7 @@ steps:
 5. Read the Actions tab: its heading, its rows, the tools row, and the title row's buttons while this tab shows. Switch to Gantt and read the group.
 6. Open the second priority (the one with an initiative) → Actions. Press ＋ Add action and read the "Linked to" choice; raise one on "This priority". Read the headings and their order.
 7. Open the late action from the list, press ✕ on its "Linked to" chip, search for the initiative, pick it and Save. Read the list and the first priority's tile.
-8. Close the popup. On the first priority's ⋮ choose Complete…; read the dialog; Cancel.
+8. Close the popup. Open the first priority and press Complete… in its header; read the dialog; Cancel.
 9. Open ▶ Executive summary and find the first priority's row.
 10. On the ADOPTED priority's tile press ⋮, read the menu, and raise an action on it. Then, as the company's owner, open the same priority at the company and read its Actions tab.
 11. As the person who does not manage the site, open the first priority: read the title row, its ⋮ on the tile, and the Actions tab. Open one of its actions and mark your part done if you are assigned.
@@ -483,7 +483,7 @@ steps:
 2. Click History, then Cascade, then Details again.
 3. Press ✕. Answer Cancel.
 4. Press Escape. Answer Discard. Open the priority again.
-5. Change the statement again. From ⋮ choose Complete…. Answer Save changes.
+5. Change the statement again. Press Complete… in the header. Answer Save changes.
 6. Change a field, empty the statement, and press ✕. Answer Save changes.
 expected: step 1 a small dot shows beside "Details"; step 2 the other tabs open with no question asked and the dot stays; back on Details the typed statement is still there; step 3 one question, "Unsaved changes", with Save changes, Discard and Cancel; Cancel leaves the popup open with the typed text; step 4 the same question; Discard closes the popup and the priority is as it was; step 5 the question is asked BEFORE the Complete dialog; Save changes saves the statement and then the Complete dialog opens; step 6 nothing is saved and the popup stays open on Details, where Save's tooltip says the statement is still needed
 
@@ -917,6 +917,20 @@ steps:
 2. Read the list under the search box, and scroll it.
 3. Type a few letters that match several initiatives.
 expected: step 1 the list opens under the box; step 2 every initiative's name, on one line or two, sits clear above its own organisation line and above the next initiative, and the list scrolls; step 3 the shorter list reads the same way
+
+### UAT-PRI-076 — "Complete…" is a button in a priority's header
+persona: orgowner
+modules: priorities/lifecycle.ts
+preconditions: an active priority at an organisation you manage, one that is proposed, one that is completed, and one at an organisation you do not manage; a priority cascaded to your organisation and awaiting your decision, whose own organisation you also manage (if you have one)
+steps:
+1. Open the active priority you manage. Read the buttons in its header, and press ⋮.
+2. Press Complete…. Read the dialog and press Cancel.
+3. Change the statement on Details without saving, and press Complete….
+4. Press Help (the "?" in the popup's header) and find the callouts for Complete… and for the ⋮ menu.
+5. Open the proposed priority, the completed one, and the one you do not manage.
+6. Open the priority that awaits your decision.
+7. Open the active priority at a phone's width.
+expected: step 1 the header reads Add action, Add initiative, Complete…, ⋮ and ✕, with Add initiative the one solid button; the ⋮ menu holds Archive…, "Move back to proposed…" where you may accept, and Delete…, and no Complete…; step 2 the dialog asks why the priority is closing; Cancel completes nothing; step 3 you are asked about the unsaved change first; step 4 a callout says to press Complete… when the priority is finished and that it asks why; the menu's callout says it archives or deletes and can move it back to proposed; step 5 none of the three has Complete… in its header (the completed one has Reopen where you manage it); step 6 the header is Decline…, Hold…, Customise… and Accept, with no Complete… beside them; Complete… is still in its ⋮; step 7 on a phone the header is as it was before (Add action, Add initiative, ⋮, ? and ✕) and Complete… is in the ⋮ menu
 
 ### UAT-PRI-074 — The admin table: the Actions filter, and a search that reads actions
 persona: superadmin

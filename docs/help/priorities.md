@@ -159,8 +159,11 @@ Press this to propose the priority again.
 ### pri.popup.adopted — The ⋮ menu
 This menu customises the priority for this organisation, or drops it.
 
+### pri.popup.complete — {label}
+Press this when the priority is finished. It asks why it is closing.
+
 ### pri.popup.more — The ⋮ menu
-This menu completes, archives or deletes the priority.
+This menu archives or deletes the priority. It can also move it back to proposed.
 
 ### pri.popup.tabs — The tabs
 at: left

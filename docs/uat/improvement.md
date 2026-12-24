@@ -513,3 +513,18 @@ steps:
 4. Read the metric's chart, and its tile on the overview.
 5. Open a value driver's settings and read its picklist's options.
 expected: step 1 each row starts with a grip (⠿), then the option's name, what it counts as, whether it ends the metric and ×; step 2 a line shows where the row will land while it is dragged, the option is first when dropped, and nothing is saved until Save; step 3 the drop-down lists the options in the new order; step 4 the chart's bands follow the new order and every reading is still against the option it was entered as; step 5 the same grip is there
+
+### UAT-IMP-045 — A link to a view of the Improvement tab
+persona: member
+modules: improvement/viewLink.ts improvement/improvementTab.ts links.ts sessionView.ts
+preconditions: the hosted app; initiatives at two organisations, in two years and of two methods; a second person who cannot see one of the confidential initiatives in that view
+steps:
+1. On Improvement, move to an organisation below your own, open Filters and choose a year and a method, type a word in the search, and choose Gantt.
+2. Press ⋮ and "🔗 Copy link to this view". Read the menu.
+3. Close the player completely. Paste the link into the browser's address bar and open it.
+4. Change a filter, go to another tab and come back.
+5. Send the link to the second person, who opens it.
+6. Open the app by its plain link, with no view in it.
+7. Paste the link again with a few characters of its end deleted, and open it.
+expected: step 2 the first row of the menu reads "✓ Link copied" for a moment and the menu closes; where the host refuses the clipboard a box shows the link to copy; step 3 the app opens on the Improvement tab at that organisation, with that year, method, search word and the Gantt; step 4 after a few seconds the tab is as you left it, not as the link said; step 5 they see the same organisation, filters and view, without what they may not see; step 6 the app opens as it always has; step 7 the app opens on the Improvement tab in its plain view (or the hub), with no error
+

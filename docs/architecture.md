@@ -429,6 +429,17 @@ model section) — the canvas/PCF sections there are historical.
   executive summary, and so the phone, does not show it. Only
   `customiseInto` copies a priority, so that is the only place it is
   carried; cascade, adopt, pull and "Extend to <year>" keep the row.
+- **An Improvement view travels as a link too** (2026-12-24, issue
+  12; `improvement/viewLink.ts`): "🔗 Copy link to this view" in the
+  tab's ⋮ puts the organisation in scope and the nine parts of the
+  tab's view (year, stage, status, flagged only, method, team scope,
+  process, list / tiles / Gantt, search) on the player URL as
+  `impview=`. `links.ts` holds it (`launchHolder`) and routes to
+  `#/improvement`; the tab lays it into the session's own memory
+  (`rememberSharedOrg`, `rememberImprovement`) BEFORE it reads that,
+  so it opens by its one road. A method the site no longer offers and
+  a process not in the tree are dropped for the opener
+  (`fitImprovementView`).
 - **A Priorities view travels as a link** (2026-10-07,
   `priorities/viewLink.ts`): the kebab's "Copy link to this view"
   puts org, period, status, view mode, pillar filter / focus, rule,
