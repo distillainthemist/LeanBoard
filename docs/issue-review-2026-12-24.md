@@ -993,6 +993,30 @@ managed solution first, then installs the app.
   (`TemplateRow`, `PillarRow`) are removed. The regeneration also
   typed the pillar model's `statecode`, the tool's own change.
 
+### After test 4: a meeting's ⋮ moves to its board's toolbar (Ben, 2026-12-24)
+
+- `screens/board.ts`: a meeting's board has one ⋮, a button at the
+  right end of the toolbar, in the slot an initiative's board uses for
+  its own. Its menu (the app's shared one): "Edit meeting" for whoever
+  may manage the ritual, "＋ Ad-hoc meeting", "🔗 Copy link to this
+  meeting". The "Edit meeting" button of the first build is gone.
+- `controls/MeetingScheduler/editor.ts`: `setHostMenu`, `canAddAdhoc`,
+  `startAdhoc`; with a host menu its title row draws no ⋮.
+- **A reversal, said to Ben:** the link was built to follow the
+  selected occurrence ("the pane menu's copy-link follows the
+  selection"). It is now always the ritual's, which opens at the
+  latest occurrence. A link to ONE past occurrence can no longer be
+  copied from the board; the app's own messages about a meeting still
+  carry theirs.
+- Choosing "＋ Ad-hoc meeting" with the pane hidden shows the pane
+  first, since its form is there.
+- Tests: `improvementViewLink.test.ts` (13). UAT-RIT-060 rewritten.
+- **Seen (the board's own screen in the harness, real presses):** the
+  ⋮ at the toolbar's right end, no ⋮ beside "Details & schedule"; the
+  menu's three rows; the ad-hoc form opening in the pane; the copied
+  link naming the ritual and "latest". **Not seen:** hosted; a
+  participant; a phone.
+
 ## The round on dev, and its one test walk
 
 On dev 2026-12-24 17:53: the push log reads "push-gate: OK — dist is
@@ -1007,7 +1031,7 @@ The order puts first what could NOT be seen before the push.
 | 1 | The app is one window high; each dialog opens over its screen | 2, 3, 9 | **Passed** (Ben, 2026-12-24: "Pass", with the PDF of the report he filed). The report, on build v0.112.0-66-g248bed43 at Settings, reads "page: scrolled 0,0 · 995 high in 995 (window 995)" and "inView: 100%"; the four reports of the round read "1732 high in 866". Which of the six steps he ran is not stated one by one. SV's machine, where reports 2 and 3 came from, is not tested: the cause there was "very likely, not proven" |
 | 2 | A record's properties: a controller edits one, then several | 8 | **NOT tested on dev** (Ben, 2026-12-24: "Test in prod"). Nothing of it has been seen by anyone: not the menu entry on a record, the check-out, write, check-in and publish on a records library, bulk change there, nor the owner's road. It goes to production unseen and is to be tested there FIRST, on one record, before bulk change is used |
 | 3 | A controller's own ingestion tasks first | 11 | **NOT tested on dev** (Ben, 2026-12-24: "Test in prod"). The popup was rebuilt and has been seen by nobody: its rules are covered by tests, the popup itself is not. In production: the button's count, the popup's three groups, and a task opened from each |
-| 4 | "Edit meeting" on a meeting's board | 1 | **Passed** (Ben, 2026-12-24: "Pass next"; steps not stated one by one). As a super admin on dev. NOT tested: that a participant has no button and that an owner who is no admin has one (a second account, or View as, which he did not say he used) |
+| 4 | "Edit meeting" on a meeting's board | 1 | First run **passed** (Ben, 2026-12-24: "Pass next"; as a super admin on dev). Then **changed at his word**, with a picture: "can we move the overall kebab up as a button, and have edit meeting within that. And the copy link to the meeting should link to the overall meeting board, not the selected instance". Built the same day (below); the test goes to him again on that build |
 | 5 | A link to a view of the Improvement tab, opened | 12 | |
 | 6 | Admin table: the Actions filter and the search | 15 | |
 | 7 | Admin table: a ticked set closed, and closed and copied; the list of initiatives | 16, 4, 6, 5 | |

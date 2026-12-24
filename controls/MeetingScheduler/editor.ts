@@ -61,6 +61,9 @@ export class MeetingSchedulerView {
   /** Shareable URL for the selection, supplied by the wrapper ("" hides
    *  the copy-link option). */
   private meetingLink = "";
+  /** The host draws the pane's menu itself (the app's board: its ⋮ is a
+   *  button of the board's own toolbar, Ben, 2026-12-24). */
+  private hostMenu = false;
   /** Whether the selected meeting may diverge from its ritual layout. */
   private canAdjustLayout = false;
 
@@ -119,6 +122,27 @@ export class MeetingSchedulerView {
   setMeetingLink(url: string): void {
     // no re-render: the menu reads this when it opens
     this.meetingLink = url;
+  }
+
+  /** The host has a menu of its own for the pane's operations, so the
+   *  title row draws no ⋮ (Ben, 2026-12-24: "move the overall kebab up as
+   *  a button"). It asks `canAddAdhoc` and calls `startAdhoc`. */
+  setHostMenu(on: boolean): void {
+    if (on === this.hostMenu) return;
+    this.hostMenu = on;
+    this.render();
+  }
+
+  /** May an ad-hoc meeting be added here, now? */
+  canAddAdhoc(): boolean {
+    return this.cb.onAddAdhoc !== undefined && !this.readOnly;
+  }
+
+  /** Open the ad-hoc meeting's form in the pane (the menu's entry). */
+  startAdhoc(): void {
+    if (!this.canAddAdhoc()) return;
+    this.adhocOpen = true;
+    this.render();
   }
 
   /** Whether a meeting's kebab offers "Adjust board layout…" at all — the
@@ -252,15 +276,7 @@ export class MeetingSchedulerView {
    */
   private openPaneMenu(anchor: HTMLElement): void {
     const items: MenuItem[] = [];
-    if (this.cb.onAddAdhoc && !this.readOnly) {
-      items.push({
-        label: "＋ Ad-hoc meeting",
-        run: () => {
-          this.adhocOpen = true;
-          this.render();
-        },
-      });
-    }
+    if (this.canAddAdhoc()) items.push({ label: "＋ Ad-hoc meeting", run: () => this.startAdhoc() });
     if (this.meetingLink !== "") {
       items.push({
         label: this.selectedIso !== "" ? "Copy link to this meeting" : "Copy ritual link",
@@ -361,7 +377,7 @@ export class MeetingSchedulerView {
     const bar = renderTitleBar(this.root, this.cardTitle, this.prompts);
     // pane-level operations (ad-hoc meeting, copy link) hang off the
     // title row rather than a footer button
-    if (bar && ((this.cb.onAddAdhoc && !this.readOnly) || this.meetingLink !== "")) {
+    if (bar && !this.hostMenu && (this.canAddAdhoc() || this.meetingLink !== "")) {
       const kebab = el("button", "ltk-ms-titlekebab", "⋮") as HTMLButtonElement;
       kebab.type = "button";
       kebab.title = "Schedule options";

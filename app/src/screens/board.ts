@@ -199,6 +199,9 @@ async function renderBoard(
   const paneKebab = el("span", "app-ib-controls"); // ⋮ is the right-most control (Ben, 2026-09-03)
   bar.append(title, titleBits, status, el("span", "app-bar-gap"), paneControls, liveBtn, scheduleBtn, sheetBtn, paneKebab);
   parent.appendChild(bar);
+  /** May the viewer change this ritual (`ritualStanding`)? Known a
+   *  moment after the board is drawn; the ⋮ reads it when it opens. */
+  let mayEditMeeting = false;
   // the health check (health-checks-proposal-2026-10.md, decision 9):
   // a meeting board checks the ritual, an initiative board the
   // initiative — the button sits left of Live board when the type is
@@ -240,12 +243,10 @@ async function renderBoard(
         // wizard ask. It adds no read: the viewer's row and the meeting's
         // owner are already in hand for the health check. Leaving the
         // wizard lands on Settings → Rituals.
-        if (ritualStanding({ role: viewerRow?.role ?? "user", site: viewerRow?.site ?? "", whoId }, { site: board.site, ownerId: info?.owner?.whoId ?? "", alsoSites: (info?.alsoOrgs ?? []).map((o) => o.site) }) === "manage") {
-          const edit = el("a", "app-btn app-board-editmeeting", "Edit meeting") as HTMLAnchorElement;
-          edit.href = `#/wizard/${board.boardId}`;
-          edit.title = "Change this meeting: its cadence, people and cards";
-          bar.insertBefore(edit, liveBtn);
-        }
+        // It is an entry of the board's ⋮ (Ben, at test 4: "move the
+        // overall kebab up as a button, and have edit meeting within
+        // that"), read when the menu opens.
+        mayEditMeeting = ritualStanding({ role: viewerRow?.role ?? "user", site: viewerRow?.site ?? "", whoId }, { site: board.site, ownerId: info?.owner?.whoId ?? "", alsoSites: (info?.alsoOrgs ?? []).map((o) => o.site) }) === "manage";
         await mountHealthButton({
           host,
           parent: bar,
@@ -772,8 +773,8 @@ async function renderBoard(
     if (!current) return;
     const iso = encodeURIComponent(current.when.slice(0, 16));
     window.history.replaceState(null, "", `#/board/${board.boardId}/${iso}`);
-    // the pane menu's copy-link follows the selection
-    schedulerView.setMeetingLink(boardUrl(board.boardId, current.when.slice(0, 16)));
+    // (the menu's copy-link is the RITUAL's, not this occurrence's: Ben,
+    // 2026-12-24, "should link to the overall meeting board")
   };
 
   const createAndSelect = async (whenIso: string, adhoc = false) => {
@@ -960,6 +961,53 @@ async function renderBoard(
     },
   });
   cleanups.push(() => schedulerView.destroy());
+  // A MEETING's ⋮ is a button of the board's toolbar, at its right end
+  // (Ben, at test 4 of the 2026-12-24 round), where an initiative's
+  // board has its own. It holds what the pane's title row held, and
+  // "Edit meeting" for whoever may change the ritual. The link it copies
+  // is the ritual's: it opens the meeting at its latest occurrence.
+  if (board.kind === "meeting" && !board.isTemplate) {
+    schedulerView.setHostMenu(true);
+    const more = el("button", "app-btn app-cp-more", "⋮") as HTMLButtonElement;
+    more.type = "button";
+    more.title = "More for this meeting";
+    more.setAttribute("aria-label", "More for this meeting");
+    more.addEventListener("click", () => {
+      const entries: MenuEntry[] = [];
+      if (mayEditMeeting) entries.push({ label: "Edit meeting", title: "Change this meeting: its cadence, people and cards", run: () => void (window.location.hash = `#/wizard/${board.boardId}`) });
+      if (schedulerView.canAddAdhoc()) {
+        entries.push({
+          label: "＋ Ad-hoc meeting",
+          run: () => {
+            // its form is in the pane: show the pane first
+            reHideAfterCreate = false;
+            if (scheduleHidden) setScheduleHidden(false);
+            schedulerView.startAdhoc();
+          },
+        });
+      }
+      const url = boardUrl(board.boardId);
+      entries.push({
+        label: "🔗 Copy link to this meeting",
+        keepOpen: true,
+        run: (menu, link) => {
+          navigator.clipboard.writeText(url).then(
+            () => {
+              link.textContent = "✓ Link copied";
+              setTimeout(() => menu.close(), 1200);
+            },
+            () => {
+              menu.close();
+              void import("../prompts").then(({ promptText }) => promptText({ title: "Copy this link", note: "The host refused the clipboard — copy it from here.", initial: url, confirmLabel: "Done" }));
+            }
+          );
+        },
+      });
+      const menu = openMenu(more, entries, { align: "right" });
+      cleanups.push(() => menu.close());
+    });
+    paneKebab.appendChild(more);
+  }
 
   const refreshScheduler = () => {
     const existingJson = JSON.stringify(
@@ -1099,7 +1147,7 @@ async function renderBoard(
     applyLiveMode();
     return;
   }
-  // no selection yet: the pane menu offers the ritual's own link
+  // the ritual's own link, whatever is selected (Ben, 2026-12-24)
   schedulerView.setMeetingLink(boardUrl(board.boardId));
   schedulerView.setMeetingInfo(parseMeetingInfo(blobRaw));
   schedulerView.setColumns(parseMeetingColumns(s("columns")));

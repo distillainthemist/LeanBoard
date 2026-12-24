@@ -5047,8 +5047,7 @@ a.app-ib-folderbtn { text-decoration: none; white-space: nowrap; }
   .app-board-toolbar { gap: 8px; }
   .app-board-title { font-size: 17px; }
   .app-board-split, .app-board-hashandle, .app-board-hashandle.app-board-solo { grid-template-columns: minmax(0, 1fr); }
-  /* a meeting is set up at a desk: its "Edit meeting" door too */
-  .app-ib-handle, .app-board-schedbtn, .app-board-editmeeting { display: none; }
+  .app-ib-handle, .app-board-schedbtn { display: none; }
   .app-board-left {
     position: fixed; left: 0; right: 0; bottom: 0; top: auto;
     max-height: 82vh; max-height: 82dvh; z-index: 58;

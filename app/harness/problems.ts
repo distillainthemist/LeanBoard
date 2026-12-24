@@ -196,6 +196,14 @@ void (async () => {
   // filters actually live in. Two faults (a box off the page while it
   // loaded; controls greyed by the studio's own switch) could not show
   // in a made-up host: 2026-12-16.
+  // ?boardscreen=1: the area's MEETING board as the app's own screen
+  // draws it, toolbar and all (the meeting's ⋮, 2026-12-24)
+  if (q.get("boardscreen") === "1") {
+    const [{ mountBoard }, { todayIso }] = await Promise.all([import("../src/screens/board"), import("../../shared/schema/id")]);
+    host.replaceChildren();
+    mountBoard(host, "m-area", todayIso());
+    return;
+  }
   if (q.get("studio") === "1") {
     const { openCardStudio } = await import("../src/screens/cardStudio");
     // ?othersite=1: an Advanced winning conditions card whose areas are

@@ -8,6 +8,7 @@ import type { ImprovementView } from "../sessionView";
 import links from "../links.ts?raw";
 import tab from "../improvement/improvementTab.ts?raw";
 import board from "../screens/board.ts?raw";
+import scheduler from "../../../controls/MeetingScheduler/editor.ts?raw";
 import lifecycle from "../priorities/lifecycle.ts?raw";
 
 const view = (over: Partial<ImprovementView> = {}): ImprovementView => ({ ...PLAIN_IMPROVEMENT_VIEW, ...over });
@@ -67,12 +68,29 @@ describe("“Edit meeting” on a meeting's board (issue 1)", () => {
     expect(ritualStanding({ role: "user", site: "Weipa", whoId: "u-other" }, place)).toBe("none");
     expect(ritualStanding({ role: "siteadmin", site: "Yarwun", whoId: "x" }, place)).toBe("view");
   });
-  it("the board asks that rule, opens the wizard for this meeting, and adds no read", () => {
-    expect(board).toMatch(/if \(ritualStanding\(\{ role: viewerRow\?\.role \?\? "user", site: viewerRow\?\.site \?\? "", whoId \}, \{ site: board\.site, ownerId: info\?\.owner\?\.whoId \?\? "", alsoSites: [^\n]*\) === "manage"\) \{/);
-    expect(board).toContain('edit.href = `#/wizard/${board.boardId}`;');
-    // it sits in the meeting's branch, never an initiative board's
-    const initBranch = board.slice(board.indexOf("if (initBoard) {"), board.indexOf("const info = parseMeetingInfo(board.occurrenceSettingsRaw);"));
-    expect(initBranch).not.toContain("Edit meeting");
+  it("the board asks that rule with what it already read, and the entry opens the wizard for this meeting", () => {
+    expect(board).toMatch(/mayEditMeeting = ritualStanding\(\{ role: viewerRow\?\.role \?\? "user", site: viewerRow\?\.site \?\? "", whoId \}, \{ site: board\.site, ownerId: info\?\.owner\?\.whoId \?\? "", alsoSites: [^\n]*\) === "manage";/);
+    expect(board).toContain('if (mayEditMeeting) entries.push({ label: "Edit meeting"');
+    expect(board).toContain("window.location.hash = `#/wizard/${board.boardId}`");
+  });
+  // Ben, at test 4: "move the overall kebab up as a button, and have edit
+  // meeting within that. And the copy link to the meeting should link to
+  // the overall meeting board, not the selected instance."
+  it("a meeting's ⋮ is a button of the board's toolbar, and the pane draws none of its own", () => {
+    expect(board).toContain('if (board.kind === "meeting" && !board.isTemplate) {\n    schedulerView.setHostMenu(true);');
+    expect(board).toContain("paneKebab.appendChild(more);");
+    expect(board).toContain("const menu = openMenu(more, entries, { align: \"right\" });");
+    expect(scheduler).toContain("if (bar && !this.hostMenu && (this.canAddAdhoc() || this.meetingLink !== \"\")) {");
+    // no button of its own in the header any more
+    expect(board).not.toContain("app-board-editmeeting");
+  });
+  it("the ad-hoc meeting's form is in the pane, so the pane is shown first", () => {
+    expect(board).toMatch(/if \(scheduleHidden\) setScheduleHidden\(false\);\s*schedulerView\.startAdhoc\(\);/);
+  });
+  it("the link it copies is the RITUAL's, whatever occurrence is selected", () => {
+    expect(board).toContain("const url = boardUrl(board.boardId);");
+    // nothing hands the menu an occurrence's link any more
+    expect(board).not.toMatch(/setMeetingLink\(boardUrl\(board\.boardId, /);
   });
 });
 

@@ -795,17 +795,17 @@ steps:
 6. Open the settings of the ORIGINAL meeting's card.
 expected: step 2 a line says the areas are from the first site and the board is at the second, with one button "Use <second site>"; the areas listed are still the first site's; step 3 the hover says areas with the same name are kept, the others removed with their rows, a roster's rows chosen again, and that conditions and fields stay; pressed, the line goes, the area of the same name stays with its row made by hand and any team of the same name, its roster row is gone and the second site's own rosters and teams are offered as tick boxes, the other area is gone, and the conditions and capture fields are as they were; step 4 the tree is the second site's; step 5 nothing was kept: the line and the first site's areas are back; step 6 no line: a card whose site is its board's shows none
 
-### UAT-RIT-060 — "Edit meeting" on a meeting's own board
+### UAT-RIT-060 — A meeting's ⋮ in its board's toolbar, with "Edit meeting"
 persona: siteadmin
-modules: screens/board.ts screens/ritualScope.ts screens/wizard.ts
-preconditions: a meeting at your site that you do not own; its owner, who is no admin; a participant; a site admin of another site in which the meeting is also shown; an initiative's board
+modules: screens/board.ts screens/ritualScope.ts screens/wizard.ts controls/MeetingScheduler/editor.ts links.ts
+preconditions: a meeting at your site that you do not own, with at least two past occurrences; its owner, who is no admin; a participant; a site admin of another site in which the meeting is also shown; an initiative's board
 steps:
-1. As a site admin of the meeting's site, open the meeting from Settings → Rituals with "Open board". Read its header.
-2. Press "Edit meeting".
-3. Press Cancel in the wizard.
-4. As the meeting's owner, open the board from the hub's Cadence tab. Read its header and press "Edit meeting".
-5. As a participant, open the board.
-6. As the site admin of the other site, open the board.
-7. Open an initiative's board. Open the meeting's board on a phone.
-expected: step 1 the header has "Edit meeting", left of the health check and Live board; step 2 the wizard opens for THIS meeting, on its first step; step 3 you land on Settings → Rituals, the list; step 4 the owner has the button and the wizard opens for them; step 5 no "Edit meeting"; step 6 no "Edit meeting": the meeting is the primary site's to change; step 7 an initiative's board has no such button, and on a phone the button is not shown
+1. As a site admin of the meeting's site, open the meeting's board. Read its toolbar and the head of "Details & schedule".
+2. Press ⋮ at the right end of the toolbar. Read the menu.
+3. Press "Edit meeting". Press Cancel in the wizard.
+4. Open the board again and select an occurrence that is not the latest. Press ⋮ and "🔗 Copy link to this meeting". Close the player and open the link.
+5. Press "Hide details & schedule". Press ⋮ and "＋ Ad-hoc meeting".
+6. As the meeting's owner, press ⋮. As a participant, press ⋮. As the site admin of the other site, press ⋮.
+7. Open an initiative's board. Open the meeting's board on a phone and press ⋮.
+expected: step 1 the toolbar ends with a ⋮ button, right of "Hide details & schedule"; "Details & schedule" has no ⋮ of its own beside its title, and there is no "Edit meeting" button in the toolbar; step 2 the menu holds "Edit meeting", "＋ Ad-hoc meeting" and "🔗 Copy link to this meeting"; step 3 the wizard opens for THIS meeting; Cancel lands on Settings → Rituals; step 4 the row reads "✓ Link copied"; the link opens the meeting's board at its latest occurrence, not the one that was selected; step 5 the pane comes back and shows the ad-hoc meeting's date and time boxes; step 6 the owner has "Edit meeting"; a participant and the other site's admin have the menu without it; step 7 an initiative's board keeps its own ⋮, unchanged; on a phone the ⋮ is in the toolbar and its menu is the same
 

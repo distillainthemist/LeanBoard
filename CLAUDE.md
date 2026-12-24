@@ -1033,12 +1033,19 @@ workflow (the asset is replaced) and import again.
     Actions card's kanban for the plan's columns. Its Issue shows only
     over an action's own words, the row's rule. `planWiring.test.ts`
     holds all of this.
-  - **Three doors of 2026-12-24.** A MEETING's board has "Edit
-    meeting" in its header for whoever `ritualStanding`
-    (`screens/ritualScope.ts`) says may manage it: the Rituals list's
-    one rule, asked with what the health check's block already read,
-    so no read is added (issue 1; Ben chose the wizard over the list,
-    and the owner as well as admins). A priority's "Complete…" is a
+  - **Three doors of 2026-12-24.** A MEETING's board has ONE ⋮, a
+    button at the right end of its toolbar (Ben, at test 4: "move the
+    overall kebab up as a button, and have edit meeting within that"),
+    where an initiative's board has its own. It holds "Edit meeting"
+    for whoever `ritualStanding` (`screens/ritualScope.ts`) says may
+    manage the ritual (the Rituals list's one rule, asked with what the
+    health check's block already read, so no read is added; issue 1,
+    Ben chose the wizard over the list and the owner as well as
+    admins), "＋ Ad-hoc meeting" and "🔗 Copy link to this meeting".
+    The link is the RITUAL's (`boardUrl(board.boardId)`), never the
+    selected occurrence's: Ben reversed "the copy-link follows the
+    selection". The scheduler pane draws no ⋮ of its own there
+    (`setHostMenu`); never put a second one back in its title row. A priority's "Complete…" is a
     header button after "Add initiative" (`completeInHead` in
     `priorities/lifecycle.ts`, issue 18), outline, guarded like the
     menu's entries; it stays in the ⋮ on a phone, whose header is
