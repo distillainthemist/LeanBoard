@@ -209,6 +209,18 @@ Observed, not requested, while reading:
   work becomes two records, and the old year would read "done" for work
   that was not finished). The last point is a choice the decision did
   not cover and is put to Ben as its own message.
+- **Options offered (what the copy carries):** 1 the action as a
+  person reads it, comments included (fits P6 and P3, strains P1 and
+  P5); 2 a clean start with no earlier comments (fits P1, P5 and P7,
+  strains P3 and P6); 3 everything, attachments too (conflicts with P1,
+  P7 and P8).
+- **Decided, what the copy carries (Ben, 2026-12-24): "Option 1"**, the
+  recommendation. The copy holds Issue, Action, the people with each
+  part as it stands, supporters, Start, Due, the PDCA state, the
+  confidential mark, who raised it, and every comment with its author
+  and day; then one new comment, "Continued from" with the initiative
+  and year. Attachments, the reschedule history and any escalation stay
+  on the original.
 
 (to be written as each is decided)
 
