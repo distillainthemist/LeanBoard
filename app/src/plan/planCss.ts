@@ -11,7 +11,6 @@ export const PLAN_CSS = `
 .app-plan-review { display: inline-flex; align-items: center; gap: 6px; }
 .app-plan-review-due { font-weight: 600; color: var(--ltk-fg); }
 .app-plan-review-due::before { content: ""; width: 8px; height: 8px; border-radius: 999px; background: #6b6b6b; display: inline-block; }
-.app-plan-gap { flex: 1; }
 .app-plan-note { font-size: 12.5px; color: var(--ltk-fg); background: #f1efe9; border: 1px solid var(--ltk-hairline); border-radius: 6px; padding: 6px 10px; }
 .app-plan-btn { font-size: 12.5px; padding: 5px 10px; min-height: 32px; }
 

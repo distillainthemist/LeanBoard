@@ -964,8 +964,12 @@ export class LeanHubView {
       const org = { ...this.actScope.org };
       for (const sel of this.orgCascade(org, () => this.changeActScope({ ...this.actScope, org }))) bar.appendChild(sel);
     }
-    // group by: source (a person's list) or person (an organisation's) —
-    // the chips sit on the filter row, right-aligned
+    // group by: source (a person's list) or person (an organisation's).
+    // The chips sit in the scope bar, beside whose actions these are
+    // (Ben, 2026-12-24, test 2 of the plan: "the UI layout at the top is
+    // kind of janky"): on the filter row, right-aligned, they jumped
+    // across the tab when "My plan" took its whole width, and in the
+    // plan they had a row to themselves.
     // "My plan" (2026-12-24) is the viewer's own: offered on their own
     // list only, and the grouping they last chose there is remembered
     const mineHere = this.scopeIsMe();
@@ -990,6 +994,7 @@ export class LeanHubView {
       });
       gb.appendChild(b);
     }
+    bar.appendChild(gb);
     wrap.appendChild(bar);
     if (!this.readOnly && this.actScope.kind === "person") wrap.appendChild(this.renderActionComposer());
 
@@ -1007,10 +1012,6 @@ export class LeanHubView {
       // the plan is its own lists: no filter chips, and the tab's full
       // width for its columns. The add line above still adds — into the
       // plan's Inbox, where anything not yet placed is.
-      const chipRow = el("div", "ltk-lh-fchips ltk-lh-fchips-row");
-      chipRow.appendChild(el("span", "ltk-lh-bar-gap"));
-      chipRow.appendChild(gb);
-      wrap.appendChild(chipRow);
       wrap.classList.add("ltk-lh-actions-plan");
       const ctx = this.planContext();
       if (this.planHost === null || this.planMount === null) {
@@ -1070,8 +1071,6 @@ export class LeanHubView {
       });
       chipRow.appendChild(b);
     }
-    chipRow.appendChild(el("span", "ltk-lh-bar-gap"));
-    chipRow.appendChild(gb);
     wrap.appendChild(chipRow);
 
     const visible =

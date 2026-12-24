@@ -566,7 +566,6 @@ export function mountPlan(host: HTMLElement, first: PlanHostContext, source: Pla
       done.title = "I have been through every list";
       done.addEventListener("click", () => mutate((p) => markReviewed(p, today())));
       row.appendChild(done);
-      row.appendChild(el("span", "app-plan-gap"));
       const contexts = el("button", "app-btn app-plan-btn", "Contexts…") as HTMLButtonElement;
       contexts.type = "button";
       contexts.addEventListener("click", editContexts);

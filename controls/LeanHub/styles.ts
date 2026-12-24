@@ -299,11 +299,15 @@ export const LEANHUB_CSS = `
   gap: 4px;
   max-width: 760px;
 }
+/* the add line keeps the list's width in "My plan" too, where the tab
+   is not limited: it ran the whole width of the window there, and its
+   Add button jumped across the tab between the two views */
 .ltk-lh-compose {
   display: flex;
   align-items: center;
   gap: 8px;
   padding-bottom: 6px;
+  max-width: 732px;
 }
 .ltk-lh-compose-issue { flex: 1; min-width: 0; }
 .ltk-lh-compose-due { width: 140px; }
@@ -394,7 +398,7 @@ export const LEANHUB_CSS = `
 
 .ltk-lh-actbar { padding: 0 0 8px; margin: 0; }
 .ltk-lh-fchips-row { align-items: center; }
-.ltk-lh-groupby { margin: 0; flex-wrap: nowrap; }
+.ltk-lh-groupby { margin: 0 0 0 8px; flex-wrap: nowrap; }
 .ltk-lh-compose-for { align-self: center; font-size: 12.5px; color: var(--ltk-muted); white-space: nowrap; }
 
 /* ---- the phone frame (mobile review M1, 2026-10-07) ----------------
@@ -424,8 +428,9 @@ export const LEANHUB_CSS = `
      long list it was squeezed to a sliver (seen 2026-12-24) */
   .ltk-lh-fchips-row { flex: none; flex-wrap: nowrap; overflow-x: auto; scrollbar-width: none; padding-bottom: 2px; }
   .ltk-lh-fchips-row::-webkit-scrollbar { display: none; }
-  .ltk-lh-fchips-row .ltk-lh-bar-gap { display: none; }
   .ltk-lh-fchip { flex: none; white-space: nowrap; }
-  .ltk-lh-groupby { margin-left: 8px; padding-left: 8px; border-left: 1px solid var(--ltk-hairline); }
+  /* the grouping takes the bar's second line, whole and on show: at the
+     end of the filter row it was scrolled out of sight */
+  .ltk-lh-groupby { margin-left: 0; flex: 1 1 100%; }
 }
 `;

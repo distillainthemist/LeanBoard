@@ -89,7 +89,7 @@ describe("the plan loads only when it is asked for", () => {
 
 describe("the plan's colours", () => {
   it("says a review is due in grey, never a status colour", () => {
-    const due = css.slice(css.indexOf(".app-plan-review-due::before"), css.indexOf(".app-plan-gap"));
+    const due = css.slice(css.indexOf(".app-plan-review-due::before"), css.indexOf(".app-plan-note"));
     expect(due).toContain("#6b6b6b");
     for (const colour of ["#d13438", "#107c10", "#f2c811", "#b3261e"]) expect(due).not.toContain(colour);
   });
@@ -107,5 +107,16 @@ describe("dropping on a context (Ben, 2026-12-24: \"a little hard to drag into t
   it("gives a context's box the gap beside it, so a drop between two is never the column's", () => {
     expect(view).toMatch(/slack: 3,\s+holds:/);
     expect(view).toContain("y >= r.top - s && y <= r.bottom + s");
+  });
+});
+
+describe("the top of the Actions tab (Ben, 2026-12-24: \"the UI layout at the top is kind of janky\")", () => {
+  it("keeps the grouping in the scope bar, so it never moves between views and never has a row to itself", () => {
+    expect(hub).toContain("bar.appendChild(gb)");
+    expect(hub).not.toContain("chipRow.appendChild(gb)");
+  });
+  it("keeps the plan's own buttons together: no gap pushing one across the tab", () => {
+    expect(view).not.toContain("app-plan-gap");
+    expect(css).not.toContain("app-plan-gap");
   });
 });
