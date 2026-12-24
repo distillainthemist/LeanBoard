@@ -165,6 +165,31 @@ Observed, not requested, while reading:
 
 ## Design decisions
 
+### [16 + 4 + 6] Cluster B: what a ticked set of actions can do in the admin table
+
+- **Root cause:** one button, "Move n actions to…" (`admin/adminTable.ts`
+  `paintMove`). Its "…" means "opens a list" and reads to SV as cut
+  text (6). Nothing closes a ticked set (4). An action moved to next
+  year's initiative keeps its id and history but LEAVES the old year,
+  which then has no record of it (16).
+- **What the code check found:** Move is `applyLink` for each ticked
+  action, taken as it stands at the move. "Close initiative…" already
+  closes a set of actions (`closeOpenActionsOf`: done, PDCA closed,
+  every part done, completion stamped), and that is the precedent for
+  closing. The move list names an initiative and its organisation but
+  NOT its years, so "another planning year" cannot be told apart there.
+  Done actions can be ticked too. An initiative that itself runs into
+  the next year already shows its actions in both years.
+- **Ben's direction for 16, in its thread (2026-12-24):** "This should
+  be implemented via the admin table - with instead of move, a close
+  and copy function. In this scenario. The original action is closed,
+  with a comment this action was moved to initiative ...." This differs
+  from SV's words ("without duplicating", "retain its original ID"):
+  each year keeps its own record, and the history is in two actions.
+- **Options offered (the control):** 1 one button that opens a menu of
+  three things to do; 2 three buttons in the toolbar; 3 reword Move
+  only and answer 4 and 16 "not built".
+
 (to be written as each is decided)
 
 ## Tranches and order
