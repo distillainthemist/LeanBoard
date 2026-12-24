@@ -116,6 +116,76 @@ text stood in `CLAUDE.md` until 2026-12-10 and is unchanged from it.
   review's summary tiles and the task banner heading removed) is
   SOLUTION-CARRYING for the Utilities app only: prod imports the managed
   solution; the LeanBoard app is unchanged. No schema change.
+  v0.113.0 (2026-12-24, SOLUTION-CARRYING: three columns,
+  `ben_plan` on `ben_ltkuserprefs`, `ben_sitesjson` on
+  `ben_ltkinitiativetemplate` and `ben_sitenamesjson` on
+  `ben_ltkpillar`; Utilities unchanged. FOUR PIECES OF WORK, cut at
+  Ben's word ("Test in prod, cut the release"): THE HUB'S ACTIONS TAB
+  (the add line writes an Action with a due date; the hub's rows are
+  the boards' rows), THE PERSONAL PLAN ("My plan", GTD's four lists,
+  each person's own contexts, a "not before" day), THE ISSUE REVIEW OF
+  2026-12-24, `docs/issue-review-2026-12-24.md` (18 reports: fifteen
+  built, one built and tested the day before, one answered again, none
+  declined), and ONE POWER BI SIGN-IN FOR A BOARD.
+  WHAT IT CARRIED. **The white area under the app:** a page-level
+  dialog host stood a whole window high under every screen, since
+  2026-09-16; it takes no room now (issues 2, 3, 9). **The admin
+  table:** an Actions filter and a search that reads actions; a ticked
+  set has one button and a menu: Move, Close, and Close and copy to
+  another initiative, which closes each original as done with a
+  comment and opens a copy with its people, parts and comments (issues
+  16, 4, 6, 15); a search list's options no longer run over each other
+  (issue 5). **Rituals and boards:** a meeting's board has one ⋮, in
+  its toolbar, with "Edit meeting" for those who manage the ritual and
+  a link that is the ritual's own (issue 1; the ⋮ moved and the link
+  changed at Ben's word during test 4); an Advanced winning conditions
+  card says when its areas are another site's and takes its board's on
+  a press (issue 7). **Priorities:** "Complete…" is a header button
+  (issue 18); A SITE'S OWN NAMES FOR THE PILLARS, by one display rule,
+  named in "Site names for pillars…" by the site's admin (issue 13,
+  built in this round over the recommendation to make it a piece of
+  its own). **Improvement:** a link to a view of the tab (issue 12); a
+  template offered at some sites only, by one rule (issue 10).
+  **Documents:** a record's properties edited by a controller, singly
+  and in bulk, or by its owner where SharePoint lets them (issue 8); a
+  controller's own ingestion tasks first (issue 11). **Embeds:** the
+  Power BI frames nobody has opened reload once when a person first
+  leaves a Power BI card, "⟳ Reload Power BI reports" in a board's ⋮,
+  and a card's own ⟳ works on a host's frame.
+  WHAT PRODUCTION DOES. Import the managed solution FIRST, then
+  install the app, then "Lock every older build" in Settings → the
+  release policy: an older bundle saves a template without its sites.
+  No SharePoint step.
+  WHAT WENT OUT UNSEEN, at Ben's word ("Test in prod", three times).
+  (1) ISSUE 8, a record's properties: NOTHING of it has been seen by
+  anyone. Test it on ONE record before bulk change is used: the entry
+  on a record's ⋮, the save, that the record still reads Approved, and
+  a new published version in its history. (2) ISSUE 11, the ingestion
+  tasks popup, rebuilt and never seen: the button's count, the three
+  groups, a task opened from each. (3) THE POWER BI RELOAD: never seen
+  with a Power BI frame or a sign-in; from a browser closed and
+  reopened, sign in on one card, go back to the board, and read the
+  other tiles. Also not tested, for want of a second account or a
+  phone: a participant on a meeting's board, an owner who is no admin,
+  a site admin naming pillars, a second person opening a view link,
+  the owner's road on a record, "Complete…" and the meeting's ⋮ on a
+  phone, a site renamed in Organisation carrying into templates and
+  pillar names, and a site's names carried at a year change. SV's own
+  machine, where reports 2 and 3 of the white area came from, is not
+  tested: for those the cause is very likely this, not proven.
+  WHAT IT REVERSED, each said to Ben. The copy-link of a meeting no
+  longer follows the selected occurrence (his word at test 4). A
+  record is no longer evidence nobody can re-file. I had written in
+  CLAUDE.md that the white area's cause was unknown and the app's
+  layout could not draw it, and had answered the squeezed search list
+  Resolved in v0.112.0 after mending a different list: both corrected.
+  The rules it left are in CLAUDE.md: the personal plan, the admin
+  table, "Three doors of 2026-12-24", the pillar's name for a person
+  to see, where a template is offered, the 2026-12-24 lines under
+  Documents and Issues, and the Power BI line under "Things the
+  browser will not tell you". The answers for the reporters:
+  `docs/issue-resolutions-2026-12-24.csv`. UAT delta since v0.112.0:
+  280 cases, 68 source files.)
   v0.112.0 (2026-12-22, app-only, no schema; Utilities unchanged.
   THREE PIECES OF WORK, cut at Ben's word ("Pass, cut the release"):
   THE ISSUE REVIEW OF 2026-12-22, `docs/issue-review-2026-12-22.md` (7

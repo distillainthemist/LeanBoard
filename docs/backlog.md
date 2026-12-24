@@ -5,7 +5,42 @@ its decision date and enough context to pick it up cold. The phase plans
 (`leanboard-phase5-plan.md`, `leanboard-standard-documents-plan.md`)
 stay the design detail; this is the queue.
 
-## Built, not released: the hub's Actions tab and the personal plan (Ben, 2026-12-23 and 24)
+## Released in v0.113.0 (2026-12-24)
+
+**The hub's Actions tab and the personal plan, the 2026-12-24 issue
+round** (18 reports, `issue-review-2026-12-24.md`) **and one Power BI
+sign-in for a board.** SOLUTION-CARRYING: three columns. What it
+carried is in `release-record.md`. What it LEFT:
+
+- **Owed by Ben in production, FIRST, because nobody has seen them
+  work:** a record's properties (issue 8), on ONE record before bulk
+  change is used; the ingestion tasks popup (issue 11); the Power BI
+  reload, from a browser closed and reopened. If any fails, its row in
+  `issue-resolutions-2026-12-24.csv` is NOT imported as Resolved.
+- **Owed by Ben in production, the rest:** import the managed solution
+  first; "Lock every older build" after the app is installed; import
+  the resolution file.
+- **To do:** the probe of the window's focus in the player, which
+  decides whether a Power BI prompt that appears by itself is built
+  (below).
+- **Offered and open:** a link to ONE past occurrence of a meeting, on
+  each occurrence's own ⋮ (the board's link is now the ritual's); a
+  prompt when a priority is past its planned end; renaming a record;
+  bulk change by a record's owner.
+- **Not tested, for want of a second account or a phone:** listed in
+  `release-record.md` under v0.113.0.
+- **Known limits:** in an Advanced winning conditions card moved to
+  its board's site, a roster's row is removed and ticked again. A
+  card's stored pillar keeps the company's name. The one automatic
+  Power BI reload is used once in a sitting. "Complete…" stays in the
+  ⋮ on a phone.
+- **Still owed from earlier releases:** tests 11 and 12 of the
+  2026-12-21 round (ask to link) in production; the import of the
+  2026-12-21 and 2026-12-22 resolution files; `LeanBoardBase` in the
+  canvas app. **Still on hold from the 2026-12-17 round:** issues 10
+  and 2.
+
+## Record, released in v0.113.0: the hub's Actions tab and the personal plan (Ben, 2026-12-23 and 24)
 
 Three questions from Ben, answered from the code, then walked one
 decision a message. Planned work: every item is decided before any of
@@ -125,7 +160,7 @@ test a message:
 
 **The walk closed 2026-12-24 12:4x: eight tests, all passed, test 4 on its second run.** Mended on the way: the context drop targets (test 1), the top of the Actions tab (test 2), a late action no longer offered a "not before" day (test 4). Out unseen: the review falling due after seven days, a phone and touch, a second sign-in, anything under "View as" that Ben did not state. NOT released: Ben holds the release for the 2026-12-24 issue round ("before the release, there's a round of issues/ideas"). The next release carries schema (`ben_plan`).
 
-## Built, not released: one Power BI sign-in for a board (Ben, 2026-12-24)
+## Record, released in v0.113.0: one Power BI sign-in for a board (Ben, 2026-12-24)
 
 Ben handed over a brief written in another session
 (`leanboard-powerbi-single-sign-in.md`, his Downloads; checked there
@@ -197,7 +232,9 @@ by another route.
 successfully"; the shell 27,598 bytes, no new chunk: the entry for an
 initiative board's ⋮ is handed in by its board, because importing the
 reloader there made a chunk of its own and its name cost the shell 44
-bytes). Put to Ben as one test; nothing of it has been seen hosted.
+bytes). Put to Ben as one test. **NOT tested on dev** (Ben,
+2026-12-24: "Test in prod, cut the release"): nothing of it has been
+seen with a Power BI frame, a sign-in, or hosted.
 
 **To do, the probe (option 3's second half):** in the player, measure
 whether the window's focus says when Power BI's sign-in popup closes

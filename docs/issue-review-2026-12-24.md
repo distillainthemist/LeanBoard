@@ -1047,6 +1047,12 @@ record's properties, issue 8) and test 3 (a controller's own ingestion
 tasks, issue 11). Both are Documents, which has no harness: nobody has
 seen either work. No release until Ben says to cut it.
 
+**After the walk, the same evening.** Ben handed over a brief for one
+Power BI sign-in for a board. It is not one of the round's eighteen:
+its review, his decision ("Option 3"), what was built and what was not
+seen are in `docs/backlog.md`. He answered its test "Test in prod, cut
+the release", so it too goes out unseen.
+
 ## Non-software actions
 
 | # | Action | Owner | Due |
