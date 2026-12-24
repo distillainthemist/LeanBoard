@@ -369,6 +369,23 @@ Observed, not requested, while reading:
   (fits P5, P2 and P7); 2 the record's owner as well (strains P4); 3
   nothing built: a record is evidence, corrected in SharePoint by
   someone with rights there (strains P1, P6 and P5).
+- **Decided (Ben, 2026-12-24): "Option 1"**, the recommendation. For a
+  document controller, "Edit properties…" appears on a record and
+  "Change properties…" takes records libraries, both by the standards'
+  own road with its required comment. The file is never touched.
+- **Change:** `docs/docsScreen.ts` `canEditProps` and
+  `openBulkChangeMenu` (and its words); `docs/bulkChange.ts` where it
+  names the kinds. Through `docAdmin()`, so "View as" stays true.
+- **Out of scope:** renaming a record; the record's owner; any change
+  to SharePoint's own permissions.
+- **Data / schema impact:** none.
+- **Not seen before the push:** the publish after an edit on a records
+  library. Its test comes early in the walk.
+- **Test cases:** EB's scenario: as a controller, a record's ⋮ offers
+  "Edit properties…"; change its MOS area with a comment; the record
+  still reads Approved and a reader sees the new area; its version
+  history names the change. Bulk: "Change properties…" with a records
+  library in view. As a plain user: no such entry.
 
 (to be written as each is decided)
 
