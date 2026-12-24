@@ -1033,7 +1033,7 @@ The order puts first what could NOT be seen before the push.
 | 3 | A controller's own ingestion tasks first | 11 | **NOT tested on dev** (Ben, 2026-12-24: "Test in prod"). The popup was rebuilt and has been seen by nobody: its rules are covered by tests, the popup itself is not. In production: the button's count, the popup's three groups, and a task opened from each |
 | 4 | "Edit meeting" on a meeting's board | 1 | First run **passed** (Ben, 2026-12-24: "Pass next"; as a super admin on dev). Then **changed at his word**, with a picture: "can we move the overall kebab up as a button, and have edit meeting within that. And the copy link to the meeting should link to the overall meeting board, not the selected instance". Built the same day (above) and on dev as v0.112.0-72-g8365bb03 ("App pushed successfully"). Second run **passed** (Ben, 2026-12-24: "Pass next"; steps not stated one by one). NOT tested: a participant, an owner who is no admin, a phone. He did not answer whether a link to one occurrence should come back; it is not built |
 | 5 | A link to a view of the Improvement tab, opened | 12 | **Passed** (Ben, 2026-12-24: "Pass next"; steps not stated one by one). NOT tested: a second person opening the link, and a mangled link |
-| 6 | Admin table: the Actions filter and the search | 15 | |
+| 6 | Admin table: the Actions filter and the search | 15 | **Passed** (Ben, 2026-12-24: "Pass next"; steps not stated one by one). He was told that "In progress" and "Not started" are not offered, and did not object |
 | 7 | Admin table: a ticked set closed, and closed and copied; the list of initiatives | 16, 4, 6, 5 | |
 | 8 | A winning conditions card takes its board's site | 7 | |
 | 9 | "Complete…" in a priority's header | 18 | |
