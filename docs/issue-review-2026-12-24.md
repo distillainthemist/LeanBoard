@@ -510,6 +510,22 @@ Observed, not requested, while reading:
   priority is past its planned end, with Complete… and Extend (fits P3
   and P7; no help for a priority with no planned end); 3 both; 4
   nothing built.
+- **Decided (Ben, 2026-12-24): "Option 1"**, the recommendation.
+  "Complete…" is a button in the popup's header, after "Add
+  initiative", for those who manage an active priority. It leaves the
+  ⋮ menu, which keeps Archive…, Move back to proposed…, Delete… and
+  "Extend to <year>".
+- **Change:** `priorities/lifecycle.ts` (the header and the menu), the
+  menu's tooltip, and the popup's help words in `docs/help/priorities.md`
+  (a callout for the button; the menu's callout reworded) in the same
+  commit. The phone layout of the header is looked at before the push.
+- **Not built:** a prompt when a priority is past its planned end
+  (option 2), offered as a second step.
+- **Data / schema impact:** none.
+- **Test cases:** Ben's scenario: open an active priority he manages:
+  "Complete…" in the header; pressed, "Why is this closing?"; Cancel
+  completes nothing; the ⋮ no longer lists it. A proposed and a closed
+  priority: their headers as before. One he does not manage: no button.
 
 (to be written as each is decided)
 
