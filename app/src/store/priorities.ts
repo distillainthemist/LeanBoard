@@ -69,12 +69,7 @@ const orgCols = (o: OrgRef) => ({
 
 // ---- pillars ----------------------------------------------------------------
 
-/** The pillar's row with the column of 2026-12-24 (issue 13). The
- *  generated model learns of it when the data source is regenerated
- *  after the schema deploy; this names it until then. */
-type PillarRow = Ben_ltkpillars & { ben_sitenamesjson?: string };
-
-function pillarFromRow(row: PillarRow, guidToId: Map<string, string>): Pillar {
+function pillarFromRow(row: Ben_ltkpillars, guidToId: Map<string, string>): Pillar {
   const siteNames = parseSiteNames(row.ben_sitenamesjson);
   return {
     rowId: row.ben_ltkpillarid,
@@ -156,7 +151,7 @@ export async function savePillar(p: Pillar, all: Pillar[]): Promise<string> {
  *  the company changed since this screen read the pillars, are kept.
  *  Returns how many rows changed. */
 export async function saveSitePillarNames(site: string, labels: Record<string, string>): Promise<number> {
-  const rows = (await allWhere(Ben_ltkpillarsService.getAll)) as PillarRow[];
+  const rows = await allWhere(Ben_ltkpillarsService.getAll);
   let n = 0;
   for (const row of rows) {
     if (!(row.ben_pillarid in labels)) continue;
@@ -171,7 +166,7 @@ export async function saveSitePillarNames(site: string, labels: Record<string, s
 
 /** A site was renamed in Organisation: its names for the pillars follow. */
 export async function renameSiteInPillarNames(from: string, to: string): Promise<number> {
-  const rows = (await allWhere(Ben_ltkpillarsService.getAll)) as PillarRow[];
+  const rows = await allWhere(Ben_ltkpillarsService.getAll);
   let n = 0;
   for (const row of rows) {
     const was = parseSiteNames(row.ben_sitenamesjson);

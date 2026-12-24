@@ -123,6 +123,14 @@
           "required": true,
           "maxLength": 40
         },
+        "ben_sitenamesjson": {
+          "type": "string",
+          "title": "Site names (JSON)",
+          "x-ms-dataverse-attribute": "ben_sitenamesjson",
+          "x-ms-dataverse-type": "MemoType",
+          "x-ms-schema-name": "ben_sitenamesjson",
+          "maxLength": 8000
+        },
         "ben_succeedsid": {
           "type": "string",
           "title": "Succeeds (pillar Id)",
@@ -309,7 +317,23 @@
           "x-ms-dataverse-attribute": "statecode",
           "x-ms-dataverse-type": "StateType",
           "x-ms-schema-name": "statecode",
-          "required": true
+          "required": true,
+          "enum": [
+            "Active",
+            "Inactive"
+          ],
+          "x-ms-enum-values": [
+            0,
+            1
+          ],
+          "Color": [
+            null,
+            null
+          ],
+          "x-ms-optionsetmetadataid": "bc34f380-629b-f111-b8db-00224814800b",
+          "x-ms-isGlobal": false,
+          "x-ms-optionsetdisplayname": "Status",
+          "x-ms-optionSetType": "State"
         },
         "statecodename": {
           "type": "string",

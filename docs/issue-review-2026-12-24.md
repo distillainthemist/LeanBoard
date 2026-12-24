@@ -983,6 +983,16 @@ managed solution first, then installs the app.
   covered by the scan test); a site admin's own sign-in; the year
   change; the hosted store.
 
+### Tranche 0, last: the two columns on dev (2026-12-24, 17:50)
+
+- The first sign-in code lapsed unused; Ben completed the second.
+  `data/deploy-schema.mjs` created `ben_ltkpillar.ben_sitenamesjson`
+  and `ben_ltkinitiativetemplate.ben_sitesjson` and ended "schema
+  deploy complete". `pac code add-data-source` regenerated both data
+  sources; the two store aliases that named the columns meanwhile
+  (`TemplateRow`, `PillarRow`) are removed. The regeneration also
+  typed the pillar model's `statecode`, the tool's own change.
+
 ## The round on dev, and its one test walk
 
 | # | Test | Issue | Result |

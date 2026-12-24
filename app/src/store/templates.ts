@@ -20,12 +20,7 @@ import { parseTemplateMetricsBlob,
   serializeStages,
 } from "../improvement/templateModel";
 
-/** The template's row with the column of 2026-12-24 (issue 10). The
- *  generated model learns of it when the data source is regenerated
- *  after the schema deploy; this names it until then. */
-type TemplateRow = Ben_ltkinitiativetemplates & { ben_sitesjson?: string };
-
-function fromRow(r: TemplateRow): InitiativeTemplate {
+function fromRow(r: Ben_ltkinitiativetemplates): InitiativeTemplate {
   const st = parseStages(r.ben_stagesjson ?? "");
   return {
     rowId: r.ben_ltkinitiativetemplateid,
@@ -87,13 +82,13 @@ export async function saveTemplate(t: InitiativeTemplate): Promise<string> {
  *  follows (issue review 2026-12-24, issue 10). ONE column is written,
  *  from the row as it stands. Returns how many changed. */
 export async function renameSiteInTemplates(from: string, to: string): Promise<number> {
-  const rows = (await allWhere(Ben_ltkinitiativetemplatesService.getAll)) as TemplateRow[];
+  const rows = await allWhere(Ben_ltkinitiativetemplatesService.getAll);
   let n = 0;
   for (const r of rows) {
     const was = parseTemplateSites(r.ben_sitesjson);
     const now = templateSitesAfterRename(was, from, to);
     if (now.join("\n") === was.join("\n")) continue;
-    await Ben_ltkinitiativetemplatesService.update(r.ben_ltkinitiativetemplateid, { ben_sitesjson: serializeTemplateSites(now) } as Partial<TemplateRow> as never);
+    await Ben_ltkinitiativetemplatesService.update(r.ben_ltkinitiativetemplateid, { ben_sitesjson: serializeTemplateSites(now) } as never);
     n += 1;
   }
   return n;

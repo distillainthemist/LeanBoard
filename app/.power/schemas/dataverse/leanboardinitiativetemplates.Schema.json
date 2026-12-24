@@ -154,6 +154,14 @@
           "x-ms-schema-name": "ben_singleactionName",
           "x-ms-read-only": true
         },
+        "ben_sitesjson": {
+          "type": "string",
+          "title": "Sites (JSON; blank = every site)",
+          "x-ms-dataverse-attribute": "ben_sitesjson",
+          "x-ms-dataverse-type": "MemoType",
+          "x-ms-schema-name": "ben_sitesjson",
+          "maxLength": 4000
+        },
         "ben_stagesjson": {
           "type": "string",
           "title": "Stages (JSON)",
