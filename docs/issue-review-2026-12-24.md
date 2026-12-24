@@ -589,6 +589,28 @@ Observed, not requested, while reading:
   settings (fits P6, strains P2: the same kind of limit kept in two
   places, company on the template and site on the site); 3 nothing
   built, sites told which template to use (fits P7 and P8, strains P4).
+- **Decided (Ben, 2026-12-24): "Option 1"**, the recommendation. Under
+  Company in the wizard's first step: "All sites", or a tick list of
+  that company's sites, set by super admins. A template is offered only
+  where the initiative's site is ticked.
+- **Stated, not asked:** where an initiative is created with no site in
+  scope, the person's own site decides, as their own company does
+  today. Ben did not object.
+- **Change:** `InitiativeTemplate.sites` and its column; ONE pure rule
+  for "is this template offered here" in `improvement/templateModel.ts`,
+  used by `improvement/improvementTab.ts` and
+  `problems/makeInitiative.ts` in place of their two copies; the field
+  in `improvement/templateWizard.ts`; `screens/settingsOrg.ts`
+  `renameSite` carries a renamed site into the templates that name it.
+- **Data / schema impact:** one new column on
+  `ben_ltkinitiativetemplate` (the sites, blank = all), through
+  `data/schema.mjs` and the deploy tool. Ben signs in for the deploy.
+  The release was schema-carrying already. `docs/architecture.md` in
+  the same commit.
+- **Test cases:** limit a template to one site; "＋ Initiative" at that
+  site offers it and at another does not; a problem made an initiative
+  follows the same rule; an initiative already made from it is
+  unchanged; rename the site (dev) and the template still shows there.
 
 (to be written as each is decided)
 
