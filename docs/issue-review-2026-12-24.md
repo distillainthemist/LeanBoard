@@ -612,6 +612,34 @@ Observed, not requested, while reading:
   follows the same rule; an initiative already made from it is
   unchanged; rename the site (dev) and the template still shows there.
 
+### [13] A site's own names for the pillars
+
+- **Underlying need:** a site's wall reads in the site's own words, so
+  its people recognise their strategy, while the company still counts
+  pillar against pillar. Ben: "they don't need different pillars but
+  just a different label for visualisation, e.g. Yarwun".
+- **What the code check found:** a pillar is a row of `ben_ltkpillar`
+  that belongs to a COMPANY (`Pillar.company`), at two levels: pillars
+  (the chips above the matrix) and sub-pillars (the matrix's columns).
+  A pillar has years it is in force and may be followed by a successor
+  row with a new id (`succeedsIds`), so a name kept against a pillar's
+  id must be carried when it is succeeded. NO single function names a
+  pillar: its `name` is read directly in about thirty places across
+  twenty-five files (the matrix, its chips, a tile's and a popup's
+  "Pillar › Sub-pillar", the poster, the executive summary, the admin
+  table, filters, the year-change panel, Improvement's rows). The
+  app's precedent for a site's own name is the process model
+  (`processLabel(node, site)`, one display rule). There is no place to
+  keep a site's label today; on the pillar's row it is one column.
+- **Options offered:** 1 a site's label for each pillar and sub-pillar,
+  shown everywhere that site is the organisation in view, by ONE
+  display rule, built in this round (fits P6 and P2, strains P7 and P8:
+  the largest change of the round, behind which a severity 2 fix would
+  wait); 2 the same, as a planned piece of its own after this release
+  (fits P6, P2, P7 and P8; Yarwun waits one release); 3 the site's
+  labels on the matrix and its poster only (fits P7, strains P2 and P3:
+  two names for one pillar on the same site's screens); 4 declined.
+
 (to be written as each is decided)
 
 ## Tranches and order
