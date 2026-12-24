@@ -1,7 +1,18 @@
 import { describe, expect, it } from "vitest";
+import tabSrc from "../improvement/improvementTab.ts?raw";
+import makeSrc from "../problems/makeInitiative.ts?raw";
+import orgSrc from "../screens/settingsOrg.ts?raw";
+import storeSrc from "../store/templates.ts?raw";
 import {
   keyFor,
   newTemplate,
+  parseTemplateSites,
+  serializeTemplateSites,
+  sitesKept,
+  sitesOnOffer,
+  templateOffered,
+  templateSitesAfterRename,
+  templateSitesWords,
   parseFields,
   parseMetrics,
   parseRoles,
@@ -162,5 +173,55 @@ describe("several starred metrics + objective (2026-09-23)", () => {
     const parsed = parseMetrics(JSON.stringify([{ key: "y", name: "Yield", objective: "lift to 95%", primary: true }, { key: "z", name: "Z", objective: "" }]));
     expect(parsed[0].objective).toBe("lift to 95%");
     expect(parsed[1].objective).toBeUndefined();
+  });
+});
+
+// Issue review 2026-12-24, issue 10: a template offered at some sites.
+describe("a template's sites", () => {
+  const t = (over: { active?: boolean; company?: string; sites?: string[] } = {}) => ({ active: true, company: "", sites: [] as string[], ...over });
+  it("a new template is offered at every site", () => {
+    expect(newTemplate("tpl-1").sites).toEqual([]);
+    expect(templateOffered(newTemplate("tpl-1"), { company: "PacOps", site: "Weipa" })).toBe(true);
+  });
+  it("is offered where its company and its sites allow, and never when retired", () => {
+    expect(templateOffered(t(), { company: "", site: "" })).toBe(true);
+    expect(templateOffered(t({ company: "PacOps" }), { company: "PacOps", site: "Weipa" })).toBe(true);
+    expect(templateOffered(t({ company: "PacOps" }), { company: "Other", site: "Weipa" })).toBe(false);
+    expect(templateOffered(t({ sites: ["Weipa"] }), { company: "PacOps", site: "Weipa" })).toBe(true);
+    expect(templateOffered(t({ sites: ["Weipa"] }), { company: "PacOps", site: "Yarwun" })).toBe(false);
+    expect(templateOffered(t({ sites: ["Weipa", "Yarwun"] }), { company: "PacOps", site: " yarwun " })).toBe(true);
+    expect(templateOffered(t({ active: false }), { company: "", site: "" })).toBe(false);
+  });
+  it("a template limited to sites is not offered to someone with no site in scope and none of their own", () => {
+    expect(templateOffered(t({ sites: ["Weipa"] }), { company: "PacOps", site: "" })).toBe(false);
+  });
+  it("is stored as a list of names, and blank is every site", () => {
+    expect(serializeTemplateSites([])).toBe("");
+    expect(parseTemplateSites(serializeTemplateSites(["Weipa", "Yarwun"]))).toEqual(["Weipa", "Yarwun"]);
+    expect(parseTemplateSites("")).toEqual([]);
+    expect(parseTemplateSites(undefined)).toEqual([]);
+    expect(parseTemplateSites("{not json")).toEqual([]);
+    expect(parseTemplateSites('["Weipa", "weipa ", 7, ""]')).toEqual(["Weipa"]);
+  });
+  it("follows a site renamed in Organisation, and leaves the others", () => {
+    expect(templateSitesAfterRename(["Weipa", "Yarwun"], "weipa", "Weipa Operations")).toEqual(["Weipa Operations", "Yarwun"]);
+    expect(templateSitesAfterRename(["Yarwun"], "Weipa", "X")).toEqual(["Yarwun"]);
+  });
+  it("the wizard offers its company's sites, and a company change drops another company's ticks", () => {
+    const co = { Weipa: "PacOps", Yarwun: "PacOps", "Bell Bay": "Atlantic" };
+    expect(sitesOnOffer("PacOps", co)).toEqual(["Weipa", "Yarwun"]);
+    expect(sitesOnOffer("", co)).toEqual(["Bell Bay", "Weipa", "Yarwun"]);
+    expect(sitesKept(["Weipa", "Bell Bay"], sitesOnOffer("PacOps", co))).toEqual(["Weipa"]);
+    expect(templateSitesWords([])).toBe("all sites");
+    expect(templateSitesWords(["Weipa", "Yarwun"])).toBe("Weipa, Yarwun");
+  });
+  it("BOTH places that offer a template ask the one rule, and neither keeps a copy of it", () => {
+    expect(tabSrc).toContain('templates.filter((t) => templateOffered(t, { company: scope.company || siteCo[me?.site ?? ""] || "", site: scope.site || (me?.site ?? "") }))');
+    expect(makeSrc).toContain("templates.filter((t) => !t.singleAction && templateOffered(t, { company, site: p.org.site }))");
+    for (const src of [tabSrc, makeSrc]) expect(src).not.toMatch(/t\.company === "" \|\| t\.company ===/);
+  });
+  it("a rename of a site reaches the templates, one column from the row as it stands", () => {
+    expect(orgSrc).toContain("m.renameSiteInTemplates(site, name)");
+    expect(storeSrc).toMatch(/Ben_ltkinitiativetemplatesService\.update\(r\.ben_ltkinitiativetemplateid, \{ ben_sitesjson: serializeTemplateSites\(now\) \}/);
   });
 });

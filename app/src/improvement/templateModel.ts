@@ -209,6 +209,10 @@ export interface InitiativeTemplate {
   active: boolean;
   order: number;
   company: string;
+  /** The sites it is offered at (issue review 2026-12-24, issue 10);
+   *  empty = every site of its company. Set by super admins, under
+   *  Company in the wizard. */
+  sites: string[];
   stages: TemplateStage[];
   /** The final boundary — always shown, gated or not. */
   completeGate: Gate;
@@ -221,6 +225,65 @@ export interface InitiativeTemplate {
   metricRule: MetricRule;
   /** The template board's boardId ("" until the Cards step creates it). */
   boardId: string;
+}
+
+const sameName = (a: string, b: string): boolean => a.trim().toLowerCase() === b.trim().toLowerCase();
+
+/** A template's sites as stored: a JSON array of site names. Anything
+ *  else (blank, an older row) is "every site". */
+export function parseTemplateSites(raw: string | null | undefined): string[] {
+  const t = (raw ?? "").trim();
+  if (t === "" || !t.startsWith("[")) return [];
+  try {
+    const a = JSON.parse(t) as unknown;
+    if (!Array.isArray(a)) return [];
+    const out: string[] = [];
+    for (const x of a) {
+      const s = typeof x === "string" ? x.trim() : "";
+      if (s !== "" && !out.some((y) => sameName(y, s))) out.push(s);
+    }
+    return out;
+  } catch {
+    return [];
+  }
+}
+export function serializeTemplateSites(sites: string[]): string {
+  return sites.length > 0 ? JSON.stringify(sites) : "";
+}
+
+/** IS A TEMPLATE OFFERED HERE? The one rule (issue 10): it was written
+ *  twice, in the Improvement tab and where a problem is made an
+ *  initiative, and each knew only the company. Active; its company, or
+ *  none; and its sites, or none. `at.site` is the site in scope, or the
+ *  person's own where none is: a template limited to sites is not
+ *  offered to someone with no site at all. */
+export function templateOffered(t: Pick<InitiativeTemplate, "active" | "company" | "sites">, at: { company: string; site: string }): boolean {
+  if (!t.active) return false;
+  if (t.company !== "" && t.company !== at.company) return false;
+  if (t.sites.length === 0) return true;
+  return at.site.trim() !== "" && t.sites.some((s) => sameName(s, at.site));
+}
+
+/** A template's sites after one was renamed in Organisation. */
+export function templateSitesAfterRename(sites: string[], from: string, to: string): string[] {
+  return sites.map((s) => (sameName(s, from) ? to : s));
+}
+
+/** The sites a template may be limited to: those of its company, or
+ *  every site when it is offered to all companies; and the ticks kept
+ *  when the company changes (a site of another company is dropped). */
+export function sitesOnOffer(company: string, siteCompany: Record<string, string>): string[] {
+  return Object.keys(siteCompany)
+    .filter((s) => company === "" || siteCompany[s] === company)
+    .sort((a, b) => a.localeCompare(b));
+}
+export function sitesKept(sites: string[], offered: string[]): string[] {
+  return sites.filter((s) => offered.some((o) => sameName(o, s)));
+}
+
+/** "all sites", or the names: for the wizard's review and the list. */
+export function templateSitesWords(sites: string[]): string {
+  return sites.length === 0 ? "all sites" : sites.join(", ");
 }
 
 /** The default methods list — the app-level Settings → Improvement list
@@ -435,6 +498,7 @@ export function newTemplate(id: string): InitiativeTemplate {
     active: true,
     order: 0,
     company: "",
+    sites: [],
     stages: [
       { id: "st-plan", name: "Understand", pdca: "plan", targetWeeks: null, gate: { enabled: false, approverRoles: [] } },
       { id: "st-do", name: "Trial", pdca: "do", targetWeeks: null, gate: { enabled: false, approverRoles: [] } },

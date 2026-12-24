@@ -25,7 +25,7 @@ import { paletteMap } from "../../../shared/palette";
 import type { Initiative } from "../improvement/initiativeModel";
 import { renderInitiativeForm } from "../improvement/initiativeForm";
 import { templatePickCard } from "../improvement/templateCard";
-import { activeRoles, InitiativeTemplate, mayPromoteDrivers, parseImprovementSettings } from "../improvement/templateModel";
+import { activeRoles, InitiativeTemplate, mayPromoteDrivers, parseImprovementSettings, templateOffered } from "../improvement/templateModel";
 import { parsePrioritySettings, periodFor, periodsOnOffer } from "../priorities/model";
 import { buildProcessTree } from "../processes/model";
 import { problemNo } from "./model";
@@ -87,7 +87,7 @@ export function openMakeInitiative(o: MakeInitiativeOpts): void {
       const grid = el("div", "app-im-tplgrid");
       // every template that has a board: a single action is what a
       // problem has already outgrown (walk item 7)
-      const usable = templates.filter((t) => t.active && !t.singleAction && (t.company === "" || t.company === company));
+      const usable = templates.filter((t) => !t.singleAction && templateOffered(t, { company, site: p.org.site }));
       for (const t of usable) {
         const card = templatePickCard(t, null);
         card.addEventListener("click", () => {

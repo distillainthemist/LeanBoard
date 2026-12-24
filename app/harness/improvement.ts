@@ -34,6 +34,13 @@ void (async () => {
     await upsertWhere(Ben_ltkboardsService, eq("ben_boardid", "init-in-h1"), (row) => row.ben_ltkboardid, { ben_boardid: "init-in-h1", ben_boardkind: "project" } as never);
     mountBoard(host, "init-in-h1", todayIso());
   }
+  // ?tpl=1: the template wizard, for a new template (issue review
+  // 2026-12-24, issue 10: a template's sites)
+  if (q.get("tpl") === "1") {
+    const { mountTemplateWizard } = await import("../src/improvement/templateWizard");
+    mountTemplateWizard(host, "");
+    return;
+  }
   if (q.get("board") !== "1") mountImprovement(host);
   const nav = document.querySelector<HTMLElement>("#bar .app-nav");
   if (nav) nav.appendChild(helpBarButton(nav));

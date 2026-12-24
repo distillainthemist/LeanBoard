@@ -60,7 +60,7 @@ import { mountCentralPicker, mountProcessPicker } from "../../../shared/ui/proce
 import { mountOrgCascade } from "../priorities/orgCascade";
 import { allSiteProcessRoots, listProcessNodes } from "../store/processes";
 import { improvementView, rememberImprovement, rememberSharedOrg, sharedView } from "../sessionView";
-import { primaryMetric, normalizeMetrics, TemplateMetric, ImprovementSettings, InitiativeTemplate, parseImprovementSettings, PDCA_TOKENS, roleFillersAt, STANDARD_ROLES, activeRoles, mayPromoteDrivers } from "./templateModel";
+import { primaryMetric, normalizeMetrics, TemplateMetric, ImprovementSettings, InitiativeTemplate, parseImprovementSettings, PDCA_TOKENS, roleFillersAt, STANDARD_ROLES, activeRoles, mayPromoteDrivers, templateOffered } from "./templateModel";
 import { buildTree, childOrgs, orgInTree, pickOrg, pickOwner, siblingOrgs } from "../priorities/dialogs";
 import { MenuEntry, openMenu } from "../menu";
 import { orgMenuEntries } from "../orgMenu";
@@ -907,7 +907,9 @@ export function mountImprovement(parent: HTMLElement, _opts: ImprovementMountOpt
         box.appendChild(el("div", "app-modal-title", "Pick how you'll run this"));
         createHelp();
         const grid = el("div", "app-im-tplgrid");
-        const usable = templates.filter((t) => t.active && (t.company === "" || t.company === (scope.company || siteCo[me?.site ?? ""] || "")));
+        // the one rule (templateOffered): the company and site in scope,
+        // or the person's own where the scope names none
+        const usable = templates.filter((t) => templateOffered(t, { company: scope.company || siteCo[me?.site ?? ""] || "", site: scope.site || (me?.site ?? "") }));
         const ordered = [...usable.filter((t) => !t.singleAction), ...usable.filter((t) => t.singleAction)];
         for (const t of ordered) {
           const card = helpName("imp.create.template", templatePickCard(t, list.filter((x) => x.templateId === t.id).length));

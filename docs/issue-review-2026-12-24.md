@@ -894,6 +894,35 @@ managed solution first, then installs the app.
   a link OPENED (the launch is the host's: demo mode reads no launch
   parameter). Both are hosted tests in the walk.
 
+### Tranche 6: templates by site (issue 10)
+
+- `improvement/templateModel.ts` (pure): `InitiativeTemplate.sites`;
+  `parseTemplateSites`, `serializeTemplateSites`; `templateOffered`,
+  the ONE rule, in place of the two copies in
+  `improvement/improvementTab.ts` and `problems/makeInitiative.ts`;
+  `templateSitesAfterRename`, `sitesOnOffer`, `sitesKept`,
+  `templateSitesWords`.
+- `improvement/templateWizard.ts`: "Sites" on the first step, under
+  Company: a tick for each live site of the template's company (a
+  change of company drops another company's ticks); Review and the
+  templates list name the sites.
+- `store/templates.ts`: the column read and written;
+  `renameSiteInTemplates`, called by Organisation's rename of a site,
+  writes the one column from the row as it stands.
+- **Schema:** `ben_ltkinitiativetemplate.ben_sitesjson`, in
+  `data/schema.mjs` since the build-order message. NOT YET ON DEV: the
+  sign-in code given with that message lapsed unused. Until the data
+  source is regenerated the store names the column itself
+  (`TemplateRow`); that alias goes in the commit that brings the
+  generated model.
+- Tests: `templateModel.test.ts`, 21 (8 new). UAT-IMP-046 added.
+  `docs/architecture.md` in the same commit.
+- **Seen before the push (harness, a real press):** the wizard's first
+  step shows "Sites" with a tick for BBA, BSL and Weipa and its line of
+  words; Weipa ticked. **Not seen:** a template saved with its sites
+  and offered or withheld (the harness store has no such column until
+  the deploy); the rename. Both are in the walk.
+
 ## The round on dev, and its one test walk
 
 | # | Test | Issue | Result |

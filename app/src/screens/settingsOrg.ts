@@ -213,6 +213,9 @@ export async function renderOrg(
       await import("../store/processes").then((m) => m.renameSiteProcessRoot(site, name)).catch(() => undefined);
       // the Organisation term set: journaled, then pushed at once
       await import("../docs/orgJournal").then((m) => m.journalOrgRenames([{ from: [site], to: [name] }])).catch(() => undefined);
+      // a template limited to this site keeps offering itself there
+      // (issue review 2026-12-24, issue 10)
+      await import("../store/templates").then((m) => m.renameSiteInTemplates(site, name)).catch(() => undefined);
       for (const p of await listPeople(true)) {
         // the action stamps are moved in one pass below, not person by person
         if (p.site === site) await upsertPerson({ ...p, site: name }, undefined, { skipActionRestamp: true });

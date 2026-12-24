@@ -830,7 +830,14 @@ workflow (the asset is replaced) and import again.
     COPIED by opening the create form filled in (`duplicateDraft`,
     `improvement/duplicate.ts`) and never by copying a row: the form's
     fields only, a board of its own from the template, made by
-    `createFromForm` like any other. The Improvement
+    `createFromForm` like any other. WHERE A TEMPLATE IS OFFERED is
+    one rule, `templateOffered` (`improvement/templateModel.ts`;
+    2026-12-24, issue 10): active, its company or none, its SITES or
+    none (`InitiativeTemplate.sites`, `ben_sitesjson`, set under Company
+    in the wizard). It had been written twice, each copy knowing only
+    the company; `templateModel.test.ts` scans both callers. Where no
+    site is in scope the person's own decides. A renamed site is
+    carried into the templates that name it. The Improvement
     tab's year is its own and opens on all years
     (`ImprovementView.period`, `rememberSharedOrg`); an initiative's
     start year is a field of the one form (`InitiativeDraft.period`).

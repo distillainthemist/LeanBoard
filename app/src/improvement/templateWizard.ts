@@ -17,7 +17,7 @@ import { showLoading } from "../loading";
 import { currentViewer, detectHost } from "../runtime";
 import { confirmRemoval, promptConfirm, promptText } from "../prompts";
 import { listPeople, viewerPerson } from "../store/people";
-import { companies, improvementSettingsJson, orgJson, saveImprovementSettingsJson } from "../store/config";
+import { archivedSites, companies, improvementSettingsJson, orgJson, saveImprovementSettingsJson, siteCompanies } from "../store/config";
 import { getBoard, saveManifest } from "../store/boards";
 import { parseManifest } from "../store/mappers";
 import { deleteTemplate, ensureTemplateBoard, getTemplate, listTemplates, saveTemplate } from "../store/templates";
@@ -45,6 +45,9 @@ import {
   parseImprovementSettings,
   presetStages,
   serializeImprovementSettings,
+  sitesKept,
+  sitesOnOffer,
+  templateSitesWords,
   Pdca,
   PDCA_ORDER,
   PDCA_TOKENS,
@@ -155,6 +158,12 @@ export function mountTemplateWizard(parent: HTMLElement, templateId: string): ()
     const t: InitiativeTemplate = existing ?? newTemplate(newId("tpl"));
     if (isNew) t.order = all.length + 1;
     const companyList = await companies();
+    // the sites a template can be limited to (issue review 2026-12-24,
+    // issue 10): each live site with its company
+    const siteCompany: Record<string, string> = await (async () => {
+      const [all, gone] = await Promise.all([siteCompanies().catch(() => ({}) as Record<string, string>), archivedSites().catch(() => [] as string[])]);
+      return Object.fromEntries(Object.entries(all).filter(([site]) => !gone.includes(site)));
+    })();
     const imp = parseImprovementSettings(await improvementSettingsJson());
     // app-level standard roles ride every template (addable; label edits stay template-local)
     // the initiatives running on this template (issue 30, 2026-10-18
@@ -225,11 +234,32 @@ export function mountTemplateWizard(parent: HTMLElement, templateId: string): ()
             "Company",
             selectInput(t.company, [{ value: "", label: "All companies" }, ...companyList.map((c) => ({ value: c, label: c }))], (v) => {
               t.company = v;
+              // a site of another company cannot stay ticked
+              t.sites = sitesKept(t.sites, sitesOnOffer(v, siteCompany));
               mark();
+              shell.refresh();
             }),
             "Offer this template everywhere, or to one company only."
           )
         );
+      }
+      // Sites, under Company (issue 10): none ticked is every site
+      const offeredSites = sitesOnOffer(t.company, siteCompany);
+      if (offeredSites.length > 1 || t.sites.length > 0) {
+        const ticks = el("div", "app-tw-inline app-tw-sites");
+        for (const site of [...offeredSites, ...t.sites.filter((x) => !offeredSites.includes(x))]) {
+          const lab = el("label", "app-tw-tick");
+          const box = el("input") as HTMLInputElement;
+          box.type = "checkbox";
+          box.checked = t.sites.includes(site);
+          box.addEventListener("change", () => {
+            t.sites = box.checked ? [...t.sites.filter((x) => x !== site), site] : t.sites.filter((x) => x !== site);
+            mark();
+          });
+          lab.append(box, el("span", undefined, site));
+          ticks.appendChild(lab);
+        }
+        form.appendChild(row("Sites", ticks, "Tick the sites that are offered this template. None ticked: every site."));
       }
       const active = el("div", "app-tw-inline");
       active.append(
@@ -754,6 +784,7 @@ export function mountTemplateWizard(parent: HTMLElement, templateId: string): ()
       add("Fields", t.fields.length === 0 ? "none" : t.fields.map((f) => `${f.label} (${fieldKindLabel(f.kind)}${f.required ? ", required" : ""})`).join(" · "), "fields");
       add("Board", t.singleAction ? "none" : t.boardId !== "" ? `laid out (${Object.values(slotCountByStage).reduce((a, b) => a + b, 0)} cards)` : "not yet", "board");
       add("Company", t.company || "all", "basics");
+      add("Sites", templateSitesWords(t.sites), "basics");
       add("Availability", t.active ? "active" : "retired", "basics");
       form.appendChild(amberNote());
     };
@@ -1277,7 +1308,7 @@ export async function renderImprovementSettings(body: HTMLElement, isSuper: bool
       el(
         "div",
         "app-settings-note",
-        [t.singleAction ? "no stages" : `${t.stages.length} stages`, `${activeRoles(t).length} roles`, METRIC_RULE_LABELS[t.metricRule].split(" — ")[0].toLowerCase(), t.boardId !== "" ? "board laid out" : "no board yet", t.company ? t.company : "all companies", (() => {
+        [t.singleAction ? "no stages" : `${t.stages.length} stages`, `${activeRoles(t).length} roles`, METRIC_RULE_LABELS[t.metricRule].split(" — ")[0].toLowerCase(), t.boardId !== "" ? "board laid out" : "no board yet", t.company ? t.company : "all companies", ...(t.sites.length > 0 ? [templateSitesWords(t.sites)] : []), (() => {
           const u = usesOf(t.id);
           const active = u.filter((i) => i.status === "active").length;
           return u.length === 0 ? "no initiatives use this" : `${active} active initiative${active === 1 ? "" : "s"}${u.length > active ? ` (${u.length} in all)` : ""}`;

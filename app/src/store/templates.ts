@@ -9,6 +9,9 @@ import { allWhere, eq, upsertWhere } from "./dv";
 import { getBoard } from "./boards";
 import { writing } from "./changes";
 import { parseTemplateMetricsBlob,
+  parseTemplateSites,
+  serializeTemplateSites,
+  templateSitesAfterRename,
   InitiativeTemplate,
   parseFields,
   parseMetrics,
@@ -17,7 +20,12 @@ import { parseTemplateMetricsBlob,
   serializeStages,
 } from "../improvement/templateModel";
 
-function fromRow(r: Ben_ltkinitiativetemplates): InitiativeTemplate {
+/** The template's row with the column of 2026-12-24 (issue 10). The
+ *  generated model learns of it when the data source is regenerated
+ *  after the schema deploy; this names it until then. */
+type TemplateRow = Ben_ltkinitiativetemplates & { ben_sitesjson?: string };
+
+function fromRow(r: TemplateRow): InitiativeTemplate {
   const st = parseStages(r.ben_stagesjson ?? "");
   return {
     rowId: r.ben_ltkinitiativetemplateid,
@@ -29,6 +37,7 @@ function fromRow(r: Ben_ltkinitiativetemplates): InitiativeTemplate {
     active: r.ben_active !== false,
     order: typeof r.ben_order === "number" ? r.ben_order : 0,
     company: r.ben_company ?? "",
+    sites: parseTemplateSites(r.ben_sitesjson),
     stages: st.stages,
     completeGate: st.completeGate,
     roles: parseRoles(r.ben_rolesjson ?? ""),
@@ -63,6 +72,7 @@ export async function saveTemplate(t: InitiativeTemplate): Promise<string> {
       ben_active: t.active,
       ben_order: t.order,
       ben_company: t.company,
+      ben_sitesjson: serializeTemplateSites(t.sites),
       ben_stagesjson: serializeStages(t.stages, t.completeGate),
       ben_rolesjson: JSON.stringify(t.roles),
       ben_fieldsjson: JSON.stringify(t.fields),
@@ -71,6 +81,22 @@ export async function saveTemplate(t: InitiativeTemplate): Promise<string> {
     }
   );
   return rowId;
+}
+
+/** A site was renamed in Organisation: every template limited to it
+ *  follows (issue review 2026-12-24, issue 10). ONE column is written,
+ *  from the row as it stands. Returns how many changed. */
+export async function renameSiteInTemplates(from: string, to: string): Promise<number> {
+  const rows = (await allWhere(Ben_ltkinitiativetemplatesService.getAll)) as TemplateRow[];
+  let n = 0;
+  for (const r of rows) {
+    const was = parseTemplateSites(r.ben_sitesjson);
+    const now = templateSitesAfterRename(was, from, to);
+    if (now.join("\n") === was.join("\n")) continue;
+    await Ben_ltkinitiativetemplatesService.update(r.ben_ltkinitiativetemplateid, { ben_sitesjson: serializeTemplateSites(now) } as Partial<TemplateRow> as never);
+    n += 1;
+  }
+  return n;
 }
 
 export async function deleteTemplate(rowId: string): Promise<void> {

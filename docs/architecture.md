@@ -204,6 +204,12 @@ model section) — the canvas/PCF sections there are historical.
   tally until its owner or an admin accepts — all 2026-11-16),
   `ben_ltkpriorityassignment`,
   `ben_ltkpriorityevent`.
+  **A template's sites** (2026-12-24, issue 10): `ben_sitesjson` on
+  `ben_ltkinitiativetemplate`, a JSON array of site names, blank =
+  every site of its company. `templateOffered`
+  (`improvement/templateModel.ts`) is the ONE rule for "offered here",
+  asked by the Improvement tab and by a problem made an initiative; a
+  site renamed in Organisation is carried in (`renameSiteInTemplates`).
   **Improvement:** `ben_ltkinitiativetemplate` (stages / gates / roles
   incl. hidden standard roles / fields / metric rule + a template
   board), `ben_ltkinitiative` (header + snapshot / roles / priority

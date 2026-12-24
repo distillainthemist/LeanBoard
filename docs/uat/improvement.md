@@ -528,3 +528,18 @@ steps:
 7. Paste the link again with a few characters of its end deleted, and open it.
 expected: step 2 the first row of the menu reads "✓ Link copied" for a moment and the menu closes; where the host refuses the clipboard a box shows the link to copy; step 3 the app opens on the Improvement tab at that organisation, with that year, method, search word and the Gantt; step 4 after a few seconds the tab is as you left it, not as the link said; step 5 they see the same organisation, filters and view, without what they may not see; step 6 the app opens as it always has; step 7 the app opens on the Improvement tab in its plain view (or the hub), with no error
 
+### UAT-IMP-046 — A template offered at some sites only
+persona: superadmin
+modules: improvement/templateModel.ts improvement/templateWizard.ts improvement/improvementTab.ts problems/makeInitiative.ts store/templates.ts screens/settingsOrg.ts
+preconditions: a company with two sites; two active templates; an initiative already made from one of them; a Problems card on a board at each site; a site that may be renamed (dev only)
+steps:
+1. Settings → Improvement: open one template. On its first step read "Sites".
+2. Tick the first site only, go to Review and read it, and save. Read the template's line in the list.
+3. On Improvement, at the first site, press "＋ Initiative". Then move to the second site and press it again.
+4. At the company level, with no site in scope, press "＋ Initiative" as a person whose own site is the second site.
+5. On a board at the second site, make a problem an initiative. Do the same on a board at the first site.
+6. Open the initiative that was made from the template before, at the second site.
+7. Open the template again, untick the site and save. Press "＋ Initiative" at the second site.
+8. (Dev only.) Tick the first site again and save. In Settings → Organisation rename that site. Open the template, and press "＋ Initiative" at the renamed site.
+expected: step 1 "Sites" is under Company (or under Kind where there is one company): a tick box for each site of the template's company, none ticked, with the words that none ticked means every site; step 2 Review reads "Sites: <the site>" and the list's line names the site; step 3 the first site is offered both templates, the second only the one with no limit; step 4 the person's own site decides: the limited template is not offered; step 5 the same rule: not offered at the second site, offered at the first; step 6 it is unchanged and still runs on its template; step 7 Review reads "Sites: all sites" and the second site is offered both again; step 8 the template's tick is on the site under its new name, and the renamed site is still offered the template
+
