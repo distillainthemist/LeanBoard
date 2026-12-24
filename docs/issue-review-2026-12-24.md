@@ -344,6 +344,32 @@ Observed, not requested, while reading:
   conditions and fields as they were; Discard puts it back. A card
   whose site matches shows no line.
 
+### [8] A managed record's properties cannot be edited
+
+- **Underlying need:** EB, a document controller, has records filed
+  under the wrong MOS area and wants to correct where they are filed.
+  The record itself, the file, is not in question.
+- **Root cause:** by design, not by fault. `canEditProps`
+  (`docs/docsScreen.ts`) offers "Edit properties…" for working,
+  revision and standard libraries only, and "Change properties…"
+  (`openBulkChangeMenu`) says in words that it "works on Controlled
+  standards and Working documents". A records library is in neither.
+  Rename is the same (`canRenameRow`). Confidence High.
+- **What the code check found:** a record "is evidence, and review and
+  approval exist for standards alone" (`docs/readerPerms.ts`, issue
+  review 2026-12-17, issue 12); it lands published. General users have
+  Read on a records library. Edit properties on a standard is a
+  bracket: check out, write, check in with a comment that is required,
+  and publish when the document is in a reader-facing stage. EB's
+  records read "Approved", so the same road would publish. Bulk change
+  runs each document through that same road and respects a
+  controller's site.
+- **Options offered:** 1 a document controller may edit a record's
+  properties, one at a time and in bulk, by the standards' own road
+  (fits P5, P2 and P7); 2 the record's owner as well (strains P4); 3
+  nothing built: a record is evidence, corrected in SharePoint by
+  someone with rights there (strains P1, P6 and P5).
+
 (to be written as each is decided)
 
 ## Tranches and order
