@@ -424,6 +424,31 @@ Observed, not requested, while reading:
   was opened from the Rituals list (fits P2, strains P7 and P4: the
   shell is at its ceiling and a remembered origin goes stale); 4
   nothing built (conflicts with P1).
+- **Decided (Ben, 2026-12-24): "2. admins and the rituals owner should
+  have button to take them straight to the rituals with the settings
+  wizard opened for the ritual."** Option 2 for WHO, over the
+  recommendation (admins only), and a destination of his own: the
+  ritual's settings wizard, not the list.
+- **Change:** in a meeting board's own header (`screens/board.ts`), a
+  button for whoever may manage that ritual by the ONE rule the Rituals
+  list uses (`ritualStanding` in `screens/ritualScope.ts` = "manage": a
+  super admin, a site admin of the ritual's site, its owner). The
+  board already holds the viewer's role and site and the ritual's
+  owner, so no read is added. It opens the ritual's wizard
+  (`#/wizard/<board>`), and it is worded "Edit meeting", the Rituals
+  list's own words for the same door. Leaving the wizard, by Cancel or
+  by finishing, lands on Settings → Rituals, as it does today
+  (`screens/wizard.ts`).
+- **Differs from the report, said to Ben:** EW asked for the LIST. She
+  reaches it in two presses (Edit meeting, Cancel) where it took three.
+  A button straight to the list was not asked for by Ben and is not
+  built.
+- **Data / schema impact:** none. No shell change.
+- **Test cases:** EW's scenario: open a ritual from Settings → Rituals
+  as a site admin: "Edit meeting" in its header; pressed, the wizard
+  for that ritual; Cancel lands on the Rituals list. As the ritual's
+  owner who is no admin: the same. As a participant: no button. On an
+  initiative's board: no button.
 
 (to be written as each is decided)
 
