@@ -550,6 +550,21 @@ Observed, not requested, while reading:
   to keep them and screens to manage them, for one report); 3 the tab
   reopens as it was last left (fits P7; one view only, and nothing to
   hand to another person); 4 nothing built.
+- **Decided (Ben, 2026-12-24): "Option 1"**, the recommendation. "🔗
+  Copy link to this view" in Improvement's ⋮. The link carries the
+  organisation and the nine parts of `ImprovementView`; opened, it
+  lands on the Improvement tab in that view.
+- **Change:** a pure encode and decode beside the Priorities one
+  (`improvement/viewLink.ts`), a launch parameter and its holder in
+  `links.ts` (`launchHolder`, read by every mount inside the grace
+  window: the hub mounts a tab twice during a launch), the entry in
+  `improvement/improvementTab.ts`. No shell change.
+- **Data / schema impact:** none.
+- **Test cases:** Ben's scenario: set an organisation, a year, a
+  method and the Gantt; copy the link; close the player; open the
+  link: the tab in that view. A link opened by a person who may not
+  see one of the initiatives: the view, without it. A mangled link:
+  the plain tab.
 
 (to be written as each is decided)
 
