@@ -995,8 +995,26 @@ managed solution first, then installs the app.
 
 ## The round on dev, and its one test walk
 
+On dev 2026-12-24 17:53: the push log reads "push-gate: OK — dist is
+v0.112.0-66-g248bed43, tree clean" and "App pushed successfully". 223
+test files, 2,895 tests; chunk report OK, the shell 27,598 bytes of
+27,669.
+
+The order puts first what could NOT be seen before the push.
+
 | # | Test | Issue | Result |
 |---|------|-------|--------|
+| 1 | The app is one window high; each dialog opens over its screen | 2, 3, 9 | put to Ben 2026-12-24 |
+| 2 | A record's properties: a controller edits one, then several | 8 | |
+| 3 | A controller's own ingestion tasks first | 11 | |
+| 4 | "Edit meeting" on a meeting's board | 1 | |
+| 5 | A link to a view of the Improvement tab, opened | 12 | |
+| 6 | Admin table: the Actions filter and the search | 15 | |
+| 7 | Admin table: a ticked set closed, and closed and copied; the list of initiatives | 16, 4, 6, 5 | |
+| 8 | A winning conditions card takes its board's site | 7 | |
+| 9 | "Complete…" in a priority's header | 18 | |
+| 10 | A template offered at some sites | 10 | |
+| 11 | A site's own names for the pillars | 13 | |
 
 ## Non-software actions
 
