@@ -31,6 +31,7 @@ import { appendInitiativeEvent, listInitiativeEvents, listInitiatives, saveIniti
 import { InitiativeEvent } from "../store/initiatives";
 import { dayLabel } from "../linkTitle";
 import { boardUrl } from "../links";
+import { embedReload } from "../embedReload";
 import { WORKING_FOLDER_KEY, linkDisplayText, workingFolderUrl } from "./workingFolder";
 import { copyText } from "../../../shared/ui/clipboard";
 import { Initiative, PendingGate, adminOver, adminScopeFor, myRoles, nextGateFor } from "./initiativeModel";
@@ -892,6 +893,9 @@ export function mountInitiativePane(o: InitiativePaneOpts): InitiativePaneHandle
           },
         });
       }
+      // a board with Power BI cards: the deliberate reload, as a
+      // meeting's ⋮ has it (embedReload.ts, 2026-12-24)
+      if (embedReload.count() > 0) entries.push({ label: "⟳ Reload Power BI reports", title: "Load every Power BI report on this board again, from its start. Use it after signing in to Power BI.", run: () => void embedReload.reloadAll() });
       item("Edit details…", () => {
         void import("./editDetails").then(({ openEditDetails }) => {
           openEditDetails({

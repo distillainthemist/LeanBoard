@@ -167,6 +167,16 @@ the one source of order and wording.
 
 ## Prerequisite — Power BI embeds on boards (browser policy)
 
+**One sign-in for a board (2026-12-24).** From a fresh browser, sign in
+on ONE Power BI card: open it from the board and press Power BI's own
+Sign in. Back on the board the other reports reload by themselves,
+once, and come up signed in. If a session lapses mid-meeting, or the
+sign-in was made later, press ⋮ on the board and "⟳ Reload Power BI
+reports". The app cannot press Power BI's button (it is in another
+origin's frame) and cannot read whether you are signed in, so it does
+not try. This is not the Windows sign-in loop below, where a report
+never renders at all.
+
 Diagnosed 2026-08-17 (Ben, prod). Embed cards load Power BI's **secure
 embed** URL (`app.powerbi.com/reportEmbed…&autoAuth=true`) in a persistent
 iframe. Two browser-side conditions must hold, and neither is in the

@@ -125,7 +125,7 @@ test a message:
 
 **The walk closed 2026-12-24 12:4x: eight tests, all passed, test 4 on its second run.** Mended on the way: the context drop targets (test 1), the top of the Actions tab (test 2), a late action no longer offered a "not before" day (test 4). Out unseen: the review falling due after seven days, a phone and touch, a second sign-in, anything under "View as" that Ben did not state. NOT released: Ben holds the release for the 2026-12-24 issue round ("before the release, there's a round of issues/ideas"). The next release carries schema (`ben_plan`).
 
-## Under review: one Power BI sign-in for a board (Ben, 2026-12-24)
+## Built, not released: one Power BI sign-in for a board (Ben, 2026-12-24)
 
 Ben handed over a brief written in another session
 (`leanboard-powerbi-single-sign-in.md`, his Downloads; checked there
@@ -156,7 +156,50 @@ a deliberate "Reload Power BI reports" in the board's ⋮; and on coming
 back to the board from a Power BI card, reload ONCE the Power BI frames
 nobody has opened in this sitting (nothing of a person's is in them to
 lose). No panel, no hold, no guess that can be wrong in a way that
-costs anything. Awaiting his answer; nothing built.
+costs anything.
+
+**Decided (Ben, 2026-12-24): "Option 3"**, the recommendation: the
+smaller road now, and a probe for the panel later. Options weighed: 1
+reload, no panel (fits P7, P5 and P4; gives up the automatic prompt);
+2 the brief's panel (fits P1 when it works, strains P5 and P7); 3 the
+first now and a probe for the second (fits P7 and P8); 4 only ⟳.
+
+**Built 2026-12-24:** `app/src/embedReload.ts` (`createReloader`, pure
+over any list of frames; the live ones are read off the page by the key
+each host carries, so `embedFrames.ts` in the shell is untouched);
+`screens/cardEditor.ts` tells it when a Power BI card opens, BEFORE the
+frame is acquired; `screens/board.ts` asks once as a board is drawn;
+"⟳ Reload Power BI reports" in a meeting's ⋮ and an initiative board's,
+only where a Power BI frame is alive; `controls/EmbedCard/editor.ts`
+`setExternalRefresh`, wired in `cardRegistry.ts`, so ⟳ works on a
+host's frame. Tests: `embedReload.test.ts` (14). UAT-RIT-061.
+
+**Rules settled while building:** the automatic reload is used ONCE in
+a sitting, at the first of two moments: back on the board, or opening a
+second Power BI card (that card's own stale frame reloads as it opens).
+A frame not yet made loads fresh and is left alone. An embed that is
+not Power BI is never reloaded by itself.
+
+**What it costs, said to Ben:** a person already signed in sees the
+unopened Power BI tiles repaint once, the first time they come back
+from a Power BI card. A sign-in made on a LATER card visit is not
+followed by a reload: the deliberate entry is for that.
+
+**Seen (browser, real frames in the pool):** each frame loads once;
+the pool still does not reload an unchanged address; ⟳'s road takes one
+frame from one load to two and leaves the other; a frame that is not
+Power BI is not counted or reloaded by the deliberate press. **NOT
+seen:** a Power BI frame, a sign-in, or anything hosted. That a
+reloaded frame comes up signed in rests on Ben's Home-and-back finding
+by another route.
+
+**To do, the probe (option 3's second half):** in the player, measure
+whether the window's focus says when Power BI's sign-in popup closes
+(`document.activeElement` on the frame, then `document.hasFocus()`
+false and true again), for BOTH answers: a popup, and a switch to
+another window. Only a reliable signal earns a prompt that appears by
+itself.
+
 
 ## To do: two people editing one card at the same time (Ben, 2026-12-21)
 

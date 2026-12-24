@@ -809,3 +809,18 @@ steps:
 7. Open an initiative's board. Open the meeting's board on a phone and press ⋮.
 expected: step 1 the toolbar ends with a ⋮ button, right of "Hide details & schedule"; "Details & schedule" has no ⋮ of its own beside its title, and there is no "Edit meeting" button in the toolbar; step 2 the menu holds "Edit meeting", "＋ Ad-hoc meeting" and "🔗 Copy link to this meeting"; step 3 the wizard opens for THIS meeting; Cancel lands on Settings → Rituals; step 4 the row reads "✓ Link copied"; the link opens the meeting's board at its latest occurrence, not the one that was selected; step 5 the pane comes back and shows the ad-hoc meeting's date and time boxes; step 6 the owner has "Edit meeting"; a participant and the other site's admin have the menu without it; step 7 an initiative's board keeps its own ⋮, unchanged; on a phone the ⋮ is in the toolbar and its menu is the same
 
+### UAT-RIT-061 — One Power BI sign-in for a board
+persona: participant
+modules: embedReload.ts screens/board.ts screens/cardEditor.ts cardRegistry.ts improvement/boardHeader.ts controls/EmbedCard/editor.ts
+preconditions: the hosted app; a meeting board with at least three Power BI cards, none set to "Load only when opened" or "Present in a window", and one embed that is not Power BI; a browser closed completely and opened again, so that Power BI asks for a sign-in
+steps:
+1. Open the board. Read the Power BI tiles.
+2. Open ONE Power BI card. Press Power BI's own Sign in and complete it. Go back to the board.
+3. Open each of the other Power BI cards in turn.
+4. In one card, change a filter or a page. Go back to the board and open that card again.
+5. In a card's focus view press ⟳.
+6. On the board press ⋮ and "⟳ Reload Power BI reports".
+7. From a fresh browser again, open a Power BI card by a link straight to it, sign in, then go to the board.
+8. From a fresh browser again, open one Power BI card, sign in, and step to the NEXT Power BI card with the card walk's arrow, without going back to the board.
+expected: step 1 each Power BI tile shows Power BI's sign-in page, as before; step 2 back on the board the other Power BI tiles reload once and show their reports; the embed that is not Power BI does not reload; step 3 none asks for a sign-in; step 4 the card is as you left it, with your filter or page: nothing you opened was reloaded by itself; step 5 that report loads again from its start; step 6 the menu has the entry only on a board with a Power BI report loaded; pressed, every Power BI report on the board loads again; step 7 the board's reports load signed in, with no reload; step 8 the next card's report reloads as it opens and shows its report, not a sign-in page
+

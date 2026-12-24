@@ -116,6 +116,11 @@ clean full-screen launch instead.
 
 ## What "refresh" means
 
+In the LeanBoard app the frame belongs to the host, not the card, so ⟳
+reloads the host's frame (`setExternalRefresh`; until 2026-12-24 the
+button did nothing there). A board's ⋮ also has "⟳ Reload Power BI
+reports", which reloads every Power BI frame on the board.
+
 Reloading the frame re-renders the report against the dataset **as it
 currently stands in the Power BI service**:
 

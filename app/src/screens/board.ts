@@ -50,6 +50,7 @@ import { actionsForBoard } from "../store/actions";
 import { actionsForTile, otherSurfaceBoards } from "../tileActions";
 import { mountTile } from "../cardRegistry";
 import { acquireFrame, frameKey, parkAllFrames, placeFrame } from "../embedFrames";
+import { embedReload } from "../embedReload";
 import { LtkAction } from "../../../shared/schema/actions";
 import {
   closeInstance,
@@ -442,6 +443,11 @@ async function renderBoard(
   // Tiles mount only after the board's own data has loaded, so there is
   // nothing left to yield to — waiting merely shortened the head start.
   // Just enough delay to let the wall paint first.
+  // Back from a Power BI card for the first time in this sitting: the
+  // Power BI frames nobody has opened are reloaded, once, so a sign-in
+  // made on that card reaches the others (embedReload.ts; Ben,
+  // 2026-12-24). The frames outlive this screen, so they are here now.
+  embedReload.backOnBoard();
   const PRELOAD_SETTLE_MS = 150;
   const PRELOAD_GAP_MS = 600;
   const pendingPreloads = new Map<string, () => void>();
@@ -986,6 +992,9 @@ async function renderBoard(
           },
         });
       }
+      // the deliberate reload: a session that lapsed, or a sign-in made
+      // after the one automatic reload was used
+      if (embedReload.count() > 0) entries.push({ label: "⟳ Reload Power BI reports", title: "Load every Power BI report on this board again, from its start. Use it after signing in to Power BI.", run: () => void embedReload.reloadAll() });
       const url = boardUrl(board.boardId);
       entries.push({
         label: "🔗 Copy link to this meeting",

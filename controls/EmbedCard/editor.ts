@@ -60,6 +60,7 @@ export class EmbedView {
   private fitObserver: ResizeObserver | null = null;
   /** The host owns the iframe (see useExternalFrame). */
   private externalFrame = false;
+  private externalRefresh: (() => void) | null = null;
   /** "Present in a window": no frame at all — the body is a launch panel
    *  and the report opens in its own top-level window (presentWindow.ts). */
   private presentMode = false;
@@ -506,9 +507,20 @@ export class EmbedView {
     return this.body;
   }
 
+  /** How ⟳ reloads a frame the HOST owns (2026-12-24): the card's own
+   *  refresh stopped at "the host's frame", so the button did nothing on
+   *  a board's card or in its focus view. */
+  setExternalRefresh(reload: (() => void) | null): void {
+    this.externalRefresh = reload;
+  }
+
   /** Reload the frame against the same url (the ⟳ button / refreshTrigger). */
   refresh(): void {
-    if (this.currentUrl === "" || this.externalFrame) return;
+    if (this.externalFrame) {
+      this.externalRefresh?.();
+      return;
+    }
+    if (this.currentUrl === "") return;
     this.veil.classList.add("ltk-em-on");
     this.frame.src = this.currentUrl;
   }

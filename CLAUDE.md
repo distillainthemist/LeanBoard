@@ -131,6 +131,21 @@ the hosted dev app. Rules learned the hard way:
   fires on a sign-in page too, and Power BI's secure embed posts nothing
   to its parent (probed 2026-08-18). Never build a "did it render"
   signal on those; say plainly when a hint is heuristic.
+- Whether Power BI is signed in cannot be read, so nothing asks. A
+  sign-in on one Power BI card did not reach the others: the board had
+  loaded each frame on its own sign-in page, and a persistent frame is
+  never reloaded while its address is unchanged. `embedReload.ts` (Ben,
+  2026-12-24, over a brief that proposed a panel and a guess from the
+  window's focus): the first time a person leaves a Power BI card they
+  opened, the Power BI frames NOBODY HAS OPENED are reloaded, once;
+  everything else is a deliberate press ("⟳ Reload Power BI reports"
+  in a board's ⋮, a card's own ⟳ through `setExternalRefresh`). Never
+  reload by itself a frame a person has opened: their filters and page
+  are in it. Never add to `embedFrames.ts` for this: it is in the
+  shell, and the reloader finds the frames by the key each host
+  carries. A prompt that appears by itself waits on a probe of the
+  focus signal in the player (`docs/backlog.md`); do not build it on an
+  unmeasured signal.
 - The card walk mounts the NEXT card before tearing the previous down
   (hold-until-ready). A card's teardown must release only ITS OWN
   resources — never a global "park/close everything".

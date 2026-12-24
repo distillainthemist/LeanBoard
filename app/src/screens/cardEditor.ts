@@ -47,6 +47,7 @@ import { listPeople } from "../store/people";
 import { isActionSurface } from "../store/policies";
 import { showLoading } from "../loading";
 import { acquireFrame, frameKey, placeFrame } from "../embedFrames";
+import { embedReload } from "../embedReload";
 import { changeVersion } from "../store/changes";
 
 /**
@@ -719,6 +720,9 @@ export function mountCardEditor(
         // the card), acquireFrame creates it here instead.
         onEmbedFrame: (slot, url) => {
           const key = frameKey(boardId, cardId);
+          // a Power BI card is being opened (embedReload.ts): told BEFORE
+          // the frame is acquired, so one made now is not loaded twice
+          embedReload.cardOpened(key, url);
           acquireFrame(key, url);
           placeFrame(key, slot);
         },

@@ -19,6 +19,7 @@ import { el, ensureStylesheet } from "../../shared/ui/dom";
 import { LTK_BASE_CSS } from "../../shared/ui/baseCss";
 import { parsePrompts, renderTitleBar } from "../../shared/ui/chrome";
 import { frameKey, setFrameContentWidth } from "./embedFrames";
+import { embedReload } from "./embedReload";
 import { cardLabel } from "../../controls/CardSettings/registry";
 import { boardHash } from "./links";
 import { dayLabel, linkTitle, whenLabel } from "./linkTitle";
@@ -1785,6 +1786,8 @@ const REGISTRY: Record<string, CardMounter> = {
       // the host drives a persistent frame; the card keeps its chrome,
       // commentary and the open-in-a-tab link, but not the iframe
       view.useExternalFrame(true);
+      // ⟳ reloads the host's frame (it did nothing here until 2026-12-24)
+      view.setExternalRefresh(() => void embedReload.reloadOne(frameKey(opts.boardId, opts.cardId)));
       // "" leaves the ghost showing: nothing is being loaded here, and a
       // blank body would read as a broken embed rather than a deferred one
       view.setUrl(opts.embedPreload === false ? "" : embedUrl);

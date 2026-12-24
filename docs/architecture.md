@@ -342,7 +342,17 @@ model section) — the canvas/PCF sections there are historical.
   the routed DOM — re-parenting an iframe reloads it, so screens never
   take the frame, they only PARK it over a slot (scaled over a board
   tile, full-size in the card editor); the same document survives
-  screen changes and Power BI's autoAuth handshake happens once. Frames
+  screen changes and Power BI's autoAuth handshake happens once. A
+  frame is never reloaded while its address is unchanged, which is why
+  a sign-in on one Power BI card did not reach the others: the board
+  had loaded each on its own sign-in page. `app/src/embedReload.ts`
+  (2026-12-24) mends that without asking whether Power BI is signed in,
+  which cannot be read: the first time a person leaves a Power BI card
+  they opened, the Power BI frames nobody has opened in the sitting are
+  reloaded, once; "⟳ Reload Power BI reports" in a board's ⋮ reloads
+  all of them on a press; a card's own ⟳ reloads its frame (it did
+  nothing on a host's frame). It finds the frames by the key each host
+  carries, so `embedFrames.ts`, which is in the shell, is untouched. Frames
   delegate `fullscreen; storage-access; local-network-access`. Power BI
   links are normalised (`buildEmbedUrl`: pane toggles, page name);
   SharePoint doc links become `action=embedview`. Two escape hatches
