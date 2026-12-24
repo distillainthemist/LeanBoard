@@ -97,7 +97,13 @@ describe("the wiring", () => {
   });
   it("the board asks once as it is drawn, and both kinds of board offer the deliberate reload only where there is a Power BI frame", () => {
     expect(boardSrc).toContain("embedReload.backOnBoard();");
-    for (const src of [boardSrc, headerSrc]) expect(src).toContain('if (embedReload.count() > 0) entries.push({ label: "⟳ Reload Power BI reports"');
+    expect(boardSrc).toMatch(/embedReload\.count\(\) > 0\s*\? \[\{ label: "⟳ Reload Power BI reports"/);
+    expect(boardSrc).toContain("entries.push(...reloadEntries());");
+    expect(boardSrc).toContain("boardMenu: reloadEntries,");
+    // an initiative's board takes the entry from its board: importing the
+    // reloader there made one more chunk, and its name cost the shell 44 bytes
+    expect(headerSrc).toContain("for (const e of o.boardMenu?.() ?? []) entries.push(e);");
+    expect(headerSrc).not.toContain("embedReload\"");
   });
   it("⟳ on a card whose frame the host owns reloads that frame (it did nothing)", () => {
     expect(embedSrc).toMatch(/if \(this\.externalFrame\) \{\s*this\.externalRefresh\?\.\(\);\s*return;\s*\}/);
