@@ -168,8 +168,16 @@ export function mountPlan(host: HTMLElement, first: PlanHostContext, source: Pla
 
   // ---- the card menu, the day box, the contexts editor ----
 
+  /** Why a late action is not offered a "not before" day (Ben, test 4
+   *  of the plan, 2026-12-24: he set one on a late action and "it just
+   *  stayed in next"). It always shows (`pressing`), so the day changed
+   *  nothing he could see: the step is not offered, and the reason is
+   *  said where he reaches for it. */
+  const STAYS = "An action that is late or due today stays on show. It cannot be put away until a day.";
+
   const menuFor = (a: LtkAction, anchor: HTMLElement): MenuEntry[] => {
     const day = today();
+    const stays = pressing(a, day);
     const entry = plan.entries[a.id];
     const col = columnOf(a, plan, day);
     const list = entry?.list ?? "inbox";
@@ -191,7 +199,9 @@ export function mountPlan(host: HTMLElement, first: PlanHostContext, source: Pla
       })),
       { label: "No context", on: ctxNow === null, run: () => mutate((p) => setContext(p, a.id, "")) },
       { sep: true },
-      { label: put !== "" ? `Not before ${dayWords(put, day)}…` : "Not before…", run: () => askDay(anchor, a) },
+      stays
+        ? { label: put !== "" ? `Not before ${dayWords(put, day)}` : "Not before…", disabled: true, title: STAYS, run: () => undefined }
+        : { label: put !== "" ? `Not before ${dayWords(put, day)}…` : "Not before…", run: () => askDay(anchor, a) },
       put !== "" && { label: "Clear the day", run: () => mutate((p) => setNotBefore(p, a.id, "", today())) },
     ];
   };
@@ -233,9 +243,6 @@ export function mountPlan(host: HTMLElement, first: PlanHostContext, source: Pla
       const row = el("div", "app-plan-day-row");
       row.append(input, set);
       wrap.appendChild(row);
-      // the one case where setting a day changes nothing on the screen:
-      // said here, or the card staying put reads as a fault
-      if (pressing(a, day)) wrap.appendChild(el("div", "app-plan-day-why", "This action is late or due today, so it stays on show."));
       box.appendChild(wrap);
       setTimeout(() => input.focus(), 0);
     });
@@ -356,6 +363,9 @@ export function mountPlan(host: HTMLElement, first: PlanHostContext, source: Pla
      *  to its neighbour, so a drop between two boxes is never the
      *  column's (which would mean "No context"). */
     slack?: number;
+    /** Why this action cannot be dropped here, or "": the zone then does
+     *  not light for it, and a drop says the reason and changes nothing. */
+    why?: (a: LtkAction) => string;
   }
   let zones: Zone[] = [];
   let ghost: HTMLElement | null = null;
@@ -415,13 +425,21 @@ export function mountPlan(host: HTMLElement, first: PlanHostContext, source: Pla
         ghost.style.left = `${e.clientX - dx}px`;
         ghost.style.top = `${e.clientY - dy}px`;
         target = zoneAt(e.clientX, e.clientY, a);
-        for (const z of zones) z.el.classList.toggle("app-plan-drop", z === target);
+        const lit = target !== undefined && (target.why?.(a) ?? "") === "" ? target : undefined;
+        for (const z of zones) z.el.classList.toggle("app-plan-drop", z === lit);
       },
       onEnd: () => {
         const z = target;
         target = undefined;
         end();
-        if (z) z.drop(a);
+        if (!z) return;
+        const why = z.why?.(a) ?? "";
+        if (why !== "") {
+          note = why;
+          paint();
+          return;
+        }
+        z.drop(a);
       },
     });
   };
@@ -616,6 +634,7 @@ export function mountPlan(host: HTMLElement, first: PlanHostContext, source: Pla
       late.push({
         el: col,
         holds: (a) => columnOf(a, plan, today()) === def.key,
+        ...(def.key === "notBefore" ? { why: (a: LtkAction) => (pressing(a, today()) ? STAYS : "") } : {}),
         drop: (a) => {
           if (def.key === "notBefore") askDay(head, a);
           else mutate((p) => place(p, a.id, def.key as Exclude<PlanColumn, "notBefore">));

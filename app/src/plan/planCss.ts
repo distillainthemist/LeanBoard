@@ -72,7 +72,6 @@ button.app-plan-place { flex: none; align-self: center; font-size: 12px; min-hei
 .app-plan-day { display: flex; flex-direction: column; gap: 8px; padding: 10px; min-width: 220px; }
 .app-plan-day-h { font-size: 12px; font-weight: 600; }
 .app-plan-day-row { display: flex; gap: 8px; align-items: center; }
-.app-plan-day-why { font-size: 12px; color: var(--ltk-muted); max-width: 240px; }
 .app-plan-ctxrow { display: grid; grid-template-columns: 24px minmax(0, 1fr) auto 32px; gap: 8px; align-items: center; padding: 3px 0; }
 .app-plan-grip { cursor: grab; color: var(--ltk-muted); text-align: center; user-select: none; }
 .app-plan-use { font-size: 12px; color: var(--ltk-muted); white-space: nowrap; }

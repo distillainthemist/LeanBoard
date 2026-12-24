@@ -936,7 +936,11 @@ workflow (the asset is replaced) and import again.
     ZTD's, offered and refused). Four fixed lists; THE INBOX IS NOT
     STORED (no entry = Inbox). An action late or due today ALWAYS shows,
     whatever "not before" day was set (`pressing`): never weaken that,
-    it is what keeps a personal day from hiding late work. Every rule
+    it is what keeps a personal day from hiding late work. Such an
+    action is NOT OFFERED a day at all (test 4): the menu row is greyed
+    with the reason and a drop on the column is refused in words
+    (`Zone.why`). Setting one changed nothing a person could see, and
+    Ben took the card staying put for a fault. Every rule
     is pure (`plan/model.ts`); the one value is
     `ben_ltkuserprefs.ben_plan`, written by `changePlan`
     (`store/plan.ts`) over the plan AS IT STANDS and tidied there

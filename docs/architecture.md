@@ -1409,7 +1409,8 @@ screen reads a plan. The decisions (P1 to P6) are in `backlog.md`.
 - **The rules are pure** (`plan/model.ts`). `columnOf` is where an
   action stands today; `pressing` is the rule that an action late or
   due today ALWAYS shows, whatever "not before" day was set
-  (`overruledDay` lets the card say so); a context is stored by its id,
+  (`overruledDay` lets the card say so), and the view does not offer
+  such an action a day at all; a context is stored by its id,
   so a rename touches no action, and deleting one sends its actions to
   "No context", never off the plan; `heldByOthers` is "Raised by you,
   held by others", found from `ben_createdby` by one read made only

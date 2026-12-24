@@ -120,3 +120,15 @@ describe("the top of the Actions tab (Ben, 2026-12-24: \"the UI layout at the to
     expect(css).not.toContain("app-plan-gap");
   });
 });
+
+describe("a late action and the \"not before\" day (Ben, test 4, 2026-12-24: \"it just stayed in next\")", () => {
+  it("is not offered a day: the menu row is greyed with the reason", () => {
+    expect(view).toContain("const stays = pressing(a, day);");
+    expect(view).toContain("disabled: true, title: STAYS");
+  });
+  it("is refused at the Not before column, which does not light for it, and the drop says why", () => {
+    expect(view).toContain('def.key === "notBefore" ? { why: (a: LtkAction) => (pressing(a, today()) ? STAYS : "") } : {}');
+    expect(view).toContain('(target.why?.(a) ?? "") === "" ? target : undefined');
+    expect(view).toMatch(/if \(why !== ""\) \{\s+note = why;/);
+  });
+});
