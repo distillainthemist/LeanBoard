@@ -27,6 +27,10 @@ enhancements or new capabilities.
 | Design | 16 + 4 + 6 (cluster B, what a ticked set of actions can do); 15; 7; 8; 1; 11; 18; 12; 10; 13 |
 | Close | 14 (built and tested before the round, in this release); 17 (resolved in v0.111.0) |
 
+**Phase 1 answered (Ben, 2026-12-24): "Yes agree".** The fix track is
+approved as listed: issues 2, 3 and 9 as one repair, and issue 5. No
+issue was moved to another track.
+
 **Two things I got wrong in the round of 2026-12-22, found here.**
 
 - **The white zone (its issue 3, `6f37f0b9`).** I wrote that "the app's
@@ -118,7 +122,7 @@ not help: the page itself was scrollable.
 second and a third thing to do with the ticked set, and say the one
 button's words read as cut off. One design, one control.
 
-## Fix track (proposed 2026-12-24, awaiting approval)
+## Fix track (approved as a batch, Ben, 2026-12-24: "Yes agree")
 
 | # | Cause (file · function) | The repair | What the reporter will see | Effort | Risk | How it will be tested |
 |---|--------------------------|------------|----------------------------|--------|------|-----------------------|
