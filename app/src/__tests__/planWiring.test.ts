@@ -94,3 +94,18 @@ describe("the plan's colours", () => {
     for (const colour of ["#d13438", "#107c10", "#f2c811", "#b3261e"]) expect(due).not.toContain(colour);
   });
 });
+
+describe("dropping on a context (Ben, 2026-12-24: \"a little hard to drag into the context boxes\")", () => {
+  it("opens every context to a target while a card is carried, and closes it at the drop", () => {
+    expect(view).toContain('root.classList.add("app-plan-dragon")');
+    expect(view).toContain('root.classList.remove("app-plan-dragon")');
+    const rule = css.slice(css.indexOf(".app-plan-dragon .app-plan-ctx"));
+    expect(rule.slice(0, rule.indexOf("}"))).toMatch(/min-height: (4[4-9]|[5-9]\d)px/);
+    // the open look must not win over the outline of the box the card is on
+    expect(css.indexOf(".app-plan-dragon .app-plan-ctx")).toBeLessThan(css.indexOf(".app-plan-ctx.app-plan-drop"));
+  });
+  it("gives a context's box the gap beside it, so a drop between two is never the column's", () => {
+    expect(view).toMatch(/slack: 3,\s+holds:/);
+    expect(view).toContain("y >= r.top - s && y <= r.bottom + s");
+  });
+});

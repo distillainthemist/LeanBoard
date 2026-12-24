@@ -352,6 +352,10 @@ export function mountPlan(host: HTMLElement, first: PlanHostContext, source: Pla
     drop: (a: LtkAction) => void;
     /** Is the action already here? */
     holds: (a: LtkAction) => boolean;
+    /** Slack above and below, in px: a context's box takes half the gap
+     *  to its neighbour, so a drop between two boxes is never the
+     *  column's (which would mean "No context"). */
+    slack?: number;
   }
   let zones: Zone[] = [];
   let ghost: HTMLElement | null = null;
@@ -362,7 +366,8 @@ export function mountPlan(host: HTMLElement, first: PlanHostContext, source: Pla
     // group is the group's
     for (const z of zones) {
       const r = z.el.getBoundingClientRect();
-      if (x >= r.left && x <= r.right && y >= r.top && y <= r.bottom) return z.holds(a) ? undefined : z;
+      const s = z.slack ?? 0;
+      if (x >= r.left && x <= r.right && y >= r.top - s && y <= r.bottom + s) return z.holds(a) ? undefined : z;
     }
     return undefined;
   };
@@ -381,6 +386,7 @@ export function mountPlan(host: HTMLElement, first: PlanHostContext, source: Pla
       ghost?.remove();
       ghost = null;
       card.classList.remove("app-plan-dragging");
+      root.classList.remove("app-plan-dragon");
       for (const z of zones) z.el.classList.remove("app-plan-drop");
     };
     makeInteractive(card, {
@@ -399,6 +405,10 @@ export function mountPlan(host: HTMLElement, first: PlanHostContext, source: Pla
         document.body.appendChild(g);
         ghost = g;
         card.classList.add("app-plan-dragging");
+        // while a card is carried every context opens to a target a
+        // hand can hit: an empty one is only its heading at rest (Ben,
+        // 2026-12-24: "a little hard to drag into the context boxes")
+        root.classList.add("app-plan-dragon");
       },
       onMove: (e) => {
         if (!ghost) return;
@@ -591,6 +601,7 @@ export function mountPlan(host: HTMLElement, first: PlanHostContext, source: Pla
           cards.appendChild(box);
           zones.push({
             el: box,
+            slack: 3,
             holds: (a) => columnOf(a, plan, today()) === "next" && (contextOf(plan, a.id)?.id ?? "") === g.id,
             drop: (a) => mutate((p) => placeInContext(p, a.id, g.id)),
           });

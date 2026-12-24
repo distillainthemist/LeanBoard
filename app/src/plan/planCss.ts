@@ -24,6 +24,8 @@ export const PLAN_CSS = `
 .app-plan-cards { display: flex; flex-direction: column; gap: 6px; min-width: 0; }
 .app-plan-empty { font-size: 12px; color: var(--ltk-muted); padding: 2px 2px 4px; }
 .app-plan-ctx { display: flex; flex-direction: column; gap: 6px; border-radius: 6px; padding: 4px; margin: 0 -4px; min-width: 0; }
+/* while a card is carried: every context is a target with room for a hand */
+.app-plan-dragon .app-plan-ctx { min-height: 52px; outline: 1px dashed #b3afa5; outline-offset: -1px; }
 .app-plan-ctx.app-plan-drop { outline: 2px dashed var(--ltk-accent); outline-offset: -2px; background: var(--ltk-bg); }
 .app-plan-ctx-h { font-size: 12px; font-weight: 600; color: var(--ltk-fg); }
 .app-plan-ctx-none .app-plan-ctx-h { color: var(--ltk-muted); font-weight: 500; }
