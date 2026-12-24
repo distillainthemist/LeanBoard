@@ -298,6 +298,33 @@ Observed, not requested, while reading:
   "Open"; the People heading; with an organisation and a sub-pillar
   chosen as well.
 
+### [7] A copied meeting's winning conditions card keeps the old site
+
+- **Root cause:** the card STORES the site its areas are of
+  (`AdvConfig.site`, `controls/AdvancedConditions/types.ts`: "the
+  board's own when the card was set up"). The builder and the running
+  card both read `cfg.site` first and the board's site only when it is
+  empty (`conditions/advancedSettings.ts`, `conditions/advancedCard.ts`
+  line 95). "Replicate" copies a meeting's cards word for word
+  (`store/boards.ts` `replicateBoard`), so the copy keeps the old site
+  after the meeting's site is changed in the wizard: "Areas on this
+  card" offers the old site's tree and the card reads the old site's
+  rosters. Confidence High. Nothing lets a person change it.
+- **What the code check found:** a copied card has no marks (the series
+  is keyed by the new board). Its places are the old site's; a place
+  not in the tree is already drawn "No longer in Organisation" with a ×
+  each. Conditions and fields in the standard lists belong to the card,
+  not to a place. A rename in Organisation is followed per site
+  (`conditions/renames.ts`), by the stored site.
+- **Options offered:** 1 the builder says the card's areas are another
+  site's and offers one button to take the board's site (fits P5 and
+  P7, strains P4); 2 the card always follows its board, the stored site
+  no longer deciding, with one line to remove the areas that are not at
+  the site (fits P4 and P1, strains P5: a stored card changes with no
+  one choosing); 3 nothing built: delete the card and set it up again
+  (conflicts with P1). Not offered: clearing the areas at the copy,
+  because most copies stay at the same site and would lose their set-up.
+
 (to be written as each is decided)
 
 ## Tranches and order
