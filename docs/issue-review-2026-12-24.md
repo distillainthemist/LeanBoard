@@ -189,6 +189,15 @@ Observed, not requested, while reading:
 - **Options offered (the control):** 1 one button that opens a menu of
   three things to do; 2 three buttons in the toolbar; 3 reword Move
   only and answer 4 and 16 "not built".
+- **Decided, the control (Ben, 2026-12-24): "Option 1"**, the
+  recommendation. One button, "n actions ticked ▾", replaces "Move n
+  actions to…". Its menu: "Move to another initiative…", "Close and
+  copy to another initiative…", "Close". Close asks once, naming the
+  count, and closes each ticked open action as "Close initiative…"
+  does; done and cancelled ones are skipped. Close and copy closes each
+  original with a comment in the admin's name and opens a copy under
+  the chosen initiative. The list of initiatives gains each one's
+  years on its second line.
 
 (to be written as each is decided)
 
