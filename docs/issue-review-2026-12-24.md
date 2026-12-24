@@ -324,6 +324,25 @@ Observed, not requested, while reading:
   one choosing); 3 nothing built: delete the card and set it up again
   (conflicts with P1). Not offered: clearing the areas at the copy,
   because most copies stay at the same site and would lose their set-up.
+- **Decided (Ben, 2026-12-24): "Option 1 this is for the advanced
+  winning conditions cars"**, the recommendation, and his word that the
+  report is about the Advanced card. When the card's site differs from
+  its board's, a line at the head of "Areas and rows" names both and
+  one button takes the board's site: an area with the same name there
+  is kept, the rest go with their rows, the standard conditions and
+  fields stay. The studio's Discard undoes it.
+- **Change:** one pure rule beside the builder's others
+  (`controls/AdvancedConditions/build.ts`) and the line in
+  `app/src/conditions/advancedSettings.ts`. The running card is not
+  changed.
+- **Out of scope:** today's plain winning conditions card, which stores
+  no site and has no areas to pick.
+- **Data / schema impact:** none.
+- **Test cases:** replicate a meeting that has the card, change the
+  copy's site in the wizard, open the card's settings: the line and the
+  button; pressed, the new site's tree in "Areas on this card", the
+  conditions and fields as they were; Discard puts it back. A card
+  whose site matches shows no line.
 
 (to be written as each is decided)
 
