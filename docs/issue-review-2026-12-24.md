@@ -1,0 +1,190 @@
+# LeanBoard Issue Review — 2026-12-24
+
+Export of 2026-12-24 01:22 UTC, 18 issues, app v0.112.0 (three reports
+were filed on older builds: v0.111.0 twice, v0.110.0 and v0.105.0 once
+each). Run by `docs/issue-review-prompt.md` as revised 2026-12-19: two
+tracks, each issue's design decided once, every tranche built, then one
+test round. Reporters are named by initials here.
+
+Dev already holds work built after v0.112.0 and NOT released: the hub's
+Actions tab (the add line, the shared row) and the personal plan, both
+tested by Ben on 2026-12-23 and 24 (`docs/backlog.md`). Ben held the
+release for this round ("before the release, there's a round of
+issues/ideas"), so one release carries all of it. That release carries
+schema already (`ben_ltkuserprefs.ben_plan`).
+
+## Summary
+
+18 issues from four reporters (SV 8, BO 7, EB 2, EW 1). Sixteen were
+filed as Bug and two as Idea. Read against the code: four are repairs
+with nothing to choose (three of them one fault), two are already
+answered by work done before the round, and twelve are design gaps,
+enhancements or new capabilities.
+
+| Track | Issues |
+|---|---|
+| Fix | 2, 3, 9 (cluster A, the white space under the app); 5 |
+| Design | 16 + 4 + 6 (cluster B, what a ticked set of actions can do); 15; 7; 8; 1; 11; 18; 12; 10; 13 |
+| Close | 14 (built and tested before the round, in this release); 17 (resolved in v0.111.0) |
+
+**Two things I got wrong in the round of 2026-12-22, found here.**
+
+- **The white zone (its issue 3, `6f37f0b9`).** I wrote that "the app's
+  layout cannot draw it" and that its cause was not known. The app's
+  layout does draw it, and has since 2026-09-16: cluster A below. The
+  claim was only as good as the search behind it. I had looked at the
+  shell's own boxes and at calls that scroll an element into view, and
+  never listed what else is added to the page's body.
+- **The overlapping "Move actions to" list (its issue 6, `041d5437`).**
+  I mended the rule of the app's own type-ahead list
+  (`button.app-ta-opt`) and saw it in a harness. The list in the admin
+  table is the SHARED type-ahead (`.ltk-who-opt`), with the same fault
+  and a rule of its own, which I did not change. The reported list was
+  never mended, and the issue was answered "Resolved" in v0.112.0.
+  Issue 5 below is the same report again, on v0.112.0.
+
+## Triage
+
+| # | Issue id | Title | By | Type | Cluster | Sev | Value | Clear? | Track |
+|---|----------|-------|----|------|---------|-----|-------|--------|-------|
+| 1 | f7e4adb2-99fe-f111-a2d0-7c1e528a7b5c | No way back to Rituals from an open ritual | EW | Design gap | — | 3 | M | yes | Design |
+| 2 | 99ca4822-96fe-f111-a2d0-70a8a5567eb6 | White space under Protected times | SV | Defect | A | 2 | H | partly (the report's measurements were taken after a reload) | Fix |
+| 3 | 350f966a-95fe-f111-a2d0-7c1e528a7790 | White space under Organisation's departments | SV | Defect | A | 2 | H | partly (as 2) | Fix |
+| 4 | 8c28ec81-8dfe-f111-a2d0-7ced8da2c4f3 | Admin table: close several actions at once | SV | Enhancement | B | 4 | M | yes | Design |
+| 5 | d745735f-8dfe-f111-a2d0-6045bdc4133d | Admin table: the "Move to" list overlaps itself | SV | Defect | — | 3 | M | yes | Fix |
+| 6 | 2c66280b-8dfe-f111-a2d0-6045bdc4133d | Admin table: "Move 1 action to…" reads as cut off | SV | Design gap | B | 4 | L | partly (the "…" is the label's own; she reads it as cut text) | Design |
+| 7 | df36501b-81fe-f111-a2d0-7ced8da2c4f3 | A copied meeting's winning conditions card keeps the old site | BO | Defect that fails the fix test | — | 2 | M | yes | Design |
+| 8 | ec2348ac-72fe-f111-a2d0-6045bdc4133d | A managed record's properties cannot be edited | EB | Design gap | — | 3 | M | yes | Design |
+| 9 | 073ca03d-6afe-f111-a2d0-7ced8da2c4f3 | Scrolling bug ("It happened") | BO | Defect | A | 2 | H | yes (the report's measurements prove it) | Fix |
+| 10 | 0996a38e-65fe-f111-a2d0-7c1e528a7790 | Improvement templates offered by site | BO | New capability | — | 4 | M | yes | Design |
+| 11 | 879e277b-65fe-f111-a2d0-6045bdc4133d | Document controllers see every ingestion task | EB | Design gap | — | 4 | L | yes | Design |
+| 12 | 1ac16ffd-5ffe-f111-a2d0-70a8a5567eb6 | Bookmark a filtered view of the Improvement tab | BO | Enhancement | — | 4 | M | yes | Design |
+| 13 | ce8d8858-5ffe-f111-a2d0-7ced8da2c4f3 | A site's own names for the pillars | BO | New capability | — | 4 | M | partly (which screens, and who names them) | Design |
+| 14 | 4cb86008-2dfe-f111-a2d0-6045bdc4133d | Hub Actions tab: the add line fills Issue; the issue outweighs the action | BO | Defect and design gap | — | 3 | H | yes | Close: built and tested before the round |
+| 15 | 087e33ff-cefd-f111-a2d0-7c1e528a7790 | Admin table: sort and filter the actions | SV | Enhancement | (same toolbar as B) | 4 | M | yes | Design |
+| 16 | 9a7061e5-c1fd-f111-a2d0-6045bdc4133d | Carry an action into another year's initiative | SV | New capability; Ben's direction is in its thread | B | 3 | M | yes | Design |
+| 17 | f8e37636-edfc-f111-a2d0-70a8a5567eb6 | A picklist option is limited to 24 characters | SV | Design gap | — | 4 | M | yes | Close: resolved in v0.111.0 |
+| 18 | c22c2448-02f8-f111-a2d0-7c1e528a7790 | Completing a priority is hidden away | BO | Enhancement | — | 4 | M | yes | Design |
+
+Close track, one line each:
+
+- **14.** Ben raised the same two things in chat on 2026-12-23. Built
+  that day: the add line writes the typed words to the Action and asks
+  for a due date; the hub's rows are the shared action row, where the
+  issue is a small heading over the action. Tested on dev by Ben
+  ("Pass", 2026-12-23). It goes out in this round's release and is
+  answered Resolved then.
+- **17.** Resolved in v0.111.0 (32 characters, issue review 2026-12-21,
+  its issue 9). Its answer was in `issue-resolutions-2026-12-21.csv`;
+  the export still shows it as New, so the same answer goes into this
+  round's file.
+
+## Clusters and systemic causes
+
+**A. A white block one window tall under the app (2, 3, 9; and
+`6f37f0b9` of 2026-12-22).** The page is built to be exactly one window
+tall (`#app { height: 100vh }`). Five dialog hosts are added to the
+page's body and carry the toolkit's root class: `actions/quickAdd.ts`,
+`priorities/priorityActions.ts`, `problems/problemActions.ts`,
+`improvement/fieldInput.ts`, `health/checkDialog.ts`. The app's
+stylesheet means each to take no room (`.app-quickadd-host`,
+`.app-fi-dlghost`: fixed, 0 by 0). But the toolkit's base styles are
+injected into the page AFTER the app's stylesheet (`ensureStylesheet`),
+and `.ltk-root` there says `position: relative; width: 100%; height:
+100%` with a white background. Two rules of one class each: the later
+one wins. So each host is a white block as tall as the window, in the
+page's flow under the app, and it stays for the sitting (the hosts are
+made once and kept). The health check's host has no zero-size rule at
+all and is left behind when its dialog is cancelled.
+
+From the first "Add action" in the top bar, the first action opened
+from the admin table or the Gantt, or the first picker in an
+initiative's form, the page is twice the window's height. A wheel or a
+key that scrolls the PAGE then moves the app up and shows the white
+block. The top bar, with Report in it, goes out of sight, which is why
+SV's two reports were filed after a reload, from another screen.
+
+Evidence: BO's four reports of 2026-12-22 and 23 (9, 10, 12, 13) each
+read "page: … 1732 high in 866" and an app 1897 wide in a window of
+1912, a scrollbar's width less. Reproduced in the dev build: with a
+host of those classes on the page it measures 1536 high in 768, the
+host `position: relative` and 1009 by 768; without it, 768 in 768.
+In place since 2026-09-16 (commit `a1eca7df`, the top bar's Add
+action). The scroll guard of 2026-12-22 (`overscroll-behavior`) could
+not help: the page itself was scrollable.
+
+**B. What a ticked set of actions can do in the admin table (16, 4,
+6).** One button today, "Move n actions to…". Three reports ask for a
+second and a third thing to do with the ticked set, and say the one
+button's words read as cut off. One design, one control.
+
+## Fix track (proposed 2026-12-24, awaiting approval)
+
+| # | Cause (file · function) | The repair | What the reporter will see | Effort | Risk | How it will be tested |
+|---|--------------------------|------------|----------------------------|--------|------|-----------------------|
+| 2, 3, 9 | Cluster A above: `shared/ui/baseCss.ts` `.ltk-root`, injected after `app/src/style.css`, overrides `.app-quickadd-host` and `.app-fi-dlghost`; `health/checkDialog.ts` makes a host with neither and leaves it on Cancel. | One rule that wins for every page-level dialog host, whatever is injected later. The health check's host takes the same class as the other action hosts and is removed when its dialog closes either way. A test that finds any body-level host able to take room. | No white area under any screen. The page cannot be scrolled away from the app, so the top bar stays in sight. | S | Low to medium: each of the five hosts' dialogs must still open above the popup it is opened from. Each is opened and looked at before the push. | Open Add action from the top bar and close it; open an action from the admin table; open a picker in an initiative's form; then scroll in Settings → Organisation and Site cadence, and in the template wizard. File a report: its "page" line reads one window high. |
+| 5 | `shared/ui/baseCss.ts`: `.ltk-who-pop` is a column with a height limit and `.ltk-who-opt` may shrink to its 40 px minimum, so a title on two lines runs over the next option. The same fault as 2026-12-22's issue 6, in the list that was actually reported. | An option never shrinks (`flex: none`), as the app's own list and its menus already do. The list scrolls, as now. | Each initiative in "Move to which initiative?" on its own lines, none over another. The same for every people and link picker built on the shared list. | S | Low | In the admin table, tick actions and open the move list with more initiatives than fit; in an action's "Linked to" picker. |
+
+Observed, not requested, while reading:
+
+- The page's standing guard is a test, not a style. I am NOT proposing
+  `overflow: hidden` on the page as a second guard: some layouts may
+  rely on the page, and that would be a change nobody asked for.
+- CLAUDE.md says of 2026-12-22's issue 3 "its cause is not known" and
+  of the type-ahead "an option of its list never shrinks". Both are
+  corrected in the commit that builds this.
+
+## Design items, in order
+
+1. **16 + 4 + 6, cluster B: what a ticked set of actions can do.**
+   First, because Ben's direction for 16 is already in its thread and
+   the other two hang on the same control.
+2. **15, sorting and filtering the admin table.** The same toolbar,
+   decided while it is in hand.
+3. **7, a copied meeting's winning conditions card.** The most serious
+   of the rest: a copied card cannot be pointed at its new site.
+4. **8, a managed record's properties.**
+5. **1, the way back to Rituals.** Ben's note is in its thread.
+6. **11, ingestion tasks a controller sees.**
+7. **18, completing a priority.**
+8. **12, a bookmark for a filtered Improvement view.**
+9. **10, templates by site.**
+10. **13, a site's own pillar names.** Last: the largest, and the one
+    most likely to need a question first.
+
+## Decision log
+
+| # | Title | Type | Track | Decision | Option chosen | Reason | Release | Status |
+|---|-------|------|-------|----------|---------------|--------|---------|--------|
+| 14 | Hub Actions tab | Defect and design gap | Close | Built before the round | — | Ben's own request in chat, 2026-12-23 | next | Tested |
+| 17 | 24-character option | Design gap | Close | Resolved earlier | — | v0.111.0 | v0.111.0 | Released |
+
+## Design decisions
+
+(to be written as each is decided)
+
+## Tranches and order
+
+(when the last decision is taken)
+
+## Build, by tranche
+
+## The round on dev, and its one test walk
+
+| # | Test | Issue | Result |
+|---|------|-------|--------|
+
+## Non-software actions
+
+| # | Action | Owner | Due |
+|---|--------|-------|-----|
+
+## Deferred and declined
+
+| # | Reason | Revisit trigger |
+|---|--------|-----------------|
+
+## Close-out (completed in Phase 4)
+
+| # | Final status | Release | Tested (Y/N, how) | Deviation from decision |
+|---|--------------|---------|-------------------|-------------------------|
