@@ -252,6 +252,32 @@ Observed, not requested, while reading:
 - **Risk & rollback:** a close is undone by reopening each action; a
   copy by cancelling it. Nothing is deleted.
 
+### [15] Admin table: sort and filter the actions
+
+- **Underlying need:** SV is cleaning up a year. She needs the actions
+  that want attention (late, open, a given person's) in sight across
+  the year without opening each initiative, and the initiatives that
+  have no action at all.
+- **What the code check found:** the table is a tree: priority,
+  initiative, then an initiative's actions, which show only when its
+  row is opened. Its filters work on initiatives (`AdminFilter`: words,
+  organisation, sub-pillar, "No open actions"); the search reads an
+  initiative's title, organisation and people, never an action's. A
+  column heading sorts priorities and initiatives, not actions, which
+  stand open first and then by due date. An action's state is worded
+  Open, Late, On hold, Done or Cancelled. "No open actions" exists;
+  "no actions at all" does not. The hub's Actions tab, at an
+  organisation, already lists open actions by person with Overdue and
+  Done chips, but by where people are PLACED, not by a year's
+  initiatives, and with nothing to tick.
+- **Options offered:** 1 one "Actions" filter in the table's own row,
+  which replaces the "No open actions" tick, opens the matching
+  initiatives and shows only the matching actions; the search reads an
+  action's words and people too (fits P1, P2 and P7); 2 a second, flat
+  view of the year's actions with its own headings to sort by (fits P1
+  and P3 for this one job, strains P7, P8 and P2); 3 nothing built:
+  review by person on the hub (fits P7 and P8, strains P1 and P6).
+
 (to be written as each is decided)
 
 ## Tranches and order
