@@ -221,6 +221,36 @@ Observed, not requested, while reading:
   and day; then one new comment, "Continued from" with the initiative
   and year. Attachments, the reschedule history and any escalation stay
   on the original.
+- **Options offered (how the closed original reads):** 1 done, with
+  the comment (fits P3 and P7, strains P5: the old year counts it as
+  done); 2 cancelled, with the reason (fits P5, conflicts with P3: a
+  cancelled action is never shown on a board and is left out of every
+  count); 3 done, with a new "Continued" mark on the shared row and
+  card (fits P3 and P5, strains P7, P8 and P2).
+- **Decided, how the original reads (Ben, 2026-12-24): "1. Done"**, the
+  recommendation. The original closes as "Close initiative…" closes an
+  action, and its comment says "Continued in" with the initiative and
+  year.
+- **Change:** `admin/adminTable.ts`: the button and its menu, the
+  three roads, the years on the list's second line; the rules pure in
+  `admin/adminModel.ts`. The copy is built on `duplicateAction`
+  (`shared/schema/actions.ts`), the dialog's own Duplicate, with what
+  this decision adds: the parts as they stand, the comments, the new
+  link. The close is the store's (`closeOpenActionsOf`'s rule, for a
+  named set). No write of the table's own, as its standing rule says.
+- **Out of scope:** attachments on the copy; a link from one action to
+  another; an action linked to two initiatives at once (SV's own words,
+  not taken: Ben's direction).
+- **Data / schema impact:** none.
+- **Test cases:** tick three actions under a 2026 initiative, one of
+  them done; "Close and copy to another initiative…", choose a 2027
+  one: two originals read Done with the comment, two copies stand
+  under the 2027 initiative with their comments and the "Continued
+  from" line, the done one is untouched and the result says so. Tick
+  four, "Close": a question naming the count, then all four Done. The
+  button's words at 1,158 px (SV's width). Move as before.
+- **Risk & rollback:** a close is undone by reopening each action; a
+  copy by cancelling it. Nothing is deleted.
 
 (to be written as each is decided)
 
