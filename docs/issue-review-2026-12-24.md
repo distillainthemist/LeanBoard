@@ -566,6 +566,30 @@ Observed, not requested, while reading:
   see one of the initiatives: the view, without it. A mangled link:
   the plain tab.
 
+### [10] Improvement templates offered by site
+
+- **Underlying need:** a site's people are offered the templates meant
+  for their site, and not one built for another site's way of working.
+- **What the code check found:** a template already carries ONE limit,
+  its company (`InitiativeTemplate.company`, column `ben_company`,
+  "blank = all"), set by a super admin in the template wizard's first
+  step ("Offer this template everywhere, or to one company only").
+  Templates are offered in two places, each with its own copy of the
+  rule: a new initiative (`improvement/improvementTab.ts`, line 880)
+  and a problem made an initiative (`problems/makeInitiative.ts`, line
+  90). An initiative keeps a snapshot of its template, so a limit
+  changes nothing for initiatives that exist. A site can be RENAMED by
+  a super admin (`screens/settingsOrg.ts` `renameSite`, which already
+  carries the name to the site's row, its boards and its process
+  root): a list of site names on a template must be carried too.
+  Nowhere to keep a list of sites on a template today: a column.
+- **Options offered:** 1 a "Sites" limit on the template, under
+  Company in the wizard, set by super admins (fits P2, P4 and P7; one
+  column); 2 each site ticks the templates it offers, in the site's own
+  settings (fits P6, strains P2: the same kind of limit kept in two
+  places, company on the template and site on the site); 3 nothing
+  built, sites told which template to use (fits P7 and P8, strains P4).
+
 (to be written as each is decided)
 
 ## Tranches and order
