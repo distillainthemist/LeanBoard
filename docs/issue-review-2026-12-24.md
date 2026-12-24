@@ -695,7 +695,28 @@ Observed, not requested, while reading:
 
 ## Tranches and order
 
-(when the last decision is taken)
+Sent to Ben as one message, 2026-12-24. Every tranche is built and
+committed with its checks green before anything is tested; then one
+push to dev and one test walk.
+
+| # | Tranche | Issues | Schema | Why here |
+|---|---------|--------|--------|----------|
+| 0 | The two new columns, deployed to dev | 10, 13 | `ben_ltkinitiativetemplate.ben_sitesjson`, `ben_ltkpillar.ben_sitenamesjson` | Ben signs in once, at the start, so no later tranche waits on it |
+| 1 | The fix track | 2, 3, 9, 5 | none | The severity 2 fault first; small and separate |
+| 2 | The admin table | 16, 4, 6, 15 | none | One toolbar, one file set |
+| 3 | The Advanced winning conditions card | 7 | none | Its own control |
+| 4 | Documents | 8, 11 | none | One screen; issue 8 is the test to run first on dev |
+| 5 | Small doors | 1, 18, 12 | none | Three buttons and a link, no shared files |
+| 6 | Templates by site | 10 | uses tranche 0 | |
+| 7 | A site's own pillar names | 13 | uses tranche 0 | Last: the largest, touching about twenty-five files |
+
+Close track, nothing built: 14 (built and tested 2026-12-23, goes out
+with this release), 17 (Resolved in v0.111.0; the same answer is given
+again).
+
+The release is SCHEMA-CARRYING: `ben_ltkuserprefs.ben_plan` (the
+personal plan) and the two columns above. Production imports the
+managed solution first, then installs the app.
 
 ## Build, by tranche
 

@@ -740,6 +740,10 @@ export const TABLES = [
       // issue review report 1): two sub-pillars that merge into one are
       // both followed by it. The single id above stays the first.
       ben_succeedsjson: { ...memo(4000), display: "Succeeds — every row (JSON)" },
+      // a site's own name for the pillar, site → label (2026-12-24, issue
+      // 13): the company's name shows wherever a site has none. Written
+      // one column at a time, from the row as it stands.
+      ben_sitenamesjson: { ...memo(8000), display: "Site names (JSON)" },
     },
     key: ["ben_pillarid"],
     role: { delete: true },
@@ -910,6 +914,9 @@ export const TABLES = [
       ben_active: { kind: "bool", display: "Active", default: true },
       ben_order: { kind: "int", display: "Order" },
       ben_company: { ...text(100), display: "Company (blank = all)" },
+      // the sites a template is offered at, as a JSON array of site names
+      // (2026-12-24, issue 10): blank = every site of its company
+      ben_sitesjson: { ...memo(4000), display: "Sites (JSON; blank = every site)" },
       ben_stagesjson: { ...memo(20000), display: "Stages (JSON)" },
       ben_rolesjson: { ...memo(10000), display: "Roles (JSON)" },
       ben_fieldsjson: { ...memo(10000), display: "Custom fields (JSON)" },
