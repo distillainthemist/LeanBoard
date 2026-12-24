@@ -639,6 +639,21 @@ Observed, not requested, while reading:
   (fits P6, P2, P7 and P8; Yarwun waits one release); 3 the site's
   labels on the matrix and its poster only (fits P7, strains P2 and P3:
   two names for one pillar on the same site's screens); 4 declined.
+- **Decision (Ben, 2026-12-24): "Option 1".** Built whole, in this
+  round, OVER the recommendation of option 2 (a piece of its own after
+  this release, so that the white-space fix did not wait behind the
+  round's largest change). His answer is final; the round is now twelve
+  builds and the release carries two schema changes beside `ben_plan`.
+- **What the code check added (2026-12-24, before the follow-on
+  choices):** pillars are edited by SUPER ADMINS only
+  (`canEditPillars`), in Settings → Priorities, whose page is empty for
+  anyone else (`renderPrioritiesSettings`: every section sits under
+  `isSuper`). The vision statement is the precedent for a site's own
+  words: edited where it is read (the band's ⋮ on the Priorities tab),
+  by a super admin or the site's own admin. The process model's
+  `processLabel(node, site)` is the precedent for ONE display rule.
+- **Follow-on choices, each its own message:** (a) who names a site's
+  labels; (b) whether pillars and sub-pillars both take one.
 
 (to be written as each is decided)
 
