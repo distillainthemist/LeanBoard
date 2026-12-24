@@ -10557,6 +10557,29 @@
        "expected": "step 1 the line says the report carries the app version, the screen you are on, your device type, how the window is laid out and the time; step 2 it files as before; step 3 under viewport there are three more lines: inView (a percentage and two sizes: with the whole app on screen it reads 100%), page (how far the app's page is scrolled, and its height against the window's) and screen",
        "hash": "36a69aaa",
        "changed": "2026-12-22"
+      },
+      {
+       "id": "UAT-ISS-013",
+       "title": "The app is one window high: no white area under it",
+       "journey": "Journey 2 — Answering reports, one at a time and in bulk",
+       "persona": "reporter",
+       "modules": [
+        "actions/quickAdd.ts",
+        "improvement/fieldInput.ts",
+        "health/checkDialog.ts",
+        "priorities/priorityActions.ts",
+        "problems/problemActions.ts"
+       ],
+       "preconditions": "an initiative you may edit; a long Settings page (Organisation, or Site cadence) if you are an admin",
+       "steps": [
+        "Press Add action in the top bar, then Cancel.",
+        "Open an initiative's Edit details, open a picker in one of its fields, and close both.",
+        "Scroll to the foot of a long screen (a long list in Improvement; Settings → Organisation for an admin) with the mouse wheel, and keep scrolling.",
+        "Press Report and file a report. As a super admin, read its \"page\" line in the PDF export."
+       ],
+       "expected": "steps 1 and 2 each dialog opens above the screen it was opened from and closes cleanly; step 3 the screen's own list scrolls and stops at its foot: the app never slides up to show a white area, and the top bar stays in sight; step 4 the page line reads one window high (the two heights are the same)",
+       "hash": "08c15517",
+       "changed": "2026-12-24"
       }
      ]
     }

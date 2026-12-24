@@ -5146,7 +5146,15 @@ input.app-vg-in.app-vg-folded { background: #fff7e0; }
   .app-user-row .app-user-field .app-input { width: 100%; min-width: 0; }
   .app-user-row .app-user-field .app-btn { width: 100%; }
 }
-.app-quickadd-host { position: fixed; inset: 0; width: 0; height: 0; overflow: visible; z-index: 60; }
+/* A PAGE-LEVEL dialog host takes no room (issue review 2026-12-24,
+   issues 2, 3 and 9). Each of these rules is written with TWO classes on
+   purpose: the hosts also wear .ltk-root, whose stylesheet is injected
+   AFTER this one and says position: relative; width: 100%; height: 100%.
+   With one class here that rule won, the host stood a whole window high
+   under the app, and the page was twice the window's height from
+   2026-09-16: the white lower half, the top bar scrolled out of sight.
+   pageHosts.test.ts keeps the two classes and the zero size. */
+.app-dlghost.app-quickadd-host { position: fixed; inset: 0 auto auto 0; width: 0; height: 0; overflow: visible; z-index: 60; }
 .app-quickadd-host .ltk-dialog-overlay { position: fixed; }
 /* hub tabs that mount app screens scroll inside the tab (the register was
    cut off below the fold — 2026-09-17) */
@@ -5174,7 +5182,7 @@ input.app-vg-in.app-vg-folded { background: #fff7e0; }
 .app-fi-range { display: flex; align-items: center; gap: 8px; }
 .app-fi-range .app-input { flex: 1; min-width: 0; }
 .app-fi-to { font-size: 12.5px; color: #6d675c; }
-.app-fi-dlghost { position: fixed; inset: 0; width: 0; height: 0; overflow: visible; z-index: 10050; }
+.app-dlghost.app-fi-dlghost { position: fixed; inset: 0 auto auto 0; width: 0; height: 0; overflow: visible; z-index: 10050; }
 .app-fi-dlghost .ltk-dialog-overlay { position: fixed; }
 
 /* ---- initiative board: the status band + the details handle (2026-09-29) ---- */
@@ -6389,7 +6397,8 @@ button.app-btn.app-pb-flagbtn { font-size: 12.5px; padding: 4px 10px; }
 .app-pb-act-who, .app-pb-act-due { font-size: 11.5px; color: #6d675c; white-space: nowrap; }
 .app-pb-act-due.app-pb-late { color: #a4262c; }
 button.app-link.app-pb-addact { align-self: flex-start; font-size: 12.5px; padding: 2px 6px; }
-.app-quickadd-host.app-pb-actionhost { z-index: 10200; }
+.app-quickadd-host.app-pb-actionhost,
+.app-quickadd-host.app-hc-actionhost { z-index: 10200; }
 .app-pb-upd .app-pb-words { -webkit-line-clamp: 2; }
 .app-pb-tools { width: 1%; padding-left: 0 !important; padding-right: 2px !important; }
 button.app-link.app-pb-more { font-size: 16px; line-height: 1; padding: 2px 6px; border-radius: 6px; color: #6d675c; text-decoration: none; }

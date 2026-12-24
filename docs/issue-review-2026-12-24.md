@@ -720,6 +720,38 @@ managed solution first, then installs the app.
 
 ## Build, by tranche
 
+### Tranche 1: the fix track (issues 2, 3, 9 and 5)
+
+- `app/src/style.css`: the two zero-size rules are written with two
+  classes (`.app-dlghost.app-quickadd-host`, `.app-dlghost.app-fi-dlghost`),
+  so the base stylesheet's one-class `.ltk-root` cannot win whatever is
+  injected later. `health/checkDialog.ts`: the action dialog raised from
+  a finding has ONE host, made once and kept, wearing the same class as
+  the other action hosts (`app-hc-actionhost`, stacked as a problem's).
+- **A difference from the approved words, same outcome:** the approved
+  repair said the health check's host "is removed when its dialog closes
+  either way". The action dialog tells its opener nothing on Cancel, so
+  the host is made ONCE and kept instead, as the other four are; at zero
+  size a kept host takes no room. No new callback was added to the
+  shared dialog for it.
+- `shared/ui/baseCss.ts`: `.ltk-who-opt { flex: none }` (issue 5).
+- `app/src/__tests__/pageHosts.test.ts` (4 tests): every dialog host
+  that wears `.ltk-root` wears a zero-size class; each rule has two
+  classes and no one-class copy is left; the base rule is still one
+  class; a shared option never shrinks.
+- CLAUDE.md: the two statements that were wrong are corrected (the
+  white zone's cause; which type-ahead list was mended).
+- UAT-ISS-013 added.
+- **Seen before the push (demo mode, 2026-12-24):** with the base
+  stylesheet on the page, each of the five hosts' class sets measures
+  0 by 0, position fixed, its z-index as before (60, 9200, 10200,
+  10200, 10050), and the page is 768 high in 768. A real action dialog
+  opened through a host of the quick-add classes: white, centred, over
+  its scrim; cancelled by a real press. **Not seen:** each host's dialog
+  over the popup it is opened from, hosted (the demo's top bar opens no
+  dialog); the shared list with more initiatives than fit. Both go to
+  the test walk.
+
 ## The round on dev, and its one test walk
 
 | # | Test | Issue | Result |

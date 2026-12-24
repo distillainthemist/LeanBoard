@@ -139,3 +139,14 @@ steps:
 2. File the report.
 3. As a super admin, export the issue to PDF and read "Context captured by the app".
 expected: step 1 the line says the report carries the app version, the screen you are on, your device type, how the window is laid out and the time; step 2 it files as before; step 3 under viewport there are three more lines: inView (a percentage and two sizes: with the whole app on screen it reads 100%), page (how far the app's page is scrolled, and its height against the window's) and screen
+
+### UAT-ISS-013 — The app is one window high: no white area under it
+persona: reporter
+modules: actions/quickAdd.ts improvement/fieldInput.ts health/checkDialog.ts priorities/priorityActions.ts problems/problemActions.ts
+preconditions: an initiative you may edit; a long Settings page (Organisation, or Site cadence) if you are an admin
+steps:
+1. Press Add action in the top bar, then Cancel.
+2. Open an initiative's Edit details, open a picker in one of its fields, and close both.
+3. Scroll to the foot of a long screen (a long list in Improvement; Settings → Organisation for an admin) with the mouse wheel, and keep scrolling.
+4. Press Report and file a report. As a super admin, read its "page" line in the PDF export.
+expected: steps 1 and 2 each dialog opens above the screen it was opened from and closes cleanly; step 3 the screen's own list scrolls and stops at its foot: the app never slides up to show a white area, and the top bar stays in sight; step 4 the page line reads one window high (the two heights are the same)

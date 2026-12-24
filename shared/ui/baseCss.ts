@@ -343,6 +343,12 @@ export const LTK_BASE_CSS = `
   display: flex; flex-direction: column; align-items: flex-start; gap: 1px; text-align: left;
   border: none; background: none; color: var(--ltk-fg); font: inherit; font-size: 14px;
   padding: 8px 10px; border-radius: 6px; cursor: pointer; min-height: 40px; justify-content: center;
+  /* an option never shrinks (issue review 2026-12-24, issue 5): the list
+     is a column with a height limit, which squeezes its children to their
+     minimum before it scrolls, and a title on two lines ran over the next
+     option. The app's own list had this mended on 2026-12-22; this is the
+     list that was reported. */
+  flex: none;
 }
 .ltk-who-opt:hover, .ltk-who-opt-on { background: var(--ltk-hairline); }
 .ltk-who-opt:disabled { cursor: progress; opacity: 0.7; }

@@ -709,10 +709,15 @@ workflow (the asset is replaced) and import again.
     search-picker (`docs/peopleField.ts` sits over it,
     `docs/docSearch.ts` wears its `app-ta-*` classes, organisation
     owners go through `pickOwner` + `directoryRoad`); never hand-copy
-    the pattern. An option of its list never shrinks
-    (`button.app-ta-opt { flex: none }`; issue 6, 2026-12-22): a column
-    with a height limit squeezes its children before it scrolls, and a
-    two-line name ran over the next option. A date box's year stops at four digits
+    the pattern. An option of EITHER list never shrinks (`flex: none`
+    on `button.app-ta-opt` in `style.css` AND on `.ltk-who-opt` in
+    `shared/ui/baseCss.ts`): a column with a height limit squeezes its
+    children before it scrolls, and a two-line name ran over the next
+    option. I mended only the app's own list on 2026-12-22 and answered
+    the report Resolved; the list that was REPORTED (the admin table's
+    "Move to which initiative?") is the shared one and was mended on
+    2026-12-24 (issue 5). Find WHICH list a picture shows, by its
+    classes, before mending one. A date box's year stops at four digits
     (`capDateYears()` at each app's start), and a date filter acts
     only on a four-digit year. A dialog relays Escape to the focused
     field (`ESCAPE_RELAY`, `onEscape` in `shared/ui/dom.ts`); an entry
@@ -977,10 +982,17 @@ workflow (the asset is replaced) and import again.
     `importAnswers.ts` are the CSV round trip. A report says where the
     app sits in the window (`issues/viewProbe.ts`: `inView`, `page`,
     `screen`; issue 3, 2026-12-22), for a white lower half of the
-    screen nobody could reproduce. ITS CAUSE IS NOT KNOWN: the app's
-    layout cannot draw it, and the `overscroll-behavior` guard on
-    `html, body` is unproven. Never call that issue fixed; read the
-    three lines in the next report of it. The warm-up waits for
+    screen nobody could reproduce. Those lines FOUND it (2026-12-24,
+    issues 2, 3 and 9; four reports read "page: … 1732 high in 866"):
+    a page-level dialog host that wears `.ltk-root` stood a whole
+    window high under the app, because the base stylesheet is injected
+    AFTER `style.css` and its one-class rule beat the app's one-class
+    zero-size rule. I had written here that the app's layout could not
+    draw it. A page-level host's size rule is written with TWO classes
+    (`.app-dlghost.app-quickadd-host`, `.app-dlghost.app-fi-dlghost`),
+    every host that wears `.ltk-root` wears one of them, and it is made
+    ONCE and kept (`pageHosts.test.ts`). A rule in `style.css` that
+    must beat a control's stylesheet cannot rely on order. The warm-up waits for
     the first screen (`store/reads.ts`), and Priorities shows super
     admins a load readout (`priorities/loadTiming.ts`). LeanBoard
     Utilities asks for the Outlook connection only.

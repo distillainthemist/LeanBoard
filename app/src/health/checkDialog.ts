@@ -60,6 +60,20 @@ export function scoreBar(value: number | null, big = false): HTMLElement {
   return wrap;
 }
 
+let actHost: HTMLElement | null = null;
+/** The host of the action dialog raised from a finding: ONE, made once
+ *  and kept, as the other action hosts are (issue review 2026-12-24,
+ *  issues 2, 3 and 9). The first build made a new one on every press,
+ *  with no class that takes its size away, and left it on the page when
+ *  the dialog was cancelled: each stood a whole window high under the
+ *  app. */
+function actionHost(): HTMLElement {
+  if (actHost && actHost.isConnected) return actHost;
+  actHost = el("div", "app-dlghost ltk-root app-quickadd-host app-hc-actionhost");
+  document.body.appendChild(actHost);
+  return actHost;
+}
+
 export function openHealthCheck(o: HealthCheckOpts): void {
   const me = currentViewer();
   const myEmail = (me?.email ?? "").toLowerCase();
@@ -489,10 +503,8 @@ export function openHealthCheck(o: HealthCheckOpts): void {
           const action = newAction({ source: "healthcheck", sourceId: shown.rowId, hint: `${typeLabel} health check — ${o.scope.label}` });
           action.instanceId = o.actionBoardId !== undefined ? boardChannelKey(o.actionBoardId) : `hub:${whoId}`;
           if (who !== "") action.assignees = [{ whoId, who, done: false }];
-          const host = el("div", "app-dlghost ltk-root");
-          document.body.appendChild(host);
           openActionDialog({
-            host,
+            host: actionHost(),
             action,
             people,
             isNew: true,
@@ -500,7 +512,6 @@ export function openHealthCheck(o: HealthCheckOpts): void {
               void (async () => {
                 await upsertActions([action], o.actionBoardId);
                 window.dispatchEvent(new CustomEvent(ACTIONS_CHANGED_EVENT));
-                host.remove();
                 paint();
               })();
             },
