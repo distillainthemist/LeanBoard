@@ -193,6 +193,12 @@ seen:** a Power BI frame, a sign-in, or anything hosted. That a
 reloaded frame comes up signed in rests on Ben's Home-and-back finding
 by another route.
 
+**On dev 2026-12-24** as v0.112.0-84-g58baa178 ("App pushed
+successfully"; the shell 27,598 bytes, no new chunk: the entry for an
+initiative board's ⋮ is handed in by its board, because importing the
+reloader there made a chunk of its own and its name cost the shell 44
+bytes). Put to Ben as one test; nothing of it has been seen hosted.
+
 **To do, the probe (option 3's second half):** in the player, measure
 whether the window's focus says when Power BI's sign-in popup closes
 (`document.activeElement` on the frame, then `document.hasFocus()`
