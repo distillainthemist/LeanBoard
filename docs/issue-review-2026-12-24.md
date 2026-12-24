@@ -1004,7 +1004,7 @@ The order puts first what could NOT be seen before the push.
 
 | # | Test | Issue | Result |
 |---|------|-------|--------|
-| 1 | The app is one window high; each dialog opens over its screen | 2, 3, 9 | put to Ben 2026-12-24 |
+| 1 | The app is one window high; each dialog opens over its screen | 2, 3, 9 | **Passed** (Ben, 2026-12-24: "Pass", with the PDF of the report he filed). The report, on build v0.112.0-66-g248bed43 at Settings, reads "page: scrolled 0,0 · 995 high in 995 (window 995)" and "inView: 100%"; the four reports of the round read "1732 high in 866". Which of the six steps he ran is not stated one by one. SV's machine, where reports 2 and 3 came from, is not tested: the cause there was "very likely, not proven" |
 | 2 | A record's properties: a controller edits one, then several | 8 | |
 | 3 | A controller's own ingestion tasks first | 11 | |
 | 4 | "Edit meeting" on a meeting's board | 1 | |
