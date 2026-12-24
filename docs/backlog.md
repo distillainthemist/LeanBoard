@@ -125,6 +125,39 @@ test a message:
 
 **The walk closed 2026-12-24 12:4x: eight tests, all passed, test 4 on its second run.** Mended on the way: the context drop targets (test 1), the top of the Actions tab (test 2), a late action no longer offered a "not before" day (test 4). Out unseen: the review falling due after seven days, a phone and touch, a second sign-in, anything under "View as" that Ben did not state. NOT released: Ben holds the release for the 2026-12-24 issue round ("before the release, there's a round of issues/ideas"). The next release carries schema (`ben_plan`).
 
+## Under review: one Power BI sign-in for a board (Ben, 2026-12-24)
+
+Ben handed over a brief written in another session
+(`leanboard-powerbi-single-sign-in.md`, his Downloads; checked there
+against `79407009`): from a fresh browser every Power BI card asks for
+its own sign-in, and he wants one. He likes an automatic prompt and has
+not reviewed the brief's detail.
+
+**The brief's code claims, checked here 2026-12-24, all hold:**
+`watchTileForPreload` (`screens/board.ts`) loads every embed soon after
+the board opens, each on its own sign-in page; `acquireFrame`
+(`embedFrames.ts`) never reloads a frame whose URL is unchanged, so a
+sign-in on one card changes nothing on the others; leaving the board
+and edit routes releases the frames (`main.ts`), which is why Home and
+back mends it (confirmed live by Ben); `EmbedView.refresh`
+(`controls/EmbedCard/editor.ts`) returns at once for a host's frame, so
+⟳ does nothing on a board's card. Tiles on the wall are inert, so the
+one sign-in is made in a card's focus view.
+
+**What the brief proposes:** hold every Power BI frame but one, show a
+panel with that one live inside it, watch the window's focus to guess
+when the sign-in popup closed, then release the rest; a per-tab flag;
+"Reload Power BI cards". Its own table says the guess is unproven in
+the player, and this file's standing lesson is never to build a "did
+it render" signal on a cross-origin frame.
+
+**Put to Ben as one decision, with a smaller road beside it:** mend ⟳;
+a deliberate "Reload Power BI reports" in the board's ⋮; and on coming
+back to the board from a Power BI card, reload ONCE the Power BI frames
+nobody has opened in this sitting (nothing of a person's is in them to
+lose). No panel, no hold, no guess that can be wrong in a way that
+costs anything. Awaiting his answer; nothing built.
+
 ## To do: two people editing one card at the same time (Ben, 2026-12-21)
 
 "In general, add the backlog identify risks of people simultaneously
