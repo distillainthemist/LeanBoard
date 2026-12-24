@@ -654,6 +654,16 @@ Observed, not requested, while reading:
   `processLabel(node, site)` is the precedent for ONE display rule.
 - **Follow-on choices, each its own message:** (a) who names a site's
   labels; (b) whether pillars and sub-pillars both take one.
+- **Follow-on (a), decided (Ben, 2026-12-24): "Option 1".** The site's
+  own admin names its pillars, and a super admin for any site. Edited
+  where it is read: "Site names for pillars…" in the ⋮ of the
+  Priorities tab when a site is in view (the vision statement's rule),
+  one box a pillar with the company's name beside it; an empty box
+  means the company's name. The company's name stays on hover wherever
+  a site's label shows. Options weighed: 1 as decided (fits P6 and P1,
+  strains P2: a site could word a pillar away from its meaning); 2
+  super admins only, in Settings → Priorities (fits P2, strains P6 and
+  P1). Recommended and taken: 1, P6 deciding.
 
 (to be written as each is decided)
 
