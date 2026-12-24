@@ -30,7 +30,7 @@ import { actionCircles, priorityCounts } from "../improvement/statusUi";
 import { todayIso } from "../../../shared/schema/id";
 import type { LifecycleCtx } from "./lifecycle";
 import { partLine, partNone, partView } from "./orgPart";
-import { OrgRef, orgName, parentClosed, Pillar, Priority, ragPaletteKey } from "./model";
+import { OrgRef, orgName, parentClosed, Pillar, pillarLabel, Priority, ragPaletteKey } from "./model";
 
 // help callouts: the dot on Help needs to know this tab's screens
 helpShapes(PRI_SHAPES);
@@ -99,7 +99,8 @@ export function mountWalk(o: WalkOpts): () => void {
   let step = Math.min(Math.max(0, o.startStep ?? 0), Math.max(0, stepCount() - 1));
 
   const stepTitle = (i: number): string => {
-    if (i < o.columns.length) return o.columns[i].name;
+    // by the name the site in view gives it (issue 13, 2026-12-24)
+    if (i < o.columns.length) return pillarLabel(o.columns[i], o.org.site);
     const waiting = o.zone?.count() ?? 0;
     return `Awaiting a decision${waiting > 0 ? ` · ${waiting}` : ""}`;
   };
@@ -131,7 +132,7 @@ export function mountWalk(o: WalkOpts): () => void {
     over.append(el("span", "app-xs-year", o.period), el("span", undefined, `Executive summary · ${orgName(o.org)}`));
     titleBox.appendChild(over);
     // "Pillar : Sub-pillar" — the mock-up's bar
-    titleBox.appendChild(el("div", "app-cp-walk-title", col && l1 ? `${l1.name} : ${col.name}` : stepTitle(step)));
+    titleBox.appendChild(el("div", "app-cp-walk-title", col && l1 ? `${pillarLabel(l1, o.org.site)} : ${pillarLabel(col, o.org.site)}` : stepTitle(step)));
     head.appendChild(helpName("pri.summary.where", titleBox));
     const prog = el("div", "app-cp-walk-progress");
     const dots = el("div", "app-cp-walk-dots");

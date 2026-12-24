@@ -923,6 +923,66 @@ managed solution first, then installs the app.
   and offered or withheld (the harness store has no such column until
   the deploy); the rename. Both are in the walk.
 
+### Tranche 7: a site's own names for the pillars (issue 13)
+
+- `priorities/model.ts` (pure): `Pillar.siteNames`; `pillarLabel`,
+  THE display rule; `pillarHover`; `parseSiteNames`,
+  `serializeSiteNames`, `withSiteName`, `siteNamesAfterRename`;
+  `ownSiteName`, `siteNameChanges`; `canNameSitePillars`.
+- **Every reader was found by the type checker, not by a search:** the
+  field was renamed in its interface for one run, which listed 81
+  reads in 11 files. Thirty of them draw a name for a person and now
+  ask the rule: `priorities/prioritiesScreen.ts` (the matrix, its
+  chips and filters, the phone layout, the health chip and its stored
+  label, the stored picture, the poster, the summary's rows),
+  `priorities/dialogs.ts` (the form's sub-pillar box, the defaults
+  line, the detail rows), `priorities/lifecycle.ts` (the popup's chip,
+  the pull list, the re-link words), `priorities/walk.ts` (the
+  executive summary), `admin/adminTable.ts`. The rest are the
+  company's own editors, sorts and the store.
+- `priorities/siteNames.ts` (new, loaded on the press): "Site names
+  for pillars…" in the Priorities ⋮ under Admin, for
+  `canNameSitePillars`. The company's name beside each box, in two
+  columns the width of the popup.
+- `store/priorities.ts`: `saveSitePillarNames`, one column a row from
+  the row as it stands; `savePillar` writes the column on a NEW row
+  only; `renameSiteInPillarNames`, called by Organisation's rename.
+  `priorities/yearChange.ts`: a row the change makes takes the names
+  of the first row it follows.
+- **Settled while building, within the decisions:**
+  - The admin table words a sub-pillar by each PRIORITY'S OWN site,
+    not the site in view: a super admin's table holds several sites'
+    rows.
+  - A card's stored pillar (the Priorities card's setting, the card
+    studio's list) stays the company's name: it is a setting matched
+    by that name.
+  - A box emptied, or the company's own name typed into it, returns
+    the company's name; a copy of it would go stale at a rename.
+  - A health check on a sub-pillar is labelled with the site's name
+    for it, since the check is the site's.
+  - The company's name is on hover on the matrix's headers and the
+    popup's chip. A picture, a PDF and a drop-down's options cannot
+    carry a hover.
+  - No "?" on the dialog: the menu's and the sub-pillar's callouts
+    are reworded.
+- **Schema:** `ben_ltkpillar.ben_sitenamesjson`, in `data/schema.mjs`
+  since the build-order message; NOT YET ON DEV. The store names the
+  column itself (`PillarRow`) until the generated model follows.
+- Tests: `sitePillarNames.test.ts`, 24. UAT-PRI-077 added.
+  `docs/architecture.md` in the same commit. The shell is unchanged at
+  27,598 bytes with the new chunk.
+- **Seen before the push (harness, real presses and typing):** the menu
+  entry under Admin at Weipa; the dialog with the company's names and
+  empty boxes; "Our People" and "Zero Harm" typed and saved; the
+  matrix's header and column read them, with the company's name on
+  hover; the popup's chip reads "Our People › Zero Harm" with the
+  company's names on hover; Details lists the site's names; at the
+  company's level every name is the company's and the menu entry is
+  gone. **Not seen:** the executive summary, the PDF, the stored
+  picture and the admin table with a site's name (the same rule,
+  covered by the scan test); a site admin's own sign-in; the year
+  change; the hosted store.
+
 ## The round on dev, and its one test walk
 
 | # | Test | Issue | Result |

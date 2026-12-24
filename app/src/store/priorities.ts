@@ -32,6 +32,10 @@ import {
   parsePrioritySettings,
   periodFor,
   followsOf,
+  parseSiteNames,
+  serializeSiteNames,
+  siteNamesAfterRename,
+  withSiteName,
 } from "../priorities/model";
 import { allWhere, eq } from "./dv";
 
@@ -65,7 +69,13 @@ const orgCols = (o: OrgRef) => ({
 
 // ---- pillars ----------------------------------------------------------------
 
-function pillarFromRow(row: Ben_ltkpillars, guidToId: Map<string, string>): Pillar {
+/** The pillar's row with the column of 2026-12-24 (issue 13). The
+ *  generated model learns of it when the data source is regenerated
+ *  after the schema deploy; this names it until then. */
+type PillarRow = Ben_ltkpillars & { ben_sitenamesjson?: string };
+
+function pillarFromRow(row: PillarRow, guidToId: Map<string, string>): Pillar {
+  const siteNames = parseSiteNames(row.ben_sitenamesjson);
   return {
     rowId: row.ben_ltkpillarid,
     id: row.ben_pillarid,
@@ -80,6 +90,7 @@ function pillarFromRow(row: Ben_ltkpillars, guidToId: Map<string, string>): Pill
     toPeriod: row.ben_toperiod ?? "",
     succeedsId: row.ben_succeedsid ?? "",
     succeedsIds: parseFollows(row.ben_succeedsjson, row.ben_succeedsid ?? ""),
+    ...(Object.keys(siteNames).length > 0 ? { siteNames } : {}),
   };
 }
 
@@ -125,11 +136,51 @@ export async function savePillar(p: Pillar, all: Pillar[]): Promise<string> {
     "ben_ParentPillar@odata.bind": parent?.rowId ? `/ben_ltkpillars(${parent.rowId})` : undefined,
   } as never;
   if (p.rowId) {
+    // NEVER the site names on an update: they are each site's to write
+    // (`saveSitePillarNames`), and a pillar saved from Settings by a
+    // copy read earlier would undo a site's change made since
     settle(await Ben_ltkpillarsService.update(p.rowId, fields), "pillar update");
     return p.rowId;
   }
-  const r = settle(await Ben_ltkpillarsService.create(fields), "pillar create");
+  // a NEW row carries them: a successor made at a year change takes the
+  // names of the row it follows (`planYearChange`)
+  const carried = serializeSiteNames(p.siteNames);
+  const r = settle(await Ben_ltkpillarsService.create((carried !== "" ? { ...(fields as object), ben_sitenamesjson: carried } : fields) as never), "pillar create");
   return r.data?.ben_ltkpillarid ?? "";
+}
+
+/** A site's own names for the pillars are saved (issue review
+ *  2026-12-24, issue 13): `labels` is pillar id → the site's label, ""
+ *  to go back to the company's name. ONE column is written, a row at a
+ *  time, from the row AS IT STANDS: another site's names, and whatever
+ *  the company changed since this screen read the pillars, are kept.
+ *  Returns how many rows changed. */
+export async function saveSitePillarNames(site: string, labels: Record<string, string>): Promise<number> {
+  const rows = (await allWhere(Ben_ltkpillarsService.getAll)) as PillarRow[];
+  let n = 0;
+  for (const row of rows) {
+    if (!(row.ben_pillarid in labels)) continue;
+    const was = parseSiteNames(row.ben_sitenamesjson);
+    const now = withSiteName(was, site, labels[row.ben_pillarid], row.ben_name ?? "");
+    if (serializeSiteNames(now) === serializeSiteNames(was)) continue;
+    settle(await Ben_ltkpillarsService.update(row.ben_ltkpillarid, { ben_sitenamesjson: serializeSiteNames(now) } as never), "pillar site names");
+    n += 1;
+  }
+  return n;
+}
+
+/** A site was renamed in Organisation: its names for the pillars follow. */
+export async function renameSiteInPillarNames(from: string, to: string): Promise<number> {
+  const rows = (await allWhere(Ben_ltkpillarsService.getAll)) as PillarRow[];
+  let n = 0;
+  for (const row of rows) {
+    const was = parseSiteNames(row.ben_sitenamesjson);
+    const now = siteNamesAfterRename(was, from, to);
+    if (serializeSiteNames(now) === serializeSiteNames(was)) continue;
+    settle(await Ben_ltkpillarsService.update(row.ben_ltkpillarid, { ben_sitenamesjson: serializeSiteNames(now) } as never), "pillar site names");
+    n += 1;
+  }
+  return n;
 }
 
 export async function deletePillar(rowId: string): Promise<void> {

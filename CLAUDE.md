@@ -490,7 +490,25 @@ workflow (the asset is replaced) and import again.
     never put an update's words on a row or a list, which would add a
     read to every visit) and the comments lately made on its actions. A
     pillar's follow link is set in one place, the year-change panel
-    (`priorities/yearChange.ts`; `followsOf` / `withFollows`). A short
+    (`priorities/yearChange.ts`; `followsOf` / `withFollows`). A
+    pillar's NAME FOR A PERSON TO SEE is `pillarLabel(pillar, site)`
+    (`priorities/model.ts`; 2026-12-24, issue 13): the name the site of
+    the organisation in view has given it (`Pillar.siteNames`,
+    `ben_sitenamesjson`), else the company's. NEVER draw `pillar.name`
+    in a screen: thirty reads in six files were moved to the rule, and
+    `sitePillarNames.test.ts` scans for their return. To find the
+    readers of a field, rename it in its interface and let `tsc` list
+    them: a search for the word would have missed half. The company's
+    own editors (Settings → Priorities, the year-change panel) and a
+    card's stored pillar keep `name`. The column is each SITE'S to
+    write: `saveSitePillarNames` alone, one column a row from the row
+    as it stands; `savePillar` writes it only on a new row (a successor
+    at a year change carries the names of the row it follows) and
+    never on an update, or a pillar saved from Settings would undo a
+    site's change. Named in "Site names for pillars…" in the Priorities
+    ⋮ by the site's own admin or a super admin
+    (`canNameSitePillars`), never at the company's level. The admin
+    table words a sub-pillar by each priority's OWN site. A short
     description is one paragraph (`oneParagraph`). A department's part
     of a shared priority is `priorities/orgPart.ts`. An action raised
     ON a priority is keyed `priority:<id>@<org mark>`

@@ -96,6 +96,106 @@ export interface Pillar {
    *  one id could not say. `succeedsId` stays the first of them, for a
    *  build that reads only that. Absent = [succeedsId] when it is set. */
   succeedsIds?: string[];
+  /** A SITE'S OWN NAME for the pillar, site → label (issue review
+   *  2026-12-24, issue 13; Ben: "they don't need different pillars but
+   *  just a different label"). `name` stays the company's, which every
+   *  site shows until it gives its own. Read for display through
+   *  `pillarLabel` and nowhere else. Absent = none. */
+  siteNames?: Record<string, string>;
+}
+
+// ---- a site's own names for the pillars (issue 13, 2026-12-24) -----------------
+
+const siteKey = (site: string): string => site.trim().toLowerCase();
+
+/** THE display rule for a pillar or sub-pillar: the name the site in
+ *  view gives it, or the company's. `site` is the site of the
+ *  organisation in view; "" (the company's own level) is always the
+ *  company's name. Whatever DRAWS a pillar's name for a person asks
+ *  this. What edits, compares or sorts the company's pillars (Settings →
+ *  Priorities, the year-change panel, a card's stored pillar) keeps
+ *  `name`. */
+export function pillarLabel(p: Pick<Pillar, "name" | "siteNames">, site: string): string {
+  const k = siteKey(site);
+  if (k === "" || !p.siteNames) return p.name;
+  for (const [s, label] of Object.entries(p.siteNames)) if (siteKey(s) === k && label.trim() !== "") return label.trim();
+  return p.name;
+}
+
+/** The name a site has GIVEN a pillar, or "" where it has none (the
+ *  box of "Site names for pillars…": empty means the company's name). */
+export function ownSiteName(p: Pick<Pillar, "name" | "siteNames">, site: string): string {
+  const label = pillarLabel({ name: "", siteNames: p.siteNames }, site);
+  return label === p.name ? "" : label;
+}
+
+/** What "Site names for pillars…" has to save: pillar id → the label
+ *  typed, for each box that now reads differently from what the site
+ *  holds. A box typed back to the company's own name counts as emptied. */
+export function siteNameChanges(pillars: Pick<Pillar, "id" | "name" | "siteNames">[], site: string, typed: Record<string, string>): Record<string, string> {
+  const out: Record<string, string> = {};
+  for (const p of pillars) {
+    if (!(p.id in typed)) continue;
+    const want = typed[p.id].trim() === p.name.trim() ? "" : typed[p.id].trim();
+    if (want !== ownSiteName(p, site)) out[p.id] = want;
+  }
+  return out;
+}
+
+/** The hover text where a site's own name shows: the company's name, so
+ *  the two are never lost from each other. "" where they are the same. */
+export function pillarHover(p: Pick<Pillar, "name" | "siteNames">, site: string): string {
+  return pillarLabel(p, site) !== p.name ? `${p.name} (the company's name)` : "";
+}
+
+/** A pillar's site names as stored: a JSON object, site → label. */
+export function parseSiteNames(raw: string | null | undefined): Record<string, string> {
+  const t = (raw ?? "").trim();
+  if (t === "" || !t.startsWith("{")) return {};
+  try {
+    const o = JSON.parse(t) as unknown;
+    if (!o || typeof o !== "object" || Array.isArray(o)) return {};
+    const out: Record<string, string> = {};
+    for (const [site, label] of Object.entries(o as Record<string, unknown>)) {
+      if (site.trim() !== "" && typeof label === "string" && label.trim() !== "") out[site.trim()] = label.trim().slice(0, 200);
+    }
+    return out;
+  } catch {
+    return {};
+  }
+}
+export function serializeSiteNames(names: Record<string, string> | undefined): string {
+  const o = names ?? {};
+  return Object.keys(o).length > 0 ? JSON.stringify(o) : "";
+}
+
+/** A pillar's site names with one site's set, or cleared when the label
+ *  is empty or is the company's own name (an emptied box returns the
+ *  company's name; a copy of it would go stale when the company renames
+ *  the pillar). */
+export function withSiteName(names: Record<string, string> | undefined, site: string, label: string, companyName = ""): Record<string, string> {
+  const k = siteKey(site);
+  const out: Record<string, string> = {};
+  for (const [s, l] of Object.entries(names ?? {})) if (siteKey(s) !== k) out[s] = l;
+  const clean = label.trim().slice(0, 200);
+  if (k !== "" && clean !== "" && clean !== companyName.trim()) out[site.trim()] = clean;
+  return out;
+}
+
+/** A pillar's site names after a site was renamed in Organisation. */
+export function siteNamesAfterRename(names: Record<string, string> | undefined, from: string, to: string): Record<string, string> {
+  const out: Record<string, string> = {};
+  for (const [s, l] of Object.entries(names ?? {})) out[siteKey(s) === siteKey(from) ? to.trim() : s] = l;
+  return out;
+}
+
+/** Who may name a site's pillars (Ben, 2026-12-24, "Option 1"): the
+ *  site's own admin, and a super admin for any site. Never at the
+ *  company's level, which has only the company's names. */
+export function canNameSitePillars(viewer: Pick<Viewer, "role" | "site">, site: string): boolean {
+  if (site.trim() === "") return false;
+  if (viewer.role === "superadmin") return true;
+  return viewer.role === "siteadmin" && siteKey(viewer.site) === siteKey(site);
 }
 
 /** The rows a pillar follows: the list, else the single id of old. */

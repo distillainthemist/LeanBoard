@@ -35,7 +35,7 @@ import { openMenu, openPopover, MenuHandle } from "../menu";
 import { promptConfirm } from "../prompts";
 import { mountPriorityFields, pickOwner, PriorityFieldsHandle } from "../priorities/dialogs";
 import { applyPriorityFields, closeDialog, closePriority, LifecycleCtx } from "../priorities/lifecycle";
-import { pillarIdIn, Priority } from "../priorities/model";
+import { pillarIdIn, pillarLabel, Priority } from "../priorities/model";
 import {
   ACTIONS_FILTERS,
   ActionsFilter,
@@ -211,7 +211,10 @@ export function openAdminTable(d: AdminDeps): () => void {
   const roles = (i: Initiative): string => rolesLine(i.roles, (key) => i.snapshot.roleLabels?.[key] ?? key.charAt(0).toUpperCase() + key.slice(1));
   const whole = () => {
     const data = ctx.data();
-    const pillarName = new Map(data.pillars.map((x) => [x.id, x.name]));
+    // a sub-pillar reads as the PRIORITY'S OWN SITE calls it (issue 13,
+    // 2026-12-24): a super admin's table holds several sites' rows, and
+    // one site's names over another's rows would be wrong
+    const pillarById = new Map(data.pillars.map((x) => [x.id, x]));
     return buildAdminTable({
       year,
       // an admin's own: a super admin everywhere, a site admin their site
@@ -220,7 +223,8 @@ export function openAdminTable(d: AdminDeps): () => void {
       actionsOf: (i) => actionsOfInit(i).map(wordAction),
       pillarOf: (p) => {
         const id = pillarIdIn(ctx.settings.period, p, year, data.pillars);
-        return { id, name: pillarName.get(id) ?? "" };
+        const pl = pillarById.get(id);
+        return { id, name: pl ? pillarLabel(pl, p.org.site) : "" };
       },
     });
   };

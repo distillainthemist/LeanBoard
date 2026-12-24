@@ -216,6 +216,8 @@ export async function renderOrg(
       // a template limited to this site keeps offering itself there
       // (issue review 2026-12-24, issue 10)
       await import("../store/templates").then((m) => m.renameSiteInTemplates(site, name)).catch(() => undefined);
+      // …and the site's own names for the pillars (issue 13)
+      await import("../store/priorities").then((m) => m.renameSiteInPillarNames(site, name)).catch(() => undefined);
       for (const p of await listPeople(true)) {
         // the action stamps are moved in one pass below, not person by person
         if (p.site === site) await upsertPerson({ ...p, site: name }, undefined, { skipActionRestamp: true });

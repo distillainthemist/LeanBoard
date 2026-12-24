@@ -31,6 +31,7 @@ import {
   placementsFromRows,
   SubPillarRow,
   subPillarPlan,
+  pillarLabel,
 } from "./model";
 
 import { findWho, matchesWho } from "../../../shared/schema/personMatch";
@@ -518,6 +519,9 @@ export interface PriorityFieldsOpts {
   periodSettings: PeriodSettings;
   /** The year in view: a move "from this year" is offered for it. */
   viewYear: string;
+  /** The site whose names for the pillars show (issue 13, 2026-12-24):
+   *  the organisation in view's. Absent = the priority's own site. */
+  site?: string;
   /** Pre-select this sub-pillar (the column the priority is added in). */
   preselectPillarId?: string;
   periods: string[]; // current + neighbours, for the select
@@ -560,6 +564,8 @@ export interface PriorityFieldsHandle {
 export function mountPriorityFields(o: PriorityFieldsOpts): PriorityFieldsHandle {
   const p = o.priority;
   const short = o.short === true;
+  /** A pillar's name as the site in view calls it: the one display rule. */
+  const nm = (x: Pick<Pillar, "name" | "siteNames">): string => pillarLabel(x, o.site ?? p.org.site);
 
   const statement = el("textarea", "app-input app-cp-statement") as HTMLTextAreaElement;
   statement.rows = 3;
@@ -674,9 +680,9 @@ export function mountPriorityFields(o: PriorityFieldsOpts): PriorityFieldsHandle
       const subs = row.options.filter((x) => x.parentId === l1.id);
       if (subs.length === 0) continue;
       const group = el("optgroup") as HTMLOptGroupElement;
-      group.label = l1.name;
+      group.label = nm(l1);
       for (const sub of subs) {
-        const opt = el("option", "", sub.name) as HTMLOptionElement;
+        const opt = el("option", "", nm(sub)) as HTMLOptionElement;
         opt.value = sub.id;
         if (sub.id === row.pillarId) opt.selected = true;
         group.appendChild(opt);
@@ -805,7 +811,7 @@ export function mountPriorityFields(o: PriorityFieldsOpts): PriorityFieldsHandle
     focus: () => statement.focus(),
     defaultsLine: () => {
       const home = placementsFromRows(ps, planNow().rows);
-      const sub = askSub ? "" : (o.pillars.find((x) => x.id === home.pillarId)?.name ?? "");
+      const sub = askSub ? "" : ((x) => (x ? nm(x) : ""))(o.pillars.find((x) => x.id === home.pillarId));
       return [sub, period.value, owner ? `owner ${owner.who}` : "no owner"].filter((x) => x !== "").join(" · ");
     },
   };
@@ -833,12 +839,13 @@ export function addModeToggle(mode: "pull" | "new", onChange: (m: "pull" | "new"
 /** A priority's fields in words, for someone who may read and not change
  *  them (the Details tab): [label, value]. A sub-pillar that changes
  *  with the years is said year by year. */
-export function priorityDetailRows(p: Priority, pillars: Pillar[], ps: PeriodSettings): [string, string][] {
+export function priorityDetailRows(p: Priority, pillars: Pillar[], ps: PeriodSettings, site: string = p.org.site): [string, string][] {
+  // `site`: whose names for the pillars show (issue 13, 2026-12-24)
   const name = (id: string): string => {
     const sub = pillars.find((x) => x.id === id);
     if (!sub) return "";
     const top = pillars.find((x) => x.id === sub.parentId);
-    return top ? `${top.name} › ${sub.name}` : sub.name;
+    return top ? `${pillarLabel(top, site)} › ${pillarLabel(sub, site)}` : pillarLabel(sub, site);
   };
   const picks = Object.entries(picksOf(ps, p, pillars)).sort(([x], [y]) => comparePeriods(ps, x, y));
   const subs = picks.map(([year, id], n) => (n === 0 ? name(id) : `from ${year}: ${name(id)}`)).filter((x) => x !== "");

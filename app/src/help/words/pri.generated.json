@@ -3,7 +3,7 @@
   {
    "id": "pri.matrix",
    "title": "The Priorities matrix",
-   "rev": "c698ffae",
+   "rev": "81dd8b54",
    "callouts": [
     {
      "id": "pri.matrix.year",
@@ -48,7 +48,7 @@
     {
      "id": "pri.matrix.more",
      "title": "The ⋮ menu",
-     "text": "This menu holds Status, Show and Share. Use Share to copy a link to this view."
+     "text": "This menu holds Status, Show and Share. A site's admin also names the site's pillars here."
     },
     {
      "id": "pri.matrix.pillar",
@@ -58,7 +58,7 @@
     {
      "id": "pri.matrix.sub",
      "title": "A sub-pillar",
-     "text": "Each column is one sub-pillar. Its name sits over its column."
+     "text": "Each column is one sub-pillar. Point at a name the site gave it to see the company's name."
     },
     {
      "id": "pri.matrix.key",
@@ -160,7 +160,7 @@
   {
    "id": "pri.popup",
    "title": "A priority",
-   "rev": "55e07298",
+   "rev": "5fadffc9",
    "callouts": [
     {
      "id": "pri.popup.pillar",
@@ -241,7 +241,7 @@
     {
      "id": "pri.popup.complete",
      "title": "{label}",
-     "text": "Press this when the priority is finished. It asks why it is closing."
+     "text": "Press this to close a priority that has reached its end. It asks why."
     },
     {
      "id": "pri.popup.more",

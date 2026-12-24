@@ -155,6 +155,9 @@ import {
   Viewer,
   MEASURE_CAP,
   orgOf,
+  canNameSitePillars,
+  pillarHover,
+  pillarLabel,
 } from "./model";
 
 // help callouts: the dot on Help needs to know this tab's screens
@@ -400,6 +403,13 @@ export function mountPriorities(parent: HTMLElement, opts: PrioritiesMountOpts =
       view: card?.view ?? (prefs.viewByOrg[orgKey(startOrg)] ?? "simple"),
       showDescription: card === null && prefs.descOffByOrg[orgKey(startOrg)] !== true,
     };
+    /** A pillar's or sub-pillar's name AS THE SITE IN VIEW CALLS IT
+     *  (issue review 2026-12-24, issue 13): the one display rule, at the
+     *  organisation this screen stands at. Whatever this screen draws,
+     *  or hands on to be drawn (the picture, the poster, the summary),
+     *  reads a pillar's name through these two. */
+    const nm = (x: Pick<Pillar, "name" | "siteNames">): string => pillarLabel(x, state.org.site);
+    const nmTitle = (x: Pick<Pillar, "name" | "siteNames">): string => pillarHover(x, state.org.site);
     if (card?.periodDate) state.period = periodFor(settings.period, card.periodDate) || currentPeriod;
     if (linkView) {
       if (linkView.period !== "") state.period = linkView.period;
@@ -899,9 +909,9 @@ export function mountPriorities(parent: HTMLElement, opts: PrioritiesMountOpts =
             `${orgName(state.org)} · ${state.period}`,
             visions[orgKey(state.org)] ?? "",
             columns.map((c) => ({
-              name: c.name,
+              name: nm(c),
               color: pillarColour(data.pillars, c.id),
-              pillar: data.pillars.find((x) => x.id === c.parentId)?.name ?? "",
+              pillar: ((top) => (top ? nm(top) : ""))(data.pillars.find((x) => x.id === c.parentId)),
               edges: (byColumn.get(c.id) ?? []).map((p) => stateHex(pStatus(p).state)),
             }))
           )
@@ -1096,9 +1106,9 @@ export function mountPriorities(parent: HTMLElement, opts: PrioritiesMountOpts =
               { heading: `Sub-pillars at ${orgName(state.org)}` },
               subs.length === 0 && { heading: "No sub-pillars in this period" },
               ...subs.map((col) => {
-                const scope = { type: "priorities" as const, site: state.org.site, pillarId: col.id, org: { ...state.org }, label: `${col.name} — ${orgName(state.org)}` };
+                const scope = { type: "priorities" as const, site: state.org.site, pillarId: col.id, org: { ...state.org }, label: `${nm(col)} — ${orgName(state.org)}` };
                 return {
-                  label: col.name,
+                  label: nm(col),
                   cls: "app-cp-menu-item-split",
                   // the last score arrives after the menu is up
                   mount: (b: HTMLButtonElement) =>
@@ -1172,7 +1182,7 @@ export function mountPriorities(parent: HTMLElement, opts: PrioritiesMountOpts =
       if (l1s.length > 1) {
         sel(
           "Pillar",
-          [{ value: "", label: "All pillars" }, ...l1s.map((p) => ({ value: p.id, label: p.name }))],
+          [{ value: "", label: "All pillars" }, ...l1s.map((p) => ({ value: p.id, label: nm(p) }))],
           state.l1 ?? "",
           (v) => {
             state.l1 = v === "" ? null : v;
@@ -1379,10 +1389,10 @@ export function mountPriorities(parent: HTMLElement, opts: PrioritiesMountOpts =
       const posterColumns = columns.map((col) => {
         const l1 = data.pillars.find((x) => x.id === col.parentId);
         return {
-          name: col.name,
+          name: nm(col),
           // a sub-pillar's own colour is retired (report 12): the pillar's paints
           color: "",
-          pillarName: l1?.name ?? "",
+          pillarName: l1 ? nm(l1) : "",
           pillarColor: l1?.color ?? "",
           priorities: (byColumn.get(col.id) ?? []).map((p) => {
             const ps = pStatus(p);
@@ -1548,6 +1558,35 @@ export function mountPriorities(parent: HTMLElement, opts: PrioritiesMountOpts =
           // the admin table (issue review 2026-12-21, issues 2 and 11):
           // a year's priorities and initiatives, for a site or super admin
           ...(adminScopeFor(viewer.role, viewer.site) !== null ? [{ heading: "Admin" } as MenuEntry, { label: "Admin table…", run: () => openAdmin() } as MenuEntry] : []),
+          // a site's own names for the pillars (issue review 2026-12-24,
+          // issue 13): edited where they are read, as the vision is; for
+          // the site's own admin and super admins, with a site in view
+          ...(canNameSitePillars(viewer, state.org.site)
+            ? [
+                {
+                  label: "Site names for pillars…",
+                  title: `What ${state.org.site} calls each pillar and sub-pillar. The company's names show where it has none.`,
+                  run: () => {
+                    const site = state.org.site;
+                    void Promise.all([import("./siteNames"), import("../store/priorities")]).then(([{ openSiteNames }, { saveSitePillarNames }]) => {
+                      if (dead) return;
+                      const live = livePillars();
+                      openSiteNames({
+                        host: wrap,
+                        site,
+                        year: state.period,
+                        tops: strategyChips(live),
+                        subs: objectiveColumns(live, null),
+                        save: async (labels) => {
+                          await saveSitePillarNames(site, labels);
+                          await reload();
+                        },
+                      });
+                    });
+                  },
+                } as MenuEntry,
+              ]
+            : []),
           // a permalink to THIS view (Ben, 2026-10-07): org, period, status,
           // view, pillar filter, rule, toggles — the player's URL, never the
           // page's own; the menu stays open to say it copied
@@ -1697,7 +1736,7 @@ export function mountPriorities(parent: HTMLElement, opts: PrioritiesMountOpts =
       const cardFor = (p: Priority, _col: Pillar) => priorityCard(p, adoptedIds.has(p.id), density);
       if (phone) {
         for (const col of columns) {
-          box.appendChild(el("div", "app-cp-ph-h", col.name));
+          box.appendChild(el("div", "app-cp-ph-h", nm(col)));
           const items = byColumn.get(col.id) ?? [];
           if (items.length === 0) box.appendChild(el("div", "app-cp-empty-cell", "—"));
           for (const p of items) box.appendChild(cardFor(p, col));
@@ -1754,9 +1793,10 @@ export function mountPriorities(parent: HTMLElement, opts: PrioritiesMountOpts =
         if (l1) {
           const b = box as HTMLButtonElement;
           b.type = "button";
-          b.textContent = on ? `${l1.name} ✕` : l1.name;
-          const lone = !named[k] && cols[0] ? `${cols[0].name}. ` : "";
-          b.title = lone + (on ? "Clear the pillar filter" : `Show only ${l1.name}`);
+          b.textContent = on ? `${nm(l1)} ✕` : nm(l1);
+          const lone = !named[k] && cols[0] ? `${nm(cols[0])}. ` : "";
+          // the company's name stays on hover where the site has its own
+          b.title = lone + (on ? "Clear the pillar filter" : `Show only ${nm(l1)}`) + (nmTitle(l1) !== "" ? `. ${nmTitle(l1)}` : "");
           if (fill !== "") {
             b.style.background = fill;
             b.style.borderColor = fill;
@@ -1780,8 +1820,8 @@ export function mountPriorities(parent: HTMLElement, opts: PrioritiesMountOpts =
             strip.style.color = ink;
           }
           for (const col of cols) {
-            const name = helpName("pri.matrix.sub", el("span", "app-cp-subname", col.name));
-            name.title = col.name;
+            const name = helpName("pri.matrix.sub", el("span", "app-cp-subname", nm(col)));
+            name.title = nmTitle(col) !== "" ? `${nm(col)}. ${nmTitle(col)}` : nm(col);
             strip.appendChild(name);
           }
           // a click on a name filters to the pillar, like its bar
@@ -1799,7 +1839,7 @@ export function mountPriorities(parent: HTMLElement, opts: PrioritiesMountOpts =
             const column = at + j;
             void import("../health/entry").then(async ({ healthEnabled, latestFor }) => {
               if (!(await healthEnabled(state.org.site, "priorities")) || !grid.isConnected) return;
-              const scope = { type: "priorities" as const, site: state.org.site, pillarId: col.id, org: { ...state.org }, label: `${col.name} — ${orgName(state.org)}` };
+              const scope = { type: "priorities" as const, site: state.org.site, pillarId: col.id, org: { ...state.org }, label: `${nm(col)} — ${orgName(state.org)}` };
               const { latest } = await latestFor(scope);
               if (latest === null || !grid.isConnected) return;
               const stale = healthChipStale(latest.date, today);
@@ -1807,7 +1847,7 @@ export function mountPriorities(parent: HTMLElement, opts: PrioritiesMountOpts =
               chip.type = "button";
               chip.style.gridColumn = String(column);
               chip.style.gridRow = "1";
-              chip.title = `${col.name}. Health check ${latest.date}${stale ? " (more than 90 days ago)" : ""}: ${latest.score.value === null ? "no score" : `${latest.score.value.toFixed(1)} of 5`} — open it`;
+              chip.title = `${nm(col)}. Health check ${latest.date}${stale ? " (more than 90 days ago)" : ""}: ${latest.score.value === null ? "no score" : `${latest.score.value.toFixed(1)} of 5`} — open it`;
               chip.addEventListener("click", (e) => {
                 e.stopPropagation();
                 void import("../health/checkDialog").then(({ openHealthCheck }) =>
@@ -2052,9 +2092,9 @@ export function mountPriorities(parent: HTMLElement, opts: PrioritiesMountOpts =
           const kids = subs.filter((c) => c.parentId === top.id);
           if (kids.length === 0) continue;
           const group = document.createElement("optgroup");
-          group.label = top.name;
+          group.label = nm(top);
           for (const c of kids) {
-            const o = el("option", "", c.name) as HTMLOptionElement;
+            const o = el("option", "", nm(c)) as HTMLOptionElement;
             o.value = c.id;
             group.appendChild(o);
           }

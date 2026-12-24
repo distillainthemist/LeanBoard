@@ -81,6 +81,8 @@ import {
   ownVersions,
   holdsAsWritten,
   orgOf,
+  pillarHover,
+  pillarLabel,
 } from "./model";
 
 // help callouts: the dot on Help needs to know this tab's screens
@@ -968,7 +970,7 @@ export function pullFromAbove(ctx: LifecycleCtx, org: OrgRef, opts: { onNew?: ()
         list.appendChild(el("div", "app-cp-menu-h", `${orgName(p.org)}${orgLevel(p.org) === "company" ? " (company)" : ""}`));
       }
       const pillar = data.pillars.find((x) => x.id === p.pillarId);
-      const b = helpName("pri.pull.item", btn(`${p.statement.slice(0, 110)}${pillar ? ` · ${pillar.name}` : ""}`, "app-cp-reason app-cp-parentopt" + (chosen?.id === p.id ? " app-cp-reason-on" : "")));
+      const b = helpName("pri.pull.item", btn(`${p.statement.slice(0, 110)}${pillar ? ` · ${pillarLabel(pillar, ctx.viewOrg().site)}` : ""}`, "app-cp-reason app-cp-parentopt" + (chosen?.id === p.id ? " app-cp-reason-on" : "")));
       b.title = p.statement;
       // already customised here: still on offer, for another version of
       // the org's own (report 15, issue review 2026-12-08)
@@ -1199,7 +1201,11 @@ export function openPriorityOverlay(ctx: LifecycleCtx, p: Priority, adoptedAt: O
     // actions promoted to the header's right
     const head = el("div", "app-cp-ov-head");
     const headText = el("div", "app-cp-ov-headtext");
-    const chip = el("span", "app-cp-ov-pillar", pillar ? `${parentL1 ? parentL1.name + " › " : ""}${pillar.name}` : "No sub-pillar");
+    // by the names the site in view gives them (issue 13, 2026-12-24);
+    // the company's stay on hover where the site has its own
+    const hereSite = ctx.viewOrg().site;
+    const chip = el("span", "app-cp-ov-pillar", pillar ? `${parentL1 ? pillarLabel(parentL1, hereSite) + " › " : ""}${pillarLabel(pillar, hereSite)}` : "No sub-pillar");
+    if (pillar && (pillarHover(pillar, hereSite) !== "" || (parentL1 && pillarHover(parentL1, hereSite) !== ""))) chip.title = `${parentL1 ? parentL1.name + " › " : ""}${pillar.name} (the company's names)`;
     // the PILLAR's colour (report 12, 2026-12-08: a sub-pillar's own is retired)
     const colour = pillar ? pillarColour(data.pillars, pillar.id) : "";
     if (colour !== "") {
@@ -2023,7 +2029,7 @@ export function openPriorityOverlay(ctx: LifecycleCtx, p: Priority, adoptedAt: O
         const cols = el("div", "app-cp-ov-details-cols");
         const words = el("div", "app-cp-ov-details-col");
         const props = el("div", "app-cp-ov-details-col");
-        for (const [label, value] of priorityDetailRows(live, data.pillars, ctx.settings.period)) {
+        for (const [label, value] of priorityDetailRows(live, data.pillars, ctx.settings.period, ctx.viewOrg().site)) {
           const f = nameDetail(label, field(label, el("div", "app-cp-ov-detailvalue" + (value === "" ? " app-cp-muted" : ""), value !== "" ? value : "None")));
           (label === "Statement" || label === "Short description" || label === "Notes" ? words : props).appendChild(f);
         }
@@ -2048,6 +2054,7 @@ export function openPriorityOverlay(ctx: LifecycleCtx, p: Priority, adoptedAt: O
             host: ctx.host,
             priority: live,
             pillars: data.pillars,
+            site: ctx.viewOrg().site,
             periodSettings: ctx.settings.period,
             viewYear: ctx.viewYear(),
             periods: ctx.periodsOnOffer(),
@@ -2152,7 +2159,7 @@ export function openPriorityOverlay(ctx: LifecycleCtx, p: Priority, adoptedAt: O
                 statement: live.statement,
                 org: live.org,
                 parent: `${orgName(r.parent.org)}'s “${r.parent.statement}”`,
-                moved: relinkPillarWords(plan, ctx.data().pillars.find((x) => x.id === plan.pillarId)?.name ?? ""),
+                moved: relinkPillarWords(plan, ((x) => (x ? pillarLabel(x, ctx.viewOrg().site) : ""))(ctx.data().pillars.find((x) => x.id === plan.pillarId))),
                 to: [r.parent.ownerId, ...below.map((x) => x.ownerId), ...orgsBelow.map((o) => ctx.ownerFor(o)?.whoId ?? "")],
                 linkOrg: live.org,
                 period: ctx.viewYear(),
@@ -2414,7 +2421,7 @@ function pickParent(
       // what the link moves (programme D9): the priority takes the
       // parent's sub-pillar, and everything made from it follows
       const plan = chosen ? relinkPillarPlan(ctx.settings.period, child, chosen, ctx.data().priorities, ctx.viewYear()) : null;
-      const words = plan ? relinkPillarWords(plan, ctx.data().pillars.find((x) => x.id === plan.pillarId)?.name ?? "") : "";
+      const words = plan ? relinkPillarWords(plan, ((x) => (x ? pillarLabel(x, ctx.viewOrg().site) : ""))(ctx.data().pillars.find((x) => x.id === plan.pillarId))) : "";
       pillarRow.textContent = words;
       pillarRow.style.display = words !== "" ? "" : "none";
       ok.disabled = chosen === null || chosen.id === current?.id;

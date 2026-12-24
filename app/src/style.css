@@ -6627,6 +6627,16 @@ button.app-link.app-msg-addnote { font-size: 12.5px; flex: none; }
 .app-adm-search { flex: 1 1 180px; max-width: 260px; }
 .app-adm-org, .app-adm-pillar { flex: 0 1 170px; }
 .app-adm-acts { flex: 0 1 150px; }
+/* "Site names for pillars…" (2026-12-24, issue 13): the company's name
+   beside the site's own, the form the width of its popup */
+.app-sn-grid { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); gap: 6px 16px; align-items: center; }
+.app-sn-h { font-size: 11px; font-weight: 600; text-transform: uppercase; letter-spacing: 0.05em; color: #6d675c; padding-bottom: 2px; }
+.app-sn-name { font-size: 14px; font-weight: 600; overflow-wrap: anywhere; }
+.app-sn-sub { font-weight: 400; padding-left: 18px; }
+@media (max-width: 599px) {
+  .app-sn-grid { grid-template-columns: minmax(0, 1fr); }
+  .app-sn-h:nth-child(2) { display: none; }
+}
 .app-adm-right { display: flex; align-items: center; gap: 10px; flex-wrap: wrap; margin-left: auto; }
 .app-adm-tally, .app-adm-status { font-size: 12.5px; color: #6b665c; white-space: nowrap; }
 /* what a close did stays said until the next write, on a line of its

@@ -39,13 +39,13 @@ Press this to add a priority to this organisation.
 Press this to start a maturity check of one sub-pillar.
 
 ### pri.matrix.more — The ⋮ menu
-This menu holds Status, Show and Share. Use Share to copy a link to this view.
+This menu holds Status, Show and Share. A site's admin also names the site's pillars here.
 
 ### pri.matrix.pillar — A pillar
 Each pillar has one header. Press it to show only that pillar.
 
 ### pri.matrix.sub — A sub-pillar
-Each column is one sub-pillar. Its name sits over its column.
+Each column is one sub-pillar. Point at a name the site gave it to see the company's name.
 
 ### pri.matrix.key — The status key
 The key names the three status colours.
@@ -160,7 +160,7 @@ Press this to propose the priority again.
 This menu customises the priority for this organisation, or drops it.
 
 ### pri.popup.complete — {label}
-Press this when the priority is finished. It asks why it is closing.
+Press this to close a priority that has reached its end. It asks why.
 
 ### pri.popup.more — The ⋮ menu
 This menu archives or deletes the priority. It can also move it back to proposed.

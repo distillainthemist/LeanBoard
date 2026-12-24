@@ -287,6 +287,17 @@ export function planYearChange(settings: PeriodSettings, pillars: Pillar[], chan
     Object.assign(t, withFollows(t, want));
   }
 
+  // ---- a site's own names travel with the pillar (2026-12-24, issue
+  // 13): a row this change makes takes them from the first row it
+  // follows that has any. A row already stored keeps its own.
+  for (const t of next) {
+    if (stored.has(t.id) || Object.keys(t.siteNames ?? {}).length > 0) continue;
+    const from = followsOf(t)
+      .map((id) => byId(id))
+      .find((x) => x !== undefined && Object.keys(x.siteNames ?? {}).length > 0);
+    if (from?.siteNames) t.siteNames = { ...from.siteNames };
+  }
+
   // ---- carry rows no longer wanted: gone when nothing sits under them
   const deletes: Pillar[] = [];
   for (const s0 of rows.flatMap((r) => r.subs)) {

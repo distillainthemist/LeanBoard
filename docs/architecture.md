@@ -174,6 +174,20 @@ model section) — the canvas/PCF sections there are historical.
   and links (§3.11). A person's `ben_ltkuserprefs` row carries
   `ben_helpseen`, the screens they have opened help on (§3.11), and
   `ben_plan`, their personal plan (§3.14).
+  **A site's own names for the pillars** (2026-12-24, issue 13):
+  `ben_sitenamesjson` on `ben_ltkpillar`, a JSON object site → label.
+  A pillar's `ben_name` stays the company's. `pillarLabel(pillar,
+  site)` (`priorities/model.ts`) is the ONE display rule, asked with
+  the site of the organisation in view by every screen that draws a
+  pillar's name (the matrix and its chips, a priority's popup and
+  form, the executive summary, the stored picture, the PDF poster, the
+  admin table by each priority's own site); the company's own editors
+  (Settings → Priorities, the year-change panel) and a card's stored
+  pillar keep the company's name. The column is written by
+  `saveSitePillarNames` alone, one column a row from the row as it
+  stands ("Site names for pillars…" in the Priorities ⋮, for the
+  site's admin and super admins); `savePillar` writes it only on a
+  NEW row, which is how a successor made at a year change carries it.
   **Cascaded priorities:** `ben_ltkpillar` (with `ben_fromperiod` /
   `ben_toperiod` = the span it is in force, and `ben_succeedsjson` = the
   rows it FOLLOWS, a JSON list of ids — one for a rename, several for a
