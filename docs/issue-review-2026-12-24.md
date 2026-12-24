@@ -398,6 +398,33 @@ Observed, not requested, while reading:
   history names the change. Bulk: "Change properties…" with a records
   library in view. As a plain user: no such entry.
 
+### [1] No way back to Rituals from an open ritual
+
+- **Underlying need:** EW, a site admin, works through several rituals
+  from Settings → Rituals. From an open one the way back is Home, then
+  Settings, then the Rituals tab: three presses each time.
+- **What the code check found:** an INITIATIVE's board has "‹ Back" in
+  the top bar, to where it was opened from (`improvement/boardOrigin.ts`,
+  read by `main.ts`); every door to an initiative's board sets that
+  origin. A meeting's board has many doors (My day, Cadence, a link)
+  and none sets one, so a remembered origin would go stale and show a
+  wrong Back. `main.ts` is the shell and stands 75 bytes under its
+  ceiling. A meeting board's own header (Health check, Live board, Show
+  details) is built in `screens/board.ts`, which already works out
+  whether the viewer is an admin over the board's site
+  (`adminOverSite`) for the Health check button: no extra read.
+  `#/settings/boards` lands on the Rituals tab.
+- **Ben's note in the thread (2026-12-24):** "Let's give a button to
+  admin".
+- **Options offered:** 1 a "‹ Rituals" button in a meeting board's own
+  header, for site and super admins (fits P1, P7 and P6, strains P2 a
+  little: a named way out beside the top bar's Home); 2 the same button
+  for anyone who manages that ritual, its owner too (as 1, strains P8:
+  only an admin asked); 3 a true "‹ Back" in the top bar when the board
+  was opened from the Rituals list (fits P2, strains P7 and P4: the
+  shell is at its ceiling and a remembered origin goes stale); 4
+  nothing built (conflicts with P1).
+
 (to be written as each is decided)
 
 ## Tranches and order
