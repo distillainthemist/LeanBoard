@@ -198,6 +198,17 @@ Observed, not requested, while reading:
   original with a comment in the admin's name and opens a copy under
   the chosen initiative. The list of initiatives gains each one's
   years on its second line.
+- **Principle fit, added after the decision (Ben, 2026-12-24: "Can you
+  ensure you are still evaluation options vs lean principles").** I had
+  left the principle fit out of this item's first two messages. The
+  control: one menu fits P1 (one control, no second toolbar row) and P2
+  (the app's standing menu; words in full); three buttons strained P1
+  and P2. The approach, close and copy: fits P3 (each year's record is
+  whole and the old initiative can close clean) and P7 (it reuses the
+  close and the link, no schema); it strains P1 and P5 (one piece of
+  work becomes two records, and the old year would read "done" for work
+  that was not finished). The last point is a choice the decision did
+  not cover and is put to Ben as its own message.
 
 (to be written as each is decided)
 
