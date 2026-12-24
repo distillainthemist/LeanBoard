@@ -1006,7 +1006,7 @@ The order puts first what could NOT be seen before the push.
 |---|------|-------|--------|
 | 1 | The app is one window high; each dialog opens over its screen | 2, 3, 9 | **Passed** (Ben, 2026-12-24: "Pass", with the PDF of the report he filed). The report, on build v0.112.0-66-g248bed43 at Settings, reads "page: scrolled 0,0 · 995 high in 995 (window 995)" and "inView: 100%"; the four reports of the round read "1732 high in 866". Which of the six steps he ran is not stated one by one. SV's machine, where reports 2 and 3 came from, is not tested: the cause there was "very likely, not proven" |
 | 2 | A record's properties: a controller edits one, then several | 8 | **NOT tested on dev** (Ben, 2026-12-24: "Test in prod"). Nothing of it has been seen by anyone: not the menu entry on a record, the check-out, write, check-in and publish on a records library, bulk change there, nor the owner's road. It goes to production unseen and is to be tested there FIRST, on one record, before bulk change is used |
-| 3 | A controller's own ingestion tasks first | 11 | |
+| 3 | A controller's own ingestion tasks first | 11 | **NOT tested on dev** (Ben, 2026-12-24: "Test in prod"). The popup was rebuilt and has been seen by nobody: its rules are covered by tests, the popup itself is not. In production: the button's count, the popup's three groups, and a task opened from each |
 | 4 | "Edit meeting" on a meeting's board | 1 | |
 | 5 | A link to a view of the Improvement tab, opened | 12 | |
 | 6 | Admin table: the Actions filter and the search | 15 | |
