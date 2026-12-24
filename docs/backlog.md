@@ -21,6 +21,19 @@ UAT-DOC-157.
 | 6 | The register's export and the bulk change ignored "Show only approved"; a refused library read as finished; opening a revision's draft dropped it from the list | One rule on every road; the export says it is INCOMPLETE and names the library |
 | 14 | The hub's action rows were squashed past about seven (new in v0.113.0) | They keep their height |
 
+**Test walk on dev** (build v0.113.0-3-g764cbea4), one test a message:
+
+| Test | What | Result |
+|---|---|---|
+| 1 | A removed start date stays removed (UAT-ACT-028 step 5) | Passed 2026-12-25 (Ben: "Pass next") |
+| 2 | A save that fails is said, and "Try again" saves it (UAT-RIT-062 steps 3 and 4) | |
+| 3 | Quick taps on a mark (UAT-RIT-062 steps 1 and 2) | |
+| 4 | A colleague's change stays (UAT-ACT-028 steps 2 to 4 and 6) | |
+| 5 | A process map that was left (UAT-RIT-062 step 5) | |
+| 6 | The register's export (UAT-DOC-157 steps 1 and 2) | |
+| 7 | A revision's draft stays in the list; the bulk preview (UAT-DOC-157 steps 3 and 4) | |
+| 8 | The hub's rows, desktop and phone (UAT-ACT-028 step 1) | |
+
 **The review's other findings, NOT decided, in the order proposed:**
 
 - *Speed.* 7, a board downloads every past meeting's cards and uses one
