@@ -2,7 +2,7 @@
 // cards, boards and the viewer; upsert by action id (the alternate key's
 // purpose, emulated through the generated client).
 
-import { actionBelongsTo, actionVisibleTo, Assignee, holdOpenUntilAllParts, LtkAction, mergeComments, mergeParts, stampCompletion, visibleSetFor, settleFromParts } from "../../../shared/schema/actions";
+import { actionBelongsTo, actionSnapshot, actionVisibleTo, holdOpenUntilAllParts, keepOthersChanges, LtkAction, sameAction, mergeComments, mergeParts, stampCompletion, visibleSetFor, settleFromParts } from "../../../shared/schema/actions";
 import { applyEndorsementRule } from "../../../shared/schema/actionEndorsement";
 import { ACTION_RULED_EVENT } from "../../../shared/ui/actionLinkProvider";
 import { boardWhenUnstamped, homeBoardOf, homeCardOf, homeForStamp, PRIORITY_KEY_PREFIX } from "../../../shared/schema/actionLinks";
@@ -13,15 +13,38 @@ import { allWhere, eq, firstWhere, odata, upsertWhere, writeKnown } from "./dv";
 import { actionFromRow as mapActionRow, actionToRow, parseManifest } from "./mappers";
 import type { Ben_ltkactions } from "../generated/models/Ben_ltkactionsModel";
 
-/** The parts each action was READ with (shared actions, 2026-11-17): the
- *  write lays only what this screen changed over the row as it stands,
- *  so two people ticking their own parts never undo each other
- *  (`mergeParts`). Every read below goes through `actionFromRow`. */
-const partsAsRead = new Map<string, Assignee[]>();
+/** Each action AS IT WAS READ, or last written, here (parts since
+ *  2026-11-17, everything since 2026-12-25): the write lays only what
+ *  this screen changed over the row as it stands, so nobody's change is
+ *  undone by a screen that never touched it. Every read below goes
+ *  through `actionFromRow`.
+ *  Kept by OBJECT first: two screens can hold the same action read at two
+ *  moments, and each must be compared with its own. A copy a screen made
+ *  for itself has no entry and falls back to the id's latest. */
+const readObjects = new WeakMap<LtkAction, LtkAction>();
+const readIds = new Map<string, LtkAction>();
+function rememberRead(a: LtkAction, as: LtkAction = actionSnapshot(a)): void {
+  readObjects.set(a, as);
+  readIds.set(a.id, as);
+}
+const asRead = (a: LtkAction): LtkAction | undefined => readObjects.get(a) ?? readIds.get(a.id);
 function actionFromRow(row: Ben_ltkactions): LtkAction {
   const a = mapActionRow(row);
-  partsAsRead.set(a.id, a.assignees.map((x) => ({ ...x })));
+  rememberRead(a);
   return a;
+}
+
+/** One write at a time for ONE action: a tick and its Undo, pressed in
+ *  quick succession, land in the order they were made. */
+const actionLanes = new Map<string, Promise<unknown>>();
+function inLane<T>(id: string, work: () => Promise<T>): Promise<T> {
+  const p = (actionLanes.get(id) ?? Promise.resolve()).then(work, work);
+  actionLanes.set(id, p);
+  const done = () => {
+    if (actionLanes.get(id) === p) actionLanes.delete(id);
+  };
+  p.then(done, done);
+  return p;
 }
 
 /** Run `work` over `items`, `size` at a time (a confidential shared
@@ -268,14 +291,32 @@ async function stampVisibility(action: LtkAction, boardId?: string): Promise<voi
   action.visibleTo = visibleSetFor(action, (id) => managers.get(id) ?? "", extra);
 }
 
-/** Upsert the emitted set — one row per action, keyed by action id. */
+/** Upsert the emitted set — one row per action, keyed by action id.
+ *  `onlyChanged`: the caller hands over its whole list because one of
+ *  them changed (a card emits its set). Those it did not change since it
+ *  read them are neither read nor written: until 2026-12-25 one tick on
+ *  a list of forty cost eighty calls, and laid forty old copies over
+ *  whatever others had changed. A failure leaves the rest unsaved and
+ *  still counted as changed, so the same call made again finishes.
+ *  Returns how many rows were written. */
 export async function upsertActions(
   actions: LtkAction[],
-  boardId?: string
-): Promise<void> {
+  boardId?: string,
+  opts: { onlyChanged?: boolean } = {}
+): Promise<number> {
   let ruled = false;
+  let wrote = 0;
   const who = currentViewer();
-  for (const action of actions) {
+  const saveOne = async (action: LtkAction): Promise<void> => {
+    const base = asRead(action);
+    if (opts.onlyChanged === true && base !== undefined && sameAction(base, action)) return;
+    // the row as it stands NOW — read once: what others wrote since this
+    // screen loaded is merged in (comments since 2026-11-16, parts since
+    // 2026-11-17, everything this screen did not touch since 2026-12-25),
+    // and the endorsement backstop needs its status
+    const existing = await firstWhere(Ben_ltkactionsService.getAll, eq("ben_actionid", action.id));
+    const rowNow = existing ? mapActionRow(existing) : null;
+    if (rowNow && base) keepOthersChanges(base, action, rowNow);
     // ANY action raised on an initiative board belongs to that initiative
     // (Ben, 2026-09-23) — stamped here, at the one write path, FROM THE
     // ACTION'S OWN KEY: a personal key is never re-linked from the
@@ -285,11 +326,6 @@ export async function upsertActions(
     // the key decides when it names a channel (a link made in the dialog
     // moved the action — even from a card editor that passes ITS board)
     const asked = stampedBoard(action.instanceId, boardId);
-    // the row as it stands NOW — read once: what others wrote since
-    // this screen loaded is merged in (comments since 2026-11-16, parts
-    // since 2026-11-17), and the endorsement backstop needs its status
-    const existing = await firstWhere(Ben_ltkactionsService.getAll, eq("ben_actionid", action.id));
-    const rowNow = existing ? mapActionRow(existing) : null;
     // …and a save that names no board, on a row with none, takes the
     // board its own key names (2026-12-22, issue 2): a problem's dialog
     // saved its actions with an empty board column, and the board never
@@ -298,7 +334,7 @@ export async function upsertActions(
     if (rowNow) {
       // shared actions: lay only the parts THIS screen changed over the
       // row's — two people ticking their own parts must not undo each other
-      action.assignees = mergeParts(rowNow.assignees, action.assignees, partsAsRead.get(action.id));
+      action.assignees = mergeParts(rowNow.assignees, action.assignees, base?.assignees);
       // comments are everyone's: this screen's over the row's own, so a
       // save never drops what someone else wrote since it loaded
       action.comments = mergeComments(rowNow.comments, action.comments, who?.objectId ?? "");
@@ -333,15 +369,24 @@ export async function upsertActions(
     // (the roster did not answer) leaves the row's own as it was — a new
     // row then reads as unstamped and is found the old way.
     const orgs = await stampsFor(action, stamped ?? existing?.ben_boardid ?? home, existing === null).catch(() => null);
+    // taken as the row is built: an edit made while the write travels
+    // differs from it, and so is still to be saved
+    const written = actionSnapshot(action);
     await writeKnown(Ben_ltkactionsService, existing, (row) => row.ben_ltkactionid, { ...actionToRow(action, stamped), ...(orgs ?? {}) });
-    partsAsRead.set(action.id, action.assignees.map((x) => ({ ...x })));
+    rememberRead(action, written);
+    wrote += 1;
+  };
+  try {
+    for (const action of actions) await inLane(action.id, () => saveOne(action));
+  } finally {
+    if (wrote > 0) bumpChange("actions");
   }
-  bumpChange("actions");
   // the rule changed what the screen believes: open lists refresh
   if (ruled && typeof window !== "undefined") {
     window.dispatchEvent(new CustomEvent(ACTION_RULED_EVENT));
     window.dispatchEvent(new CustomEvent("ltk-actions-changed"));
   }
+  return wrote;
 }
 
 /** An initiative is CLOSED from the admin table (issue review

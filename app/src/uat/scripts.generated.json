@@ -3945,6 +3945,26 @@
        "expected": "step 1 the menu has \"Edit properties…\" and the form opens with the record's fields and a required check-in comment; step 2 it saves: checked out, written, checked in and published, with no \"not published\" warning; step 3 the row shows the new area and still reads Approved; the history has a new published version carrying the comment; the reader sees the record under the new area; the file itself is unchanged; step 4 the dialog names the records library among those it works on; each record is changed and published, and the report lists them; step 5 no \"Rename…\" on a record; step 6 the owner with Read has no \"Edit properties…\"; the owner with Edit rights has it and it saves; step 7 no \"Edit properties…\"",
        "hash": "b383f2d9",
        "changed": "2026-12-24"
+      },
+      {
+       "id": "UAT-DOC-157",
+       "title": "\"Show only approved\" holds for the export, the bulk set and the draft of a revision",
+       "journey": "Journey — issue review 2026-12-21",
+       "persona": "controller",
+       "modules": [
+        "docs/docsScreen.ts",
+        "docs/inForce.ts"
+       ],
+       "preconditions": "\"Show only approved\" on; a library holding an approved document, a draft never approved, and an approved document under revision (its working draft saved, not yet published)",
+       "steps": [
+        "In the register, note which of the three show. Export the register (CSV) and open the file.",
+        "Search for a word in only one document's name and export again.",
+        "Open the document under revision, close it, and read the list.",
+        "Choose \"Change properties…\" from the register's menu with the same filters, as far as the preview. Do not run it."
+       ],
+       "expected": "step 1 the approved document and the one under revision show, the draft never approved does not, and the file holds the same documents as the screen; step 2 the file holds only what the search shows; step 3 the document under revision is still in the list; step 4 the preview does not count the draft never approved",
+       "hash": "17ef15eb",
+       "changed": "2026-12-24"
       }
      ]
     }
@@ -5817,6 +5837,32 @@
        "expected": "step 1 each Power BI tile shows Power BI's sign-in page, as before; step 2 back on the board the other Power BI tiles reload once and show their reports; the embed that is not Power BI does not reload; step 3 none asks for a sign-in; step 4 the card is as you left it, with your filter or page: nothing you opened was reloaded by itself; step 5 that report loads again from its start; step 6 the menu has the entry only on a board with a Power BI report loaded; pressed, every Power BI report on the board loads again; step 7 the board's reports load signed in, with no reload; step 8 the next card's report reloads as it opens and shows its report, not a sign-in page",
        "hash": "764653b9",
        "changed": "2026-12-24"
+      },
+      {
+       "id": "UAT-RIT-062",
+       "title": "Marks saved in order, a save that fails is said, and a card that is left is shut down",
+       "journey": "Journey 9 — The Capture list (issue review 2026-12-21, issue 1)",
+       "persona": "participant",
+       "modules": [
+        "store/series.ts",
+        "store/cards.ts",
+        "prompts.ts",
+        "saver.ts",
+        "cardRegistry.ts",
+        "screens/cardEditor.ts",
+        "controls/ProcessMap/editor.ts"
+       ],
+       "preconditions": "a meeting board with a Winning conditions or SQDPC card, and a Process map card with at least two shapes; a browser whose network can be switched off",
+       "steps": [
+        "On the conditions card press one mark twice quickly, to reach Issue. Go back, reload the board, open the card.",
+        "Press five marks quickly, one after another. Reload and read them.",
+        "Switch the network off. Press a mark. Read the foot of the window. Switch the network on and press \"Try again\". Reload and read the mark.",
+        "Switch the network off. Change the words on a card. Read the foot of the window and the words beside the card's title. Switch the network on and press \"Try again\". Reload.",
+        "Open the Process map, select a shape, and go Back to the board without pressing anything else. Press the Delete key. Open the map again."
+       ],
+       "expected": "step 1 the mark is Issue; step 2 all five are as pressed; step 3 \"Not saved:\" with the card's name, \"Try again\" and \"Dismiss\"; pressed with the network on, the notice goes and the mark is there after the reload; step 4 the same notice, and \"not saved\" where the card says \"saved\"; the change is there after the reload; step 5 the shape is still on the map",
+       "hash": "2b48d847",
+       "changed": "2026-12-24"
       }
      ]
     }
@@ -6519,6 +6565,33 @@
        ],
        "expected": "step 1 the editor is a popup with Save and Cancel; the count beside a context says how many actions carry it; after Save, Next's headings are the new set in the new order; the action whose context was removed is under \"No context\", still in Next; step 2 \"You already have a context with that name.\" and nothing added; Cancel changes nothing; step 3 a small box \"Not before\" opens against the column's heading, Set is greyed until a day after today is typed; the card moves to Not before as one line reading \"Back <day>\" and its due date; step 4 the menu's last rows read \"Not before <day>…\" and \"Clear the day\"; cleared, the card returns to the list it came from; step 5 the Not before column does not light for it; dropped, the card stays where it was, no box opens, and a line above the columns reads \"An action that is late or due today stays on show. It cannot be put away until a day.\"; in its menu \"Not before…\" is greyed and resting on it gives the same reason (an action given a day BEFORE it became late keeps a \"Not before <day>\" chip and \"Clear the day\"); step 6 before any review the line reads \"A weekly review is due\" with a small GREY dot (never amber or red); after the press it reads \"Reviewed today\" and the button is greyed until tomorrow; no message is sent to anyone; step 7 the line shows no count until pressed; pressed, it reads \"· n\" and lists the actions you raised that someone else holds, each one line with who holds it and its due date and NO circle; the action you raised and hold yourself is not among them; a row opens the action's dialog; step 8 at 800 px the plan is one page: Inbox, Next (under your contexts), Waiting for, then closed lines \"Not before · n\" and \"Someday / Maybe · n\"; each action is the row of the other groupings with a button at its end naming where it stands, which opens the same menu; at a phone's width that button sits under its row",
        "hash": "73c27a10",
+       "changed": "2026-12-24"
+      },
+      {
+       "id": "UAT-ACT-028",
+       "title": "One change saves one action, others' changes stay, and a removed date stays removed",
+       "journey": "Journey — the personal plan (Ben, 2026-12-24)",
+       "persona": "assignee",
+       "modules": [
+        "store/actions.ts",
+        "store/mappers.ts",
+        "screens/hub.ts",
+        "screens/cardEditor.ts",
+        "shared/schema/actions.ts",
+        "controls/LeanHub/editor.ts",
+        "controls/LeanHub/styles.ts"
+       ],
+       "preconditions": "person A with at least ten open actions of their own; two browsers, or a second person B who can open the same actions",
+       "steps": [
+        "As A, open Home → Actions. Scroll the list. Do the same on a phone.",
+        "Leave A's screen open. As B (or in the second browser) change the words and the due date of one of A's actions, X.",
+        "In A's screen, without reloading, tick a DIFFERENT action complete. Reload and read X.",
+        "In A's screen, leave it open again; as B change X's due date. As A, open X and change only its words. Save, reload, read X.",
+        "Open an action with a start date. Clear its start date and Save. Reload and open it.",
+        "Do step 2 and 3 again with A on an open Actions card of a board, not the hub."
+       ],
+       "expected": "step 1 every row shows its words, who, the due date and the pencil in full, however long the list; step 3 X has B's words and date; step 4 X has A's words AND B's date; step 5 the start date is still empty; step 6 as step 3",
+       "hash": "5ce05730",
        "changed": "2026-12-24"
       }
      ]

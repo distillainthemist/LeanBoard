@@ -8,6 +8,7 @@
 import type { Ben_ltkcardserieses } from "../generated/models/Ben_ltkcardseriesesModel";
 import { trackRead } from "./reads";
 import { bumpChange, READINGS_TOPIC } from "./changes";
+import { track } from "./inflight";
 import { Ben_ltkcardseriesesService } from "../generated/services/Ben_ltkcardseriesesService";
 import { currentViewer } from "../runtime";
 import { allWhere, eq, firstWhere, odata } from "./dv";
@@ -198,6 +199,13 @@ export async function deleteSeriesAt(boardId: string, cardId: string): Promise<n
   return rows.length;
 }
 
+/** A REFUSED write resolves with success:false; it does not reject. Until
+ *  2026-12-25 nothing here looked, and a refused mark read as saved. */
+function landed(result: unknown): void {
+  const r = result as { success?: boolean; error?: { message?: string } } | null | undefined;
+  if (r && r.success === false) throw new Error(`Dataverse write failed: ${r.error?.message ?? "unknown error"}`);
+}
+
 /** Upsert one cell (find by the key tuple, update or create). */
 async function putCell(boardId: string, cardId: string, c: SeriesCell): Promise<void> {
   const who = currentViewer()?.objectId ?? "";
@@ -210,15 +218,17 @@ async function putCell(boardId: string, cardId: string, c: SeriesCell): Promise<
   const long = c.long !== undefined ? { ben_valuejson: c.long } : {};
   if (existing) {
     if ((existing.ben_value ?? "") !== c.value || (c.long !== undefined && (existing.ben_valuejson ?? "") !== c.long)) {
-      await Ben_ltkcardseriesesService.update(existing.ben_ltkcardseriesid, {
-        ben_value: c.value,
-        ...long,
-        ben_who: who,
-      });
+      landed(
+        await Ben_ltkcardseriesesService.update(existing.ben_ltkcardseriesid, {
+          ben_value: c.value,
+          ...long,
+          ben_who: who,
+        })
+      );
     }
     return;
   }
-  await Ben_ltkcardseriesesService.create({
+  landed(await Ben_ltkcardseriesesService.create({
     ben_name: `${cardId} ${c.key} ${c.date}${c.shift === "-" ? "" : " " + c.shift}`,
     ben_boardid: boardId,
     ben_cardid: cardId,
@@ -228,7 +238,7 @@ async function putCell(boardId: string, cardId: string, c: SeriesCell): Promise<
     ben_value: c.value,
     ...long,
     ben_who: who,
-  } as never);
+  } as never));
 }
 
 async function deleteCell(boardId: string, cardId: string, c: SeriesCell): Promise<void> {
@@ -240,26 +250,105 @@ async function deleteCell(boardId: string, cardId: string, c: SeriesCell): Promi
   if (existing) await Ben_ltkcardseriesesService.delete(existing.ben_ltkcardseriesid);
 }
 
-/** Apply an edit's write set (chunked so a bulk seed doesn't stampede). */
+/** What waits to be written for one card, by cell: the LAST word on a
+ *  cell is the only one kept. */
+interface Lane {
+  waiting: Map<string, { c: SeriesCell; del: boolean }>;
+  /** The batch that has not begun: whatever is added now goes with it. */
+  next: Promise<void> | null;
+  /** The last batch asked for, begun or not. */
+  tail: Promise<void> | null;
+}
+const lanes = new Map<string, Lane>();
+const CHUNK = 10;
+
+async function runBatch(boardId: string, cardId: string, lane: Lane): Promise<void> {
+  lane.next = null; // from here on, a new edit is the NEXT batch's
+  const batch = [...lane.waiting];
+  lane.waiting = new Map();
+  if (batch.length === 0) return;
+  let failure: unknown = null;
+  /** Kept for the next write or `retrySeries`, unless the person has
+   *  changed that cell again since. */
+  const keep = (k: string, op: { c: SeriesCell; del: boolean }) => {
+    if (!lane.waiting.has(k)) lane.waiting.set(k, op);
+  };
+  try {
+    for (let i = 0; i < batch.length; i += CHUNK) {
+      const part = batch.slice(i, i + CHUNK);
+      const done = await Promise.allSettled(part.map(([, op]) => (op.del ? deleteCell(boardId, cardId, op.c) : putCell(boardId, cardId, op.c))));
+      done.forEach((r, n) => {
+        if (r.status === "fulfilled") return;
+        failure ??= r.reason;
+        keep(part[n][0], part[n][1]);
+      });
+      // nothing in the chunk landed: the connection is gone, not one cell
+      if (done.every((r) => r.status === "rejected")) {
+        for (const [k, op] of batch.slice(i + CHUNK)) keep(k, op);
+        break;
+      }
+    }
+  } finally {
+    // a reading changed (even a write that failed part-way may have
+    // landed some): a mounted screen's charts are behind (report 2,
+    // 2026-12-08 — every reading in the app is written through here)
+    bumpChange(READINGS_TOPIC);
+  }
+  if (failure !== null) throw failure instanceof Error ? failure : new Error(String(failure));
+}
+
+function runLane(boardId: string, cardId: string, lane: Lane): Promise<void> {
+  if (lane.next) return lane.next;
+  const run = () => runBatch(boardId, cardId, lane);
+  const p: Promise<void> = lane.tail ? lane.tail.then(run, run) : run();
+  // a batch that has already begun cleared `next` itself
+  if (lane.tail) lane.next = p;
+  lane.tail = p;
+  const over = () => {
+    if (lane.tail !== p) return;
+    lane.tail = null;
+    if (lane.waiting.size === 0) lanes.delete(`${boardId}|${cardId}`);
+  };
+  p.then(over, over);
+  // tracked: a board opened next waits for the last mark to land
+  return track(p);
+}
+
+/**
+ * Apply an edit's write set (chunked so a bulk seed doesn't stampede).
+ *
+ * ONE BATCH AT A TIME FOR A CARD, and one word for a cell (2026-12-25).
+ * Each tap used to start its own read-then-write, unordered: two quick
+ * taps on a mark (none, good, issue) could both find no row and both
+ * create one, or land the wrong way round, and the next person saw the
+ * first tap. What is tapped while a batch travels waits for it, and only
+ * the last value of each cell is then written. Cells that fail are kept
+ * and go with the card's next write, or with `retrySeries`.
+ */
 export async function applySeries(
   boardId: string,
   cardId: string,
   put: SeriesCell[],
   del: SeriesCell[] = []
 ): Promise<void> {
-  const CHUNK = 10;
-  const ops = [
-    ...put.map((c) => () => putCell(boardId, cardId, c)),
-    ...del.map((c) => () => deleteCell(boardId, cardId, c)),
-  ];
-  try {
-    for (let i = 0; i < ops.length; i += CHUNK) {
-      await Promise.all(ops.slice(i, i + CHUNK).map((f) => f()));
-    }
-  } finally {
-    // a reading changed (even a write that failed part-way may have
-    // landed some): a mounted screen's charts are behind (report 2,
-    // 2026-12-08 — every reading in the app is written through here)
-    if (ops.length > 0) bumpChange(READINGS_TOPIC);
+  // nothing new to write: what failed before still goes
+  if (put.length + del.length === 0) return retrySeries(boardId, cardId);
+  const id = `${boardId}|${cardId}`;
+  let lane = lanes.get(id);
+  if (!lane) lanes.set(id, (lane = { waiting: new Map(), next: null, tail: null }));
+  const cell = (c: SeriesCell) => `${c.key}|${c.date}|${c.shift}`;
+  for (const c of put) {
+    const was = lane.waiting.get(cell(c));
+    // a value with no long part says nothing about the long part waiting
+    const long = c.long ?? (was && !was.del ? was.c.long : undefined);
+    lane.waiting.set(cell(c), { c: long !== undefined ? { ...c, long } : c, del: false });
   }
+  for (const c of del) lane.waiting.set(cell(c), { c, del: true });
+  return runLane(boardId, cardId, lane);
+}
+
+/** Write again what failed for a card. Nothing kept: nothing done. */
+export async function retrySeries(boardId: string, cardId: string): Promise<void> {
+  const lane = lanes.get(`${boardId}|${cardId}`);
+  if (lane && lane.waiting.size > 0) await runLane(boardId, cardId, lane);
 }

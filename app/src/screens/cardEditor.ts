@@ -25,7 +25,8 @@ import { el } from "../../../shared/ui/dom";
 import { statusChip } from "../../../shared/ui/format";
 import { cardMounter, supportedCardTypes } from "../cardRegistry";
 import { MenuEntry, MenuHandle, openMenu } from "../menu";
-import { flushPendingSaves } from "../saver";
+import { guardSave } from "../prompts";
+import { flushPendingSaves, lastWins } from "../saver";
 import { track } from "../store/inflight";
 import { appTheme, editorHost } from "../cardHost";
 import { currentViewer, detectHost } from "../runtime";
@@ -391,7 +392,18 @@ export function mountCardEditor(
     // (controls emit the full set every time, upsert is by action id)
     let actionsTimer: ReturnType<typeof setTimeout> | null = null;
     let pendingSet: typeof actions | null = null;
-    let inflight: Promise<void> = Promise.resolve();
+    /** The last set handed over: what a retry saves. */
+    let latestSet: typeof actions = actions;
+    let queue: Promise<unknown> = Promise.resolve();
+    // the card hands over its WHOLE list; the store writes only what
+    // changed on it (2026-12-25: one tick re-saved every action on the
+    // board, over whatever others had changed since this card opened)
+    const sendActions = async (): Promise<void> => {
+      const wrote = await track(upsertActions(latestSet, sourceBoardId, { onlyChanged: true }));
+      if (wrote === 0) return;
+      saved.textContent = `saved ${new Date().toLocaleTimeString()}`;
+      window.dispatchEvent(new CustomEvent("ltk-actions-changed"));
+    };
     const flushActions = (): Promise<void> => {
       if (actionsTimer !== null) {
         clearTimeout(actionsTimer);
@@ -400,14 +412,15 @@ export function mountCardEditor(
       const set = pendingSet;
       pendingSet = null;
       if (set) {
-        inflight = inflight.then(() =>
-          track(upsertActions(set, sourceBoardId)).then(() => {
-            saved.textContent = `saved ${new Date().toLocaleTimeString()}`;
-            window.dispatchEvent(new CustomEvent("ltk-actions-changed"));
-          })
-        );
+        latestSet = set;
+        // a failure is shown and never ends the queue: until 2026-12-25
+        // one failed save stopped every later one on the open card
+        queue = queue.then(async () => {
+          const ok = await guardSave(`actions|${instanceKey}`, `actions on “${slot.title || cardLabel(slot.cardType)}”`, sendActions(), sendActions);
+          if (!ok) saved.textContent = "not saved";
+        });
       }
-      return inflight;
+      return queue.then(() => undefined);
     };
     // leaving the view FLUSHES a pending save (it used to cancel it —
     // the last edit was lost, and the board mounted before the write).
@@ -607,6 +620,8 @@ export function mountCardEditor(
       host = editorHost(wrap, { capped: true });
     }
     const rowGuid = row?.id ?? "";
+    // one save of the document at a time, the newest always the last
+    const cardDoc = lastWins((v: { outputJson: string; tileSvg: string }) => saveCard(rowGuid, v.outputJson, v.tileSvg));
 
     // The universal "＋ Action" button — a card-LEVEL linked action from
     // every card's title bar (in addition to whatever a card raises from
@@ -708,8 +723,8 @@ export function mountCardEditor(
         onSave: (outputJson, tileSvg) => {
           if (rowGuid === "") return; // action surfaces have no document row
           // tracked: the board mounting after this view waits for it
-          void track(saveCard(rowGuid, outputJson, tileSvg)).then(() => {
-            saved.textContent = `saved ${new Date().toLocaleTimeString()}`;
+          void guardSave(`card|${rowGuid}`, `“${slot.title || cardLabel(slot.cardType)}”`, track(cardDoc.put({ outputJson, tileSvg })), () => track(cardDoc.retry())).then((ok) => {
+            saved.textContent = ok ? `saved ${new Date().toLocaleTimeString()}` : "not saved";
           });
         },
         onActions: pushActions,

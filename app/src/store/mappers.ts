@@ -252,8 +252,10 @@ export function actionToRow(
     ben_description: action.description,
     ben_assigneesjson: JSON.stringify(action.assignees),
     ben_supportersjson: (action.supporters ?? []).length > 0 ? JSON.stringify(action.supporters) : "",
-    ben_start: action.start !== "" ? action.start : undefined,
-    ben_due: action.due !== "" ? action.due : undefined,
+    // null CLEARS a date. `undefined` is dropped by the SDK, and the old
+    // date came back: a removed due date could not be removed (2026-12-25)
+    ben_start: (action.start !== "" ? action.start : null) as unknown as string | undefined,
+    ben_due: (action.due !== "" ? action.due : null) as unknown as string | undefined,
     ben_status: action.status,
     ben_commentsjson: JSON.stringify(action.comments),
     ben_escalated: action.escalated,
@@ -263,7 +265,7 @@ export function actionToRow(
     ben_hint: action.context.hint ?? "",
     ben_historyjson: action.history ? JSON.stringify(action.history) : "",
     ben_verifiedby: action.verified?.whoId ?? "",
-    ben_verifiedat: action.verified?.when ?? undefined,
+    ben_verifiedat: (action.verified?.when ?? null) as unknown as string | undefined,
     ben_initiativeid: action.initiativeId ?? "",
     ben_confidential: action.confidential === true,
     ben_createdby: action.createdBy ?? "",

@@ -237,3 +237,69 @@ export function promptConfirm(opts: {
     ok.focus();
   });
 }
+
+// ---- work that was not saved (2026-12-25) ------------------------------------
+// A refused or failed save used to leave a line in the browser's console
+// and nothing on the screen: a card said "saved" and the work was gone.
+// Every save a person makes by editing goes through `guardSave`. What
+// failed is named in ONE bar at the foot of the window, which stays until
+// it is saved or put away, and "Try again" saves all of it. It is here
+// and not in a module of its own because a new chunk's name costs the
+// shell room it does not have.
+
+const unsaved = new Map<string, { what: string; retry: () => Promise<unknown> }>();
+let unsavedBar: HTMLElement | null = null;
+
+/** "Winning conditions", "Winning conditions and Actions", "A, B and 2 more". */
+export function unsavedWords(what: string[]): string {
+  const names = [...new Set(what)];
+  if (names.length <= 2) return names.join(" and ");
+  return `${names.slice(0, 2).join(", ")} and ${names.length - 2} more`;
+}
+
+function paintUnsaved(): void {
+  unsavedBar?.remove();
+  unsavedBar = null;
+  if (unsaved.size === 0) return;
+  const bar = el("div", "app-notsaved");
+  bar.setAttribute("role", "alert");
+  const again = el("button", "app-btn app-btn-primary", "Try again") as HTMLButtonElement;
+  again.type = "button";
+  const away = el("button", "app-link", "Dismiss") as HTMLButtonElement;
+  away.type = "button";
+  bar.append(el("span", "app-notsaved-words", `Not saved: ${unsavedWords([...unsaved.values()].map((u) => u.what))}`), again, away);
+  again.addEventListener("click", () => {
+    again.disabled = true;
+    again.textContent = "Saving…";
+    void Promise.allSettled(
+      [...unsaved.entries()].map(async ([key, u]) => {
+        await u.retry();
+        if (unsaved.get(key) === u) unsaved.delete(key);
+      })
+    ).then(paintUnsaved);
+  });
+  away.addEventListener("click", () => {
+    unsaved.clear();
+    paintUnsaved();
+  });
+  document.body.appendChild(bar);
+  unsavedBar = bar;
+}
+
+/** Watch a save. `key` names the thing saved, so a later save of it
+ *  clears the bar; `retry` saves it as it stands THEN, never the old
+ *  copy. Resolves true when it was saved. */
+export function guardSave(key: string, what: string, save: Promise<unknown>, retry: () => Promise<unknown>): Promise<boolean> {
+  return save.then(
+    () => {
+      if (unsaved.delete(key)) paintUnsaved();
+      return true;
+    },
+    (err: unknown) => {
+      console.warn(`not saved: ${what}`, err);
+      unsaved.set(key, { what, retry });
+      paintUnsaved();
+      return false;
+    }
+  );
+}

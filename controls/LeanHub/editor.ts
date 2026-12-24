@@ -1235,7 +1235,7 @@ export class LeanHubView {
         this.cb.onActions([action]);
       } else {
         this.actions.push(action);
-        this.cb.onActions(this.actions);
+        this.cb.onActions([action]);
       }
       this.render();
     };
@@ -1256,13 +1256,12 @@ export class LeanHubView {
     return row;
   }
 
-  /** Save what changed on a row. The viewer's own list goes as a set (as
-   *  it always did); an action from ANOTHER list — a person's or an
-   *  organisation's scope, the endorser's queue — goes on its own. Until
-   *  2026-09-30 only the viewer's list was ever sent, so an edit made in
-   *  another scope was never saved. */
+  /** Save what changed on a row: that ACTION, whichever list it is in.
+   *  Until 2026-12-25 one of the viewer's own went as the whole list, and
+   *  every other action on it was written back as this screen had read
+   *  it, over anything a colleague had changed since. */
   private emitFor(action: LtkAction): void {
-    this.cb.onActions(this.actions.includes(action) ? this.actions : [action]);
+    this.cb.onActions([action]);
   }
 
   /** Actions waiting for THIS viewer's endorsement (the host finds them:

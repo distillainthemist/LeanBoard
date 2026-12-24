@@ -824,3 +824,14 @@ steps:
 8. From a fresh browser again, open one Power BI card, sign in, and step to the NEXT Power BI card with the card walk's arrow, without going back to the board.
 expected: step 1 each Power BI tile shows Power BI's sign-in page, as before; step 2 back on the board the other Power BI tiles reload once and show their reports; the embed that is not Power BI does not reload; step 3 none asks for a sign-in; step 4 the card is as you left it, with your filter or page: nothing you opened was reloaded by itself; step 5 that report loads again from its start; step 6 the menu has the entry only on a board with a Power BI report loaded; pressed, every Power BI report on the board loads again; step 7 the board's reports load signed in, with no reload; step 8 the next card's report reloads as it opens and shows its report, not a sign-in page
 
+### UAT-RIT-062 — Marks saved in order, a save that fails is said, and a card that is left is shut down
+persona: participant
+modules: store/series.ts store/cards.ts prompts.ts saver.ts cardRegistry.ts screens/cardEditor.ts controls/ProcessMap/editor.ts
+preconditions: a meeting board with a Winning conditions or SQDPC card, and a Process map card with at least two shapes; a browser whose network can be switched off
+steps:
+1. On the conditions card press one mark twice quickly, to reach Issue. Go back, reload the board, open the card.
+2. Press five marks quickly, one after another. Reload and read them.
+3. Switch the network off. Press a mark. Read the foot of the window. Switch the network on and press "Try again". Reload and read the mark.
+4. Switch the network off. Change the words on a card. Read the foot of the window and the words beside the card's title. Switch the network on and press "Try again". Reload.
+5. Open the Process map, select a shape, and go Back to the board without pressing anything else. Press the Delete key. Open the map again.
+expected: step 1 the mark is Issue; step 2 all five are as pressed; step 3 "Not saved:" with the card's name, "Try again" and "Dismiss"; pressed with the network on, the notice goes and the mark is there after the reload; step 4 the same notice, and "not saved" where the card says "saved"; the change is there after the reload; step 5 the shape is still on the map

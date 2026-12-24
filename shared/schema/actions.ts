@@ -899,6 +899,82 @@ export function mergeParts(rowNow: Assignee[], mine: Assignee[], baseline: Assig
   return out;
 }
 
+// ---- what this screen changed, and what it did not (2026-12-25) ---------------
+//
+// A screen holds a copy of an action from the moment it read it. Until
+// 2026-12-25 a save laid that whole copy over the row (parts and comments
+// alone were merged), and the hub and every card sent their WHOLE list on
+// any change: ticking one action put back the old wording, date and state
+// of every other one a colleague had changed since. Two rules, asked by
+// the store's one write path (`store/actions.ts`):
+//   - an action this screen did not change is not written (`sameAction`);
+//   - of one it did change, each thing it did NOT touch takes the row's
+//     value as it stands now (`keepOthersChanges`).
+
+/** What moves together: changing one of a group is changing the group.
+ *  The state is one thing (status, PDCA, when done, the endorsement), and
+ *  so are an escalation, the action's home, and its confidentiality. */
+const TOGETHER: (keyof LtkAction)[][] = [
+  ["issue"],
+  ["description"],
+  ["start"],
+  ["due"],
+  ["supporters"],
+  ["status", "pdca", "doneAt", "verified"],
+  ["escalated", "acknowledged"],
+  ["instanceId", "initiativeId", "context"],
+  ["confidential"],
+];
+
+/** A value for comparing: absent, "" , false and an empty list are alike,
+ *  as they are once stored. */
+const compared = (v: unknown): string => (v === undefined || v === null || v === "" || v === false || (Array.isArray(v) && v.length === 0) ? "" : JSON.stringify(v));
+
+/** A copy that later edits cannot reach: screens change an action, and
+ *  its lists, in place. */
+export function actionSnapshot(a: LtkAction): LtkAction {
+  return {
+    ...a,
+    assignees: a.assignees.map((x) => ({ ...x })),
+    ...(a.supporters ? { supporters: a.supporters.map((x) => ({ ...x })) } : {}),
+    comments: a.comments.map((x) => ({ ...x })),
+    context: { ...a.context },
+    ...(a.history ? { history: a.history.map((x) => ({ ...x })) } : {}),
+    ...(a.verified ? { verified: { ...a.verified } } : {}),
+    ...(a.acknowledged ? { acknowledged: { ...a.acknowledged } } : {}),
+  };
+}
+
+/** Nothing a person can change differs. Who raised it and who may see it
+ *  are the store's own stamps and are not asked. */
+export function sameAction(x: LtkAction, y: LtkAction): boolean {
+  const keys: (keyof LtkAction)[] = [...TOGETHER.flat(), "assignees", "comments", "history"];
+  return keys.every((k) => compared(x[k]) === compared(y[k]));
+}
+
+/** Lay the row's own values over whatever this screen did not touch.
+ *  `base` is the action as this screen was handed it, `now` the row as it
+ *  stands. `mine` is changed IN PLACE, so the screen shows what was kept.
+ *  Parts and comments have rules of their own (`mergeParts`,
+ *  `mergeComments`). History is only ever added to: both sides' entries
+ *  are kept. */
+export function keepOthersChanges(base: LtkAction, mine: LtkAction, now: LtkAction): void {
+  const m = mine as unknown as Record<string, unknown>;
+  for (const group of TOGETHER) {
+    if (group.some((k) => compared(mine[k]) !== compared(base[k]))) continue; // this screen's to say
+    for (const k of group) {
+      if (now[k] === undefined) delete m[k];
+      else m[k] = now[k];
+    }
+  }
+  const had = new Set((base.history ?? []).map((h) => JSON.stringify(h)));
+  const there = new Set((now.history ?? []).map((h) => JSON.stringify(h)));
+  const added = (mine.history ?? []).filter((h) => !had.has(JSON.stringify(h)) && !there.has(JSON.stringify(h)));
+  const history = [...(now.history ?? []), ...added];
+  if (history.length > 0) mine.history = history;
+  else delete mine.history;
+}
+
 // ---- duplicate (issue 11) ---------------------------------------------------------
 
 /** A new action made from an existing one: what it is, who, when and

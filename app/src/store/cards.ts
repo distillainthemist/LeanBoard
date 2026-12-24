@@ -130,11 +130,16 @@ export async function saveCard(
   outputJson: string,
   tileSvg: string
 ): Promise<void> {
-  await Ben_ltkcarddatasService.update(rowGuid, {
+  const result = await Ben_ltkcarddatasService.update(rowGuid, {
     ben_outputjson: outputJson,
     // oversized exports fall back to the default tile rather than failing
     ben_tilesvg: tileSvg.length <= 190000 ? tileSvg : "",
   });
+  // a REFUSED write resolves; until 2026-12-25 nobody looked, and the
+  // card said "saved 10:42" over work that was not kept
+  if (result.success === false) {
+    throw new Error(`Dataverse write failed: ${result.error?.message ?? "unknown error"}`);
+  }
 }
 
 export async function stampArchiveSvg(

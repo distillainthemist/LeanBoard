@@ -130,7 +130,11 @@ describe("action row mapping", () => {
   };
   it("round-trips through the Dataverse row shape", () => {
     const row = actionToRow(action, "board-1");
-    expect(row.ben_start).toBeUndefined(); // blank date stays blank
+    // null CLEARS it: `undefined` is dropped by the SDK, and a date
+    // removed in the dialog came back (2026-12-25)
+    expect(row.ben_start).toBeNull();
+    expect(actionToRow({ ...action, due: "" }, "board-1").ben_due).toBeNull();
+    expect(actionToRow(action, "board-1").ben_verifiedat).toBeNull();
     expect(row.ben_boardid).toBe("board-1");
     const back = actionFromRow({
       ben_ltkactionid: "guid", ben_actionid: row.ben_actionid!,

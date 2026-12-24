@@ -1707,3 +1707,13 @@ steps:
 7. As a controller, use "View as user" and press ⋮ on a record.
 expected: step 1 the menu has "Edit properties…" and the form opens with the record's fields and a required check-in comment; step 2 it saves: checked out, written, checked in and published, with no "not published" warning; step 3 the row shows the new area and still reads Approved; the history has a new published version carrying the comment; the reader sees the record under the new area; the file itself is unchanged; step 4 the dialog names the records library among those it works on; each record is changed and published, and the report lists them; step 5 no "Rename…" on a record; step 6 the owner with Read has no "Edit properties…"; the owner with Edit rights has it and it saves; step 7 no "Edit properties…"
 
+### UAT-DOC-157 — "Show only approved" holds for the export, the bulk set and the draft of a revision
+persona: controller
+modules: docs/docsScreen.ts docs/inForce.ts
+preconditions: "Show only approved" on; a library holding an approved document, a draft never approved, and an approved document under revision (its working draft saved, not yet published)
+steps:
+1. In the register, note which of the three show. Export the register (CSV) and open the file.
+2. Search for a word in only one document's name and export again.
+3. Open the document under revision, close it, and read the list.
+4. Choose "Change properties…" from the register's menu with the same filters, as far as the preview. Do not run it.
+expected: step 1 the approved document and the one under revision show, the draft never approved does not, and the file holds the same documents as the screen; step 2 the file holds only what the search shows; step 3 the document under revision is still in the list; step 4 the preview does not count the draft never approved

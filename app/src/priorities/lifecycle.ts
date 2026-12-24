@@ -38,7 +38,8 @@ import { orgsOf } from "../improvement/initiativeModel";
 import type { Initiative } from "../improvement/initiativeModel";
 import { rememberBoardOrigin } from "../improvement/boardOrigin";
 import { popupTabFor, rememberPopupTab } from "../sessionView";
-import { promptChoice, promptConfirm, promptUnsaved } from "../prompts";
+import { guardSave, promptChoice, promptConfirm, promptUnsaved } from "../prompts";
+import { lastWins } from "../saver";
 import { initiativeRow, initiativeRowHead, rowRank, yearOfPeriod } from "../improvement/initiativeRow";
 import { offerStepMessage } from "./stepMessage";
 import { openOwn } from "./actionsTabModel";
@@ -539,6 +540,7 @@ async function mountPrimaryCard(
     const card = el("div", `app-cp-ov-chartercard${cardType === "MetricsCard" ? " app-cp-ov-chartercard-scroll" : ""}`);
     host.appendChild(card);
     const rowId = row?.id ?? "";
+    const cardDoc = lastWins((v: { outputJson: string; tileSvg: string }) => saveCard(rowId, v.outputJson, v.tileSvg));
     mounter({
       host: card,
       title,
@@ -557,12 +559,14 @@ async function mountPrimaryCard(
       viewer: who.actor,
       onSave: (outputJson, tileSvg) => {
         if (!canEdit || rowId === "") return;
-        void saveCard(rowId, outputJson, tileSvg);
+        void guardSave(`card|${rowId}`, `“${slot.title || cardType}”`, cardDoc.put({ outputJson, tileSvg }), cardDoc.retry);
       },
       onTile: () => undefined,
       onActions: (actions) => {
         if (!canEdit) return;
-        void upsertActions(actions, i.boardId);
+        // its whole list: only what changed on it is written
+        const send = () => upsertActions(actions, i.boardId, { onlyChanged: true });
+        void guardSave(`actions|${i.boardId}:${slot.cardId}`, `actions on “${slot.title || cardType}”`, send(), send);
       },
     });
   };

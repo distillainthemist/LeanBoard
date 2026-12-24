@@ -28,7 +28,8 @@ import { getBoard } from "../store/boards";
 import { parseManifest } from "../store/mappers";
 import { appPalettes } from "../store/config";
 import { listDrivers } from "../store/valueDrivers";
-import { applySeries, latestSeriesCell, listSeries } from "../store/series";
+import { guardSave } from "../prompts";
+import { applySeries, latestSeriesCell, listSeries, retrySeries } from "../store/series";
 import { staleWords } from "./staleMetric";
 import { staleTag } from "./staleMark";
 import { parseDay } from "../../../shared/schema/buckets";
@@ -286,14 +287,14 @@ export function mountMetricsCard(opts: CardMount & { source?: MetricsCardSource 
         if (r.driver && r.tracking) {
           const strip = (p: { id: string; date: string; value: number; shift?: string; label?: string }) => ({ ...p, id: p.id.startsWith(prefix) ? p.id.slice(prefix.length) : p.id });
           const { put, del } = driverDiffStatePoints(lastPoints.map(strip), next.map(strip), r.tracking);
-          void applySeries(r.loc.boardId, r.loc.cardId, put, del).catch((err) => console.warn("metrics card save failed", err));
+          void guardSave(`series|${r.loc.boardId}|${r.loc.cardId}`, `“${r.m.name}”`, applySeries(r.loc.boardId, r.loc.cardId, put, del), () => retrySeries(r.loc.boardId, r.loc.cardId));
         } else if (r.driver) {
           const strip = (p: { id: string; date: string; value: number; shift?: string }) => ({ ...p, id: p.id.startsWith(prefix) ? p.id.slice(prefix.length) : p.id });
           const { put, del } = driverDiffPoints(lastPoints.map(strip), next.map(strip));
-          void applySeries(r.loc.boardId, r.loc.cardId, put, del).catch((err) => console.warn("metrics card save failed", err));
+          void guardSave(`series|${r.loc.boardId}|${r.loc.cardId}`, `“${r.m.name}”`, applySeries(r.loc.boardId, r.loc.cardId, put, del), () => retrySeries(r.loc.boardId, r.loc.cardId));
         } else if (!r.tracking) {
           const { put, del } = diffPoints(lastPoints, next);
-          void applySeries(r.loc.boardId, r.loc.cardId, put, del).catch((err) => console.warn("metrics card save failed", err));
+          void guardSave(`series|${r.loc.boardId}|${r.loc.cardId}`, `“${r.m.name}”`, applySeries(r.loc.boardId, r.loc.cardId, put, del), () => retrySeries(r.loc.boardId, r.loc.cardId));
         }
         lastPoints = next;
       },

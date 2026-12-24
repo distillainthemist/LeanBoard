@@ -1573,8 +1573,12 @@ export class ProcessMapEditor {
 
   private handleKey(e: KeyboardEvent): void {
     if (this.readOnly) return;
-    const tag = (document.activeElement && document.activeElement.tagName) || "";
-    if (tag === "INPUT" || tag === "TEXTAREA" || tag === "SELECT") return;
+    // the key is heard on the WINDOW: never act for a map that has left
+    // the page, nor while someone types in a rich-text box
+    if (!this.root.isConnected) return;
+    const at = document.activeElement as HTMLElement | null;
+    const tag = at?.tagName ?? "";
+    if (tag === "INPUT" || tag === "TEXTAREA" || tag === "SELECT" || at?.isContentEditable === true) return;
     if ((e.key === "Delete" || e.key === "Backspace") && this.selected) {
       e.preventDefault();
       this.deleteSelection();

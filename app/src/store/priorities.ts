@@ -403,7 +403,8 @@ export async function saveAssignment(a: PriorityAssignment, data: CascadeData): 
     ben_reason: a.reason,
     ben_decidedbyid: a.decidedById,
     ben_decidedbyname: a.decidedByName,
-    ben_decidedat: a.decidedAt !== "" ? a.decidedAt : undefined,
+    // null clears it (proposed again); undefined left the old decision's date
+    ben_decidedat: (a.decidedAt !== "" ? a.decidedAt : null) as unknown as string | undefined,
     ben_childpriorityid: a.childPriorityId,
     "ben_Priority@odata.bind": `/ben_ltkpriorities(${priority.rowId})`,
   } as never;

@@ -22,6 +22,8 @@ import { currentViewer, detectHost } from "../runtime";
 import { readTaskCount } from "../taskBadge";
 import { tabFronted } from "../store/changes";
 import { actionsForViewer, actionsRaisedBy, openActions, openActionsInOrg, upsertActions } from "../store/actions";
+import { track } from "../store/inflight";
+import { guardSave } from "../prompts";
 import { scopeToken } from "../actions/orgStamp";
 import { canViewBoard, listBoards } from "../store/boards";
 import { selfHealCatalog } from "../store/catalog";
@@ -289,8 +291,17 @@ export function mountHub(parent: HTMLElement): () => void {
       onSelectMeeting: (inst) => {
         window.location.hash = `#/board/${inst.boardId}/${encodeURIComponent(inst.iso)}`;
       },
-      onActions: (all) =>
-        hosted ? void upsertActions(all) : console.log("demo: actions", all),
+      // the ONE action a person touched (2026-12-25); a save that fails is
+      // said, with a way to try it again
+      onActions: (changed) => {
+        if (!hosted) {
+          console.log("demo: actions", changed);
+          return;
+        }
+        const send = () => track(upsertActions(changed));
+        const words = (changed[0]?.description || changed[0]?.issue || "your action").slice(0, 60);
+        void guardSave(`action|${changed.map((a) => a.id).join(",")}`, `“${words}”`, send(), send);
+      },
       // the Actions tab scoped to another person or an organisation
       // (Ben, 2026-09-23): a person = their assigned actions; an org =
       // every open action assigned to anyone PLACED there (site →

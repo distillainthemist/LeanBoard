@@ -28,6 +28,9 @@ export async function applySeries(boardId: string, cardId: string, put: SeriesCe
   for (const c of del) cells.delete(k(boardId, cardId, c));
   console.log("applySeries", boardId, cardId, put, del);
 }
+export async function retrySeries(): Promise<void> {
+  /* nothing fails here */
+}
 export async function latestSeriesCell(boardId: string, cardId: string, key = ""): Promise<SeriesCell | null> {
   const mine = [...cells.values()].filter((c) => c.boardId === boardId && c.cardId === cardId && c.value !== "" && (key !== "" ? c.key === key : !c.key.startsWith("spec:")));
   mine.sort((a, b) => (a.date + a.shift < b.date + b.shift ? -1 : 1));

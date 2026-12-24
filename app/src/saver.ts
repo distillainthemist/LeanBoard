@@ -59,3 +59,40 @@ export function saver(opts: {
     flush: fire,
   };
 }
+
+/** One write at a time, and always the NEWEST value (2026-12-25). Two
+ *  saves of one card could travel together and land the wrong way round;
+ *  now what is asked for while one travels waits, and only the last of
+ *  it is written. A value that fails is kept, unless a newer one has
+ *  come, for the next `put` or for `retry`. */
+export function lastWins<T>(write: (value: T) => Promise<unknown>): { put: (value: T) => Promise<void>; retry: () => Promise<void> } {
+  let waiting: { value: T } | null = null;
+  let running: Promise<void> | null = null;
+  const run = async (): Promise<void> => {
+    while (waiting) {
+      const taken: { value: T } = waiting;
+      waiting = null;
+      try {
+        await write(taken.value);
+      } catch (err) {
+        waiting ??= taken;
+        throw err;
+      }
+    }
+  };
+  const start = (): Promise<void> => {
+    if (!running) {
+      running = run().finally(() => {
+        running = null;
+      });
+    }
+    return running;
+  };
+  return {
+    put: (value) => {
+      waiting = { value };
+      return start();
+    },
+    retry: () => (waiting || running ? start() : Promise.resolve()),
+  };
+}

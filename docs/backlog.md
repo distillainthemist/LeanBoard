@@ -5,6 +5,41 @@ its decision date and enough context to pick it up cold. The phase plans
 (`leanboard-phase5-plan.md`, `leanboard-standard-documents-plan.md`)
 stay the design detail; this is the queue.
 
+## Built, not released: work that could be lost (Ben, 2026-12-25)
+
+From the end-to-end review Ben asked for on 2026-12-25 ("Yes please" to
+items 1 to 6 and 14). App-only, no column. UAT-ACT-028, UAT-RIT-062,
+UAT-DOC-157.
+
+| # | What was wrong | Now |
+|---|----------------|-----|
+| 1 | One tick re-saved the whole list and undid colleagues' changes to other actions | Only the changed action is written, and only what this screen changed on it. Measured in the harness, 40 actions: 80 calls and 12.2 s before; 2 calls and 0.26 s after |
+| 2 | A removed due or start date came back | It is cleared. The same fault on a priority's decision date is mended with it |
+| 3 | A refused save read "saved", or said nothing | A bar names it, with "Try again" |
+| 4 | Two quick taps on a mark could save the first | One batch at a time for a card, the last tap kept |
+| 5 | A process map you had left still heard Delete | Every card is shut down when it is left |
+| 6 | The register's export and the bulk change ignored "Show only approved"; a refused library read as finished; opening a revision's draft dropped it from the list | One rule on every road; the export says it is INCOMPLETE and names the library |
+| 14 | The hub's action rows were squashed past about seven (new in v0.113.0) | They keep their height |
+
+**The review's other findings, NOT decided, in the order proposed:**
+
+- *Speed.* 7, a board downloads every past meeting's cards and uses one
+  meeting's; 8, a board's five reads run one after another; 9, the hub's
+  three waits, and every initiative's actions read twice; 10, opening
+  and closing a meeting works card by card; 11, a card's edit is saved
+  twice; 12, Documents loads twice; 13, the document tasks' answer is
+  thrown away. A load time readout on the hub and boards comes first, so
+  production can be measured.
+- *Phone.* 15, Priorities and Documents stack their filters; 16, a
+  priority popup's pillar chip sits under its buttons; 17, the complete
+  circle is 24 px; 18, a swipe on the kanban moves cards.
+- *Use.* 19, lists jump to the top after a tick; 20, tiles, marks and
+  register rows cannot be reached by keyboard. "Fewer steps" is planned
+  work and is walked first.
+- *Noticed while building:* an edit made within about half a second of
+  closing the browser is lost, since nothing saves when the app is
+  hidden.
+
 ## Released in v0.113.0 (2026-12-24)
 
 **The hub's Actions tab and the personal plan, the 2026-12-24 issue
@@ -259,6 +294,11 @@ for each what two people at once would lose, and propose what to do
 about those that lose something. The series-backed cards (one row a
 value) and the actions are expected to be safe; that is to be shown,
 not assumed.
+
+**2026-12-25:** the actions were NOT safe, and are now (above): of one
+action, two people keep what the other did not touch; on the same field
+the later save stands. The dated series is safe by cell. Still open: the
+cards kept in one record.
 
 ## Released in v0.112.0 (2026-12-22)
 

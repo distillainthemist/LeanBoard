@@ -5426,6 +5426,9 @@ export function mountDocs(
         revEditorsInternal,
       ].filter((f) => f !== "" && carried.has(f));
       fields.push("CheckoutUser");
+      // the version tells a revision of an approved document from a draft
+      // never approved (docs/inForce.ts)
+      fields.push(VERSION_FIELD);
       // a freshly created grant column may exist on the LIST before the
       // library CONFIG learns it — for standards, ask for it anyway and
       // fall back to carried-only if the optimistic guess 400s (a stale
@@ -5469,7 +5472,11 @@ export function mountDocs(
       // the row leaves the list, as a refresh would do (2026-10-26
       // report 7) — unless a task or link scope is showing it on purpose
       const stage = stageOfRow(row);
-      if (onlyApproved && taskFilter === null && statusInternal !== "" && lib?.libType === "standard" && stage !== "" && stage !== "approved" && list !== null && list.rows().includes(row)) {
+      // …by the ONE rule (`applyNonCurrent`, docs/inForce.ts). Until
+      // 2026-12-25 this asked for "approved" by name, so opening the
+      // draft of a revision, which the list keeps on purpose, dropped it
+      // from the list and called it "no longer approved"
+      if (lib?.libType === "standard" && stage !== "" && applyNonCurrent([row]).length === 0 && list !== null && list.rows().includes(row)) {
         list.setRows(list.rows().filter((r) => r !== row));
         status.textContent = `“${row.name}” is now ${stage === "superseded" ? "superseded" : stage === "obsolete" ? "obsolete" : "no longer approved"} — untick “Show only approved” in ⋮ to see it.`;
       } else list?.setRows(list.rows());
@@ -5945,6 +5952,9 @@ export function mountDocs(
      *  feed was asked by name, and two terms can share one (report 5). */
     const keepsByTerm = (r: DocRow): boolean =>
       filters.length === 0 || matchesTermFilters(r.values, filters.map((f) => ({ cols: f.col === "" ? [...orgCols] : [f.col], ids: f.ids })));
+    /** What `applyNonCurrent` reads off a row: a query whose rows go
+     *  through it asks for these, or every row reads as having no status. */
+    const nonCurrentFields = (carried: Set<string>): string[] => (statusInternal !== "" && carried.has(statusInternal) ? [statusInternal, VERSION_FIELD] : [VERSION_FIELD]);
     const applyNonCurrent = (rows: DocRow[]): DocRow[] => {
       if (!onlyApproved || taskFilter !== null || !statusCol) return rows;
       // "Show only approved" = has an approved version in force
@@ -6718,6 +6728,7 @@ export function mountDocs(
           fields: [
             ...new Set([
               ...fields.filter((i) => carried.has(i) || KEPT_SYSTEM_FIELDS.has(i) || i === "CheckoutUser"),
+              ...nonCurrentFields(carried),
               // filtered columns ride along for their term ids
               ...filters.flatMap((f) => (f.col === "" ? [...orgCols] : [f.col])).filter((i) => carried.has(i)),
             ]),
@@ -6728,7 +6739,9 @@ export function mountDocs(
         for (;;) {
           const page = await renderListPage(app.siteUrl, lib.listId, viewXml, next);
           if (page.error !== "") return { rows, capped: false, error: page.error };
-          for (const r of page.rows) {
+          // "Show only approved" as the screen applies it: a draft never
+          // approved is not in this set (2026-12-25)
+          for (const r of applyNonCurrent(page.rows)) {
             if (!keepsByTerm(r)) continue; // the name matched, the term did not
             if (rows.length >= cap) return { rows, capped: true, error: "" };
             rows.push({ row: r, lib });
@@ -6795,6 +6808,7 @@ export function mountDocs(
           .map((i) => ({ internal: i, label: labelOf(i) }));
         const rows: string[][] = [];
         let truncated = false;
+        const refused: string[] = [];
         // RLDAS, like the register (C3b): FieldValuesAsText renders
         // taxonomy as WssIds and drops whole columns depending on the
         // projection, so the old export could differ from the screen
@@ -6819,6 +6833,7 @@ export function mountDocs(
             fields: [
               ...new Set([
                 ...cols.map((c) => c.internal).filter((i) => carried.has(i) || KEPT_SYSTEM_FIELDS.has(i)),
+                ...nonCurrentFields(carried),
                 // filtered columns ride along for their term ids
                 ...filters.flatMap((f) => (f.col === "" ? [...orgCols] : [f.col])).filter((i) => carried.has(i)),
               ]),
@@ -6828,7 +6843,12 @@ export function mountDocs(
           let next = "";
           for (;;) {
             const page = await renderListPage(app.siteUrl, lib.listId, viewXml, next);
-            for (const r of page.rows) {
+            // a refused page used to end this library in silence, and the
+            // short list was reported as the whole one (2026-12-25)
+            if (page.error !== "") refused.push(lib.config.title || lib.name);
+            // "Show only approved" as the screen applies it: until
+            // 2026-12-25 drafts never approved reached the file
+            for (const r of applyNonCurrent(page.rows)) {
               if (!keepsByTerm(r)) continue; // the name matched, the term did not
               if (rows.length >= EXPORT_CAP) {
                 truncated = true;
@@ -6857,7 +6877,7 @@ export function mountDocs(
         a.click();
         URL.revokeObjectURL(a.href);
         exporting = false;
-        status.textContent = `${rows.length} row(s) exported${truncated ? ` — capped at ${EXPORT_CAP}` : ""}`;
+        status.textContent = `${rows.length} row(s) exported${truncated ? ` — capped at ${EXPORT_CAP}` : ""}${refused.length > 0 ? `. INCOMPLETE: SharePoint did not return all of ${refused.join(", ")}. Export again before relying on this file` : ""}`;
       })();
     };
     /** Pick the view's columns from the library's available set — the
@@ -7072,8 +7092,7 @@ export function mountDocs(
       );
       item(
         "Export register (CSV)",
-        "Every document in the current scope with its configured columns " +
-          "(search text is not applied).",
+        "Every document this view shows, with its columns. The search and the filters apply.",
         exportRegister
       );
       if (docAdmin() || superHere()) {

@@ -2515,3 +2515,32 @@ one-shot copy of it.
 | Requirements disposition | [bba-dms-gap-analysis.md](bba-dms-gap-analysis.md) |
 | Decisions & queue | [backlog.md](backlog.md) |
 | Dev-environment operating rules | [../CLAUDE.md](../CLAUDE.md) |
+
+## Saving what a person changed (2026-12-25)
+
+- **Actions** (`store/actions.ts` `upsertActions`, the one write path).
+  The store keeps each action AS IT WAS READ, by object and then by id.
+  A caller that hands over its whole list (every card) passes
+  `onlyChanged`: an action equal to its baseline is neither read nor
+  written (`sameAction`). One that is written reads its row first, and
+  each group of fields this screen did not touch takes the row's value
+  (`keepOthersChanges`, `shared/schema/actions.ts`); parts and comments
+  keep their own merges, history is the union of both. Writes to one
+  action go one at a time. It returns how many rows were written. The
+  hub sends the one action touched.
+- **Dates.** A removed `ben_start`, `ben_due` or `ben_verifiedat` is
+  sent as `null`; `undefined` is not sent at all.
+- **Marks and readings** (`store/series.ts` `applySeries`). One batch at
+  a time for a card. What is tapped while one travels waits, and only
+  the last value of each cell is then written. Cells that fail are kept
+  and go with the card's next write or with `retrySeries`.
+- **A card's document** (`store/cards.ts` `saveCard`, through `lastWins`
+  in `saver.ts`): one write at a time, the newest value last. The record
+  is still written WHOLE: two people in one card is open, `backlog.md`.
+- **A refused save.** Dataverse resolves a refused write with
+  `success: false`; each of the writes above throws on it. `guardSave`
+  (`prompts.ts`) names what was not saved in one bar at the foot of the
+  window, with "Try again" and "Dismiss".
+- **Leaving a card.** Every mounter in `cardRegistry.ts` calls its
+  editor's `destroy()` (`shutDown`), so nothing it listened for on the
+  window outlives it.

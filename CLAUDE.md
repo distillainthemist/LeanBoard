@@ -1139,6 +1139,20 @@ workflow (the asset is replaced) and import again.
   grey hint in a box says what the box is FOR, never a made-up entry.
   A table change updates `docs/architecture.md` in the SAME commit;
   piece 3's columns went in without it.
+- **A save writes what the person changed, and a refused one is said**
+  (2026-12-25, from the end-to-end review). One tick on the hub re-saved
+  forty actions and put back a colleague's wording on another. A caller
+  with a whole list passes `onlyChanged` to `upsertActions`; never add a
+  second write path for actions. A cleared date is `null`: the SDK drops
+  `undefined`, and the old value comes back. Marks go through
+  `applySeries`, never a service call of their own. A save a person makes
+  by editing goes through `guardSave` (`prompts.ts`); a `console.warn` is
+  not telling anyone. A mounter calls its editor's `destroy()`: emptying
+  the host leaves listeners on the window. A list that is a flex column
+  with a height limit gives its children `flex-shrink: 0`, or they are
+  squeezed before it scrolls. "Show only approved" is `applyNonCurrent`
+  on EVERY road rows arrive by, and the query asks for the fields it
+  reads (`nonCurrentFields`).
 - **One rule, applied everywhere it matters.** A rule that must hold
   for every action or every card lives in ONE pure function and is
   applied at the screen for an honest picture AND at the store's

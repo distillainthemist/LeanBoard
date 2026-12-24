@@ -52,7 +52,8 @@ import {
   parseConditionsInput,
   serializeConditions,
 } from "../../controls/ConditionsCard/types";
-import { applySeries, hasAnySeries, listSeries } from "./store/series";
+import { applySeries, hasAnySeries, listSeries, retrySeries } from "./store/series";
+import { guardSave } from "./prompts";
 import { EMPTY_SPEC_SERIES, isSpecSeriesKey } from "../../shared/schema/specSeries";
 import type { Cadence, DriverTracking, NodeFormat } from "./improvement/vdt/model";
 import { DEFAULT_ROWS_CARD } from "../../shared/schema/specSeries";
@@ -68,6 +69,7 @@ import {
   ratingsFromCells,
   sumsByKey,
   trailingWindow,
+  type SeriesCell,
 } from "./store/seriesMap";
 import { driverDiffPoints, driverPointsFromCells, listSpecSeries } from "./store/driverSeries";
 import { driverDiffStatePoints, driverStatePointsFromCells } from "./improvement/vdt/model";
@@ -485,6 +487,24 @@ function stamped(opts: CardMount, actions: LtkAction[]): LtkAction[] {
   );
 }
 
+/** A card's marks and readings are written, and a failure is said (until
+ *  2026-12-25 it was a line in the console). The store keeps what failed
+ *  and sends it with the card's next write, or on "Try again". */
+export function saveReadings(card: { boardId: string; cardId: string; title: string }, put: SeriesCell[], del: SeriesCell[] = []): void {
+  if (put.length + del.length === 0) return;
+  void guardSave(`series|${card.boardId}|${card.cardId}`, card.title !== "" ? `“${card.title}”` : "a reading", applySeries(card.boardId, card.cardId, put, del), () => retrySeries(card.boardId, card.cardId));
+}
+
+/** A card is left: its editor is shut down (listeners on the window, its
+ *  observers and timers) and then its host is emptied. Until 2026-12-25
+ *  most mounters only emptied the host: a process map went on hearing
+ *  the Delete key, and removed its selected shape from the card nobody
+ *  was looking at any more. */
+const shutDown = (opts: Pick<CardMount, "host">, editor: { destroy: () => void }) => (): void => {
+  editor.destroy();
+  opts.host.replaceChildren();
+};
+
 /**
  * Per-element action management for the SVG editors (Fishbone causes,
  * Process-map nodes) — the manage/raise dialog reached through their
@@ -546,9 +566,7 @@ const REGISTRY: Record<string, CardMounter> = {
         edited = true;
         const { put, del } = diffRatings(lastMap, env2.data.ratings);
         lastMap = { ...env2.data.ratings };
-        void applySeries(opts.boardId, opts.cardId, put, del).catch((err) =>
-          console.warn("sqdpc series save failed", err)
-        );
+        saveReadings(opts, put, del);
         s.save(serializeSqdpc({ ...env2, data: { ...env2.data, ratings: {} } }));
         opts.onActions(stamped(opts, actions));
       },
@@ -593,7 +611,7 @@ const REGISTRY: Record<string, CardMounter> = {
         console.warn("sqdpc series load failed", err);
       }
     })();
-    return () => opts.host.replaceChildren();
+    return shutDown(opts, editor);
   },
   // Series card: ratings live in the Card Series table, windowed to the
   // meeting instance's date. The document is kept only as the tile-svg
@@ -621,9 +639,7 @@ const REGISTRY: Record<string, CardMounter> = {
         edited = true;
         const { put, del } = diffRatings(lastMap, env2.data.ratings as Record<string, string>);
         lastMap = { ...(env2.data.ratings as Record<string, string>) };
-        void applySeries(opts.boardId, opts.cardId, put, del).catch((err) =>
-          console.warn("conditions series save failed", err)
-        );
+        saveReadings(opts, put, del);
         // tiny doc save carries the fresh tile svg; ratings stay in rows
         s.save(serializeConditions({ ...env2, data: { ratings: {} } }));
         opts.onActions(stamped(opts, actions));
@@ -663,7 +679,7 @@ const REGISTRY: Record<string, CardMounter> = {
         console.warn("conditions series load failed", err);
       }
     })();
-    return () => opts.host.replaceChildren();
+    return shutDown(opts, editor);
   },
   FiveWhys: (opts) => {
     const s = saver(opts);
@@ -683,7 +699,7 @@ const REGISTRY: Record<string, CardMounter> = {
       disableActions: actionsOff(opts),
     });
     editor.setEnvelope(parseFiveWhys(opts.outputJson).envelope, opts.actions);
-    return () => opts.host.replaceChildren();
+    return shutDown(opts, editor);
   },
   FaultTree: (opts) => {
     const s = saver(opts);
@@ -703,7 +719,7 @@ const REGISTRY: Record<string, CardMounter> = {
       disableActions: actionsOff(opts),
     });
     editor.setEnvelope(parseFaultTree(opts.outputJson).envelope, opts.actions);
-    return () => opts.host.replaceChildren();
+    return shutDown(opts, editor);
   },
   BenefitEffort: (opts) => {
     const s = saver(opts);
@@ -726,7 +742,7 @@ const REGISTRY: Record<string, CardMounter> = {
       br: cfgStr(opts, "quadBR"),
     });
     editor.setEnvelope(parseBenefitEffort(opts.outputJson).envelope, opts.actions);
-    return () => opts.host.replaceChildren();
+    return shutDown(opts, editor);
   },
   RiskMatrix: (opts) => {
     const s = saver(opts);
@@ -743,7 +759,7 @@ const REGISTRY: Record<string, CardMounter> = {
     editor.setReadOnly(opts.readOnly);
     editor.setDisableActions(actionsOff(opts));
     editor.setEnvelope(parseRiskMatrix(opts.outputJson).envelope, opts.actions);
-    return () => opts.host.replaceChildren();
+    return shutDown(opts, editor);
   },
   Raci: (opts) => {
     const s = saver(opts);
@@ -760,7 +776,7 @@ const REGISTRY: Record<string, CardMounter> = {
     editor.setReadOnly(opts.readOnly);
     editor.setDisableActions(actionsOff(opts));
     editor.setEnvelope(parseRaci(opts.outputJson).envelope, opts.actions);
-    return () => opts.host.replaceChildren();
+    return shutDown(opts, editor);
   },
   SkillsMatrix: (opts) => {
     const s = saver(opts);
@@ -777,7 +793,7 @@ const REGISTRY: Record<string, CardMounter> = {
     editor.setReadOnly(opts.readOnly);
     editor.setDisableActions(actionsOff(opts));
     editor.setEnvelope(parseSkills(opts.outputJson).envelope, opts.actions);
-    return () => opts.host.replaceChildren();
+    return shutDown(opts, editor);
   },
   AgendaCard: (opts) => {
     const s = saver(opts);
@@ -794,7 +810,7 @@ const REGISTRY: Record<string, CardMounter> = {
     editor.setReadOnly(opts.readOnly);
     editor.setDisableActions(actionsOff(opts));
     editor.setEnvelope(parseAgenda(opts.outputJson).envelope, opts.actions);
-    return () => opts.host.replaceChildren();
+    return shutDown(opts, editor);
   },
   HeatmapCard: (opts) => {
     const s = saver(opts);
@@ -812,7 +828,7 @@ const REGISTRY: Record<string, CardMounter> = {
     editor.setDisableActions(actionsOff(opts));
     editor.setImage(cfgStr(opts, "image"));
     editor.setEnvelope(parseHeatmap(opts.outputJson).envelope, opts.actions);
-    return () => opts.host.replaceChildren();
+    return shutDown(opts, editor);
   },
 
   // ---- envelope-only cards ----
@@ -877,9 +893,7 @@ const REGISTRY: Record<string, CardMounter> = {
               : diffPoints(lastPoints, env2.data.points);
         lastPoints = env2.data.points.map((p) => ({ ...p }));
         const loc = seriesLoc();
-        void applySeries(loc.boardId, loc.cardId, put, del).catch((err) =>
-          console.warn("kpi series save failed", err)
-        );
+        saveReadings({ ...loc, title: opts.title }, put, del);
         // the doc keeps target/spec/unit + tile svg; points live in rows
         s.save(serializeKpiTrend({ ...env2, data: { ...env2.data, points: [] } }));
       },
@@ -1031,7 +1045,7 @@ const REGISTRY: Record<string, CardMounter> = {
         console.warn("kpi series load failed", err);
       }
     })();
-    return () => opts.host.replaceChildren();
+    return shutDown(opts, editor);
   },
   // Documentation & links (2026-10-08): the board's curated links; on an
   // initiative board the working folder is pinned from the charter
@@ -1113,9 +1127,7 @@ const REGISTRY: Record<string, CardMounter> = {
         if (env.data.stateIndex !== lastStateIndex && opts.designTime !== true) {
           lastStateIndex = env.data.stateIndex;
           const label = states[env.data.stateIndex] ?? String(env.data.stateIndex);
-          void applySeries(opts.boardId, opts.cardId, [
-            { key: "state", date: instanceDay(opts.instanceWhen), shift: "-", value: label },
-          ]).catch((err) => console.warn("status log failed", err));
+          saveReadings(opts, [{ key: "state", date: instanceDay(opts.instanceWhen), shift: "-", value: label }]);
         }
         s.save(serializeStatusTile(env));
       },
@@ -1126,7 +1138,7 @@ const REGISTRY: Record<string, CardMounter> = {
     editor.setReadOnly(opts.readOnly);
     editor.setStates(states);
     editor.setEnvelope(parsed);
-    return () => opts.host.replaceChildren();
+    return shutDown(opts, editor);
   },
   // Series card: the bars sum each category's DAILY count rows over the
   // trailing paretoWindowDays ending on the meeting's date. Category
@@ -1156,9 +1168,7 @@ const REGISTRY: Record<string, CardMounter> = {
           return { key: id, date: day, shift: "-", value: String(next) };
         });
         if (put.length > 0) {
-          void applySeries(opts.boardId, opts.cardId, put).catch((err) =>
-            console.warn("pareto series save failed", err)
-          );
+          saveReadings(opts, put);
         }
         // the doc keeps definitions (counts zeroed) + unit + tile svg
         s.save(
@@ -1214,7 +1224,7 @@ const REGISTRY: Record<string, CardMounter> = {
         console.warn("pareto series load failed", err);
       }
     })();
-    return () => opts.host.replaceChildren();
+    return shutDown(opts, editor);
   },
   CaptureCard: (opts) => {
     const s = saver(opts);
@@ -1234,7 +1244,7 @@ const REGISTRY: Record<string, CardMounter> = {
       rows.titled
     );
     editor.setEnvelope(parseCapture(opts.outputJson).envelope);
-    return () => opts.host.replaceChildren();
+    return shutDown(opts, editor);
   },
   CanvasCard: (opts) => {
     const s = saver(opts);
@@ -1267,7 +1277,7 @@ const REGISTRY: Record<string, CardMounter> = {
       editor.setDesignMode(true);
       opts.registerSelectField?.((id) => editor.selectField(id));
     }
-    return () => opts.host.replaceChildren();
+    return shutDown(opts, editor);
   },
   CanvasRollup: (opts) => {
     const s = saver(opts);
@@ -1326,6 +1336,7 @@ const REGISTRY: Record<string, CardMounter> = {
     void load();
     return () => {
       disposed = true;
+      editor.destroy();
       opts.host.replaceChildren();
     };
   },
@@ -1390,6 +1401,7 @@ const REGISTRY: Record<string, CardMounter> = {
     void load();
     return () => {
       disposed = true;
+      editor.destroy();
       opts.host.replaceChildren();
     };
   },
@@ -1460,7 +1472,7 @@ const REGISTRY: Record<string, CardMounter> = {
     editor.setReadOnly(opts.readOnly);
     editor.setDisableActions(opts.readOnly || actionsOff(opts));
     editor.setModel(modelOf());
-    return () => opts.host.replaceChildren();
+    return shutDown(opts, editor);
   },
   ProcessMap: (opts) => {
     const s = saver(opts);
@@ -1494,7 +1506,7 @@ const REGISTRY: Record<string, CardMounter> = {
     if (mapType !== "") editor.setMode(mode);
     editor.setReadOnly(opts.readOnly);
     editor.setModel(env.data, true);
-    return () => opts.host.replaceChildren();
+    return shutDown(opts, editor);
   },
 
   // ---- action surfaces (the actions table IS the document) ----
@@ -1605,7 +1617,7 @@ const REGISTRY: Record<string, CardMounter> = {
     );
     editor.setViewer({ whoId: opts.viewer.whoId, who: opts.viewer.who });
     editor.setActions(opts.actions.filter((a) => a.escalated));
-    return () => opts.host.replaceChildren();
+    return shutDown(opts, editor);
   },
 
   // ---- display-only ----
@@ -1796,7 +1808,7 @@ const REGISTRY: Record<string, CardMounter> = {
       view.setPresentMode(false, presentKey);
       view.setUrl(embedUrl);
     }
-    return () => opts.host.replaceChildren();
+    return shutDown(opts, view);
   },
 };
 

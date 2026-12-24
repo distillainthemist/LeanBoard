@@ -330,6 +330,12 @@ export const LEANHUB_CSS = `
 /* an action is drawn by the shared row (.ltk-action-row, baseCss): the
    hub has no row styles of its own since 2026-12-23 */
 .ltk-lh-actions .ltk-action-row { min-height: 44px; border-radius: 8px; }
+/* nothing in the list shrinks: it is a column with a height limit, which
+   squeezes its children to their minimum BEFORE it scrolls. Past about
+   seven actions every row was 44px high whatever it held, and on a phone
+   who, the due date and the pencil went behind the next row (2026-12-25;
+   the shape of the search lists' fault, issue 5 of 2026-12-24) */
+.ltk-lh-actions > * { flex-shrink: 0; }
 
 /* ---- settings tab ---- */
 .ltk-lh-form {

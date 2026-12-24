@@ -760,7 +760,8 @@ describe("the card's mount applies what its editor supports", () => {
   }
 
   it("writes nothing to the series at design time", () => {
-    expect(mountSrc).toMatch(/if \(live\) void applySeries/);
+    expect(mountSrc).toMatch(/if \(live\) void guardSave\([^\n]*applySeries\(/);
+    expect(mountSrc.match(/applySeries\(/g)).toHaveLength(1);
   });
 });
 

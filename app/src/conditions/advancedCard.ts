@@ -27,7 +27,8 @@ import { nowIso, todayIso } from "../../../shared/schema/id";
 import { saver } from "../saver";
 import { getBoard } from "../store/boards";
 import { allSiteTeams, rosterPatternLibrary } from "../store/config";
-import { applySeries, listSeries, listSeriesByPrefix } from "../store/series";
+import { guardSave } from "../prompts";
+import { applySeries, listSeries, listSeriesByPrefix, retrySeries } from "../store/series";
 import { instanceDay } from "../store/seriesMap";
 
 
@@ -51,7 +52,7 @@ export function mountAdvancedConditions(opts: CardMount): () => void {
 
   const editor = new AdvancedConditionsEditor(opts.host, {
     onCells: (put, del) => {
-      if (live) void applySeries(opts.boardId, opts.cardId, put, del).catch((err) => console.warn("advanced conditions series save failed", err));
+      if (live) void guardSave(`series|${opts.boardId}|${opts.cardId}`, opts.title !== "" ? `“${opts.title}”` : "a mark", applySeries(opts.boardId, opts.cardId, put, del), () => retrySeries(opts.boardId, opts.cardId));
       // a tiny document save carries the fresh picture; the data stays in rows
       s.save(serializeAdvDoc({ ...doc, meta: { ...doc.meta, updated: nowIso() } }));
     },
