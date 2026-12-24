@@ -473,6 +473,19 @@ Observed, not requested, while reading:
   a stalled run of an absent colleague is out of sight); 3 by the
   controller's site (strains P7 and P4: a task with no site, and a
   controller with no site scope, need rules of their own); 4 nothing.
+- **Decided (Ben, 2026-12-24): "Option 1"**, the recommendation. For a
+  controller, "Open tasks" lists what she made or is assigned to; the
+  rest sit under "Other controllers' tasks (n)", opened by a press as
+  "Closed tasks" is; the button counts her own, and stays on show while
+  there is anything to open.
+- **Change:** `docs/ingestionModel.ts` (a pure split of a controller's
+  list into her own and the others'; `canSeeTask` itself unchanged) and
+  the popup in `docs/docsScreen.ts`.
+- **Data / schema impact:** none.
+- **Test cases:** EB's scenario: as a controller with one task of her
+  own and others made by a colleague: the button reads 1; the popup
+  lists hers; "Other controllers' tasks (n)" opens the rest and one of
+  them opens as before. As an assignee who is no controller: unchanged.
 
 (to be written as each is decided)
 
