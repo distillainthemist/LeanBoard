@@ -450,6 +450,30 @@ Observed, not requested, while reading:
   owner who is no admin: the same. As a participant: no button. On an
   initiative's board: no button.
 
+### [11] Document controllers see every ingestion task
+
+- **Underlying need:** EB, a controller at one site, opens "Ingestion
+  tasks" and reads through tasks that other controllers made for other
+  work. The button's count is theirs too, so it calls her to tasks that
+  are not hers.
+- **Root cause:** by design. `canSeeTask` (`docs/ingestionModel.ts`):
+  "Who sees a task: its assignees, its creator, and every controller."
+  `tasksForPanel` and `closedTasksForPanel` apply it for the popup and
+  for the count on the button (`docs/docsScreen.ts`). Confidence High.
+- **What the code check found:** the every-controller rule is what lets
+  a colleague see a run that has stalled and end it, or pick up a task
+  whose controller is away. The popup already folds one group away
+  under a heading that opens on a press ("Closed tasks (n)"). A task
+  may name a site, and a controller may have a site scope
+  (`docs/siteScope.ts`), but a task with no site would fall to nobody.
+- **Options offered:** 1 a controller's own tasks listed, the others
+  folded under a heading that opens, and the button counting her own
+  (fits P1, P3 and P2); 2 a controller sees only what she made or is
+  assigned to, as anyone else does (fits P1, conflicts with P3 and P5:
+  a stalled run of an absent colleague is out of sight); 3 by the
+  controller's site (strains P7 and P4: a task with no site, and a
+  controller with no site scope, need rules of their own); 4 nothing.
+
 (to be written as each is decided)
 
 ## Tranches and order
