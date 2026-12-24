@@ -799,6 +799,32 @@ managed solution first, then installs the app.
   the change (its code path is the old one, behind the new menu);
   SV's width of 1,158 px; the hosted store.
 
+### Tranche 3: the Advanced winning conditions card (issue 7)
+
+- `controls/AdvancedConditions/build.ts` (pure): `siteDiffers`,
+  `takeSite`. `app/src/conditions/advancedSettings.ts`: the builder
+  reads its board's site, says when the card's is another, and offers
+  "Use <site>"; the tree's load is one function (`loadTree`), used for
+  the first read and for the button. The running card is not changed.
+- **Settled while building, within the decision:** in an area that is
+  kept, a ROSTER's row is removed and chosen again. A roster is its own
+  site's, and an older roster's id is its position in the site's list,
+  so the old site's could be taken for a different roster of the new
+  one. A team's row stays where the new site has a team of that name
+  there; the plain row and rows made by hand stay; an area left with no
+  row gets its plain row. Headings made by hand are not touched. The
+  button's hover says all of this.
+- Tests: `advConditions.test.ts`, 91 (7 new; the builder's load test
+  reworded for `loadTree`). UAT-RIT-059 added.
+- **Seen before the push (the real card studio in the harness, real
+  presses):** the line "These areas are from Andoom. This board is at
+  Weipa." with "Use Weipa"; pressed, the line goes, Bake stays with its
+  team row and its row made by hand, Weipa's other team is offered,
+  Crushing is gone, "Safe to start" stays, the preview follows, and the
+  studio shows the change as unsaved. **Not seen:** a real replicated
+  meeting; a roster row (the harness sites have no rosters; the rule is
+  covered by the tests); the hosted store.
+
 ## The round on dev, and its one test walk
 
 | # | Test | Issue | Result |

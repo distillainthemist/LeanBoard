@@ -20,7 +20,7 @@
 import { clear, el } from "../../../shared/ui/dom";
 import { draggableRow } from "../../../shared/ui/dragList";
 import { areaKey } from "../../../shared/schema/teamRosters";
-import { addHandGroup, addHandRow, groupsFromTicks, hasChoice, inOrganisation, isHandGroup, patchGroup, patchRow, PlaceRef, removeGroup, removeRow, rowStillOffered, setChoice } from "../../../controls/AdvancedConditions/build";
+import { addHandGroup, addHandRow, groupsFromTicks, hasChoice, inOrganisation, isHandGroup, patchGroup, patchRow, PlaceRef, removeGroup, removeRow, rowStillOffered, setChoice, siteDiffers, takeSite } from "../../../controls/AdvancedConditions/build";
 import { RowChoice, rowChoices, SitePatternLike, SiteTeamLike } from "../../../controls/AdvancedConditions/rosters";
 import {
   ADV_FIELD_TYPES,
@@ -64,6 +64,8 @@ interface Tree {
 export function mountAdvancedSettings(o: AdvSettingsMount): void {
   let cfg = o.config;
   let tree: Tree | null = null;
+  /** The site of the board the card is on ("" until read, or none). */
+  let boardSite = "";
   const box = el("div", "app-ac-set");
   o.host.appendChild(box);
 
@@ -373,6 +375,29 @@ export function mountAdvancedSettings(o: AdvSettingsMount): void {
     box.appendChild(head);
     if (!tree) box.appendChild(el("div", "app-cp-muted", "Loading…"));
     else if (tree.site === "") box.appendChild(el("div", "app-cp-muted", "This board has no site. Add headings by hand from the menu."));
+    // the card's areas are another site's than its board's: a meeting
+    // made by "Replicate" and then moved to its own site (issue review
+    // 2026-12-24, issue 7). Said, with one button; never done unasked.
+    if (tree && siteDiffers(cfg, boardSite)) {
+      const line = el("div", "app-ac-othersite");
+      line.appendChild(el("span", "", `These areas are from ${cfg.site}. This board is at ${boardSite}.`));
+      const to = boardSite;
+      line.appendChild(
+        button(
+          "app-btn",
+          `Use ${to}`,
+          (b) => {
+            b.disabled = true;
+            void loadTree(to).then((next) => {
+              tree = next;
+              commit(takeSite(cfg, to, next.departments, (g) => rowChoices(g, next.patterns, next.teams)));
+            });
+          },
+          `Areas with the same name at ${to} are kept. The others are removed with their rows, and a roster's rows are chosen again. Conditions and fields stay.`
+        )
+      );
+      box.appendChild(line);
+    }
     const order = cfg.groups.slice();
     const list = el("div", "app-ac-groups");
     cfg.groups.forEach((g, i) => list.appendChild(groupCard(g, i, order)));
@@ -494,22 +519,30 @@ export function mountAdvancedSettings(o: AdvSettingsMount): void {
     });
   };
 
-  paint();
-  // the site's tree, its teams and its roster patterns: all cached reads
-  void (async () => {
+  // one site's tree, its teams and its roster patterns: all cached reads
+  const loadTree = async (site: string): Promise<Tree> => {
+    if (site === "") return { site: "", departments: [], patterns: [], teams: [] };
     try {
-      const [{ getBoard }, { siteTree }, { allSiteTeams, rosterPatternLibrary }] = await Promise.all([import("../store/boards"), import("../store/siteTree"), import("../store/config")]);
-      const site = cfg.site !== "" ? cfg.site : ((await getBoard(o.boardId).catch(() => null))?.site ?? "");
-      if (site === "") {
-        tree = { site: "", departments: [], patterns: [], teams: [] };
-      } else {
-        const [st, lib, teams] = await Promise.all([siteTree(site), rosterPatternLibrary().catch(() => ({}) as Record<string, SitePatternLike[]>), allSiteTeams().catch(() => ({}) as Record<string, SiteTeamLike[]>)]);
-        tree = { site, departments: st.departments, patterns: lib[site] ?? [], teams: teams[site] ?? [] };
-      }
+      const [{ siteTree }, { allSiteTeams, rosterPatternLibrary }] = await Promise.all([import("../store/siteTree"), import("../store/config")]);
+      const [st, lib, teams] = await Promise.all([siteTree(site), rosterPatternLibrary().catch(() => ({}) as Record<string, SitePatternLike[]>), allSiteTeams().catch(() => ({}) as Record<string, SiteTeamLike[]>)]);
+      return { site, departments: st.departments, patterns: lib[site] ?? [], teams: teams[site] ?? [] };
     } catch (err) {
       console.warn("advanced conditions settings: the site's tree failed to load", err);
-      tree = { site: cfg.site, departments: [], patterns: [], teams: [] };
+      return { site, departments: [], patterns: [], teams: [] };
     }
+  };
+
+  paint();
+  void (async () => {
+    try {
+      const { getBoard } = await import("../store/boards");
+      boardSite = (await getBoard(o.boardId).catch(() => null))?.site ?? "";
+    } catch {
+      boardSite = "";
+    }
+    // the card's own site decides what it shows; the board's only when
+    // the card has none yet
+    tree = await loadTree(cfg.site !== "" ? cfg.site : boardSite);
     // ALWAYS repaint: the studio keeps this pane out of the page until
     // "Card specific" is opened, and a load that finished before then
     // was dropped, leaving "Loading…" for good (Ben, test 1, 2026-12-21)

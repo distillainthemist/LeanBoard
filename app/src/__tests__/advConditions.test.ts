@@ -538,7 +538,7 @@ describe("how much fits", () => {
 // ---- the site's rosters, and what the builder does to the settings ----
 
 import { cardDayStart, hasCarried, rowChoices, rowRosters, teamsUnder, withLiveGrains } from "../../../controls/AdvancedConditions/rosters";
-import { addHandGroup, addHandRow, groupsFromTicks, hasChoice, inOrganisation, removeRow, rowStillOffered, setChoice } from "../../../controls/AdvancedConditions/build";
+import { addHandGroup, addHandRow, groupsFromTicks, hasChoice, inOrganisation, removeRow, rowStillOffered, setChoice, siteDiffers, takeSite } from "../../../controls/AdvancedConditions/build";
 
 const PATTERNS = [
   { id: "p1", name: "Continuous", pattern: "2D-2N-4O", baseDate: "2026-12-01", crews: ["A", "B", "C", "D"], dayStart: "07:00" },
@@ -771,7 +771,10 @@ describe("the card's mount applies what its editor supports", () => {
 describe("the builder's load", () => {
   it("repaints whether or not its pane is in the page", () => {
     expect(builderSrc).not.toMatch(/box\.isConnected/);
-    expect(builderSrc).toMatch(/tree = \{ site: cfg\.site[^\n]*\n\s*\}\n(\s*\/\/[^\n]*\n)*\s*paint\(\);/);
+    // the load cannot throw (loadTree answers an empty tree), and the
+    // repaint follows it with nothing between that could skip it
+    expect(builderSrc).toMatch(/tree = await loadTree\([^\n]*\n(\s*\/\/[^\n]*\n)*\s*paint\(\);/);
+    expect(builderSrc).toMatch(/const loadTree = async \(site: string\): Promise<Tree> => \{[\s\S]*?\} catch \(err\) \{[\s\S]*?return \{ site, departments: \[\], patterns: \[\], teams: \[\] \};/);
   });
 });
 
@@ -780,5 +783,79 @@ describe("the builder's load", () => {
 describe("the builder's redraw", () => {
   it("holds the pane's height while it is emptied and drawn again", () => {
     expect(builderSrc).toMatch(/box\.style\.minHeight = `\$\{box\.offsetHeight\}px`;\s*try \{\s*paintInto\(\);\s*\} finally \{\s*box\.style\.minHeight = "";/);
+  });
+});
+
+// A meeting made by "Replicate" keeps its cards word for word, the
+// card's stored site included, after its own site is changed (issue
+// review 2026-12-24, issue 7).
+describe("a card whose areas are another site's than its board's", () => {
+  const start = parseAdvConfig({ site: "Bell Bay", conditions: [{ id: "c1", name: "Safe" }], fields: [{ id: "f1", type: "text", label: "Notes" }] });
+  const bakeChoices = rowChoices(BAKE, PATTERNS, TEAMS);
+  // Bell Bay's card: Bake with a roster row, a team row and a hand row;
+  // Green with its plain row; a heading made by hand
+  let card = groupsFromTicks(start, [BAKE, { department: "Carbon", area: "Green" }, { department: "Maintenance", area: "Workshop" }]);
+  const bake = card.groups[0].id;
+  card = setChoice(card, bake, bakeChoices.find((c) => c.kind === "pattern")!, true);
+  card = setChoice(card, bake, bakeChoices.find((c) => c.kind === "team")!, true);
+  card = addHandRow(card, bake, "Contractors", "day");
+  card = addHandGroup(card, "Visitors");
+  // the other site: Carbon has Bake and Rodding, no Green; no Maintenance
+  const OTHER_TREE = [{ department: "Carbon", areas: ["Bake", "Rodding"] }];
+  const OTHER_TEAMS = [{ department: "Carbon", area: "Bake", team: "Bake day crew", pattern: "", place: "" }];
+  // its own roster has the SAME id as Bell Bay's: an older pattern's id
+  // is its position in the site's list
+  const OTHER_PATTERNS = [{ id: "p1", name: "Days only", pattern: "5D-2O", baseDate: "2026-12-01", crews: ["A"], dayStart: "07:00" }];
+  const moved = takeSite(card, "Yarwun", OTHER_TREE, (g) => rowChoices(g, OTHER_PATTERNS, OTHER_TEAMS));
+
+  it("is said only when both sites are known and differ", () => {
+    expect(siteDiffers({ site: "Bell Bay" }, "Yarwun")).toBe(true);
+    expect(siteDiffers({ site: "Bell Bay" }, "bell bay ")).toBe(false);
+    expect(siteDiffers({ site: "" }, "Yarwun")).toBe(false);
+    expect(siteDiffers({ site: "Bell Bay" }, "")).toBe(false);
+  });
+  it("takes the board's site: a place of the same name is kept with its id, the others go", () => {
+    expect(moved.site).toBe("Yarwun");
+    expect(moved.groups.map((g) => [g.department, g.area, g.name])).toEqual([
+      ["Carbon", "Bake", ""],
+      ["", "", "Visitors"],
+    ]);
+    expect(moved.groups[0].id).toBe(bake);
+  });
+  it("in a kept place a roster's row goes, even where the new site has a roster of the same id", () => {
+    const rows = moved.groups[0].rows;
+    expect(rows.some((r) => r.kind === "pattern")).toBe(false);
+    // the team of the same name, and the row made by hand, stay with their ids
+    const before = card.groups[0].rows;
+    expect(rows.map((r) => [r.kind, r.team || r.name, r.id])).toEqual(before.filter((r) => r.kind !== "pattern").map((r) => [r.kind, r.team || r.name, r.id]));
+    expect(rows.map((r) => r.kind)).toContain("team");
+    expect(rows.map((r) => r.kind)).toContain("hand");
+  });
+  it("a team's row goes where the new site has no team of that name there", () => {
+    const got = takeSite(card, "Yarwun", OTHER_TREE, () => []);
+    expect(got.groups[0].rows.map((r) => r.kind).sort()).toEqual(["hand"]);
+  });
+  it("a kept place left with no row gets its one plain row, with an id no row has", () => {
+    let only = groupsFromTicks(start, [BAKE]);
+    const g = only.groups[0].id;
+    only = setChoice(only, g, bakeChoices.find((c) => c.kind === "pattern")!, true);
+    expect(only.groups[0].rows.map((r) => r.kind)).toEqual(["pattern"]);
+    const got = takeSite(only, "Yarwun", OTHER_TREE, () => []);
+    expect(got.groups[0].rows.map((r) => r.kind)).toEqual(["whole"]);
+    expect(got.groups[0].rows[0].id).not.toBe(only.groups[0].rows[0].id);
+  });
+  it("the card's standard conditions and fields stay, and the settings handed in are not changed", () => {
+    expect(moved.conditions).toEqual(card.conditions);
+    expect(moved.fields).toEqual(card.fields);
+    expect(card.site).toBe("Bell Bay");
+    expect(card.groups).toHaveLength(4);
+  });
+  it("the builder says it, and changes nothing until its button is pressed", () => {
+    expect(builderSrc).toContain("if (tree && siteDiffers(cfg, boardSite)) {");
+    expect(builderSrc).toContain("commit(takeSite(cfg, to, next.departments, (g) => rowChoices(g, next.patterns, next.teams)));");
+    // the card's own site still decides what the builder shows
+    expect(builderSrc).toContain('tree = await loadTree(cfg.site !== "" ? cfg.site : boardSite);');
+    // and the running card is not part of this
+    expect(mountSrc).not.toContain("takeSite");
   });
 });

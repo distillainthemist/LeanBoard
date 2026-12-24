@@ -923,6 +923,16 @@ workflow (the asset is replaced) and import again.
     height while it does (`paint` in `advancedSettings.ts`): emptied,
     it collapsed and the properties pane jumped to its top on every
     change (test 5).
+    THE CARD STORES ITS SITE (`AdvConfig.site`) and it, not the board's,
+    decides what the builder and the running card read. "Replicate"
+    copies a card word for word, so a copy moved to another site keeps
+    the old one (issue 7, 2026-12-24). The builder SAYS so and offers
+    one button (`siteDiffers`, `takeSite` in `build.ts`); it never
+    changes the site unasked (Ben chose that over a card that follows
+    its board). `takeSite` drops a ROSTER's row even in a kept area: an
+    older pattern's id is its position in its site's list
+    (`patternIdAt`), so the old site's could pass for another roster of
+    the new one.
     A rule that rewrites a board's STORED manifest reads a slot's
     settings under `settingsJSON` (`slotToJson`), never `settings`, the
     parsed slot's name: `manifestAfterRenames` read the wrong one, its

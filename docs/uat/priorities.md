@@ -910,7 +910,7 @@ expected: step 1 a plain list of its actions under it: what, who, the due date a
 
 ### UAT-PRI-071 — A long search list keeps each name on its own lines
 persona: superadmin
-modules: admin/adminTable.ts style.css ../shared/ui/baseCss.ts
+modules: admin/adminTable.ts style.css shared/ui/baseCss.ts
 preconditions: the admin table with more than eight initiatives the viewer may move actions to, at least two of them with names long enough to take two lines in the list
 steps:
 1. Tick two or more actions, press "n actions ticked ▾" and "Move to another initiative…".
@@ -934,7 +934,7 @@ expected: step 1 only initiatives with a late action show, each already open and
 
 ### UAT-PRI-075 — The admin table: close a ticked set, and close and copy it to another initiative
 persona: superadmin
-modules: admin/adminTable.ts admin/adminModel.ts store/actions.ts ../shared/schema/actions.ts
+modules: admin/adminTable.ts admin/adminModel.ts store/actions.ts shared/schema/actions.ts
 preconditions: the admin table; a 2026 initiative with three open actions (one with comments and two people, one of whose parts is done) and one done action; a 2027 initiative you administer; a third initiative with four open actions
 steps:
 1. Tick the four actions of the first initiative. Read the button at the top right, at a window about 1,160 px wide too.

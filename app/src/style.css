@@ -6483,6 +6483,10 @@ select.app-ac-in { flex: 0 1 150px; }
 .app-ac-detail { color: #6d675c; font-size: 12px; flex-basis: 100%; padding-left: 20px; }
 .app-ac-plain { font-size: 12.5px; }
 .app-ac-gone { color: #8a5a00; font-size: 12.5px; flex: 1 1 auto; }
+/* the card's areas are another site's than its board's (issue review
+   2026-12-24, issue 7): one line, one button */
+.app-ac-othersite { display: flex; align-items: center; gap: 10px; flex-wrap: wrap; padding: 8px 10px; border: 1px solid #e2c98f; border-radius: 6px; background: #fdf6e3; color: #5c4a12; font-size: 13px; }
+.app-ac-othersite > span { flex: 1 1 220px; }
 .app-ac-mode { margin-bottom: 2px; }
 .app-ac-list { display: flex; flex-direction: column; gap: 4px; }
 .app-ac-item { display: flex; align-items: flex-start; gap: 6px; }

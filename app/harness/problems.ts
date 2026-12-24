@@ -198,7 +198,30 @@ void (async () => {
   // in a made-up host: 2026-12-16.
   if (q.get("studio") === "1") {
     const { openCardStudio } = await import("../src/screens/cardStudio");
-    const slot = { cardId: "pc1", cardType: q.get("type") ?? "ProblemCard", title: "Our problems", pos: { x: 0, y: 0, w: 4, h: 3 }, settings: {} };
+    // ?othersite=1: an Advanced winning conditions card whose areas are
+    // ANOTHER site's, as a replicated meeting's is after its site is
+    // changed (issue review 2026-12-24, issue 7). Mining › Bake exists
+    // at both sites; Mining › Crushing only at the old one.
+    let settings: Record<string, unknown> = {};
+    if (q.get("othersite") === "1") {
+      await saveSiteDepartments("Andoom", JSON.stringify([{ department: "Mining", areas: ["Bake", "Crushing"] }]));
+      await saveSiteTeams("Andoom", [{ department: "Mining", area: "Bake", team: "Red", owners: [], pattern: "", place: "" }]);
+      const row = (id: string, kind: string, team = "", name = "") => ({ id, kind, pattern: "", team, name, grain: "day", conditions: [], fields: [] });
+      settings = {
+        advConditions: {
+          site: "Andoom",
+          groups: [
+            { id: "g1", department: "Mining", area: "Bake", name: "", rows: [row("r1", "team", "Red"), row("r2", "hand", "", "Contractors")] },
+            { id: "g2", department: "Mining", area: "Crushing", name: "", rows: [row("r3", "whole")] },
+          ],
+          condMode: "standard",
+          conditions: [{ id: "c1", name: "Safe to start", prompt: "" }],
+          fieldMode: "standard",
+          fields: [],
+        },
+      };
+    }
+    const slot = { cardId: "pc1", cardType: q.get("type") ?? "ProblemCard", title: "Our problems", pos: { x: 0, y: 0, w: 4, h: 3 }, settings };
     void openCardStudio({ boardId: "m-area", slot: slot as never, boards: [] }).then((r) => {
       tally.textContent = `Studio closed: ${JSON.stringify(r)} · slot settings ${JSON.stringify((slot as { settings: unknown }).settings)}`;
     });

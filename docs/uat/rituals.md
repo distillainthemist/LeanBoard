@@ -781,3 +781,17 @@ steps:
 5. Read the board's Actions card.
 6. Open "Past problems" from the first card, open one and open Category.
 expected: step 1 only the card's two categories are offered; step 2 the card's one category is already chosen; step 3 every live category of the company is offered, as before; step 4 the action saves as before; step 5 the new action is on the board's Actions card, and so is the one added before this release; step 6 the card's categories, and the one this problem already carries if it is another
+
+### UAT-RIT-059 — An Advanced winning conditions card whose areas are another site's
+persona: owner
+modules: conditions/advancedSettings.ts controls/AdvancedConditions/build.ts
+preconditions: a meeting with an Advanced winning conditions card set up with two areas of its site, one of which has a roster row and a row made by hand; a second site whose Organisation has an area of the same name as one of them, and not the other
+steps:
+1. On Settings → Rituals press "Replicate" on that meeting, and in the copy's wizard change its site to the second site.
+2. Open the copy's board, edit its layout and open the winning conditions card's settings. Press "Card specific". Read the head of "Areas and rows".
+3. Rest the pointer on the button. Press it.
+4. Press "Choose areas…".
+5. Press Cancel in the card's setup and open it again.
+6. Open the settings of the ORIGINAL meeting's card.
+expected: step 2 a line says the areas are from the first site and the board is at the second, with one button "Use <second site>"; the areas listed are still the first site's; step 3 the hover says areas with the same name are kept, the others removed with their rows, a roster's rows chosen again, and that conditions and fields stay; pressed, the line goes, the area of the same name stays with its row made by hand and any team of the same name, its roster row is gone and the second site's own rosters and teams are offered as tick boxes, the other area is gone, and the conditions and capture fields are as they were; step 4 the tree is the second site's; step 5 nothing was kept: the line and the first site's areas are back; step 6 no line: a card whose site is its board's shows none
+

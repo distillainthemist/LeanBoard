@@ -117,6 +117,37 @@ export function inOrganisation(g: AdvGroup, tree: { department: string; areas: s
   return g.area === "" || d.areas.some((a) => same(a, g.area));
 }
 
+/** Are the card's areas another site's than its board's? A meeting made
+ *  by "Replicate" keeps its cards word for word, the stored site
+ *  included, after its own site is changed (issue review 2026-12-24,
+ *  issue 7). A card not yet set up, or a board with no site, is not. */
+export function siteDiffers(cfg: Pick<AdvConfig, "site">, boardSite: string): boolean {
+  return cfg.site.trim() !== "" && boardSite.trim() !== "" && !same(cfg.site, boardSite);
+}
+
+/** The card pointed at another site (Ben, 2026-12-24, "Option 1": asked
+ *  by a button, never done by itself). A place with the same name in
+ *  that site's tree is kept, id and all; the others go with their rows.
+ *  In a kept place a ROSTER's row goes: a roster is its own site's, and
+ *  an older pattern's id is its position in the site's list, so the old
+ *  site's could be taken for another roster of the new one. A team's row
+ *  stays where a team of that name is offered there; the whole-place row
+ *  and rows made by hand stay; a place left with no row gets its one
+ *  plain row. Headings made by hand, and the card's standard conditions
+ *  and fields, are not touched. */
+export function takeSite(cfg: AdvConfig, site: string, tree: { department: string; areas: string[] }[], choicesOf: (place: PlaceRef) => RowChoice[]): AdvConfig {
+  const taken = rowIdsOf(cfg);
+  const groups = cfg.groups
+    .filter((g) => inOrganisation(g, tree))
+    .map((g) => {
+      if (isHandGroup(g)) return g;
+      const choices = choicesOf(g);
+      const rows = g.rows.filter((r) => r.kind === "whole" || r.kind === "hand" || (r.kind === "team" && choices.some((c) => c.kind === "team" && same(c.team, r.team))));
+      return { ...g, rows: rows.length > 0 ? rows : [wholeRow(taken)] };
+    });
+  return { ...cfg, site, groups };
+}
+
 /** Is a row's roster or team still what Organisation offers there? */
 export function rowStillOffered(row: AdvRow, choices: RowChoice[]): boolean {
   if (row.kind === "pattern") return choices.some((c) => c.kind === "pattern" && c.pattern === row.pattern);
