@@ -277,6 +277,26 @@ Observed, not requested, while reading:
   view of the year's actions with its own headings to sort by (fits P1
   and P3 for this one job, strains P7, P8 and P2); 3 nothing built:
   review by person on the hub (fits P7 and P8, strains P1 and P6).
+- **Decided (Ben, 2026-12-24): "1."**, the recommendation. A drop-down
+  "Actions" replaces the "No open actions" tick: All, Open, Late, On
+  hold, Done, No open actions, No actions. A state keeps the
+  initiatives that have such an action, opens them and lists only
+  those actions; the count cell keeps the true "n open of m". The
+  search also reads an action's words and people. Sorting by the People
+  heading orders each initiative's actions by who holds them.
+- **Stated, not asked:** SV's "In progress" and "Not started" are not
+  separate states; the table keeps its own words (Open, Late, On hold,
+  Done). Ben did not object.
+- **Not given:** the whole year grouped by owner (option 2 only).
+- **Change:** `admin/adminModel.ts` (`AdminFilter`, `filterAdminTable`,
+  `sortAdminTable`, pure) and `admin/adminTable.ts` (the control, rows
+  opened by a filter, "All n actions" ticking what is shown).
+- **Data / schema impact:** none.
+- **Test cases:** "Late": every initiative with a late action, open,
+  showing only its late actions, the count cell unchanged; "No
+  actions": initiatives with none; a person's name in the search with
+  "Open"; the People heading; with an organisation and a sub-pillar
+  chosen as well.
 
 (to be written as each is decided)
 
