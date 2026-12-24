@@ -2,7 +2,30 @@
 // year lists, how it is narrowed, ordered and counted.
 
 import { describe, expect, it } from "vitest";
-import { AdminAction, buildAdminTable, closeWords, filterAdminTable, initiativeInYear, NO_FILTER, orgChoices, orgLine, priorityInYear, rolesLine, sortAdminTable, tallyWords } from "../admin/adminModel";
+import {
+  actionInState,
+  AdminAction,
+  buildAdminTable,
+  closable,
+  closedWords,
+  closeSetWords,
+  closeWords,
+  continuedCopy,
+  continuedInComment,
+  filterAdminTable,
+  initiativeInYear,
+  initiativeSub,
+  NO_FILTER,
+  orgChoices,
+  orgLine,
+  priorityInYear,
+  rolesLine,
+  sortAdminTable,
+  tallyWords,
+  tickedWords,
+} from "../admin/adminModel";
+import { newAction } from "../../../shared/schema/actions";
+import table_src from "../admin/adminTable.ts?raw";
 import type { Initiative } from "../improvement/initiativeModel";
 import type { Priority } from "../priorities/model";
 
@@ -88,7 +111,7 @@ describe("narrowing the table", () => {
     expect(got.unlinked).toEqual([]);
   });
   it("'no open actions' keeps only such initiatives, and the priorities that have one", () => {
-    const got = filterAdminTable(table, { ...NO_FILTER, noOpenActions: true }, roles);
+    const got = filterAdminTable(table, { ...NO_FILTER, actions: "noOpen" }, roles);
     expect(got.priorities.map((r) => [r.priority.id, r.initiatives.map((x) => x.initiative.id)])).toEqual([
       ["p1", ["i2"]],
       ["p2", ["i2"]],
@@ -155,5 +178,194 @@ describe("the admin table has no write of its own", () => {
   });
   it("stays over the screen when the screen repaints under it", () => {
     expect(screenSrc).toContain('c.classList.contains("app-adm")');
+  });
+});
+
+// ---- issue review 2026-12-24 -------------------------------------------------
+
+describe("the Actions filter (issue 15)", () => {
+  const roles = (i: Initiative) => rolesLine(i.roles, (k) => k);
+  const a = (id: string, over: Partial<AdminAction>): AdminAction => ({ id, what: id, who: "Bob", due: "", state: "open", late: false, hold: false, ...over });
+  const inits = [init("j1", "Crane audit", ["p1"]), init("j2", "Haul roads", ["p1"]), init("j3", "Quiet one", ["p1"]), init("j4", "All done", [])];
+  const acts: Record<string, AdminAction[]> = {
+    j1: [a("fix guard", { late: true, due: "2026-01-05", who: "Dana Field" }), a("order parts", { who: "Bob" }), a("old job", { state: "done" })],
+    j2: [a("paused", { hold: true, who: "Dana Field", due: "2026-03-01" }), a("grade road", { who: "Cara", due: "2026-02-01" })],
+    j3: [],
+    j4: [a("finished", { state: "done" })],
+  };
+  const t = buildAdminTable({ year: "2026", priorities: [pri("p1", "Zero harm")], initiatives: inits, actionsOf: (i) => acts[i.id] ?? [], pillarOf });
+  const listed = (got: ReturnType<typeof filterAdminTable>) => [...got.priorities.flatMap((r) => r.initiatives), ...got.unlinked].map((r) => [r.initiative.id, r.shown?.map((x) => x.id) ?? "all"]);
+
+  it("words an action's state as the table does: late and on hold are open", () => {
+    expect(actionInState(a("x", { late: true }), "open")).toBe(true);
+    expect(actionInState(a("x", { hold: true }), "open")).toBe(true);
+    expect(actionInState(a("x", { hold: true }), "late")).toBe(false);
+    expect(actionInState(a("x", { state: "done" }), "open")).toBe(false);
+    expect(actionInState(a("x", { state: "cancelled" }), "done")).toBe(false);
+  });
+  it("a state keeps the initiatives that have such an action, and lists only those actions", () => {
+    expect(listed(filterAdminTable(t, { ...NO_FILTER, actions: "late" }, roles))).toEqual([["j1", ["fix guard"]]]);
+    expect(listed(filterAdminTable(t, { ...NO_FILTER, actions: "hold" }, roles))).toEqual([["j2", ["paused"]]]);
+    expect(listed(filterAdminTable(t, { ...NO_FILTER, actions: "done" }, roles))).toEqual([
+      ["j1", ["old job"]],
+      ["j4", ["finished"]],
+    ]);
+    expect(listed(filterAdminTable(t, { ...NO_FILTER, actions: "open" }, roles))).toEqual([
+      ["j1", ["fix guard", "order parts"]],
+      ["j2", ["grade road", "paused"]],
+    ]);
+  });
+  it("the count is still read from every action: a filter never changes it", () => {
+    const got = filterAdminTable(t, { ...NO_FILTER, actions: "late" }, roles);
+    const j1 = got.priorities[0].initiatives[0];
+    expect(j1.openActions).toBe(2);
+    expect(j1.actions.length).toBe(3);
+  });
+  it("'no open actions' and 'no actions' ask about the initiative, and list all it has", () => {
+    expect(listed(filterAdminTable(t, { ...NO_FILTER, actions: "noOpen" }, roles))).toEqual([
+      ["j3", "all"],
+      ["j4", "all"],
+    ]);
+    expect(listed(filterAdminTable(t, { ...NO_FILTER, actions: "none" }, roles))).toEqual([["j3", "all"]]);
+  });
+  it("a priority with no such initiative goes", () => {
+    const two = buildAdminTable({ year: "2026", priorities: [pri("p1", "Zero harm"), pri("p2", "Cut cost")], initiatives: inits, actionsOf: (i) => acts[i.id] ?? [], pillarOf });
+    expect(filterAdminTable(two, { ...NO_FILTER, actions: "late" }, roles).priorities.map((r) => r.priority.id)).toEqual(["p1"]);
+  });
+  it("typed words find an action by what it is and by who holds it, and list what they found", () => {
+    expect(listed(filterAdminTable(t, { ...NO_FILTER, typed: "dana" }, roles))).toEqual([
+      ["j1", ["fix guard"]],
+      ["j2", ["paused"]],
+    ]);
+    expect(listed(filterAdminTable(t, { ...NO_FILTER, typed: "grade road" }, roles))).toEqual([["j2", ["grade road"]]]);
+  });
+  it("a person's name with a state: that person's actions in that state", () => {
+    expect(listed(filterAdminTable(t, { ...NO_FILTER, typed: "dana", actions: "late" }, roles))).toEqual([["j1", ["fix guard"]]]);
+  });
+  it("words that find the initiative alone leave its list as it was", () => {
+    expect(listed(filterAdminTable(t, { ...NO_FILTER, typed: "quiet" }, roles))).toEqual([["j3", "all"]]);
+    // the initiative by its title, narrowed by the state
+    expect(listed(filterAdminTable(t, { ...NO_FILTER, typed: "crane", actions: "open" }, roles))).toEqual([["j1", ["fix guard", "order parts"]]]);
+  });
+  it("a priority the words find keeps its initiatives, and shows what they found in one", () => {
+    const got = filterAdminTable(t, { ...NO_FILTER, typed: "zero" }, roles);
+    expect(listed(got).slice(0, 3)).toEqual([
+      ["j1", "all"],
+      ["j2", "all"],
+      ["j3", "all"],
+    ]);
+  });
+  it("under the People heading an initiative's actions stand by who holds them", () => {
+    const got = sortAdminTable(t, { key: "owner", dir: 1 });
+    expect(got.priorities[0].initiatives.find((r) => r.initiative.id === "j1")!.actions.map((x) => x.who)).toEqual(["Bob", "Bob", "Dana Field"]);
+    const filtered = sortAdminTable(filterAdminTable(t, { ...NO_FILTER, actions: "open" }, roles), { key: "owner", dir: -1 });
+    expect(filtered.priorities[0].initiatives.find((r) => r.initiative.id === "j1")!.shown!.map((x) => x.who)).toEqual(["Dana Field", "Bob"]);
+    // any other heading leaves them open first, then by due date
+    expect(sortAdminTable(t, { key: "title", dir: 1 }).priorities[0].initiatives.find((r) => r.initiative.id === "j1")!.actions.map((x) => x.id)).toEqual(["fix guard", "order parts", "old job"]);
+  });
+});
+
+describe("a ticked set of actions (issues 16, 4 and 6)", () => {
+  const by = { whoId: "admin", who: "Sam Admin" };
+  it("the button says what is ticked, in full", () => {
+    expect(tickedWords(1)).toBe("1 action ticked ▾");
+    expect(tickedWords(3)).toBe("3 actions ticked ▾");
+    expect(tickedWords(3)).not.toContain("…");
+  });
+  it("only an action that reads Open can be closed or copied", () => {
+    expect(closable({ status: "open" })).toBe(true);
+    expect(closable({ status: "done" })).toBe(false);
+    expect(closable({ status: "verify" })).toBe(false);
+    expect(closable({ status: "cancelled" })).toBe(false);
+  });
+  it("the question names the count and what is left alone", () => {
+    expect(closeSetWords(4, 0).title).toBe("Close these 4 actions?");
+    expect(closeSetWords(4, 0).confirmLabel).toBe("Close 4 actions");
+    expect(closeSetWords(1, 0).title).toBe("Close this action?");
+    expect(closeSetWords(2, 1).note).toContain("One is already done or cancelled and is left as it is.");
+    expect(closeSetWords(2, 3).note).toContain("3 are already done or cancelled and are left as they are.");
+  });
+  it("what was done is said afterwards", () => {
+    expect(closedWords(4, 0)).toBe("4 actions closed.");
+    expect(closedWords(2, 1, "Haul roads 2027")).toBe("2 actions closed and copied to “Haul roads 2027”. 1 already done or cancelled: untouched.");
+  });
+  it("an initiative's second line carries the year it starts", () => {
+    expect(initiativeSub({ org: org("Weipa", "Mine"), period: "2027" })).toBe("Weipa · Mine · 2027");
+  });
+
+  const src = () => {
+    const a = newAction({ source: "initiative", sourceId: "i1", hint: "" });
+    a.issue = "Guard missing";
+    a.description = "Fit the guard";
+    a.assignees = [
+      { whoId: "u1", who: "Ann", done: true, doneAt: "2026-11-01T00:00:00.000Z" },
+      { whoId: "u2", who: "Bob", done: false },
+    ];
+    a.supporters = [{ whoId: "u3", who: "Cara" }] as never;
+    a.start = "2026-10-01";
+    a.due = "2026-12-20";
+    a.pdca = "do";
+    a.confidential = true;
+    a.createdBy = "u9";
+    a.escalated = true;
+    a.initiativeId = "i1";
+    a.comments = [{ whoId: "u2", who: "Bob", when: "2026-11-02", text: "Parts ordered", id: "c-1", at: "2026-11-02T03:00:00.000Z", told: { how: "teams", to: ["u1"] } as never }];
+    a.history = [{ at: "2026-11-03", by: "u1", from: "2026-11-30", to: "2026-12-20" } as never];
+    return a;
+  };
+  it("the copy is the action as a person reads it, with every part as it stands", () => {
+    const from = { title: "Guarding", period: "2026" };
+    const copy = continuedCopy(src(), by, from, "2026-12-24", "2026-12-24T01:00:00.000Z");
+    const o = src();
+    expect(copy.id).not.toBe(o.id);
+    expect([copy.issue, copy.description, copy.start, copy.due, copy.pdca, copy.confidential, copy.createdBy]).toEqual(["Guard missing", "Fit the guard", "2026-10-01", "2026-12-20", "do", true, "u9"]);
+    // in Do, so in progress: the one rule that levels status with PDCA
+    expect(copy.status).toBe("in-progress");
+    expect(closable(copy)).toBe(true);
+    expect(copy.assignees).toEqual(o.assignees);
+    expect(copy.supporters?.map((x) => x.who)).toEqual(["Cara"]);
+  });
+  it("it carries every comment with its author and day, then says where it came from", () => {
+    const copy = continuedCopy(src(), by, { title: "Guarding", period: "2026" }, "2026-12-24", "2026-12-24T01:00:00.000Z");
+    expect(copy.comments.map((c) => [c.who, c.when, c.text])).toEqual([
+      ["Bob", "2026-11-02", "Parts ordered"],
+      ["Sam Admin", "2026-12-24", "Continued from “Guarding” (2026)."],
+    ]);
+    // a comment's id is its own action's, and who was told stays behind
+    expect(copy.comments[0].id).not.toBe("c-1");
+    expect(copy.comments[0].told).toBeUndefined();
+    expect(copy.comments[0].at).toBe("2026-11-02T03:00:00.000Z");
+  });
+  it("the reschedule history and the escalation stay on the original, which is not changed", () => {
+    const o = src();
+    const copy = continuedCopy(o, by, null, "2026-12-24", "2026-12-24T01:00:00.000Z");
+    expect(copy.history).toBeUndefined();
+    expect(copy.escalated).toBe(false);
+    expect(o.comments.length).toBe(1);
+    expect(o.comments[0].told).toBeDefined();
+    expect(o.assignees[0].done).toBe(true);
+    expect(copy.comments[1].text).toBe("Continued from an earlier action.");
+  });
+  it("the original's comment names where the work goes on", () => {
+    const c = continuedInComment(by, { title: "Guarding", period: "2027" }, "2026-12-24", "2026-12-24T01:00:00.000Z");
+    expect([c.who, c.whoId, c.when, c.text]).toEqual(["Sam Admin", "admin", "2026-12-24", "Closed here. Continued in “Guarding” (2027)."]);
+    expect(c.id).toBeTruthy();
+  });
+});
+
+describe("the table has no write of its own (2026-12-24)", () => {
+  it("a ticked set is closed by the store and copied by the one link, the copy first", () => {
+    expect(table_src).toContain("closeActionsById");
+    expect(table_src).toContain("applyLink(copy, targetOf(to), d.viewer.whoId)");
+    expect(table_src.indexOf("await upsertActions(copies)")).toBeGreaterThan(0);
+    expect(table_src.indexOf("await upsertActions(copies)")).toBeLessThan(table_src.indexOf("const closed = await closeActionsById(\n          openOnes"));
+    expect(table_src).not.toContain("upsertWhere");
+    expect(table_src).not.toContain("Service.");
+  });
+  it("the ticked set's button opens the shared menu, and its words are the model's", () => {
+    expect(table_src).toContain("moveBtn.textContent = tickedWords(ticked.size)");
+    expect(table_src).toContain('{ label: "Move to another initiative…", run: moveTicked }');
+    expect(table_src).toContain('{ label: "Close and copy to another initiative…", run: closeAndCopyTicked }');
+    expect(table_src).toContain('{ label: "Close", run: () => void closeTicked() }');
   });
 });

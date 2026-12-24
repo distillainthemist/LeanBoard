@@ -14,7 +14,11 @@
 //    save carries the link rule, a request to link, a priority proposed
 //    to a new organisation and the history;
 //  - archive is each thing's own archive; moving actions is the action
-//    dialog's own link (`applyLink`) applied to a ticked set.
+//    dialog's own link (`applyLink`) applied to a ticked set;
+//  - a ticked set is closed by the store's own close (`closeActionsById`,
+//    the rule "Close initiative…" uses), and "close and copy" is that
+//    close, the dialog's own Duplicate with what the decision adds
+//    (`continuedCopy`), and the same link (2026-12-24, issues 16, 4, 6).
 // Only "Close initiative…" is new, and it is the initiative's own move
 // to Completed with its open actions closed first.
 
@@ -22,7 +26,7 @@ import { el, clear } from "../../../shared/ui/dom";
 import { buildTypeAhead } from "../../../shared/ui/typeAhead";
 import { applyLink, LinkTarget } from "../../../shared/schema/actionLinks";
 import type { LtkAction } from "../../../shared/schema/actions";
-import { todayIso } from "../../../shared/schema/id";
+import { nowIso, todayIso } from "../../../shared/schema/id";
 import type { Initiative } from "../improvement/initiativeModel";
 import { adminOver, adminOverSite } from "../improvement/initiativeModel";
 import { actionBelongsTo } from "../../../shared/schema/actions";
@@ -32,7 +36,31 @@ import { promptConfirm } from "../prompts";
 import { mountPriorityFields, pickOwner, PriorityFieldsHandle } from "../priorities/dialogs";
 import { applyPriorityFields, closeDialog, closePriority, LifecycleCtx } from "../priorities/lifecycle";
 import { pillarIdIn, Priority } from "../priorities/model";
-import { AdminAction, AdminFilter, AdminInitiativeRow, AdminSort, AdminSortKey, buildAdminTable, closeWords, filterAdminTable, NO_FILTER, orgChoices, orgLine, rolesLine, sortAdminTable, tallyWords } from "./adminModel";
+import {
+  ACTIONS_FILTERS,
+  ActionsFilter,
+  AdminAction,
+  AdminFilter,
+  AdminInitiativeRow,
+  AdminSort,
+  AdminSortKey,
+  buildAdminTable,
+  closable,
+  closedWords,
+  closeSetWords,
+  closeWords,
+  continuedCopy,
+  continuedInComment,
+  filterAdminTable,
+  initiativeSub,
+  NO_FILTER,
+  orgChoices,
+  orgLine,
+  rolesLine,
+  sortAdminTable,
+  tallyWords,
+  tickedWords,
+} from "./adminModel";
 
 export interface AdminDeps {
   /** Where the table mounts, and where dialogs it opens mount. */
@@ -64,6 +92,8 @@ export function openAdminTable(d: AdminDeps): () => void {
   let filter: AdminFilter = { ...NO_FILTER };
   let sort: AdminSort | null = null;
   const open = new Set<string>();
+  /** Initiatives a filter opened that the person has shut again. */
+  const shut = new Set<string>();
   /** Ticked actions, by id, with the action as read. */
   const ticked = new Map<string, LtkAction>();
   // every open list's ticks follow the one set: an initiative linked to
@@ -97,16 +127,22 @@ export function openAdminTable(d: AdminDeps): () => void {
   yearSel.setAttribute("aria-label", "Year");
   const search = el("input", "app-input app-adm-search") as HTMLInputElement;
   search.type = "search";
-  search.placeholder = "Search priorities and initiatives";
-  search.setAttribute("aria-label", "Search priorities and initiatives");
+  search.placeholder = "Search priorities, initiatives and actions";
+  search.setAttribute("aria-label", "Search priorities, initiatives and actions");
   const orgSel = el("select", "app-input app-adm-org") as HTMLSelectElement;
   orgSel.setAttribute("aria-label", "Organisation");
   const pillarSel = el("select", "app-input app-adm-pillar") as HTMLSelectElement;
   pillarSel.setAttribute("aria-label", "Sub-pillar");
-  const noOpenLabel = el("label", "app-adm-check");
-  const noOpen = el("input") as HTMLInputElement;
-  noOpen.type = "checkbox";
-  noOpenLabel.append(noOpen, document.createTextNode(" No open actions"));
+  // one "Actions" filter (issue 15, 2026-12-24), where a tick for "No
+  // open actions" stood: a state keeps the initiatives with such an
+  // action, opens them and lists only those actions
+  const actSel = el("select", "app-input app-adm-acts") as HTMLSelectElement;
+  actSel.setAttribute("aria-label", "Actions");
+  for (const [v, l] of ACTIONS_FILTERS) {
+    const o = el("option", undefined, l) as HTMLOptionElement;
+    o.value = v;
+    actSel.appendChild(o);
+  }
   const tally = el("span", "app-adm-tally");
   const moveBtn = btn("", "app-btn app-btn-primary app-adm-move");
   const status = el("span", "app-adm-status");
@@ -114,12 +150,15 @@ export function openAdminTable(d: AdminDeps): () => void {
   closeBtn.addEventListener("click", close);
   const tools = el("div", "app-adm-tools");
   // the filters, then the search (Ben, 2026-12-21, test 15)
-  tools.append(yearSel, orgSel, pillarSel, noOpenLabel, search);
+  tools.append(yearSel, orgSel, pillarSel, actSel, search);
   const right = el("div", "app-adm-right");
   right.append(status, moveBtn, tally, closeBtn);
   head.append(title, tools, right);
+  const note = el("div", "app-adm-note");
+  note.setAttribute("role", "status");
+  note.style.display = "none";
   const body = el("div", "app-adm-body");
-  overlay.append(head, body);
+  overlay.append(head, note, body);
 
   for (const y of ctx.periodsOnOffer()) {
     const o = el("option", undefined, y) as HTMLOptionElement;
@@ -139,6 +178,7 @@ export function openAdminTable(d: AdminDeps): () => void {
   });
   search.addEventListener("input", () => {
     filter = { ...filter, typed: search.value };
+    shut.clear();
     paintTable();
   });
   orgSel.addEventListener("change", () => {
@@ -149,8 +189,9 @@ export function openAdminTable(d: AdminDeps): () => void {
     filter = { ...filter, pillarId: pillarSel.value };
     paintTable();
   });
-  noOpen.addEventListener("change", () => {
-    filter = { ...filter, noOpenActions: noOpen.checked };
+  actSel.addEventListener("change", () => {
+    filter = { ...filter, actions: actSel.value as ActionsFilter };
+    shut.clear();
     paintTable();
   });
 
@@ -188,12 +229,17 @@ export function openAdminTable(d: AdminDeps): () => void {
     busy = text;
     status.textContent = text;
   };
-  const afterWrite = async () => {
+  /** Read everything again; `done` is what stays said afterwards (what
+   *  a close did), until the next write. It has a line of its own under
+   *  the head: in the head it pushed the search onto a second row. */
+  const afterWrite = async (done = "") => {
     say("Reading…");
     try {
       await d.refresh();
     } finally {
       say("");
+      note.textContent = done;
+      note.style.display = done !== "" ? "" : "none";
     }
     if (!dead) paint();
   };
@@ -309,52 +355,149 @@ export function openAdminTable(d: AdminDeps): () => void {
     await afterWrite();
   };
 
-  // ---- moving the ticked actions: the action dialog's own link, for a set ---
+  // ---- the ticked actions: one button, a menu of three things to do ----------
+  // (Ben, 2026-12-24, "Option 1"). "Move 3 actions to…" read as text cut
+  // short (issue 6), nothing closed a set (issue 4), and an action moved
+  // to next year's initiative left the old year with no record of it
+  // (issue 16: "a close and copy function").
   const paintMove = () => {
     moveBtn.style.display = ticked.size > 0 ? "" : "none";
-    moveBtn.textContent = `Move ${ticked.size} action${ticked.size === 1 ? "" : "s"} to…`;
+    moveBtn.textContent = tickedWords(ticked.size);
   };
-  moveBtn.addEventListener("click", () => {
+  /** Each ticked action AS IT STANDS NOW: one opened and changed in its
+   *  dialog since it was ticked must not be saved from the older copy. */
+  const tickedNow = (): LtkAction[] => {
+    const now = new Map(d.actions().map((a) => [a.id, a]));
+    return [...ticked.keys()].map((id) => now.get(id)).filter((a): a is LtkAction => a !== undefined);
+  };
+  const fail = async (what: string, e: unknown) => {
+    say("");
+    await promptConfirm({ title: what, note: e instanceof Error ? e.message : String(e), confirmLabel: "OK" });
+  };
+
+  /** "Which initiative?", for Move and for Close and copy. */
+  const pickInitiative = (heading: string, run: (i: Initiative) => Promise<void>) => {
     pop?.close();
     pop = openPopover(
       moveBtn,
       (box) => {
-        box.appendChild(el("div", "app-cp-menu-h", "Move to which initiative?"));
+        box.appendChild(el("div", "app-cp-menu-h", heading));
         const from = new Set([...ticked.values()].map((a) => a.initiativeId ?? ""));
         const ta = buildTypeAhead({
           placeholder: "Search initiatives",
           inputClass: "app-input",
           listOnFocus: true,
           noneWords: "No initiative matches.",
-          local: (ql) =>
-            d
+          local: (ql) => {
+            const words = ql.split(/\s+/).filter((w) => w !== "");
+            return d
               .initiatives()
-              .filter((i) => i.status === "active" && adminOver(i, scope) && (ql === "" || i.title.toLowerCase().includes(ql)))
+              .filter((i) => i.status === "active" && adminOver(i, scope) && words.every((w) => `${i.title} ${initiativeSub(i)}`.toLowerCase().includes(w)))
               .slice(0, 50)
               .map((i) => ({
                 label: i.title,
-                sub: orgLine(i.org),
+                // where it stands and the year it starts: next year's of the
+                // same name must be told from this year's
+                sub: initiativeSub(i),
                 disabled: from.size === 1 && from.has(i.id),
                 run: async () => {
-                  const target: LinkTarget = { kind: "initiative", id: i.id, boardId: i.boardId, title: i.title, detail: "", keywords: "", mine: true, near: true, cards: {} };
-                  // each ticked action AS IT STANDS NOW: one opened and changed in its
-                  // dialog since it was ticked must not be saved from the older copy
-                  const now = new Map(d.actions().map((a) => [a.id, a]));
-                  const list = [...ticked.keys()].map((id) => now.get(id)).filter((a): a is LtkAction => a !== undefined);
-                  for (const a of list) applyLink(a, target, d.viewer.whoId);
-                  const { upsertActions } = await import("../store/actions");
-                  await upsertActions(list);
-                  ticked.clear();
                   pop?.close();
-                  await afterWrite();
+                  await run(i);
                 },
-              })),
+              }));
+          },
         });
         box.appendChild(ta.el);
         setTimeout(() => ta.input.focus(), 0);
       },
       { cls: "app-adm-pop" }
     );
+  };
+  const targetOf = (i: Initiative): LinkTarget => ({ kind: "initiative", id: i.id, boardId: i.boardId, title: i.title, detail: "", keywords: "", mine: true, near: true, cards: {} });
+
+  const moveTicked = () =>
+    pickInitiative("Move to which initiative?", async (i) => {
+      say("Moving…");
+      try {
+        const list = tickedNow();
+        for (const a of list) applyLink(a, targetOf(i), d.viewer.whoId);
+        const { upsertActions } = await import("../store/actions");
+        await upsertActions(list);
+        ticked.clear();
+      } catch (e) {
+        await fail("Not moved", e);
+      }
+      await afterWrite();
+    });
+
+  /** Close the ticked open actions: asked once, naming the count. */
+  const closeTicked = async () => {
+    const list = tickedNow();
+    const openOnes = list.filter(closable);
+    if (openOnes.length === 0) {
+      await promptConfirm({ title: "Nothing to close", note: "Every ticked action is already done or cancelled.", confirmLabel: "OK" });
+      return;
+    }
+    if (!(await promptConfirm(closeSetWords(openOnes.length, list.length - openOnes.length)))) return;
+    say("Closing…");
+    let said = "";
+    try {
+      const { closeActionsById } = await import("../store/actions");
+      const closed = await closeActionsById(openOnes.map((a) => a.id));
+      said = closedWords(closed.length, list.length - closed.length);
+      ticked.clear();
+    } catch (e) {
+      await fail("Not closed", e);
+    }
+    await afterWrite(said);
+  };
+
+  /** Close each ticked open action here and open a copy of it under
+   *  another initiative: each year keeps its own record. The copy is
+   *  written FIRST, so a failure never leaves work closed with nothing
+   *  standing in its place. */
+  const closeAndCopyTicked = () =>
+    pickInitiative("Close here and copy to which initiative?", async (to) => {
+      const list = tickedNow();
+      const openOnes = list.filter(closable);
+      if (openOnes.length === 0) {
+        await promptConfirm({ title: "Nothing to copy", note: "Every ticked action is already done or cancelled.", confirmLabel: "OK" });
+        return;
+      }
+      say("Copying…");
+      let said = "";
+      try {
+        const by = ctx.actor();
+        const today = todayIso();
+        const at = nowIso();
+        const fromOf = (a: LtkAction): Initiative | null => d.initiatives().find((i) => actionBelongsTo(i, { initiativeId: a.initiativeId, instanceId: a.instanceId ?? "" })) ?? null;
+        const copies = openOnes.map((a) => {
+          const copy = continuedCopy(a, by, fromOf(a), today, at);
+          applyLink(copy, targetOf(to), d.viewer.whoId);
+          return copy;
+        });
+        const { upsertActions, closeActionsById } = await import("../store/actions");
+        await upsertActions(copies);
+        say("Closing…");
+        const closed = await closeActionsById(
+          openOnes.map((a) => a.id),
+          () => continuedInComment(by, to, today, at)
+        );
+        said = closedWords(closed.length, list.length - closed.length, to.title);
+        ticked.clear();
+      } catch (e) {
+        await fail("Not finished", e);
+      }
+      await afterWrite(said);
+    });
+
+  moveBtn.addEventListener("click", () => {
+    pop?.close();
+    openMenu(moveBtn, [
+      { label: "Move to another initiative…", run: moveTicked },
+      { label: "Close and copy to another initiative…", run: closeAndCopyTicked },
+      { label: "Close", run: () => void closeTicked() },
+    ]);
   });
 
   // ---- the table ----------------------------------------------------------------
@@ -388,12 +531,20 @@ export function openAdminTable(d: AdminDeps): () => void {
     const firstTd = el("td", "app-adm-first");
     const first = el("div", "app-adm-firstin");
     firstTd.appendChild(first);
-    const tog = btn(open.has(i.id) ? "▾" : "▸", "app-adm-tog");
-    tog.title = open.has(i.id) ? "Hide its actions" : `Show its ${r.actions.length} action${r.actions.length === 1 ? "" : "s"}`;
-    tog.setAttribute("aria-expanded", String(open.has(i.id)));
-    tog.disabled = r.actions.length === 0;
+    // the actions listed: all of them, or what a filter found (issue 15),
+    // in which case the initiative stands open until it is shut by hand
+    const listed = r.shown ?? r.actions;
+    const found = r.shown !== undefined;
+    const isOpen = found ? !shut.has(i.id) : open.has(i.id);
+    const tog = btn(isOpen ? "▾" : "▸", "app-adm-tog");
+    tog.title = isOpen ? "Hide its actions" : `Show its ${listed.length} action${listed.length === 1 ? "" : "s"}`;
+    tog.setAttribute("aria-expanded", String(isOpen));
+    tog.disabled = listed.length === 0;
     tog.addEventListener("click", () => {
-      if (open.has(i.id)) open.delete(i.id);
+      if (found) {
+        if (shut.has(i.id)) shut.delete(i.id);
+        else shut.add(i.id);
+      } else if (open.has(i.id)) open.delete(i.id);
       else open.add(i.id);
       paintTable();
     });
@@ -432,7 +583,7 @@ export function openAdminTable(d: AdminDeps): () => void {
     menuTd.appendChild(more);
     tr.appendChild(menuTd);
     const out: HTMLElement[] = [tr];
-    if (open.has(i.id)) {
+    if (isOpen) {
       const mine = new Map(actionsOfInit(i).map((a) => [a.id, a]));
       // the people offered up front in the action's dialog: the initiative's own
       const near = new Map<string, { whoId: string; who: string }>();
@@ -446,7 +597,8 @@ export function openAdminTable(d: AdminDeps): () => void {
         allTick.checked = n > 0 && n === rowTicks.length;
         allTick.indeterminate = n > 0 && n < rowTicks.length;
       };
-      if (r.actions.length > 1) {
+      const part = found && listed.length < r.actions.length;
+      if (listed.length > 1 || part) {
         const hr = el("tr", "app-adm-action app-adm-acthead");
         const htd = el("td", "app-adm-first");
         htd.colSpan = 9;
@@ -461,12 +613,13 @@ export function openAdminTable(d: AdminDeps): () => void {
           syncTicks();
           paintMove();
         });
-        lab.append(allTick, el("span", "", `All ${r.actions.length} actions`));
+        // the tick takes what is LISTED; a filter's part says of how many
+        lab.append(allTick, el("span", "", part ? `${listed.length === 1 ? "The 1 action" : `All ${listed.length} actions`} shown, of ${r.actions.length}` : `All ${listed.length} actions`));
         htd.appendChild(lab);
         hr.appendChild(htd);
         out.push(hr);
       }
-      for (const a of r.actions) {
+      for (const a of listed) {
         const ar = el("tr", "app-adm-action" + (a.state !== "open" ? " app-adm-done" : ""));
         const td = el("td", "app-adm-first");
         const tdIn = el("div", "app-adm-firstin app-adm-actfirst");
@@ -474,7 +627,7 @@ export function openAdminTable(d: AdminDeps): () => void {
         const tick = el("input") as HTMLInputElement;
         tick.type = "checkbox";
         tick.checked = ticked.has(a.id);
-        tick.setAttribute("aria-label", `Tick “${a.what.slice(0, 60)}” to move it`);
+        tick.setAttribute("aria-label", `Tick “${a.what.slice(0, 60)}”`);
         tick.addEventListener("change", () => {
           const full = mine.get(a.id);
           if (tick.checked && full) ticked.set(a.id, full);

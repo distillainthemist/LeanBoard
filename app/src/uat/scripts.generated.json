@@ -9116,14 +9116,14 @@
        "steps": [
         "On Priorities press ⋮. Read the menu, and press \"Admin table…\".",
         "Read the table and the tally at the top right.",
-        "Read the order of the boxes at the top. Change the year. Type part of an initiative's name in the search. Clear it and choose an organisation, then a sub-pillar. Clear both and tick \"No open actions\".",
+        "Read the order of the boxes at the top. Change the year. Type part of an initiative's name in the search. Clear it and choose an organisation, then a sub-pillar. Clear both and choose \"No open actions\" in the Actions box.",
         "Press a column's heading, then press it again, and a third time.",
         "Press ✕ Close. On the Improvement tab press ⋮ and \"Admin table…\".",
         "As a site admin, open the table. As an ordinary user, open the ⋮ menu of Priorities and of Improvement."
        ],
-       "expected": "step 1 the menu has \"Admin table…\" under \"Admin\"; the table fills the window; step 2 each priority of the year is a bold row with its owner, sub-pillar, start and end years, organisation and how many initiatives it has; its initiatives stand under it with their people, linked priorities, start year, organisations and open actions; an initiative linked to two priorities stands under both; initiatives with no priority are a group at the end; a proposed or completed priority is greyed and tagged; step 3 the year, the organisation, the sub-pillar and \"No open actions\" come first and the search after them; the year's own rows show; the search keeps the matching initiative under its priority alone; an organisation keeps what stands there; a sub-pillar keeps its priorities; \"No open actions\" keeps only such initiatives; the tally follows; step 4 the rows are in that column's order, then the reverse, then the table's own order; step 5 the Priorities screen is as it was; from Improvement the app opens Priorities with the table over it; step 6 a site admin sees their own site's priorities and initiatives only; an ordinary user has no \"Admin table…\" in either menu",
-       "hash": "a8676260",
-       "changed": "2026-12-21"
+       "expected": "step 1 the menu has \"Admin table…\" under \"Admin\"; the table fills the window; step 2 each priority of the year is a bold row with its owner, sub-pillar, start and end years, organisation and how many initiatives it has; its initiatives stand under it with their people, linked priorities, start year, organisations and open actions; an initiative linked to two priorities stands under both; initiatives with no priority are a group at the end; a proposed or completed priority is greyed and tagged; step 3 the year, the organisation, the sub-pillar and the Actions box come first and the search after them; the year's own rows show; the search keeps the matching initiative under its priority alone; an organisation keeps what stands there; a sub-pillar keeps its priorities; \"No open actions\" keeps only such initiatives; the tally follows; step 4 the rows are in that column's order, then the reverse, then the table's own order; step 5 the Priorities screen is as it was; from Improvement the app opens Priorities with the table over it; step 6 a site admin sees their own site's priorities and initiatives only; an ordinary user has no \"Admin table…\" in either menu",
+       "hash": "d72a50ff",
+       "changed": "2026-12-24"
       },
       {
        "id": "UAT-PRI-069",
@@ -9164,15 +9164,15 @@
        "preconditions": "the table of UAT-PRI-068; an active initiative with three open actions and one done; a second active initiative",
        "steps": [
         "Press ▸ beside the first initiative. Read its actions. Press one action's words, change its due date in the dialog and press Save.",
-        "Tick \"All 4 actions\", then untick two. Read the top of the table. Press \"Move 2 actions to…\" and choose the second initiative.",
+        "Tick \"All 4 actions\", then untick two. Read the top of the table. Press \"2 actions ticked ▾\", then \"Move to another initiative…\", and choose the second initiative.",
         "Open the second initiative's board and read its Action Plan. Open one of the moved actions.",
         "Back in the table, press the first initiative's ⋮ and \"Close initiative…\". Read the question, and press Cancel. Press it again and confirm.",
         "Open that initiative's board. Read its stage, its actions and its history.",
         "Press ⋮ on an initiative that is already completed."
        ],
-       "expected": "step 1 a plain list of its actions under it: what, who, the due date and Open, Late, On hold, Done or Cancelled; open ones first; the action opens in the dialog every card uses, over the table; saved, the table is still open and shows the new date; step 2 \"All 4 actions\" heads the list and ticks every action, and reads half-ticked once two are unticked; a button \"Move 2 actions to…\" appears; its list is a search of the initiatives; the two actions leave the first initiative and its count falls; step 3 the two actions are on the second initiative's plan; the action's own dialog shows it linked there; step 4 the question says the initiative moves to Completed and that its one open action is closed with it; Cancel changes nothing; confirmed, the row is greyed and tagged Completed with its end year; step 5 the board reads Complete, the open action is closed, the done one is as it was, and the history says it was closed from the admin table with one open action; step 6 \"Close initiative…\" is greyed",
-       "hash": "5f087175",
-       "changed": "2026-12-21"
+       "expected": "step 1 a plain list of its actions under it: what, who, the due date and Open, Late, On hold, Done or Cancelled; open ones first; the action opens in the dialog every card uses, over the table; saved, the table is still open and shows the new date; step 2 \"All 4 actions\" heads the list and ticks every action, and reads half-ticked once two are unticked; a button \"2 actions ticked ▾\" appears and opens a menu of three things to do; the list is a search of the initiatives, each with its organisation and start year on its second line; the two actions leave the first initiative and its count falls; step 3 the two actions are on the second initiative's plan; the action's own dialog shows it linked there; step 4 the question says the initiative moves to Completed and that its one open action is closed with it; Cancel changes nothing; confirmed, the row is greyed and tagged Completed with its end year; step 5 the board reads Complete, the open action is closed, the done one is as it was, and the history says it was closed from the admin table with one open action; step 6 \"Close initiative…\" is greyed",
+       "hash": "848e80d0",
+       "changed": "2026-12-24"
       },
       {
        "id": "UAT-PRI-071",
@@ -9181,17 +9181,66 @@
        "persona": "superadmin",
        "modules": [
         "admin/adminTable.ts",
-        "style.css"
+        "style.css",
+        "../shared/ui/baseCss.ts"
        ],
        "preconditions": "the admin table with more than eight initiatives the viewer may move actions to, at least two of them with names long enough to take two lines in the list",
        "steps": [
-        "Tick two or more actions and press \"Move n actions to…\".",
+        "Tick two or more actions, press \"n actions ticked ▾\" and \"Move to another initiative…\".",
         "Read the list under the search box, and scroll it.",
         "Type a few letters that match several initiatives."
        ],
        "expected": "step 1 the list opens under the box; step 2 every initiative's name, on one line or two, sits clear above its own organisation line and above the next initiative, and the list scrolls; step 3 the shorter list reads the same way",
-       "hash": "3b7f32ec",
-       "changed": "2026-12-22"
+       "hash": "842d03c4",
+       "changed": "2026-12-24"
+      },
+      {
+       "id": "UAT-PRI-074",
+       "title": "The admin table: the Actions filter, and a search that reads actions",
+       "journey": "Journey — issue review 2026-12-21",
+       "persona": "superadmin",
+       "modules": [
+        "admin/adminTable.ts",
+        "admin/adminModel.ts"
+       ],
+       "preconditions": "the admin table for a year with an initiative that has a late action, one on hold, one open and one done, held by two different people; an initiative with no action; an initiative whose actions are all done",
+       "steps": [
+        "In the Actions box choose \"Late\". Read the table, and the last cell of the initiative's row.",
+        "Choose \"On hold\", then \"Done\", then \"Open\".",
+        "Choose \"No actions\", then \"No open actions\".",
+        "Choose \"All actions\" and type the first name of a person who holds some of an initiative's actions.",
+        "With the name still typed, choose \"Open\".",
+        "Press ▾ beside an initiative the filter opened, then ▸.",
+        "Clear the search and the filter. Open an initiative with ▸ and press the \"Owner / people\" heading, then again."
+       ],
+       "expected": "step 1 only initiatives with a late action show, each already open and listing only its late actions under a line \"All n actions shown, of m\" (or \"The 1 action shown, of m\"); the last cell still reads the true \"n open of m\"; a priority with no such initiative is gone; step 2 the same for each state; Open includes late ones and ones on hold; step 3 \"No actions\" keeps initiatives with none; \"No open actions\" keeps those and the ones whose actions are all done, and lists all they have when opened; step 4 the initiatives where that person holds an action show, open, listing only that person's actions; step 5 only that person's open actions; step 6 the list shuts and opens again; step 7 the initiative's actions are in order of who holds them, then the reverse; under any other heading they stand open first, then by due date",
+       "hash": "1a260d3b",
+       "changed": "2026-12-24"
+      },
+      {
+       "id": "UAT-PRI-075",
+       "title": "The admin table: close a ticked set, and close and copy it to another initiative",
+       "journey": "Journey — issue review 2026-12-21",
+       "persona": "superadmin",
+       "modules": [
+        "admin/adminTable.ts",
+        "admin/adminModel.ts",
+        "store/actions.ts",
+        "../shared/schema/actions.ts"
+       ],
+       "preconditions": "the admin table; a 2026 initiative with three open actions (one with comments and two people, one of whose parts is done) and one done action; a 2027 initiative you administer; a third initiative with four open actions",
+       "steps": [
+        "Tick the four actions of the first initiative. Read the button at the top right, at a window about 1,160 px wide too.",
+        "Press it, then \"Close and copy to another initiative…\". Read the list, and choose the 2027 initiative.",
+        "Read the line under the head, and the first initiative's actions. Open one of the closed ones.",
+        "Change the year to 2027, open the 2027 initiative and open the copy of the action that had comments.",
+        "Back in 2026, tick the four actions of the third initiative, press the button and \"Close\". Read the question, press Cancel, then do it again and confirm.",
+        "Tick one done action alone and press \"Close\".",
+        "Tick an open action, press the button and \"Move to another initiative…\"."
+       ],
+       "expected": "step 1 the button reads \"4 actions ticked ▾\" in full, with no \"…\"; step 2 a menu of \"Move to another initiative…\", \"Close and copy to another initiative…\" and \"Close\"; each initiative in the list has its organisation and start year on its second line, so the 2027 one is told from a 2026 one of the same name; step 3 the line says \"3 actions closed and copied to …\" and that 1 already done is untouched; the three read Done, each with a comment in your name \"Closed here. Continued in “…” (2027).\"; the done one is as it was; step 4 three copies stand under the 2027 initiative, open, with the same people, the part that was done still done, the same start, due date and PDCA state, every earlier comment with its author and day, and a last comment \"Continued from “…” (2026).\"; attachments and the reschedule history are not on the copy; step 5 the question names four actions and says each is marked done with every person's part; Cancel changes nothing; confirmed, the line says \"4 actions closed.\" and all four read Done; step 6 a note says every ticked action is already done or cancelled; step 7 Move works as before",
+       "hash": "23b9128e",
+       "changed": "2026-12-24"
       },
       {
        "id": "UAT-PRI-072",

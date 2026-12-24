@@ -752,6 +752,53 @@ managed solution first, then installs the app.
   dialog); the shared list with more initiatives than fit. Both go to
   the test walk.
 
+### Tranche 2: the admin table (issues 16, 4, 6 and 15)
+
+- `admin/adminModel.ts` (pure): `AdminFilter.actions` replaces
+  `noOpenActions` (`ACTIONS_FILTERS`, `actionInState`); a row carries
+  `shown`, the actions a filter left to list, and its count is still
+  read from all of them; typed words find an action by what it is and
+  who holds it; under the People heading an initiative's actions stand
+  by who. For a ticked set: `tickedWords`, `closable`, `closeSetWords`,
+  `closedWords`, `initiativeSub`, `continuedCopy`, `continuedInComment`.
+- `store/actions.ts`: `closeActionsById`, over the one closing rule it
+  now shares with `closeOpenActionsOf` (`closeAsDone`).
+- `admin/adminTable.ts`: the Actions box; rows a filter opened (shut
+  again by hand); "All n actions shown, of m"; the one button and its
+  menu; the three roads. What a close did is said on a line of its own
+  under the head.
+- **Settled while building, within the decisions:**
+  - Open, in the filter, is every action not yet done: a late one and
+    one on hold included, as the count cell counts them.
+  - What can be closed or copied is what READS Open in the table. An
+    action finished and waiting for its endorser reads Done there and
+    is left, though "Close initiative…" closes such a one.
+  - Typed words that find actions list only those actions, and say of
+    how many. A person's name then shows that person's actions.
+  - The copy is written BEFORE the original is closed.
+  - The second line of an initiative in the list is its organisation
+    and its start year. An active initiative has no end year to show.
+  - The copy's comments get ids of their own, and "who was told" stays
+    on the original.
+- **Found by looking:** the result of a close, said in the head, pushed
+  the search box onto a second row. It has its own line under the head.
+- Tests: `adminModel.test.ts`, 44 (23 new). UAT-PRI-068, 070 and 071
+  reworded; UAT-PRI-074 and 075 added.
+- **Seen before the push (harness, real presses, 2026-12-24):** "Late"
+  keeps the one initiative, open, listing its one late action, the
+  count still "3 open of 4"; a tick follows under both priorities the
+  initiative stands under; the button reads "1 action ticked ▾" and its
+  menu has the three rows; the list shows "Weipa · 2026" under each
+  initiative and greys the one the action is in; close and copy: the
+  original reads Done with "Closed here. Continued in “Crew huddle
+  refresh” (2026).", the copy stands under the other initiative with
+  the earlier comment and "Continued from “Haul cycle time” (2026).";
+  "dana" lists Dana's two actions of four; "Close" asks "Close these 2
+  actions?" and afterwards "2 actions closed." stands under the head.
+  **Not seen:** a 2027 initiative (the seed has one year); Move after
+  the change (its code path is the old one, behind the new menu);
+  SV's width of 1,158 px; the hosted store.
+
 ## The round on dev, and its one test walk
 
 | # | Test | Issue | Result |

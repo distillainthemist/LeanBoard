@@ -59,6 +59,35 @@ void (async () => {
       })
     );
   }
+  // ?acts=1 seeds the initiative's actions BEFORE the mount: the screen
+  // reads its initiatives' actions once, as it is drawn
+  const seedActs = async (): Promise<number> => {
+    const [{ upsertActions }, { newAction }] = await Promise.all([import("../src/store/actions"), import("../../shared/schema/actions")]);
+    // people, a late one, one on hold and one done, for the table's
+    // "Actions" filter and its ticked set (issue review 2026-12-24)
+    const list = (
+      [
+        ["Brief the crews on the new haul route", "2026-12-28", "Dana Field", "do"],
+        ["Resurface the Andoom east ramp", "2026-12-10", "Sam Okafor", "do"],
+        ["Review tyre life weekly", "2027-01-15", "Dana Field", "hold"],
+        ["Mark the new haul route on the pit map", "2026-11-20", "Priya Deol", "closed"],
+      ] as const
+    ).map(([what, due, who, pdca]) => {
+      const a = newAction({} as never);
+      a.initiativeId = "in-h1";
+      a.instanceId = "init-in-h1:board";
+      a.description = what;
+      a.due = due;
+      a.assignees = [{ whoId: `h-${who.split(" ")[0].toLowerCase()}`, who, done: pdca === "closed" }];
+      a.pdca = pdca;
+      if (pdca === "closed") a.status = "done";
+      a.comments = what.startsWith("Resurface") ? [{ whoId: "h-sam", who: "Sam Okafor", when: "2026-12-01", text: "Contractor booked for the 8th.", id: "c-h1" }] : [];
+      return a;
+    });
+    await upsertActions(list);
+    return list.length;
+  };
+  if (q.get("acts") === "1") await seedActs();
   mountPriorities(document.getElementById("host")!);
   // "Help" lives in the app's top bar (main.ts): the harness gives it a
   // bar of the same shape — header.app-bar > nav.app-nav — above the host
@@ -97,25 +126,7 @@ void (async () => {
   };
   //   __initActs()               three actions on the seeded initiative, for
   //                              the admin table's list (test 15, 2026-12-21)
-  w.__initActs = async () => {
-    const [{ upsertActions }, { newAction }] = await Promise.all([import("../src/store/actions"), import("../../shared/schema/actions")]);
-    const list = (
-      [
-        ["Brief the crews on the new haul route", "2026-12-28"],
-        ["Resurface the Andoom east ramp", "2026-12-10"],
-        ["Review tyre life weekly", "2027-01-15"],
-      ] as const
-    ).map(([what, due]) => {
-      const a = newAction({} as never);
-      a.initiativeId = "in-h1";
-      a.instanceId = "init-in-h1:board";
-      a.description = what;
-      a.due = due;
-      return a;
-    });
-    await upsertActions(list);
-    return list.length;
-  };
+  w.__initActs = seedActs;
   //   __initActIds()             [id, words] of each action on an initiative
   w.__initActIds = async () => {
     const { actionsForInitiatives } = await import("../src/store/actions");

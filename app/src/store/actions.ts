@@ -351,18 +351,43 @@ export async function upsertActions(
  *  how many closed. */
 export async function closeOpenActionsOf(i: { id: string; boardId: string }): Promise<number> {
   const open = (await actionsForInitiatives()).filter((a) => a.status !== "done" && a.status !== "cancelled" && actionBelongsTo(i, a));
-  for (const a of open) {
-    a.status = "done";
-    a.pdca = "closed";
-    for (const x of a.assignees) x.done = true;
-    stampCompletion(a);
-    await upsertWhere(Ben_ltkactionsService, eq("ben_actionid", a.id), (row) => row.ben_ltkactionid, actionToRow(a, undefined));
-  }
+  for (const a of open) await closeAsDone(a);
   if (open.length > 0) {
     bumpChange("actions");
     window.dispatchEvent(new CustomEvent("ltk-actions-changed"));
   }
   return open.length;
+}
+
+/** The ONE way an action is closed for its owner by an administrator:
+ *  done, PDCA closed, every person's part done, completion stamped. */
+async function closeAsDone(a: LtkAction): Promise<void> {
+  a.status = "done";
+  a.pdca = "closed";
+  for (const x of a.assignees) x.done = true;
+  stampCompletion(a);
+  await upsertWhere(Ben_ltkactionsService, eq("ben_actionid", a.id), (row) => row.ben_ltkactionid, actionToRow(a, undefined));
+}
+
+/** A NAMED set of actions is closed from the admin table (issue review
+ *  2026-12-24, issues 4 and 16), as an initiative's are when it is
+ *  closed. Only one that reads Open there closes: done, waiting for its
+ *  endorser, or cancelled, it is left as it is. Each is read fresh, and
+ *  `comment` adds one comment as it closes (where the work goes on).
+ *  Returns the actions closed, as they were just before. */
+export async function closeActionsById(ids: string[], comment?: (a: LtkAction) => LtkAction["comments"][number]): Promise<LtkAction[]> {
+  const want = new Set(ids);
+  const open = (await actionsForInitiatives()).filter((a) => want.has(a.id) && a.status !== "done" && a.status !== "verify" && a.status !== "cancelled");
+  const before = open.map((a) => ({ ...a, assignees: a.assignees.map((x) => ({ ...x })), comments: [...a.comments] }));
+  for (const a of open) {
+    if (comment) a.comments = [...a.comments, comment(a)];
+    await closeAsDone(a);
+  }
+  if (open.length > 0) {
+    bumpChange("actions");
+    window.dispatchEvent(new CustomEvent("ltk-actions-changed"));
+  }
+  return before;
 }
 
 /** Endorsement was switched OFF on an initiative: what was waiting for an

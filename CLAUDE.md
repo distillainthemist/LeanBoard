@@ -556,7 +556,21 @@ workflow (the asset is replaced) and import again.
     the copy that was ticked; an action's words open the dialog every
     card uses (`openActionEditor`, the Gantt's road). Only "Close initiative…" is new: `closeOpenActionsOf`,
     then the initiative's own move to Completed. Never give a cell a
-    save of its own. Its rules are pure (`adminModel.ts`). The screen's
+    save of its own. A TICKED SET has one button, "n actions ticked ▾",
+    and a menu (2026-12-24, issues 16, 4 and 6; "Move n actions to…"
+    read as cut-off text): Move (`applyLink`), Close (the store's
+    `closeActionsById`, the rule "Close initiative…" uses, for what
+    reads Open in the table) and "Close and copy to another
+    initiative…" (Ben: each year keeps its own record). The copy is
+    `continuedCopy` over the dialog's own `duplicateAction`: the parts
+    as they stand, every comment, who raised it, a "Continued from"
+    comment; attachments, the reschedule history and escalation stay on
+    the original, which closes as DONE with "Continued in". THE COPY IS
+    WRITTEN BEFORE THE ORIGINAL IS CLOSED, so a failure never leaves
+    work closed with nothing in its place. The "Actions" filter (issue
+    15) lists what it found (`AdminInitiativeRow.shown`) and never
+    changes the count cell, which is read from every action; typed
+    words find actions by what and who too. Its rules are pure (`adminModel.ts`). The screen's
     `render` keeps `.app-adm` over it through a repaint, as it keeps a
     popup: without that the table went at its first save.
   - **Actions.** `alignPdca` (`shared/schema/actions.ts`) is the ONE
