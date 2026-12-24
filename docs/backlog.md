@@ -26,7 +26,7 @@ UAT-DOC-157.
 | Test | What | Result |
 |---|---|---|
 | 1 | A removed start date stays removed (UAT-ACT-028 step 5) | Passed 2026-12-25 (Ben: "Pass next") |
-| 2 | A save that fails is said, and "Try again" saves it (UAT-RIT-062 steps 3 and 4) | |
+| 2 | A save that fails is said, and "Try again" saves it (UAT-RIT-062 step 3) | Passed 2026-12-25 on a mark (Ben: "Pass next"). Step 4, a card's words, was not put to him: NOT tested hosted |
 | 3 | Quick taps on a mark (UAT-RIT-062 steps 1 and 2) | |
 | 4 | A colleague's change stays (UAT-ACT-028 steps 2 to 4 and 6) | |
 | 5 | A process map that was left (UAT-RIT-062 step 5) | |
