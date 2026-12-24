@@ -1038,7 +1038,14 @@ The order puts first what could NOT be seen before the push.
 | 8 | A winning conditions card takes its board's site | 7 | **Passed** (Ben, 2026-12-24: "Pass next"; steps not stated one by one). Not stated: whether a kept area had a roster's row to lose. He was told a roster's row is removed and ticked again, and did not object |
 | 9 | "Complete…" in a priority's header | 18 | **Passed** (Ben, 2026-12-24: "Pass next"; steps not stated one by one). He was told it stays in the ⋮ on a phone and while a cascade waits for an answer, and did not object. A phone, and a priority he does not manage, not tested |
 | 10 | A template offered at some sites | 10 | **Passed** (Ben, 2026-12-24: "Pass next"; steps not stated one by one). NOT tested: a site renamed in Organisation carrying its new name into a template (left out of the steps, said to him), and a person with no site in scope |
-| 11 | A site's own names for the pillars | 13 | |
+| 11 | A site's own names for the pillars | 13 | **Passed** (Ben, 2026-12-24: "Pass 11"; steps not stated one by one). Not stated: whether the executive summary, the PDF and the admin table were read with a site's name (the three I had not seen). NOT tested: a site admin's own sign-in, an ordinary user, and the carry at a year change |
+
+**The walk is closed, 2026-12-24.** Eleven tests: nine passed (test 4
+on its second run, after a change Ben asked for at the test), and two
+were NOT run on dev and go to production unseen at his word: test 2 (a
+record's properties, issue 8) and test 3 (a controller's own ingestion
+tasks, issue 11). Both are Documents, which has no harness: nobody has
+seen either work. No release until Ben says to cut it.
 
 ## Non-software actions
 
