@@ -487,6 +487,30 @@ Observed, not requested, while reading:
   lists hers; "Other controllers' tasks (n)" opens the rest and one of
   them opens as before. As an assignee who is no controller: unchanged.
 
+### [18] Completing a priority is hidden away
+
+- **Underlying need:** whoever manages a priority can find how to
+  finish it when its time has come. Filed 2026-12-14, at the year's
+  end, when priorities are being closed out.
+- **What the code check found:** in a priority's popup
+  (`priorities/lifecycle.ts`) an ACTIVE priority's header has "Add
+  action", "Add initiative", then ⋮, whose entries are Complete…,
+  Archive…, Move back to proposed…, Delete… and, when it is past its
+  planned end, "Extend to <year>". Every OTHER state has its step in
+  the header as a button: a proposal has Accept and Decline, a declined
+  one "Propose again", a closed one "Reopen". Only the active state
+  keeps its step in the menu. Complete… opens "Why is this closing?"
+  with a reason to pick, so a stray press completes nothing. A priority
+  past its planned end is flagged amber on its tile; the popup already
+  has a prompt bar of this kind for "the parent was completed", with
+  Complete… in it.
+- **Options offered:** 1 "Complete…" as a button in the popup's
+  header, out of the menu (fits P2 and P3, strains P1 a little: a third
+  button for a step taken once); 2 a prompt bar in the popup when the
+  priority is past its planned end, with Complete… and Extend (fits P3
+  and P7; no help for a priority with no planned end); 3 both; 4
+  nothing built.
+
 (to be written as each is decided)
 
 ## Tranches and order
