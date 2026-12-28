@@ -32,7 +32,7 @@ UAT-DOC-157.
 | 5 | A process map that was left (UAT-RIT-062 step 5) | Passed 2026-12-29 (Ben: "pass"), put to him with Delete still working on the open map |
 | 6 | The register's export (UAT-DOC-157 steps 1 and 2) | Passed 2026-12-29 (Ben: "Pass next"; steps not stated one by one). The INCOMPLETE line, for a library SharePoint refuses, is NOT tested hosted |
 | 7 | A revision's draft stays in the list; the bulk preview (UAT-DOC-157 steps 3 and 4) | Passed 2026-12-29 (Ben: "Pass next"; steps not stated one by one) |
-| 8 | The hub's rows, desktop and phone (UAT-ACT-028 step 1) | |
+| 8 | The hub's rows, desktop and phone (UAT-ACT-028 step 1) | Passed 2026-12-29 (Ben: "Passs"; the phone not stated apart). THE WALK IS CLOSED. The release is HELD by Ben for an end to end review of the Dataverse reads and the schema |
 
 **Finding A (Ben, 2026-12-29, with a picture): a meeting's five or six
 column board shows as a single column on a normal screen.** Not from
