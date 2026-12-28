@@ -113,6 +113,52 @@ export class LeanHubView {
     if (this.tab === "actions") this.render();
   }
 
+  /** The scope the host reads for the Actions tab; null while the tab is
+   *  the viewer's own, or another tab is in front. */
+  scopeToRead(): ActionsScope | null {
+    return this.tab === "actions" && !this.scopeIsMe() && this.scopedActions !== null ? this.actScope : null;
+  }
+
+  /** Are the viewer's actions in front (Actions, or My day's list)? */
+  showsActions(): boolean {
+    return this.tab === "actions" || this.tab === "myday";
+  }
+
+  /** Is something here being written, or held in the hand? A repaint
+   *  would throw it away: a dialog open over the hub, a box with the
+   *  cursor in it, words on the add line, a card being dragged. */
+  isBusy(): boolean {
+    if (this.root.querySelector(".ltk-dialog-overlay, .app-plan-dragon") !== null) return true;
+    const at = document.activeElement;
+    if (at !== null && this.root.contains(at) && at.matches("textarea, select, input:not([type=checkbox])")) return true;
+    return Array.from(this.root.querySelectorAll<HTMLInputElement>(".ltk-lh-compose input")).some((x) => x.value !== "");
+  }
+
+  /** The actions read again behind the screen (Ben, 2026-12-29): shown
+   *  only if something changed, and the lists stay scrolled where they
+   *  were. `scoped`: the answer for `scopeToRead`, null when there was
+   *  none. */
+  refreshActions(actions: LtkAction[], scoped: { actions: LtkAction[]; raisedElsewhere: LtkAction[] } | null): void {
+    const same = (a: unknown, b: unknown): boolean => JSON.stringify(a) === JSON.stringify(b);
+    const scopedChanged = scoped !== null && !(same(scoped.actions, this.scopedActions) && same(scoped.raisedElsewhere, this.scopedRaised));
+    if (same(actions, this.actions) && !scopedChanged) return;
+    this.actions = actions;
+    if (scoped !== null && scopedChanged) {
+      this.scopedActions = scoped.actions;
+      this.scopedRaised = scoped.raisedElsewhere;
+      this.scopedLoading = "";
+    }
+    const at = Array.from(this.root.querySelectorAll<HTMLElement>("*"))
+      .filter((n) => n.scrollTop > 0 && n.classList.length > 0)
+      .map((n) => ({ sel: `.${n.classList[0]}`, top: n.scrollTop, n }))
+      .map(({ sel, top, n }) => ({ sel, top, i: Array.from(this.root.querySelectorAll(sel)).indexOf(n) }));
+    this.render();
+    for (const { sel, top, i } of at) {
+      const n = this.root.querySelectorAll(sel)[i];
+      if (n) n.scrollTop = top;
+    }
+  }
+
   private changeActScope(next: ActionsScope): void {
     this.actScope = next;
     this.actScopeTouched = true;

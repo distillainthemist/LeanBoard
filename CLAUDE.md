@@ -430,6 +430,12 @@ workflow (the asset is replaced) and import again.
   `@odata.bind` property; `undefined` is stripped by the SDK and the
   old reference stays (`savePriority` never un-parented a priority
   until 2026-10-02).
+- **The hub's actions are read again when the person comes back**
+  (Ben, 2026-12-29): the tab pressed, or the window returned to, by ONE
+  rule, `comeBack` (`actions/comeBack.ts`). A read that lands over
+  something being written loses it: a new thing on the Actions tab that
+  a repaint would spoil goes into `isBusy` (the control) or `held` (the
+  hub). A tab that is to do the same uses `comeBack`, never a timer.
 - **A board keeps the columns it was set** (Ben, 2026-12-29). Only
   the phone rule lists a wall (`wantsList`, under 600 px of its own
   width). My floor of 2026-10-30 listed any wall with a column under

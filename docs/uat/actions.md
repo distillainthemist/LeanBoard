@@ -365,3 +365,17 @@ steps:
 5. Open an action with a start date. Clear its start date and Save. Reload and open it.
 6. Do step 2 and 3 again with A on an open Actions card of a board, not the hub.
 expected: step 1 every row shows its words, who, the due date and the pencil in full, however long the list; step 3 X has B's words and date; step 4 X has A's words AND B's date; step 5 the start date is still empty; step 6 as step 3
+
+### UAT-ACT-029 — The Actions tab is read again when you come back to it
+persona: assignee
+modules: actions/comeBack.ts screens/hub.ts controls/LeanHub/editor.ts
+preconditions: person A with several open actions; a second browser, or a person B who can open the same actions
+steps:
+1. As A, open Home → Actions and leave it. As B change the words of one of A's actions, X. In A's screen press the Actions tab.
+2. As B change X again. As A, go to another window for half a minute, then come back to the app without pressing anything in it.
+3. As A, open another action and type in it without saving. As B change X. Leave A's window for half a minute and come back. Read what you typed, then press Close and wait five seconds.
+4. As A, type words on the add line. Leave the window for half a minute and come back.
+5. As A, scroll down the list. As B change an action near the end. Leave A's window for half a minute and come back.
+6. As A, complete an action with its circle straight after pressing the Actions tab.
+7. Do step 1 on My day (with an action due this week), in "My plan", and with the list set to another person.
+expected: step 1 X has B's words within a second or two, with no reload; step 2 the same on coming back; step 3 the dialog and your words are still there, and X changes only after Close; step 4 your words are still there; step 5 the list stays where you scrolled it, with the change in it; step 6 the action stays completed; step 7 as step 1

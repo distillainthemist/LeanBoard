@@ -2547,3 +2547,22 @@ one-shot copy of it.
 - **Leaving a card.** Every mounter in `cardRegistry.ts` calls its
   editor's `destroy()` (`shutDown`), so nothing it listened for on the
   window outlives it.
+
+## Reading again when the person comes back (2026-12-29)
+
+- The hub's actions (Actions, My day, My plan, and another person's or an
+  organisation's list when that is in view) are read again when the tab is
+  PRESSED, and when the window is returned to (`visibilitychange`, and
+  `focus` for two windows side by side), then at most once every 30
+  seconds, the read put off rather than dropped. Nothing is read by a
+  clock. The rule is `comeBack` (`app/src/actions/comeBack.ts`, pure); the
+  wiring is `readAgain` in `screens/hub.ts`.
+- It reads the person's own rows and the list in view, never the hub's
+  whole round, and not the endorsement queue.
+- It holds while anything is being written: `LeanHubView.isBusy()` (a
+  dialog, a box with the cursor in it, words on the add line, a dragged
+  card), an open menu, the "Completed. Undo" line, a save said to have
+  failed. A read overtaken by a change made here is thrown away and asked
+  again (`touched`), or a completed action would come back open.
+- `refreshActions` repaints only for a difference and keeps the scroll.
+- No other tab does this yet (`docs/backlog.md`, finding B).

@@ -20,7 +20,8 @@ import { appTheme, editorHost } from "../cardHost";
 import { boardHash, boardUrl, hasPendingDocView, hasPendingPrioritiesView, hasPendingWorkDoc, takePendingAction } from "../links";
 import { currentViewer, detectHost } from "../runtime";
 import { readTaskCount } from "../taskBadge";
-import { tabFronted } from "../store/changes";
+import { onTabFronted, tabFronted } from "../store/changes";
+import { comeBack } from "../actions/comeBack";
 import { actionsForViewer, actionsRaisedBy, openActions, openActionsInOrg, upsertActions } from "../store/actions";
 import { track } from "../store/inflight";
 import { guardSave } from "../prompts";
@@ -208,6 +209,11 @@ export function mountHub(parent: HTMLElement): () => void {
   const stopLoading = showLoading(host);
   let view: LeanHubView | null = null;
   let dead = false;
+  /** Counts the changes made to an action here (see `readAgain`). */
+  let touched = 0;
+  /** The first round has painted: a tab fronted before that has just
+   *  been read. */
+  let booted = false;
   // extra-tab content (the Documents area) registers its teardown here
   const cleanups: (() => void)[] = [];
 
@@ -294,6 +300,7 @@ export function mountHub(parent: HTMLElement): () => void {
       // the ONE action a person touched (2026-12-25); a save that fails is
       // said, with a way to try it again
       onActions: (changed) => {
+        touched += 1; // a read travelling now is behind this change
         if (!hosted) {
           console.log("demo: actions", changed);
           return;
@@ -510,6 +517,7 @@ export function mountHub(parent: HTMLElement): () => void {
       const head = window.location.hash.replace(/^#\//, "").split("/")[0] ?? "";
       if (head !== "") view.selectTab(head);
     }
+    booted = true;
     if (hosted) {
       // categories and boards came in with the boot round — no re-query
       const colorByCategory = Object.fromEntries(
@@ -641,58 +649,100 @@ export function mountHub(parent: HTMLElement): () => void {
       })
       .catch(() => undefined);
   };
-  let lastActionsScope: import("../../../controls/LeanHub/types").ActionsScope | null = null;
-  const loadScopedActions = async (scope: import("../../../controls/LeanHub/types").ActionsScope) => {
+  // the actions are read again when the person comes back to them: the
+  // tab pressed, or the window returned to (Ben, 2026-12-29). The
+  // person's own rows, and the list in view when it is someone else's;
+  // never the hub's whole round.
+  const readAgain = async (): Promise<boolean> => {
+    const v = currentViewer();
+    if (dead || view === null || !v) return true;
+    const at = touched;
+    const scope = view.scopeToRead();
+    const [mine, scoped] = await Promise.all([actionsForViewer(v.objectId), scope !== null ? readScope(scope) : null]);
+    if (dead || view === null) return true;
+    // changed or being changed here since the read began: it would put
+    // the old words back on the screen
+    if (touched !== at || held() || view.scopeToRead() !== scope) return false;
+    if (hubCache !== null) hubCache.actions = mine;
+    view.refreshActions(mine, scoped);
+    return true;
+  };
+  /** Anything a repaint would spoil: in the hub, a menu over it, the
+   *  "Completed. Undo" line, a save that is said to have failed. */
+  const held = () => view !== null && (view.isBusy() || document.querySelector(".app-cp-menu, .ltk-undo-line, .app-notsaved") !== null);
+  const coming = comeBack({
+    read: readAgain,
+    busy: held,
+    showing: () => !dead && view !== null && view.showsActions() && document.visibilityState === "visible",
+  });
+  const onPressed = () => {
+    if (booted) coming.pressed();
+  };
+  cleanups.push(coming.stop, onTabFronted("actions", onPressed), onTabFronted("myday", onPressed));
+  const onVisible = () => {
+    if (booted && document.visibilityState === "visible") coming.returned();
+  };
+  document.addEventListener("visibilitychange", onVisible);
+  cleanups.push(() => document.removeEventListener("visibilitychange", onVisible));
+  // two windows side by side: neither is ever hidden
+  window.addEventListener("focus", onVisible);
+  cleanups.push(() => window.removeEventListener("focus", onVisible));
+
+  let lastActionsScope: Scope | null = null;
+  type Scope = import("../../../controls/LeanHub/types").ActionsScope;
+  /** What a scope other than the viewer's own holds. `onPart`: the
+   *  whole-company list as its pages arrive (a first look only: a read
+   *  made again shows nothing until it is whole). */
+  const readScope = async (
+    scope: Scope,
+    onPart?: (soFar: LtkAction[], read: number) => void
+  ): Promise<{ actions: LtkAction[]; raisedElsewhere: LtkAction[] }> => {
+    if (scope.kind === "person") {
+      return { actions: await actionsForViewer(scope.person !== "" ? scope.person : (currentViewer()?.objectId ?? "")), raisedElsewhere: [] };
+    }
+    // the organisation scope (programme E13, 2026-11-25): filtered by
+    // the SERVER on the stamp each action carries — it used to read
+    // every open action and match assignees to the roster here
+    const token = scopeToken(scope.org);
+    /** The people placed in the scope — for the rows that carry no
+     *  stamp yet, and for the whole-company scope. */
+    const membersNow = async (): Promise<Set<string>> => {
+      const roster = await listPeople();
+      return new Set(
+        roster
+          .filter((p) => p.active !== false && p.site !== "" && (scope.org.site === "" || p.site === scope.org.site) && (scope.org.department === "" || p.department === scope.org.department) && (scope.org.area === "" || p.area === scope.org.area))
+          .map((p) => p.whoId)
+      );
+    };
+    if (token === null) {
+      // the whole company: every open action whatever the filter, so
+      // the list paints as the pages arrive
+      const members = await membersNow();
+      const pick = (list: LtkAction[]) => list.filter((a) => a.assignees.some((x) => members.has(x.whoId)));
+      const all = await openActions(onPart ? (soFar) => onPart(pick(soFar), soFar.length) : undefined);
+      return { actions: pick(all), raisedElsewhere: [] };
+    }
+    const got = await openActionsInOrg(token);
+    let old: LtkAction[] = [];
+    if (got.unstamped.length > 0) {
+      // rows from before the stamp: matched the old way, until
+      // "Re-stamp actions" (Settings → Organisation) has run
+      const members = await membersNow();
+      old = got.unstamped.filter((a) => a.assignees.some((x) => members.has(x.whoId)));
+    }
+    const seen = new Set<string>();
+    const actions = [...got.assigned, ...old].filter((a) => (seen.has(a.id) ? false : (seen.add(a.id), true)));
+    return { actions, raisedElsewhere: got.raised.filter((a) => !seen.has(a.id)) };
+  };
+  const loadScopedActions = async (scope: Scope) => {
+    const stale = () => dead || view === null || lastActionsScope !== scope;
     try {
-      let out: LtkAction[];
-      if (scope.kind === "person") {
-        out = await actionsForViewer(scope.person !== "" ? scope.person : (currentViewer()?.objectId ?? ""));
-      } else {
-        // the organisation scope (programme E13, 2026-11-25): filtered by
-        // the SERVER on the stamp each action carries — it used to read
-        // every open action and match assignees to the roster here
-        const token = scopeToken(scope.org);
-        const stale = () => dead || view === null || lastActionsScope !== scope;
-        /** The people placed in the scope — for the rows that carry no
-         *  stamp yet, and for the whole-company scope. */
-        const membersNow = async (): Promise<Set<string>> => {
-          const roster = await listPeople();
-          return new Set(
-            roster
-              .filter((p) => p.active !== false && p.site !== "" && (scope.org.site === "" || p.site === scope.org.site) && (scope.org.department === "" || p.department === scope.org.department) && (scope.org.area === "" || p.area === scope.org.area))
-              .map((p) => p.whoId)
-          );
-        };
-        if (token === null) {
-          // the whole company: every open action whatever the filter, so
-          // the list paints as the pages arrive
-          const members = await membersNow();
-          const pick = (list: LtkAction[]) => list.filter((a) => a.assignees.some((x) => members.has(x.whoId)));
-          out = pick(
-            await openActions((soFar) => {
-              if (!stale()) view?.setScopedActions(pick(soFar), { loading: `Loading… ${soFar.length.toLocaleString()} actions read so far` });
-            })
-          );
-        } else {
-          const got = await openActionsInOrg(token);
-          let old: LtkAction[] = [];
-          if (got.unstamped.length > 0) {
-            // rows from before the stamp: matched the old way, until
-            // "Re-stamp actions" (Settings → Organisation) has run
-            const members = await membersNow();
-            old = got.unstamped.filter((a) => a.assignees.some((x) => members.has(x.whoId)));
-          }
-          const seen = new Set<string>();
-          out = [...got.assigned, ...old].filter((a) => (seen.has(a.id) ? false : (seen.add(a.id), true)));
-          if (stale()) return;
-          view?.setScopedActions(out, { raisedElsewhere: got.raised.filter((a) => !seen.has(a.id)) });
-          return;
-        }
-      }
-      if (dead || view === null || lastActionsScope !== scope) return;
-      view.setScopedActions(out);
+      const out = await readScope(scope, (soFar, read) => {
+        if (!stale()) view?.setScopedActions(soFar, { loading: `Loading… ${read.toLocaleString()} actions read so far` });
+      });
+      if (!stale()) view?.setScopedActions(out.actions, { raisedElsewhere: out.raisedElsewhere });
     } catch {
-      if (!dead && view && lastActionsScope === scope) view.setScopedActions([]);
+      if (!stale()) view?.setScopedActions([]);
     }
   };
   const refreshScoped = () => {

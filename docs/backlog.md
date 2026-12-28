@@ -57,8 +57,18 @@ hub reads a person's actions when it is opened (so also on coming Home
 from a board) and after a change made in the SAME window
 (`ltk-actions-changed`). Nothing reads them when the Actions tab is
 fronted (`tabFronted("actions")` has no listener), when the person comes
-back to the window, or as time passes, and there is no button. Awaiting
-Ben's decision; no code yet.
+back to the window, or as time passes, and there is no button.
+**Decided: refresh when you come back** (Ben, 2026-12-29, over a ⟳ button
+and over a read every minute). Built the same day: `actions/comeBack.ts`,
+UAT-ACT-029. A press of Actions or My day reads at once; a return to the
+window at most every 30 seconds; never while something is being written.
+Not covered: "Awaiting your endorsement", whose read is every
+initiative's actions (finding 9). He also asked "Do the other tabs work
+this way?" NO: Priorities re-reads only for a change made in the same
+window; Improvement, Value drivers and Documents read when first opened
+(Documents also at each change of library, view or filter); Cadence and
+My day's meetings with the hub. Whether they should come back too is NOT
+decided.
 
 **The review's other findings, NOT decided, in the order proposed:**
 
