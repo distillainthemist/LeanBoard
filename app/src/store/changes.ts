@@ -61,6 +61,11 @@ export function writing<T>(topic: string, p: Promise<T>): Promise<T> {
   return p;
 }
 
+/** Is a write on any of these topics still travelling? */
+export function writesTravelling(topics: string[]): boolean {
+  return topics.some((t) => (writesInFlight.get(t) ?? 0) > 0);
+}
+
 
 // ---- a tab fronted again (report 2, issue review 2026-12-08) -----------
 // Hub tabs mount once and stay mounted, so a screen never heard that

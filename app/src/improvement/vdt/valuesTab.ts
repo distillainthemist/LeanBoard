@@ -6,6 +6,7 @@
 // Simulate (P9d). Editing is a permission: superadmins + the standard
 // role named in Settings → Value drivers.
 
+import { keepFresh, sameData } from "../../keepFresh";
 import { el, clear } from "../../../../shared/ui/dom";
 import { showLoading } from "../../loading";
 import { currentViewer } from "../../runtime";
@@ -94,20 +95,24 @@ export function mountValueDrivers(parent: HTMLElement): () => void {
 
     const windowFor = () => periodWindow(periodSettings, period) ?? { from: "1900-01-01", to: "2999-12-31" };
 
-    const loadActuals = async () => {
+    /** The period's readings of these drivers, read and not yet shown. */
+    const readActuals = async (nodes: DriverNode[]) => {
       const w = windowFor();
       const leaves = nodes.filter((n) => isLeaf(nodes, n) && isNumeric(n));
       const got = await Promise.all(leaves.map((n) => driverActual(n.id, w.from, w.to, n.cadence, n.aggregate).catch(() => null)));
-      actuals = new Map(leaves.map((n, i) => [n.id, got[i]]));
       const stateful = nodes.filter((n) => !isNumeric(n));
       const raws = await Promise.all(stateful.map((n) => listDriverRaw(n.id, w.from, w.to).catch(() => [])));
-      states = new Map(
+      const statesNow = new Map(
         stateful.map((n, i) => {
           const last = [...raws[i]].sort((a, b) => (a.date + a.shift < b.date + b.shift ? -1 : 1)).pop();
           const st = stateOf(n.tracking, last ? last.value : "");
-          return [n.id, { label: st.label, color: st.rag ? ragColor(st.rag) : "#9a948a" }];
+          return [n.id, { label: st.label, color: st.rag ? ragColor(st.rag) : "#9a948a" }] as const;
         })
       );
+      return { actuals: new Map(leaves.map((n, i) => [n.id, got[i]] as const)), states: statesNow };
+    };
+    const loadActuals = async () => {
+      ({ actuals, states } = await readActuals(nodes));
     };
 
     const load = async () => {
@@ -483,7 +488,34 @@ export function mountValueDrivers(parent: HTMLElement): () => void {
       wrap.appendChild(mode === "read" ? renderRead() : renderSimulateMode());
     };
 
+    const since = Date.now();
     await load();
+    // the tab pressed again, or the window returned to (Ben, 2026-12-29)
+    cleanups.push(
+      keepFresh({
+        tabs: ["drivers"],
+        root: wrap,
+        tables: ["drivers", "readings", "initiatives"],
+        since,
+        // a simulation is the person's own working, never redrawn
+        busy: () => dead || mode !== "read",
+        read: async (moved) => {
+          const at = { site, period };
+          const [nodesNow, initsNow] = await Promise.all([moved.has("drivers") ? listDrivers(site) : nodes, moved.has("initiatives") ? listInitiatives() : initiatives]);
+          const got = moved.has("drivers") || moved.has("readings") ? await readActuals(nodesNow) : { actuals, states };
+          // another site or period was chosen meanwhile: that has read its own
+          if (dead || at.site !== site || at.period !== period) return null;
+          const differs = !(sameData(nodesNow, nodes) && sameData(got, { actuals, states }));
+          initiatives = initsNow; // drawn only in a simulation
+          if (!differs) return null;
+          return () => {
+            nodes = nodesNow;
+            ({ actuals, states } = got);
+            render();
+          };
+        },
+      })
+    );
   })().catch((err) => {
     stopLoading();
     wrap.appendChild(el("div", "app-board-note", `Value drivers could not load: ${err instanceof Error ? err.message : String(err)}`));

@@ -118,6 +118,11 @@ export class LeanHubView {
     return this.tab === "actions" && !this.scopeIsMe() && this.scopedActions !== null ? this.actScope : null;
   }
 
+  /** The tab on show. */
+  openTab(): string {
+    return this.tab;
+  }
+
   /** Are the viewer's actions in front (Actions, or My day's list)? */
   showsActions(): boolean {
     return this.tab === "actions" || this.tab === "myday";
@@ -192,6 +197,8 @@ export class LeanHubView {
   private tabLayout: string[] | null = null;
   private onExtraTab: ((key: string, host: HTMLElement) => void) | null = null;
   private extraHosts = new Map<string, HTMLElement>();
+  /** Where each of their boxes was scrolled to when last on the page. */
+  private extraScroll = new Map<HTMLElement, { n: HTMLElement; top: number; left: number }[]>();
   /** Board directory for the Rituals view; null = option hidden. */
   private boards: { boardId: string; name: string; meta: string }[] | null = null;
   private onOpenBoard: ((boardId: string) => void) | null = null;
@@ -482,6 +489,17 @@ export class LeanHubView {
   // ---- shell ----
 
   private render(): void {
+    // a host's tab keeps its own page, but a box taken off the document
+    // goes back to its top: where it stood is kept with it
+    for (const host of this.extraHosts.values()) {
+      if (!host.isConnected || host.clientHeight === 0) continue;
+      this.extraScroll.set(
+        host,
+        Array.from(host.querySelectorAll<HTMLElement>("*"))
+          .filter((n) => n.scrollTop > 0 || n.scrollLeft > 0)
+          .map((n) => ({ n, top: n.scrollTop, left: n.scrollLeft }))
+      );
+    }
     clear(this.root);
     applyThemeVars(this.root, this.theme);
     renderTitleBar(this.root, this.cardTitle, this.prompts);
@@ -536,6 +554,10 @@ export class LeanHubView {
         this.extraHosts.set(extra.key, host);
       }
       body.appendChild(host);
+      for (const { n, top, left } of this.extraScroll.get(host) ?? []) {
+        n.scrollTop = top;
+        n.scrollLeft = left;
+      }
       if (fresh) this.onExtraTab?.(extra.key, host);
     } else if (this.tab === "myday") this.renderMyDay(body);
     else if (this.tab === "calendar") this.renderCalendar(body);

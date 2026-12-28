@@ -181,10 +181,14 @@ const client = {
     const row = rowsOf(name).find((r) => r[pk(name)] === id);
     return row ? ok({ ...row }) : { success: false as const, error: { message: `No ${name} row ${id}` } };
   },
-  async retrieveMultipleRecordsAsync(name: string, options?: { filter?: string }) {
+  async retrieveMultipleRecordsAsync(name: string, options?: { filter?: string; orderBy?: string[]; top?: number; count?: boolean }) {
     await wait();
-    const keep = matcher(options?.filter);
-    return ok(rowsOf(name).filter(keep).map((r) => ({ ...r })));
+    const found = rowsOf(name).filter(matcher(options?.filter)).map((r) => ({ ...r }));
+    // the look at a table (store/whatChanged.ts): the newest, and how many
+    const [by, way] = (options?.orderBy?.[0] ?? "").split(" ");
+    if (by === "modifiedon") found.sort((a, b) => (String(a[by]) < String(b[by]) ? -1 : 1) * (way === "desc" ? -1 : 1));
+    const out = ok(options?.top !== undefined ? found.slice(0, options.top) : found);
+    return options?.count === true ? { ...out, count: found.length } : out;
   },
   // connectors and metadata: not in the harness — unless a page fakes
   // them (`window.__harnessExecute`, 2026-11-27: doccontrol.html answers

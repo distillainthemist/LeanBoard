@@ -20,7 +20,9 @@
 // walk mode + the embedded card.
 
 import { mountOrgCascade } from "./orgCascade";
-import { changeStamp, changeVersion, onTabFronted, READINGS_TOPIC } from "../store/changes";
+import { changeStamp, changeVersion } from "../store/changes";
+import { keepFresh, sameData } from "../keepFresh";
+import type { TableKey } from "../store/whatChanged";
 import { PRIORITIES_TOPIC } from "./topics";
 import { el, clear } from "../../../shared/ui/dom";
 import { paletteMap } from "../../../shared/palette";
@@ -290,13 +292,8 @@ export function mountPriorities(parent: HTMLElement, opts: PrioritiesMountOpts =
     // Every read marks itself for the load readout (loadTiming.ts): its
     // name, how long it took, its rows, and whether the memory served it.
     const loadStart = tnow();
-    // what the tiles' metrics are read from: an initiative (its metric
-    // list, its links), a board (its cards), a reading. The stamp is
-    // taken BEFORE the reads, so a write during the load counts as
-    // "behind" (report 2, 2026-12-08).
-    const METRIC_TOPICS = ["initiatives", "boards", READINGS_TOPIC];
-    let metricStamp = changeStamp(METRIC_TOPICS);
-    // …and a priority written from OUTSIDE this screen (a starred metric
+    const readSince = Date.now();
+    // a priority written from OUTSIDE this screen (a starred metric
     // added to its measures from the initiative's own form)
     let cascadeStamp = changeStamp([PRIORITIES_TOPIC]);
     const loadMarks: LoadMark[] = [];
@@ -526,27 +523,31 @@ export function mountPriorities(parent: HTMLElement, opts: PrioritiesMountOpts =
      *  the popup reached the tile only when the app was reopened. One
      *  refresh at a time; a failed read leaves the screen as it was. */
     let refreshing: Promise<void> | null = null;
+    /** What the tiles' metrics are drawn from, read and not yet shown. */
+    const readMetrics = async () => {
+      const [inits, boards, rows] = await Promise.all([
+        import("../store/initiatives").then((m) => m.listInitiatives()),
+        import("../store/boards").then((m) => m.listBoards()),
+        import("../store/cards").then((m) => m.rowsForInitiativeBoards()),
+      ]);
+      const lasts = await loadMetricLasts(inits, boards).catch(() => new Map<string, DriverLast>());
+      return { inits, boards, rows, state: buildMetricState(inits, boards, rows, lasts) };
+    };
+    const takeMetrics = ({ inits, boards, rows, state: next }: Awaited<ReturnType<typeof readMetrics>>): void => {
+      initiativeList = inits;
+      initBoards = boards;
+      initRows = rows;
+      memoSet("initiatives", inits);
+      byPriority.clear();
+      for (const [k, v] of initiativesByPriority(inits)) byPriority.set(k, v);
+      metricState.clear();
+      for (const [k, v] of next) metricState.set(k, v);
+    };
     const refreshMetrics = (): Promise<void> => {
       if (refreshing) return refreshing;
       const run = (async () => {
-        const stamp = changeStamp(METRIC_TOPICS);
-        const [inits, boards, rows] = await Promise.all([
-          import("../store/initiatives").then((m) => m.listInitiatives()),
-          import("../store/boards").then((m) => m.listBoards()),
-          import("../store/cards").then((m) => m.rowsForInitiativeBoards()),
-        ]);
-        const lasts = await loadMetricLasts(inits, boards).catch(() => new Map<string, DriverLast>());
-        if (dead) return;
-        initiativeList = inits;
-        initBoards = boards;
-        initRows = rows;
-        memoSet("initiatives", inits);
-        byPriority.clear();
-        for (const [k, v] of initiativesByPriority(inits)) byPriority.set(k, v);
-        const next = buildMetricState(inits, boards, rows, lasts);
-        metricState.clear();
-        for (const [k, v] of next) metricState.set(k, v);
-        metricStamp = stamp;
+        const got = await readMetrics();
+        if (!dead) takeMetrics(got);
       })()
         .catch(() => undefined)
         .finally(() => {
@@ -2381,29 +2382,62 @@ export function mountPriorities(parent: HTMLElement, opts: PrioritiesMountOpts =
     render();
     loadTotalMs = tnow() - loadStart;
     wrap.querySelectorAll<HTMLElement>(".app-cp-loadtime").forEach((n) => (n.textContent = seconds(loadTotalMs ?? 0)));
-    // the tab fronted again (report 2, 2026-12-08): hub tabs stay
-    // mounted, so a metric starred or a reading entered on another tab
-    // was not on the tile until the app was reopened. When something the
-    // tiles' metrics are read from has been written in this window since
-    // they were read, re-read them behind the screen as it stands and
-    // repaint — no spinner. Another person's change still needs a reopen.
+    // the tab pressed again, or the window returned to (Ben, 2026-12-29):
+    // what has moved, by anyone's hand, is read behind the screen as it
+    // stands, and the screen is drawn again only if it says something
+    // else. (Report 2 of 2026-12-08 did this for this window's own
+    // writes alone.) Settings, people and the organisation itself come
+    // with the next opening of Home.
     if (!card) {
+      const any = (moved: Set<string>, ...keys: TableKey[]) => keys.some((k) => moved.has(k));
       cleanups.push(
-        onTabFronted("priorities", () => {
-          if (dead) return;
-          const metricsBehind = changeStamp(METRIC_TOPICS) !== metricStamp;
-          const cascadeBehind = changeStamp([PRIORITIES_TOPIC]) !== cascadeStamp;
-          if (!metricsBehind && !cascadeBehind) return;
-          void (async () => {
-            if (metricsBehind) {
-              await refreshMetrics();
-              await loadOwnLasts(data.priorities, true);
-            }
-            if (cascadeBehind) {
-              cascadeStamp = changeStamp([PRIORITIES_TOPIC]);
-              await reload(); // re-reads the cascade and repaints
-            } else if (!dead) render();
-          })();
+        keepFresh({
+          tabs: ["priorities"],
+          root: wrap,
+          tables: ["initiatives", "boards", "cards", "readings", "drivers", "actions", "pillars", "priorities", "assignments"],
+          since: readSince,
+          busy: () => dead,
+          read: async (moved) => {
+            const company = state.org.company;
+            const [metrics, acts, cascade] = await Promise.all([
+              any(moved, "initiatives", "boards", "cards", "readings", "drivers") ? readMetrics() : null,
+              any(moved, "actions")
+                ? import("../store/actions").then(async (m) => {
+                    const [ofInitiatives, ofPriorities] = await Promise.all([m.actionsForInitiatives(), m.actionsForPriorities()]);
+                    return { ofInitiatives, ofPriorities };
+                  })
+                : null,
+              any(moved, "pillars", "priorities", "assignments") ? loadCascade(company) : null,
+            ]);
+            const owned = (cascade ?? data).priorities.filter((p) => (p.ownMetrics ?? []).length > 0);
+            const own = any(moved, "readings", "drivers", "priorities")
+              ? await loadOwnMetricLasts(owned.map((p) => ({ id: p.id, site: p.org.site, metrics: p.ownMetrics ?? [] }))).catch(() => null)
+              : null;
+            if (dead || state.org.company !== company) return null;
+            const newMetrics = metrics !== null && !(sameData(metrics.inits, initiativeList) && sameData(metrics.state, metricState));
+            const newActs = acts !== null && !(sameData(acts.ofInitiatives, initiativeActions) && sameData(acts.ofPriorities, priorityActions));
+            const newCascade = cascade !== null && !sameData(cascade, data);
+            const newOwn = own !== null && !sameData(own, ownLasts);
+            if (!newMetrics && !newActs && !newCascade && !newOwn) return null;
+            return () => {
+              if (metrics) takeMetrics(metrics);
+              if (acts) {
+                initiativeActions = acts.ofInitiatives;
+                priorityActions = acts.ofPriorities;
+                memoSet("priActions", acts.ofPriorities);
+              }
+              if (own) {
+                ownLasts.clear();
+                for (const [k, v] of own) ownLasts.set(k, v);
+                for (const p of owned) for (const m of p.ownMetrics ?? []) ownAsked.add(`${p.id}|${m.key}`);
+              }
+              if (cascade) {
+                data = cascade;
+                memoSet(`cascade|${company}`, cascade);
+              }
+              render();
+            };
+          },
         })
       );
     }

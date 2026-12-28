@@ -4,6 +4,7 @@
 // opens prefilled with the case; the result is recorded once the issue
 // is sent. Results are per tester (decision 1).
 
+import { keepFresh, sameData } from "../keepFresh";
 import { isSelf } from "../identity";
 import { clear, el } from "../../../shared/ui/dom";
 import { statusChip } from "../../../shared/ui/format";
@@ -22,6 +23,8 @@ export function mountUat(host: HTMLElement): () => void {
   const wrap = el("div", "app-uat");
   host.appendChild(wrap);
   let dead = false;
+  let stop: () => void = () => undefined;
+  const since = Date.now();
   const me = currentViewer();
   const myEmail = (me?.email ?? "").toLowerCase();
   const dialogHost = el("div", "app-dlghost");
@@ -55,6 +58,7 @@ export function mountUat(host: HTMLElement): () => void {
     const bodyEl = el("div", "app-uat-body");
     wrap.appendChild(bodyEl);
 
+    let recording = false;
     const load = async () => {
       results = await listResults(run.rowId).catch(() => [] as UatResult[]);
       if (dead) return;
@@ -147,6 +151,7 @@ export function mountUat(host: HTMLElement): () => void {
       const st = el("div", "app-docs-addstatus");
       const record = async (outcome: UatResult["outcome"], note: string, issueId = "") => {
         st.textContent = "Recording…";
+        recording = true;
         try {
           const made = await recordResult(run.rowId, c, outcome, note, issueId);
           results.push(made);
@@ -154,6 +159,8 @@ export function mountUat(host: HTMLElement): () => void {
           paint();
         } catch (e) {
           st.textContent = `Could not record: ${(e as Error).message}`;
+        } finally {
+          recording = false;
         }
       };
       const pass = btn("✓ Pass", "app-btn app-uat-pass");
@@ -204,10 +211,35 @@ export function mountUat(host: HTMLElement): () => void {
     };
 
     await load();
+    // the tab pressed again, or the window returned to (Ben, 2026-12-29)
+    stop = keepFresh({
+      tabs: ["uat"],
+      root: wrap,
+      tables: ["uatruns", "uatresults"],
+      since,
+      busy: () => dead || recording,
+      read: async () => {
+        const at = run.rowId;
+        const [runsNow, resultsNow] = await Promise.all([myOpenRuns(myEmail), listResults(at)]);
+        if (run.rowId !== at) return "again";
+        const now = runsNow.find((r) => r.rowId === at);
+        // the run in hand was closed meanwhile: it stays until Home is
+        // opened again, or a result half written would go with it
+        if (dead || now === undefined || (sameData(runsNow, runs) && sameData(resultsNow, results))) return null;
+        return () => {
+          runs = runsNow;
+          run = now;
+          results = resultsNow;
+          paint();
+        };
+      },
+    });
+    if (dead) stop();
   })();
 
   return () => {
     dead = true;
+    stop();
     dialogHost.remove();
     wrap.remove();
   };

@@ -69,13 +69,16 @@ typecheck slid past a `;` chain into a commit and a push (2026-11-17)
 — and under pipefail do not pipe into `head` (exit 141 stops the
 chain).
 
-The chunk report's `cardRegistry` ceiling is a LEAK detector, not a
-budget to re-baseline past: when a mounter needs a pure helper that
+**No size is refused** (Ben, 2026-12-29: "we shouldn't impose arbitrary
+limits on KB, though we should look for all potential to optimise").
+The chunk report prints each chunk and what has grown most; read it
+after a build, and look for the cause of a jump. Never move or drop a
+feature to fit a number, and never bring a ceiling back. What loads
+WHEN is still a rule. When a mounter needs a pure helper that
 lives in a settings module, extract it to a UI-free module (the
 `controls/CanvasCard/draft.ts` precedent, 2026-08-16 — importing
 `canvasFields.ts` had dragged 26 kB of settings editors into the board
-path). Legitimate growth (a new card editor) is the only reason to
-re-baseline.
+path).
 
 The import gate enforces: the board path (main.ts, cardRegistry.ts,
 screens/board.ts, screens/hub.ts) must not statically reach `src/docs/`;
@@ -266,8 +269,8 @@ workflow (the asset is replaced) and import again.
   action carries it, never the board's link. The hub takes the held id
   once (`takePendingAction`) and `actions/actionLink.ts` reads the
   action, goes to its home (`homeHashOf`) and opens it. It has no
-  route of its own: the first build's branch in `main.ts` took the
-  shell 0.2 kB over its ceiling. A new launch link is HELD for the hub
+  route of its own: the shell is what everyone
+  loads first. A new launch link is HELD for the hub
   (`launchHolder`), not routed. Another app builds the same address;
   the Power Fx for one is `docs/canvas-app-actions-powerfx.txt`.
 - **`main.ts` imports nothing heavy statically.** `./runtime` carries
@@ -435,7 +438,17 @@ workflow (the asset is replaced) and import again.
   rule, `comeBack` (`actions/comeBack.ts`). A read that lands over
   something being written loses it: a new thing on the Actions tab that
   a repaint would spoil goes into `isBusy` (the control) or `held` (the
-  hub). A tab that is to do the same uses `comeBack`, never a timer.
+  hub).
+- **Every tab of the hub looks for changes when it is pressed or come
+  back to, and updates in place** (Ben, 2026-12-29: "in a way that looks
+  for changes in background then updates vs full reload"). ONE rule,
+  `keepFresh` (`app/src/keepFresh.ts`; architecture has the table). A new
+  tab calls it, and a tab that starts to draw from another table adds
+  that table to its `tables`, or a change there is never seen;
+  `keepFresh.test.ts` holds that every tab has it. `read` touches
+  nothing on the screen: it answers HOW to show what it read. Never a
+  spinner, a cleared list or a timer. A new popup or menu that must not
+  be repainted under goes in `HELD_OPEN`.
 - **A board keeps the columns it was set** (Ben, 2026-12-29). Only
   the phone rule lists a wall (`wantsList`, under 600 px of its own
   width). My floor of 2026-10-30 listed any wall with a column under
@@ -907,8 +920,7 @@ workflow (the asset is replaced) and import again.
     `boardAfterRenames`). "Team" on screen means a team in the tree and
     nothing else; a place on shift is called by its own name. The
     Organisation editor, its team rows and the roster grids are modules
-    of their own, loaded with their tab — the `settings` chunk is at
-    its ceiling.
+    of their own, loaded with their tab.
   - **Problems and cascaded messages** (the cards proposal, v0.107.0).
     A PROBLEM is a row of `ben_ltkinitiative` with `kind: "problem"`
     and its fixed fields in `problem` (`problems/model.ts`): the ONE
@@ -1044,10 +1056,8 @@ workflow (the asset is replaced) and import again.
     keeps it through its own repaints. ONE dynamic import
     (`plan/entry.ts`), and `store/plan.ts` reaches the person-row
     service through `store/config.ts` (`userPrefsService`): the shell
-    carries every chunk's NAME in its preload list, and three new
-    chunks put it 41 bytes over its ceiling with `main.ts` untouched.
-    It stands 75 bytes under. A NEW CHUNK ANYWHERE CAN FAIL THE SHELL:
-    read the chunk report's `index` line after adding a dynamic import.
+    carries every chunk's NAME in its preload list, so a new chunk
+    anywhere adds a little to what everyone loads first.
     Columns need 1,000 px of the
     view's OWN width, else the page of groups. A review that is due is
     said in grey and never by a message. Privacy is APP-LEVEL: the row
@@ -1243,8 +1253,7 @@ day; the plan document holds every decision.
   executive summary (`.app-cp-walk-fixed`) has its own "?" beside
   ✕ Exit summary. Before sending a screen's help to the top bar, check
   that the bar is still on show there.
-- **A screen imports ONLY `app/src/help/help.ts`** (so does the shell —
-  about 1 kB of the `index` chunk's ceiling): `helpName("pri.matrix.year", el)`
+- **A screen imports ONLY `app/src/help/help.ts`** (so does the shell): `helpName("pri.matrix.year", el)`
   on a thing a callout points at. The engine (`helpEngine.ts`), its rules (`model.ts`), its
   styles (`helpCss.ts`) and the words (`help/words/*.generated.json`)
   load on the first press of "?" and NEVER before — import gate rule D,
@@ -1327,10 +1336,10 @@ day; the plan document holds every decision.
   and call `helpShapes(…)`, or its screens never carry the dot — the
   help gate refuses the file otherwise. **The dot lives in
   `app/src/help/dot.ts`, NOT in `help.ts`**: `help.ts` is in the shell,
-  and with the dot in it the shell stood 168 bytes under its ceiling.
+  which everyone loads first.
   `dot.ts` imports nothing, is carried by the tabs and the hub, and
   paints the dot onto the buttons from outside; the import gate refuses
-  the shell reaching it. The shell has about 0.9 kB of headroom: read
+  the shell reaching it. Read
   the chunk report's `index` line after any change to `help.ts` or
   `main.ts`.
 - **The app's own words and each screen's link (stage 3,

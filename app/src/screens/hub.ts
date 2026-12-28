@@ -21,6 +21,7 @@ import { boardHash, boardUrl, hasPendingDocView, hasPendingPrioritiesView, hasPe
 import { currentViewer, detectHost } from "../runtime";
 import { readTaskCount } from "../taskBadge";
 import { onTabFronted, tabFronted } from "../store/changes";
+import { keepFresh } from "../keepFresh";
 import { comeBack } from "../actions/comeBack";
 import { actionsForViewer, actionsRaisedBy, openActions, openActionsInOrg, upsertActions } from "../store/actions";
 import { track } from "../store/inflight";
@@ -545,35 +546,9 @@ export function mountHub(parent: HTMLElement): () => void {
           .then((fresh) => {
             hubCache = fresh;
             if (dead || view === null) return;
-            view.setMeetings(parseHubMeetings(fresh.meetingsRaw));
-            view.setOrgTree(parseOrgTree(fresh.orgRaw));
-            view.setProcesses(fresh.processNodes, fresh.siteRoots);
-            view.setPeople(parsePeople(fresh.peopleRaw), fresh.viewerId);
-            view.setProtectedTimes(parseProtectedTimes(fresh.protectedRaw));
             view.setActions(fresh.actions);
-            view.setSourceLabels(fresh.sourceLabels);
-                    view.setPrefs(parsePrefs(fresh.prefsRaw));
-            const freshColors = Object.fromEntries(
-              fresh.categories.filter((c) => c.color !== "").map((c) => [c.name, c.color])
-            );
-            view.setBoards(
-              fresh.visibleBoards.map((b) => ({
-                boardId: b.boardId,
-                name: b.name,
-                meta: [b.category, b.site, b.department].filter(Boolean).join(" · "),
-              })),
-              (boardId) => {
-                window.location.hash = boardHash(boardId);
-              },
-              "Rituals"
-            );
-            view.setBoardColors(
-              Object.fromEntries(
-                fresh.visibleBoards
-                  .filter((b) => (freshColors[b.category] ?? "") !== "")
-                  .map((b) => [b.boardId, freshColors[b.category]])
-              )
-            );
+            view.setPrefs(parsePrefs(fresh.prefsRaw));
+            feedRound(fresh);
           })
           .catch(() => undefined); // a failed refresh keeps the stale paint
       }
@@ -611,15 +586,19 @@ export function mountHub(parent: HTMLElement): () => void {
   // My actions without a reload
   // the endorser's queue: actions waiting on THIS viewer, whoever they
   // are assigned to (2026-09-30)
+  const endorseQueue = async (): Promise<LtkAction[]> => {
+    const [{ actionsForInitiatives }, { endorsementAtWrite }] = await Promise.all([import("../store/actions"), import("../actions/endorsement")]);
+    const waiting = (await actionsForInitiatives()).filter((a) => a.status === "verify");
+    const mine: LtkAction[] = [];
+    for (const a of waiting) {
+      const ctx = await endorsementAtWrite(a);
+      if (ctx?.on && ctx.mine) mine.push(a);
+    }
+    return mine;
+  };
   const feedEndorseQueue = async () => {
     try {
-      const [{ actionsForInitiatives }, { endorsementAtWrite }] = await Promise.all([import("../store/actions"), import("../actions/endorsement")]);
-      const waiting = (await actionsForInitiatives()).filter((a) => a.status === "verify");
-      const mine: LtkAction[] = [];
-      for (const a of waiting) {
-        const ctx = await endorsementAtWrite(a);
-        if (ctx?.on && ctx.mine) mine.push(a);
-      }
+      const mine = await endorseQueue();
       if (!dead && view) view.setEndorseQueue(mine);
     } catch {
       /* the queue is a convenience — the board's band and column show it too */
@@ -639,6 +618,77 @@ export function mountHub(parent: HTMLElement): () => void {
       })
       .catch(() => undefined);
   };
+  /** A whole round shown, but for the person's own actions and
+   *  preferences: the setters compare, so what is the same repaints
+   *  nothing. */
+  const feedRound = (fresh: HubData): void => {
+    if (view === null) return;
+    view.setMeetings(parseHubMeetings(fresh.meetingsRaw));
+    view.setOrgTree(parseOrgTree(fresh.orgRaw));
+    view.setProcesses(fresh.processNodes, fresh.siteRoots);
+    view.setPeople(parsePeople(fresh.peopleRaw), fresh.viewerId);
+    view.setProtectedTimes(parseProtectedTimes(fresh.protectedRaw));
+    view.setSourceLabels(fresh.sourceLabels);
+    const colors = Object.fromEntries(fresh.categories.filter((c) => c.color !== "").map((c) => [c.name, c.color]));
+    view.setBoards(
+      fresh.visibleBoards.map((b) => ({
+        boardId: b.boardId,
+        name: b.name,
+        meta: [b.category, b.site, b.department].filter(Boolean).join(" · "),
+      })),
+      (boardId) => {
+        window.location.hash = boardHash(boardId);
+      },
+      "Rituals"
+    );
+    view.setBoardColors(
+      Object.fromEntries(
+        fresh.visibleBoards.filter((b) => (colors[b.category] ?? "") !== "").map((b) => [b.boardId, colors[b.category]])
+      )
+    );
+  };
+  // Cadence and My day's meetings (Ben, 2026-12-29: "any tab change does
+  // refresh"): the rituals, the organisation and its people. The actions
+  // have their own rule below, and "Awaiting your endorsement" goes with
+  // them.
+  // with no host (the demo) there is no viewer, and nothing to ask
+  const signedIn = () => !dead && view !== null && currentViewer() !== null;
+  cleanups.push(
+    keepFresh({
+      tabs: ["calendar", "myday"],
+      root: host,
+      tables: ["boards", "people", "settings", "processes"],
+      since: Date.now(),
+      busy: () => !booted || held(),
+      showing: () => signedIn() && ["calendar", "myday"].includes(view!.openTab()),
+      read: async () => {
+        const v = currentViewer();
+        if (dead || !v) return null;
+        const fresh = await fetchHubData(v);
+        return () => {
+          if (dead || view === null) return;
+          hubCache = { ...fresh, actions: hubCache?.actions ?? fresh.actions };
+          feedRound(fresh);
+        };
+      },
+    })
+  );
+  cleanups.push(
+    keepFresh({
+      tabs: ["actions", "myday"],
+      root: host,
+      tables: ["actions"],
+      since: Date.now(),
+      busy: () => !booted || held(),
+      showing: () => signedIn() && view!.showsActions(),
+      read: async () => {
+        const mine = await endorseQueue();
+        return () => {
+          if (!dead) view?.setEndorseQueue(mine);
+        };
+      },
+    })
+  );
   // the actions are read again when the person comes back to them: the
   // tab pressed, or the window returned to (Ben, 2026-12-29). The
   // person's own rows, and the list in view when it is someone else's;

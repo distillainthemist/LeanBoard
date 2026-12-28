@@ -835,3 +835,13 @@ steps:
 4. Switch the network off. Change the words on a card. Read the foot of the window and the words beside the card's title. Switch the network on and press "Try again". Reload.
 5. Open the Process map, select a shape, and go Back to the board without pressing anything else. Press the Delete key. Open the map again.
 expected: step 1 the mark is Issue; step 2 all five are as pressed; step 3 "Not saved:" with the card's name, "Try again" and "Dismiss"; pressed with the network on, the notice goes and the mark is there after the reload; step 4 the same notice, and "not saved" where the card says "saved"; the change is there after the reload; step 5 the shape is still on the map
+
+### UAT-RIT-063 — Cadence and My day show a ritual somebody else changed
+persona: participant
+modules: keepFresh.ts screens/hub.ts
+preconditions: a ritual you take part in, today and later; a person B who may edit it
+steps:
+1. Open Home → Cadence. As B rename the ritual. Press the Cadence tab.
+2. As B change its time to later today. Press My day.
+3. Press My day again with nothing changed.
+expected: step 1 the new name shows within a few seconds, with the week you were looking at still in view; step 2 the new time shows under Today; step 3 nothing moves

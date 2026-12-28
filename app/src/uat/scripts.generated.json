@@ -3965,6 +3965,29 @@
        "expected": "step 1 the approved document and the one under revision show, the draft never approved does not, and the file holds the same documents as the screen; step 2 the file holds only what the search shows; step 3 the document under revision is still in the list; step 4 the preview does not count the draft never approved",
        "hash": "17ef15eb",
        "changed": "2026-12-24"
+      },
+      {
+       "id": "UAT-DOC-158",
+       "title": "The register looks for what others changed, and shows it in place",
+       "journey": "Journey — issue review 2026-12-21",
+       "persona": "reader",
+       "modules": [
+        "keepFresh.ts",
+        "docs/docsScreen.ts",
+        "docs/data.ts",
+        "docs/rows.ts"
+       ],
+       "preconditions": "a library with more than 60 documents you can see; a person B, or a second browser, who can change it",
+       "steps": [
+        "Open Documents and scroll until more documents have loaded twice. As B rename a document you have scrolled past. Press the Documents tab.",
+        "As B add a document, and delete another. Go to another tab of Home and back to Documents.",
+        "As B send you a document to approve. Press the Documents tab.",
+        "Tick Favourites and press the Documents tab. Then go back to the library, search for a word, and press the Documents tab.",
+        "Scroll to the end of the list after step 2."
+       ],
+       "expected": "step 1 the new name shows within a few seconds and the list stays where you scrolled it, as long as it was; step 2 the added document is there, the deleted one is not, and the count of documents follows; step 3 the number on \"Document tasks\" goes up; step 4 the favourites, then the search's results, stay as they were; step 5 more documents load and none is listed twice",
+       "hash": "8f532810",
+       "changed": "2026-12-29"
       }
      ]
     }
@@ -5863,6 +5886,25 @@
        "expected": "step 1 the mark is Issue; step 2 all five are as pressed; step 3 \"Not saved:\" with the card's name, \"Try again\" and \"Dismiss\"; pressed with the network on, the notice goes and the mark is there after the reload; step 4 the same notice, and \"not saved\" where the card says \"saved\"; the change is there after the reload; step 5 the shape is still on the map",
        "hash": "2b48d847",
        "changed": "2026-12-24"
+      },
+      {
+       "id": "UAT-RIT-063",
+       "title": "Cadence and My day show a ritual somebody else changed",
+       "journey": "Journey 9 — The Capture list (issue review 2026-12-21, issue 1)",
+       "persona": "participant",
+       "modules": [
+        "keepFresh.ts",
+        "screens/hub.ts"
+       ],
+       "preconditions": "a ritual you take part in, today and later; a person B who may edit it",
+       "steps": [
+        "Open Home → Cadence. As B rename the ritual. Press the Cadence tab.",
+        "As B change its time to later today. Press My day.",
+        "Press My day again with nothing changed."
+       ],
+       "expected": "step 1 the new name shows within a few seconds, with the week you were looking at still in view; step 2 the new time shows under Today; step 3 nothing moves",
+       "hash": "899c5635",
+       "changed": "2026-12-29"
       }
      ]
     }
@@ -9623,6 +9665,33 @@
        "expected": "step 1 the menu has \"Site names for pillars…\" under Admin; the dialog is titled with your site and the year; each pillar is in bold with its sub-pillars indented under it, the company's name on the left and an empty box on the right showing the company's name in grey; Save is greyed; step 2 Save lights once a box changes; saved, the dialog closes; step 3 the pillar's header and the column read your names; the pointer shows the company's name; everything you left empty reads the company's name; step 4 the chip reads \"your pillar › your sub-pillar\" and the pointer shows the company's names; the sub-pillar box on Details lists your names; step 5 the summary's bar, the PDF's headings and the admin table's cell read your names; step 6 a department of your site reads your names; the second site and the company's level read the company's names; step 7 no \"Site names for pillars…\" at the company's level, and none for an ordinary user; step 8 both read the company's names again; step 9 the pillars are the company's names, unchanged, and nothing there shows a site's name; step 10 next year's new sub-pillar reads your site's name at your site",
        "hash": "f2a4b35d",
        "changed": "2026-12-24"
+      },
+      {
+       "id": "UAT-PRI-078",
+       "title": "A tab pressed looks for what others changed, and shows it in place",
+       "journey": "Journey — issue review 2026-12-21",
+       "persona": "orgowner",
+       "modules": [
+        "keepFresh.ts",
+        "store/whatChanged.ts",
+        "store/marks.ts",
+        "priorities/prioritiesScreen.ts",
+        "improvement/improvementTab.ts",
+        "improvement/vdt/valuesTab.ts",
+        "controls/LeanHub/editor.ts"
+       ],
+       "preconditions": "a person B, or a second browser, who can change the same priorities, initiatives and value drivers",
+       "steps": [
+        "Open Priorities and scroll down. As B change the words of a priority you can see. Press the Priorities tab.",
+        "Go to Improvement and back to Priorities with nothing changed.",
+        "As B change an initiative's name. Press Improvement. As B delete or archive a priority. Press Priorities.",
+        "Open Value drivers. As B rename a driver. Press Value drivers.",
+        "In Improvement type two letters in the search and leave the cursor there. As B rename an initiative that matches. Go to another window for half a minute, come back, and wait five seconds. Then press outside the box and wait five seconds.",
+        "Open a priority's popup. As B change another priority. Go to another window for half a minute and come back. Read the popup, then close it and wait five seconds."
+       ],
+       "expected": "step 1 the new words show within a few seconds, with no spinner, and the page stays where you scrolled it; step 2 nothing moves; step 3 the new name, and the priority is gone; step 4 the new name; step 5 your letters stay, and the new name shows only after you leave the box; step 6 the popup is not disturbed, and the change shows after it is closed",
+       "hash": "0947ecb3",
+       "changed": "2026-12-29"
       }
      ]
     }

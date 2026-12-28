@@ -963,3 +963,14 @@ export function relativeHint(iso: string, now: number = Date.now()): string {
   return days > 0 ? `in ${phrase}` : `${phrase} ago`;
 }
 
+/** The answer to `libraryMarks`, read; a list that says too little is
+ *  left out, and one left out reads as moved. */
+export function libraryMarksFrom(data: unknown): Map<string, { newest: number; rows: number }> {
+  const out = new Map<string, { newest: number; rows: number }>();
+  const value = (data as { value?: unknown } | null)?.value;
+  for (const l of Array.isArray(value) ? (value as Record<string, unknown>[]) : []) {
+    const at = [l.LastItemModifiedDate, l.LastItemDeletedDate].map((d) => (typeof d === "string" ? Date.parse(d) : NaN)).filter((n) => !Number.isNaN(n));
+    if (typeof l.Id === "string" && typeof l.ItemCount === "number" && at.length > 0) out.set(l.Id.toLowerCase(), { newest: Math.max(...at), rows: l.ItemCount });
+  }
+  return out;
+}

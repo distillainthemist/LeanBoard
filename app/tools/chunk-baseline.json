@@ -1,15 +1,5 @@
 {
   "updated": "2026-08-31",
-  "ceilings": {
-    "index": 27669,
-    "cardRegistry": 541170,
-    "mappers": 51472,
-    "composer": 111555,
-    "hub": 70743,
-    "settings": 84933,
-    "board": 51680,
-    "cardEditor": 23505
-  },
   "sizes": {
     "Ben_ltkissuewatchsService": 2841,
     "Ben_ltkuploadsService": 886,

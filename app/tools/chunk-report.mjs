@@ -1,17 +1,17 @@
-// Chunk-size report — the Standard Documents guardrail (Phase 0 of
-// docs/leanboard-standard-documents-plan.md).
+// Chunk-size report. It MEASURES and never refuses a size (Ben,
+// 2026-12-29: "we shouldn't impose arbitrary limits on KB, though we
+// should look for all potential to optimise"). Until then eight chunks
+// had a ceiling of their size of the day x 1.25 + 10 kB, and a build one
+// kilobyte over failed whatever the kilobyte was for.
 //
-// Prints every built chunk's size against the recorded baseline, and
-// FAILS only when a chunk with a ceiling exceeds it. Deliberately not a
-// percentage ratchet: legitimate board work grows board chunks, and a
-// perpetually re-baselined check protects nothing. Ceilings are generous
-// (baseline × 1.25 + 10 KB) so they catch a docs-sized leak (tens of KB
-// of connector/service code landing in the board path), not normal
-// feature growth. Raising a ceiling is a deliberate act:
-//
-//   node tools/chunk-report.mjs --write-baseline
+// What it prints: every chunk against the recorded baseline, then what
+// has GROWN most, which is where to look for something to save. What
+// loads WHEN is a rule, not a size, and still fails: help must be chunks
+// of its own (below), and tools/import-gate.mjs keeps the documents area
+// out of the board path.
 //
 // Run from app/ AFTER `npm run build`: node tools/chunk-report.mjs
+//   --write-baseline   measure the next growth from today's sizes
 
 import { readdirSync, readFileSync, statSync, writeFileSync, existsSync } from "node:fs";
 import { resolve } from "node:path";
@@ -19,20 +19,6 @@ import { resolve } from "node:path";
 const APP = process.cwd();
 const ASSETS = resolve(APP, "dist", "assets");
 const BASELINE = resolve(APP, "tools", "chunk-baseline.json");
-
-// Chunks on (or near) the board critical path get ceilings; everything
-// else is report-only. A brand-new lazy chunk (e.g. the docs area) is
-// expected and unlimited — the import gate is what protects the board.
-const CEILINGED = [
-  "index",
-  "cardRegistry",
-  "mappers",
-  "composer",
-  "hub",
-  "settings",
-  "board",
-  "cardEditor",
-];
 
 if (!existsSync(ASSETS)) {
   console.error("chunk-report: dist/assets missing — run `npm run build` first");
@@ -53,17 +39,11 @@ for (const file of readdirSync(ASSETS)) {
 }
 
 if (process.argv.includes("--write-baseline")) {
-  const ceilings = {};
-  for (const name of CEILINGED) {
-    if (sizes[name] !== undefined) {
-      ceilings[name] = Math.ceil(sizes[name] * 1.25) + 10240;
-    }
-  }
   writeFileSync(
     BASELINE,
-    JSON.stringify({ updated: new Date().toISOString().slice(0, 10), ceilings, sizes }, null, 2) + "\n"
+    JSON.stringify({ updated: new Date().toISOString().slice(0, 10), sizes }, null, 2) + "\n"
   );
-  console.log(`chunk-report: baseline written (${Object.keys(sizes).length} chunks, ${Object.keys(ceilings).length} ceilings)`);
+  console.log(`chunk-report: baseline written (${Object.keys(sizes).length} chunks)`);
   process.exit(0);
 }
 
@@ -83,24 +63,22 @@ console.log(`chunk-report (baseline ${base.updated}):`);
 for (const name of names) {
   const now = sizes[name];
   const was = base.sizes[name];
-  const ceiling = base.ceilings[name];
   let note = "";
   if (now === undefined) note = "(gone)";
-  else if (was === undefined) note = "(new — report only)";
+  else if (was === undefined) note = "(new)";
   else {
     const d = now - was;
     note = d === 0 ? "±0" : `${d > 0 ? "+" : ""}${kb(d)}`;
   }
-  let flag = " ";
-  if (ceiling !== undefined && now !== undefined && now > ceiling) {
-    flag = "✗";
-    failed = true;
-    note += `  EXCEEDS ceiling ${kb(ceiling)}`;
-  }
-  console.log(
-    `  ${flag} ${name.padEnd(22)} ${kb(now ?? 0).padStart(10)}  ${note}`
-  );
+  console.log(`    ${name.padEnd(22)} ${kb(now ?? 0).padStart(10)}  ${note}`);
 }
+
+const grown = Object.keys(sizes)
+  .filter((n) => base.sizes[n] !== undefined && sizes[n] - base.sizes[n] > 1024)
+  .sort((a, b) => sizes[b] - base.sizes[b] - (sizes[a] - base.sizes[a]))
+  .slice(0, 8);
+console.log(`  grown most since ${base.updated}, the first places to look for a saving:`);
+for (const n of grown) console.log(`    ${n.padEnd(22)} +${kb(sizes[n] - base.sizes[n])} (${Math.round((100 * (sizes[n] - base.sizes[n])) / base.sizes[n])}%), now ${kb(sizes[n])}`);
 
 // Help callouts load on the first press of "?": the engine and each
 // tab's words are chunks of their OWN. If one is missing it has been
@@ -116,9 +94,7 @@ for (const name of helpChunks) {
 console.log(`  help, loaded on "?": ${helpChunks.map((n) => `${n} ${kb(sizes[n] ?? 0)}`).join(", ")}`);
 
 if (failed) {
-  console.error(
-    "\nchunk-report: FAILED (a ceiling exceeded, or help folded into another chunk). If this is deliberate board-path growth, re-baseline with --write-baseline; if not, find the leak (import-gate should have caught a static edge — check dynamic imports pulling weight eagerly)."
-  );
+  console.error("\nchunk-report: FAILED: help is folded into another chunk, so everyone loads it at the start.");
   process.exit(1);
 }
 console.log("chunk-report: OK");

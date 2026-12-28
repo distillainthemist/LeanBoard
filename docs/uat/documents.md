@@ -1717,3 +1717,15 @@ steps:
 3. Open the document under revision, close it, and read the list.
 4. Choose "Change properties…" from the register's menu with the same filters, as far as the preview. Do not run it.
 expected: step 1 the approved document and the one under revision show, the draft never approved does not, and the file holds the same documents as the screen; step 2 the file holds only what the search shows; step 3 the document under revision is still in the list; step 4 the preview does not count the draft never approved
+
+### UAT-DOC-158 — The register looks for what others changed, and shows it in place
+persona: reader
+modules: keepFresh.ts docs/docsScreen.ts docs/data.ts docs/rows.ts
+preconditions: a library with more than 60 documents you can see; a person B, or a second browser, who can change it
+steps:
+1. Open Documents and scroll until more documents have loaded twice. As B rename a document you have scrolled past. Press the Documents tab.
+2. As B add a document, and delete another. Go to another tab of Home and back to Documents.
+3. As B send you a document to approve. Press the Documents tab.
+4. Tick Favourites and press the Documents tab. Then go back to the library, search for a word, and press the Documents tab.
+5. Scroll to the end of the list after step 2.
+expected: step 1 the new name shows within a few seconds and the list stays where you scrolled it, as long as it was; step 2 the added document is there, the deleted one is not, and the count of documents follows; step 3 the number on "Document tasks" goes up; step 4 the favourites, then the search's results, stay as they were; step 5 more documents load and none is listed twice

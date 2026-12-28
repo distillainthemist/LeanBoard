@@ -1214,7 +1214,7 @@ boards, in their settings and their columns (`boardAfterRenames`,
 **The Settings chunk.** The Organisation editor is a module of its own
 (`screens/settingsOrg.ts`), loaded with its tab, with the team rows
 (`screens/orgTeams.ts`) and the roster grids (`screens/rosterGrid.ts`)
-beside it: the `settings` chunk had reached its size ceiling.
+beside it, so opening another part of Settings does not load it.
 
 
 ### 3.10 Problems and cascaded messages (2026-12-16, v0.107.0)
@@ -2198,8 +2198,9 @@ Operating instructions of record: [../CLAUDE.md](../CLAUDE.md) (agent),
   build), chunk report — plus repo-root
   typecheck when `shared/`/`controls/` change. Check the test COUNT
   line, not just exit codes, when chaining, and `set -o pipefail`
-  (`tsc | tail` reports tail's exit). The chunk report's ceiling on
-  `cardRegistry` is a LEAK detector: a mounter that needs a pure helper
+  (`tsc | tail` reports tail's exit). The chunk report MEASURES
+  sizes and refuses none (Ben, 2026-12-29); read what it says has grown
+  most. A mounter that needs a pure helper
   from a settings module must import a UI-free module (the
   `CanvasCard/draft.ts` precedent), never the settings editors. Read
   the report's `index` line too: `main.ts` must import nothing heavy
@@ -2558,11 +2559,47 @@ one-shot copy of it.
   clock. The rule is `comeBack` (`app/src/actions/comeBack.ts`, pure); the
   wiring is `readAgain` in `screens/hub.ts`.
 - It reads the person's own rows and the list in view, never the hub's
-  whole round, and not the endorsement queue.
+  whole round.
 - It holds while anything is being written: `LeanHubView.isBusy()` (a
   dialog, a box with the cursor in it, words on the add line, a dragged
   card), an open menu, the "Completed. Undo" line, a save said to have
   failed. A read overtaken by a change made here is thrown away and asked
   again (`touched`), or a completed action would come back open.
 - `refreshActions` repaints only for a difference and keeps the scroll.
-- No other tab does this yet (`docs/backlog.md`, finding B).
+
+**Every other tab, by one rule: `keepFresh` (`app/src/keepFresh.ts`).**
+WHEN is `comeBack`. WHAT is a cheap look first (`store/whatChanged.ts`,
+its rules in `store/marks.ts`): for each table the tab draws from, one
+request for the newest row's `modifiedon` with the count of rows (`top 1`,
+`count: true`). Only a table that has MOVED since the last look is read
+again, its remembered reads emptied first; the tab is drawn again only if
+what was read differs from what it shows, and stays scrolled. No spinner,
+and nothing is emptied first. A look costs one small request a table; a
+tab with nothing new costs nothing more.
+
+| Tab | Looks at | Reads again |
+|---|---|---|
+| Cadence, My day's meetings | boards, people, site settings, processes | the hub's round (`fetchHubData`, `feedRound`) |
+| "Awaiting your endorsement" | actions | every initiative's actions |
+| Priorities | initiatives, boards, initiatives' cards, readings, drivers, actions, pillars, priorities, assignments | the groups that moved |
+| Improvement | the same but pillars and assignments | the groups that moved |
+| Value drivers | drivers, readings, initiatives | the tree and the period's readings; never in a simulation |
+| Documents | document flags, ingestion tasks, and every library in ONE SharePoint call (`libraryMarks`: `LastItemModifiedDate`, `LastItemDeletedDate`, `ItemCount`) | as many rows as the list holds, where a library in view moved (`readRowsAgain`); the count of document tasks |
+| UAT | runs, results | both |
+
+- A deletion moves only the COUNT. Dataverse counts to 5,000 and no
+  further: past that a deletion alone is not seen until something else in
+  the table changes.
+- The first look after a load compares the server's times with the moment
+  the load began, ten minutes early, for clocks that differ.
+- It waits while a popup, a menu or the "Undo" line is up, the cursor is
+  in a box, a button is held down, or a write is travelling
+  (`personIsBusy`, `writesTravelling`). A read overtaken by a write made
+  here is thrown away and asked again.
+- NOT read again by a press: a screen's own set-up (the organisation on
+  Priorities and Improvement, people, colours, templates, a library added
+  in Settings), "Raised by you" in My plan, and favourites' columns. They
+  come with the next opening of Home, or of the line.
+- The hub keeps each tab scrolled where it was (`extraScroll` in
+  `controls/LeanHub/editor.ts`): taking a tab off the page sent every
+  list in it back to its top.

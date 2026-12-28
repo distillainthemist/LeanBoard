@@ -71,13 +71,19 @@ On dev as v0.113.0-11-ga4ae000c ("App pushed successfully"), put to Ben
 does refresh, but in a way that looks for changes in background then
 updates vs full reload"; (2) "we shouldn't impose arbitrary limits on
 KB, though we should look for all potential to optimise".
-Not covered: "Awaiting your endorsement", whose read is every
-initiative's actions (finding 9). He also asked "Do the other tabs work
-this way?" NO: Priorities re-reads only for a change made in the same
-window; Improvement, Value drivers and Documents read when first opened
-(Documents also at each change of library, view or filter); Cadence and
-My day's meetings with the hub. Whether they should come back too is NOT
-decided.
+(1) BUILT 2026-12-29: `keepFresh.ts`, a cheap look at each table and a
+read of only what moved, on every tab, "Awaiting your endorsement"
+included; architecture, "Reading again when the person comes back", has
+the table of what each tab looks at and what still waits for Home to be
+opened. UAT-PRI-078, UAT-DOC-158, UAT-RIT-063. Seen in the harness on
+all seven tabs (`hub.html`, with a stand-in SharePoint). NOT seen hosted:
+that the Dataverse connector honours `count: true`, and that SharePoint's
+library dates move on an approval. Found and mended with it: pressing a
+tab sent its lists back to the top.
+(2) BUILT the same day: the eight ceilings of `chunk-report.mjs` are
+gone. It prints sizes and what has grown most, and refuses only help
+folded into another chunk. The speed findings below are where the
+savings are, and are for Ben to choose from.
 
 **The review's other findings, NOT decided, in the order proposed:**
 

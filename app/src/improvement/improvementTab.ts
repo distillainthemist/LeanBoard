@@ -59,6 +59,7 @@ import { buildProcessTree, flatProcessOptions, inCentralSubtree, inSubtree, proc
 import { mountCentralPicker, mountProcessPicker } from "../../../shared/ui/processPicker";
 import { mountOrgCascade } from "../priorities/orgCascade";
 import { allSiteProcessRoots, listProcessNodes } from "../store/processes";
+import { keepFresh, sameData } from "../keepFresh";
 import { improvementView, rememberImprovement, rememberSharedOrg, sharedView } from "../sessionView";
 import { primaryMetric, normalizeMetrics, TemplateMetric, ImprovementSettings, InitiativeTemplate, parseImprovementSettings, PDCA_TOKENS, roleFillersAt, STANDARD_ROLES, activeRoles, mayPromoteDrivers, templateOffered } from "./templateModel";
 import { buildTree, childOrgs, orgInTree, pickOrg, pickOwner, siblingOrgs } from "../priorities/dialogs";
@@ -88,7 +89,8 @@ export function mountImprovement(parent: HTMLElement, _opts: ImprovementMountOpt
 
   void (async () => {
     const who = currentViewer();
-    const [initiatives, templates, roster, owners, treeRaw, siteCo, impRaw, prSettingsRaw, initActions, allBoards, initRows, palettes, cascade, processNodes, siteRoots] = await Promise.all([
+    const readSince = Date.now();
+    const [initiatives, templates, roster, owners, treeRaw, siteCo, impRaw, prSettingsRaw, actionsRead, allBoards, initRows, palettes, cascade, processNodes, siteRoots] = await Promise.all([
       listInitiatives(),
       listTemplates(),
       listPeople(),
@@ -170,6 +172,7 @@ export function mountImprovement(parent: HTMLElement, _opts: ImprovementMountOpt
       adminScope: adminScopeFor(me?.role, me?.site),
     };
     let list = initiatives;
+    let initActions = actionsRead;
     const metricState = buildMetricState(initiatives, allBoards, initRows, await loadMetricLasts(initiatives, allBoards).catch(() => new Map()));
     // state colours resolve through the SITE STATE PALETTE (ui-standard §1)
     const stateColors = paletteMap(palettes.states);
@@ -1050,6 +1053,50 @@ export function mountImprovement(parent: HTMLElement, _opts: ImprovementMountOpt
     };
 
     render();
+    // the tab pressed again, or the window returned to (Ben, 2026-12-29):
+    // what has moved is read behind the list, and shown if it differs
+    cleanups.push(
+      keepFresh({
+        tabs: ["improvement"],
+        root: wrap,
+        tables: ["initiatives", "boards", "cards", "readings", "drivers", "actions", "priorities"],
+        since: readSince,
+        busy: () => dead || filterPop !== null,
+        read: async (moved) => {
+          const metricsMoved = (["initiatives", "boards", "cards", "readings", "drivers"] as const).some((k) => moved.has(k));
+          const [metrics, acts, cascadeNow] = await Promise.all([
+            metricsMoved
+              ? (async () => {
+                  const [inits, boards, rows] = await Promise.all([listInitiatives(), listBoards(), rowsForInitiativeBoards()]);
+                  return { inits, state: buildMetricState(inits, boards, rows, await loadMetricLasts(inits, boards).catch(() => new Map())) };
+                })()
+              : null,
+            moved.has("actions") ? actionsForInitiatives() : null,
+            moved.has("priorities") ? loadCascade("") : null,
+          ]);
+          if (dead) return null;
+          const statements = cascadeNow ? new Map(cascadeNow.priorities.map((p) => [p.id, p.statement])) : null;
+          const differs =
+            (metrics !== null && !(sameData(metrics.inits, list) && sameData(metrics.state, metricState))) ||
+            (acts !== null && !sameData(acts, initActions)) ||
+            (statements !== null && !sameData(statements, priorityStatement));
+          if (!differs) return null;
+          return () => {
+            if (metrics) {
+              list = metrics.inits;
+              metricState.clear();
+              for (const [k, v] of metrics.state) metricState.set(k, v);
+            }
+            if (acts) initActions = acts;
+            if (statements) {
+              priorityStatement.clear();
+              for (const [k, v] of statements) priorityStatement.set(k, v);
+            }
+            render();
+          };
+        },
+      })
+    );
     // handed over from a priority's overlay (design 1.3: pre-filled and
     // locked to the source priority)
     try {

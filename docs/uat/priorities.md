@@ -1001,3 +1001,15 @@ steps:
 10. (Dev only, with a year change to make.) Give a sub-pillar a site name, then in the year-change panel make it become a new sub-pillar next year. View next year at your site.
 expected: step 1 the menu has "Site names for pillars…" under Admin; the dialog is titled with your site and the year; each pillar is in bold with its sub-pillars indented under it, the company's name on the left and an empty box on the right showing the company's name in grey; Save is greyed; step 2 Save lights once a box changes; saved, the dialog closes; step 3 the pillar's header and the column read your names; the pointer shows the company's name; everything you left empty reads the company's name; step 4 the chip reads "your pillar › your sub-pillar" and the pointer shows the company's names; the sub-pillar box on Details lists your names; step 5 the summary's bar, the PDF's headings and the admin table's cell read your names; step 6 a department of your site reads your names; the second site and the company's level read the company's names; step 7 no "Site names for pillars…" at the company's level, and none for an ordinary user; step 8 both read the company's names again; step 9 the pillars are the company's names, unchanged, and nothing there shows a site's name; step 10 next year's new sub-pillar reads your site's name at your site
 
+### UAT-PRI-078 — A tab pressed looks for what others changed, and shows it in place
+persona: orgowner
+modules: keepFresh.ts store/whatChanged.ts store/marks.ts priorities/prioritiesScreen.ts improvement/improvementTab.ts improvement/vdt/valuesTab.ts controls/LeanHub/editor.ts
+preconditions: a person B, or a second browser, who can change the same priorities, initiatives and value drivers
+steps:
+1. Open Priorities and scroll down. As B change the words of a priority you can see. Press the Priorities tab.
+2. Go to Improvement and back to Priorities with nothing changed.
+3. As B change an initiative's name. Press Improvement. As B delete or archive a priority. Press Priorities.
+4. Open Value drivers. As B rename a driver. Press Value drivers.
+5. In Improvement type two letters in the search and leave the cursor there. As B rename an initiative that matches. Go to another window for half a minute, come back, and wait five seconds. Then press outside the box and wait five seconds.
+6. Open a priority's popup. As B change another priority. Go to another window for half a minute and come back. Read the popup, then close it and wait five seconds.
+expected: step 1 the new words show within a few seconds, with no spinner, and the page stays where you scrolled it; step 2 nothing moves; step 3 the new name, and the priority is gone; step 4 the new name; step 5 your letters stay, and the new name shows only after you leave the box; step 6 the popup is not disturbed, and the change shows after it is closed

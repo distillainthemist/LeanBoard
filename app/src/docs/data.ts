@@ -12,6 +12,7 @@ import {
   SearchOpts,
   SearchPage,
   buildBrowseUri,
+  libraryMarksFrom,
   buildSearchBody,
   clampRowLimit,
   looksTruncatedResponse,
@@ -74,6 +75,16 @@ export function listItemCount(site: string, listId: string): Promise<number> {
     itemCounts.set(key, hit);
   }
   return hit;
+}
+
+/** Every library of the site, by its id in small letters: when something
+ *  in it last changed or was deleted, and how many items it holds. ONE
+ *  call, and the totals above follow it. Empty = could not be asked. */
+export async function libraryMarks(site: string): Promise<Map<string, { newest: number; rows: number }>> {
+  const r = await spRequest(site, "GET", "_api/web/lists?$select=Id,ItemCount,LastItemModifiedDate,LastItemDeletedDate&$top=1000");
+  const out = libraryMarksFrom(r.ok ? r.data : null);
+  for (const [id, m] of out) itemCounts.set(`${site}|${id}`, Promise.resolve(m.rows));
+  return out;
 }
 
 /** First (or next: pass the previous page's `next`) browse page. */

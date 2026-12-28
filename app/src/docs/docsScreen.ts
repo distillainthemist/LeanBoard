@@ -28,6 +28,7 @@ import { RegisterCellCtx, WidthBucket, buildRegisterColumns, makeStatusChip } fr
 import { PHONE_ALL_LIBRARIES, PHONE_SEVERAL, isPhoneWidth, phoneLibraryState, phoneOptions, phoneSelectState } from "./phoneRegister";
 import {
   driveIdFor,
+  libraryMarks,
   listItemCount,
   renderListPage,
   searchPage,
@@ -35,6 +36,7 @@ import {
 import { markTiming, now as tnow, summarizeTimings, timingsSince } from "./timing";
 import { parseOrgTree } from "../../../shared/schema/meeting";
 import { DocList, ListColumn, mountDocList } from "./listView";
+import { keepFresh, sameData } from "../keepFresh";
 import { mountDocTiles } from "./docsTiles";
 import {
   DocRow,
@@ -6101,6 +6103,177 @@ export function mountDocs(
       }
     };
 
+    /** What the register asks of each library in view. */
+    const buildFeeds = (): BrowseFeed[] => {
+      const browseIds = scopeAll ? allListIds : selectedIds;
+      const words = query.trim() === "" ? undefined : query.trim().split(/\s+/);
+      // under the task filter, the TASK documents' libraries define
+      // the scope — whatever was ticked in the nav (a task in an
+      // unticked library must still show), and a library holding
+      // none contributes no feed (an empty idIn would mean "no
+      // constraint" and flood the scope back in)
+      const feedIds =
+        taskFilter === null
+          ? browseIds
+          : allListIds.filter((id) => (taskFilter?.get(id.toLowerCase())?.length ?? 0) > 0);
+      const canMatch = (id: string): boolean => {
+        const lib = byListId.get(id.toLowerCase());
+        return termFiltersFor(new Set((lib?.config.columns ?? []).map((c) => c.internal))) !== null;
+      };
+      return feedIds.filter(canMatch).map((id) => {
+        const lib = byListId.get(id.toLowerCase());
+        // ONLY the fields the register renders: SharePoint throttles
+        // any query touching >12 lookup-type columns (taxonomy and
+        // person columns all count — Ben's SPQueryThrottledException,
+        // 2026-08-02), so "every available column" is not requestable
+        const carried = new Set((lib?.config.columns ?? []).map((c) => c.internal));
+        const fieldsFor = (): string[] => {
+          const out = new Set<string>();
+          // EVERY library in view gets the register's columns, not
+          // just the one that happened to be "current" — that test
+          // is why a multi-library browse fetched no DMS fields at
+          // all and rendered three bare columns (C3).
+          const shown =
+            chosenColumns.length > 0 ? chosenColumns : defaultInternals();
+          for (const internal of shown) {
+            // asking a library for a column it does not carry is a
+            // guaranteed 400 from RLDAS, so each feed asks only for
+            // what its own list actually has
+            if (internal !== "Modified" && carried.has(internal)) out.add(internal);
+          }
+          for (const internal of [statusInternal, ownerInternal]) {
+            if (internal !== "" && carried.has(internal)) out.add(internal);
+          }
+          for (const c of groupBy === "" ? [...orgCols] : [groupBy]) out.add(c);
+          // a FILTERED column is fetched even when it is not shown:
+          // its term ids are what make the filter exact (report 5)
+          for (const f of filters) for (const c of f.col === "" ? [...orgCols] : [f.col]) if (carried.has(c)) out.add(c);
+          // the version label, moderation text and check-in comment:
+          // every library has them, none is a lookup (issues 7, 19)
+          for (const f of KEPT_SYSTEM_FIELDS) out.add(f);
+          // who holds it checked out — asked for ONLY where documents
+          // can be worked on. It is a person field, so it is a lookup,
+          // and this tenant throttles a view past twelve of those
+          // (Phase 0). A read-only register pays nothing for 4B.
+          const feedLib = byListId.get(id.toLowerCase());
+          if (
+            feedLib?.libType === "working" ||
+            feedLib?.libType === "revision" ||
+            // standards too since 5C+: content edits ride check-out
+            // while a standard is in a content stage
+            feedLib?.libType === "standard"
+          ) {
+            out.add("CheckoutUser");
+          }
+          // the approve gate reads the approvers column's EMAILS, so
+          // standards feeds carry it (another lookup — scoped to the
+          // one library type that needs it, same throttle logic)
+          if (
+            feedLib?.libType === "standard" &&
+            approversInternal !== "" &&
+            carried.has(approversInternal)
+          ) {
+            out.add(approversInternal);
+          }
+          // the overlay's "Review due" decision (R5) judges the next
+          // review date FROM THE ROW — a feed that omits the column
+          // leaves reviewDue blind and the prompt silent (Ben's
+          // Ship Loader repro, 2026-08-08). A date, not a lookup, so
+          // it costs nothing against the throttle.
+          if (
+            feedLib?.libType === "standard" &&
+            reviewInternal !== "" &&
+            carried.has(reviewInternal)
+          ) {
+            out.add(reviewInternal);
+          }
+          return [...out];
+        };
+        const viewXml = buildRenderViewXml({
+          sortName: sort.key === "name",
+          asc: sort.asc,
+          modifiedAfterIso: modifiedIso(),
+          modifiedBeforeIso: modifiedBeforeIso(),
+          nameWords: words,
+          idIn: taskFilter?.get(id.toLowerCase()) ?? contentIds.get(id.toLowerCase()) ?? [],
+          // the toggle's filter rides silently (Ben, 2026-08-03);
+          // a library lacking a filtered column was excluded above
+          termFilters: termFiltersFor(carried) ?? [],
+          // only bind a date column the library actually carries
+          dateRanges: dateFilters.filter((d) => carried.has(d.col)),
+          personFilters: personFilters.filter((p) => carried.has(p.col)),
+          presentCols: presentCols.filter((c) => carried.has(c)),
+          fields: fieldsFor(),
+          rowLimit: PAGE,
+        });
+        return { listId: id, viewXml, buf: [], next: "", done: false };
+      });
+    };
+    /** The next `target` rows of these feeds, merged in the register's
+     *  order. Null = no longer wanted (`still`). */
+    const drain = async (from: BrowseFeed[], target: number, still: () => boolean): Promise<{ rows: DocRow[]; error: string } | null> => {
+      let error = "";
+      const fill = async (f: BrowseFeed) => {
+        if (f.done || f.buf.length > 0) return;
+        // the opening request is FIRST_PAGE-sized — the cursor
+        // resumes normal paging from wherever it stopped
+        const xml = f.primed === true ? f.viewXml : clampRowLimit(f.viewXml, FIRST_PAGE);
+        f.primed = true;
+        const page = await renderListPage(app.siteUrl, f.listId, xml, f.next);
+        f.buf.push(...page.rows);
+        f.next = page.next;
+        if (page.error !== "") {
+          error = page.error;
+          f.done = true;
+        } else if (page.next === "") {
+          f.done = true;
+        }
+      };
+      const cmp = browseComparator(sort.key === "name" ? "name" : "modified", sort.asc);
+      const rows: DocRow[] = [];
+      while (rows.length < target) {
+        await Promise.all(from.map(fill));
+        if (!still()) return null;
+        const i = pickBrowseHead(from.map((f) => f.buf), cmp);
+        if (i < 0) break;
+        // a row the name matched and the id does not is dropped HERE,
+        // so a page still fills with rows that belong
+        const head = from[i].buf.shift()!;
+        if (keepsByTerm(head)) rows.push(head);
+      }
+      return { rows, error };
+    };
+    const drained = (from: BrowseFeed[]) => from.every((f) => f.done && f.buf.length === 0);
+    /** The rows on show read again behind the list (Ben, 2026-12-29): as
+     *  many as it holds, so nobody is taken back to the first page.
+     *  Null = nothing differs, or it could not be read whole. */
+    const readRowsAgain = async (): Promise<(() => void) | "again" | null> => {
+      const gen = generation;
+      const had = [...list.rows()];
+      const from = buildFeeds();
+      const kept: DocRow[] = [];
+      do {
+        const got = await drain(from, Math.max(FIRST_PAGE, had.length - kept.length), () => !dead && gen === generation);
+        if (got === null || got.error !== "") return null;
+        kept.push(...applyNonCurrent(got.rows));
+      } while (kept.length < had.length && !drained(from));
+      if (list.count() !== had.length) return "again"; // scrolled on meanwhile
+      const rows = clientSorted(kept);
+      if (sameData(rows, had)) return null;
+      return () => {
+        feeds = from;
+        done = drained(from);
+        list.setRows(rows);
+        refreshMatchTotal(gen);
+        if (knownTotal === null) return paintStatus(null, "");
+        void Promise.all((scopeAll ? allListIds : selectedIds).map((id) => listItemCount(app.siteUrl, id))).then((counts) => {
+          if (dead || gen !== generation || counts.some((c) => c < 0)) return;
+          knownTotal = counts.reduce((x, y) => x + y, 0);
+          paintStatus(knownTotal, "");
+        });
+      };
+    };
+
     /** `why` names the caller on the timing readout (Ben, 2026-10-12:
      *  a second load on every open — which one?). */
     const load = async (reset: boolean, why = ""): Promise<void> => {
@@ -6266,141 +6439,12 @@ export function mountDocs(
         // the Modified window and taxonomy label filters all CAML'd
         // SERVER-side per library; feeds k-way merge client-side and a
         // drained buffer refills mid-page so the merge never skips rows
-        if (feeds.length === 0) {
-          // under the task filter, the TASK documents' libraries define
-          // the scope — whatever was ticked in the nav (a task in an
-          // unticked library must still show), and a library holding
-          // none contributes no feed (an empty idIn would mean "no
-          // constraint" and flood the scope back in)
-          const feedIds =
-            taskFilter === null
-              ? browseIds
-              : allListIds.filter((id) => (taskFilter?.get(id.toLowerCase())?.length ?? 0) > 0);
-          const canMatch = (id: string): boolean => {
-            const lib = byListId.get(id.toLowerCase());
-            return termFiltersFor(new Set((lib?.config.columns ?? []).map((c) => c.internal))) !== null;
-          };
-          feeds = feedIds.filter(canMatch).map((id) => {
-            const lib = byListId.get(id.toLowerCase());
-            // ONLY the fields the register renders: SharePoint throttles
-            // any query touching >12 lookup-type columns (taxonomy and
-            // person columns all count — Ben's SPQueryThrottledException,
-            // 2026-08-02), so "every available column" is not requestable
-            const carried = new Set((lib?.config.columns ?? []).map((c) => c.internal));
-            const fieldsFor = (): string[] => {
-              const out = new Set<string>();
-              // EVERY library in view gets the register's columns, not
-              // just the one that happened to be "current" — that test
-              // is why a multi-library browse fetched no DMS fields at
-              // all and rendered three bare columns (C3).
-              const shown =
-                chosenColumns.length > 0 ? chosenColumns : defaultInternals();
-              for (const internal of shown) {
-                // asking a library for a column it does not carry is a
-                // guaranteed 400 from RLDAS, so each feed asks only for
-                // what its own list actually has
-                if (internal !== "Modified" && carried.has(internal)) out.add(internal);
-              }
-              for (const internal of [statusInternal, ownerInternal]) {
-                if (internal !== "" && carried.has(internal)) out.add(internal);
-              }
-              for (const c of groupBy === "" ? [...orgCols] : [groupBy]) out.add(c);
-              // a FILTERED column is fetched even when it is not shown:
-              // its term ids are what make the filter exact (report 5)
-              for (const f of filters) for (const c of f.col === "" ? [...orgCols] : [f.col]) if (carried.has(c)) out.add(c);
-              // the version label, moderation text and check-in comment:
-              // every library has them, none is a lookup (issues 7, 19)
-              for (const f of KEPT_SYSTEM_FIELDS) out.add(f);
-              // who holds it checked out — asked for ONLY where documents
-              // can be worked on. It is a person field, so it is a lookup,
-              // and this tenant throttles a view past twelve of those
-              // (Phase 0). A read-only register pays nothing for 4B.
-              const feedLib = byListId.get(id.toLowerCase());
-              if (
-                feedLib?.libType === "working" ||
-                feedLib?.libType === "revision" ||
-                // standards too since 5C+: content edits ride check-out
-                // while a standard is in a content stage
-                feedLib?.libType === "standard"
-              ) {
-                out.add("CheckoutUser");
-              }
-              // the approve gate reads the approvers column's EMAILS, so
-              // standards feeds carry it (another lookup — scoped to the
-              // one library type that needs it, same throttle logic)
-              if (
-                feedLib?.libType === "standard" &&
-                approversInternal !== "" &&
-                carried.has(approversInternal)
-              ) {
-                out.add(approversInternal);
-              }
-              // the overlay's "Review due" decision (R5) judges the next
-              // review date FROM THE ROW — a feed that omits the column
-              // leaves reviewDue blind and the prompt silent (Ben's
-              // Ship Loader repro, 2026-08-08). A date, not a lookup, so
-              // it costs nothing against the throttle.
-              if (
-                feedLib?.libType === "standard" &&
-                reviewInternal !== "" &&
-                carried.has(reviewInternal)
-              ) {
-                out.add(reviewInternal);
-              }
-              return [...out];
-            };
-            const viewXml = buildRenderViewXml({
-              sortName: sort.key === "name",
-              asc: sort.asc,
-              modifiedAfterIso: modifiedIso(),
-              modifiedBeforeIso: modifiedBeforeIso(),
-              nameWords: words,
-              idIn: taskFilter?.get(id.toLowerCase()) ?? contentIds.get(id.toLowerCase()) ?? [],
-              // the toggle's filter rides silently (Ben, 2026-08-03);
-              // a library lacking a filtered column was excluded above
-              termFilters: termFiltersFor(carried) ?? [],
-              // only bind a date column the library actually carries
-              dateRanges: dateFilters.filter((d) => carried.has(d.col)),
-              personFilters: personFilters.filter((p) => carried.has(p.col)),
-              presentCols: presentCols.filter((c) => carried.has(c)),
-              fields: fieldsFor(),
-              rowLimit: PAGE,
-            });
-            return { listId: id, viewXml, buf: [], next: "", done: false };
-          });
-        }
-        let feedError = "";
-        const fill = async (f: BrowseFeed) => {
-          if (f.done || f.buf.length > 0) return;
-          // the opening request is FIRST_PAGE-sized — the cursor
-          // resumes normal paging from wherever it stopped
-          const xml = f.primed === true ? f.viewXml : clampRowLimit(f.viewXml, FIRST_PAGE);
-          f.primed = true;
-          const page = await renderListPage(app.siteUrl, f.listId, xml, f.next);
-          f.buf.push(...page.rows);
-          f.next = page.next;
-          if (page.error !== "") {
-            feedError = page.error;
-            f.done = true;
-          } else if (page.next === "") {
-            f.done = true;
-          }
-        };
-        const cmp = browseComparator(sort.key === "name" ? "name" : "modified", sort.asc);
-        const rowsOut: DocRow[] = [];
+        if (feeds.length === 0) feeds = buildFeeds();
         // a reset paints as soon as the SMALL first batch merges —
         // time-to-first-row is the whole point; paging tops it up
-        const target = reset ? FIRST_PAGE : PAGE;
-        while (rowsOut.length < target) {
-          await Promise.all(feeds.map(fill));
-          if (dead || gen !== generation) return finish();
-          const i = pickBrowseHead(feeds.map((f) => f.buf), cmp);
-          if (i < 0) break;
-          // a row the name matched and the id does not is dropped HERE,
-          // so a page still fills with rows that belong
-          const head = feeds[i].buf.shift()!;
-          if (keepsByTerm(head)) rowsOut.push(head);
-        }
+        const got = await drain(feeds, reset ? FIRST_PAGE : PAGE, () => !dead && gen === generation);
+        if (got === null) return finish();
+        const { rows: rowsOut, error: feedError } = got;
         if (paintedFromCache) list.setRows(clientSorted(applyNonCurrent(rowsOut)));
         else {
           list.append(applyNonCurrent(rowsOut));
@@ -7286,6 +7330,27 @@ export function mountDocs(
       // again (the payload is otherwise readable for twenty seconds)
       settlePendingWorkDoc();
     };
+
+    // the tab pressed again, or the window returned to (Ben, 2026-12-29):
+    // one call says which libraries have moved. The rows on show and the
+    // count of tasks follow, behind the screen as it stands.
+    const libKey = (id: string) => `library:${id.toLowerCase()}`;
+    innerCleanups.push(
+      keepFresh({
+        tabs: ["documents"],
+        root: wrap,
+        tables: ["docflags", "ingestion"],
+        also: { keys: allListIds.map(libKey), look: async () => Object.fromEntries([...(await libraryMarks(app.siteUrl))].map(([id, mark]) => [libKey(id), mark])) },
+        since: Date.now(),
+        busy: () => dead || inFlight,
+        read: async (moved) => {
+          // the count is of every library's tasks, and paints itself
+          recountTasksBadge();
+          const inView = scopeAll ? allListIds : selectedIds;
+          return !favMode && inView.some((id) => moved.has(libKey(id))) ? readRowsAgain() : null;
+        },
+      })
+    );
 
     // the status vocabulary first: "Show only Approved" is on by default,
     // so the very first page should already be filtered rather than
