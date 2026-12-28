@@ -32,7 +32,6 @@ import {
   meetingCategories,
   protectedTimesJson,
   orgJson,
-  saveProtectedTimes,
   mergeUserPrefs,
   archivedSites,
   siteHubTabs,
@@ -229,7 +228,6 @@ export function mountHub(parent: HTMLElement): () => void {
     let actions: LtkAction[];
     let sourceLabels: Record<string, string> = {};
     let viewerId: string;
-    let site = "";
     let me: Awaited<ReturnType<typeof viewerPerson>> = null;
     let visibleBoards: Awaited<ReturnType<typeof listBoards>> = [];
     let categories: Awaited<ReturnType<typeof meetingCategories>> = [];
@@ -249,7 +247,6 @@ export function mountHub(parent: HTMLElement): () => void {
       }
       ({
         viewerId,
-        site,
         meetingsRaw,
         peopleRaw,
         orgRaw,
@@ -338,10 +335,6 @@ export function mountHub(parent: HTMLElement): () => void {
         if (hosted) void mergeUserPrefs(viewerId, prefs as unknown as Record<string, unknown>);
         else console.log("demo: prefs", prefs);
       },
-      onProtected: (times) =>
-        hosted && site !== ""
-          ? void saveProtectedTimes(site, JSON.stringify(times))
-          : console.log("demo: protected", times),
     });
     // "My plan" (2026-12-24): the viewer's own GTD view of their
     // actions. The view and its store are a chunk of their own, loaded
@@ -395,13 +388,11 @@ export function mountHub(parent: HTMLElement): () => void {
     view.setActions(actions);
     view.setSourceLabels(sourceLabels);
     void feedEndorseQueue();
-    view.setCanEditSite(true);
     view.setPrefs(parsePrefs(prefsRaw));
     // help callouts (stage 4): what this person has opened help on came
     // with the preferences just read — the dot on Help costs no read of
     // its own
     helpSeen(helpRecord);
-    view.setHideSettingsTab(true); // settings live behind the header cog now
     // Standard Documents rides as a hub tab. DYNAMIC import only — the
     // import gate fails the build if the hub (a board-path entry) ever
     // reaches src/docs/ statically; the area loads on first tab open.
@@ -554,7 +545,6 @@ export function mountHub(parent: HTMLElement): () => void {
           .then((fresh) => {
             hubCache = fresh;
             if (dead || view === null) return;
-            site = fresh.site; // onProtected closes over this
             view.setMeetings(parseHubMeetings(fresh.meetingsRaw));
             view.setOrgTree(parseOrgTree(fresh.orgRaw));
             view.setProcesses(fresh.processNodes, fresh.siteRoots);

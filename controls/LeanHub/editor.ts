@@ -8,8 +8,8 @@
 // chips. Tapping an occurrence hands it (with boardId) to the wrapper.
 // Actions: the viewer's actions from every source, grouped and due-ordered,
 // with a my-part-done toggle riding the standard actions channel.
-// Settings: view preferences, plus the protected-time editor for site
-// admins (canEditSite).
+// Settings live in the app's own Settings screen: the page the hub drew
+// for them was hidden from v2 on, and was removed on 2026-12-29.
 
 import { ProcessNode, ProcessTree, buildProcessTree, flatProcessOptions, inCentralSubtree, inSubtree, siteRootOf, typeOf } from "../../shared/schema/process";
 import { mountCentralPicker, mountProcessPicker } from "../../shared/ui/processPicker";
@@ -52,14 +52,13 @@ export interface LeanHubCallbacks {
   onSelectMeeting: (inst: HubInstance) => void;
   onActions: (actions: LtkAction[]) => void;
   onPrefs: (prefs: HubPrefs) => void;
-  onProtected: (times: ProtectedTime[]) => void;
   /** The Actions tab's scope left "me" (2026-09-23): the host loads that
    *  person's / organisation's actions and hands them to
    *  `setScopedActions`. */
   onActionsScope?: (scope: ActionsScope) => void;
 }
 
-type Tab = "myday" | "calendar" | "actions" | "settings";
+type Tab = "myday" | "calendar" | "actions";
 
 const HOUR_PX = 44;
 const CHIP_H = 38;
@@ -175,7 +174,6 @@ export class LeanHubView {
   private viewerId = "";
   private actions: LtkAction[] = [];
   private sourceLabels: Record<string, string> = {};
-  private canEditSite = false;
   private theme: Theme = defaultTheme();
   private cardTitle = "";
   private prompts: Prompts = { general: [], fields: {} };
@@ -201,7 +199,6 @@ export class LeanHubView {
   private boardsLabel = "Boards";
   /** boardId → accent colour (e.g. ritual-category colours). */
   private boardColors: Record<string, string> = {};
-  private hideSettingsTab = false;
   private anchor: Date = startOfDay(new Date());
   private scopeKind: ScopeKind = "person";
   private scopePerson = "";
@@ -413,7 +410,7 @@ export class LeanHubView {
   setTabLayout(keys: string[] | null): void {
     this.tabLayout = keys;
     const visible = this.visibleTabs().map((t) => t.key);
-    if (this.tab !== "settings" && !visible.includes(this.tab)) this.tab = visible[0] ?? "myday";
+    if (!visible.includes(this.tab)) this.tab = visible[0] ?? "myday";
     this.render();
   }
 
@@ -445,22 +442,6 @@ export class LeanHubView {
     this.tab = key;
     this.cb.onTabChange?.(key);
     this.render();
-  }
-
-  /** Hide the in-hub Settings tab (the app hosts settings itself). */
-  setHideSettingsTab(on: boolean): void {
-    if (this.hideSettingsTab !== on) {
-      this.hideSettingsTab = on;
-      if (this.tab === "settings") this.tab = "calendar";
-      this.render();
-    }
-  }
-
-  setCanEditSite(on: boolean): void {
-    if (this.canEditSite !== on) {
-      this.canEditSite = on;
-      this.render();
-    }
   }
 
   setTheme(theme: Theme): void {
@@ -507,7 +488,6 @@ export class LeanHubView {
 
     const tabs = el("div", "ltk-lh-tabs");
     const defs: { key: Tab | string; label: string; count?: number }[] = this.visibleTabs();
-    if (!this.hideSettingsTab) defs.push({ key: "settings", label: "Settings" });
     // the Actions tab wears its overdue count (design review Phase 1.3)
     const overdueCount = this.actions.filter(
       (a) =>
@@ -560,7 +540,6 @@ export class LeanHubView {
     } else if (this.tab === "myday") this.renderMyDay(body);
     else if (this.tab === "calendar") this.renderCalendar(body);
     else if (this.tab === "actions") this.renderActions(body);
-    else this.renderSettings(body);
   }
 
   private renderBoards(body: HTMLElement): void {
@@ -1392,222 +1371,6 @@ export class LeanHubView {
     };
   }
 
-  // ---- settings ----
-
-  private renderSettings(body: HTMLElement): void {
-    const form = el("div", "ltk-lh-form");
-    body.appendChild(form);
-    const commit = () => this.cb.onPrefs(this.prefs);
-
-    form.appendChild(el("div", "ltk-lh-section", "Cadence preferences"));
-    form.appendChild(
-      this.field(
-        "Default scope",
-        this.select(
-          this.prefs.scopeKind,
-          [
-            { value: "person", label: "Person (me)" },
-            { value: "org", label: "Organisation" },
-          ],
-          (v) => {
-            this.prefs.scopeKind = v as ScopeKind;
-            commit();
-            this.render(); // the default-org cascade appears/disappears
-          }
-        )
-      )
-    );
-    // the viewer's home location — set regardless of the default scope
-    // kind, because the Organisation view always lands here on switch
-    const cascade = el("div", "ltk-lh-cascade");
-    for (const sel of this.orgCascade(this.prefs.org, () => {
-      commit();
-      this.render(); // re-cascade the dependent selects
-    })) {
-      cascade.appendChild(sel);
-    }
-    form.appendChild(this.field("My site / department / area", cascade));
-    form.appendChild(
-      el(
-        "div",
-        "ltk-lh-help",
-        "Your home in the organisation — switching to the Organisation view starts here. Department and area are optional."
-      )
-    );
-    form.appendChild(
-      this.field(
-        "Default view",
-        this.select(
-          this.prefs.view,
-          [
-            { value: "week", label: "Week" },
-            { value: "day", label: "Day" },
-          ],
-          (v) => {
-            this.prefs.view = v as "day" | "week";
-            commit();
-          }
-        )
-      )
-    );
-    form.appendChild(
-      this.field(
-        "Week starts on",
-        this.select(
-          String(this.prefs.weekStart),
-          [
-            { value: "1", label: "Monday" },
-            { value: "0", label: "Sunday" },
-          ],
-          (v) => {
-            this.prefs.weekStart = v === "0" ? 0 : 1;
-            commit();
-            this.render();
-          }
-        )
-      )
-    );
-    const hourOptions = (fromH: number, toH: number) =>
-      Array.from({ length: toH - fromH + 1 }, (_, i) => ({
-        value: String(fromH + i),
-        label: `${String(fromH + i).padStart(2, "0")}:00`,
-      }));
-    form.appendChild(
-      this.field(
-        "Day starts",
-        this.select(String(this.prefs.dayStart), hourOptions(0, 12), (v) => {
-          this.prefs.dayStart = Number(v);
-          if (this.prefs.dayEnd <= this.prefs.dayStart) {
-            this.prefs.dayEnd = this.prefs.dayStart + 8;
-          }
-          commit();
-          this.render();
-        })
-      )
-    );
-    form.appendChild(
-      this.field(
-        "Day ends",
-        this.select(String(this.prefs.dayEnd), hourOptions(12, 24), (v) => {
-          this.prefs.dayEnd = Number(v);
-          commit();
-          this.render();
-        })
-      )
-    );
-
-    if (!this.canEditSite) return;
-    form.appendChild(el("div", "ltk-lh-section", "Protected time (site)"));
-    form.appendChild(
-      el(
-        "div",
-        "ltk-lh-help",
-        "Recurring blocks highlighted behind the calendar — field leadership time, 1:1s, problem solving. Applies to everyone at the site."
-      )
-    );
-    const commitZones = () => this.cb.onProtected(this.protectedTimes);
-    this.protectedTimes.forEach((zone, zi) => {
-      form.appendChild(this.renderZoneRow(zone, zi, commitZones));
-    });
-    if (!this.readOnly) {
-      const add = el("button", "ltk-lh-btn", "＋ Add protected time") as HTMLButtonElement;
-      add.type = "button";
-      add.addEventListener("click", () => {
-        this.protectedTimes.push({
-          label: "",
-          color: "#f2c811",
-          days: [1, 2, 3, 4, 5],
-          start: "13:00",
-          end: "14:00",
-        });
-        commitZones();
-        this.render();
-      });
-      form.appendChild(add);
-    }
-  }
-
-  private renderZoneRow(
-    zone: ProtectedTime,
-    _zi: number,
-    commit: () => void
-  ): HTMLElement {
-    const row = el("div", "ltk-lh-zone");
-    const swatchWrap = el("span", "ltk-lh-zone-color");
-    const swatch = el("input") as HTMLInputElement;
-    swatch.type = "color";
-    swatch.value = /^#[0-9a-f]{6}$/i.test(zone.color) ? zone.color : "#f2c811";
-    swatch.disabled = this.readOnly;
-    swatch.addEventListener("change", () => {
-      zone.color = swatch.value;
-      commit();
-      this.render();
-    });
-    swatchWrap.appendChild(swatch);
-    row.appendChild(swatchWrap);
-
-    const label = el("input", "ltk-lh-input ltk-lh-zone-label") as HTMLInputElement;
-    label.type = "text";
-    label.placeholder = "e.g. Field leadership time";
-    label.value = zone.label;
-    label.disabled = this.readOnly;
-    label.addEventListener("change", () => {
-      zone.label = label.value.trim();
-      commit();
-    });
-    row.appendChild(label);
-
-    const days = el("div", "ltk-lh-zone-days");
-    // Mon-first ordering for the toggles
-    for (const d of [1, 2, 3, 4, 5, 6, 0]) {
-      const btn = el("button", "ltk-lh-zoneday", DAY_LABELS[d][0]) as HTMLButtonElement;
-      btn.type = "button";
-      btn.title = DAY_LABELS[d];
-      if (zone.days.includes(d)) btn.classList.add("ltk-lh-zoneday-on");
-      btn.disabled = this.readOnly;
-      btn.addEventListener("click", () => {
-        zone.days = zone.days.includes(d)
-          ? zone.days.filter((x) => x !== d)
-          : [...zone.days, d].sort();
-        commit();
-        this.render();
-      });
-      days.appendChild(btn);
-    }
-    row.appendChild(days);
-
-    const time = (value: string, apply: (v: string) => void) => {
-      const input = el("input", "ltk-lh-input ltk-lh-zone-time") as HTMLInputElement;
-      input.type = "time";
-      input.value = value;
-      input.disabled = this.readOnly;
-      input.addEventListener("change", () => {
-        if (timeToMinutes(input.value) >= 0) {
-          apply(input.value);
-          commit();
-          this.render();
-        }
-      });
-      return input;
-    };
-    row.appendChild(time(zone.start, (v) => (zone.start = v)));
-    row.appendChild(el("span", "ltk-lh-zone-dash", "–"));
-    row.appendChild(time(zone.end, (v) => (zone.end = v)));
-
-    if (!this.readOnly) {
-      const remove = el("button", "ltk-lh-zone-x", "×") as HTMLButtonElement;
-      remove.type = "button";
-      remove.title = "Remove";
-      remove.addEventListener("click", () => {
-        this.protectedTimes = this.protectedTimes.filter((z) => z !== zone);
-        commit();
-        this.render();
-      });
-      row.appendChild(remove);
-    }
-    return row;
-  }
-
   /**
    * The person scope as a roster type-ahead (a select cannot scale to an
    * org-sized roster): exact name match scopes to that person, empty =
@@ -1740,13 +1503,6 @@ export class LeanHubView {
 
   // ---- small helpers ----
 
-  private field(label: string, input: HTMLElement): HTMLElement {
-    const row = el("div", "ltk-lh-field");
-    row.appendChild(el("label", "ltk-lh-label", label));
-    row.appendChild(input);
-    return row;
-  }
-
   private select(
     value: string,
     options: { value: string; label: string }[],
@@ -1760,7 +1516,6 @@ export class LeanHubView {
     }
     select.value = value;
     if (select.value !== value) select.value = options[0]?.value ?? "";
-    select.disabled = this.readOnly && this.tab === "settings";
     select.addEventListener("change", () => onChange(select.value));
     return select;
   }

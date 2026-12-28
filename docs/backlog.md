@@ -62,6 +62,9 @@ back to the window, or as time passes, and there is no button.
 and over a read every minute). Built the same day: `actions/comeBack.ts`,
 UAT-ACT-029. A press of Actions or My day reads at once; a return to the
 window at most every 30 seconds; never while something is being written.
+Home's bundle went 1 kB over its ceiling with it; the ceiling was not
+raised: the hub's old Settings page, hidden since v2 and reachable by
+nobody, was deleted instead (`controls/LeanHub`).
 Not covered: "Awaiting your endorsement", whose read is every
 initiative's actions (finding 9). He also asked "Do the other tabs work
 this way?" NO: Priorities re-reads only for a change made in the same

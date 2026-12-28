@@ -1,6 +1,6 @@
 # LeanHub (`LeanHub`)
 
-The **person's home** — a tabbed shell (Cadence / Actions / Settings)
+The **person's home** — a tabbed shell (My day / Cadence / Actions)
 that fronts the whole meeting system. Like CardSettings and MeetingWizard
 it is a **shell, not a board card**: no document, no snapshots, everything
 in and out is JSON.
@@ -59,7 +59,11 @@ under **Personal**. It carries `instanceId: "hub-<viewerId>"` (a stable
 personal bucket in the central actions table) and
 `context.source: "leanhub"`, and rides the same output channel.
 
-## Settings tab
+## Settings tab (removed 2026-12-29)
+
+The app hid this tab from v2 on and keeps these values in its own
+Settings screen, so the page and its `canEditSite` switch were deleted.
+What follows describes the retired PCF control.
 
 - **Cadence preferences** — default scope, plus the viewer's own
   **default site / department / area** (always settable, whichever scope

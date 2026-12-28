@@ -101,7 +101,6 @@ export const LEANHUB_CSS = `
 .ltk-lh-person-pick { display: inline-flex; align-items: center; gap: 6px; }
 .ltk-lh-person-input { width: 210px; }
 .ltk-lh-person-pick .ltk-who-box { display: inline-flex; width: 210px; }
-.ltk-lh-field select.ltk-lh-input { width: auto; max-width: 260px; }
 .ltk-lh-btn {
   font: inherit;
   font-size: 12.5px;
@@ -336,71 +335,6 @@ export const LEANHUB_CSS = `
    who, the due date and the pencil went behind the next row (2026-12-25;
    the shape of the search lists' fault, issue 5 of 2026-12-24) */
 .ltk-lh-actions > * { flex-shrink: 0; }
-
-/* ---- settings tab ---- */
-.ltk-lh-form {
-  flex: 1;
-  min-height: 0;
-  overflow-y: auto;
-  padding: 12px 14px;
-  display: flex;
-  flex-direction: column;
-  gap: 10px;
-  max-width: 680px;
-}
-.ltk-lh-section {
-  font-size: 11px;
-  font-weight: 700;
-  letter-spacing: 0.04em;
-  text-transform: uppercase;
-  color: var(--ltk-muted);
-  padding-top: 8px;
-}
-.ltk-lh-help { font-size: 12px; color: var(--ltk-muted); }
-.ltk-lh-field { display: flex; align-items: center; gap: 10px; }
-.ltk-lh-label { flex: 0 0 130px; font-size: 12.5px; font-weight: 600; }
-.ltk-lh-cascade { display: flex; gap: 8px; flex-wrap: wrap; }
-.ltk-lh-cascade select.ltk-lh-input { width: auto; max-width: 200px; }
-
-/* protected time editor */
-.ltk-lh-zone {
-  display: flex;
-  align-items: center;
-  gap: 8px;
-  border: 1px solid var(--ltk-hairline);
-  border-radius: 8px;
-  padding: 6px 8px;
-  flex-wrap: wrap;
-}
-.ltk-lh-zone-color input { width: 28px; height: 24px; border: none; background: none; padding: 0; cursor: pointer; }
-.ltk-lh-zone-label { flex: 1; min-width: 140px; }
-.ltk-lh-zone-days { display: flex; gap: 2px; }
-.ltk-lh-zoneday {
-  font: inherit;
-  font-size: 10.5px;
-  font-weight: 700;
-  width: 36px;
-  height: 36px;
-  border-radius: 999px;
-  border: 1px solid var(--ltk-hairline);
-  background: var(--ltk-bg);
-  color: var(--ltk-muted);
-  cursor: pointer;
-  padding: 0;
-}
-.ltk-lh-zoneday-on { background: var(--ltk-accent); border-color: var(--ltk-accent); color: #fff; }
-.ltk-lh-zone-time { width: 92px; }
-.ltk-lh-zone-dash { color: var(--ltk-muted); }
-.ltk-lh-zone-x {
-  border: none;
-  background: none;
-  color: var(--ltk-muted);
-  font-size: 15px;
-  cursor: pointer;
-  padding: 2px 6px;
-  border-radius: 999px;
-}
-.ltk-lh-zone-x:hover { color: var(--ltk-accent); }
 
 .ltk-lh-actbar { padding: 0 0 8px; margin: 0; }
 .ltk-lh-fchips-row { align-items: center; }
