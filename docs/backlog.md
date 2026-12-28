@@ -131,8 +131,8 @@ records of 8 cards at 19 kB a card); production's own sizes are not known.
   meeting later draws from the board as it is then.
 - *Reads.* R1, `rowsForBoard` takes every past meeting's cards (finding 7
   of the earlier review), and so do link cards and roll-ups on their
-  source. R2, 24 functions in `config.ts` read whole settings rows,
-  uncached, with the logo, health and help words. R3, most store reads
+  source. R2, 25 of the 28 settings reads in `config.ts` take whole
+  rows, all but three uncached, with the logo, health and help words. R3, most store reads
   name no columns; the SDK always asks for every annotation too. R4,
   `loadMetricLasts` asks about two requests a metric (from the code; the
   harness fakes readings): `loadOwnMetricLasts` already does it in two for
