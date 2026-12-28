@@ -66,7 +66,11 @@ Home's bundle went 1 kB over its ceiling with it; the ceiling was not
 raised: the hub's old Settings page, hidden since v2 and reachable by
 nobody, was deleted instead (`controls/LeanHub`).
 On dev as v0.113.0-11-ga4ae000c ("App pushed successfully"), put to Ben
-2026-12-29, not yet tested by him.
+2026-12-29: PASSED ("Pass next"; steps not stated one by one).
+**Two decisions with that pass (Ben, 2026-12-29):** (1) "any tab change
+does refresh, but in a way that looks for changes in background then
+updates vs full reload"; (2) "we shouldn't impose arbitrary limits on
+KB, though we should look for all potential to optimise".
 Not covered: "Awaiting your endorsement", whose read is every
 initiative's actions (finding 9). He also asked "Do the other tabs work
 this way?" NO: Priorities re-reads only for a change made in the same
