@@ -78,7 +78,9 @@ the table of what each tab looks at and what still waits for Home to be
 opened. UAT-PRI-078, UAT-DOC-158, UAT-RIT-063. Seen in the harness on
 all seven tabs (`hub.html`, with a stand-in SharePoint). NOT seen hosted:
 that the Dataverse connector honours `count: true`, and that SharePoint's
-library dates move on an approval. Found and mended with it: pressing a
+library dates move on an approval. On dev as v0.113.0-14-ge16346c6 ("App
+pushed successfully"), put to Ben 2026-12-29, not yet tested by him.
+Found and mended with it: pressing a
 tab sent its lists back to the top.
 (2) BUILT the same day: the eight ceilings of `chunk-report.mjs` are
 gone. It prints sizes and what has grown most, and refuses only help
