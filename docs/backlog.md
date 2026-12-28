@@ -65,6 +65,8 @@ window at most every 30 seconds; never while something is being written.
 Home's bundle went 1 kB over its ceiling with it; the ceiling was not
 raised: the hub's old Settings page, hidden since v2 and reachable by
 nobody, was deleted instead (`controls/LeanHub`).
+On dev as v0.113.0-11-ga4ae000c ("App pushed successfully"), put to Ben
+2026-12-29, not yet tested by him.
 Not covered: "Awaiting your endorsement", whose read is every
 initiative's actions (finding 9). He also asked "Do the other tabs work
 this way?" NO: Priorities re-reads only for a change made in the same
