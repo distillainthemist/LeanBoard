@@ -47,7 +47,9 @@ clearly in titles, marks and colours, with small text small. **Decided:
 the columns set are always kept, and only a board under 600 px lists**
 (Ben, 2026-12-29: "Option 1", over measuring each card's width, and over
 fewer columns step by step). Built the same day, meeting and initiative
-boards alike; UAT-RIT-003 step 2.
+boards alike; UAT-RIT-003 step 2. **Passed on dev** (Ben, 2026-12-29,
+build `v0.113.0-7-g83f6d055`: "Pass next"; steps not stated one by one,
+so the phone and an initiative's board are not known to have been seen).
 
 **The review's other findings, NOT decided, in the order proposed:**
 
