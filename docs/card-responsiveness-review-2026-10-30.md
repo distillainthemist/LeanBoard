@@ -236,7 +236,9 @@ Order of work: R0 → R1 → R4 (laptop cards) → R3 (wall and phone cards)
   stage, a huger one grows from 1120; left/top 0, no letterbox band. The
   fixed 640 × 420 stays as the mount size and the snapshot viewBox
   (decision 3). Tests in `boardGridList.test.ts`.
-- **The readability floor** (`wantsList`): the wall lists under 600 px
+- **The readability floor** (`wantsList`; REVERSED by Ben, 2026-12-29:
+  only the 600 px phone rule is left, a wider wall keeps its columns):
+  the wall lists under 600 px
   of its own width (the phone rule) OR when a column's slot would scale
   under 0.6 — `measure()` divides the grid's width by the laid-out
   columns.

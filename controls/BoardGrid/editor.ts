@@ -112,22 +112,15 @@ export class BoardGridView {
    *  scaled snapshot refits. */
   private measure(): void {
     const w = this.root.clientWidth;
-    // the phone rule (under LIST_MAX_WIDTH) or the readability floor: a
-    // column whose slot would scale under LIVE_MIN_SCALE lists instead
-    // (card-responsiveness-review-2026-10-30, R0 step 3)
-    const want = w > 0 && wantsList(w, this.layoutCols());
+    // the phone rule alone: a wider wall keeps the columns it was set
+    // (Ben, 2026-12-29)
+    const want = wantsList(w);
     if (want !== this.listMode) {
       this.listMode = want;
       this.render();
       return;
     }
     this.refit();
-  }
-
-  /** The columns the wall would lay out with (the setting, or the
-   *  derived count) — what the readability floor divides the width by. */
-  private layoutCols(): number {
-    return layoutBoard(this.tiles, this.cols, this.editMode && !this.readOnly).cols;
   }
 
   /** Read mode on a phone-wide pane: one tile per row, reading order. */

@@ -43,8 +43,11 @@ and six need 1,728 px; his board is about 1,240 px wide. It also divides
 by columns and never looks at how many columns a card spans: six columns
 holding cards two wide (413 px each) lists too. Reproduced in the harness
 at 1,240 px, both ways. With the rule off, six columns at 1,240 px read
-clearly in titles, marks and colours, with small text small. Awaiting
-Ben's decision; no code yet.
+clearly in titles, marks and colours, with small text small. **Decided:
+the columns set are always kept, and only a board under 600 px lists**
+(Ben, 2026-12-29: "Option 1", over measuring each card's width, and over
+fewer columns step by step). Built the same day, meeting and initiative
+boards alike; UAT-RIT-003 step 2.
 
 **The review's other findings, NOT decided, in the order proposed:**
 

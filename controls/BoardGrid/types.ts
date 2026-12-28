@@ -60,11 +60,6 @@ export const LIVE_STAGE_MAX_W = 1120;
  *  a 300 px-tall stage and scaled down, centred, so a matrix or a
  *  fishbone shows whole rather than its top rows (Ben, 2026-10-30). */
 export const LIVE_STAGE_MIN_H = 300;
-/** Under this effective scale the wall flips to the list — a 1366
- *  laptop with the details pane open and three rows would otherwise
- *  show thumbnails. */
-export const LIVE_MIN_SCALE = 0.6;
-
 export interface LiveStage {
   w: number;
   h: number;
@@ -87,13 +82,13 @@ export function liveStageFor(slotW: number, slotH: number): LiveStage {
   return { w, h, k, left: Math.max(0, Math.round(((slotW - w * k) / 2) * 100) / 100) };
 }
 
-/** Does the wall list? Under LIST_MAX_WIDTH of its own width (the phone
- *  rule), or when a column's slot would scale below LIVE_MIN_SCALE. */
-export function wantsList(gridW: number, cols: number): boolean {
-  if (!(gridW > 0)) return false;
-  if (gridW < LIST_MAX_WIDTH) return true;
-  const slotW = gridW / Math.max(1, cols);
-  return slotW / LIVE_STAGE_MIN_W < LIVE_MIN_SCALE;
+/** Does the wall list? Only under LIST_MAX_WIDTH of its own width (the
+ *  phone rule). At any wider width the columns the owner set are kept,
+ *  however small the cards get (Ben, 2026-12-29: a five or six column
+ *  board fell to one column on a normal screen). Until then a column
+ *  under 288 px listed the whole wall. */
+export function wantsList(gridW: number): boolean {
+  return gridW > 0 && gridW < LIST_MAX_WIDTH;
 }
 
 /**

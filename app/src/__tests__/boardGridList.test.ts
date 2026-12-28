@@ -32,8 +32,8 @@ describe("listOrder", () => {
 });
 
 // The adaptive live stage (card-responsiveness-review-2026-10-30, R0):
-// the slot's shape, the width clamped, and the readability floor that
-// lists a wall before its tiles become thumbnails.
+// the slot's shape, the width clamped. And the one width that lists a
+// wall: the phone's. A wider wall keeps the columns it was set.
 import { LIVE_STAGE_MAX_W, LIVE_STAGE_MIN_H, LIVE_STAGE_MIN_W, LIVE_TILE_H, LIVE_TILE_W, liveStageFor, wantsList } from "../../../controls/BoardGrid/types";
 
 describe("liveStageFor", () => {
@@ -74,12 +74,15 @@ describe("liveStageFor", () => {
 });
 
 describe("wantsList", () => {
-  it("lists under the phone width, and when a column's slot would scale under the floor", () => {
-    expect(wantsList(375, 3)).toBe(true);
-    expect(wantsList(900, 3)).toBe(false); // 300 px slots → k 0.625
-    expect(wantsList(840, 3)).toBe(true); // 280 px slots → k 0.58
-    expect(wantsList(1366, 4)).toBe(false);
-    expect(wantsList(1100, 4)).toBe(true); // 275 px slots
-    expect(wantsList(0, 3)).toBe(false);
+  it("lists under the phone width and at no other", () => {
+    expect(wantsList(375)).toBe(true);
+    expect(wantsList(LIST_MAX_WIDTH - 1)).toBe(true);
+    expect(wantsList(LIST_MAX_WIDTH)).toBe(false);
+    expect(wantsList(800)).toBe(false); // a laptop with the details pane open
+    expect(wantsList(1240)).toBe(false); // a laptop
+    expect(wantsList(0)).toBe(false); // not laid out yet
+  });
+  it("takes the width alone, so the number of columns can never list a wall", () => {
+    expect(wantsList.length).toBe(1);
   });
 });

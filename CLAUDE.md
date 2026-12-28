@@ -430,6 +430,11 @@ workflow (the asset is replaced) and import again.
   `@odata.bind` property; `undefined` is stripped by the SDK and the
   old reference stays (`savePriority` never un-parented a priority
   until 2026-10-02).
+- **A board keeps the columns it was set** (Ben, 2026-12-29). Only
+  the phone rule lists a wall (`wantsList`, under 600 px of its own
+  width). My floor of 2026-10-30 listed any wall with a column under
+  288 px, so five or six columns never showed on a laptop. Never bring
+  a width-per-column rule back: a small card is pressed to be read.
 - **`BoardGrid.setTiles` is a no-op on unchanged input.** A tile
   mounted before its data existed (the charter binding loads after
   the first paint) keeps its first picture until

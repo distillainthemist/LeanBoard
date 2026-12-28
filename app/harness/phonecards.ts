@@ -2,7 +2,9 @@
 // on the REAL board grid through the REAL tile mount — at a phone's
 // width the grid lists them one per row (backlog programme tranche 6,
 // G1, 2026-11-27). Stub data; `?only=<type>` shows one card,
-// `?focus=<type>` mounts it as the focused card (editable, full pane).
+// `?focus=<type>` mounts it as the focused card (editable, full pane);
+// `?w=1240&cols=6&n=12` draws a wall that wide with that many columns and
+// cards (`&span=2`: each card two columns wide).
 import "../src/style.css";
 import { BoardGridView } from "../../controls/BoardGrid/editor";
 import type { BoardTile } from "../../controls/BoardGrid/types";
@@ -108,11 +110,15 @@ if (focus !== "" && docs[focus]) {
     onActions: () => undefined,
   } as never);
 } else {
-  const ids = Object.keys(docs).filter((id) => only === "" || id === only);
-  const tiles: BoardTile[] = ids.map((id, i) => ({ pos: i + 1, cardId: id, cardType: docs[id].type, title: docs[id].title, svg: "", w: 1, h: 1, barColor: "", nav: i + 1 }));
+  const num = (key: string, otherwise: number): number => Number(q.get(key) ?? otherwise);
+  const span = num("span", 1);
+  if (q.has("w")) host.style.cssText = `padding:0;width:${num("w", 1240)}px;height:580px`;
+  const base = Object.keys(docs).filter((id) => only === "" || id === only);
+  const ids = Array.from({ length: num("n", base.length) }, (_, i) => base[i % base.length]);
+  const tiles: BoardTile[] = ids.map((id, i) => ({ pos: i * span + 1, cardId: id, cardType: docs[id].type, title: docs[id].title, svg: "", w: span, h: 1, barColor: "", nav: i + 1 }));
   const grid = new BoardGridView(host, { onSelect: () => undefined, onLayout: () => undefined });
   grid.setTheme(theme);
   grid.setReadOnly(true);
   grid.setLiveRenderer((h, tile) => mountTile(tile.cardType, mountOpts(tile.cardId, h)) ?? (() => undefined));
-  grid.setTiles(tiles, 2);
+  grid.setTiles(tiles, num("cols", 2));
 }
