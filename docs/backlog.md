@@ -27,12 +27,24 @@ UAT-DOC-157.
 |---|---|---|
 | 1 | A removed start date stays removed (UAT-ACT-028 step 5) | Passed 2026-12-25 (Ben: "Pass next") |
 | 2 | A save that fails is said, and "Try again" saves it (UAT-RIT-062 step 3) | Passed 2026-12-25 on a mark (Ben: "Pass next"). Step 4, a card's words, was not put to him: NOT tested hosted |
-| 3 | Quick taps on a mark (UAT-RIT-062 steps 1 and 2) | |
+| 3 | Quick taps on a mark (UAT-RIT-062 steps 1 and 2) | Passed 2026-12-29 (Ben: "Pass, but one issue"). The issue is another thing: finding A below |
 | 4 | A colleague's change stays (UAT-ACT-028 steps 2 to 4 and 6) | |
 | 5 | A process map that was left (UAT-RIT-062 step 5) | |
 | 6 | The register's export (UAT-DOC-157 steps 1 and 2) | |
 | 7 | A revision's draft stays in the list; the bulk preview (UAT-DOC-157 steps 3 and 4) | |
 | 8 | The hub's rows, desktop and phone (UAT-ACT-028 step 1) | |
+
+**Finding A (Ben, 2026-12-29, with a picture): a meeting's five or six
+column board shows as a single column on a normal screen.** Not from
+this build: it is the readability floor released in v0.85.0
+(`wantsList` in `controls/BoardGrid/types.ts`, 2026-10-30). The wall
+lists whenever ONE COLUMN is under 288 px, so five columns need 1,440 px
+and six need 1,728 px; his board is about 1,240 px wide. It also divides
+by columns and never looks at how many columns a card spans: six columns
+holding cards two wide (413 px each) lists too. Reproduced in the harness
+at 1,240 px, both ways. With the rule off, six columns at 1,240 px read
+clearly in titles, marks and colours, with small text small. Awaiting
+Ben's decision; no code yet.
 
 **The review's other findings, NOT decided, in the order proposed:**
 
