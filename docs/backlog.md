@@ -107,6 +107,53 @@ savings are, and are for Ben to choose from.
   closing the browser is lost, since nothing saves when the app is
   hidden.
 
+**The review of the Dataverse reads and the schema (Ben, 2026-12-29:
+"identify any inefficiencys in data pulls and also database schemas that
+could be improved"). NOTHING DECIDED.** The release is held for it.
+Measured in the harness by a recorder over the stand-in Dataverse, on a
+MODELLED site (9 settings rows, 62 boards, one meeting with 52 past
+records of 8 cards at 19 kB a card); production's own sizes are not known.
+
+| Opening | Requests | One after another | Data |
+|---|---|---|---|
+| A meeting with a year of history | 10 | 7 turns | 9.4 MB, 7.9 of it cards of past meetings |
+| Home | 15 | 3 turns | 1.5 MB |
+| Priorities | 23, 11 of them site settings | 5 turns | 2.9 MB, 2.1 of it site settings |
+| Improvement | 17, 7 of them site settings | 1 turn | 2.3 MB, 1.4 of it site settings |
+
+- *Faults.* F1, `createInstance` never looks whether the meeting was
+  started since the board was opened: two people make two records. F2,
+  `saveManifest`, `saveInstanceManifest`, `closeInstance` and the other
+  bare `update` calls in `store/boards.ts` and `store/instances.ts` do not
+  look at a refusal, and the board editor then says "saved". F3, a
+  meeting's own layout holds 100,000 characters and a board's 1,048,576:
+  a large board's layout is refused at close, unsaid by F2, and that
+  meeting later draws from the board as it is then.
+- *Reads.* R1, `rowsForBoard` takes every past meeting's cards (finding 7
+  of the earlier review), and so do link cards and roll-ups on their
+  source. R2, 24 functions in `config.ts` read whole settings rows,
+  uncached, with the logo, health and help words. R3, most store reads
+  name no columns; the SDK always asks for every annotation too. R4,
+  `loadMetricLasts` asks about two requests a metric (from the code; the
+  harness fakes readings): `loadOwnMetricLasts` already does it in two for
+  all. R5, `listBoards` brings every layout. R6, a board's default
+  pictures (309 kB) are read at each opening. R7, `actionsForViewer`,
+  `actionsForInitiatives` and `actionsForBoard` bring completed actions
+  for ever.
+- *Schema.* S1, a person's actions are found by `contains` on two long
+  text columns, which Microsoft names as an anti-pattern it may throttle:
+  a small table of action and person. S2, the columns the app filters by
+  (an action's board, instance, initiative and raiser; a card's and a
+  record's board) have no key, so no index is declared; a composite key
+  ending in the row's own id gives one. `deploy-schema.mjs` makes one key
+  a table. S3, no key stops a second record of one meeting or a second row
+  of one card. S4, a ritual's settings hold 10,000 characters, about 100
+  people by hand; `ben_preferences` 4,000 shared by every area. S5, never
+  read: `ben_ltkboardinstance.ben_settingsjson` (a copy with every
+  record), `ben_ltkactionfile`, `ben_targetlibrary`, `ben_valuesource`.
+- *Proposed order.* 1, F1 to F3 and R1, R2, R4, R6 (app only, but F3's
+  column); 2, the schema S1 to S3 with their backfill; 3, the rest.
+
 ## Released in v0.113.0 (2026-12-24)
 
 **The hub's Actions tab and the personal plan, the 2026-12-24 issue
