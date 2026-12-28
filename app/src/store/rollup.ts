@@ -26,8 +26,8 @@ import type { CaptureRow } from "../../../controls/CaptureCard/types";
 import { cardLabel } from "../../../controls/CardSettings/registry";
 import { nowIso } from "../../../shared/schema/id";
 import { getBoard } from "./boards";
-import { cardRowById, rowsForBoard, updateOutputJson } from "./cards";
-import { listInstances } from "./instances";
+import { cardRowById, liveRow, newestDocuments, updateOutputJson } from "./cards";
+import { listInstanceHeads } from "./instances";
 import { ManifestSlot, parseManifest, slotPolicy } from "./mappers";
 
 /** A slot config value as the raw string the control parsers expect —
@@ -55,7 +55,9 @@ interface ResolvedSlot {
 async function resolveSlot(
   src: RollupSource,
   expectType: string,
-  expectLabel: string
+  expectLabel: string,
+  /** How many meetings' documents the window can show. */
+  need: number
 ): Promise<ResolvedSlot | { error: string; boardName: string }> {
   const board = await getBoard(src.boardId);
   if (!board) return { error: "The source board no longer exists.", boardName: "" };
@@ -74,25 +76,16 @@ async function resolveSlot(
       boardName: board.name,
     };
   }
-  const [rows, instances] = await Promise.all([
-    rowsForBoard(src.boardId),
-    listInstances(src.boardId),
+  // this card's documents, not the whole board's (2026-12-29)
+  const [liveOne, newest] = await Promise.all([
+    liveRow(src.boardId, src.cardId),
+    slotPolicy(slot) === "shared" ? Promise.resolve([]) : listInstanceHeads(src.boardId).then((heads) => newestDocuments(src.boardId, src.cardId, heads, need)),
   ]);
-  const when = new Map(instances.map((i) => [i.id, i.when]));
-  const cardRows = rows.filter((r) => r.cardId === src.cardId);
-  const liveRow = cardRows.find((r) => r.instanceId === "");
   return {
     boardName: board.name,
     slot,
-    live: liveRow ? { rowGuid: liveRow.id, when: "", json: liveRow.outputJson } : null,
-    instNewestFirst: cardRows
-      .filter((r) => r.instanceId !== "")
-      .map((r) => ({
-        rowGuid: r.id,
-        when: when.get(r.instanceId) ?? "",
-        json: r.outputJson,
-      }))
-      .sort((a, b) => b.when.localeCompare(a.when)),
+    live: liveOne ? { rowGuid: liveOne.id, when: "", json: liveOne.outputJson } : null,
+    instNewestFirst: newest.map((r) => ({ rowGuid: r.id, when: r.when, json: r.outputJson })),
   };
 }
 
@@ -123,7 +116,7 @@ async function loadOne(
     docs: [],
   };
   try {
-    const r = await resolveSlot(src, "CaptureCard", "Capture card");
+    const r = await resolveSlot(src, "CaptureCard", "Capture card", window.mode === "lastN" ? window.n : 1);
     if ("error" in r) return { ...base, boardName: r.boardName, error: r.error };
     return {
       ...base,
@@ -163,7 +156,7 @@ async function loadCanvasOne(src: RollupSource): Promise<ResolvedCanvasSource> {
     doc: null,
   };
   try {
-    const r = await resolveSlot(src, "CanvasCard", "Canvas card");
+    const r = await resolveSlot(src, "CanvasCard", "Canvas card", 1);
     if ("error" in r) return { ...base, boardName: r.boardName, error: r.error };
     const docs = pickWindowDocs(slotPolicy(r.slot), r.live, r.instNewestFirst, {
       mode: "current",

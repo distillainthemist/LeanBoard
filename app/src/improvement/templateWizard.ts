@@ -15,7 +15,7 @@ import { newId } from "../../../shared/schema/id";
 import { appTheme, editorHost } from "../cardHost";
 import { showLoading } from "../loading";
 import { currentViewer, detectHost } from "../runtime";
-import { confirmRemoval, promptConfirm, promptText } from "../prompts";
+import { confirmRemoval, guardSave, promptConfirm, promptText } from "../prompts";
 import { listPeople, viewerPerson } from "../store/people";
 import { archivedSites, companies, improvementSettingsJson, orgJson, saveImprovementSettingsJson, siteCompanies } from "../store/config";
 import { getBoard, saveManifest } from "../store/boards";
@@ -717,6 +717,7 @@ export function mountTemplateWizard(parent: HTMLElement, templateId: string): ()
           return;
         }
         const stageOpts = [{ value: "", label: "Every stage" }, ...t.stages.map((st) => ({ value: st.id, label: st.name || st.id }))];
+        const keepCards = () => guardSave(`layout|${b.id}`, "this template's cards", saveManifest(b.id, manifest), () => saveManifest(b.id, manifest));
         for (const slot of manifest.slots) {
           const f = slotFlags(slot.settings);
           const cardBox = el("div", "app-tw-slotcard");
@@ -725,7 +726,7 @@ export function mountTemplateWizard(parent: HTMLElement, templateId: string): ()
           cardBox.appendChild(
             selectInput(f.stage, stageOpts, (v) => {
               slot.settings = withSlotFlags(slot.settings, { ...slotFlags(slot.settings), stage: v });
-              void saveManifest(b.id, manifest).then(() => refreshSlotCounts());
+              void keepCards().then((ok) => (ok ? refreshSlotCounts() : undefined));
             })
           );
           const isCharter = slot.cardType === "CanvasCard" && manifest.slots.filter((x) => x.cardType === "CanvasCard").indexOf(slot) === 0;
@@ -735,7 +736,7 @@ export function mountTemplateWizard(parent: HTMLElement, templateId: string): ()
             toggle(f.mandatory || isCharter, (v) => {
               slot.settings = withSlotFlags(slot.settings, { ...slotFlags(slot.settings), mandatory: v });
               if (!isCharter) mdLabel.textContent = v ? "undeletable" : "optional";
-              void saveManifest(b.id, manifest);
+              void keepCards();
             }, isCharter ? "The charter is always mandatory" : ""),
             mdLabel
           );

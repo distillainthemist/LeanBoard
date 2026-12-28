@@ -31,6 +31,7 @@ import { Ben_ltkingestiontasksService } from "../generated/services/Ben_ltkinges
 import { Ben_ltkuatresultsService } from "../generated/services/Ben_ltkuatresultsService";
 import { Ben_ltkuatrunsService } from "../generated/services/Ben_ltkuatrunsService";
 import { READINGS_TOPIC } from "./changes";
+import { SETTINGS_TOPIC } from "./config";
 import { Marks, TableMark } from "./marks";
 
 type Look = (o: { filter?: string; select?: string[]; orderBy?: string[]; top?: number; count?: boolean }) => Promise<{
@@ -55,7 +56,7 @@ const TABLES = {
   priorities: { look: Ben_ltkprioritiesService.getAll as Look, topics: ["priorities"] },
   assignments: { look: Ben_ltkpriorityassignmentsService.getAll as Look, topics: ["priorities"] },
   people: { look: Ben_ltkpeoplesService.getAll as Look, topics: ["people"] },
-  settings: { look: Ben_ltksitesettingsesService.getAll as Look, topics: ["orgtree"] },
+  settings: { look: Ben_ltksitesettingsesService.getAll as Look, topics: [SETTINGS_TOPIC, "orgtree"] },
   processes: { look: Ben_ltkprocessnodesService.getAll as Look, topics: ["processes"] },
   docflags: { look: Ben_ltkdocflagsService.getAll as Look, topics: [] },
   ingestion: { look: Ben_ltkingestiontasksService.getAll as Look, topics: [] },

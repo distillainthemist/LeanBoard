@@ -845,3 +845,45 @@ steps:
 2. As B change its time to later today. Press My day.
 3. Press My day again with nothing changed.
 expected: step 1 the new name shows within a few seconds, with the week you were looking at still in view; step 2 the new time shows under Today; step 3 nothing moves
+
+### UAT-RIT-064 — A past meeting shows its own cards
+persona: participant
+modules: screens/board.ts store/cards.ts store/instances.ts
+preconditions: a ritual with at least three past meetings that hold different content, one of them closed
+steps:
+1. Open the ritual's board from Home.
+2. Show the schedule and choose an earlier meeting. Then choose another, and go back to the first.
+3. Choose one meeting and at once choose another.
+4. Open a card of a past meeting, then press ‹ Back.
+expected: step 1 the latest meeting shows with its own content; step 2 a short wait the first time a meeting is chosen and none the second, each with its own content and its date above the board; step 3 the board ends on the meeting chosen last; step 4 the board returns to the same past meeting
+
+### UAT-RIT-065 — A meeting already started by a colleague is opened, not made twice
+persona: participant
+modules: store/instances.ts screens/board.ts
+preconditions: a ritual with a meeting not yet started; two windows open on its board, both read before anyone starts it
+steps:
+1. In the first window press Start on the meeting. Write something on a card.
+2. In the second window, without reloading, press Start on the same meeting.
+3. Look at the schedule in both windows.
+expected: step 2 the meeting opens with what was written in the first window; step 3 one record of the meeting, not two
+
+### UAT-RIT-066 — A board's layout that was not saved says so
+persona: owner
+modules: screens/composer.ts store/boards.ts screens/wizard.ts
+preconditions: a ritual you own, open at Edit meeting, the Meeting board step
+steps:
+1. Change the number of columns. Read the words beside the title. Leave and open the board again.
+2. Turn the network off and move a card.
+3. Turn the network on and press "Try again".
+4. Add a card in the studio and press Save.
+expected: step 1 "saved" with the time, and the layout is there on the next visit; step 2 "not saved", and a bar at the bottom names the board; step 3 the bar goes and the layout is kept; step 4 the card is on the board after it is opened again
+
+### UAT-RIT-067 — A linked card and a roll-up show the source's newest content
+persona: owner
+modules: store/linkCard.ts store/rollup.ts store/cards.ts
+preconditions: a board with a card linked to a card on another board that keeps a record for each meeting, and a capture or canvas roll-up over two boards
+steps:
+1. Open the board and read the linked card. Compare it with the source board's newest meeting that has content.
+2. On the source board start a new meeting and leave its card empty. Open the linked card again.
+3. Open the roll-up and read the rows of each board, with the window set to the last meetings.
+expected: step 1 the same content, with the source's date; step 2 the linked card still shows the last meeting that has content; step 3 each board's rows are those of its newest meetings

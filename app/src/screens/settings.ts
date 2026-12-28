@@ -27,7 +27,7 @@ import { statusChip } from "../../../shared/ui/format";
 import { boardHash, boardUrl } from "../links";
 import { bootFail, showLoading } from "../loading";
 import { setLeaveGuard } from "../navGuard";
-import { confirmRemoval, promptConfirm, promptText, promptUnsaved } from "../prompts";
+import { confirmRemoval, guardSave, promptConfirm, promptText, promptUnsaved } from "../prompts";
 import { newId } from "../../../shared/schema/id";
 import { followSitePatternInBlob, patternIdAt, placesOf, teamsAfterPatternRemoved } from "../../../shared/schema/teamRosters";
 import { TeamDef, teamsOf } from "../../../shared/schema/teams";
@@ -65,7 +65,9 @@ import {
   saveProtectedTimes,
   saveSiteSettings,
   siteSettings,
+  SETTINGS_TOPIC,
 } from "../store/config";
+import { bumpChange } from "../store/changes";
 import { CustomiseLevel, parseSiteCascadeSettings, serializeSiteCascadeSettings } from "../priorities/model";
 import { capDirectoryMatches } from "../people/directoryAdd";
 import { parseMeetingInfo, parseOrgTree } from "../../../shared/schema/meeting";
@@ -419,6 +421,9 @@ export function mountSettings(parent: HTMLElement, initialTab = ""): () => void 
     });
     const mountTab = async (key: string) => {
       const gen = ++mountGen;
+      // an editor starts from the rows as they stand, never from the
+      // minute-old copy the other screens share (store/config.ts)
+      bumpChange(SETTINGS_TOPIC);
       sectionStrip.reset(); // the old tab's lifted tools go with its body
       clear(body);
       const pane = el("div", "app-settings-pane");
@@ -3332,9 +3337,8 @@ async function renderBoardsAdmin(body: HTMLElement, me: RosterPerson): Promise<v
           b.isArchived ? "Restore" : "Archive"
         ) as HTMLButtonElement;
         arch.addEventListener("click", () => {
-          void setBoardArchived(b.id, !b.isArchived).then(() =>
-            renderBoardsAdmin(body, me)
-          );
+          const put = () => setBoardArchived(b.id, !b.isArchived).then(() => renderBoardsAdmin(body, me));
+          void guardSave(`archive|${b.id}`, `${b.isArchived ? "restoring" : "archiving"} “${b.name}”`, put(), put);
         });
         actions.appendChild(arch);
       }

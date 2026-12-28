@@ -134,7 +134,17 @@ model section) — the canvas/PCF sections there are historical.
   people, occurrence settings; `ben_boardkind` meeting | project) →
   `ben_ltkboardinstance` (one per meeting occurrence; project boards
   have one living instance plus gate snapshots) → `ben_ltkcarddata`
-  (per card per instance: output JSON + tile SVG). `ben_ltkcardcatalog`
+  (per card per instance: output JSON + tile SVG). **A board reads ONE
+  meeting** (2026-12-29, `screens/board.ts`): the list of its meetings
+  without their layouts (`listInstanceHeads`), the living rows
+  (`liveRowsOf`), and a meeting's own layout and rows (`readInstance`,
+  `rowsOfMeeting`) when it is opened, kept while the board is on show. A
+  card linked to another board reads that one card's documents, newest
+  meetings first and without pictures (`newestDocuments`). Closing a
+  meeting stamps its pictures, then writes "closed" and the board's
+  layout in ONE update, so a refusal leaves it open to be closed at the
+  next visit; the layout column holds as much as a board's own
+  (1,048,576 characters since v0.114.0). `ben_ltkcardcatalog`
   holds the card-type catalog and default tiles; `ben_ltkcardseries`
   holds every dated series (card readings, value-driver actuals at board
   `"vdt"`, a priority's own metric readings at board `"priority"`, and
@@ -162,7 +172,12 @@ model section) — the canvas/PCF sections there are historical.
   superadmin, site / department / area / team — `ben_team` since
   v0.106.0; the older `ben_crew` is no longer shown or read);
   `ben_ltksitesettings`
-  and `ben_ltkuserprefs` hold settings — the site row carries
+  and `ben_ltkuserprefs` hold settings (the settings rows are read once
+  for every screen, light columns only and remembered for a minute:
+  `settingsRows` in `store/config.ts`, topic `settings`; the logo, the
+  health checks, the help words, a site's problem order and the release
+  policy are asked for by name by the one function that needs each) —
+  the site row carries
   `ben_hubtabs` (per-site enablement of the hub's tabs;
   `shared/schema/hubTabs.ts` is the one list: My day · Cadence ·
   Priorities · Improvement · Value drivers · Actions · Documents),

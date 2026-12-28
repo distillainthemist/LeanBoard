@@ -21,7 +21,7 @@ import { allSiteTeams, meetingCategories, orgJson, rosterPatternLibrary } from "
 import { listPeople, searchEntra, upsertPerson, viewerPerson } from "../store/people";
 import { currentViewer } from "../runtime";
 import { setLeaveGuard } from "../navGuard";
-import { promptUnsaved } from "../prompts";
+import { guardSave, promptUnsaved } from "../prompts";
 import { effectivePerson } from "../viewAs";
 import { getBoard } from "../store/boards";
 import { ritualStanding } from "./ritualScope";
@@ -135,16 +135,28 @@ export function mountWizard(parent: HTMLElement, editBoardId = ""): () => void {
 
     const saveBlob = async (): Promise<void> => {
       if (boardId === "") boardId = mintBoardId((JSON.parse(outputJson) as { title?: string }).title ?? "meeting");
-      await saveMeetingBoard(boardId, outputJson);
-      lastSavedRaw = outputJson;
-      markClean();
+      const put = async () => {
+        const raw = outputJson;
+        await saveMeetingBoard(boardId, raw);
+        lastSavedRaw = raw;
+        if (raw === outputJson) markClean();
+      };
+      // refused: said in the "Not saved" bar, and whoever asked goes no
+      // further (2026-12-29: the wizard closed over a refused save)
+      if (!(await guardSave(`meeting|${boardId}`, "this meeting", put(), put))) throw new Error("the meeting was not saved");
     };
+    /** Save, and answer whether it was. */
+    const trySave = (): Promise<boolean> =>
+      saveBlob().then(
+        () => true,
+        () => false
+      );
     discardBtn.addEventListener("click", () => {
       outputJson = lastSavedRaw === "" ? "" : serializeWizardDraft(parseWizardDraft(lastSavedRaw));
       view?.setDraft(parseWizardDraft(lastSavedRaw));
       markClean();
     });
-    saveNowBtn.addEventListener("click", () => void saveBlob());
+    saveNowBtn.addEventListener("click", () => void trySave());
 
     // directory adds carry their Entra hit (email) for roster registration
     const dirCache = new Map<string, { mail: string }>();
@@ -182,7 +194,7 @@ export function mountWizard(parent: HTMLElement, editBoardId = ""): () => void {
           return;
         }
         void (async () => {
-          if (dirty || boardId === "") await saveBlob();
+          if ((dirty || boardId === "") && !(await trySave())) return;
           window.location.hash = "#/settings/boards";
         })();
       },
@@ -250,8 +262,13 @@ export function mountWizard(parent: HTMLElement, editBoardId = ""): () => void {
         if (boardId === "") {
           const note = el("div", "app-board-note", "Saving the meeting…");
           designerDiv!.appendChild(note);
-          await saveBlob();
+          const ok = await trySave();
           note.remove();
+          if (!ok) {
+            designerDiv!.appendChild(el("div", "app-board-note", "The meeting could not be saved, so its board cannot be opened yet. Press Try again, then come back to this step."));
+            designerDiv = null; // built afresh at the next visit
+            return;
+          }
         }
         // the designer reads the board, its card rows, every board's
         // manifest, the tile catalogue and the palettes before it can paint
@@ -271,7 +288,7 @@ export function mountWizard(parent: HTMLElement, editBoardId = ""): () => void {
         if (!dirty || boardId === "") return true; // nothing saved yet = classic wizard bail
         const choice = await promptUnsaved();
         if (choice === "cancel") return false;
-        if (choice === "save") await saveBlob();
+        if (choice === "save" && !(await trySave())) return false;
         return true;
       });
     }

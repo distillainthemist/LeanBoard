@@ -6,8 +6,8 @@
 
 import { LINK_SOURCE_EXCLUDED } from "../../../controls/CardSettings/registry";
 import { getBoard } from "./boards";
-import { rowsForBoard } from "./cards";
-import { listInstances } from "./instances";
+import { liveRow, newestDocuments } from "./cards";
+import { listInstanceHeads } from "./instances";
 import { ManifestSlot, parseManifest, slotPolicy } from "./mappers";
 import { pickLinkContent, pickLinkIndex } from "./policies";
 
@@ -40,26 +40,18 @@ export async function loadLinkTarget(
   // no chains, no embeds, no action surfaces — same set the picker offers
   if (LINK_SOURCE_EXCLUDED.has(slot.cardType)) return "excluded";
 
-  const rows = await rowsForBoard(srcBoardId);
-  const liveJson =
-    rows.find((r) => r.cardId === srcCardId && r.instanceId === "")?.outputJson ?? "";
   const policy = slotPolicy(slot);
-  let newestFirst: string[] = [];
+  // a shared source's truth is its living row and nothing else is read;
+  // otherwise its newest meeting that says something (2026-12-29: the
+  // whole board, every past meeting of every card, was read for one)
+  const [live, ranked] = await Promise.all([
+    liveRow(srcBoardId, srcCardId),
+    policy === "shared" ? Promise.resolve([]) : listInstanceHeads(srcBoardId).then((heads) => newestDocuments(srcBoardId, srcCardId, heads, 1)),
+  ]);
+  const liveJson = live?.outputJson ?? "";
+  const newestFirst = ranked.map((r) => r.outputJson);
   /** Each candidate document's meeting datetime, in the same order. */
-  let whens: string[] = [];
-  if (policy !== "shared") {
-    // rank this card's instance rows by their meeting's datetime
-    const order = new Map(
-      (await listInstances(srcBoardId)).map((i) => [i.id, i.when])
-    );
-    const ranked = rows
-      .filter((r) => r.cardId === srcCardId && r.instanceId !== "")
-      .sort((a, b) =>
-        (order.get(b.instanceId) ?? "").localeCompare(order.get(a.instanceId) ?? "")
-      );
-    newestFirst = ranked.map((r) => r.outputJson);
-    whens = ranked.map((r) => order.get(r.instanceId) ?? "");
-  }
+  const whens = ranked.map((r) => r.when);
   // the same decision drives both, so the datetime shown always belongs to
   // the content actually rendered
   const chosen = pickLinkIndex(policy, newestFirst);

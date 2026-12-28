@@ -44,7 +44,8 @@ import { BoardSummary, parseManifest, slotLinkSource } from "../store/mappers";
 import { isActionSurface } from "../store/policies";
 import { cardLabel } from "../../../controls/CardSettings/registry";
 import { catalogSvgByType } from "../store/catalog";
-import { rowsForBoard, toLite } from "../store/cards";
+import { liveRowsOf, rowsOfMeeting, toLite } from "../store/cards";
+import type { CardRow } from "../store/cards";
 import { whenSettled } from "../store/inflight";
 import { actionsForBoard } from "../store/actions";
 import { actionsForTile, otherSurfaceBoards } from "../tileActions";
@@ -55,8 +56,10 @@ import { LtkAction } from "../../../shared/schema/actions";
 import {
   closeInstance,
   createInstance,
+  InstanceHead,
   InstanceSummary,
-  listInstances,
+  listInstanceHeads,
+  readInstance,
   reopenInstance,
   rescheduleInstance,
   resetInstance,
@@ -130,13 +133,14 @@ async function renderBoard(
   stopLoading: () => void
 ): Promise<void> {
   const boardManifest = parseManifest(board.manifestRaw);
-  const catalogSvg = await catalogSvgByType();
+  // what the board is drawn from, asked for together
+  const [catalogSvg, palettes, heads, firstLive] = await Promise.all([catalogSvgByType(), appPalettes(), listInstanceHeads(board.boardId), liveRowsOf(board.boardId)]);
   // the app palettes — live tiles resolve state colours through the state
   // palette; title strips resolve through the title palette
-  const palettes = await appPalettes();
   const paletteColors = paletteMap(palettes.states);
   const titleColors = paletteMap(palettes.titles);
-  let instances = await listInstances(board.boardId);
+  let instances: InstanceHead[] = heads;
+  let liveRows = firstLive;
   // meetings auto-close once STALE_MS past — SVGs archive, cards go
   // read-only. A meeting reopened for editing this session is spared so
   // walking its cards and returning doesn't re-lock it mid-edit.
@@ -147,15 +151,40 @@ async function renderBoard(
       Date.parse(i.when) < Date.now() - STALE_MS &&
       i.id !== reopened
   );
-  for (const s of stale) await closeInstance(s);
-  if (stale.length > 0) instances = await listInstances(board.boardId);
+  // one that cannot be closed never stops the board from opening; it stays
+  // open, is said on its own board, and is tried again at the next visit
+  const unclosed = new Set<string>();
+  for (const s of stale) {
+    await closeInstance(s).catch((err: unknown) => {
+      console.warn(`meeting ${s.when} could not be closed`, err);
+      unclosed.add(s.id);
+    });
+  }
+  if (stale.length > 0) instances = await listInstanceHeads(board.boardId);
   // "#/board/<id>/latest" — a shared link resolves to the ritual's most
   // recent meeting here, at open time, so the link never goes stale
   const selectIso =
     deepLinkIso === LATEST ? latestInstanceIso(instances) : deepLinkIso;
-  let cardRows = await rowsForBoard(board.boardId);
-  stopLoading(); // data is in — the layout below builds synchronously
+  // ---- one meeting at a time (2026-12-29) ----
+  // A board read every meeting's cards to show one. It reads the living
+  // rows, and a meeting's own when it is opened; what was opened is kept
+  // while the board is on show.
   let current: InstanceSummary | null = null;
+  const opened = new Map<string, { inst: InstanceSummary; rows: CardRow[] }>();
+  /** The meeting last asked for: an answer for another comes too late. */
+  let wantedId = "";
+  let left = false;
+  cleanups.push(() => (left = true));
+  const cardRows = (): CardRow[] => (current && current.id !== "" ? [...liveRows, ...(opened.get(current.id)?.rows ?? [])] : liveRows);
+  const fetchMeeting = async (id: string) => {
+    const [inst, rows] = await Promise.all([readInstance(id), rowsOfMeeting(id)]);
+    if (!inst) throw new Error("the meeting's record is gone");
+    opened.set(id, { inst, rows });
+  };
+  // the meeting the link names comes with the board, under one spinner
+  const linked = selectIso === "" ? undefined : instances.find((i) => i.when.startsWith(selectIso.slice(0, 16)));
+  if (linked) await fetchMeeting(linked.id).catch(() => undefined); // asked again, and said, below
+  stopLoading(); // data is in — the layout below builds synchronously
   // A project board (initiative boards: "init-…") has no occurrences: it
   // renders its LIVE rows (instanceId "") through a synthetic open
   // instance, hides the scheduler pane, and — for initiative boards —
@@ -358,8 +387,8 @@ async function renderBoard(
     if (!slot) return () => undefined;
     const instanceKey = `${board.boardId}:${tile.cardId}`;
     const row =
-      cardRows.find((r) => r.cardId === tile.cardId && r.instanceId === current?.id) ??
-      cardRows.find((r) => r.cardId === tile.cardId && r.instanceId === "");
+      cardRows().find((r) => r.cardId === tile.cardId && r.instanceId === current?.id) ??
+      cardRows().find((r) => r.cardId === tile.cardId && r.instanceId === "");
     const theme = appTheme();
     const strip = titleStripColor(slot.settings, titleColors);
     if (strip !== "") theme.titleBar = strip;
@@ -517,9 +546,6 @@ async function renderBoard(
       .map((inst) => ({ inst, marker: gateMarkerOf(inst) }))
       .filter((x): x is { inst: InstanceSummary; marker: { id: string; stage: string; at: string } } => x.marker !== null)
       .map((x) => ({ inst: x.inst, stage: x.marker.stage, at: x.marker.at }));
-    // a snapshot's rows load with the board query only if stamped before
-    // mount — refresh so a just-stamped gate is viewable immediately
-    cardRows = await rowsForBoard(board.boardId);
   };
   // an initiative board is always live (its gates alone render stored)
   const liveOn = () => liveWanted(initBoard, localStorage.getItem(LIVE_TILES_KEY));
@@ -550,6 +576,12 @@ async function renderBoard(
   /** Snapshot picking (init boards): Live restores the living board; a
    *  gate renders its stamped rows read-only. */
   const showSnapshot = (pick: { inst: InstanceSummary; stage: string; at: string } | null, mark = "") => {
+    if (pick !== null && !opened.has(pick.inst.id)) {
+      // its cards are read when it is opened
+      void openMeeting(pick.inst.id, () => showSnapshot(pick, mark));
+      return;
+    }
+    wantedId = pick?.inst.id ?? "";
     if (pick === null) {
       current = { id: "", boardId: board.boardId, when: "", status: "open", isAdhoc: false, manifestRaw: "" };
       viewingSnap = null;
@@ -709,7 +741,7 @@ async function renderBoard(
     const tiles = joinTiles(
       m.slots,
       current.id,
-      toLite(cardRows),
+      toLite(cardRows()),
       catalogSvg,
       titleColors
     ).map((t) => {
@@ -750,6 +782,7 @@ async function renderBoard(
     if (current.status === "closed") {
       status.appendChild(statusChip("🔒 Closed — archived snapshots", "neutral"));
     }
+    if (unclosed.has(current.id)) status.appendChild(statusChip("Could not be closed: tried again at the next visit", "neutral"));
     if (adjusted) status.appendChild(statusChip("Adjusted layout", "neutral"));
     // whether the RITUAL allows per-meeting divergence; the scheduler adds
     // the per-meeting rule (created, and never for a closed one)
@@ -784,31 +817,89 @@ async function renderBoard(
   // hashchange, so no remount) — card-editor back and browser back both
   // land on a deep link that reselects it
   const rememberSelection = () => {
-    if (!current) return;
+    if (!current || left) return; // a late answer must not rewrite another screen's address
     const iso = encodeURIComponent(current.when.slice(0, 16));
     window.history.replaceState(null, "", `#/board/${board.boardId}/${iso}`);
     // (the menu's copy-link is the RITUAL's, not this occurrence's: Ben,
     // 2026-12-24, "should link to the overall meeting board")
   };
 
+  /** Do it, or say that it was not done and offer it again. */
+  const orSay = async (what: string, run: () => Promise<void>): Promise<void> => {
+    try {
+      await run();
+    } catch (err) {
+      console.warn(what, err);
+      if (left) return;
+      const { promptConfirm } = await import("../prompts");
+      if (await promptConfirm({ title: what, note: "Check the connection, then try again.", confirmLabel: "Try again" })) await orSay(what, run);
+    }
+  };
+
+  /** Read a meeting (or a gate's snapshot) not yet read, then show it,
+   *  unless another was asked for meanwhile. */
+  const openMeeting = async (id: string, show: () => void): Promise<void> => {
+    const was = current;
+    wantedId = id;
+    await orSay("This meeting could not be read", async () => {
+      const stop = showLoading(rightHost, true);
+      try {
+        await fetchMeeting(id);
+      } finally {
+        stop();
+      }
+      if (wantedId === id && !left) show();
+    });
+    // given up on: the schedule goes back to the meeting still on the board
+    if (!left && wantedId === id && current === was && was !== null && was.id !== "" && was.id !== id) schedulerView.selectByIso(was.when.slice(0, 16));
+  };
+
+  /** Put an opened meeting on the board. */
+  const showMeeting = (id: string) => {
+    const got = opened.get(id);
+    if (!got) return;
+    wantedId = id;
+    current = got.inst;
+    rememberSelection();
+    renderTiles();
+  };
+
+  /** The meetings read again after one was changed; the one on show takes
+   *  its new time and status and keeps its layout. */
+  const rereadMeetings = async () => {
+    instances = await listInstanceHeads(board.boardId);
+    for (const [id, got] of opened) {
+      const head = instances.find((i) => i.id === id);
+      if (head) got.inst = { ...got.inst, ...head };
+    }
+    if (current && current.id !== "") current = opened.get(current.id)?.inst ?? current;
+  };
+
   const createAndSelect = async (whenIso: string, adhoc = false) => {
     // creating the record (plus its data-policy card rows) takes a
     // moment — overlay the whole split with the spinner + quote
-    const stop = showLoading(split, true);
-    try {
-      current = await createInstance(board.boardId, whenIso, adhoc);
-      instances = await listInstances(board.boardId);
-      cardRows = await rowsForBoard(board.boardId);
-      refreshScheduler();
-      rememberSelection();
-      renderTiles();
-      if (reHideAfterCreate) {
-        reHideAfterCreate = false;
-        setScheduleHidden(true);
+    await orSay("This meeting could not be started", async () => {
+      const stop = showLoading(split, true);
+      try {
+        // one somebody else started meanwhile comes back as it is
+        const made = await createInstance(board.boardId, whenIso, adhoc);
+        // (a shared card's living row may have been made with it)
+        const [live] = await Promise.all([liveRowsOf(board.boardId), fetchMeeting(made.id)]);
+        liveRows = live;
+        await rereadMeetings();
+        if (left) return;
+        refreshScheduler();
+        // the schedule lights the meeting that was started, too
+        schedulerView.selectByIso(whenIso.slice(0, 16));
+        if (current?.id !== made.id) showMeeting(made.id);
+        if (reHideAfterCreate) {
+          reHideAfterCreate = false;
+          setScheduleHidden(true);
+        }
+      } finally {
+        stop();
       }
-    } finally {
-      stop();
-    }
+    });
   };
 
   const schedulerView = new MeetingSchedulerView(leftHost, {
@@ -831,16 +922,14 @@ async function renderBoard(
       if (action === "edit") {
         // a closed meeting reopens for editing; leaving this meeting's
         // screens (Home, Settings, another board) locks it again
-        void (async () => {
+        void orSay("This meeting could not be reopened", async () => {
           await reopenInstance(rec.id);
           markReopenedForEdit(rec.id);
-          instances = await listInstances(board.boardId);
-          if (current?.id === rec.id) {
-            current = instances.find((i) => i.id === rec.id) ?? current;
-          }
+          await rereadMeetings();
+          if (left) return;
           refreshScheduler();
           renderTiles();
-        })();
+        });
       } else if (action === "reset") {
         const dlg = openDialog({
           host: dlgHost,
@@ -852,21 +941,19 @@ async function renderBoard(
               kind: "primary",
               onClick: () => {
                 dlg.close();
-                void (async () => {
+                void orSay("This meeting could not be reset", async () => {
                   const stop = showLoading(split, true);
                   try {
                     await resetInstance(rec);
-                    instances = await listInstances(board.boardId);
-                    cardRows = await rowsForBoard(board.boardId);
-                    if (current?.id === rec.id) {
-                      current = instances.find((i) => i.id === rec.id) ?? current;
-                    }
+                    await fetchMeeting(rec.id);
+                    await rereadMeetings();
+                    if (left) return;
                     refreshScheduler();
                     renderTiles();
                   } finally {
                     stop();
                   }
-                })();
+                });
               },
             },
           ],
@@ -893,12 +980,12 @@ async function renderBoard(
               onClick: () => {
                 if (when.value === "") return;
                 dlg.close();
-                void (async () => {
+                void orSay("This meeting could not be moved", async () => {
                   const newIso = when.value.slice(0, 16);
                   await rescheduleInstance(rec, `${newIso}:00Z`);
-                  instances = await listInstances(board.boardId);
+                  await rereadMeetings();
+                  if (left) return;
                   if (current?.id === rec.id) {
-                    current = instances.find((i) => i.id === rec.id) ?? current;
                     rememberSelection();
                     renderTiles();
                   }
@@ -909,7 +996,7 @@ async function renderBoard(
                   // create a duplicate record)
                   schedulerView.clearSelection();
                   schedulerView.selectByIso(newIso);
-                })();
+                });
               },
             },
           ],
@@ -927,11 +1014,10 @@ async function renderBoard(
         (inst.recordId !== "" ? instances.find((i) => i.id === inst.recordId) : undefined) ??
         instances.find((i) => i.when.startsWith(inst.iso));
       if (existing) {
-        current = existing;
-        rememberSelection();
-        renderTiles();
         // on a phone the sheet covered the board to pick this: let it go
         if (isPhoneWindow()) setScheduleHidden(true);
+        if (opened.has(existing.id)) showMeeting(existing.id);
+        else void openMeeting(existing.id, () => showMeeting(existing.id));
         return;
       }
       // no record yet: confirm before creating (accidental taps were a
@@ -1127,8 +1213,7 @@ async function renderBoard(
           onGateApproved: async (stageName) => {
             const { createGateSnapshot } = await import("../store/instances");
             const slots = activeManifest().slots;
-            const rows = cardRows
-              .filter((r) => r.instanceId === "")
+            const rows = liveRows
               .map((r) => ({
                 cardId: r.cardId,
                 cardType: slots.find((sl) => sl.cardId === r.cardId)?.cardType ?? "",
@@ -1178,7 +1263,8 @@ async function renderBoard(
     schedulerView.selectByIso(selectIso);
     // a meeting older than the schedule window has no row to select — show
     // the schedule rather than leaving the viewer on an empty board
-    if (!current) setScheduleHidden(false);
+    // (one being read is on its way)
+    if (!current && wantedId === "") setScheduleHidden(false);
   }
   applyLiveMode(); // covers the no-instance-selected case
 }

@@ -552,7 +552,17 @@ export function mountInitiativePane(o: InitiativePaneOpts): InitiativePaneHandle
       if (allDone) {
         // stamp the gate snapshot BEFORE the stage moves (P6e)
         const stageName = i.snapshot.stages.find((s) => s.id === i.stageId)?.name ?? i.stageId;
-        await o.onGateApproved?.(stageName).catch(() => undefined);
+        // …and say so if it was not kept: it is the gate's record, and it
+        // was dropped in silence until 2026-12-29
+        for (;;) {
+          try {
+            await o.onGateApproved?.(stageName);
+            break;
+          } catch (err) {
+            console.warn("gate snapshot", err);
+            if (!(await promptConfirm({ title: "The gate's snapshot was not kept", note: "The approval is recorded. Try again to keep the picture of the board as it stands, or cancel to move to the next stage without it.", confirmLabel: "Try again" }))) break;
+          }
+        }
         await moveStage(pending.to, "gate approved");
         return;
       }
@@ -989,7 +999,10 @@ export function mountInitiativePane(o: InitiativePaneOpts): InitiativePaneHandle
             manifest.slots.push({ ...sl, pos: wanted, nav: Math.max(0, ...manifest.slots.map((x) => x.nav || 0)) + 1 });
             await saveManifest(myBoard.id, manifest);
             window.location.reload();
-          })();
+          })().catch((err: unknown) => {
+            console.warn("add card", err);
+            void promptConfirm({ title: "The card was not added", note: "Dataverse did not take the board's new layout. Check the connection and add it again.", confirmLabel: "OK", hideCancel: true });
+          });
         },
       }));
       openMenu(anchor, picks);

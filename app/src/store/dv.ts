@@ -29,8 +29,11 @@ export interface OneResult<T> {
  * saw "Standard documents haven't been set up yet" instead of the real
  * refusal (production, 2026-08-05). Only an explicit false throws;
  * absent means a source that never reports the flag.
+ *
+ * WRITES TOO (2026-12-29): a bare `Service.update(…)` that nobody looks
+ * at says "saved" over a refusal. Every write in the stores is settled.
  */
-function settle<R extends { success?: boolean; error?: { message?: string } }>(
+export function settle<R extends { success?: boolean; error?: { message?: string } }>(
   result: R,
   what: string
 ): R {

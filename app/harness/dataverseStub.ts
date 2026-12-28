@@ -181,13 +181,17 @@ const client = {
     const row = rowsOf(name).find((r) => r[pk(name)] === id);
     return row ? ok({ ...row }) : { success: false as const, error: { message: `No ${name} row ${id}` } };
   },
-  async retrieveMultipleRecordsAsync(name: string, options?: { filter?: string; orderBy?: string[]; top?: number; count?: boolean }) {
+  async retrieveMultipleRecordsAsync(name: string, options?: { filter?: string; select?: string[]; orderBy?: string[]; top?: number; count?: boolean }) {
     await wait();
     const found = rowsOf(name).filter(matcher(options?.filter)).map((r) => ({ ...r }));
     // the look at a table (store/whatChanged.ts): the newest, and how many
     const [by, way] = (options?.orderBy?.[0] ?? "").split(" ");
     if (by === "modifiedon") found.sort((a, b) => (String(a[by]) < String(b[by]) ? -1 : 1) * (way === "desc" ? -1 : 1));
-    const out = ok(options?.top !== undefined ? found.slice(0, options.top) : found);
+    // only the columns asked for come back, as from Dataverse (2026-12-29):
+    // a store that forgot one it reads must fail here, not in the player
+    const cols = options?.select;
+    const shown = cols === undefined || cols.length === 0 ? found : found.map((r) => Object.fromEntries(Object.entries(r).filter(([k]) => k === pk(name) || cols.includes(k))));
+    const out = ok(options?.top !== undefined ? shown.slice(0, options.top) : shown);
     return options?.count === true ? { ...out, count: found.length } : out;
   },
   // connectors and metadata: not in the harness — unless a page fakes

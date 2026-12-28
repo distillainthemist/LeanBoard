@@ -6,7 +6,8 @@ import { seenRecord } from "../help/dot";
 import { companyKey, orgKey, orgRef } from "../../../shared/schema/orgAddress";
 import { parseTeams, serializeTeams, TeamDef } from "../../../shared/schema/teams";
 import { patternIdAt } from "../../../shared/schema/teamRosters";
-import { memoRead, writing } from "./changes";
+import { bumpChange, memoRead, writing } from "./changes";
+import type { Ben_ltksitesettingses } from "../generated/models/Ben_ltksitesettingsesModel";
 import { Ben_ltksitesettingsesService } from "../generated/services/Ben_ltksitesettingsesService";
 import { Ben_ltkuserprefsesService } from "../generated/services/Ben_ltkuserprefsesService";
 import { parseHubTabs, serializeHubTabs } from "../../../shared/schema/hubTabs";
@@ -18,17 +19,67 @@ import {
   parsePalette,
   withProtected,
 } from "../../../shared/palette";
-import { allWhere, eq, upsertWhere } from "./dv";
+import { allWhere, eq, settle, upsertWhere } from "./dv";
 import { orgTreeFromRows, protectedTimesForSite } from "./mappers";
 
 /** Reserved sitesettings row that carries app-level branding. */
 export const APP_ROW = "__app__";
 
+// ONE READ OF THE SETTINGS ROWS (2026-12-29). Some twenty functions
+// below each read every site's whole row, one after another: opening
+// Priorities asked eleven times, and each answer brought the logo, the
+// health checks and the help words with it. They share one read of the
+// light columns now, remembered for a minute. A big column is asked for
+// by name, by the one function that needs it.
+//
+// - A new light column goes in LIGHT; tsc refuses a read of one that is
+//   not there.
+// - A write goes through `putSettings` (another store: `writing` on
+//   SETTINGS_TOPIC), or a minute-old row is served after it.
+// - What is read in order to be CHANGED and written back is read afresh
+//   (`settingsNow`), never from here.
+export const SETTINGS_TOPIC = "settings";
+
+const LIGHT = [
+  "ben_ltksitesettingsid", "ben_site", "ben_name", "ben_isarchived", "ben_siteorder", "ben_departments", "ben_hubtabs",
+  "ben_companies", "ben_company", "ben_orgowners", "ben_orgvisions", "ben_improvementsettings", "ben_prioritysettings",
+  "ben_meetingcategories", "ben_timezone", "ben_accent", "ben_rosterpatterns", "ben_statepalette", "ben_titlepalette",
+  "ben_protectedtimes", "ben_teams", "ben_processtype",
+] as const satisfies readonly (keyof Ben_ltksitesettingses)[];
+export type SettingsRow = Pick<Ben_ltksitesettingses, (typeof LIGHT)[number]>;
+
+/** The light columns as they stand in Dataverse now. */
+async function settingsNow(filter?: string): Promise<SettingsRow[]> {
+  return allWhere(Ben_ltksitesettingsesService.getAll, filter, [...LIGHT]);
+}
+
+/** Every site's row and the app's own, light columns, remembered. */
+export function settingsRows(): Promise<SettingsRow[]> {
+  return memoRead(SETTINGS_TOPIC, "light", () => settingsNow());
+}
+
+/** One site's row (or the app's, `APP_ROW`), from the shared read. */
+async function settingsOf(site: string): Promise<SettingsRow | undefined> {
+  return (await settingsRows()).find((r) => r.ben_site === site);
+}
+
+/** Write columns of one row: a site's, or the app's own. */
+export function putSettings(site: string, fields: Partial<Ben_ltksitesettingses>): Promise<string> {
+  return writing(
+    SETTINGS_TOPIC,
+    upsertWhere(Ben_ltksitesettingsesService, eq("ben_site", site), (row) => row.ben_ltksitesettingsid, {
+      ben_site: site,
+      ben_name: site === APP_ROW ? "App branding" : site,
+      ...fields,
+    })
+  );
+}
+
 /** The org tree as JSON. Archived sites are LEFT OUT unless asked for —
  *  every picker, scope select and the priorities screen read this, and an
  *  archived site must vanish from all of them (Ben, 2026-08-19). */
 export async function orgJson(includeArchived = false): Promise<string> {
-  const rows = await allWhere(Ben_ltksitesettingsesService.getAll);
+  const rows = await settingsRows();
   return JSON.stringify(
     orgTreeFromRows(rows.filter((r) => r.ben_site !== APP_ROW && (includeArchived || r.ben_isarchived !== true)))
   );
@@ -36,7 +87,7 @@ export async function orgJson(includeArchived = false): Promise<string> {
 
 /** Sites currently archived (rows kept, hidden everywhere). */
 export async function archivedSites(): Promise<string[]> {
-  const rows = await allWhere(Ben_ltksitesettingsesService.getAll);
+  const rows = await settingsRows();
   return rows
     .filter((r) => r.ben_site !== APP_ROW && r.ben_isarchived === true)
     .map((r) => r.ben_site ?? "")
@@ -44,48 +95,33 @@ export async function archivedSites(): Promise<string[]> {
 }
 
 export async function setSiteArchived(site: string, archived: boolean): Promise<void> {
-  await upsertWhere(
-    Ben_ltksitesettingsesService,
-    eq("ben_site", site),
-    (row) => row.ben_ltksitesettingsid,
-    { ben_site: site, ben_name: site, ben_isarchived: archived }
-  );
+  await putSettings(site, { ben_isarchived: archived });
 }
 
 /** Persist a site order (1-based, in the given sequence) — one upsert per site. */
 export async function saveSiteOrder(sites: string[]): Promise<void> {
   let i = 1;
   for (const site of sites) {
-    await upsertWhere(
-      Ben_ltksitesettingsesService,
-      eq("ben_site", site),
-      (row) => row.ben_ltksitesettingsid,
-      { ben_site: site, ben_name: site, ben_siteorder: i++ }
-    );
+    await putSettings(site, { ben_siteorder: i++ });
   }
 }
 
 /** Per-site hub tab enablement (shared/schema/hubTabs): null = all. */
 export async function siteHubTabs(site: string): Promise<string[] | null> {
   if (site === "") return null;
-  const rows = await allWhere(Ben_ltksitesettingsesService.getAll, eq("ben_site", site));
-  return parseHubTabs(rows[0]?.ben_hubtabs);
+  const row = await settingsOf(site);
+  return parseHubTabs(row?.ben_hubtabs);
 }
 
 export async function allSiteHubTabs(): Promise<Record<string, string[] | null>> {
-  const rows = await allWhere(Ben_ltksitesettingsesService.getAll);
+  const rows = await settingsRows();
   const out: Record<string, string[] | null> = {};
   for (const r of rows) if (r.ben_site && r.ben_site !== APP_ROW) out[r.ben_site] = parseHubTabs(r.ben_hubtabs);
   return out;
 }
 
 export async function saveSiteHubTabs(site: string, enabled: string[] | null): Promise<void> {
-  await upsertWhere(
-    Ben_ltksitesettingsesService,
-    eq("ben_site", site),
-    (row) => row.ben_ltksitesettingsid,
-    { ben_site: site, ben_name: site, ben_hubtabs: serializeHubTabs(enabled) }
-  );
+  await putSettings(site, { ben_hubtabs: serializeHubTabs(enabled) });
 }
 
 export interface Branding {
@@ -95,7 +131,7 @@ export interface Branding {
 }
 
 export async function branding(): Promise<Branding> {
-  const rows = await allWhere(Ben_ltksitesettingsesService.getAll, eq("ben_site", APP_ROW));
+  const rows = await allWhere(Ben_ltksitesettingsesService.getAll, eq("ben_site", APP_ROW), ["ben_appname", "ben_logo", "ben_accent"]);
   const r = rows[0];
   return {
     appName: r?.ben_appname ?? "",
@@ -105,18 +141,7 @@ export async function branding(): Promise<Branding> {
 }
 
 export async function saveBranding(b: Branding): Promise<void> {
-  await writing("palettes", upsertWhere(
-    Ben_ltksitesettingsesService,
-    eq("ben_site", APP_ROW),
-    (row) => row.ben_ltksitesettingsid,
-    {
-      ben_site: APP_ROW,
-      ben_name: "App branding",
-      ben_appname: b.appName,
-      ben_logo: b.logo,
-      ben_accent: b.accent,
-    }
-  ));
+  await writing("palettes", putSettings(APP_ROW, { ben_appname: b.appName, ben_logo: b.logo, ben_accent: b.accent }));
 }
 
 /**
@@ -125,7 +150,7 @@ export async function saveBranding(b: Branding): Promise<void> {
  * company mentioned on a site but missing from the list still shows.
  */
 export async function companies(): Promise<string[]> {
-  const rows = await allWhere(Ben_ltksitesettingsesService.getAll);
+  const rows = await settingsRows();
   const listed: string[] = (() => {
     try {
       const arr = JSON.parse(
@@ -144,17 +169,12 @@ export async function companies(): Promise<string[]> {
 }
 
 export async function saveCompanies(list: string[]): Promise<void> {
-  await upsertWhere(
-    Ben_ltksitesettingsesService,
-    eq("ben_site", APP_ROW),
-    (row) => row.ben_ltksitesettingsid,
-    { ben_site: APP_ROW, ben_name: "App branding", ben_companies: JSON.stringify(list) }
-  );
+  await putSettings(APP_ROW, { ben_companies: JSON.stringify(list) });
 }
 
 /** {site → company} for every real site row. */
 export async function siteCompanies(): Promise<Record<string, string>> {
-  const rows = await allWhere(Ben_ltksitesettingsesService.getAll);
+  const rows = await settingsRows();
   const out: Record<string, string> = {};
   for (const r of rows) {
     if (r.ben_site && r.ben_site !== APP_ROW) out[r.ben_site] = (r.ben_company ?? "").trim();
@@ -164,14 +184,13 @@ export async function siteCompanies(): Promise<Record<string, string>> {
 
 /** Rename a company: the app-row list plus every site assigned to it. */
 export async function renameCompany(oldName: string, newName: string): Promise<void> {
+  bumpChange(SETTINGS_TOPIC); // the list and the owners are written back: as they stand now
   const list = await companies();
   await saveCompanies(list.map((c) => (c === oldName ? newName : c)));
-  const rows = await allWhere(Ben_ltksitesettingsesService.getAll);
+  const rows = await settingsNow();
   for (const r of rows) {
     if (r.ben_site !== APP_ROW && (r.ben_company ?? "").trim() === oldName) {
-      await Ben_ltksitesettingsesService.update(r.ben_ltksitesettingsid, {
-        ben_company: newName,
-      });
+      await writing(SETTINGS_TOPIC, Ben_ltksitesettingsesService.update(r.ben_ltksitesettingsid, { ben_company: newName }).then((x) => settle(x, "update")));
     }
   }
   // the company's owner travels with the rename
@@ -227,13 +246,13 @@ function parseSiteOwners(raw: string): SiteOwners {
 }
 
 export async function siteOwners(site: string): Promise<SiteOwners> {
-  const rows = await allWhere(Ben_ltksitesettingsesService.getAll, eq("ben_site", site));
-  return parseSiteOwners(rows[0]?.ben_orgowners ?? "");
+  const row = await settingsOf(site);
+  return parseSiteOwners(row?.ben_orgowners ?? "");
 }
 
 /** Owners for every real site in one read (the org tree needs them all). */
 export async function allSiteOwners(): Promise<Record<string, SiteOwners>> {
-  const rows = await allWhere(Ben_ltksitesettingsesService.getAll);
+  const rows = await settingsRows();
   const out: Record<string, SiteOwners> = {};
   for (const r of rows) {
     if (r.ben_site && r.ben_site !== APP_ROW) {
@@ -244,19 +263,14 @@ export async function allSiteOwners(): Promise<Record<string, SiteOwners>> {
 }
 
 export async function saveSiteOwners(site: string, owners: SiteOwners): Promise<void> {
-  await upsertWhere(
-    Ben_ltksitesettingsesService,
-    eq("ben_site", site),
-    (row) => row.ben_ltksitesettingsid,
-    { ben_site: site, ben_name: site, ben_orgowners: JSON.stringify(owners) }
-  );
+  await putSettings(site, { ben_orgowners: JSON.stringify(owners) });
 }
 
 /** Company owners, keyed by company name (stored on the APP_ROW). */
 export async function companyOwners(): Promise<Record<string, PersonRef>> {
-  const rows = await allWhere(Ben_ltksitesettingsesService.getAll, eq("ben_site", APP_ROW));
+  const row = await settingsOf(APP_ROW);
   const out: Record<string, PersonRef> = {};
-  const raw = rows[0]?.ben_orgowners ?? "";
+  const raw = row?.ben_orgowners ?? "";
   if (!raw.trim().startsWith("{")) return out;
   try {
     const o = JSON.parse(raw) as { companies?: Record<string, unknown> };
@@ -271,16 +285,7 @@ export async function companyOwners(): Promise<Record<string, PersonRef>> {
 }
 
 export async function saveCompanyOwners(map: Record<string, PersonRef>): Promise<void> {
-  await upsertWhere(
-    Ben_ltksitesettingsesService,
-    eq("ben_site", APP_ROW),
-    (row) => row.ben_ltksitesettingsid,
-    {
-      ben_site: APP_ROW,
-      ben_name: "App branding",
-      ben_orgowners: JSON.stringify({ companies: map }),
-    }
-  );
+  await putSettings(APP_ROW, { ben_orgowners: JSON.stringify({ companies: map }) });
 }
 
 // ---- cascaded priorities (plan P0): owners map, visions, settings ----
@@ -298,7 +303,7 @@ export async function saveCompanyOwners(map: Record<string, PersonRef>): Promise
  */
 export async function orgOwnersMap(): Promise<Record<string, PersonRef[]>> {
   const [rows, siteCo] = await Promise.all([
-    allWhere(Ben_ltksitesettingsesService.getAll),
+    settingsRows(),
     siteCompanies(),
   ]);
   const out: Record<string, PersonRef[]> = {};
@@ -336,7 +341,7 @@ export async function orgOwnersMap(): Promise<Record<string, PersonRef[]>> {
  *  the APP_ROW holds {companies:{}}. */
 export async function orgVisions(): Promise<Record<string, string>> {
   const [rows, siteCo] = await Promise.all([
-    allWhere(Ben_ltksitesettingsesService.getAll),
+    settingsRows(),
     siteCompanies(),
   ]);
   const out: Record<string, string> = {};
@@ -372,7 +377,7 @@ export async function saveOrgVision(
   text: string
 ): Promise<void> {
   const rowSite = org.site !== "" ? org.site : APP_ROW;
-  const rows = await allWhere(Ben_ltksitesettingsesService.getAll, eq("ben_site", rowSite));
+  const rows = await settingsNow(eq("ben_site", rowSite));
   let o: Record<string, unknown> = {};
   const raw = rows[0]?.ben_orgvisions ?? "";
   try {
@@ -389,32 +394,18 @@ export async function saveOrgVision(
     const departments = ((o.departments as Record<string, string>) ??= {});
     departments[org.department] = text;
   }
-  await upsertWhere(
-    Ben_ltksitesettingsesService,
-    eq("ben_site", rowSite),
-    (row) => row.ben_ltksitesettingsid,
-    {
-      ben_site: rowSite,
-      ben_name: rowSite === APP_ROW ? "App branding" : rowSite,
-      ben_orgvisions: JSON.stringify(o),
-    }
-  );
+  await putSettings(rowSite, { ben_orgvisions: JSON.stringify(o) });
 }
 
 // ---- priorities settings (APP_ROW): RAG ratio + period definition ----
 
 export async function improvementSettingsJson(): Promise<string> {
-  const rows = await allWhere(Ben_ltksitesettingsesService.getAll, eq("ben_site", APP_ROW));
-  return rows[0]?.ben_improvementsettings ?? "";
+  const row = await settingsOf(APP_ROW);
+  return row?.ben_improvementsettings ?? "";
 }
 
 export async function saveImprovementSettingsJson(json: string): Promise<void> {
-  await upsertWhere(
-    Ben_ltksitesettingsesService,
-    eq("ben_site", APP_ROW),
-    (row) => row.ben_ltksitesettingsid,
-    { ben_site: APP_ROW, ben_name: "App branding", ben_improvementsettings: json }
-  );
+  await putSettings(APP_ROW, { ben_improvementsettings: json });
 }
 
 // ---- health checks (health-checks-proposal-2026-10.md, decision 1) ----
@@ -428,12 +419,7 @@ export async function healthStandardJson(): Promise<string> {
 }
 
 export async function saveHealthStandardJson(json: string): Promise<void> {
-  await writing("health", upsertWhere(
-    Ben_ltksitesettingsesService,
-    eq("ben_site", APP_ROW),
-    (row) => row.ben_ltksitesettingsid,
-    { ben_site: APP_ROW, ben_name: "App branding", ben_healthchecks: json }
-  ));
+  await writing("health", putSettings(APP_ROW, { ben_healthchecks: json }));
 }
 
 export async function healthSiteJson(site: string): Promise<string> {
@@ -442,64 +428,41 @@ export async function healthSiteJson(site: string): Promise<string> {
 }
 
 export async function saveHealthSiteJson(site: string, json: string): Promise<void> {
-  await writing("health", upsertWhere(
-    Ben_ltksitesettingsesService,
-    eq("ben_site", site),
-    (row) => row.ben_ltksitesettingsid,
-    { ben_site: site, ben_name: site, ben_healthchecks: json }
-  ));
+  await writing("health", putSettings(site, { ben_healthchecks: json }));
 }
 
 export async function prioritySettingsJson(): Promise<string> {
-  const rows = await allWhere(Ben_ltksitesettingsesService.getAll, eq("ben_site", APP_ROW));
-  return rows[0]?.ben_prioritysettings ?? "";
+  const row = await settingsOf(APP_ROW);
+  return row?.ben_prioritysettings ?? "";
 }
 
 /** Per-site priorities settings JSON (cascade customisation floor) — the
  *  same column, on the site's own row. */
 export async function allSitePrioritySettings(): Promise<Record<string, string>> {
-  const rows = await allWhere(Ben_ltksitesettingsesService.getAll);
+  const rows = await settingsRows();
   const out: Record<string, string> = {};
   for (const r of rows) if (r.ben_site && r.ben_site !== APP_ROW) out[r.ben_site] = r.ben_prioritysettings ?? "";
   return out;
 }
 
 export async function saveSitePrioritySettingsJson(site: string, json: string): Promise<void> {
-  await upsertWhere(
-    Ben_ltksitesettingsesService,
-    eq("ben_site", site),
-    (row) => row.ben_ltksitesettingsid,
-    { ben_site: site, ben_name: site, ben_prioritysettings: json }
-  );
+  await putSettings(site, { ben_prioritysettings: json });
 }
 
 export async function savePrioritySettingsJson(json: string): Promise<void> {
-  await upsertWhere(
-    Ben_ltksitesettingsesService,
-    eq("ben_site", APP_ROW),
-    (row) => row.ben_ltksitesettingsid,
-    { ben_site: APP_ROW, ben_name: "App branding", ben_prioritysettings: json }
-  );
+  await putSettings(APP_ROW, { ben_prioritysettings: json });
 }
 
 /** Rename the site's settings row (key column + display name). */
 export async function renameSiteRow(oldSite: string, newSite: string): Promise<void> {
-  const rows = await allWhere(Ben_ltksitesettingsesService.getAll, eq("ben_site", oldSite));
+  const rows = await settingsNow(eq("ben_site", oldSite));
   if (rows[0]) {
-    await Ben_ltksitesettingsesService.update(rows[0].ben_ltksitesettingsid, {
-      ben_site: newSite,
-      ben_name: newSite,
-    });
+    await writing(SETTINGS_TOPIC, Ben_ltksitesettingsesService.update(rows[0].ben_ltksitesettingsid, { ben_site: newSite, ben_name: newSite }).then((x) => settle(x, "update")));
   }
 }
 
 export async function saveSiteCompany(site: string, company: string): Promise<void> {
-  await upsertWhere(
-    Ben_ltksitesettingsesService,
-    eq("ben_site", site),
-    (row) => row.ben_ltksitesettingsid,
-    { ben_site: site, ben_name: site, ben_company: company }
-  );
+  await putSettings(site, { ben_company: company });
 }
 
 /** A ritual (meeting) category; colour codes it across calendar/lists. */
@@ -509,9 +472,9 @@ export interface RitualCategory {
 }
 
 export async function meetingCategories(): Promise<RitualCategory[]> {
-  const rows = await allWhere(Ben_ltksitesettingsesService.getAll, eq("ben_site", APP_ROW));
+  const row = await settingsOf(APP_ROW);
   try {
-    const arr = JSON.parse(rows[0]?.ben_meetingcategories ?? "[]");
+    const arr = JSON.parse(row?.ben_meetingcategories ?? "[]");
     if (!Array.isArray(arr)) return [];
     const out: RitualCategory[] = [];
     for (const item of arr) {
@@ -528,12 +491,7 @@ export async function meetingCategories(): Promise<RitualCategory[]> {
 }
 
 export async function saveMeetingCategories(categories: RitualCategory[]): Promise<void> {
-  await upsertWhere(
-    Ben_ltksitesettingsesService,
-    eq("ben_site", APP_ROW),
-    (row) => row.ben_ltksitesettingsid,
-    { ben_site: APP_ROW, ben_name: "App branding", ben_meetingcategories: JSON.stringify(categories) }
-  );
+  await putSettings(APP_ROW, { ben_meetingcategories: JSON.stringify(categories) });
 }
 
 export interface SiteSettings {
@@ -544,8 +502,7 @@ export interface SiteSettings {
 }
 
 export async function siteSettings(site: string): Promise<SiteSettings> {
-  const rows = await allWhere(Ben_ltksitesettingsesService.getAll, eq("ben_site", site));
-  const r = rows[0];
+  const r = await settingsOf(site);
   return {
     timezone: r?.ben_timezone ?? "",
     accent: r?.ben_accent ?? "",
@@ -560,18 +517,7 @@ export async function saveSiteSettings(site: string, s: SiteSettings): Promise<v
     "rosters",
     writing(
       "boards",
-      upsertWhere(
-        Ben_ltksitesettingsesService,
-        eq("ben_site", site),
-        (row) => row.ben_ltksitesettingsid,
-        {
-          ben_site: site,
-          ben_name: site,
-          ben_timezone: s.timezone,
-          ben_accent: s.accent,
-          ben_rosterpatterns: s.rosterPatternsJson,
-        }
-      )
+      putSettings(site, { ben_timezone: s.timezone, ben_accent: s.accent, ben_rosterpatterns: s.rosterPatternsJson })
     )
   );
 }
@@ -585,10 +531,10 @@ export async function saveSiteSettings(site: string, s: SiteSettings): Promise<v
 /** Both palettes' RAW stored JSON off the branding row, in one read
  *  ("" = defaults in force). */
 export async function appPalettesJson(): Promise<{ states: string; titles: string }> {
-  const rows = await allWhere(Ben_ltksitesettingsesService.getAll, eq("ben_site", APP_ROW));
+  const row = await settingsOf(APP_ROW);
   return {
-    states: rows[0]?.ben_statepalette ?? "",
-    titles: rows[0]?.ben_titlepalette ?? "",
+    states: row?.ben_statepalette ?? "",
+    titles: row?.ben_titlepalette ?? "",
   };
 }
 
@@ -619,34 +565,19 @@ async function appPalettesUncached(): Promise<{
 }
 
 export async function saveAppPalettes(states: string, titles: string): Promise<void> {
-  await writing("palettes", upsertWhere(
-    Ben_ltksitesettingsesService,
-    eq("ben_site", APP_ROW),
-    (row) => row.ben_ltksitesettingsid,
-    {
-      ben_site: APP_ROW,
-      ben_name: "App branding",
-      ben_statepalette: states,
-      ben_titlepalette: titles,
-    }
-  ));
+  await writing("palettes", putSettings(APP_ROW, { ben_statepalette: states, ben_titlepalette: titles }));
 }
 
 /** The release policy on the APP_ROW (release-gate-2026-10-31.md): the
  *  newest build any client has booted on, and the oldest still allowed.
  *  Read fresh — the gate decides on it. */
 export async function releasePolicy(): Promise<ReleasePolicy> {
-  const rows = await allWhere(Ben_ltksitesettingsesService.getAll, eq("ben_site", APP_ROW));
+  const rows = await allWhere(Ben_ltksitesettingsesService.getAll, eq("ben_site", APP_ROW), ["ben_releasepolicy"]);
   return parseReleasePolicy(rows[0]?.ben_releasepolicy);
 }
 
 export async function saveReleasePolicy(p: ReleasePolicy): Promise<void> {
-  await writing("release", upsertWhere(
-    Ben_ltksitesettingsesService,
-    eq("ben_site", APP_ROW),
-    (row) => row.ben_ltksitesettingsid,
-    { ben_site: APP_ROW, ben_name: "App branding", ben_releasepolicy: serializeReleasePolicy(p) }
-  ));
+  await writing("release", putSettings(APP_ROW, { ben_releasepolicy: serializeReleasePolicy(p) }));
 }
 
 export interface SiteRosterPattern {
@@ -669,7 +600,7 @@ export function rosterPatternLibrary(): Promise<Record<string, SiteRosterPattern
 async function rosterPatternLibraryUncached(): Promise<
   Record<string, SiteRosterPattern[]>
 > {
-  const rows = await allWhere(Ben_ltksitesettingsesService.getAll);
+  const rows = await settingsRows();
   const out: Record<string, SiteRosterPattern[]> = {};
   for (const r of rows) {
     if (r.ben_site === APP_ROW || !r.ben_site) continue;
@@ -698,17 +629,11 @@ async function rosterPatternLibraryUncached(): Promise<
 }
 
 export async function protectedTimesJson(site: string): Promise<string> {
-  const rows = await allWhere(Ben_ltksitesettingsesService.getAll, eq("ben_site", site));
-  return protectedTimesForSite(rows, site);
+  return protectedTimesForSite(await settingsRows(), site);
 }
 
 export async function saveProtectedTimes(site: string, timesJson: string): Promise<void> {
-  await upsertWhere(
-    Ben_ltksitesettingsesService,
-    eq("ben_site", site),
-    (row) => row.ben_ltksitesettingsid,
-    { ben_site: site, ben_name: site, ben_protectedtimes: timesJson }
-  );
+  await putSettings(site, { ben_protectedtimes: timesJson });
 }
 
 // ---- a site's teams (2026-12-15, cards proposal piece 1) -------------------
@@ -722,7 +647,7 @@ export function allSiteTeams(): Promise<Record<string, TeamDef[]>> {
 }
 
 async function allSiteTeamsUncached(): Promise<Record<string, TeamDef[]>> {
-  const rows = await allWhere(Ben_ltksitesettingsesService.getAll);
+  const rows = await settingsRows();
   const out: Record<string, TeamDef[]> = {};
   for (const r of rows) {
     if (r.ben_site && r.ben_site !== APP_ROW) out[r.ben_site] = parseTeams(r.ben_teams ?? "");
@@ -733,11 +658,7 @@ async function allSiteTeamsUncached(): Promise<Record<string, TeamDef[]>> {
 export async function saveSiteTeams(site: string, teams: TeamDef[]): Promise<void> {
   await writing(
     "teams",
-    upsertWhere(Ben_ltksitesettingsesService, eq("ben_site", site), (row) => row.ben_ltksitesettingsid, {
-      ben_site: site,
-      ben_name: site,
-      ben_teams: serializeTeams(teams),
-    })
+    putSettings(site, { ben_teams: serializeTeams(teams) })
   );
 }
 
@@ -746,12 +667,7 @@ export async function saveSiteDepartments(site: string, departmentsJson: string)
   // "orgtree", and a change in Organisation must drop it as it lands
   await writing(
     "orgtree",
-    upsertWhere(
-      Ben_ltksitesettingsesService,
-      eq("ben_site", site),
-      (row) => row.ben_ltksitesettingsid,
-      { ben_site: site, ben_name: site, ben_departments: departmentsJson }
-    )
+    putSettings(site, { ben_departments: departmentsJson })
   );
 }
 
@@ -826,12 +742,7 @@ export async function helpWordsJson(): Promise<string> {
 }
 
 export async function saveHelpWordsJson(json: string): Promise<void> {
-  await upsertWhere(
-    Ben_ltksitesettingsesService,
-    eq("ben_site", APP_ROW),
-    (row) => row.ben_ltksitesettingsid,
-    { ben_site: APP_ROW, ben_name: "App branding", ben_helpwords: json }
-  );
+  await putSettings(APP_ROW, { ben_helpwords: json });
 }
 
 export async function saveUserPrefs(whoId: string, prefsJson: string): Promise<void> {

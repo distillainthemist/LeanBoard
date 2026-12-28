@@ -5905,6 +5905,87 @@
        "expected": "step 1 the new name shows within a few seconds, with the week you were looking at still in view; step 2 the new time shows under Today; step 3 nothing moves",
        "hash": "899c5635",
        "changed": "2026-12-29"
+      },
+      {
+       "id": "UAT-RIT-064",
+       "title": "A past meeting shows its own cards",
+       "journey": "Journey 9 — The Capture list (issue review 2026-12-21, issue 1)",
+       "persona": "participant",
+       "modules": [
+        "screens/board.ts",
+        "store/cards.ts",
+        "store/instances.ts"
+       ],
+       "preconditions": "a ritual with at least three past meetings that hold different content, one of them closed",
+       "steps": [
+        "Open the ritual's board from Home.",
+        "Show the schedule and choose an earlier meeting. Then choose another, and go back to the first.",
+        "Choose one meeting and at once choose another.",
+        "Open a card of a past meeting, then press ‹ Back."
+       ],
+       "expected": "step 1 the latest meeting shows with its own content; step 2 a short wait the first time a meeting is chosen and none the second, each with its own content and its date above the board; step 3 the board ends on the meeting chosen last; step 4 the board returns to the same past meeting",
+       "hash": "496a81ca",
+       "changed": "2026-12-29"
+      },
+      {
+       "id": "UAT-RIT-065",
+       "title": "A meeting already started by a colleague is opened, not made twice",
+       "journey": "Journey 9 — The Capture list (issue review 2026-12-21, issue 1)",
+       "persona": "participant",
+       "modules": [
+        "store/instances.ts",
+        "screens/board.ts"
+       ],
+       "preconditions": "a ritual with a meeting not yet started; two windows open on its board, both read before anyone starts it",
+       "steps": [
+        "In the first window press Start on the meeting. Write something on a card.",
+        "In the second window, without reloading, press Start on the same meeting.",
+        "Look at the schedule in both windows."
+       ],
+       "expected": "step 2 the meeting opens with what was written in the first window; step 3 one record of the meeting, not two",
+       "hash": "77efd07d",
+       "changed": "2026-12-29"
+      },
+      {
+       "id": "UAT-RIT-066",
+       "title": "A board's layout that was not saved says so",
+       "journey": "Journey 9 — The Capture list (issue review 2026-12-21, issue 1)",
+       "persona": "owner",
+       "modules": [
+        "screens/composer.ts",
+        "store/boards.ts",
+        "screens/wizard.ts"
+       ],
+       "preconditions": "a ritual you own, open at Edit meeting, the Meeting board step",
+       "steps": [
+        "Change the number of columns. Read the words beside the title. Leave and open the board again.",
+        "Turn the network off and move a card.",
+        "Turn the network on and press \"Try again\".",
+        "Add a card in the studio and press Save."
+       ],
+       "expected": "step 1 \"saved\" with the time, and the layout is there on the next visit; step 2 \"not saved\", and a bar at the bottom names the board; step 3 the bar goes and the layout is kept; step 4 the card is on the board after it is opened again",
+       "hash": "a5e43a2b",
+       "changed": "2026-12-29"
+      },
+      {
+       "id": "UAT-RIT-067",
+       "title": "A linked card and a roll-up show the source's newest content",
+       "journey": "Journey 9 — The Capture list (issue review 2026-12-21, issue 1)",
+       "persona": "owner",
+       "modules": [
+        "store/linkCard.ts",
+        "store/rollup.ts",
+        "store/cards.ts"
+       ],
+       "preconditions": "a board with a card linked to a card on another board that keeps a record for each meeting, and a capture or canvas roll-up over two boards",
+       "steps": [
+        "Open the board and read the linked card. Compare it with the source board's newest meeting that has content.",
+        "On the source board start a new meeting and leave its card empty. Open the linked card again.",
+        "Open the roll-up and read the rows of each board, with the window set to the last meetings."
+       ],
+       "expected": "step 1 the same content, with the source's date; step 2 the linked card still shows the last meeting that has content; step 3 each board's rows are those of its newest meetings",
+       "hash": "c435c45a",
+       "changed": "2026-12-29"
       }
      ]
     }
@@ -7732,6 +7813,26 @@
        "expected": "step 1 \"Sites\" is under Company (or under Kind where there is one company): a tick box for each site of the template's company, none ticked, with the words that none ticked means every site; step 2 Review reads \"Sites: <the site>\" and the list's line names the site; step 3 the first site is offered both templates, the second only the one with no limit; step 4 the person's own site decides: the limited template is not offered; step 5 the same rule: not offered at the second site, offered at the first; step 6 it is unchanged and still runs on its template; step 7 Review reads \"Sites: all sites\" and the second site is offered both again; step 8 the template's tick is on the site under its new name, and the renamed site is still offered the template",
        "hash": "15e3c63a",
        "changed": "2026-12-24"
+      },
+      {
+       "id": "UAT-IMP-047",
+       "title": "Every metric's latest reading, on a list of many",
+       "journey": "Journey — issue review 2026-12-21",
+       "persona": "siteadmin",
+       "modules": [
+        "improvement/metricValues.ts",
+        "store/series.ts"
+       ],
+       "preconditions": "a site with initiatives whose metrics are of each kind: a number of their own, a value driver, good / bad, a picklist, and one read once a year or with no reading for months",
+       "steps": [
+        "Home → Improvement. Note the metric chips and statuses of six initiatives, one of each kind.",
+        "Open each one's metrics and compare the latest reading and its date.",
+        "Enter a new reading on one, go back to Improvement and find it.",
+        "Home → Priorities. Open a priority whose tile shows metrics."
+       ],
+       "expected": "step 2 each reading and date is the one the list shows; the old reading is shown as old, not as \"No data\"; step 3 the list shows the new reading; step 4 the tile's charts and figures are as before",
+       "hash": "4387a9a8",
+       "changed": "2026-12-29"
       }
      ]
     }
@@ -10743,6 +10844,25 @@
        "expected": "step 1 the run starts at once and a panel opens, \"Run started. Tell the testers?\", addressed to both, with the words ready to edit, \"Send on Teams\" (solid), \"Send by email\" and \"Don't tell them\"; nothing has been sent; step 2 one email goes to the person left on the panel, with a link that opens the UAT tab; the other heard nothing; step 3 the people are saved, the panel is addressed to the ONE person added, and after \"Don't tell them\" nobody was messaged. The testers find their cases on the UAT tab either way.",
        "hash": "dee5bbe4",
        "changed": "2026-12-18"
+      },
+      {
+       "id": "UAT-SET-045",
+       "title": "A changed setting is seen on the other tabs",
+       "journey": "Journey 11 — Document roles (issue review 2026-12-17)",
+       "persona": "superadmin",
+       "modules": [
+        "store/config.ts"
+       ],
+       "preconditions": "Home open on Priorities; a site you may change",
+       "steps": [
+        "Settings → Organisation. Rename a department of the site and save.",
+        "Go to Home → Priorities and to Improvement. Open the organisation menu on each.",
+        "Settings → Rituals. Change the colour of a ritual category. Open a board of that category.",
+        "Settings → Site cadence. Read the site's roster patterns and protected times."
+       ],
+       "expected": "step 2 the new name on both tabs at once; step 3 the new colour on the board's schedule pane; step 4 they are as they were left",
+       "hash": "a2f9105e",
+       "changed": "2026-12-29"
       }
      ]
     }

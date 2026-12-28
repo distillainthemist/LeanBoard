@@ -49,9 +49,26 @@ export async function selfHealCatalog(): Promise<void> {
       }
     );
   }
+  defaults = null;
 }
 
-export async function catalogSvgByType(): Promise<Record<string, string>> {
+let defaults: Promise<Record<string, string>> | null = null;
+/** Each card type's default picture. Read ONCE a sitting (2026-12-29: 300
+ *  kB at every board opened): only a new build changes them, in
+ *  `selfHealCatalog`, which drops what is held. */
+export function catalogSvgByType(): Promise<Record<string, string>> {
+  if (defaults === null) {
+    const read = readDefaults();
+    defaults = read;
+    // a failed read is not kept
+    read.catch(() => {
+      if (defaults === read) defaults = null;
+    });
+  }
+  return defaults;
+}
+
+async function readDefaults(): Promise<Record<string, string>> {
   const rows = await allWhere(Ben_ltkcardcatalogsService.getAll, undefined, [
     "ben_cardtype",
     "ben_defaultsvg",

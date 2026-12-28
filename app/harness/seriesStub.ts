@@ -47,3 +47,10 @@ export async function listNewestByPrefix(boardId: string, cardId: string, prefix
   mine.sort((a, b) => (a.date !== b.date ? (a.date < b.date ? 1 : -1) : a.key < b.key ? 1 : -1));
   return mine.slice(0, top);
 }
+export const PLACES_A_READ = 20;
+export async function listSeriesAt(places: { boardId: string; cardId: string }[], from: string, to: string): Promise<(SeriesCell & { boardId: string; cardId: string })[]> {
+  return [...cells.values()].filter((c) => places.some((p) => p.boardId === c.boardId && p.cardId === c.cardId) && c.date >= from && c.date <= to);
+}
+export async function listSpecAt(places: { boardId: string; cardId: string }[], prefix: string, to: string): Promise<(SeriesCell & { boardId: string; cardId: string })[]> {
+  return (await listSeriesAt(places, "", to)).filter((c) => c.key.startsWith(prefix));
+}

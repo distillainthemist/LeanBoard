@@ -7,6 +7,7 @@
 
 import { Ben_ltkprocessnodesService } from "../generated/services/Ben_ltkprocessnodesService";
 import { Ben_ltksitesettingsesService } from "../generated/services/Ben_ltksitesettingsesService";
+import { settingsRows, putSettings } from "./config";
 import { allWhere, eq, upsertWhere } from "./dv";
 import { memoRead, writing } from "./changes";
 import { APP_ROW } from "./config";
@@ -45,7 +46,7 @@ export async function allSiteProcessRoots(): Promise<Record<string, string>> {
 /** RETIRED model: site → process type node id from the site rows. Read
  *  by the migration readout only (which sites still carry a type). */
 export async function allSiteProcessTypes(): Promise<Record<string, string>> {
-  const rows = await allWhere(Ben_ltksitesettingsesService.getAll);
+  const rows = await settingsRows();
   const out: Record<string, string> = {};
   for (const r of rows) if (r.ben_site && r.ben_site !== APP_ROW) out[r.ben_site] = (r.ben_processtype ?? "").trim();
   return out;
@@ -55,7 +56,7 @@ export async function allSiteProcessTypes(): Promise<Record<string, string>> {
 export async function clearSiteProcessType(site: string): Promise<void> {
   await writing(
     "sites",
-    upsertWhere(Ben_ltksitesettingsesService, eq("ben_site", site), (row) => row.ben_ltksitesettingsid, { ben_site: site, ben_name: site, ben_processtype: "" })
+    putSettings(site, { ben_processtype: "" })
   );
 }
 

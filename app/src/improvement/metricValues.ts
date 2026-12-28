@@ -20,6 +20,7 @@ import { isReadingOf, metricLocation, trackingDisplay } from "./metricLocation";
 import type { MetricLocation } from "./metricLocation";
 import type { DatedState, DatedValue } from "./sparkline";
 import type { DriverNode } from "./vdt/model";
+import { sortPoints } from "../store/seriesMap";
 import { StaleCadence, staleWords } from "./staleMetric";
 
 /** A metric's last reading + its spec history (grid entry: per-period
@@ -261,20 +262,71 @@ export function lastFromCells(
 
 const FAR = "2999-12-31";
 
-/** One metric's last reading and spec history, from its location: a
- *  good / bad or picklist driver's latest label, a driver's series, or
- *  the metric's own cells. Readings are read in a WINDOW by cadence
+/** One metric to read: where its readings are, and what they are. */
+export interface LastWanted {
+  loc: MetricLocation;
+  d: DriverNode | null;
+  m?: Pick<TemplateMetric, "tracking" | "options">;
+}
+
+/** The last reading and plan history of MANY metrics, in the order asked
+ *  (2026-12-29). Until then each metric was two requests of its own: a
+ *  site of sixty initiatives sent over a hundred to open Improvement.
+ *  They are gathered twenty places to a request, those with the longest
+ *  windows together, so that one yearly metric does not make nineteen
+ *  weekly ones read their whole past. null = it could not be read. */
+export async function readLasts(wanted: LastWanted[]): Promise<(DriverLast | null)[]> {
+  if (wanted.length === 0) return [];
+  const { listSeriesAt, listSpecAt, PLACES_A_READ } = await import("../store/series");
+  const today = todayIso();
+  const at = (p: { boardId: string; cardId: string }) => `${p.boardId}|${p.cardId}`;
+  const places = new Map<string, { boardId: string; cardId: string; from: string }>();
+  for (const { loc } of wanted) {
+    const from = readFrom(today, loc.cadence);
+    const had = places.get(at(loc));
+    if (!had) places.set(at(loc), { boardId: loc.boardId, cardId: loc.cardId, from });
+    else if (from < had.from) had.from = from;
+  }
+  type Cell = { key: string; date: string; shift: string; value: string };
+  const found = new Map<string, { cells: Cell[]; spec: Cell[] }>();
+  const list = [...places.values()].sort((a, b) => (a.from < b.from ? -1 : a.from > b.from ? 1 : 0));
+  const reads: Promise<void>[] = [];
+  for (let i = 0; i < list.length; i += PLACES_A_READ) {
+    const some = list.slice(i, i + PLACES_A_READ);
+    reads.push(
+      Promise.all([listSeriesAt(some, some[0].from, FAR), listSpecAt(some, SPEC_SERIES_PREFIX, FAR).catch(() => [])]).then(
+        ([cells, spec]) => {
+          for (const p of some) found.set(at(p), { cells: [], spec: [] });
+          for (const c of cells) found.get(at(c))?.cells.push(c);
+          for (const c of spec) found.get(at(c))?.spec.push(c);
+        },
+        () => undefined
+      )
+    );
+  }
+  await Promise.all(reads);
+  return Promise.all(
+    wanted.map(async (w) => {
+      const got = found.get(at(w.loc));
+      if (!got) return null;
+      const from = readFrom(today, w.loc.cadence);
+      return lastAt(w, got.cells.filter((c) => c.date >= from), got.spec, from !== READ_FROM_START).catch(() => null);
+    })
+  );
+}
+
+/** One metric's last reading and spec history from its cells: a good /
+ *  bad or picklist driver's latest label, a driver's series, or the
+ *  metric's own cells. Readings are read in a WINDOW by cadence
  *  (readWindow.ts, 2026-11-22); a metric with nothing inside it is
  *  asked for its one latest reading, so it never reads as "no data". */
-async function readLast(loc: MetricLocation, d: DriverNode | null, m?: Pick<TemplateMetric, "tracking" | "options">): Promise<DriverLast> {
-  const { listDriverPoints, listDriverRaw, listSpecSeries } = await import("../store/driverSeries");
-  const { listSeries, latestSeriesCell } = await import("../store/series");
-  const from = readFrom(todayIso(), loc.cadence);
-  const bounded = from !== READ_FROM_START;
+async function lastAt({ loc, d, m }: LastWanted, cells: { key: string; date: string; shift: string; value: string }[], specCells: { key: string; date: string; shift: string; value: string }[], bounded: boolean): Promise<DriverLast> {
+  const { latestSeriesCell } = await import("../store/series");
+  const spec = specSeriesFromCells(specCells);
   if (loc.driverId !== "" && d && d.tracking.kind !== "value") {
     // a good / bad or picklist driver: the latest label + its state
     const { stateOf } = await import("./vdt/model");
-    const raw = await listDriverRaw(loc.driverId, from, FAR);
+    const raw = cells.filter((c) => c.key === loc.actualKey && c.value !== "").map((c) => ({ key: c.key, date: c.date.slice(0, 10), shift: c.shift || "-", value: c.value }));
     let lastPt: { date: string; shift: string; value: string } | null = [...raw].sort((a, b) => (a.date + a.shift < b.date + b.shift ? -1 : 1)).pop() ?? null;
     if (lastPt === null && bounded) lastPt = await latestSeriesCell("vdt", loc.driverId, "actual").catch(() => null);
     const st = stateOf(d.tracking, lastPt ? lastPt.value : "");
@@ -284,8 +336,7 @@ async function readLast(loc: MetricLocation, d: DriverNode | null, m?: Pick<Temp
     return { last: null, raw: lastPt ? lastPt.value : "", date: lastPt ? lastPt.date.slice(0, 10) : "", spec: EMPTY_SPEC_SERIES, display: st, ...(states.tail.length > 0 ? { states } : {}), statesDated: statesDatedOf(d.tracking.kind === "goodbad" ? "goodbad" : "picklist", d.tracking.options, asDated) };
   }
   if (loc.driverId !== "") {
-    const [inWindow, spec] = await Promise.all([listDriverPoints(loc.driverId, from, FAR), listSpecSeries("vdt", loc.driverId, FAR).catch(() => EMPTY_SPEC_SERIES)]);
-    let pts = inWindow;
+    let pts = sortPoints(cells.filter((c) => c.key === loc.actualKey).map((c) => ({ date: c.date, shift: c.shift || "-", value: Number(c.value) })).filter((p) => Number.isFinite(p.value)));
     if (pts.length === 0 && bounded) {
       const old = await latestSeriesCell("vdt", loc.driverId, "actual").catch(() => null);
       const n = old ? Number(old.value) : NaN;
@@ -294,7 +345,6 @@ async function readLast(loc: MetricLocation, d: DriverNode | null, m?: Pick<Temp
     const lastPt = pts.length > 0 ? pts[pts.length - 1] : null;
     return { last: lastPt ? lastPt.value : null, raw: lastPt ? String(lastPt.value) : "", date: lastPt ? lastPt.date : "", spec, tail: pts.slice(-SPARK_POINTS).map((pt) => pt.value), dated: pts.map((pt) => ({ date: pt.date.slice(0, 10), value: String(pt.value) })) };
   }
-  const [cells, spec] = await Promise.all([listSeries(loc.boardId, loc.cardId, from, FAR), listSpecSeries(loc.boardId, loc.cardId, FAR).catch(() => EMPTY_SPEC_SERIES)]);
   let mine = cells;
   if (bounded && !mine.some((c) => loc.isActual(c.key) && c.value !== "")) {
     const old = await latestSeriesCell(loc.boardId, loc.cardId).catch(() => null);
@@ -339,10 +389,14 @@ export async function loadOwnMetricLasts(items: { id: string; site: string; metr
       }
     })
   );
-  const jobs: Promise<void>[] = linked.map(async (x) => {
-    const v = await readLast(x.loc, x.d, x.m).catch(() => null);
-    if (v !== null) out.set(`${x.id}|${x.m.key}`, { ...v, cadence: x.loc.cadence });
-  });
+  const jobs: Promise<void>[] = [
+    readLasts(linked).then((lasts) =>
+      lasts.forEach((v, k) => {
+        const x = linked[k];
+        if (v !== null) out.set(`${x.id}|${x.m.key}`, { ...v, cadence: x.loc.cadence });
+      })
+    ),
+  ];
   if (typed.length > 0) {
     // ONE read for every typed metric's readings and one for their plan
     // history (2026-11-22: it was two reads a metric), sorted out here
@@ -391,7 +445,7 @@ export function ownMetricValues(priorityId: string, metrics: TemplateMetric[], l
 
 /** The last recorded reading per metric, read from wherever it lives
  *  (metricLocation): the driver's series, the seeded single card, or the
- *  Metrics card's sub-location. Reads coalesce per board. */
+ *  Metrics card's sub-location. Read together (`readLasts`). */
 export async function loadMetricLasts(
   initiatives: Initiative[],
   boards: Pick<BoardSummary, "boardId" | "manifestRaw">[] = []
@@ -404,6 +458,7 @@ export async function loadMetricLasts(
     if (!driverCache.has(site)) driverCache.set(site, listDrivers(site).catch(() => []));
     return driverCache.get(site)!;
   };
+  const wanted: (LastWanted & { key: string })[] = [];
   await Promise.all(
     initiatives.map(async (i) => {
       if (i.boardId === "") return;
@@ -411,19 +466,20 @@ export async function loadMetricLasts(
       const slots = board ? parseManifest(board.manifestRaw).slots : [];
       const metricsCardId = slots.find((sl) => sl.cardType === "MetricsCard")?.cardId ?? "";
       const drivers = i.metrics.some((m) => m.driverId) ? await driversFor(i.org.site) : [];
-      await Promise.all(
-        i.metrics.map(async (m) => {
-          const d = m.driverId ? (drivers.find((x) => x.id === m.driverId) ?? null) : null;
-          const loc = metricLocation(m, i.boardId, metricsCardId, slots, d);
-          const read = await readLast(loc, d, m).catch(() => null);
-          if (read === null) return;
-          const v: DriverLast = { ...read, cadence: loc.cadence };
-          out.set(`${i.id}|${m.key}`, v);
-          if (loc.driverId !== "") out.set(loc.driverId, v);
-        })
-      );
+      for (const m of i.metrics) {
+        const d = m.driverId ? (drivers.find((x) => x.id === m.driverId) ?? null) : null;
+        wanted.push({ key: `${i.id}|${m.key}`, loc: metricLocation(m, i.boardId, metricsCardId, slots, d), d, m });
+      }
     })
   );
+  const lasts = await readLasts(wanted);
+  lasts.forEach((read, k) => {
+    if (read === null) return;
+    const { key, loc } = wanted[k];
+    const v: DriverLast = { ...read, cadence: loc.cadence };
+    out.set(key, v);
+    if (loc.driverId !== "") out.set(loc.driverId, v);
+  });
   return out;
 }
 

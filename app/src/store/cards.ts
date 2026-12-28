@@ -5,7 +5,7 @@
 import type { Ben_ltkcarddatas } from "../generated/models/Ben_ltkcarddatasModel";
 import { whenSettled } from "./inflight";
 import { Ben_ltkcarddatasService } from "../generated/services/Ben_ltkcarddatasService";
-import { allWhere, eq, firstWhere } from "./dv";
+import { allWhere, eq, firstWhere, settle } from "./dv";
 import { CardRowLite } from "./tiles";
 
 export interface CardRow {
@@ -30,19 +30,54 @@ export function toLite(rows: CardRow[]): CardRowLite[] {
   return rows.map((r) => ({ cardId: r.cardId, instanceId: r.instanceId, tileSvg: r.tileSvg }));
 }
 
-/** Every row for a board — instance rows AND live rows — in one query. */
-export async function rowsForBoard(boardId: string): Promise<CardRow[]> {
+// A MEETING READS ITS OWN CARDS (2026-12-29). Until then one read took
+// every row of the board: a year of a weekly meeting's documents and
+// pictures, to show one of them. The living rows and one meeting's are
+// asked for apart; another card's documents without their pictures.
+const ROW = ["ben_ltkcarddataid", "ben_cardid", "_ben_instance_value", "ben_outputjson", "ben_tilesvg"];
+const DOCUMENT = ROW.filter((c) => c !== "ben_tilesvg");
+
+/** A board's LIVING rows: what belongs to no meeting. */
+export async function liveRowsOf(boardId: string): Promise<CardRow[]> {
   await whenSettled(); // a card's save from the screen just left lands first
-  const rows = await allWhere(Ben_ltkcarddatasService.getAll, eq("ben_boardid", boardId));
+  const rows = await allWhere(Ben_ltkcarddatasService.getAll, `_ben_instance_value eq null and ${eq("ben_boardid", boardId)}`, ROW);
   return rows.map(fromRow);
+}
+
+/** ONE meeting's rows (or one gate snapshot's). */
+export async function rowsOfMeeting(instanceGuid: string): Promise<CardRow[]> {
+  await whenSettled();
+  const rows = await allWhere(Ben_ltkcarddatasService.getAll, `_ben_instance_value eq ${instanceGuid}`, ROW);
+  return rows.map(fromRow);
+}
+
+/** One card's documents at its NEWEST meetings, newest first: enough of
+ *  them to hold `need` that say something. `newestFirst` is the board's
+ *  meetings. Two reads at most: a handful of meetings, and the card's
+ *  whole past only where those were empty. No pictures come. */
+export async function newestDocuments(boardId: string, cardId: string, newestFirst: { id: string; when: string }[], need: number): Promise<(CardRow & { when: string })[]> {
+  if (newestFirst.length === 0) return [];
+  await whenSettled();
+  const when = new Map(newestFirst.map((i) => [i.id, i.when]));
+  const read = async (filter: string) =>
+    (await allWhere(Ben_ltkcarddatasService.getAll, filter, DOCUMENT))
+      .map(fromRow)
+      .filter((r) => r.instanceId !== "")
+      .map((r) => ({ ...r, when: when.get(r.instanceId) ?? "" }))
+      .sort((a, b) => b.when.localeCompare(a.when));
+  const first = newestFirst.slice(0, Math.min(20, Math.max(5, need * 2)));
+  const rows = await read(`${eq("ben_cardid", cardId)} and (${first.map((i) => `_ben_instance_value eq ${i.id}`).join(" or ")})`);
+  if (first.length === newestFirst.length || rows.filter((r) => r.outputJson.trim() !== "").length >= need) return rows;
+  return read(`${eq("ben_boardid", boardId)} and ${eq("ben_cardid", cardId)} and _ben_instance_value ne null`);
 }
 
 /** Live rows across every initiative board (P6c metric rollup) —
  *  one query; the caller joins them to manifests. */
 export async function rowsForInitiativeBoards(): Promise<(CardRow & { boardId: string })[]> {
   await whenSettled();
-  const rows = await allWhere(Ben_ltkcarddatasService.getAll, "startswith(ben_boardid,'init-')");
-  return rows.map((r) => ({ ...fromRow(r), boardId: r.ben_boardid ?? "" })).filter((r) => r.instanceId === "");
+  // the living rows alone: the gates' snapshots were read and thrown away
+  const rows = await allWhere(Ben_ltkcarddatasService.getAll, "_ben_instance_value eq null and startswith(ben_boardid,'init-')", [...ROW, "ben_boardid"]);
+  return rows.map((r) => ({ ...fromRow(r), boardId: r.ben_boardid ?? "" }));
 }
 
 export async function instanceRow(
@@ -74,15 +109,18 @@ export async function createInstanceRow(
   outputJson: string,
   tileSvg: string
 ): Promise<void> {
-  await Ben_ltkcarddatasService.create({
-    "ben_Instance@odata.bind": `/ben_ltkboardinstances(${instanceGuid})`,
-    ben_boardid: boardId,
-    ben_cardid: cardId,
-    ben_cardtype: cardType,
-    ben_name: cardId,
-    ben_outputjson: outputJson,
-    ben_tilesvg: tileSvg,
-  } as never);
+  settle(
+    await Ben_ltkcarddatasService.create({
+      "ben_Instance@odata.bind": `/ben_ltkboardinstances(${instanceGuid})`,
+      ben_boardid: boardId,
+      ben_cardid: cardId,
+      ben_cardtype: cardType,
+      ben_name: cardId,
+      ben_outputjson: outputJson,
+      ben_tilesvg: tileSvg,
+    } as never),
+    "create"
+  );
 }
 
 export async function ensureLiveRow(
@@ -92,12 +130,15 @@ export async function ensureLiveRow(
 ): Promise<void> {
   const existing = await liveRow(boardId, cardId);
   if (existing) return;
-  await Ben_ltkcarddatasService.create({
-    ben_boardid: boardId,
-    ben_cardid: cardId,
-    ben_cardtype: cardType,
-    ben_name: cardId,
-  } as never);
+  settle(
+    await Ben_ltkcarddatasService.create({
+      ben_boardid: boardId,
+      ben_cardid: cardId,
+      ben_cardtype: cardType,
+      ben_name: cardId,
+    } as never),
+    "create"
+  );
 }
 
 /** One row by its GUID — the rollup write-back's fresh read. null = gone. */
@@ -154,6 +195,6 @@ export async function stampArchiveSvg(
     liveRow(from?.boardId ?? boardId, from?.cardId ?? cardId),
   ]);
   if (target && live && live.tileSvg !== "") {
-    await Ben_ltkcarddatasService.update(target.id, { ben_tilesvg: live.tileSvg });
+    settle(await Ben_ltkcarddatasService.update(target.id, { ben_tilesvg: live.tileSvg }), "update");
   }
 }

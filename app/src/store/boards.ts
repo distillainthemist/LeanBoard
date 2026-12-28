@@ -2,7 +2,7 @@
 // manifest/layout persistence (§4), occurrence-settings updates.
 
 import { Ben_ltkboardsService } from "../generated/services/Ben_ltkboardsService";
-import { allWhere, eq, firstWhere, upsertWhere } from "./dv";
+import { allWhere, eq, firstWhere, upsertWhere, settle } from "./dv";
 import { memoRead, writing } from "./changes";
 import { BoardManifest, BoardSummary, boardFromRow, parseManifest, serializeManifest } from "./mappers";
 import { allSiteTeams, rosterPatternLibrary } from "./config";
@@ -111,9 +111,16 @@ export async function listBoards(includeArchived = false): Promise<BoardSummary[
   return Promise.all(rows.map((r) => followingRoster(boardFromRow(r))));
 }
 
+/** One board's columns written, and the answer looked at: a refused
+ *  update RESOLVES, and the board editor said "saved" over it until
+ *  2026-12-29. Never call the service's `update` bare. */
+async function patchBoard(boardGuid: string, fields: Parameters<typeof Ben_ltkboardsService.update>[1]): Promise<void> {
+  settle(await Ben_ltkboardsService.update(boardGuid, fields), "update");
+}
+
 /** Archive (or restore) a ritual — archived boards leave every list. */
 export async function setBoardArchived(boardGuid: string, archived: boolean): Promise<void> {
-  await writing("boards", Ben_ltkboardsService.update(boardGuid, { ben_isarchived: archived }));
+  await writing("boards", patchBoard(boardGuid, { ben_isarchived: archived }));
 }
 
 export async function getBoard(boardId: string): Promise<BoardSummary | null> {
@@ -193,7 +200,7 @@ export async function saveMeetingBoard(
   const board = await getBoard(boardId);
   if (board && board.manifestRaw.trim() === "") {
     const rand = () => Math.random().toString(36).slice(2, 6);
-    await writing("boards", Ben_ltkboardsService.update(board.id, {
+    await writing("boards", patchBoard(board.id, {
       ben_manifestjson: JSON.stringify({
         grid: "2",
         columnTitles: [],
@@ -222,7 +229,7 @@ export async function saveManifest(
   boardGuid: string,
   manifest: BoardManifest
 ): Promise<void> {
-  await writing("boards", Ben_ltkboardsService.update(boardGuid, {
+  await writing("boards", patchBoard(boardGuid, {
     ben_manifestjson: serializeManifest(manifest),
   }));
 }
@@ -248,14 +255,14 @@ export async function saveOccurrenceSettings(
   boardGuid: string,
   settingsRaw: string
 ): Promise<void> {
-  await writing("boards", Ben_ltkboardsService.update(boardGuid, { ben_occurrencesettings: settingsRaw }));
+  await writing("boards", patchBoard(boardGuid, { ben_occurrencesettings: settingsRaw }));
 }
 
 /** Rename a site across every board's grouping column. */
 export async function renameBoardsSite(oldSite: string, newSite: string): Promise<void> {
   const rows = await allWhere(Ben_ltkboardsService.getAll, eq("ben_site", oldSite));
   for (const row of rows) {
-    await writing("boards", Ben_ltkboardsService.update(row.ben_ltkboardid, { ben_site: newSite }));
+    await writing("boards", patchBoard(row.ben_ltkboardid, { ben_site: newSite }));
   }
 }
 
@@ -270,7 +277,7 @@ export async function renameBoardsDepartment(
     `${eq("ben_site", site)} and ${eq("ben_department", oldDept)}`
   );
   for (const row of rows) {
-    await writing("boards", Ben_ltkboardsService.update(row.ben_ltkboardid, { ben_department: newDept }));
+    await writing("boards", patchBoard(row.ben_ltkboardid, { ben_department: newDept }));
   }
 }
 
@@ -299,7 +306,7 @@ export async function moveBoardsWithRenames(site: string, renames: PlaceRename[]
     if (now.department !== was.department) patch.ben_department = now.department;
     if (now.area !== was.area) patch.ben_area = now.area;
     if (now.team !== was.team) patch.ben_team = now.team;
-    if (Object.keys(patch).length > 0) await writing("boards", Ben_ltkboardsService.update(row.ben_ltkboardid, patch));
+    if (Object.keys(patch).length > 0) await writing("boards", patchBoard(row.ben_ltkboardid, patch));
   }
 }
 
@@ -321,7 +328,7 @@ export async function replicateBoard(
   await saveMeetingBoard(newBoardId, blobRaw);
   const created = await getBoard(newBoardId);
   if (created && src.manifestRaw.trim() !== "") {
-    await writing("boards", Ben_ltkboardsService.update(created.id, { ben_manifestjson: src.manifestRaw }));
+    await writing("boards", patchBoard(created.id, { ben_manifestjson: src.manifestRaw }));
   }
   return newBoardId;
 }
@@ -341,5 +348,5 @@ export async function repointBoardProcess(board: BoardSummary, nodeId: string): 
   } catch {
     /* an unparseable blob keeps its text; the column still moves */
   }
-  await writing("boards", Ben_ltkboardsService.update(board.id, { ben_processnodeid: nodeId, ben_occurrencesettings: blobRaw }));
+  await writing("boards", patchBoard(board.id, { ben_processnodeid: nodeId, ben_occurrencesettings: blobRaw }));
 }

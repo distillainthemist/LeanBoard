@@ -13,7 +13,7 @@ import {
   liveRow,
   stampArchiveSvg,
 } from "./cards";
-import { allWhere, eq, firstWhere } from "./dv";
+import { allWhere, eq, firstWhere, settle } from "./dv";
 import { parseManifest, serializeManifest } from "./mappers";
 import { archiveSlots, isActionSurface, isLinkCard, seedPlan } from "./policies";
 
@@ -26,6 +26,14 @@ export interface InstanceSummary {
   /** Per-instance board override manifest ("" = use the board's own). */
   manifestRaw: string;
 }
+
+/** A meeting in a LIST of them: without its layout, which is as large as
+ *  the board's own and is read when the meeting is opened
+ *  (`readInstance`). A type of its own, so that nothing can take "not
+ *  read" for "has none" and write over a layout. */
+export type InstanceHead = Omit<InstanceSummary, "manifestRaw">;
+
+const HEAD = ["ben_ltkboardinstanceid", "ben_boardid", "ben_when", "ben_status", "ben_isadhoc"];
 
 function fromRow(row: Ben_ltkboardinstances): InstanceSummary {
   return {
@@ -43,47 +51,63 @@ export async function getInstance(id: string): Promise<InstanceSummary | null> {
   return result.data ? fromRow(result.data) : null;
 }
 
+/** A board's meetings, newest first, without their layouts. */
+export async function listInstanceHeads(boardId: string): Promise<InstanceHead[]> {
+  const rows = await allWhere(Ben_ltkboardinstancesService.getAll, eq("ben_boardid", boardId), HEAD, ["ben_when desc"]);
+  return rows.map((row) => {
+    const { manifestRaw: _unread, ...head } = fromRow(row);
+    return head;
+  });
+}
+
+/** One meeting with its layout, read now. null = it is gone; a refused
+ *  read throws, so it is never taken for a meeting with no layout. */
+export async function readInstance(id: string): Promise<InstanceSummary | null> {
+  const row = await firstWhere(Ben_ltkboardinstancesService.getAll, `ben_ltkboardinstanceid eq ${id}`, [...HEAD, "ben_manifestjson"]);
+  return row ? fromRow(row) : null;
+}
+
+/** A board's instances WITH their layouts: the gate snapshots, whose
+ *  marker is kept in there. A meeting's board asks for the heads. */
 export async function listInstances(boardId: string): Promise<InstanceSummary[]> {
-  const rows = await allWhere(
-    Ben_ltkboardinstancesService.getAll,
-    eq("ben_boardid", boardId),
-    undefined,
-    ["ben_when desc"]
-  );
+  const rows = await allWhere(Ben_ltkboardinstancesService.getAll, eq("ben_boardid", boardId), [...HEAD, "ben_manifestjson"], ["ben_when desc"]);
   return rows.map(fromRow);
 }
 
-export async function instanceByWhen(
-  boardId: string,
-  whenIso: string
-): Promise<InstanceSummary | null> {
-  const row = await firstWhere(
-    Ben_ltkboardinstancesService.getAll,
-    `${eq("ben_boardid", boardId)} and ben_when eq ${whenIso}`
-  );
-  return row ? fromRow(row) : null;
+/** The meeting already recorded at this time, to the minute, whoever
+ *  started it. Pure. */
+export function startedAlready<T extends { when: string }>(all: T[], whenIso: string): T | null {
+  return all.find((i) => i.when.slice(0, 16) === whenIso.slice(0, 16)) ?? null;
 }
 
 /**
  * Create a meeting instance and seed every slot's Card Data row per its
  * policy. "Previous" is the latest instance by scheduled datetime — the
  * carry chain follows the meeting, never the crew.
+ *
+ * A meeting somebody else started since this board was opened is
+ * ANSWERED, not made twice (2026-12-29): two people with the board open
+ * each got a record, and each wrote in their own. What is left is two
+ * presses within the same second or so; only a key in Dataverse shuts
+ * that (docs/backlog.md, S3).
  */
 export async function createInstance(
   boardId: string,
   whenIso: string,
   adhoc = false
-): Promise<InstanceSummary> {
+): Promise<InstanceHead> {
+  const heads = await listInstanceHeads(boardId);
+  const already = startedAlready(heads, whenIso);
+  if (already) return already;
   const board = await getBoard(boardId);
   if (!board) throw new Error(`unknown board ${boardId}`);
   const manifest = parseManifest(board.manifestRaw);
 
   // the carry chain follows the scheduled cadence — ad-hoc records are
   // neither carry sources nor influenced by being newest
-  const previous =
-    (await listInstances(boardId)).find((i) => i.when < whenIso && !i.isAdhoc) ?? null;
+  const previous = heads.find((i) => i.when < whenIso && !i.isAdhoc) ?? null;
 
-  const created = await Ben_ltkboardinstancesService.create({
+  const created = settle(await Ben_ltkboardinstancesService.create({
     ben_name: `${board.name} — ${whenIso.slice(0, 16).replace("T", " ")}`,
     ben_boardid: boardId,
     ben_when: whenIso,
@@ -91,19 +115,39 @@ export async function createInstance(
     ben_isadhoc: adhoc,
     ben_settingsjson: board.occurrenceSettingsRaw,
     "ben_Board@odata.bind": `/ben_ltkboards(${board.id})`,
-  } as never);
+  } as never), "create");
   const instance = created.data ? fromRow(created.data) : null;
   if (!instance) throw new Error("instance create returned no row");
-  await seedInstanceRows(boardId, manifest.slots, instance, previous);
+  try {
+    await seedInstanceRows(boardId, manifest.slots, instance, previous);
+  } catch (err) {
+    await dropHalfMade(instance.id);
+    throw err;
+  }
   return instance;
+}
+
+/** Half a meeting (or a gate's snapshot) is taken away again, so that
+ *  trying again starts clean: left there, it would be found and opened
+ *  with cards missing. As far as it can be: the connection that failed
+ *  may refuse this too, and "Reset this meeting" then puts it right. */
+async function dropHalfMade(instanceGuid: string): Promise<void> {
+  await clearRows(instanceGuid).catch(() => undefined);
+  await Ben_ltkboardinstancesService.delete(instanceGuid).catch(() => undefined);
+}
+
+/** Every card row of one meeting, deleted. */
+async function clearRows(instanceGuid: string): Promise<void> {
+  const rows = await allWhere(Ben_ltkcarddatasService.getAll, `_ben_instance_value eq ${instanceGuid}`, ["ben_ltkcarddataid"]);
+  for (const row of rows) await Ben_ltkcarddatasService.delete(row.ben_ltkcarddataid);
 }
 
 /** Seed every slot's Card Data row per its policy (create + reset). */
 async function seedInstanceRows(
   boardId: string,
   slots: ReturnType<typeof parseManifest>["slots"],
-  instance: InstanceSummary,
-  previous: InstanceSummary | null
+  instance: { id: string },
+  previous: { id: string } | null
 ): Promise<void> {
   for (const slot of slots) {
     if (isActionSurface(slot)) continue; // live actions table, no document
@@ -151,9 +195,7 @@ export async function saveInstanceManifest(
   instanceGuid: string,
   manifestRaw: string
 ): Promise<void> {
-  await Ben_ltkboardinstancesService.update(instanceGuid, {
-    ben_manifestjson: manifestRaw,
-  });
+  settle(await Ben_ltkboardinstancesService.update(instanceGuid, { ben_manifestjson: manifestRaw }), "update");
 }
 
 /**
@@ -168,26 +210,38 @@ export async function saveInstanceManifest(
  * what it showed. Snapshotting the manifest at close costs a few KB per
  * instance and makes the record whole. (The archive list itself is a
  * design-time concept, so it is not part of the snapshot.)
+ *
+ * "Closed" and the layout are ONE write, and the last (2026-12-29). The
+ * meeting used to be marked closed first: a layout Dataverse refused was
+ * lost, nobody was told, and it was never tried again. Refused now, the
+ * meeting stays open and the next visit to its board closes it.
  */
-export async function closeInstance(instance: InstanceSummary): Promise<void> {
-  await Ben_ltkboardinstancesService.update(instance.id, { ben_status: "closed" });
+export async function closeInstance(head: InstanceHead): Promise<void> {
+  // as it stands: a colleague's board may have closed it a moment ago,
+  // and its pictures are the ones of that moment
+  const instance = await readInstance(head.id);
+  if (!instance || instance.status === "closed") return;
   const board = await getBoard(instance.boardId);
-  if (!board) return;
+  if (!board) {
+    settle(await Ben_ltkboardinstancesService.update(instance.id, { ben_status: "closed" }), "update");
+    return;
+  }
   const manifest = parseManifest(board.manifestRaw);
   for (const stamp of archiveSlots(manifest.slots)) {
     await stampArchiveSvg(instance.id, instance.boardId, stamp.cardId, stamp.from);
   }
-  if (instance.manifestRaw.trim() === "") {
-    await saveInstanceManifest(
-      instance.id,
-      serializeManifest({ ...manifest, archivedSlots: [] })
-    );
-  }
+  settle(
+    await Ben_ltkboardinstancesService.update(instance.id, {
+      ben_status: "closed",
+      ...(instance.manifestRaw.trim() === "" ? { ben_manifestjson: serializeManifest({ ...manifest, archivedSlots: [] }) } : {}),
+    }),
+    "update"
+  );
 }
 
 /** Reopen a closed meeting so its cards can be edited again. */
 export async function reopenInstance(instanceGuid: string): Promise<void> {
-  await Ben_ltkboardinstancesService.update(instanceGuid, { ben_status: "open" });
+  settle(await Ben_ltkboardinstancesService.update(instanceGuid, { ben_status: "open" }), "update");
 }
 
 /**
@@ -195,18 +249,12 @@ export async function reopenInstance(instanceGuid: string): Promise<void> {
  * Card Data rows and reseed them per the data policies (carry, standard
  * content, links), exactly as createInstance would.
  */
-export async function resetInstance(instance: InstanceSummary): Promise<void> {
+export async function resetInstance(instance: InstanceHead): Promise<void> {
   const board = await getBoard(instance.boardId);
   if (!board) throw new Error(`unknown board ${instance.boardId}`);
-  const rows = await allWhere(
-    Ben_ltkcarddatasService.getAll,
-    `_ben_instance_value eq ${instance.id}`
-  );
-  for (const row of rows) {
-    await Ben_ltkcarddatasService.delete(row.ben_ltkcarddataid);
-  }
+  await clearRows(instance.id);
   const previous =
-    (await listInstances(instance.boardId)).find(
+    (await listInstanceHeads(instance.boardId)).find(
       (i) => i.when < instance.when && !i.isAdhoc && i.id !== instance.id
     ) ?? null;
   await seedInstanceRows(
@@ -216,21 +264,22 @@ export async function resetInstance(instance: InstanceSummary): Promise<void> {
     previous
   );
   // a per-meeting adjusted layout resets along with the content
-  if (instance.manifestRaw.trim() !== "") {
-    await saveInstanceManifest(instance.id, "");
-  }
+  await saveInstanceManifest(instance.id, "");
 }
 
 /** Move a meeting record to a new scheduled datetime. */
 export async function rescheduleInstance(
-  instance: InstanceSummary,
+  instance: InstanceHead,
   whenIso: string
 ): Promise<void> {
   const board = await getBoard(instance.boardId);
-  await Ben_ltkboardinstancesService.update(instance.id, {
-    ben_when: whenIso,
-    ben_name: `${board?.name ?? instance.boardId} — ${whenIso.slice(0, 16).replace("T", " ")}`,
-  });
+  settle(
+    await Ben_ltkboardinstancesService.update(instance.id, {
+      ben_when: whenIso,
+      ben_name: `${board?.name ?? instance.boardId} — ${whenIso.slice(0, 16).replace("T", " ")}`,
+    }),
+    "update"
+  );
 }
 
 // ---- gate snapshots (initiative boards, P6e) --------------------------------
@@ -259,7 +308,7 @@ export async function createGateSnapshot(
     /* the marker still rides an otherwise empty manifest */
   }
   const at = new Date().toISOString();
-  const created = await Ben_ltkboardinstancesService.create({
+  const created = settle(await Ben_ltkboardinstancesService.create({
     ben_name: `Gate — ${stageName} · ${at.slice(0, 10)}`,
     ben_boardid: boardId,
     ben_when: at,
@@ -267,11 +316,14 @@ export async function createGateSnapshot(
     ben_isadhoc: true,
     ben_manifestjson: JSON.stringify({ ...manifest, gate: { stage: stageName, at: at.slice(0, 10) } }),
     "ben_Board@odata.bind": `/ben_ltkboards(${board.id})`,
-  } as never);
+  } as never), "create");
   const instance = created.data ? fromRow(created.data) : null;
-  if (!instance) return;
-  for (const r of rows) {
-    await createInstanceRow(instance.id, boardId, r.cardId, r.cardType, r.outputJson, r.tileSvg);
+  if (!instance) throw new Error("snapshot create returned no row");
+  try {
+    for (const r of rows) await createInstanceRow(instance.id, boardId, r.cardId, r.cardType, r.outputJson, r.tileSvg);
+  } catch (err) {
+    await dropHalfMade(instance.id);
+    throw err;
   }
 }
 

@@ -33,7 +33,8 @@ export function accessGroup(): Promise<AccessGroup | null> {
   cachedGroup ??= (async () => {
     const rows = await allWhere(
       Ben_ltksitesettingsesService.getAll,
-      eq("ben_site", APP_ROW)
+      eq("ben_site", APP_ROW),
+      ["ben_accessgroup"]
     );
     const raw = (rows[0]?.ben_accessgroup ?? "").trim();
     if (!raw.startsWith("{")) return null;

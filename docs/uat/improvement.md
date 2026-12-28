@@ -543,3 +543,13 @@ steps:
 8. (Dev only.) Tick the first site again and save. In Settings → Organisation rename that site. Open the template, and press "＋ Initiative" at the renamed site.
 expected: step 1 "Sites" is under Company (or under Kind where there is one company): a tick box for each site of the template's company, none ticked, with the words that none ticked means every site; step 2 Review reads "Sites: <the site>" and the list's line names the site; step 3 the first site is offered both templates, the second only the one with no limit; step 4 the person's own site decides: the limited template is not offered; step 5 the same rule: not offered at the second site, offered at the first; step 6 it is unchanged and still runs on its template; step 7 Review reads "Sites: all sites" and the second site is offered both again; step 8 the template's tick is on the site under its new name, and the renamed site is still offered the template
 
+### UAT-IMP-047 — Every metric's latest reading, on a list of many
+persona: siteadmin
+modules: improvement/metricValues.ts store/series.ts
+preconditions: a site with initiatives whose metrics are of each kind: a number of their own, a value driver, good / bad, a picklist, and one read once a year or with no reading for months
+steps:
+1. Home → Improvement. Note the metric chips and statuses of six initiatives, one of each kind.
+2. Open each one's metrics and compare the latest reading and its date.
+3. Enter a new reading on one, go back to Improvement and find it.
+4. Home → Priorities. Open a priority whose tile shows metrics.
+expected: step 2 each reading and date is the one the list shows; the old reading is shown as old, not as "No data"; step 3 the list shows the new reading; step 4 the tile's charts and figures are as before

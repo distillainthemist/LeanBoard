@@ -21,7 +21,8 @@ import { bootFail } from "../loading";
 import { detectHost } from "../runtime";
 import { getBoard, listBoards, saveManifest } from "../store/boards";
 import { appPalettes } from "../store/config";
-import { rowsForBoard } from "../store/cards";
+import { guardSave } from "../prompts";
+import { liveRow, liveRowsOf, rowsOfMeeting } from "../store/cards";
 import { catalogSvgByType } from "../store/catalog";
 import { mountTile } from "../cardRegistry";
 import { getInstance, saveInstanceManifest } from "../store/instances";
@@ -224,18 +225,15 @@ async function renderComposer(
   let liveDoc: Record<string, string> = {};
   let instDoc: Record<string, string> = {};
   const refreshRows = async () => {
-    const rows = await rowsForBoard(board.boardId);
+    const [live, own] = await Promise.all([liveRowsOf(board.boardId), target.instanceGuid === undefined ? [] : rowsOfMeeting(target.instanceGuid)]);
     liveSvg = {};
     liveDoc = {};
     instDoc = {};
-    for (const r of rows) {
-      if (r.instanceId === "") {
-        if (r.tileSvg !== "") liveSvg[r.cardId] = r.tileSvg;
-        liveDoc[r.cardId] = r.outputJson;
-      } else if (r.instanceId === target.instanceGuid) {
-        instDoc[r.cardId] = r.outputJson;
-      }
+    for (const r of live) {
+      if (r.tileSvg !== "") liveSvg[r.cardId] = r.tileSvg;
+      liveDoc[r.cardId] = r.outputJson;
     }
+    for (const r of own) instDoc[r.cardId] = r.outputJson;
   };
   await refreshRows();
 
@@ -307,13 +305,24 @@ async function renderComposer(
   // Card edits are a transaction now (the studio's Save), so the only thing
   // saved from here is LAYOUT: moves, resizes, nav order, column headings and
   // the column count. Those are immediate — there is nothing to cancel.
-  const doSave = async () => {
-    await target.persist(manifest);
-    status.textContent = `saved ${new Date().toLocaleTimeString()}`;
+  //
+  // Every save of it goes through `keep`: "saved" is written over an answer
+  // from Dataverse, never over a hope, and a refusal puts up the "Not
+  // saved" bar with its Try again (2026-12-29).
+  const keep = async (done: string): Promise<boolean> => {
+    const ok = await guardSave(
+      `layout|${target.instanceGuid ?? board.id}`,
+      `the board of “${board.name}”`,
+      target.persist(manifest),
+      () =>
+        target.persist(manifest).then(() => {
+          status.textContent = `saved ${new Date().toLocaleTimeString()}`;
+        })
+    );
+    status.textContent = ok ? `${done} ${new Date().toLocaleTimeString()}` : "not saved";
+    return ok;
   };
-  const save = () => {
-    void doSave().catch((err) => console.warn("composer save failed", err));
-  };
+  const save = () => void keep("saved");
 
   // ---- the grid (edit mode) ----
   const gridView = new BoardGridView(gridHost, {
@@ -413,9 +422,7 @@ async function renderComposer(
     const outputJson =
       srcBoardId === board.boardId
         ? (liveDoc[srcCardId] ?? "")
-        : ((await rowsForBoard(srcBoardId)).find(
-            (r) => r.cardId === srcCardId && r.instanceId === ""
-          )?.outputJson ?? "");
+        : ((await liveRow(srcBoardId, srcCardId))?.outputJson ?? "");
     return { slot, outputJson };
   };
 
@@ -434,8 +441,8 @@ async function renderComposer(
       seedDoc: seedDoc !== undefined,
       instanceDoc: instanceMode ? (instDoc[slot.cardId] ?? "") : undefined,
       persist: async () => {
-        await target.persist(manifest);
-        status.textContent = `saved ${new Date().toLocaleTimeString()}`;
+        // the studio stays open and says so where it was refused
+        if (!(await keep("saved"))) throw new Error("the board's layout was not saved");
       },
       canDuplicate: !instanceMode,
       onArchive: instanceMode
@@ -443,9 +450,8 @@ async function renderComposer(
         : async () => {
             manifest.slots = manifest.slots.filter((s) => s.cardId !== slot.cardId);
             manifest.archivedSlots.push(slot);
-            await target.persist(manifest);
+            await keep("archived");
             paintArchivedCount();
-            status.textContent = `archived ${new Date().toLocaleTimeString()}`;
           },
     });
     if (result === "saved") {
@@ -526,9 +532,8 @@ async function renderComposer(
       ),
       onDeleteArchived: async (cardId) => {
         manifest.archivedSlots = manifest.archivedSlots.filter((s) => s.cardId !== cardId);
-        await target.persist(manifest);
+        await keep("deleted");
         paintArchivedCount();
-        status.textContent = `deleted ${new Date().toLocaleTimeString()}`;
       },
     });
     if (!picked) return;
@@ -540,9 +545,8 @@ async function renderComposer(
       const [slot] = manifest.archivedSlots.splice(idx, 1);
       slot.pos = pos;
       manifest.slots.push(slot);
-      await target.persist(manifest);
+      await keep("restored");
       paintArchivedCount();
-      status.textContent = `restored ${new Date().toLocaleTimeString()}`;
       renderGrid();
       return;
     }

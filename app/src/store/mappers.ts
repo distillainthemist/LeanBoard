@@ -324,9 +324,9 @@ export function toPeopleJson(people: RosterPerson[]): string {
 
 // ---- site settings → org tree + protected times ----
 
-export function orgTreeFromRows(rows: Ben_ltksitesettingses[]): unknown[] {
+export function orgTreeFromRows(rows: Pick<Ben_ltksitesettingses, "ben_site" | "ben_departments" | "ben_siteorder">[]): unknown[] {
   // ordered sites first (ben_siteorder ascending), unordered after in row order
-  const ord = (r: Ben_ltksitesettingses) =>
+  const ord = (r: Pick<Ben_ltksitesettingses, "ben_siteorder">) =>
     typeof r.ben_siteorder === "number" && Number.isFinite(r.ben_siteorder) ? r.ben_siteorder : Number.MAX_SAFE_INTEGER;
   return rows
     .map((r, i) => ({ r, i }))
@@ -339,7 +339,7 @@ export function orgTreeFromRows(rows: Ben_ltksitesettingses[]): unknown[] {
 }
 
 export function protectedTimesForSite(
-  rows: Ben_ltksitesettingses[],
+  rows: Pick<Ben_ltksitesettingses, "ben_site" | "ben_protectedtimes">[],
   site: string
 ): string {
   const row = rows.find((r) => r.ben_site === site);

@@ -167,6 +167,33 @@ export async function listBoardSpec(boardId: string, prefix: string, to: string)
   return rows.map((row) => ({ ...fromRow(row), cardId: row.ben_cardid ?? "" }));
 }
 
+/** Where readings are kept: a board (or "vdt", "priority") and a card. */
+export interface SeriesPlace {
+  boardId: string;
+  cardId: string;
+}
+
+/** The most places one request names: its address must stay short. */
+export const PLACES_A_READ = 20;
+
+async function readPlaces(places: SeriesPlace[], and: string): Promise<(KeyedCell & SeriesPlace)[]> {
+  if (places.length === 0) return [];
+  const where = places.map((p) => `(${eq("ben_boardid", p.boardId)} and ${eq("ben_cardid", p.cardId)})`).join(" or ");
+  const rows = await allWhere(Ben_ltkcardseriesesService.getAll, `(${where}) and ${and}`, ["ben_boardid", "ben_cardid", "ben_serieskey", "ben_date", "ben_shift", "ben_value"]);
+  return rows.map((row) => ({ ...fromRow(row), boardId: row.ben_boardid ?? "", cardId: row.ben_cardid ?? "" }));
+}
+
+/** The cells of SEVERAL places between two dates, in one read: at most
+ *  `PLACES_A_READ` of them. */
+export function listSeriesAt(places: SeriesPlace[], from: string, to: string): Promise<(KeyedCell & SeriesPlace)[]> {
+  return readPlaces(places, `ben_date ge ${from} and ben_date le ${to}`);
+}
+
+/** The plan and limit rows of several places up to a date, in one read. */
+export function listSpecAt(places: SeriesPlace[], prefix: string, to: string): Promise<(KeyedCell & SeriesPlace)[]> {
+  return readPlaces(places, `startswith(ben_serieskey,'${odata(prefix)}') and ben_date le ${to}`);
+}
+
 /** True when the card has ANY series rows (migration guard). */
 export async function hasAnySeries(boardId: string, cardId: string): Promise<boolean> {
   const row = await firstWhere(

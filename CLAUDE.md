@@ -465,6 +465,21 @@ workflow (the asset is replaced) and import again.
   goes through `writing()` (above). Action saves also fire the DOM
   event `ltk-actions-changed`; boards, the hub and the initiative
   band refresh on it.
+- **Ask Dataverse for what the screen shows, and look at its answer**
+  (2026-12-29, the data review's step 1; the figures are in the backlog).
+  A board reads its living rows and ONE meeting's (`liveRowsOf`,
+  `rowsOfMeeting`, `readInstance`), never every row of the board. A list
+  of meetings is `InstanceHead[]`, a type WITHOUT the layout: never add
+  the layout back to it as "", which reads as "this meeting has none" and
+  gets written over. The settings rows are one shared read
+  (`settingsRows`, light columns; `putSettings` to write); a value that
+  is read to be changed and written back is read afresh (`settingsNow`),
+  and a Settings tab drops the copy when it opens. Many metrics are read
+  by `readLasts`, never one by one. A bare `Service.update(…)` or
+  `.create(…)` RESOLVES when refused: `settle` it (`store/dv.ts`), and
+  say it (`guardSave`); `dataReads.test.ts` scans four stores for one.
+  The harness's Dataverse returns only the columns asked for, as the real
+  one does: a store that forgot one fails there.
 - **One write path, one read path.** Anything that must hold for EVERY
   action (initiative id, confidentiality, board id) lives in
   `store/actions.ts` — `upsertActions` and the `visible()` filter on

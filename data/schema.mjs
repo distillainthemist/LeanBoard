@@ -72,7 +72,9 @@ export const TABLES = [
       ben_status: { ...text(20), display: "Status" }, // open | closed
       ben_settingsjson: { ...memo(100000), display: "Settings Snapshot (JSON)" },
       ben_isadhoc: { kind: "bool", display: "Ad hoc", default: false },
-      ben_manifestjson: { ...memo(100000), display: "Instance board override (JSON)" },
+      // as long as a board's own (2026-12-29): closing a meeting copies the
+      // board's layout here, and at 100,000 a large board's was refused
+      ben_manifestjson: { ...memo(1048576), display: "Instance board override (JSON)" },
     },
   },
   {

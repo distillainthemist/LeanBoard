@@ -153,6 +153,32 @@ records of 8 cards at 19 kB a card); production's own sizes are not known.
   record), `ben_ltkactionfile`, `ben_targetlibrary`, `ben_valuesource`.
 - *Proposed order.* 1, F1 to F3 and R1, R2, R4, R6 (app only, but F3's
   column); 2, the schema S1 to S3 with their backfill; 3, the rest.
+- **STEP 1 BUILT 2026-12-29** (Ben: "Yes, build step 1 and put it on
+  dev"). The same harness after it: a meeting opens on 10 requests, 5
+  turns and 0.47 MB, 0.31 of it the default pictures, which come once a
+  sitting; Priorities 15 requests, 3 of them settings; Improvement 11, 1
+  of them settings. Metrics: twenty places a request (45 metrics: 6, not
+  90, by test; readings are faked in the harness). Four reads a board
+  opens with are asked for together, a part of finding 8. The next
+  release is SOLUTION-CARRYING: `ben_ltkboardinstance.ben_manifestjson`
+  widened to 1,048,576.
+- *What F1 leaves, for S3:* two presses within the same second or so
+  still make two records; and a person who opens a meeting while a
+  colleague's press is still making its cards sees some of them missing
+  until the board is opened again.
+- *Seen while building, NOT done:* other writes whose refusal is not
+  looked at: an initiative's event (`store/initiatives.ts`), a priority's
+  event, a renamed site in a template, a watcher or message on an issue.
+  A press on the top edge of a schedule row lights it and does nothing.
+
+| # | Test | Result |
+|---|---|---|
+| 1 | A meeting's board and a past meeting (UAT-RIT-064) | |
+| 2 | Two people start one meeting (UAT-RIT-065) | |
+| 3 | A board's layout, saved and refused (UAT-RIT-066) | |
+| 4 | A linked card and a roll-up (UAT-RIT-067) | |
+| 5 | A setting changed is seen on the other tabs (UAT-SET-045) | |
+| 6 | Metrics read as before (UAT-IMP-047) | |
 
 ## Released in v0.113.0 (2026-12-24)
 
