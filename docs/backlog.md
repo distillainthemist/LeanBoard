@@ -28,7 +28,7 @@ UAT-DOC-157.
 | 1 | A removed start date stays removed (UAT-ACT-028 step 5) | Passed 2026-12-25 (Ben: "Pass next") |
 | 2 | A save that fails is said, and "Try again" saves it (UAT-RIT-062 step 3) | Passed 2026-12-25 on a mark (Ben: "Pass next"). Step 4, a card's words, was not put to him: NOT tested hosted |
 | 3 | Quick taps on a mark (UAT-RIT-062 steps 1 and 2) | Passed 2026-12-29 (Ben: "Pass, but one issue"). The issue is another thing: finding A below |
-| 4 | A colleague's change stays (UAT-ACT-028 steps 2 to 4 and 6) | |
+| 4 | A colleague's change stays (UAT-ACT-028 steps 2 to 4 and 6) | Passed 2026-12-29 (Ben: "Pass, though I noticed the actions tab doesn't readly refresh"; steps not stated one by one). The open tab did not pick the other change up by itself, so the test was a real one. The remark is finding B below |
 | 5 | A process map that was left (UAT-RIT-062 step 5) | |
 | 6 | The register's export (UAT-DOC-157 steps 1 and 2) | |
 | 7 | A revision's draft stays in the list; the bulk preview (UAT-DOC-157 steps 3 and 4) | |
@@ -50,6 +50,15 @@ fewer columns step by step). Built the same day, meeting and initiative
 boards alike; UAT-RIT-003 step 2. **Passed on dev** (Ben, 2026-12-29,
 build `v0.113.0-7-g83f6d055`: "Pass next"; steps not stated one by one,
 so the phone and an initiative's board are not known to have been seen).
+
+**Finding B (Ben, 2026-12-29): "the actions tab doesn't readly refresh -
+you have to reload the whole app?"** True, and not from this build. The
+hub reads a person's actions when it is opened (so also on coming Home
+from a board) and after a change made in the SAME window
+(`ltk-actions-changed`). Nothing reads them when the Actions tab is
+fronted (`tabFronted("actions")` has no listener), when the person comes
+back to the window, or as time passes, and there is no button. Awaiting
+Ben's decision; no code yet.
 
 **The review's other findings, NOT decided, in the order proposed:**
 
