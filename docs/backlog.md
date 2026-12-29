@@ -80,7 +80,10 @@ decides each old name": grouped by old name on an Unplaced items list,
 "It's now…" a place or "Keep as a retired place"; the app may suggest,
 and links nothing until somebody confirms | · | 2 |
 Removing a place that has things in it (today a department or area is
-simply deleted) | open | · | 3 | Ids for the three that are not places:
+simply deleted: the × says nothing of what is there, and the save takes
+it out of the tree; a site is archived and can be restored; a company
+cannot be removed) | put to Ben 2026-12-29: archive, as a site is, and
+ask first, with "Move everything to…" | · | 3 | Ids for the three that are not places:
 metric options, roster places, the Priorities card | open | · | 4 | The
 order of build, and production's steps | open |
 
