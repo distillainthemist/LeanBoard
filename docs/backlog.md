@@ -220,14 +220,14 @@ under, so it reads as unordered, and an unsearched list stops at 50
 layout, the remembered organisation and old default filters are read in
 today's names; an initiative or a meeting that moves re-stamps its open
 actions; the lists are a tree (`shared/ui/orgOptions.ts`); "organisation"
-on screen. Correction to the table above, not yet told to Ben: a person's
+on screen. Correction to the table above, told to Ben 2026-12-30: a person's
 preferences were already brought level wherever they held a key by
 organisation; the gap was only a hub that remembered nothing else. The
 re-test, on dev after "Bring them level" and "Re-stamp actions":
 
 | # | Test | Result |
 |---|---|---|
-| 1 | The ids in the tree and the stamps (UAT-SET-048 steps 4 and 5, UAT-ACT-016 step 1) | put to Ben |
+| 1 | The ids in the tree and the stamps (UAT-SET-048 steps 4 and 5, UAT-ACT-016 step 1) | put to Ben 2026-12-30, on dev as v0.116.0-40-gf4488816 ("App pushed successfully") |
 | 2 | A rename and a move (UAT-SET-049, UAT-ACT-016 steps 6 and 7) | open |
 | 3 | The lists' order and the wording (UAT-RIT-085, UAT-SET-051) | open |
 
