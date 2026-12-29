@@ -119,7 +119,7 @@ text stood in `CLAUDE.md` until 2026-12-10 and is unchanged from it.
   v0.115.0 (2026-12-29, SOLUTION-CARRYING: one table,
   `ben_ltkactionperson` (who is on which action); two columns,
   `ben_meetingkey` on `ben_ltkboardinstance` and `ben_rowkey` on
-  `ben_ltkcarddata`; six keys; Utilities unchanged. Held at Ben's word
+  `ben_ltkcarddata`; five keys; Utilities unchanged. Held at Ben's word
   the same day and cut at his word ("Cut a release"). TWO PIECES OF
   WORK, both in `docs/backlog.md`.
   WHAT IT CARRIED. **The data review's step 2:** the database refuses a
