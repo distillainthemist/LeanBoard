@@ -236,6 +236,22 @@ nothing. The quick dates carry the word "Due", since they stand under
 Start as well, and the next form's title counts what was raised. Hold
 then drag needs a real finger: NOT seen by me.
 
+On dev as v0.114.0-29-g90dc0f61 ("App pushed successfully"). The one test
+round for groups A and B:
+
+| Test | What | Result |
+|---|---|---|
+| 1 | Several actions in a row, quick due dates (UAT-ACT-031) | put to Ben 2026-12-29 |
+| 2 | Back to a card's list or form, its words kept (UAT-RIT-075) | |
+| 3 | A meeting's cards start with the right content (UAT-RIT-073) | |
+| 4 | An old meeting closes behind the board (UAT-RIT-072) | |
+| 5 | Documents opens once and keeps your place; Document tasks at once (UAT-DOC-159, 160) | |
+| 6 | One line of filters on a phone (UAT-PRI-079, UAT-DOC-016) | |
+| 7 | An edit kept when a phone puts the app away (UAT-RIT-074) | |
+| 8 | By finger: the circle, hold then drag (UAT-ACT-032) | |
+| 9 | Cards and register rows by keyboard (UAT-RIT-076, UAT-DOC-162) | |
+| 10 | A scanned document link; the load readout (UAT-DOC-161, UAT-SET-046) | |
+
 **The review of the Dataverse reads and the schema (Ben, 2026-12-29:
 "identify any inefficiencys in data pulls and also database schemas that
 could be improved"). NOTHING DECIDED.** The release is held for it.
