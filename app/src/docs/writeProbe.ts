@@ -40,6 +40,7 @@ import {
   fetchFieldByGuid,
   fetchFieldSchema,
   fetchFileInfo,
+  fetchListRules,
   fetchVersionLabel,
   fetchFileItemId,
   fetchListEntityType,
@@ -354,14 +355,20 @@ export async function runWriteProbe(
       }
     }
 
+    // read as the real check-in reads it (versionStamp.ts): a library of
+    // major versions only goes 1.0, 2.0 (2026-12-30: this step assumed
+    // minor ones, and failed on a library whose numbers were right)
+    const lr = await fetchListRules(site, listId);
+    const minors = ((lr.data ?? {}) as { EnableMinorVersions?: unknown }).EnableMinorVersions === true;
+    const keeps = !lr.ok ? "library settings not read: " : minors ? "minor versions on: " : "major versions only: ";
     if (held) {
       const heldLabel = await fetchVersionLabel(site, textUrl);
       const cin = await checkInFile(site, textUrl, "LeanBoard write probe", false);
-      step("Check in (comment, minor)", cin.ok, say(cin, "checked in as a minor version"));
+      step("Check in (comment, minor)", cin.ok, say(cin, minors ? "checked in as a minor version" : "checked in; this library keeps major versions only"));
       if (cin.ok) {
         const now = await fetchVersionLabel(site, textUrl);
-        const said = nextVersion(heldLabel, true, false);
-        step("The number under a check-out", now !== "" && said === now, `${wasLabel !== "" ? `${wasLabel} before, ` : ""}${heldLabel} while checked out, ${now} after the check-in; DMS Version would say ${said}`);
+        const said = nextVersion(heldLabel, minors, false);
+        step("The number under a check-out", lr.ok && now !== "" && said === now, `${keeps}${wasLabel !== "" ? `${wasLabel} before, ` : ""}${heldLabel} while checked out, ${now} after the check-in; DMS Version would say ${said}`);
       }
     }
 
@@ -369,9 +376,9 @@ export async function runWriteProbe(
     const out2 = await checkOutFile(site, textUrl);
     if (out2.ok) {
       const held2 = await fetchVersionLabel(site, textUrl);
-      const want2 = before2.replace(/\d+$/, (n: string) => String(Number(n) + 1));
-      const said2 = nextVersion(held2, true, false);
-      step("The number under a second check-out", said2 !== "" && said2 === want2, `${before2} before, ${held2} while checked out; the next minor version is ${want2}, DMS Version would say ${said2}`);
+      const want2 = minors ? before2.replace(/\d+$/, (n: string) => String(Number(n) + 1)) : before2.replace(/^\d+/, (n: string) => String(Number(n) + 1));
+      const said2 = nextVersion(held2, minors, false);
+      step("The number under a second check-out", lr.ok && said2 !== "" && said2 === want2, `${keeps}${before2} before, ${held2} while checked out; the next version is ${want2}, DMS Version would say ${said2}`);
       const undo = await undoCheckOut(site, textUrl);
       step("Discard a check-out", undo.ok, say(undo, "discarded"));
     } else {

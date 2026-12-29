@@ -102,7 +102,9 @@ library (content approval ON, require check-out ON, major + minor):
   `checkInStamped` (`docs/versionStamp.ts`). What a file's
   `UIVersionLabel` reads under a check-out decides it; TAKEN to count the
   check-out already (3.1 reads 3.2) and measured by the write probe's two
-  steps "The number under a check-out". After a MINOR check-in the
+  steps "The number under a check-out". Measured on dev 2026-12-30 in a library
+  of MAJOR versions only: 1.0 reads 2.0 while checked out. With minor
+  versions on: not measured yet. After a MINOR check-in the
   Approve road keeps the number; the forms road (`_ModerationStatus` = 0)
   makes a new major, one ahead of the stamp.
 

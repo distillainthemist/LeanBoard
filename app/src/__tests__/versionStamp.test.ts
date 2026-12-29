@@ -52,6 +52,10 @@ describe("the number a check-in will record", () => {
   });
   it("a library of major versions only, and a number that cannot be read", () => {
     expect(nextVersion("4.0", false, false)).toBe("4.0");
+    // measured on dev, 2026-12-30: 1.0 held and checked in as 1.0, then
+    // 2.0 while checked out again
+    expect(nextVersion("1.0", false, false)).toBe("1.0");
+    expect(nextVersion("2.0", false, false)).toBe("2.0");
     expect(nextVersion("", true, true)).toBe("");
   });
 });
