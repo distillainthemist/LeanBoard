@@ -228,8 +228,8 @@ re-test, on dev after "Bring them level" and "Re-stamp actions":
 | # | Test | Result |
 |---|---|---|
 | 1 | The ids in the tree and the stamps (UAT-SET-048 steps 4 and 5, UAT-ACT-016 step 1) | PASSED (Ben, 2026-12-30), on dev as v0.116.0-40-gf4488816 |
-| 2 | A rename and a move (UAT-SET-049, UAT-ACT-016 steps 6 and 7) | put to Ben 2026-12-30 |
-| 3 | The lists' order and the wording (UAT-RIT-085, UAT-SET-051) | open |
+| 2 | A rename and a move (UAT-SET-049, UAT-ACT-016 steps 6 and 7) | PASSED (Ben, 2026-12-30); no step was reported as skipped |
+| 3 | The lists' order and the wording (UAT-RIT-085, UAT-SET-051) | put to Ben 2026-12-30 |
 
 **Found while answering Ben's question at test 7 (2026-12-30), FIXED in the
 build above:** an action's `ben_raisedorg` stamp is worked
