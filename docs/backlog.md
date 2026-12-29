@@ -34,7 +34,8 @@ NOTHING DECIDED, NOTHING BUILT. What the code showed:
   desktop save. LeanBoard's readers see a PDF that SharePoint makes; no
   source covers that. To be tried by hand before anything is built.
 
-Walk: 1 the words in the brackets; 2 which versions; 3 Title over a title
+Walk: 1 the words in the brackets: DECIDED (Ben, 2026-12-30), only the words a
+person typed, the number alone where nobody typed any; 2 which versions; 3 Title over a title
 somebody typed; 4 existing documents; 5 versions made outside the app.
 
 ## Released in v0.117.0 (2026-12-30)
