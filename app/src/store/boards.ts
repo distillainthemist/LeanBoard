@@ -8,7 +8,6 @@ import { BoardManifest, BoardSummary, boardFromRow, parseManifest, serializeMani
 import { allSiteTeams, rosterPatternLibrary } from "./config";
 import { teamMembers } from "./people";
 import { coveredTeams, followSitePatternInBlob, placeOnPattern, storedParticipantCrews, withMemberPlaces, withTeamMembers } from "../../../shared/schema/teamRosters";
-import { PlaceRename, boardAfterRenames } from "../../../shared/schema/teams";
 import { parseMeetingInfo } from "../../../shared/schema/meeting";
 import { placeOfOccurrence } from "../../../shared/schema/recurrence";
 import { placed } from "./placed";
@@ -260,58 +259,6 @@ export async function saveOccurrenceSettings(
   settingsRaw: string
 ): Promise<void> {
   await writing("boards", patchBoard(boardGuid, { ben_occurrencesettings: settingsRaw }));
-}
-
-/** Rename a site across every board's grouping column. */
-export async function renameBoardsSite(oldSite: string, newSite: string): Promise<void> {
-  const rows = await allWhere(Ben_ltkboardsService.getAll, eq("ben_site", oldSite));
-  for (const row of rows) {
-    await writing("boards", patchBoard(row.ben_ltkboardid, { ben_site: newSite }));
-  }
-}
-
-/** Rename a department across the site's boards. */
-export async function renameBoardsDepartment(
-  site: string,
-  oldDept: string,
-  newDept: string
-): Promise<void> {
-  const rows = await allWhere(
-    Ben_ltkboardsService.getAll,
-    `${eq("ben_site", site)} and ${eq("ben_department", oldDept)}`
-  );
-  for (const row of rows) {
-    await writing("boards", patchBoard(row.ben_ltkboardid, { ben_department: newDept }));
-  }
-}
-
-/** The site's meeting boards follow a run of renames made in the
- *  Organisation editor — a department, an area or a team — in the order
- *  they were made (2026-12-15). The board's organisation lives in its
- *  settings blob (`meeting.org`, and the organisations it is also shown
- *  in) as well as in its columns, and BOTH move: before this only the
- *  department column did, so a meeting's blob kept the old names and a
- *  team's own board would have lost its team at the first rename. */
-export async function moveBoardsWithRenames(site: string, renames: PlaceRename[]): Promise<void> {
-  if (renames.length === 0) return;
-  const rows = await allWhere(Ben_ltkboardsService.getAll, eq("ben_site", site));
-  // an Advanced winning conditions card names places and teams in its own
-  // settings, in the board's manifest: they follow too (2026-12-21).
-  // Loaded here, where a rename is saved — never on the board path.
-  const { manifestAfterRenames } = await import("../conditions/renames");
-  for (const row of rows) {
-    const was = { raw: row.ben_occurrencesettings ?? "", department: row.ben_department ?? "", area: row.ben_area ?? "", team: row.ben_team ?? "" };
-    const now = boardAfterRenames(site, was.raw, was, renames);
-    const patch: Record<string, string> = {};
-    const manifestWas = row.ben_manifestjson ?? "";
-    const manifestNow = manifestAfterRenames(manifestWas, site, renames);
-    if (manifestNow !== manifestWas) patch.ben_manifestjson = manifestNow;
-    if (now.raw !== was.raw) patch.ben_occurrencesettings = now.raw;
-    if (now.department !== was.department) patch.ben_department = now.department;
-    if (now.area !== was.area) patch.ben_area = now.area;
-    if (now.team !== was.team) patch.ben_team = now.team;
-    if (Object.keys(patch).length > 0) await writing("boards", patchBoard(row.ben_ltkboardid, patch));
-  }
 }
 
 /** Copy a board's design (settings + manifest) under a new board id. */

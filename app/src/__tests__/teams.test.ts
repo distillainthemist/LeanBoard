@@ -19,9 +19,6 @@ import {
   teamsAfterDepartmentRename,
   teamsOf,
   updateTeam,
-  boardAfterRenames,
-  placeAfterRenames,
-  PlaceRename,
 } from "../../../shared/schema/teams";
 import { orgKey, orgLevel, orgParent, orgRef } from "../../../shared/schema/orgAddress";
 
@@ -138,69 +135,3 @@ describe("the tree itself never carries a team", () => {
   });
 });
 
-describe("the people in a renamed place follow it, in the order the renames were made", () => {
-  const sits = (department: string, area: string, team: string) => ({ site: "Weipa", department, area, team, who: "x" });
-  const dept = (oldName: string, newName: string): PlaceRename => ({ kind: "dept", site: "Weipa", department: "", area: "", oldName, newName });
-  const area = (department: string, oldName: string, newName: string): PlaceRename => ({ kind: "area", site: "Weipa", department, area: "", oldName, newName });
-  const team = (department: string, a: string, oldName: string, newName: string): PlaceRename => ({ kind: "team", site: "Weipa", department, area: a, oldName, newName });
-
-  it("a team renamed: its people follow, and nobody else", () => {
-    const rn = [team("Ops", "Bake", "red", "Scarlet")];
-    expect(placeAfterRenames(sits("Ops", "Bake", "Red"), rn).team).toBe("Scarlet");
-    expect(placeAfterRenames(sits("Ops", "Pack", "Red"), rn).team).toBe("Red"); // another area's Red
-    const other = sits("Ops", "Bake", "Blue");
-    expect(placeAfterRenames(other, rn)).toBe(other); // the same object: nothing to write
-  });
-  it("a team renamed AFTER its area was renamed", () => {
-    const rn = [area("Ops", "Bake", "Baking"), team("Ops", "Baking", "Red", "Scarlet")];
-    expect(placeAfterRenames(sits("Ops", "Bake", "Red"), rn)).toMatchObject({ area: "Baking", team: "Scarlet" });
-  });
-  it("a team renamed BEFORE its area was renamed", () => {
-    const rn = [team("Ops", "Bake", "Red", "Scarlet"), area("Ops", "Bake", "Baking")];
-    expect(placeAfterRenames(sits("Ops", "Bake", "Red"), rn)).toMatchObject({ area: "Baking", team: "Scarlet" });
-  });
-  it("a department, then its area, then its team", () => {
-    const rn = [dept("Ops", "Operations"), area("Operations", "Bake", "Baking"), team("Operations", "Baking", "Red", "Scarlet")];
-    expect(placeAfterRenames(sits("Ops", "Bake", "Red"), rn)).toMatchObject({ department: "Operations", area: "Baking", team: "Scarlet" });
-  });
-  it("another site is not touched, and a person with no team stays without one", () => {
-    const rn = [team("Ops", "Bake", "Red", "Scarlet")];
-    const elsewhere = { ...sits("Ops", "Bake", "Red"), site: "Gove" };
-    expect(placeAfterRenames(elsewhere, rn)).toBe(elsewhere);
-    expect(placeAfterRenames(sits("Ops", "Bake", ""), rn).team).toBe("");
-  });
-});
-
-describe("a meeting board follows renames, in its settings and its columns", () => {
-  const dept = (oldName: string, newName: string): PlaceRename => ({ kind: "dept", site: "Weipa", department: "", area: "", oldName, newName });
-  const area = (department: string, oldName: string, newName: string): PlaceRename => ({ kind: "area", site: "Weipa", department, area: "", oldName, newName });
-  const team = (department: string, a: string, oldName: string, newName: string): PlaceRename => ({ kind: "team", site: "Weipa", department, area: a, oldName, newName });
-  const raw = (org: object, alsoOrgs?: object[]) => JSON.stringify({ title: "Huddle", meeting: { purpose: "p", org, ...(alsoOrgs ? { alsoOrgs } : {}) } });
-
-  it("a team's own board keeps its team through a rename of the team and of its area", () => {
-    const was = raw({ site: "Weipa", department: "Ops", area: "Bake", team: "Red" });
-    const out = boardAfterRenames("Weipa", was, { department: "Ops", area: "Bake", team: "Red" }, [team("Ops", "Bake", "Red", "Scarlet"), area("Ops", "Bake", "Baking")]);
-    expect(JSON.parse(out.raw).meeting).toEqual({ purpose: "p", org: { site: "Weipa", department: "Ops", area: "Baking", team: "Scarlet" } });
-    expect(out).toMatchObject({ department: "Ops", area: "Baking", team: "Scarlet" });
-  });
-  it("a department renamed reaches the settings, not only the column", () => {
-    const out = boardAfterRenames("Weipa", raw({ site: "Weipa", department: "Ops", area: "" }), { department: "Ops", area: "", team: "" }, [dept("Ops", "Operations")]);
-    expect(JSON.parse(out.raw).meeting.org).toEqual({ site: "Weipa", department: "Operations", area: "" });
-    expect(out.department).toBe("Operations");
-  });
-  it("the organisations it is also shown in move too, and another site's are left", () => {
-    const was = raw({ site: "Weipa", department: "Maint", area: "" }, [{ site: "Weipa", department: "Ops", area: "Bake" }, { site: "Gove", department: "Ops", area: "Bake" }]);
-    const out = JSON.parse(boardAfterRenames("Weipa", was, { department: "Maint", area: "", team: "" }, [area("Ops", "Bake", "Baking")]).raw);
-    expect(out.meeting.alsoOrgs).toEqual([{ site: "Weipa", department: "Ops", area: "Baking" }, { site: "Gove", department: "Ops", area: "Bake" }]);
-  });
-  it("nothing moved: the same string, and the columns as they were — an old board's empty columns are not filled in", () => {
-    const was = raw({ site: "Weipa", department: "Ops", area: "Bake" });
-    const cols = { department: "Ops", area: "", team: "" };
-    const out = boardAfterRenames("Weipa", was, cols, [area("Ops", "Pack", "Packing")]);
-    expect(out.raw).toBe(was);
-    expect(out).toMatchObject(cols);
-  });
-  it("settings that cannot be read: the columns still move", () => {
-    expect(boardAfterRenames("Weipa", "{not json", { department: "Ops", area: "Bake", team: "" }, [dept("Ops", "Operations")])).toEqual({ raw: "{not json", department: "Operations", area: "Bake", team: "" });
-  });
-});

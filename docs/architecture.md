@@ -275,7 +275,7 @@ model section) — the canvas/PCF sections there are historical.
   every site of its company. `templateOffered`
   (`improvement/templateModel.ts`) is the ONE rule for "offered here",
   asked by the Improvement tab and by a problem made an initiative; a
-  site renamed in Organisation is carried in (`renameSiteInTemplates`).
+  site renamed in Organisation is carried in (§3.9a).
   **Improvement:** `ben_ltkinitiativetemplate` (stages / gates / roles
   incl. hidden standard roles / fields / metric rule + a template
   board), `ben_ltkinitiative` (header + snapshot / roles / priority
@@ -1288,11 +1288,8 @@ minute: the pattern library (topic "rosters"), each site's teams
 `teamMembers`, topic "people" — asked of the server for those rows
 only).
 
-**Renames.** A department, area or team renamed in Settings →
-Organisation is logged in order (`PlaceRename`); at the save the people
-who sit there move (`placeAfterRenames`) and so do the site's meeting
-boards, in their settings and their columns (`boardAfterRenames`,
-`moveBoardsWithRenames`).
+**Renames.** A renamed place takes everything with it by its id:
+§3.9a.
 
 **The Settings chunk.** The Organisation editor is a module of its own
 (`screens/settingsOrg.ts`), loaded with its tab, with the team rows
@@ -1317,10 +1314,14 @@ queries filter on them, and an id that was never set is found by them.
 | `app/src/store/cardPlaces.ts` | the same for the settings of a board's cards |
 | `app/src/store/placed.ts` | the door: `placed(service, table)` wraps a generated service. A read answers with the names of today, a write puts the id beside the names, a query by a site's name asks for its earlier names too |
 | `app/src/store/placeWork.ts` | the work: one PASS over every table and the settings rows that writes what is behind. Setting up, a rename, a move, "It's now…" and a repair are all that pass; run twice, the second writes nothing. Loaded by Settings → Organisation alone |
+| `app/src/screens/orgPlaces.ts` | what the Organisation editor does with it: the setup, a rename, the × (move everything or archive), restoring, and the Unplaced items list |
+| `app/src/store/placeTree.ts` | a site's tree with a place taken out and put back, its owners and teams with it (kept on the archived row, `ben_keptjson`). Pure |
 
 The tree itself (which departments a site has, in what order, who owns
 them) stays in the settings rows, as every picker reads it; the pass keeps
-its names level. **Until the setup has run** (`ben_placessetat` on the
+its names level. An address known only in part (a site everybody knows, a
+department nobody does) is brought to today's names as far down as it is
+known (`PlaceBook.known`), and stays unplaced. **Until the setup has run** (`ben_placessetat` on the
 app's row) there are no places, every one of these does nothing, and
 renaming, moving and archiving are switched off. A place is archived,
 never deleted.
@@ -1379,7 +1380,7 @@ one day or shift the card is on.
 | The card | `controls/AdvancedConditions/editor.ts`, `styles.ts` | History in narrow cells, a wide cell for the chosen day or shift, the fields beside it; blocks where the table does not fit, measured |
 | The mount | `app/src/conditions/advancedCard.ts` | Reads and writes the dated series; reads the site's patterns and teams; its own lazy chunk behind `advancedConditionsMounter()` in `cardRegistry.ts` |
 | The builder | `app/src/conditions/advancedSettings.ts` | Drawn in the card studio's "Card specific" slot; the site's tree through the tick tree |
-| Renames | `app/src/conditions/renames.ts` | A board's manifest after a rename in Organisation, called by `moveBoardsWithRenames` |
+| Renames | `app/src/store/cardPlaces.ts` | The card's site, areas and teams in the names of today, as its board is read (§3.9a) |
 
 **Where things are kept.** The card's setup is the slot's
 `advConditions` (`ADV_SETTINGS_KEY`); its states are the config field

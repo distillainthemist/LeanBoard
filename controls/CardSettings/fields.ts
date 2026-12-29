@@ -9,6 +9,7 @@ import { identityOf, idsOf, NamedThing, nameKey } from "../../shared/schema/name
 import { foundReadingsSay, lostReadingsSay, lostWords, optionIds, optionsWithIdentity, ReadingCell, takesWord } from "../../shared/schema/optionReadings";
 import { focusOnTopics, parseTopicFocus, serializeTopicFocus, TOPIC_PREFIX, TopicFocus } from "../../shared/schema/topicFocus";
 import { lostWordsList, LostWordsMenu } from "../../shared/ui/lostWords";
+import { buildTypeAhead } from "../../shared/ui/typeAhead";
 import { el } from "../../shared/ui/dom";
 import { checkItem } from "../../shared/ui/dialog";
 import { defaultPalette, paintPaletteColor, paletteColorRemoved, PaletteEntry, paletteMap, resolvePaletteColor } from "../../shared/palette";
@@ -30,6 +31,11 @@ export interface FieldHost {
   /** Rotation-focus builder (PrioritiesCard): the board's rotation topics
    *  and the org's pillars. Absent = the builder falls back to JSON. */
   rotation?: RotationContext;
+  /** The organisation's places, top to bottom (kind "place"). Absent =
+   *  not read yet, or they could not be. */
+  places?: PlaceChoice[];
+  /** The card's other settings: a place and a pillar are more than one. */
+  config?: { get: (key: string) => unknown; set: (key: string, v: unknown) => void };
   /** Charter ⛓ binding (CanvasCard on a template / initiative board):
    *  the header fields a canvas field may bind to — the app's standard
    *  fields + the template's own. Absent = the select offers a typed key. */
@@ -38,6 +44,12 @@ export interface FieldHost {
    *  now…" with (the trend card's options, 2026-12-29). Absent = the
    *  options are edited with nothing said of their readings. */
   optionWords?: OptionWordsContext;
+}
+
+export interface PlaceChoice {
+  site: string;
+  department: string;
+  area: string;
 }
 
 export interface OptionWordsContext {
@@ -904,6 +916,102 @@ export function renderPromptsField(
   return fieldWrap(spec, ta, true);
 }
 
+// ---- one place, one pillar ---------------------------------------------------------
+
+/** A box that holds ONE of a known list. What is typed only searches:
+ *  leaving the box puts back what is chosen. */
+function pickOne(spec: FieldSpec, host: FieldHost, o: { none: string; shown: () => string; search: string; list: () => { label: string; sub: string; words: string; take: () => void }[] | null; clear: () => void; lost: () => string }): HTMLElement {
+  const said = el("div", "ltk-cs-help");
+  const paint = () => {
+    ta.input.value = o.shown();
+    const lost = o.lost();
+    said.textContent = lost;
+    said.style.display = lost === "" ? "none" : "";
+  };
+  const taken = (take: () => void) => {
+    take();
+    host.onChanged();
+    paint();
+  };
+  const ta = buildTypeAhead({
+    placeholder: o.none,
+    label: spec.label,
+    listOnFocus: true,
+    keepText: true,
+    noneWords: o.search,
+    maxLocal: 50,
+    local: (ql) => {
+      const list = o.list() ?? [];
+      const words = ql.split(/[\s›]+/).filter((w) => w !== "");
+      // the box opens on what is chosen: that is not a search
+      const all = ql === o.shown().toLowerCase();
+      return [
+        ...(all || words.length === 0 ? [{ label: o.none, run: () => taken(o.clear) }] : []),
+        ...list.filter((x) => all || words.every((w) => x.words.toLowerCase().includes(w))).map((x) => ({ label: x.label, sub: x.sub, run: () => taken(x.take) })),
+      ];
+    },
+  });
+  ta.input.addEventListener("focus", () => ta.input.select());
+  ta.input.addEventListener("blur", paint);
+  ta.input.disabled = host.readOnly || o.list() === null;
+  paint();
+  const box = el("div");
+  box.append(ta.el, said);
+  return fieldWrap(spec, box);
+}
+
+function placeEditor(spec: FieldSpec, host: FieldHost): HTMLElement {
+  const at = spec.at!;
+  const c = host.config!;
+  const held = () => ({ site: asString(c.get(at.site)), department: asString(c.get(at.department)), area: at.area ? asString(c.get(at.area)) : "" });
+  const path = (p: PlaceChoice) => [p.site, p.department, p.area].filter((x) => x !== "").join(" › ");
+  const put = (p: PlaceChoice) => {
+    const or = (v: string) => (v === "" ? undefined : v);
+    c.set(at.site, or(p.site));
+    c.set(at.department, or(p.department));
+    if (at.area) c.set(at.area, or(p.area));
+    // the id of the place it was: the store finds the new one's
+    c.set(spec.key, undefined);
+  };
+  const places = host.places?.filter((p) => p.area === "" || at.area !== undefined);
+  return pickOne(spec, host, {
+    none: "This board's own place",
+    search: "No place matches.",
+    shown: () => path(held()),
+    list: () => places?.map((p) => ({ label: p.area || p.department || p.site, sub: p.department === "" ? "" : path(p), words: path(p), take: () => put(p) })) ?? null,
+    clear: () => put({ site: "", department: "", area: "" }),
+    lost: () => {
+      const h = held();
+      // a card with a department alone is on its board's own site
+      const known = path(h) === "" || !places || places.some((p) => (h.site === "" || p.site === h.site) && p.department === h.department && p.area === h.area);
+      return known ? "" : "The organisation has no such place. Choose one.";
+    },
+  });
+}
+
+function pillarEditor(spec: FieldSpec, get: Get, set: Set, host: FieldHost): HTMLElement {
+  const c = host.config!;
+  const idKey = spec.idKey!;
+  const tops = host.rotation?.pillars.filter((p) => !p.sub);
+  const chosen = () => {
+    const id = asString(c.get(idKey));
+    const name = asString(get());
+    return tops?.find((p) => p.id === id) ?? tops?.find((p) => nameKey(p.name) === nameKey(name)) ?? null;
+  };
+  const put = (id: string | undefined, name: string | undefined) => {
+    c.set(idKey, id);
+    set(name);
+  };
+  return pickOne(spec, host, {
+    none: "All pillars",
+    search: "No pillar matches.",
+    shown: () => chosen()?.name ?? asString(get()),
+    list: () => tops?.map((p) => ({ label: p.name, sub: "", words: p.name, take: () => put(p.id, p.name) })) ?? null,
+    clear: () => put(undefined, undefined),
+    lost: () => (tops && asString(get()) !== "" && chosen() === null ? "There is no such pillar now. Choose one." : ""),
+  });
+}
+
 // ---- rotation focus: topic → pillars (PrioritiesCard) ------------------------------
 
 /** One row per rotation topic (plus "No topic / ad hoc"), each a chip list
@@ -1069,6 +1177,10 @@ export function renderField(
       return captureRowsEditor(spec, get, set, host);
     case "canvasFields":
       return canvasFieldsEditor(spec, get, set, host);
+    case "place":
+      return placeEditor(spec, host);
+    case "pillar":
+      return pillarEditor(spec, get, set, host);
     case "topicPillars":
       return topicPillarsEditor(spec, get, set, host);
     case "json":

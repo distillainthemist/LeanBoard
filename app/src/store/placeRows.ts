@@ -38,7 +38,7 @@ export const PLACE_TABLES = {
   boards: { key: "ben_ltkboardid", one: "meeting", many: "meetings", levels: ["site", "department", "area", "team"], texts: ["ben_occurrencesettings"], cards: "ben_manifestjson" },
   people: { key: "ben_ltkpeopleid", one: "person", many: "people", levels: ["site", "department", "area", "team"] },
   messages: { key: "ben_ltkmessageid", one: "message", many: "messages", levels: FIVE },
-  marks: { key: "ben_ltkmessagemarkid", one: "message's mark", many: "messages' marks", levels: FIVE, texts: ["ben_detailjson"] },
+  marks: { key: "ben_ltkmessagemarkid", one: "message receipt", many: "message receipts", levels: FIVE, texts: ["ben_detailjson"] },
   pillars: { key: "ben_ltkpillarid", one: "pillar", many: "pillars", levels: ["company"], sites: ["ben_sitenamesjson"] },
   templates: { key: "ben_ltkinitiativetemplateid", one: "initiative template", many: "initiative templates", levels: ["company"], sites: ["ben_sitesjson"] },
   drivers: { key: "ben_ltkvaluedriverid", one: "value driver", many: "value drivers", levels: SITE },
@@ -71,8 +71,9 @@ export const finder = (book: PlaceBook): Finder => (o, id) => book.placeOf(o, id
 const scopeNow = (key: string, book: PlaceBook, find: Finder): string => {
   const cut = key.indexOf("org:");
   if (cut < 0) return key;
-  const p = find(orgFromKey(key.slice(cut + 4)), "");
-  return p === null ? key : key.slice(0, cut + 4) + orgKey(book.address(p));
+  const o = orgFromKey(key.slice(cut + 4));
+  const { at } = book.known(o, "", find);
+  return at === o ? key : key.slice(0, cut + 4) + orgKey(at);
 };
 
 /** A problem's own team stands apart from the rest of its place. */
@@ -123,9 +124,9 @@ export function rowNow<T extends Row>(t: PlaceTable, row: T, book: PlaceBook): T
   // a column with nothing in it is not on the answer at all
   const o = namesOn(t, row);
   if (t.levels.some((l) => o[l] !== "")) {
-    const p = book.placeOf(o, str(row.ben_placeid));
-    if (p !== null && holds(t, p)) {
-      const a = namesOf(t, book.address(p));
+    const { at, place: p } = book.known(o, str(row.ben_placeid));
+    if (p === null || holds(t, p)) {
+      const a = namesOf(t, at);
       // a company is read from the site; one a table has no column for says nothing
       if (Object.entries(a).some(([k, v]) => v !== str(row[k]))) names = { ...a, ...rootName(t, row, o.site, str(a.ben_site)) };
     }
@@ -140,9 +141,11 @@ export function toWrite(t: PlaceTable, row: Row, book: PlaceBook, find: Finder =
   const o = namesOn(t, row);
   const texts = textsNow(t, row, book, true, find);
   const none = !t.levels.some((l) => o[l] !== "");
-  const p = none ? null : find(o, str(row.ben_placeid));
-  if (p === null || !holds(t, p)) return { row: { ...row, ...texts, ben_placeid: null }, unknown: !none };
-  return { row: { ...row, ...namesOf(t, book.address(p)), ...rootName(t, row, o.site, book.address(p).site), ...texts, ben_placeid: p.id }, unknown: false };
+  const { at, place } = none ? { at: o, place: null } : book.known(o, str(row.ben_placeid), find);
+  const p = place !== null && holds(t, place) ? place : null;
+  // the part of it that is known follows all the same
+  const names = at === o || (place !== null && p === null) ? {} : { ...namesOf(t, at), ...rootName(t, row, o.site, at.site) };
+  return { row: { ...row, ...names, ...texts, ben_placeid: p?.id ?? null }, unknown: p === null && !none };
 }
 
 /** What a row would have to be written with to be level: only the columns

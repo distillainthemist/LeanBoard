@@ -17,6 +17,7 @@ import { priorityKey } from "../../../shared/schema/actionLinks";
 import { orgRef } from "../../../shared/schema/orgAddress";
 import { APP_ROW } from "../store/config";
 import { heldAt, itsNow, keepPlaces, keepRetired, levelAll, moveEverything, placesSetUp, previewSetUp, renamePlaces, setArchived, setUp, unplaced } from "../store/placeWork";
+import { SiteTree, likeness, parseKept, putBack, takenOut } from "../store/placeTree";
 import { dropNames, placesAfresh } from "../store/places";
 
 type Row = Record<string, unknown>;
@@ -135,6 +136,15 @@ describe("a rename", () => {
     await keepPlaces();
     expect(T("ben_ltkplaces")).toHaveLength(11);
   });
+  it("of a site takes along what is lost inside it", async () => {
+    await setUp();
+    await renamePlaces([{ at: orgRef("", "Weipa"), to: "Weipa North" }]);
+    const { loadCascade } = await import("../store/priorities");
+    expect((await loadCascade("")).priorities.find((p) => p.id === "pr2")!.org).toMatchObject({ site: "Weipa North", department: "Mnng" });
+    await levelAll();
+    expect(one("ben_ltkpriorities", "g2")).toMatchObject({ ben_site: "Weipa North", ben_department: "Mnng" });
+    expect((await unplaced()).list.map((u) => [u.at.site, u.at.department])).toEqual([["Weipa North", "Mnng"]]);
+  });
   it("cut off half way is finished by the next pass, and makes no second place", async () => {
     await setUp();
     await renamePlaces([{ at: orgRef("", "Weipa", "Mining"), to: "Mine" }]);
@@ -174,6 +184,35 @@ describe("moving everything, and archiving", () => {
     expect(json(one("ben_ltksitesettingses", "s1").ben_departments)).toHaveLength(2);
     await setArchived(mining.place, true, "{}");
     expect((await placesAfresh()).gone(await place("Weipa", "Mining", "Crush"))).toBe(true);
+  });
+});
+
+describe("a tree with a place taken out and put back", () => {
+  const owner = (who: string) => ({ whoId: who, who });
+  const tree = (): SiteTree => ({
+    departments: [{ department: "Mining", areas: ["Bake", "Crush"] }, { department: "Port", areas: [] }],
+    owners: { site: owner("s"), departments: { Mining: owner("m") }, areas: { "Mining/Bake": owner("b") } },
+    teams: [{ department: "Mining", area: "Bake", team: "Red", owners: [], pattern: "rp1", place: "A" }],
+  });
+  it("comes back with its areas, its teams and who owned them", () => {
+    const { tree: without, kept } = takenOut(tree(), orgRef("", "Weipa", "Mining"));
+    expect(without.departments).toEqual([{ department: "Port", areas: [] }]);
+    expect([without.owners.departments, without.owners.areas, without.teams]).toEqual([{}, {}, []]);
+    const back = putBack(without, orgRef("", "Weipa", "Mining"), parseKept(JSON.stringify(kept))!) as SiteTree;
+    expect(back.departments[1]).toEqual({ department: "Mining", areas: ["Bake", "Crush"] });
+    expect([back.owners, back.teams]).toEqual([tree().owners, tree().teams]);
+  });
+  it("follows a department renamed meanwhile, and is refused where it cannot stand", () => {
+    const { tree: without, kept } = takenOut(tree(), orgRef("", "Weipa", "Mining", "Bake"));
+    expect(without.owners.departments).toEqual({ Mining: owner("m") });
+    const mine: SiteTree = { ...without, departments: [{ department: "Mine", areas: ["Crush"] }] };
+    const back = putBack(mine, orgRef("", "Weipa", "Mine", "Bake"), kept) as SiteTree;
+    expect([back.owners.areas, back.teams[0].department]).toEqual([{ "Mine/Bake": owner("b") }, "Mine"]);
+    expect(putBack(tree(), orgRef("", "Weipa", "Mining", "Bake"), kept)).toContain("another Bake");
+    expect(putBack({ ...without, departments: [] }, orgRef("", "Weipa", "Mining", "Bake"), kept)).toContain("not there any more");
+  });
+  it("puts the likest name first", () => {
+    expect(["Processing", "Mining", "Casting"].sort((a, b) => likeness(b, "Mnng") - likeness(a, "Mnng"))[0]).toBe("Mining");
   });
 });
 

@@ -63,13 +63,3 @@ export async function clearSiteProcessType(site: string): Promise<void> {
     putSettings(site, { ben_processtype: "" })
   );
 }
-
-/** A site rename carries its process root with it (the root term's
- *  label follows through the sync). */
-export async function renameSiteProcessRoot(from: string, to: string): Promise<void> {
-  const nodes = await listProcessNodes();
-  const roots = nodes.filter((n) => n.level === 0 && n.site.toLowerCase() === from.trim().toLowerCase());
-  const kids = nodes.filter((n) => n.site.toLowerCase() === from.trim().toLowerCase() && n.level > 0);
-  for (const r of roots) await saveProcessNode({ ...r, name: to.trim(), site: to.trim() });
-  for (const k of kids) await saveProcessNode({ ...k, site: to.trim() });
-}

@@ -54,6 +54,7 @@ export function mountPrioritiesCard(opts: CardMount): () => void {
           ...(cfg(opts, "prArea") !== "" ? { area: cfg(opts, "prArea") } : {}),
         },
         pillarName: cfg(opts, "prPillar"),
+        pillarId: cfg(opts, "prPillarId"),
         focus: focus ?? undefined,
         topic,
         view,

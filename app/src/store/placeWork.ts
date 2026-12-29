@@ -33,7 +33,7 @@ import { PRIORITY_KEY_PREFIX, orgMark } from "../../../shared/schema/actionLinks
 import { nameKey } from "../../../shared/schema/namedIds";
 import { OrgRef, orgKey, orgLevel, orgRef } from "../../../shared/schema/orgAddress";
 import { Place, PlaceBook, movedPlace, placesFor, renamed, restOf, steps } from "../../../shared/schema/places";
-import type { Finder } from "./cardPlaces";
+import { Finder, pillarIdsNow } from "./cardPlaces";
 import { APP_ROW, putSettings } from "./config";
 import { allWhere, eachTogether, eq, settle } from "./dv";
 import { PLACE_TABLES, PlaceTable, PlaceTableKey, finder, levelling, namesOn } from "./placeRows";
@@ -107,6 +107,16 @@ async function pass(book: PlaceBook, o: { dry?: boolean; find?: Finder; onProgre
   const lost = new Map<string, Unplaced>();
   o.onProgress?.("Reading what is held at each place…");
   const tables = await Promise.all(KEYS.map(async (k) => ({ k, rows: await allWhere((SERVICES[k] as Raw).getAll, undefined, selectOf(k)) })));
+  const nearest = (o: OrgRef): Place | null => {
+    const s = steps(o);
+    for (let n = s.length - 1; n > 0; n--) {
+      const up = orgRef();
+      for (const x of s.slice(0, n)) up[x.level] = x.name;
+      const p = find(up, "");
+      if (p !== null) return p;
+    }
+    return null;
+  };
   const settings = await allWhere(Ben_ltksitesettingsesService.getAll as unknown as Raw["getAll"], undefined, TREE_COLUMNS);
   const todo: { k: PlaceTableKey; id: string; fields: Row }[] = [];
   // a priority is held once at a place
@@ -131,11 +141,15 @@ async function pass(book: PlaceBook, o: { dry?: boolean; find?: Finder; onProgre
       };
       const { fields } = levelling(t, r, book, look);
       const own = namesOn(t, r);
-      const at = orgKey(own) === orgKey(orgRef()) ? null : find(own, String(r.ben_placeid ?? ""));
-      if (at !== null) {
-        const c = out.held.get(at.id) ?? {};
+      const none = orgKey(own) === orgKey(orgRef());
+      const at = none ? null : find(own, String(r.ben_placeid ?? ""));
+      // one whose place is not known is held where it is known to be: a
+      // department is not empty with something lost in it
+      const near = at ?? (none ? null : nearest(own));
+      if (near !== null) {
+        const c = out.held.get(near.id) ?? {};
         add(c, k);
-        out.held.set(at.id, c);
+        out.held.set(near.id, c);
       }
       if (Object.keys(fields).length === 0) continue;
       if (k === "assignments" && o.find && at !== null && at.id !== r.ben_placeid && heldOnce.has(`${String(r._ben_priority_value)} ${at.id}`)) {
@@ -215,6 +229,19 @@ export async function previewSetUp(onProgress?: Progress): Promise<PassResult & 
   return { ...(await pass(withAll(book, add), { dry: true, onProgress })), places: add.length };
 }
 
+/** A Priorities card that names its pillar by words alone gets the id. */
+async function pillarIds(): Promise<void> {
+  const [boards, pillars] = await Promise.all([
+    allWhere(Ben_ltkboardsService.getAll, undefined, ["ben_ltkboardid", "ben_manifestjson"]),
+    allWhere(Ben_ltkpillarsService.getAll, undefined, ["ben_pillarid", "ben_name", "ben_level"]),
+  ]);
+  const tops = pillars.filter((p) => Number(p.ben_level) === 1).map((p) => ({ id: p.ben_pillarid ?? "", name: p.ben_name ?? "" }));
+  await eachTogether(boards, async (b) => {
+    const next = pillarIdsNow(b.ben_manifestjson ?? "", tops);
+    if (next !== (b.ben_manifestjson ?? "")) settle(await Ben_ltkboardsService.update(b.ben_ltkboardid, { ben_manifestjson: next } as never), "update");
+  });
+}
+
 /** Give every place its row and every record its place. Run again, it
  *  carries on; run once more, it changes nothing. The same thing mends a
  *  copy of a name that has fallen behind. */
@@ -226,6 +253,7 @@ export async function setUp(onProgress?: Progress): Promise<PassResult & { place
     await savePlaces(add);
   }
   const r = await pass(await placesAfresh(), { onProgress });
+  await pillarIds();
   if (r.failed === 0 && !(await placesSetUp())) await putSettings(APP_ROW, { ben_placessetat: new Date().toISOString() });
   return { ...r, places: add.length };
 }

@@ -2,6 +2,7 @@
 // priorities.html): the tree with its fifth level, an area's TEAMS
 // (2026-12-15, cards proposal piece 1, stage 1).
 //   ?as=u2   sign in as someone else
+//   ?lost=1     items at places the site has no longer
 //   ?rosters=1   a pattern and four teams as they were stored before a
 //                place had an id (2026-12-29): rename one in Places
 import "../src/style.css";
@@ -42,6 +43,13 @@ void (async () => {
     });
     const t = (area: string, team: string, place: string) => ({ department: area === "Pit" ? "Mining" : "Processing", area, team, owners: [], pattern: "rp1", place });
     await saveSiteTeams("Weipa", [t("Pit", "Red", "A"), t("Pit", "Blue", "B"), t("Pit", "Green", "C"), t("Pit", "Gold", "D"), t("Wash plant", "Night owls", "C")]);
+  }
+  // ?lost=1: two priorities whose department the site has no longer, and a
+  // person at a team that is gone (2026-12-29: "Unplaced items")
+  if (new URLSearchParams(location.search).get("lost") === "1") {
+    const { Ben_ltkprioritiesService } = await import("../src/generated/services/Ben_ltkprioritiesService");
+    for (const [id, department] of [["lost1", "Minning"], ["lost2", "Minning"], ["lost3", "Old smelter"]])
+      await Ben_ltkprioritiesService.create({ ben_priorityid: id, ben_statement: `Lost ${id}`, ben_company: "", ben_site: "Weipa", ben_department: department, ben_area: "" } as never);
   }
   // ?tab=cadence opens Site cadence (the roster grids, stage 2)
   mountSettings(document.getElementById("host")!, new URLSearchParams(location.search).get("tab") ?? "org");

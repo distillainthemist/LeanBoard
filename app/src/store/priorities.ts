@@ -34,7 +34,6 @@ import {
   followsOf,
   parseSiteNames,
   serializeSiteNames,
-  siteNamesAfterRename,
   withSiteName,
 } from "../priorities/model";
 import { allWhere, eq } from "./dv";
@@ -163,20 +162,6 @@ export async function saveSitePillarNames(site: string, labels: Record<string, s
     if (!(row.ben_pillarid in labels)) continue;
     const was = parseSiteNames(row.ben_sitenamesjson);
     const now = withSiteName(was, site, labels[row.ben_pillarid], row.ben_name ?? "");
-    if (serializeSiteNames(now) === serializeSiteNames(was)) continue;
-    settle(await Ben_ltkpillarsService.update(row.ben_ltkpillarid, { ben_sitenamesjson: serializeSiteNames(now) } as never), "pillar site names");
-    n += 1;
-  }
-  return n;
-}
-
-/** A site was renamed in Organisation: its names for the pillars follow. */
-export async function renameSiteInPillarNames(from: string, to: string): Promise<number> {
-  const rows = await allWhere(Ben_ltkpillarsService.getAll);
-  let n = 0;
-  for (const row of rows) {
-    const was = parseSiteNames(row.ben_sitenamesjson);
-    const now = siteNamesAfterRename(was, from, to);
     if (serializeSiteNames(now) === serializeSiteNames(was)) continue;
     settle(await Ben_ltkpillarsService.update(row.ben_ltkpillarid, { ben_sitenamesjson: serializeSiteNames(now) } as never), "pillar site names");
     n += 1;

@@ -189,13 +189,32 @@ export class PlaceBook {
     return this.named(o);
   }
 
-  /** An address in the names of today. One that means no place stands as
-   *  it is, the same object. */
+  /** An address in the names of today AS FAR DOWN AS IT IS KNOWN: an item
+   *  at a department nobody knows still follows its site when the site is
+   *  renamed, or it would leave the site's screens. `place` is null
+   *  unless the whole address is known. The same object when nothing is
+   *  behind. */
+  known(o: OrgRef, id: string, find: (o: OrgRef, id: string) => Place | null = (a, i) => this.placeOf(a, i)): { at: OrgRef; place: Place | null } {
+    const as = (a: OrgRef, place: Place | null) => ({ at: orgKey(a) === orgKey(o) ? o : a, place });
+    const whole = find(o, id);
+    if (whole !== null) return as(this.address(whole), whole);
+    const s = steps(o);
+    for (let n = s.length - 1; n > 0; n--) {
+      const up = orgRef();
+      for (const x of s.slice(0, n)) up[x.level] = x.name;
+      const head = find(up, "");
+      if (head === null) continue;
+      const a = this.address(head);
+      // moved up a level, there is nothing for the rest to stand under
+      if (ORG_LEVELS.indexOf(head.level) < ORG_LEVELS.indexOf(s[n - 1].level)) return as(a, head);
+      for (const x of s.slice(n)) if (a[x.level] === "") a[x.level] = x.name;
+      return as(a, null);
+    }
+    return { at: o, place: null };
+  }
+
   now(o: OrgRef, id?: string | null): OrgRef {
-    const p = this.placeOf(o, id);
-    if (p === null) return o;
-    const a = this.address(p);
-    return orgKey(a) === orgKey(o) ? o : a;
+    return this.known(o, id ?? "").at;
   }
 
   /** The same for a stored key ("company|site|…"). */
@@ -272,8 +291,9 @@ export function placesIn(value: unknown, book: PlaceBook, each?: (o: OrgRef, id:
   const placed = (o: OrgRef, id: string): Place | null => each?.(o, id) ?? book.placeOf(o, id);
   const key = (k: string): string => {
     if (!KEY_SHAPE.test(k)) return k;
-    const p = placed(orgFromKey(k), "");
-    return p === null ? k : orgKey(book.address(p));
+    const o = orgFromKey(k);
+    const { at } = book.known(o, "", placed);
+    return at === o ? k : orgKey(at);
   };
   const walk = (v: unknown): unknown => {
     if (typeof v === "string") return key(v);
@@ -286,10 +306,9 @@ export function placesIn(value: unknown, book: PlaceBook, each?: (o: OrgRef, id:
     let next: Record<string, unknown> = o;
     const at = refIn(o);
     if (at !== null) {
-      const p = placed(at, typeof o.placeId === "string" ? o.placeId : "");
-      if (p !== null) {
-        const a = book.address(p);
-        const over: Record<string, unknown> = { placeId: p.id };
+      const { at: a, place: p } = book.known(at, typeof o.placeId === "string" ? o.placeId : "", placed);
+      if (p !== null || a !== at) {
+        const over: Record<string, unknown> = p !== null ? { placeId: p.id } : {};
         for (const l of ORG_LEVELS) if (typeof o[l] === "string" || (a[l] !== "" && l !== "company")) over[l] = a[l];
         if (Object.entries(over).some(([k, x]) => o[k] !== x)) next = { ...o, ...over };
       }

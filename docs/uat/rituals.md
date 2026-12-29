@@ -362,7 +362,7 @@ steps:
 2. Choose the rostered team under Team. On Cadence choose a shiftly cadence, and read "Shift roster".
 3. Finish and save. Open the board and read its scheduler across a full turn of the roster.
 4. Settings → Site cadence. Read the pattern's line and hover it. Move the team to another place in the grid, and save. Read the board's scheduler.
-5. Settings → Organisation. Rename the team, then rename its area. Save. Open the ritual's settings and read Organisation, then the scheduler.
+5. (Places set up, UAT-SET-048.) Settings → Organisation. Rename the team, then rename its area. Save. Open the ritual's settings and read Organisation, then the scheduler.
 6. In the ritual's settings set Team back to "Whole area" and save. Read the scheduler.
 7. Set Team to the team with no roster, and read "Shift roster" on Cadence.
 expected: step 1 a Team select appears once an area that has teams is chosen, reading "Whole area" with the area's teams under it; changing the area clears it; step 2 "Shift roster" is not a select: it reads the pattern's name and the team's place, and says the board is the team's own and runs on the team's shifts; step 3 only the occurrences when that team's place is on shift are listed; step 4 the pattern counts the meeting; after the move the scheduler lists the occurrences of the team's NEW place, with nothing changed in the meeting; an occurrence already held stays listed whatever its place; step 5 Organisation shows the new area and the new team name, and the scheduler is unchanged — the board kept its team through both renames; step 6 the scheduler lists every place's occurrences, as a board the area's teams share; step 7 "Shift roster" is the ordinary select of the site's rosters
@@ -721,13 +721,13 @@ expected: step 1 each row is a block headed by its area and row with the crew on
 
 ### UAT-RIT-054 — The card follows a rename in Organisation
 persona: superadmin
-modules: conditions/renames.ts store/boards.ts controls/AdvancedConditions/types.ts conditions/advancedSettings.ts
-preconditions: the card of UAT-RIT-049 with marks made; Settings → Organisation open for its site
+modules: store/cardPlaces.ts store/placed.ts store/boards.ts controls/AdvancedConditions/types.ts conditions/advancedSettings.ts
+preconditions: places are set up (UAT-SET-048); the card of UAT-RIT-049 with marks made; Settings → Organisation open for its site
 steps:
 1. Rename one of the card's areas and save.
 2. Open the board and the card. Read its headings and its marks.
 3. Edit the card and open "Choose areas…".
-4. In Organisation remove the other area (or one with no people in it that the card holds), and save. Edit the card and read its settings.
+4. In Organisation press × on the other area (or one with nothing in it that the card holds), and archive it. Edit the card and read its settings.
 expected: step 2 the heading has the area's new name and every mark made under the old name is still there; step 3 the renamed area is ticked in the tree under its new name; step 4 the removed area's box stays in the list and says it is no longer in Organisation and that its history stays on the card; it goes only when its × is pressed
 
 ## Journey 9 — The Capture list (issue review 2026-12-21, issue 1)
@@ -1071,3 +1071,16 @@ steps:
 3. In the meeting's settings type over the other topic and press "It's a new topic". Save the meeting.
 4. Open the card's settings again and read the line under Rotation focus. Press "It's now…", choose a topic and save.
 expected: step 1 the line gives the old and the new wording, and what you type is never interrupted; step 2 the reworded topic has the pillars it had; step 3 the line goes; step 4 a line says which pillars the old topic showed, and after your answer the topic you chose has them
+
+### UAT-RIT-085 — A card's organisation and pillar are chosen from a list
+persona: owner
+modules: controls/CardSettings/fields.ts controls/CardSettings/registry.ts screens/cardStudio.ts store/cardPlaces.ts priorities/prioritiesCard.ts improvement/ganttCard.ts
+preconditions: places are set up (UAT-SET-048); a meeting's board with a Priorities card and an Initiatives Gantt card
+steps:
+1. Open the Priorities card's settings → Card specific. Press into Organisation and read the list. Type part of a department's name and press Enter.
+2. Press into Pillar filter and choose a pillar. Save, and open the card.
+3. Type something into Organisation that is no place and press outside the box.
+4. Do step 1 on the Gantt card. Save.
+5. In Organisation rename that department, and in Settings → Priorities rename that pillar. Open both cards.
+6. Choose "This board's own place" on both and save.
+expected: step 1 the list starts with "This board's own place", then every site, department and area; the preview follows the choice; step 2 the card shows that department and that pillar; step 3 the box goes back to what was chosen; step 4 the Gantt's list has sites and departments and no areas; step 5 both cards still show the same department and pillar, under the new names; step 6 both show the board's own organisation

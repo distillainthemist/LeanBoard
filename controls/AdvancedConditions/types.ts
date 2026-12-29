@@ -19,7 +19,6 @@
 
 import { Envelope, ParsedEnvelope, parseEnvelope, serializeEnvelope } from "../../shared/schema/envelope";
 import { crewOnShift, DAY_LABELS, MONTH_LABELS, parseLocalDate, parseRosterPattern, RosterBlock } from "../../shared/schema/recurrence";
-import { PlaceRename, placeAfterRenames } from "../../shared/schema/teams";
 import { ListOption, parseListOptions } from "../CaptureCard/types";
 import type { CanvasValue } from "../CanvasCard/types";
 
@@ -368,30 +367,6 @@ export function rowTitle(row: AdvRow, fallback = ""): string {
   if (row.name !== "") return row.name;
   if (row.kind === "team") return row.team;
   return fallback;
-}
-
-/** The settings after a run of renames made in Organisation (plan, D1):
- *  a department, an area or a team. The SAME object when nothing moved. */
-export function configAfterRenames(cfg: AdvConfig, renames: PlaceRename[]): AdvConfig {
-  if (cfg.site === "" || renames.length === 0) return cfg;
-  let moved = false;
-  const groups = cfg.groups.map((g) => {
-    const at = placeAfterRenames({ site: cfg.site, department: g.department, area: g.area, team: "" }, renames);
-    let rowsMoved = false;
-    const rows = g.rows.map((r) => {
-      if (r.kind !== "team" || r.team === "") return r;
-      // the team is found where its area WAS, and the log is applied in
-      // order: an area renamed first carries its teams with it
-      const to = placeAfterRenames({ site: cfg.site, department: g.department, area: g.area, team: r.team }, renames);
-      if (to.team === r.team) return r;
-      rowsMoved = true;
-      return { ...r, team: to.team };
-    });
-    if (at.department === g.department && at.area === g.area && !rowsMoved) return g;
-    moved = true;
-    return { ...g, department: at.department, area: at.area, rows };
-  });
-  return moved ? { ...cfg, groups } : cfg;
 }
 
 // ---- days and shifts ----------------------------------------------------

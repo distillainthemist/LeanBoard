@@ -178,6 +178,8 @@ export interface PrioritiesMountOpts {
     mode: "tile" | "focused";
     org?: Partial<OrgRef>;
     pillarName?: string;
+    /** Its id: a pillar renamed since is found by it. */
+    pillarId?: string;
     /** Rotation focus (P4): pillar / sub-pillar ids in focus for this
      *  occurrence's topic; wins over pillarName. */
     focus?: string[];
@@ -377,7 +379,7 @@ export function mountPriorities(parent: HTMLElement, opts: PrioritiesMountOpts =
     const sessionOrg = session?.org ? orgFromKey(session.org) : null;
     const sessionPri = card ? null : prioritiesView();
     const startOrg = cardOrg() ?? linkOrg ?? (sessionOrg && orgInTree(tree, sessionOrg) ? sessionOrg : null) ?? mySite ?? firstSite;
-    const cardL1 = card?.pillarName ? (data0Pillars: Pillar[]) => data0Pillars.find((x) => x.level === 1 && x.name.toLowerCase() === card.pillarName!.toLowerCase())?.id ?? null : null;
+    const cardL1 = card?.pillarName ? (data0Pillars: Pillar[]) => (data0Pillars.find((x) => x.level === 1 && x.id === card.pillarId) ?? data0Pillars.find((x) => x.level === 1 && x.name.toLowerCase() === card.pillarName!.toLowerCase()))?.id ?? null : null;
     const state: ScreenState = {
       org: startOrg,
       l1: sessionPri?.l1 ?? null,

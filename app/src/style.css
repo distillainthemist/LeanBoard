@@ -1339,6 +1339,7 @@ input[type="color"].app-color:disabled { opacity: 0.4; cursor: default; }
 .app-org-row .app-input { flex: 1 1 130px; min-width: 0; }
 .app-org-row input[type="time"].app-input { flex: 0 1 auto; min-width: 90px; }
 .app-org-x { border: none; background: none; cursor: pointer; color: #b3261e; font-size: 14px; }
+.app-org-x:disabled, .app-org-edit:disabled { opacity: 0.3; cursor: default; }
 
 /* departments & areas: cards with drag-to-reorder */
 .app-dept-list { display: flex; flex-direction: column; gap: 8px; max-width: 560px; }
@@ -2045,7 +2046,9 @@ input[type="color"].app-color:disabled { opacity: 0.4; cursor: default; }
 .app-docs-orphansel { width: auto; min-width: 120px; max-width: 240px; min-height: 26px; padding: 0 8px; font-size: 12px; }
 .app-docs-orphansel-on { border-color: var(--app-accent, #2563eb); color: var(--app-accent, #2563eb); }
 /* write-through outcome lines (term-store-proposal §8) */
-.app-org-termpush { margin: 0 0 8px; padding: 6px 10px; background: #f6f5f2; border-radius: 8px; }
+/* said over the page, wherever on it the person is: a place is restored at
+   its foot (2026-12-29) */
+.app-org-termpush { position: sticky; top: 8px; z-index: 5; margin: 0 0 8px; padding: 6px 10px; background: #f6f5f2; border: 1px solid #d9d3c8; border-radius: 8px; }
 .app-proc-termpush { margin-top: 6px; min-height: 15px; }
 .app-docs-ampfold > summary { cursor: pointer; }
 .app-docs-alignset { border: 1px solid #e4dfd6; border-radius: 10px; padding: 10px 14px; margin: 8px 0; display: flex; flex-direction: column; gap: 4px; }
@@ -4276,6 +4279,9 @@ button.app-cp-card-held { opacity: 0.72; }
 .app-site-archive { font-size: 12px; min-height: 30px; }
 /* the org stamps on open actions: a line and one tool (2026-11-25) */
 .app-org-stamps { margin-top: 14px; display: flex; align-items: center; justify-content: space-between; gap: 12px; flex-wrap: wrap; padding: 8px 12px; border: 1px solid #ece8e0; border-radius: 8px; }
+.app-org-setup { margin: 0 0 12px; }
+.app-org-unplaced { margin: 8px 0 0; }
+.app-org-unplaced .ltk-lost-row { flex-wrap: wrap; }
 .app-org-archived { margin-top: 14px; padding: 8px 12px; border: 1px dashed #d9d3c8; border-radius: 8px; font-size: 13px; }
 .app-org-archived summary { cursor: pointer; font-weight: 600; color: #6d675c; }
 .app-org-archived-row { display: flex; align-items: center; gap: 10px; padding: 6px 0; }

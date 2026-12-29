@@ -26,7 +26,7 @@ import {
   policyOnPick,
   THEME_FIELDS,
 } from "./registry";
-import { renderField, renderPromptsField, FieldHost, labelRow, RotationContext, BindingContext, OptionWordsContext } from "./fields";
+import { renderField, renderPromptsField, FieldHost, labelRow, RotationContext, PlaceChoice, BindingContext, OptionWordsContext } from "./fields";
 import { BoardRef, BoardRefCard, SettingsDraft, ThemeDraft, emptyDraft } from "./types";
 import { CARDSETTINGS_CSS } from "./styles";
 
@@ -86,6 +86,7 @@ export class CardSettingsEditor {
   private titlePalette: PaletteEntry[] = defaultTitlePalette();
   /** Rotation-focus context (PrioritiesCard): board topics + org pillars. */
   private rotation: RotationContext | null = null;
+  private places: PlaceChoice[] | null = null;
   private optionWords: OptionWordsContext | null = null;
   private bindings: BindingContext | null = null;
   /** Which properties tab is showing. */
@@ -179,6 +180,12 @@ export class CardSettingsEditor {
    *  PrioritiesCard's Rotation focus builder. */
   setRotationContext(ctx: RotationContext | null): void {
     this.rotation = ctx;
+    this.render();
+  }
+
+  /** The organisation's places, for a card that names one. */
+  setPlaces(places: PlaceChoice[]): void {
+    this.places = places;
     this.render();
   }
 
@@ -319,6 +326,14 @@ export class CardSettingsEditor {
       palette: this.palette,
       titlePalette: this.titlePalette,
       rotation: this.rotation ?? undefined,
+      places: this.places ?? undefined,
+      config: {
+        get: (key) => this.draft.config[key],
+        set: (key, v) => {
+          if (v === undefined) delete this.draft.config[key];
+          else this.draft.config[key] = v;
+        },
+      },
       optionWords: this.optionWords ?? undefined,
       bindings: this.bindings ?? undefined,
       onChanged: () => this.commit(),

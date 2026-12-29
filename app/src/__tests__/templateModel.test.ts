@@ -11,7 +11,6 @@ import {
   sitesKept,
   sitesOnOffer,
   templateOffered,
-  templateSitesAfterRename,
   templateSitesWords,
   parseFields,
   parseMetrics,
@@ -203,10 +202,6 @@ describe("a template's sites", () => {
     expect(parseTemplateSites("{not json")).toEqual([]);
     expect(parseTemplateSites('["Weipa", "weipa ", 7, ""]')).toEqual(["Weipa"]);
   });
-  it("follows a site renamed in Organisation, and leaves the others", () => {
-    expect(templateSitesAfterRename(["Weipa", "Yarwun"], "weipa", "Weipa Operations")).toEqual(["Weipa Operations", "Yarwun"]);
-    expect(templateSitesAfterRename(["Yarwun"], "Weipa", "X")).toEqual(["Yarwun"]);
-  });
   it("the wizard offers its company's sites, and a company change drops another company's ticks", () => {
     const co = { Weipa: "PacOps", Yarwun: "PacOps", "Bell Bay": "Atlantic" };
     expect(sitesOnOffer("PacOps", co)).toEqual(["Weipa", "Yarwun"]);
@@ -219,9 +214,5 @@ describe("a template's sites", () => {
     expect(tabSrc).toContain('templates.filter((t) => templateOffered(t, { company: scope.company || siteCo[me?.site ?? ""] || "", site: scope.site || (me?.site ?? "") }))');
     expect(makeSrc).toContain("templates.filter((t) => !t.singleAction && templateOffered(t, { company, site: p.org.site }))");
     for (const src of [tabSrc, makeSrc]) expect(src).not.toMatch(/t\.company === "" \|\| t\.company ===/);
-  });
-  it("a rename of a site reaches the templates, one column from the row as it stands", () => {
-    expect(orgSrc).toContain("m.renameSiteInTemplates(site, name)");
-    expect(storeSrc).toMatch(/Ben_ltkinitiativetemplatesService\.update\(r\.ben_ltkinitiativetemplateid, \{ ben_sitesjson: serializeTemplateSites\(now\) \}/);
   });
 });

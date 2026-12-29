@@ -8,6 +8,7 @@
 //
 // Pure.
 
+import { nameKey } from "../../../shared/schema/namedIds";
 import { OrgLevel, OrgRef, orgRef } from "../../../shared/schema/orgAddress";
 import { Place, PlaceBook } from "../../../shared/schema/places";
 
@@ -35,10 +36,9 @@ function onePlace(config: Obj, book: PlaceBook, find: Finder, site: string): Obj
     // a card with no site of its own is on its board's
     const own = o.site === "";
     if (own) o.site = site;
-    const p = find(o, str(config[f.id]));
-    if (p === null || !(p.level in f.at)) continue;
-    const a = book.address(p);
-    const next: Obj = { [f.id]: p.id };
+    const { at: a, place: p } = book.known(o, str(config[f.id]), find);
+    if (p === null ? a === o : !(p.level in f.at)) continue;
+    const next: Obj = p === null ? {} : { [f.id]: p.id };
     for (const [l, k] of held) next[k] = l === "site" && own && a.site === site ? "" : a[l];
     if (Object.entries(next).some(([k, v]) => v !== (config[k] ?? ""))) out = { ...out, ...next };
   }
@@ -52,7 +52,7 @@ function conditions(cfg: Obj, book: PlaceBook, find: Finder, boardSite: string):
   const groups = (Array.isArray(cfg.groups) ? cfg.groups : []).map((g: unknown) => {
     if (!isObj(g)) return g;
     const o = orgRef("", site, str(g.department), str(g.area));
-    const p = find(o, "");
+    const { at: a } = book.known(o, "", find);
     const rows = (Array.isArray(g.rows) ? g.rows : []).map((r: unknown) => {
       if (!isObj(r) || r.kind !== "team" || str(r.team) === "") return r;
       const t = find({ ...o, team: str(r.team) }, "");
@@ -60,8 +60,6 @@ function conditions(cfg: Obj, book: PlaceBook, find: Finder, boardSite: string):
       moved = true;
       return { ...r, team: t.name };
     });
-    if (p === null) return rows.some((r, i) => r !== (g.rows as unknown[])[i]) ? { ...g, rows } : g;
-    const a = book.address(p);
     if (a.department === str(g.department) && a.area === str(g.area)) return rows.some((r, i) => r !== (g.rows as unknown[])[i]) ? { ...g, rows } : g;
     moved = true;
     return { ...g, department: a.department, area: a.area, rows };
@@ -69,10 +67,9 @@ function conditions(cfg: Obj, book: PlaceBook, find: Finder, boardSite: string):
   return moved ? { ...cfg, ...(str(cfg.site) !== "" && at?.level === "site" ? { site: at.name } : {}), groups } : cfg;
 }
 
-/** A stored manifest with its cards' places as they are called today. The
- *  same text when nothing is behind, or it cannot be read. */
-export function manifestNow(raw: string, book: PlaceBook, find: Finder, site: string): string {
-  if (!["prSite", "prDepartment", "prArea", "prPlace", "gxSite", "gxDepartment", "gxPlace", ADV].some((k) => raw.includes(k))) return raw;
+/** Every card's settings, changed by `f`; the same text when it changes
+ *  nothing, or cannot be read. */
+function eachCard(raw: string, f: (was: Obj) => Obj): string {
   let manifest: unknown;
   try {
     manifest = JSON.parse(raw);
@@ -93,19 +90,41 @@ export function manifestNow(raw: string, book: PlaceBook, find: Finder, site: st
         continue;
       }
       if (!isObj(was)) continue;
-      let now: Obj = was;
-      if (isObj(now.config)) {
-        const config = onePlace(now.config, book, find, site);
-        if (config !== now.config) now = { ...now, config };
-      }
-      if (isObj(now[ADV])) {
-        const adv = conditions(now[ADV] as Obj, book, find, site);
-        if (adv !== now[ADV]) now = { ...now, [ADV]: adv };
-      }
+      const now = f(was);
       if (now === was) continue;
       slot.settingsJSON = asText ? JSON.stringify(now) : now;
       moved = true;
     }
   }
   return moved ? JSON.stringify(manifest) : raw;
+}
+
+/** The Priorities card's own pillar, chosen by its words before
+ *  2026-12-29: the id of the pillar called that goes beside them. */
+export function pillarIdsNow(raw: string, pillars: { id: string; name: string }[]): string {
+  if (!raw.includes("prPillar")) return raw;
+  return eachCard(raw, (was) => {
+    const c = was.config;
+    if (!isObj(c) || str(c.prPillar) === "" || str(c.prPillarId) !== "") return was;
+    const p = pillars.find((x) => nameKey(x.name) === nameKey(str(c.prPillar)));
+    return p === undefined ? was : { ...was, config: { ...c, prPillarId: p.id } };
+  });
+}
+
+/** A stored manifest with its cards' places as they are called today. The
+ *  same text when nothing is behind, or it cannot be read. */
+export function manifestNow(raw: string, book: PlaceBook, find: Finder, site: string): string {
+  if (!["prSite", "prDepartment", "prArea", "prPlace", "gxSite", "gxDepartment", "gxPlace", ADV].some((k) => raw.includes(k))) return raw;
+  return eachCard(raw, (was) => {
+    let now = was;
+    if (isObj(now.config)) {
+      const config = onePlace(now.config, book, find, site);
+      if (config !== now.config) now = { ...now, config };
+    }
+    if (isObj(now[ADV])) {
+      const adv = conditions(now[ADV] as Obj, book, find, site);
+      if (adv !== now[ADV]) now = { ...now, [ADV]: adv };
+    }
+    return now;
+  });
 }

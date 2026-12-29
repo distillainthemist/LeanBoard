@@ -5091,13 +5091,13 @@
         "Choose the rostered team under Team. On Cadence choose a shiftly cadence, and read \"Shift roster\".",
         "Finish and save. Open the board and read its scheduler across a full turn of the roster.",
         "Settings → Site cadence. Read the pattern's line and hover it. Move the team to another place in the grid, and save. Read the board's scheduler.",
-        "Settings → Organisation. Rename the team, then rename its area. Save. Open the ritual's settings and read Organisation, then the scheduler.",
+        "(Places set up, UAT-SET-048.) Settings → Organisation. Rename the team, then rename its area. Save. Open the ritual's settings and read Organisation, then the scheduler.",
         "In the ritual's settings set Team back to \"Whole area\" and save. Read the scheduler.",
         "Set Team to the team with no roster, and read \"Shift roster\" on Cadence."
        ],
        "expected": "step 1 a Team select appears once an area that has teams is chosen, reading \"Whole area\" with the area's teams under it; changing the area clears it; step 2 \"Shift roster\" is not a select: it reads the pattern's name and the team's place, and says the board is the team's own and runs on the team's shifts; step 3 only the occurrences when that team's place is on shift are listed; step 4 the pattern counts the meeting; after the move the scheduler lists the occurrences of the team's NEW place, with nothing changed in the meeting; an occurrence already held stays listed whatever its place; step 5 Organisation shows the new area and the new team name, and the scheduler is unchanged — the board kept its team through both renames; step 6 the scheduler lists every place's occurrences, as a board the area's teams share; step 7 \"Shift roster\" is the ordinary select of the site's rosters",
-       "hash": "23e41415",
-       "changed": "2026-12-15"
+       "hash": "65d3c98d",
+       "changed": "2026-12-29"
       },
       {
        "id": "UAT-RIT-032",
@@ -5757,21 +5757,22 @@
        "journey": "Journey 8 — The Advanced winning conditions card (docs/advanced-conditions-plan-2026-12-21.md)",
        "persona": "superadmin",
        "modules": [
-        "conditions/renames.ts",
+        "store/cardPlaces.ts",
+        "store/placed.ts",
         "store/boards.ts",
         "controls/AdvancedConditions/types.ts",
         "conditions/advancedSettings.ts"
        ],
-       "preconditions": "the card of UAT-RIT-049 with marks made; Settings → Organisation open for its site",
+       "preconditions": "places are set up (UAT-SET-048); the card of UAT-RIT-049 with marks made; Settings → Organisation open for its site",
        "steps": [
         "Rename one of the card's areas and save.",
         "Open the board and the card. Read its headings and its marks.",
         "Edit the card and open \"Choose areas…\".",
-        "In Organisation remove the other area (or one with no people in it that the card holds), and save. Edit the card and read its settings."
+        "In Organisation press × on the other area (or one with nothing in it that the card holds), and archive it. Edit the card and read its settings."
        ],
        "expected": "step 2 the heading has the area's new name and every mark made under the old name is still there; step 3 the renamed area is ticked in the tree under its new name; step 4 the removed area's box stays in the list and says it is no longer in Organisation and that its history stays on the card; it goes only when its × is pressed",
-       "hash": "9a2f8647",
-       "changed": "2026-12-21"
+       "hash": "b72f6776",
+       "changed": "2026-12-29"
       }
      ]
     },
@@ -6440,6 +6441,32 @@
        ],
        "expected": "step 1 the line gives the old and the new wording, and what you type is never interrupted; step 2 the reworded topic has the pillars it had; step 3 the line goes; step 4 a line says which pillars the old topic showed, and after your answer the topic you chose has them",
        "hash": "a47a2c50",
+       "changed": "2026-12-29"
+      },
+      {
+       "id": "UAT-RIT-085",
+       "title": "A card's organisation and pillar are chosen from a list",
+       "journey": "Journey 9 — The Capture list (issue review 2026-12-21, issue 1)",
+       "persona": "owner",
+       "modules": [
+        "controls/CardSettings/fields.ts",
+        "controls/CardSettings/registry.ts",
+        "screens/cardStudio.ts",
+        "store/cardPlaces.ts",
+        "priorities/prioritiesCard.ts",
+        "improvement/ganttCard.ts"
+       ],
+       "preconditions": "places are set up (UAT-SET-048); a meeting's board with a Priorities card and an Initiatives Gantt card",
+       "steps": [
+        "Open the Priorities card's settings → Card specific. Press into Organisation and read the list. Type part of a department's name and press Enter.",
+        "Press into Pillar filter and choose a pillar. Save, and open the card.",
+        "Type something into Organisation that is no place and press outside the box.",
+        "Do step 1 on the Gantt card. Save.",
+        "In Organisation rename that department, and in Settings → Priorities rename that pillar. Open both cards.",
+        "Choose \"This board's own place\" on both and save."
+       ],
+       "expected": "step 1 the list starts with \"This board's own place\", then every site, department and area; the preview follows the choice; step 2 the card shows that department and that pillar; step 3 the box goes back to what was chosen; step 4 the Gantt's list has sites and departments and no areas; step 5 both cards still show the same department and pillar, under the new names; step 6 both show the board's own organisation",
+       "hash": "2bc45086",
        "changed": "2026-12-29"
       }
      ]
@@ -11315,7 +11342,7 @@
         "store/mappers.ts",
         "people/importTeam.ts"
        ],
-       "preconditions": "you are a site admin of a site with a department that has two areas; the first area has two teams, the second has one; one person of your site sits in no area",
+       "preconditions": "places are set up (UAT-SET-048); you are a site admin of a site with a department that has two areas; the first area has two teams, the second has one; one person of your site sits in no area",
        "steps": [
         "Settings → Users. Read the column headings, and that person's row.",
         "On their row choose the department, then the first area, then one of its teams.",
@@ -11325,8 +11352,8 @@
         "Settings → My profile. Read the fields, and choose an area and a team for yourself. Save."
        ],
        "expected": "step 1 the column that read \"Crew\" reads \"Team\"; with no area chosen the Team select is greyed and empty; step 2 Team offers the teams of the chosen area and no others; the choice is kept as it is made; step 3 the team is cleared, and Team now offers the second area's team; step 4 the row is as you left it; step 5 the person's row shows the area's new name and the team's new name, whichever was renamed first; step 6 the fourth field reads \"Team\", with nothing written under it; it offers the teams of the area chosen above it and empties when the site, department or area changes",
-       "hash": "937bd71c",
-       "changed": "2026-12-15"
+       "hash": "21322caf",
+       "changed": "2026-12-29"
       },
       {
        "id": "UAT-SET-037",
@@ -11592,6 +11619,112 @@
        ],
        "expected": "step 1 the column takes the new name and its teams stay in it; step 2 the team's roster reads the new name, the team's board still lists only its own shifts, and the meeting's schedule shows the new name on that place's shifts; step 3 a line names each team whose place is no longer there; step 4 the team is on the place you chose and the line is gone; step 5 each team moves with its place's name",
        "hash": "62d96bde",
+       "changed": "2026-12-29"
+      },
+      {
+       "id": "UAT-SET-048",
+       "title": "Every place is given an id",
+       "journey": "Journey 11 — Document roles (issue review 2026-12-17)",
+       "persona": "superadmin",
+       "modules": [
+        "screens/orgPlaces.ts",
+        "screens/settingsOrg.ts",
+        "store/placeWork.ts",
+        "store/placed.ts",
+        "store/placeRows.ts",
+        "store/places.ts",
+        "store/placeSettings.ts",
+        "shared/schema/places.ts"
+       ],
+       "preconditions": "an environment where places have not been set up; the solution that brings the places table is imported",
+       "steps": [
+        "Settings → Organisation. Read the box at the top. Rest the pointer on a department's pencil and on its ×.",
+        "Press \"Set up places…\". Read what it will do. Press Cancel, and open Priorities, a meeting and Users.",
+        "Press \"Set up places…\" again and press Run. Wait for the line that says Done.",
+        "Read the box at the foot of the page. Press \"Check for unplaced items\".",
+        "Open Home, Priorities, Improvement, Documents, a meeting's board and Users."
+       ],
+       "expected": "step 1 the box says renaming, moving and archiving are off until every place has an id; the pencil and × are greyed and say why; step 2 the message says how many places get an id, how many items are linked, and how many items name a place the organisation does not have; after Cancel nothing has changed; step 3 it says how many places and items were done, the box at the top goes, and the pencils and × can be pressed; step 4 it lists each old name with how many items are under it, or says that every item has its place; step 5 every screen shows what it showed before",
+       "hash": "de4d2982",
+       "changed": "2026-12-29"
+      },
+      {
+       "id": "UAT-SET-049",
+       "title": "A renamed place takes everything with it",
+       "journey": "Journey 11 — Document roles (issue review 2026-12-17)",
+       "persona": "superadmin",
+       "modules": [
+        "screens/orgPlaces.ts",
+        "screens/settingsOrg.ts",
+        "screens/orgTeams.ts",
+        "store/placeWork.ts",
+        "store/placed.ts",
+        "store/placeRows.ts",
+        "store/placeSettings.ts",
+        "shared/schema/places.ts",
+        "store/actions.ts",
+        "priorities/prioritiesScreen.ts"
+       ],
+       "preconditions": "places are set up (UAT-SET-048); a department with an area and a team, and at that department: a priority with an action raised on it, an initiative, a problem, a message, a meeting, a person, a value driver at its site; a copied link to the department's Priorities view",
+       "steps": [
+        "Settings → Organisation. Rename the department, its area and the team with their pencils. Save.",
+        "Open Priorities at the department, the priority and its actions. Open Improvement, the Problems and messages cards, the meeting, and Users.",
+        "Edit the meeting, change its purpose and save. Read its organisation.",
+        "Open the link you copied.",
+        "Rename the site with its pencil. Open the same screens, and Value drivers and Process.",
+        "Rename the company. Open Priorities at the company.",
+        "Give each its old name back."
+       ],
+       "expected": "step 2 every item is there under the new names, the action on its priority too; step 3 the meeting keeps the new names; step 4 the link opens the department under its new name; steps 5 and 6 nothing has gone from any screen; step 7 everything is as it was",
+       "hash": "d0fb7dea",
+       "changed": "2026-12-29"
+      },
+      {
+       "id": "UAT-SET-050",
+       "title": "A place with things in it is moved or archived, and restored",
+       "journey": "Journey 11 — Document roles (issue review 2026-12-17)",
+       "persona": "superadmin",
+       "modules": [
+        "screens/orgPlaces.ts",
+        "store/placeTree.ts",
+        "store/placeWork.ts",
+        "screens/settingsOrg.ts",
+        "screens/orgTeams.ts"
+       ],
+       "preconditions": "places are set up; a department with an area, a team, an owner, an open and a closed priority and a person; another department of the site; a department with nothing in it",
+       "steps": [
+        "Settings → Organisation. Press × on the empty department.",
+        "Press × on the department with things in it. Read the question. Press Cancel.",
+        "Press × again, then \"Archive as it is\". Open Priorities and the organisation picker.",
+        "At the foot of the page open \"Archived places\" and press Restore beside it.",
+        "Press × once more, then \"Move everything to…\". Type part of the other department's name, choose it and press Move.",
+        "Open Priorities, closed ones too, and Users at the other department.",
+        "Change something on the page and leave it unsaved. Press × on a team."
+       ],
+       "expected": "step 1 it goes at once, with no question; step 2 the question counts what is there by kind, closed items too, and Cancel changes nothing; step 3 the department is offered nowhere; step 4 it is back with its area, its team and its owner, and its items show; step 5 a line says how many items moved, and that the department is archived; step 6 everything is at the other department; step 7 it asks about the unsaved changes first",
+       "hash": "3891bfd5",
+       "changed": "2026-12-29"
+      },
+      {
+       "id": "UAT-SET-051",
+       "title": "Items under a name nobody knows",
+       "journey": "Journey 11 — Document roles (issue review 2026-12-17)",
+       "persona": "superadmin",
+       "modules": [
+        "screens/orgPlaces.ts",
+        "store/placeWork.ts",
+        "store/placeRows.ts",
+        "shared/schema/places.ts"
+       ],
+       "preconditions": "places are set up; the foot of Settings → Organisation lists at least two old names under \"Unplaced items\"",
+       "steps": [
+        "Read a line. Press \"It's now…\". Read the order of the list, choose a place and press \"Link them\".",
+        "Open the screen those items belong to, at that place.",
+        "On another line press \"Keep as a retired place\". Open \"Archived places\".",
+        "Press \"Check for unplaced items\"."
+       ],
+       "expected": "step 1 the line gives the old name and what is under it; the list starts with the name most like it, and nothing is linked until you press \"Link them\"; step 2 the items are there under the place's name; step 3 the old name is among the archived places, and its items are as they were; step 4 neither name is listed again",
+       "hash": "32404ec3",
        "changed": "2026-12-29"
       }
      ]

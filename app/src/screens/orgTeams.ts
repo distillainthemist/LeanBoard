@@ -29,8 +29,14 @@ export interface TeamListDeps {
   rosterWords: (t: TeamDef) => string;
   /** A team was renamed: the people in it follow when the page is saved. */
   renamed: (from: string, to: string) => void;
-  editBtn: (title: string, onClick: () => void) => HTMLElement;
-  removeBtn: (onClick: () => void) => HTMLElement;
+  editBtn: (title: string, onClick: () => void) => HTMLButtonElement;
+  removeBtn: (onClick: () => void) => HTMLButtonElement;
+  /** Added on this page and not saved yet: it can just go. */
+  isNew: (team: string) => boolean;
+  /** Why a team that exists cannot be renamed or removed, "" when it can. */
+  why: string;
+  /** The × on a team that exists (screens/orgPlaces.ts). */
+  removePlace: (team: string) => void;
   adder: (placeholder: string, onAdd: (v: string) => void) => HTMLElement;
 }
 
@@ -55,6 +61,9 @@ export function teamsEditor(o: {
   /** The sites with unsaved changes. */
   touched: Set<string>;
   ownerChip: (current: TeamOwner | undefined, canEdit: boolean, at: { site: string; department: string }, apply: (p: TeamOwner | null) => void) => HTMLElement;
+  isNew: (site: string, department: string, area: string, team: string) => boolean;
+  why: string;
+  removePlace: (site: string, department: string, area: string, team: string) => void;
   editBtn: TeamListDeps["editBtn"];
   removeBtn: TeamListDeps["removeBtn"];
   adder: TeamListDeps["adder"];
@@ -76,6 +85,9 @@ export function teamsEditor(o: {
         ownerChip: (current, apply) => o.ownerChip(current, canEdit, { site, department }, apply),
         rosterWords: (t) => o.rosterWords(site, t),
         renamed: (from, to) => o.teamRenamed(site, department, area, from, to),
+        isNew: (team) => o.isNew(site, department, area, team),
+        why: o.why,
+        removePlace: (team) => o.removePlace(site, department, area, team),
         editBtn: o.editBtn,
         removeBtn: o.removeBtn,
         adder: o.adder,
@@ -92,6 +104,14 @@ export function buildTeamList(d: TeamListDeps): HTMLElement {
   const refuse = (problem: string) => void promptConfirm({ title: problem, confirmLabel: "Close", hideCancel: true });
   for (const t of teamsOf(d.teams(), d.department, d.area)) {
     const row = el("div", "app-team-row");
+    const isNew = d.isNew(t.team);
+    const held = (b: HTMLButtonElement): HTMLButtonElement => {
+      if (d.why !== "" && !isNew) {
+        b.disabled = true;
+        b.title = d.why;
+      }
+      return b;
+    };
     row.appendChild(el("span", "app-team-mark", "Team"));
     row.appendChild(el("span", "app-team-name", t.team));
     // its roster, in words: set in Site cadence, shown here
@@ -103,17 +123,17 @@ export function buildTeamList(d: TeamListDeps): HTMLElement {
     }
     if (d.canEdit) {
       row.appendChild(
-        d.editBtn("Rename team", () => {
+        held(d.editBtn("Rename team", () => {
           void (async () => {
             const name = ((await promptText({ title: "Rename team", initial: t.team, confirmLabel: "Rename" })) ?? "").trim();
             if (name === "" || name === t.team) return;
             const problem = teamNameProblem(d.teams(), d.department, d.area, name, t.team);
             if (problem !== "") return refuse(problem);
+            d.renamed(t.team, name); // everything there follows at the save
             d.setTeams(renameTeam(d.teams(), d.department, d.area, t.team, name));
-            d.renamed(t.team, name); // its people follow at the save
             d.redraw();
           })();
-        })
+        }))
       );
     }
     const setOwners = (owners: TeamOwner[]) => d.setTeams(updateTeam(d.teams(), d.department, d.area, t.team, (x) => ({ ...x, owners })));
@@ -138,10 +158,11 @@ export function buildTeamList(d: TeamListDeps): HTMLElement {
     }
     if (d.canEdit) {
       row.appendChild(
-        d.removeBtn(() => {
+        held(d.removeBtn(() => {
+          if (!isNew) return d.removePlace(t.team);
           d.setTeams(removeTeam(d.teams(), d.department, d.area, t.team));
           d.redraw();
-        })
+        }))
       );
     }
     box.appendChild(row);

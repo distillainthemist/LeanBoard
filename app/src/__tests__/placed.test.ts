@@ -100,6 +100,7 @@ describe("the other things a row holds", () => {
     const board = rowNow(PLACE_TABLES.boards, { ben_site: "Weipa", ben_department: "Mining", ben_area: "", ben_team: "", ben_occurrencesettings: JSON.stringify({ meeting: { org: { site: "Weipa", department: "Mining", area: "" } } }) }, b);
     expect(JSON.parse(board.ben_occurrencesettings).meeting.org).toMatchObject({ site: "Weipa North", department: "Mine" });
     expect(rowNow(PLACE_TABLES.pillars, { ben_company: "PacOps", ben_sitenamesjson: '{"Weipa":"Zero harm"}' }, b).ben_sitenamesjson).toBe('{"Weipa North":"Zero harm"}');
+    expect(rowNow(PLACE_TABLES.templates, { ben_company: "PacOps", ben_sitesjson: '["Weipa","Gove"]' }, b).ben_sitesjson).toBe('["Weipa North","Gove"]');
     expect(rowNow(PLACE_TABLES.health, { ben_site: "Weipa", ben_scopekey: "pillar:abc|org:PacOps|Weipa|Mining|" }, b).ben_scopekey).toBe("pillar:abc|org:PacOps|Weipa North|Mine|");
     const after = new PlaceBook(b.list.map((p) => (p.level === "team" ? renamed(p, "Crimson") : p)));
     expect(rowNow(PLACE_TABLES.initiatives, { ...old, ben_problemjson: '{"team":"Red","actions":[]}' }, after).ben_problemjson).toBe('{"team":"Crimson","actions":[]}');

@@ -11,7 +11,6 @@ import { writing } from "./changes";
 import { parseTemplateMetricsBlob,
   parseTemplateSites,
   serializeTemplateSites,
-  templateSitesAfterRename,
   InitiativeTemplate,
   parseFields,
   parseMetrics,
@@ -81,22 +80,6 @@ export async function saveTemplate(t: InitiativeTemplate): Promise<string> {
     }
   );
   return rowId;
-}
-
-/** A site was renamed in Organisation: every template limited to it
- *  follows (issue review 2026-12-24, issue 10). ONE column is written,
- *  from the row as it stands. Returns how many changed. */
-export async function renameSiteInTemplates(from: string, to: string): Promise<number> {
-  const rows = await allWhere(Ben_ltkinitiativetemplatesService.getAll);
-  let n = 0;
-  for (const r of rows) {
-    const was = parseTemplateSites(r.ben_sitesjson);
-    const now = templateSitesAfterRename(was, from, to);
-    if (now.join("\n") === was.join("\n")) continue;
-    await Ben_ltkinitiativetemplatesService.update(r.ben_ltkinitiativetemplateid, { ben_sitesjson: serializeTemplateSites(now) } as never);
-    n += 1;
-  }
-  return n;
 }
 
 export async function deleteTemplate(rowId: string): Promise<void> {

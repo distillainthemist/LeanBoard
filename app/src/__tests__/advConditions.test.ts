@@ -16,7 +16,6 @@ import {
   conditionsOf,
   conditionsToSpecific,
   conditionsToStandard,
-  configAfterRenames,
   crewOn,
   dayEditable,
   dayRun,
@@ -182,36 +181,12 @@ describe("standard or specific", () => {
   });
 });
 
-describe("names, and renames in Organisation", () => {
+describe("names", () => {
   it("a row is named by itself, by its team, or by its pattern", () => {
     const rows = slide().groups[0].rows;
     expect(rowTitle(rows[0], "Continuous")).toBe("Continuous");
     expect(rowTitle({ ...rows[0], name: "Shift" }, "Continuous")).toBe("Shift");
     expect(rowTitle(rows[1])).toBe("Bake day crew");
-  });
-
-  it("an area renamed moves its heading and carries its teams", () => {
-    const cfg = slide();
-    const after = configAfterRenames(cfg, [
-      { kind: "area", site: "Bell Bay", department: "Carbon", area: "", oldName: "Bake", newName: "Baking" },
-      { kind: "team", site: "Bell Bay", department: "Carbon", area: "Baking", oldName: "Bake day crew", newName: "Baking days" },
-    ]);
-    expect(after.groups[0].area).toBe("Baking");
-    expect(after.groups[0].rows[1].team).toBe("Baking days");
-    // ids, and so the history, are untouched
-    expect(after.groups[0].rows.map((r) => r.id)).toEqual(["bks", "bkd"]);
-  });
-
-  it("a department renamed moves its own heading and its areas'", () => {
-    const after = configAfterRenames(slide(), [{ kind: "dept", site: "Bell Bay", department: "", area: "", oldName: "Maintenance", newName: "Asset care" }]);
-    expect(after.groups[1].department).toBe("Asset care");
-    expect(after.groups[0].department).toBe("Carbon");
-  });
-
-  it("another site's rename, or none, returns the same object", () => {
-    const cfg = slide();
-    expect(configAfterRenames(cfg, [])).toBe(cfg);
-    expect(configAfterRenames(cfg, [{ kind: "area", site: "Weipa", department: "Carbon", area: "", oldName: "Bake", newName: "X" }])).toBe(cfg);
   });
 });
 
@@ -683,69 +658,9 @@ describe("what the builder does to the settings", () => {
   });
 });
 
-// ---- a board's cards follow a rename made in Organisation ----
-
-import { manifestAfterRenames } from "../conditions/renames";
-import { parseManifest, serializeManifest } from "../store/mappers";
 import mountSrc from "../conditions/advancedCard.ts?raw";
 import editorSrc from "../../../controls/AdvancedConditions/editor.ts?raw";
 import builderSrc from "../conditions/advancedSettings.ts?raw";
-
-// The manifest is built by the STORE's own writer and read by its own
-// reader: the first test here made up a slot with `settings`, the store
-// writes `settingsJSON`, and the rule passed its test while no card on a
-// real board followed a rename (Ben, test 11, 2026-12-21).
-describe("a board's manifest after renames in Organisation", () => {
-  const slot = (pos: number, cardId: string, cardType: string, settings: Record<string, unknown>) => ({ pos, w: 1, h: 1, nav: pos, cardId, cardType, title: cardId, settings });
-  const adv = (site: string) => ({ config: {}, advConditions: { site, groups: [{ id: "bake", department: "Carbon", area: "Bake", rows: [{ id: "bkd", kind: "team", team: "Bake day crew" }] }] } });
-  const manifest = (site: string, archived = false) =>
-    serializeManifest({
-      grid: "3",
-      columnTitles: [],
-      slots: [slot(1, "c1", "CaptureCard", { config: { columnsJSON: "[]" } }), ...(archived ? [] : [slot(2, "c2", "AdvancedConditions", adv(site))])],
-      archivedSlots: archived ? [slot(2, "c2", "AdvancedConditions", adv(site))] : [],
-    });
-  const renames = [{ kind: "area" as const, site: "Bell Bay", department: "Carbon", area: "", oldName: "Bake", newName: "Baking" }];
-  const cfgOf = (settings: Record<string, unknown>) => parseAdvConfig(settings[ADV_SETTINGS_KEY]);
-
-  it("renames the card's places, as the store reads them back, and keeps everything else", () => {
-    const raw = manifest("Bell Bay");
-    const after = parseManifest(manifestAfterRenames(raw, "Bell Bay", renames));
-    const cfg = cfgOf(after.slots[1].settings);
-    expect(cfg.groups[0].area).toBe("Baking");
-    expect(cfg.groups[0].id).toBe("bake");
-    expect(cfg.groups[0].rows[0].id).toBe("bkd");
-    expect(after.slots[0]).toEqual(parseManifest(raw).slots[0]);
-    expect(after.grid).toBe("3");
-  });
-
-  it("a card on an archived slot follows too", () => {
-    const after = parseManifest(manifestAfterRenames(manifest("Bell Bay", true), "Bell Bay", renames));
-    expect(cfgOf(after.archivedSlots[0].settings).groups[0].area).toBe("Baking");
-  });
-
-  it("a slot whose settings are held as text is renamed and stays text", () => {
-    const o = JSON.parse(manifest("Bell Bay")) as { slots: { settingsJSON: unknown }[] };
-    o.slots[1].settingsJSON = JSON.stringify(o.slots[1].settingsJSON);
-    const out = manifestAfterRenames(JSON.stringify(o), "Bell Bay", renames);
-    expect(typeof (JSON.parse(out) as { slots: { settingsJSON: unknown }[] }).slots[1].settingsJSON).toBe("string");
-    expect(cfgOf(parseManifest(out).slots[1].settings).groups[0].area).toBe("Baking");
-  });
-
-  it("a card set up before its site was known is its board's site's", () => {
-    const after = parseManifest(manifestAfterRenames(manifest(""), "Bell Bay", renames));
-    expect(cfgOf(after.slots[1].settings).groups[0].area).toBe("Baking");
-  });
-
-  it("returns the same text when nothing moved: no card, another site, no rename, an unreadable manifest", () => {
-    const raw = manifest("Bell Bay");
-    expect(manifestAfterRenames(raw, "Bell Bay", [])).toBe(raw);
-    expect(manifestAfterRenames(raw, "Bell Bay", [{ ...renames[0], oldName: "Elsewhere" }])).toBe(raw);
-    expect(manifestAfterRenames(manifest("Weipa"), "Bell Bay", renames)).toBe(manifest("Weipa"));
-    expect(manifestAfterRenames('{"slots":[]}', "Bell Bay", renames)).toBe('{"slots":[]}');
-    expect(manifestAfterRenames("{broken advConditions", "Bell Bay", renames)).toBe("{broken advConditions");
-  });
-});
 
 // The card is mounted from its own lazy module, so the audit of the
 // inline mounters (mounterWiring.test.ts) does not see it: the same

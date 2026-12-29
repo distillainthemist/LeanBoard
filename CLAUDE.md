@@ -964,9 +964,8 @@ workflow (the asset is replaced) and import again.
     (`participant.crew` and anything `viaTeam` are never written). A
     read that the board path needs is asked narrowly and cached
     (`teamMembers`, `allSiteTeams`, `rosterPatternLibrary`). A rename
-    in Organisation goes into the ONE ordered log (`PlaceRename`), and
-    people and boards follow it (`placeAfterRenames`,
-    `boardAfterRenames`). "Team" on screen means a team in the tree and
+    is the place's row and the pass ("A place is its id", below).
+    "Team" on screen means a team in the tree and
     nothing else; a place on shift is called by its own name. The
     Organisation editor, its team rows and the roster grids are modules
     of their own, loaded with their tab.
@@ -1060,9 +1059,9 @@ workflow (the asset is replaced) and import again.
     the new one.
     A rule that rewrites a board's STORED manifest reads a slot's
     settings under `settingsJSON` (`slotToJson`), never `settings`, the
-    parsed slot's name: `manifestAfterRenames` read the wrong one, its
-    test made up the same shape, and no card followed a rename (test
-    11). A test of stored JSON builds it with the store's own writer.
+    parsed slot's name (`store/cardPlaces.ts`): the first such rule read
+    the wrong one, its test made up the same shape, and no card
+    followed a rename (test 11). A test of stored JSON builds it with the store's own writer.
   - **The Capture list** (2026-12-21, issue 1; architecture §3.13). A
     card type of its own BESIDE the Capture card, which keeps its one
     record and is not touched: never give the Capture card a second
@@ -1279,7 +1278,9 @@ workflow (the asset is replaced) and import again.
   one table: a rename is one row of `ben_ltkplace` and the pass. A name
   nobody knows is listed for a person ("Unplaced items"), never matched
   by guess. A place is archived, never deleted, and never by inference:
-  a place missing from the tree is left as it is.
+  a place missing from the tree is left as it is. A card's setting that
+  names a place or a pillar is a field of kind `place` or `pillar`, never
+  a text box: it stores the names, and the store puts the id beside them.
 - **One rule, applied everywhere it matters.** A rule that must hold
   for every action or every card lives in ONE pure function and is
   applied at the screen for an honest picture AND at the store's

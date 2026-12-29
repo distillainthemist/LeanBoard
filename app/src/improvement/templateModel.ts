@@ -269,11 +269,6 @@ export function templateOffered(t: Pick<InitiativeTemplate, "active" | "company"
   return at.site.trim() !== "" && t.sites.some((s) => sameName(s, at.site));
 }
 
-/** A template's sites after one was renamed in Organisation. */
-export function templateSitesAfterRename(sites: string[], from: string, to: string): string[] {
-  return sites.map((s) => (sameName(s, from) ? to : s));
-}
-
 /** The sites a template may be limited to: those of its company, or
  *  every site when it is offered to all companies; and the ticks kept
  *  when the company changes (a site of another company is dropped). */

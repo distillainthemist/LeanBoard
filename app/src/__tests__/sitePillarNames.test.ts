@@ -14,7 +14,6 @@ import {
   pillarLabel,
   serializeSiteNames,
   siteNameChanges,
-  siteNamesAfterRename,
   withSiteName,
 } from "../priorities/model";
 import { YearChange, planYearChange } from "../priorities/yearChange";
@@ -68,10 +67,6 @@ describe("a pillar's site names, stored", () => {
     expect(withSiteName({ Yarwun: "Zero Harm" }, "Yarwun", "Safety", "Safety")).toEqual({});
     // never a name for no site
     expect(withSiteName({}, "", "Zero Harm", "Safety")).toEqual({});
-  });
-  it("follows a site renamed in Organisation", () => {
-    expect(siteNamesAfterRename({ Yarwun: "Zero Harm", Gove: "Safe" }, "yarwun", "Yarwun Alumina")).toEqual({ "Yarwun Alumina": "Zero Harm", Gove: "Safe" });
-    expect(siteNamesAfterRename(undefined, "a", "b")).toEqual({});
   });
 });
 
@@ -142,14 +137,11 @@ describe("the store: each site's names are its own to write", () => {
     expect(save).toMatch(/Ben_ltkpillarsService\.create\(\(carried !== "" \? \{ \.\.\.\(fields as object\), ben_sitenamesjson: carried \} : fields\) as never\)/);
   });
   it("a site's save writes ONE column, from the row as it stands", () => {
-    const save = store.slice(store.indexOf("export async function saveSitePillarNames"), store.indexOf("export async function renameSiteInPillarNames"));
+    const save = store.slice(store.indexOf("export async function saveSitePillarNames")).split("\n}\n")[0];
     expect(save).toContain("await allWhere(Ben_ltkpillarsService.getAll)");
     expect(save).toContain("const was = parseSiteNames(row.ben_sitenamesjson);");
     expect(save).toContain('Ben_ltkpillarsService.update(row.ben_ltkpillarid, { ben_sitenamesjson: serializeSiteNames(now) } as never)');
     expect(save).not.toContain("ben_name:");
-  });
-  it("a renamed site takes its names with it", () => {
-    expect(orgSettings).toContain("m.renameSiteInPillarNames(site, name)");
   });
 });
 

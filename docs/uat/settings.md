@@ -432,7 +432,7 @@ expected: steps 1 and 2 the box keeps the cursor between letters, and every lett
 ### UAT-SET-036 — A person's team
 persona: siteadmin
 modules: screens/settings.ts screens/settingsOrg.ts screens/orgTeams.ts shared/schema/teams.ts store/people.ts store/mappers.ts people/importTeam.ts
-preconditions: you are a site admin of a site with a department that has two areas; the first area has two teams, the second has one; one person of your site sits in no area
+preconditions: places are set up (UAT-SET-048); you are a site admin of a site with a department that has two areas; the first area has two teams, the second has one; one person of your site sits in no area
 steps:
 1. Settings → Users. Read the column headings, and that person's row.
 2. On their row choose the department, then the first area, then one of its teams.
@@ -578,3 +578,54 @@ steps:
 4. Press "It's now…" and choose another place. Save, leave Settings and come back.
 5. Put the places in another order and read the grid. Press Discard.
 expected: step 1 the column takes the new name and its teams stay in it; step 2 the team's roster reads the new name, the team's board still lists only its own shifts, and the meeting's schedule shows the new name on that place's shifts; step 3 a line names each team whose place is no longer there; step 4 the team is on the place you chose and the line is gone; step 5 each team moves with its place's name
+
+### UAT-SET-048 — Every place is given an id
+persona: superadmin
+modules: screens/orgPlaces.ts screens/settingsOrg.ts store/placeWork.ts store/placed.ts store/placeRows.ts store/places.ts store/placeSettings.ts shared/schema/places.ts
+preconditions: an environment where places have not been set up; the solution that brings the places table is imported
+steps:
+1. Settings → Organisation. Read the box at the top. Rest the pointer on a department's pencil and on its ×.
+2. Press "Set up places…". Read what it will do. Press Cancel, and open Priorities, a meeting and Users.
+3. Press "Set up places…" again and press Run. Wait for the line that says Done.
+4. Read the box at the foot of the page. Press "Check for unplaced items".
+5. Open Home, Priorities, Improvement, Documents, a meeting's board and Users.
+expected: step 1 the box says renaming, moving and archiving are off until every place has an id; the pencil and × are greyed and say why; step 2 the message says how many places get an id, how many items are linked, and how many items name a place the organisation does not have; after Cancel nothing has changed; step 3 it says how many places and items were done, the box at the top goes, and the pencils and × can be pressed; step 4 it lists each old name with how many items are under it, or says that every item has its place; step 5 every screen shows what it showed before
+
+### UAT-SET-049 — A renamed place takes everything with it
+persona: superadmin
+modules: screens/orgPlaces.ts screens/settingsOrg.ts screens/orgTeams.ts store/placeWork.ts store/placed.ts store/placeRows.ts store/placeSettings.ts shared/schema/places.ts store/actions.ts priorities/prioritiesScreen.ts
+preconditions: places are set up (UAT-SET-048); a department with an area and a team, and at that department: a priority with an action raised on it, an initiative, a problem, a message, a meeting, a person, a value driver at its site; a copied link to the department's Priorities view
+steps:
+1. Settings → Organisation. Rename the department, its area and the team with their pencils. Save.
+2. Open Priorities at the department, the priority and its actions. Open Improvement, the Problems and messages cards, the meeting, and Users.
+3. Edit the meeting, change its purpose and save. Read its organisation.
+4. Open the link you copied.
+5. Rename the site with its pencil. Open the same screens, and Value drivers and Process.
+6. Rename the company. Open Priorities at the company.
+7. Give each its old name back.
+expected: step 2 every item is there under the new names, the action on its priority too; step 3 the meeting keeps the new names; step 4 the link opens the department under its new name; steps 5 and 6 nothing has gone from any screen; step 7 everything is as it was
+
+### UAT-SET-050 — A place with things in it is moved or archived, and restored
+persona: superadmin
+modules: screens/orgPlaces.ts store/placeTree.ts store/placeWork.ts screens/settingsOrg.ts screens/orgTeams.ts
+preconditions: places are set up; a department with an area, a team, an owner, an open and a closed priority and a person; another department of the site; a department with nothing in it
+steps:
+1. Settings → Organisation. Press × on the empty department.
+2. Press × on the department with things in it. Read the question. Press Cancel.
+3. Press × again, then "Archive as it is". Open Priorities and the organisation picker.
+4. At the foot of the page open "Archived places" and press Restore beside it.
+5. Press × once more, then "Move everything to…". Type part of the other department's name, choose it and press Move.
+6. Open Priorities, closed ones too, and Users at the other department.
+7. Change something on the page and leave it unsaved. Press × on a team.
+expected: step 1 it goes at once, with no question; step 2 the question counts what is there by kind, closed items too, and Cancel changes nothing; step 3 the department is offered nowhere; step 4 it is back with its area, its team and its owner, and its items show; step 5 a line says how many items moved, and that the department is archived; step 6 everything is at the other department; step 7 it asks about the unsaved changes first
+
+### UAT-SET-051 — Items under a name nobody knows
+persona: superadmin
+modules: screens/orgPlaces.ts store/placeWork.ts store/placeRows.ts shared/schema/places.ts
+preconditions: places are set up; the foot of Settings → Organisation lists at least two old names under "Unplaced items"
+steps:
+1. Read a line. Press "It's now…". Read the order of the list, choose a place and press "Link them".
+2. Open the screen those items belong to, at that place.
+3. On another line press "Keep as a retired place". Open "Archived places".
+4. Press "Check for unplaced items".
+expected: step 1 the line gives the old name and what is under it; the list starts with the name most like it, and nothing is linked until you press "Link them"; step 2 the items are there under the place's name; step 3 the old name is among the archived places, and its items are as they were; step 4 neither name is listed again

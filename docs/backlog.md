@@ -28,7 +28,7 @@ matching vs linking to an underlying ID." Read in the code, 2026-12-29;
 nothing was renamed on dev to prove it. DECIDED (Ben, 2026-12-29, over
 my recommendation to carry the names): "We do need to have proper IDs in
 place; but will need a process to transition/recovery orphaned items."
-NOTHING BUILT; the design is walked with him first.
+Built as parts A and B, below.
 
 **Places are held by NAME everywhere; there is no id.** What follows a
 rename today, and what does not:
@@ -145,8 +145,42 @@ place by name do not change. The tree stays in the settings rows.
 Architecture §3.9a. SCHEMA ON DEV (2026-12-29): table `ben_ltkplace`,
 `ben_placeid` on fifteen tables, `ben_placessetat` on the settings row.
 Built: the rule, the wrapper, the work (setup, rename, move, archive,
-"It's now…", keep as retired). To build: the Organisation editor, Unplaced
-items, the cards' place pickers.
+"It's now…", keep as retired), the Organisation editor with Unplaced and
+Archived places, and pickers for the place on the Priorities and Gantt
+cards and for the Priorities card's pillar. The old renames, one function
+a table, are DELETED. Decided while building:
+
+- An item known only in part (its site is known, its department is not)
+  follows its site when the site is renamed. Without that a site rename
+  took it off the site's screens; found in the harness.
+- A department, area or team rename waits for Save as before; a site or
+  company rename, the × and Restore happen at once, and ask about unsaved
+  changes first.
+- "Move everything to…" sends things to the place of the same name under
+  the new one where there is one, else to the new place itself. A
+  priority the other place already holds is not doubled; it stays, and
+  the line says so.
+- The documents card's `docsOrg` is a setting nothing offers any more
+  (its filters replaced it), so it has no picker.
+
+Seen in the harness by real presses: setup, rename of a department, a
+team and a site, moving, archiving, restoring, both answers to an old
+name, both pickers. NOT seen: a company rename, a site admin's page,
+anything hosted, and how long the setup takes on production's numbers.
+
+Part B's tests follow Part A's in the one round:
+
+| # | Test | Result |
+|---|---|---|
+| 7 | Every place is given an id (UAT-SET-048) | |
+| 8 | A renamed place takes everything with it (UAT-SET-049) | |
+| 9 | A place moved, archived and restored (UAT-SET-050) | |
+| 10 | Items under a name nobody knows (UAT-SET-051) | |
+| 11 | A card's organisation and pillar (UAT-RIT-085) | |
+
+Production, when it is released: import the managed solution, then the
+app, then "Lock every older build"; then Settings → Organisation → "Set up
+places…", read what it says, Run; then answer the Unplaced items.
 
 ## Released in v0.116.0 (2026-12-29)
 

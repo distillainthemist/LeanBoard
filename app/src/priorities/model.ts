@@ -182,13 +182,6 @@ export function withSiteName(names: Record<string, string> | undefined, site: st
   return out;
 }
 
-/** A pillar's site names after a site was renamed in Organisation. */
-export function siteNamesAfterRename(names: Record<string, string> | undefined, from: string, to: string): Record<string, string> {
-  const out: Record<string, string> = {};
-  for (const [s, l] of Object.entries(names ?? {})) out[siteKey(s) === siteKey(from) ? to.trim() : s] = l;
-  return out;
-}
-
 /** Who may name a site's pillars (Ben, 2026-12-24, "Option 1"): the
  *  site's own admin, and a super admin for any site. Never at the
  *  company's level, which has only the company's names. */

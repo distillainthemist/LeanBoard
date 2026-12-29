@@ -184,26 +184,6 @@ export async function siteCompanies(): Promise<Record<string, string>> {
   return out;
 }
 
-/** Rename a company: the app-row list plus every site assigned to it. */
-export async function renameCompany(oldName: string, newName: string): Promise<void> {
-  bumpChange(SETTINGS_TOPIC); // the list and the owners are written back: as they stand now
-  const list = await companies();
-  await saveCompanies(list.map((c) => (c === oldName ? newName : c)));
-  const rows = await settingsNow();
-  for (const r of rows) {
-    if (r.ben_site !== APP_ROW && (r.ben_company ?? "").trim() === oldName) {
-      await writing(SETTINGS_TOPIC, Ben_ltksitesettingsesService.update(r.ben_ltksitesettingsid, { ben_company: newName }).then((x) => settle(x, "update")));
-    }
-  }
-  // the company's owner travels with the rename
-  const owners = await companyOwners();
-  if (owners[oldName]) {
-    const next = { ...owners, [newName]: owners[oldName] };
-    delete next[oldName];
-    await saveCompanyOwners(next);
-  }
-}
-
 // ---- org owners (a person responsible for each org level) ----
 
 /** A lightweight person reference — a real Entra identity. */
@@ -453,14 +433,6 @@ export async function saveSitePrioritySettingsJson(site: string, json: string): 
 
 export async function savePrioritySettingsJson(json: string): Promise<void> {
   await putSettings(APP_ROW, { ben_prioritysettings: json });
-}
-
-/** Rename the site's settings row (key column + display name). */
-export async function renameSiteRow(oldSite: string, newSite: string): Promise<void> {
-  const rows = await settingsNow(eq("ben_site", oldSite));
-  if (rows[0]) {
-    await writing(SETTINGS_TOPIC, Ben_ltksitesettingsesService.update(rows[0].ben_ltksitesettingsid, { ben_site: newSite, ben_name: newSite }).then((x) => settle(x, "update")));
-  }
 }
 
 export async function saveSiteCompany(site: string, company: string): Promise<void> {

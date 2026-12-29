@@ -11,21 +11,24 @@
 import { HUB_TABS, effectiveTabs } from "../../../shared/schema/hubTabs";
 import { parseOrgTree } from "../../../shared/schema/meeting";
 import { rosterWords } from "../../../shared/schema/teamRosters";
-import { PlaceRename, placeAfterRenames } from "../../../shared/schema/teams";
+import { orgRef } from "../../../shared/schema/orgAddress";
 import { clear, el } from "../../../shared/ui/dom";
 import { draggableRow } from "../../../shared/ui/dragList";
 import { CustomiseLevel, parseSiteCascadeSettings, serializeSiteCascadeSettings } from "../priorities/model";
-import { progressNote, promptConfirm, promptText, promptUnsaved } from "../prompts";
-import { moveBoardsWithRenames, renameBoardsDepartment, renameBoardsSite } from "../store/boards";
-import { APP_ROW, PersonRef, allSiteHubTabs, allSiteOwners, allSitePrioritySettings, allSiteTeams, archivedSites, companies, companyOwners, orgJson, renameCompany, rosterPatternLibrary, renameSiteRow, saveCompanies, saveCompanyOwners, saveSiteCompany, saveSiteDepartments, saveSiteHubTabs, saveSiteOrder, saveSiteOwners, saveSitePrioritySettingsJson, saveSiteTeams, setSiteArchived, siteCompanies } from "../store/config";
+import { promptConfirm, promptText, promptUnsaved } from "../prompts";
+import { APP_ROW, PersonRef, allSiteHubTabs, allSiteOwners, allSitePrioritySettings, allSiteTeams, archivedSites, companies, companyOwners, orgJson, rosterPatternLibrary, saveCompanies, saveCompanyOwners, saveSiteCompany, saveSiteDepartments, saveSiteHubTabs, saveSiteOrder, saveSiteOwners, saveSitePrioritySettingsJson, saveSiteTeams, setSiteArchived, siteCompanies } from "../store/config";
 import { RosterPerson } from "../store/mappers";
-import { listPeople, upsertPerson } from "../store/people";
+import { listPeople } from "../store/people";
+import { orgPlaces } from "./orgPlaces";
 import { DirtyCtx, adder, editBtn, removeBtn } from "./settings";
 
 interface OrgSiteNode {
   site: string;
   departments: { department: string; areas: string[] }[];
 }
+
+/** What is folded, for this sitting. */
+let folds: { sites: Set<string>; depts: Set<string> } | null = null;
 
 /**
  * Organisation \u2014 one hierarchical list, company \u2192 site \u2192 department \u2192
@@ -65,10 +68,12 @@ export async function renderOrg(
   // sees every site collapsed to its head, a site admin every
   // department collapsed — the page was a long scroll otherwise
   const visibleSites = isSuper ? sites : editableSites;
-  const collapsedSites = new Set<string>(isSuper ? sites : []);
-  const collapsedDepts = new Set<string>();
+  // …and stays as the person folded it: a save, a rename or an archiving
+  // draws the page again (2026-12-29)
+  const firstTime = folds === null;
+  const { sites: collapsedSites, depts: collapsedDepts } = (folds ??= { sites: new Set<string>(isSuper ? sites : []), depts: new Set<string>() });
   // org-key-gate: ok — which rows of THIS editor are folded; never stored, never read as an address
-  if (!isSuper) for (const t of tree) for (const d of t.departments) collapsedDepts.add(`${t.site}|${d.department}`);
+  if (!isSuper && firstTime) for (const t of tree) for (const d of t.departments) collapsedDepts.add(`${t.site}|${d.department}`);
   const toggleBtn = (open: boolean, what: string, onToggle: () => void): HTMLButtonElement => {
     const b = el("button", "app-org-toggle", open ? "▾" : "▸") as HTMLButtonElement;
     b.type = "button";
@@ -80,22 +85,6 @@ export async function renderOrg(
 
   const touched = new Set<string>();
   let coOwnersTouched = false;
-  const pendingRenames: {
-    site: string;
-    kind: "dept" | "area";
-    department: string;
-    oldName: string;
-    newName: string;
-  }[] = [];
-  /** Every rename since the last save, IN ORDER, for the people who sit
-   *  there (2026-12-15): a department, an area or a team. One log, so a
-   *  team renamed before or after its area comes out right
-   *  (`placeAfterRenames`). `pendingRenames` above stays the list for
-   *  boards, action stamps and SharePoint terms — a team has none yet. */
-  const peopleRenames: PlaceRename[] = [];
-  /** Units removed since the last save, as label paths — write-through
-   *  retires their terms (term-store-proposal §8). */
-  const pendingRemovals: string[][] = [];
   /** Write-through's outcome, shown at the top of the page after a
    *  save: the term set followed, or the push is owed. */
   const sayTermPush = (summary: string) => {
@@ -104,6 +93,8 @@ export async function renderOrg(
     body.prepend(line);
     setTimeout(() => line.remove(), 12000);
   };
+  /** What a rename, a move or an archiving came to, in the same place. */
+  const say = sayTermPush;
   const pushOrg = async (opts: { removed?: string[][]; restored?: string[][] } = {}) => {
     const r = await import("../docs/termWrite").then((m) => m.pushOrgTerms(opts)).catch((e) => ({ summary: `Term set: push failed — ${e instanceof Error ? e.message : String(e)}` }));
     sayTermPush(r.summary);
@@ -180,23 +171,8 @@ export async function renderOrg(
 
   // ---- immediate structural flows (guarded; full re-render) ----
 
-  /** An org was renamed: the open actions stamped with its old name take
-   *  the new one (store/actionOrgs.ts). A site can carry thousands, so
-   *  the pass says how far it has got; it never fails the rename — a
-   *  stamp left behind is put right by "Re-stamp actions". */
-  const moveActionStamps = async (renames: { from: string; to: string }[]): Promise<void> => {
-    if (renames.length === 0) return;
-    const note = progressNote("Updating actions", "Finding the actions stamped with the old name…");
-    try {
-      const { renameOrgStamps } = await import("../store/actionOrgs");
-      for (const rn of renames) {
-        await renameOrgStamps(rn.from, rn.to, (done, total) => note.set(`${done.toLocaleString()} of ${total.toLocaleString()} actions`));
-      }
-    } catch (err) {
-      console.warn("action org stamps: rename failed", err);
-    } finally {
-      note.close();
-    }
+  const failed = (what: string) => (e: unknown) => {
+    void renderOrg(body, me, ctx).then(() => say(`${what}: ${e instanceof Error ? e.message : String(e)}`));
   };
 
   const renameSite = (site: string) => {
@@ -207,26 +183,13 @@ export async function renderOrg(
       ).trim();
       if (name === "" || name === site || name === APP_ROW || sites.includes(name)) return;
       if (!(await guardLeave())) return;
-      await renameSiteRow(site, name); // the owners column travels with the row
-      await renameBoardsSite(site, name);
-      // the site's process tree follows (its root term renames through the sync)
-      await import("../store/processes").then((m) => m.renameSiteProcessRoot(site, name)).catch(() => undefined);
-      // the Organisation term set: journaled, then pushed at once
-      await import("../docs/orgJournal").then((m) => m.journalOrgRenames([{ from: [site], to: [name] }])).catch(() => undefined);
-      // a template limited to this site keeps offering itself there
-      // (issue review 2026-12-24, issue 10)
-      await import("../store/templates").then((m) => m.renameSiteInTemplates(site, name)).catch(() => undefined);
-      // …and the site's own names for the pillars (issue 13)
-      await import("../store/priorities").then((m) => m.renameSiteInPillarNames(site, name)).catch(() => undefined);
-      for (const p of await listPeople(true)) {
-        // the action stamps are moved in one pass below, not person by person
-        if (p.site === site) await upsertPerson({ ...p, site: name }, undefined, { skipActionRestamp: true });
-      }
-      await moveActionStamps([{ from: site, to: name }]);
+      // the place first, then everything that names it (orgPlaces.ts)
+      const words = await places.renameNow(orgRef("", site), name);
       if (me.site === site) me.site = name;
       await renderOrg(body, me, ctx);
+      say(words);
       await pushOrg();
-    })();
+    })().catch(failed("The site could not be renamed"));
   };
 
   const renameCompanyFlow = (company: string) => {
@@ -237,9 +200,10 @@ export async function renderOrg(
       ).trim();
       if (name === "" || name === company || companyList.includes(name)) return;
       if (!(await guardLeave())) return;
-      await renameCompany(company, name); // moves the owner key too
+      const words = await places.renameNow(orgRef(company), name);
       await renderOrg(body, me, ctx);
-    })();
+      say(words);
+    })().catch(failed("The company could not be renamed"));
   };
 
   const addSiteFlow = (company: string) => {
@@ -256,6 +220,7 @@ export async function renderOrg(
       if (!(await guardLeave())) return;
       await saveSiteDepartments(name, "[]");
       await saveSiteCompany(name, company);
+      await places.save(async () => undefined); // its place
       await renderOrg(body, me, ctx);
       await pushOrg({ restored: [[name]] });
     })();
@@ -270,6 +235,7 @@ export async function renderOrg(
       if (name === "" || companyList.includes(name)) return;
       if (!(await guardLeave())) return;
       await saveCompanies([...companyList, name]);
+      await places.save(async () => undefined);
       await renderOrg(body, me, ctx);
     })();
   };
@@ -289,14 +255,7 @@ export async function renderOrg(
       ).trim();
       if (name === "" || name === d.department) return;
       if (node.departments.some((x) => x.department === name)) return;
-      pendingRenames.push({
-        site,
-        kind: "dept",
-        department: name,
-        oldName: d.department,
-        newName: name,
-      });
-      peopleRenames.push({ kind: "dept", site, department: "", area: "", oldName: d.department, newName: name });
+      if (!places.isNew(orgRef("", site, d.department))) places.stage(orgRef("", site, d.department), name);
       const owners = ownersBySite[site];
       if (owners.departments[d.department]) {
         owners.departments[name] = owners.departments[d.department];
@@ -326,14 +285,7 @@ export async function renderOrg(
         (await promptText({ title: "Rename area", initial: a, confirmLabel: "Rename" })) ?? ""
       ).trim();
       if (name === "" || name === a || d.areas.includes(name)) return;
-      pendingRenames.push({
-        site,
-        kind: "area",
-        department: d.department,
-        oldName: a,
-        newName: name,
-      });
-      peopleRenames.push({ kind: "area", site, department: d.department, area: "", oldName: a, newName: name });
+      if (!places.isNew(orgRef("", site, d.department, a))) places.stage(orgRef("", site, d.department, a), name);
       const owners = ownersBySite[site];
       const oldKey = `${d.department}/${a}`;
       if (owners.areas[oldKey]) {
@@ -346,6 +298,31 @@ export async function renderOrg(
     })();
   };
 
+  // ---- what is done to a place that exists (2026-12-29) ---------------------
+  const places = await orgPlaces({
+    host: body,
+    isSuper,
+    sites: editableSites,
+    loaded: {
+      companies: companyList,
+      sites: tree.map((t) => ({ site: t.site, company: siteCompany[t.site] ?? "", archived: archived.includes(t.site), departments: t.departments.map((d) => ({ department: d.department, areas: [...d.areas] })), teams: (teamsBySite[t.site] ?? []).map((x) => ({ ...x })) })),
+    },
+    guardLeave,
+    reload: () => renderOrg(body, me, ctx),
+    say,
+    push: pushOrg,
+  });
+  if (places.setupBox) body.insertBefore(places.setupBox, treeBox);
+  body.appendChild(places.footBox);
+  /** A pencil or × on a place that exists is off until the setup has run. */
+  const held = (b: HTMLButtonElement, isNew = false): HTMLButtonElement => {
+    if (!places.ready && !isNew) {
+      b.disabled = true;
+      b.title = places.why;
+    }
+    return b;
+  };
+
   // ---- an area's TEAMS (2026-12-15, the fifth level) ------------------------
   // screens/orgTeams.ts, loaded on demand: the Settings chunk sits at
   // its size ceiling, so the team level lives outside it.
@@ -355,7 +332,13 @@ export async function renderOrg(
     touched,
     ownerChip,
     rosterWords: (site, t) => rosterWords(t, patternLib[site] ?? []),
-    teamRenamed: (site, department, area, oldName, newName) => peopleRenames.push({ kind: "team", site, department, area, oldName, newName }),
+    teamRenamed: (site, department, area, oldName, newName) => {
+      const at = orgRef("", site, department, area, oldName);
+      if (!places.isNew(at)) places.stage(at, newName);
+    },
+    isNew: (site, department, area, team) => places.isNew(orgRef("", site, department, area, team)),
+    why: places.why,
+    removePlace: (site, department, area, team) => void places.remove(orgRef("", site, department, area, team)),
     editBtn,
     removeBtn,
     adder,
@@ -437,7 +420,7 @@ export async function renderOrg(
       const na = node.departments.reduce((n, d) => n + d.areas.length, 0);
       head.appendChild(el("span", "app-org-summary", `${nd} department${nd === 1 ? "" : "s"} · ${na} area${na === 1 ? "" : "s"}`));
     }
-    if (isSuper) head.appendChild(editBtn("Rename site", () => renameSite(site)));
+    if (isSuper) head.appendChild(held(editBtn("Rename site", () => renameSite(site))));
     head.appendChild(
       ownerChip(owners.site, canEdit, { site, department: "" }, (p) => {
         owners.site = p ?? undefined;
@@ -549,7 +532,7 @@ export async function renderOrg(
       );
       dh.appendChild(el("span", "app-dept-name", d.department));
       if (!deptOpen) dh.appendChild(el("span", "app-org-summary", `${d.areas.length} area${d.areas.length === 1 ? "" : "s"}`));
-      if (canEdit) dh.appendChild(editBtn("Rename department", () => renameDept(site, node, d, redraw)));
+      if (canEdit) dh.appendChild(held(editBtn("Rename department", () => renameDept(site, node, d, redraw)), places.isNew(orgRef("", site, d.department))));
       dh.appendChild(
         ownerChip(owners.departments[d.department], canEdit, { site, department: d.department }, (p) => {
           if (p) owners.departments[d.department] = p;
@@ -559,16 +542,18 @@ export async function renderOrg(
       );
       if (canEdit) {
         dh.appendChild(
-          removeBtn(() => {
+          held(removeBtn(() => {
+            // one that exists: what is there is counted, then moved or
+            // archived. One added on this page and not saved just goes.
+            if (!places.isNew(orgRef("", site, d.department))) return void places.remove(orgRef("", site, d.department));
             node.departments = node.departments.filter((x) => x !== d);
-            pendingRemovals.push([site, d.department], ...d.areas.map((a) => [site, d.department, a]));
             delete owners.departments[d.department];
             for (const k of Object.keys(owners.areas)) {
               if (k.startsWith(`${d.department}/`)) delete owners.areas[k];
             }
             teamsEd.departmentRemoved(site, d.department);
             redraw();
-          })
+          }), places.isNew(orgRef("", site, d.department)))
         );
       }
       dc.appendChild(dh);
@@ -587,7 +572,7 @@ export async function renderOrg(
           draggableRow(ar, handle, `area-${site}-${di}`, ai, d.areas, redraw);
         }
         ar.appendChild(el("span", "app-area-name", a));
-        if (canEdit) ar.appendChild(editBtn("Rename area", () => renameArea(site, d, ai, redraw)));
+        if (canEdit) ar.appendChild(held(editBtn("Rename area", () => renameArea(site, d, ai, redraw)), places.isNew(orgRef("", site, d.department, a))));
         ar.appendChild(
           ownerChip(owners.areas[`${d.department}/${a}`], canEdit, { site, department: d.department }, (p) => {
             const key = `${d.department}/${a}`;
@@ -598,13 +583,13 @@ export async function renderOrg(
         );
         if (canEdit) {
           ar.appendChild(
-            removeBtn(() => {
+            held(removeBtn(() => {
+              if (!places.isNew(orgRef("", site, d.department, a))) return void places.remove(orgRef("", site, d.department, a));
               d.areas = d.areas.filter((x) => x !== a);
-              pendingRemovals.push([site, d.department, a]);
               delete owners.areas[`${d.department}/${a}`];
               teamsEd.areaRemoved(site, d.department, a);
               redraw();
-            })
+            }), places.isNew(orgRef("", site, d.department, a)))
           );
         }
         areaBox.appendChild(ar);
@@ -659,7 +644,7 @@ export async function renderOrg(
         )
       );
       if (g.company !== "") {
-        if (isSuper) coHead.appendChild(editBtn("Rename company", () => renameCompanyFlow(g.company)));
+        if (isSuper) coHead.appendChild(held(editBtn("Rename company", () => renameCompanyFlow(g.company))));
         coHead.appendChild(
           ownerChip(coOwners[g.company], isSuper, { site: "", department: "" }, (p) => {
             if (p) coOwners[g.company] = p;
@@ -696,8 +681,10 @@ export async function renderOrg(
           void (async () => {
             if (!(await guardLeave())) return;
             await saveSiteCompany(site, g.company);
+            const words = places.ready ? await places.moveSite() : "";
             await renderOrg(body, me, ctx);
-          })();
+            say(words);
+          })().catch(failed("The site could not be moved"));
         });
       }
 
@@ -777,54 +764,23 @@ export async function renderOrg(
 
   // ---- save (via the unsaved-changes bar) ----
   ctx.registerSave(async () => {
-    for (const site of touched) {
-      const node = tree.find((t) => t.site === site);
-      if (!node) continue;
-      await saveSiteDepartments(site, JSON.stringify(node.departments));
-      await saveSiteOwners(site, ownersBySite[site]);
-      await saveSiteTeams(site, teamsBySite[site] ?? []);
-    }
-    if (coOwnersTouched) await saveCompanyOwners(coOwners);
-    if (peopleRenames.length > 0) {
-      // the people who sit in a renamed department, area or team follow
-      for (const person of await listPeople(true)) {
-        const moved = placeAfterRenames(person, peopleRenames);
-        if (moved !== person) await upsertPerson(moved, undefined, { skipActionRestamp: true });
+    const words = await places.save(async () => {
+      for (const site of touched) {
+        const node = tree.find((t) => t.site === site);
+        if (!node) continue;
+        await saveSiteDepartments(site, JSON.stringify(node.departments));
+        await saveSiteOwners(site, ownersBySite[site]);
+        await saveSiteTeams(site, teamsBySite[site] ?? []);
       }
-      // …and so do the meeting boards there: their settings and their
-      // columns (a team's own board keeps its team through a rename)
-      for (const site of new Set(peopleRenames.map((rn) => rn.site))) {
-        await moveBoardsWithRenames(site, peopleRenames.filter((rn) => rn.site === site));
-      }
-      peopleRenames.length = 0;
-    }
-    if (pendingRenames.length > 0) {
-      // the open actions stamped with the old names follow (programme E13)
-      await moveActionStamps(
-        pendingRenames.map((rn) =>
-          rn.kind === "dept" ? { from: `${rn.site}>${rn.oldName}`, to: `${rn.site}>${rn.newName}` } : { from: `${rn.site}>${rn.department}>${rn.oldName}`, to: `${rn.site}>${rn.department}>${rn.newName}` }
-        )
-      );
-      for (const rn of pendingRenames) {
-        if (rn.kind === "dept") {
-          await renameBoardsDepartment(rn.site, rn.oldName, rn.newName);
-        }
-      }
-      // the Organisation term set learns of these at the next sync (journal)
-      await import("../docs/orgJournal")
-        .then((m) =>
-          m.journalOrgRenames(
-            pendingRenames.map((rn) => (rn.kind === "dept" ? { from: [rn.site, rn.oldName], to: [rn.site, rn.newName] } : { from: [rn.site, rn.department, rn.oldName], to: [rn.site, rn.department, rn.newName] }))
-          )
-        )
-        .catch(() => undefined);
-      pendingRenames.length = 0;
-    }
-    const removed = pendingRemovals.splice(0, pendingRemovals.length);
+      if (coOwnersTouched) await saveCompanyOwners(coOwners);
+    });
     touched.clear();
     coOwnersTouched = false;
     ctx.markClean();
     // write-through: the Organisation term set follows this save at once
-    await pushOrg({ removed });
+    await pushOrg();
+    // drawn again: what was new on this page exists now
+    await renderOrg(body, me, ctx);
+    say(words);
   });
 }

@@ -472,6 +472,21 @@ export function openCardStudio(opts: StudioOptions): Promise<StudioResult> {
         }
       })();
     }
+    if (opts.slot.cardType === "PrioritiesCard" || opts.slot.cardType === "GanttCard") {
+      void (async () => {
+        try {
+          const [{ orgJson }, { parseOrgTree }] = await Promise.all([import("../store/config"), import("../../../shared/schema/meeting")]);
+          const sites = parseOrgTree(await orgJson());
+          if (!overlay.isConnected) return;
+          settingsEditor.setPlaces(sites.flatMap((s) => [
+            { site: s.site, department: "", area: "" },
+            ...s.departments.flatMap((d) => [{ site: s.site, department: d.department, area: "" }, ...d.areas.map((area) => ({ site: s.site, department: d.department, area }))]),
+          ]));
+        } catch (e) {
+          console.warn("card settings: the organisation was not read", e);
+        }
+      })();
+    }
     if (opts.slot.cardType === "PrioritiesCard") {
       // rotation focus (cascade plan P4): the board's rotation topics + the
       // org's pillars feed the builder — loaded lazily, never on the board path

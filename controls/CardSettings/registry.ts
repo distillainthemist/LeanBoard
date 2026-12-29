@@ -27,6 +27,8 @@ export type FieldKind =
   | "captureColumns" // CaptureCard's typed columns (dedicated builder)
   | "captureRows" // CaptureCard's rows: free / fixed count / titled (dedicated builder)
   | "canvasFields" // CanvasCard's layout (dedicated builder)
+  | "place" // one place of the organisation, stored by name under the keys of `at` (the board's store puts its id beside them)
+  | "pillar" // one pillar: its id under `idKey`, its name under `key`
   | "topicPillars" // PrioritiesCard's rotation focus: meeting topic → pillars (dedicated builder)
   | "json"; // raw JSON fallback (validated before emit)
 
@@ -60,6 +62,11 @@ export interface FieldSpec {
   help?: string;
   placeholder?: string;
   options?: { value: string; label: string }[]; // enum
+  /** place: the key each level's name is stored under. A level without
+   *  one is not offered. */
+  at?: { site: string; department: string; area?: string };
+  /** pillar: the key its id is stored under. */
+  idKey?: string;
   fields?: ObjectField[]; // objectList columns
   /** objectList: the rows are a picklist's OPTIONS, each with an id its
    *  readings are found by (shared/schema/optionReadings.ts). */
@@ -1254,25 +1261,10 @@ export const CARDS: CardSpec[] = [
       "The org's cascaded priorities — pillars, sub-pillars and each priority's roll-up — walked one objective at a time in the ritual.",
     config: [
       {
-        key: "prSite",
-        label: "Site",
-        kind: "text",
-        help: "Blank = this board's own site.",
-        placeholder: "Bendigo Distillery",
-      },
-      {
-        key: "prDepartment",
-        label: "Department",
-        kind: "text",
-        help: "Blank = this board's own department (or the whole site when the board has none).",
-        placeholder: "Packaging",
-      },
-      {
-        key: "prArea",
-        label: "Area",
-        kind: "text",
-        help: "Optional — an area under the department.",
-        placeholder: "",
+        key: "prPlace",
+        label: "Organisation",
+        kind: "place",
+        at: { site: "prSite", department: "prDepartment", area: "prArea" },
       },
       {
         // rotation focus (Ben, 2026-08-19): the meeting's rotation topics
@@ -1286,9 +1278,9 @@ export const CARDS: CardSpec[] = [
       {
         key: "prPillar",
         label: "Pillar filter (no rotation)",
-        kind: "text",
-        help: "Used only when the meeting has no rotation topic, or the topic has no focus set: a pillar's name to show only its sub-pillars; blank shows all.",
-        placeholder: "Safety & people",
+        kind: "pillar",
+        idKey: "prPillarId",
+        help: "Used only when the meeting has no rotation topic, or the topic has no focus set.",
       },
       {
         key: "prView",
@@ -1350,18 +1342,10 @@ export const CARDS: CardSpec[] = [
         ],
       },
       {
-        key: "gxSite",
-        label: "Site",
-        kind: "text",
-        help: "Blank = this board's own site.",
-        placeholder: "Bendigo Distillery",
-      },
-      {
-        key: "gxDepartment",
-        label: "Department",
-        kind: "text",
-        help: "Blank = this board's own department (or the whole site when the board has none).",
-        placeholder: "Packaging",
+        key: "gxPlace",
+        label: "Organisation",
+        kind: "place",
+        at: { site: "gxSite", department: "gxDepartment" },
       },
       {
         key: "gxWeeks",
