@@ -21,6 +21,7 @@ export interface Ben_ltkcarddatasBase {
   ben_ltkcarddataid: string;
   ben_name?: string;
   ben_outputjson?: string;
+  ben_rowkey?: string;
   ben_tilesvg?: string;
   importsequencenumber?: number;
   overriddencreatedon?: string;

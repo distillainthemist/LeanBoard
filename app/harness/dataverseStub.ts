@@ -109,6 +109,19 @@ function compile(filter: string): (r: Row) => boolean {
         return fn === "startswith" ? x.startsWith(y) : fn === "endswith" ? x.endsWith(y) : x.includes(y);
       };
     }
+    // a parent found by its children, "<relationship>/any(p:p/<column> eq
+    // '<value>')": who is on which action (2026-12-29)
+    if (t.t === "word" && /\/any$/.test(t.v)) {
+      const child = CHILDREN[t.v.slice(0, -4)];
+      if (!child) throw new Error(`unknown relationship ${t.v}`);
+      next();
+      next();
+      const col = next().v.split("/")[1];
+      next();
+      const want = value();
+      next();
+      return (r) => rowsOf(child.table).some((c) => c[child.lookup] === r[child.key] && same(c[col], want(r)));
+    }
     const left = value();
     const op = next()?.v.toLowerCase();
     const right = value();
@@ -154,12 +167,28 @@ function matcher(filter: string | undefined): (r: Row) => boolean {
   }
 }
 
+const CHILDREN: Record<string, { table: string; lookup: string; key: string }> = {
+  ben_ltkaction_people: { table: "ben_ltkactionpersons", lookup: "_ben_action_value", key: "ben_ltkactionid" },
+};
+/** The keys that REFUSE a second row (data/schema.mjs, 2026-12-29); a row
+ *  with nothing in one of the columns is under no key, as on dev. */
+const KEYS: Record<string, string[]> = {
+  ben_ltkboardinstances: ["ben_boardid", "ben_meetingkey"],
+  ben_ltkcarddatas: ["ben_boardid", "ben_rowkey"],
+  ben_ltkactionpersons: ["ben_whoid", "ben_actionid"],
+};
+const clashes = (name: string, row: Row): boolean => {
+  const key = KEYS[name];
+  return key !== undefined && key.every((k) => (row[k] ?? "") !== "") && rowsOf(name).some((r) => key.every((k) => r[k] === row[k]));
+};
+
 // ---- the client ----------------------------------------------------------------
 const client = {
   async createRecordAsync(name: string, record: Row) {
     await wait();
     const now = new Date().toISOString();
     const row: Row = { ...normalise(record), [pk(name)]: guid(), createdon: now, modifiedon: now };
+    if (clashes(name, row)) return { success: false as const, error: { message: "A record that has the same values already exists." } };
     rowsOf(name).push(row);
     return ok({ ...row });
   },

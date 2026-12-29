@@ -61,9 +61,11 @@ import {
   listInstanceHeads,
   readInstance,
   reopenInstance,
+  MeetingTaken,
   rescheduleInstance,
   resetInstance,
 } from "../store/instances";
+import { meetingAt, meetingOf } from "../store/meetingKey";
 import { boundContent, embedPreloadEnabled, initiativeBinds, joinTiles, liveTilesEnabled, liveWanted, WORKING_FOLDER } from "../store/tiles";
 import { MenuEntry, MenuHandle, menuItem, openMenu } from "../menu";
 
@@ -182,7 +184,7 @@ async function renderBoard(
     opened.set(id, { inst, rows });
   };
   // the meeting the link names comes with the board, under one spinner
-  const linked = selectIso === "" ? undefined : instances.find((i) => i.when.startsWith(selectIso.slice(0, 16)));
+  const linked = meetingOf(instances, selectIso);
   if (linked) await fetchMeeting(linked.id).catch(() => undefined); // asked again, and said, below
   stopLoading(); // data is in — the layout below builds synchronously
   // A project board (initiative boards: "init-…") has no occurrences: it
@@ -818,7 +820,7 @@ async function renderBoard(
   // land on a deep link that reselects it
   const rememberSelection = () => {
     if (!current || left) return; // a late answer must not rewrite another screen's address
-    const iso = encodeURIComponent(current.when.slice(0, 16));
+    const iso = encodeURIComponent(meetingAt(current));
     window.history.replaceState(null, "", `#/board/${board.boardId}/${iso}`);
     // (the menu's copy-link is the RITUAL's, not this occurrence's: Ben,
     // 2026-12-24, "should link to the overall meeting board")
@@ -851,7 +853,7 @@ async function renderBoard(
       if (wantedId === id && !left) show();
     });
     // given up on: the schedule goes back to the meeting still on the board
-    if (!left && wantedId === id && current === was && was !== null && was.id !== "" && was.id !== id) schedulerView.selectByIso(was.when.slice(0, 16));
+    if (!left && wantedId === id && current === was && was !== null && was.id !== "" && was.id !== id) schedulerView.selectByIso(was.when.slice(0, 16), was.id);
   };
 
   /** Put an opened meeting on the board. */
@@ -890,7 +892,7 @@ async function renderBoard(
         if (left) return;
         refreshScheduler();
         // the schedule lights the meeting that was started, too
-        schedulerView.selectByIso(whenIso.slice(0, 16));
+        schedulerView.selectByIso(whenIso.slice(0, 16), made.id);
         if (current?.id !== made.id) showMeeting(made.id);
         if (reHideAfterCreate) {
           reHideAfterCreate = false;
@@ -982,7 +984,16 @@ async function renderBoard(
                 dlg.close();
                 void orSay("This meeting could not be moved", async () => {
                   const newIso = when.value.slice(0, 16);
-                  await rescheduleInstance(rec, `${newIso}:00Z`);
+                  try {
+                    await rescheduleInstance(rec, `${newIso}:00Z`);
+                  } catch (err) {
+                    if (!(err instanceof MeetingTaken)) throw err;
+                    // trying again would be refused again
+                    if (left) return;
+                    const said = openDialog({ host: dlgHost, title: "This meeting was not moved", buttons: [{ label: "OK", kind: "primary", onClick: () => said.close() }] });
+                    said.body.appendChild(el("p", "", `${err.message} Choose another day.`));
+                    return;
+                  }
                   await rereadMeetings();
                   if (left) return;
                   if (current?.id === rec.id) {
@@ -995,7 +1006,7 @@ async function renderBoard(
                   // home (one tap on the old slot would otherwise offer to
                   // create a duplicate record)
                   schedulerView.clearSelection();
-                  schedulerView.selectByIso(newIso);
+                  schedulerView.selectByIso(newIso, rec.id);
                 });
               },
             },
@@ -1260,7 +1271,7 @@ async function renderBoard(
   schedulerView.setViewerCrew(viewerId === "" ? "" : (await memberPlaces(board.site, String(config.rosterPatternId ?? "")))(viewerId));
   refreshScheduler();
   if (selectIso !== "") {
-    schedulerView.selectByIso(selectIso);
+    schedulerView.selectByIso(selectIso.split("~")[0], linked?.id ?? "");
     // a meeting older than the schedule window has no row to select — show
     // the schedule rather than leaving the viewer on an empty board
     // (one being read is on its way)

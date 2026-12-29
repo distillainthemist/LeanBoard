@@ -6,6 +6,7 @@ import type { Ben_ltkcarddatas } from "../generated/models/Ben_ltkcarddatasModel
 import { whenSettled } from "./inflight";
 import { Ben_ltkcarddatasService } from "../generated/services/Ben_ltkcarddatasService";
 import { allWhere, eq, firstWhere, settle } from "./dv";
+import { rowKey } from "./meetingKey";
 import { CardRowLite } from "./tiles";
 
 export interface CardRow {
@@ -113,6 +114,7 @@ export async function createInstanceRow(
     await Ben_ltkcarddatasService.create({
       "ben_Instance@odata.bind": `/ben_ltkboardinstances(${instanceGuid})`,
       ben_boardid: boardId,
+      ben_rowkey: rowKey(instanceGuid, cardId),
       ben_cardid: cardId,
       ben_cardtype: cardType,
       ben_name: cardId,
@@ -130,15 +132,17 @@ export async function ensureLiveRow(
 ): Promise<void> {
   const existing = await liveRow(boardId, cardId);
   if (existing) return;
-  settle(
-    await Ben_ltkcarddatasService.create({
-      ben_boardid: boardId,
-      ben_cardid: cardId,
-      ben_cardtype: cardType,
-      ben_name: cardId,
-    } as never),
-    "create"
-  );
+  const result = await Ben_ltkcarddatasService.create({
+    ben_boardid: boardId,
+    ben_rowkey: rowKey("", cardId),
+    ben_cardid: cardId,
+    ben_cardtype: cardType,
+    ben_name: cardId,
+  } as never);
+  // refused because somebody else's landed a moment ago is no failure:
+  // the row is there (the key on ben_rowkey, 2026-12-29)
+  if (result.success === false && (await liveRow(boardId, cardId))) return;
+  settle(result, "create");
 }
 
 /** One row by its GUID — the rollup write-back's fresh read. null = gone. */

@@ -14,6 +14,7 @@ import {
   stampArchiveSvg,
 } from "./cards";
 import { allWhere, eq, firstWhere, settle } from "./dv";
+import { isShiftly, meetingKey, sameMeeting } from "./meetingKey";
 import { parseManifest, serializeManifest } from "./mappers";
 import { archiveSlots, isActionSurface, isLinkCard, seedPlan } from "./policies";
 
@@ -53,7 +54,7 @@ export async function getInstance(id: string): Promise<InstanceSummary | null> {
 
 /** A board's meetings, newest first, without their layouts. */
 export async function listInstanceHeads(boardId: string): Promise<InstanceHead[]> {
-  const rows = await allWhere(Ben_ltkboardinstancesService.getAll, eq("ben_boardid", boardId), HEAD, ["ben_when desc"]);
+  const rows = await allWhere(Ben_ltkboardinstancesService.getAll, eq("ben_boardid", boardId), HEAD, ["ben_when desc", "createdon asc"]);
   return rows.map((row) => {
     const { manifestRaw: _unread, ...head } = fromRow(row);
     return head;
@@ -74,12 +75,6 @@ export async function listInstances(boardId: string): Promise<InstanceSummary[]>
   return rows.map(fromRow);
 }
 
-/** The meeting already recorded at this time, to the minute, whoever
- *  started it. Pure. */
-export function startedAlready<T extends { when: string }>(all: T[], whenIso: string): T | null {
-  return all.find((i) => i.when.slice(0, 16) === whenIso.slice(0, 16)) ?? null;
-}
-
 /**
  * Create a meeting instance and seed every slot's Card Data row per its
  * policy. "Previous" is the latest instance by scheduled datetime — the
@@ -87,35 +82,44 @@ export function startedAlready<T extends { when: string }>(all: T[], whenIso: st
  *
  * A meeting somebody else started since this board was opened is
  * ANSWERED, not made twice (2026-12-29): two people with the board open
- * each got a record, and each wrote in their own. What is left is two
- * presses within the same second or so; only a key in Dataverse shuts
- * that (docs/backlog.md, S3).
+ * each got a record, and each wrote in their own. Two presses in the same
+ * second are settled by Dataverse's key on `ben_meetingkey`: the second is
+ * refused, looks again, and is given the first one's.
  */
 export async function createInstance(
   boardId: string,
   whenIso: string,
   adhoc = false
 ): Promise<InstanceHead> {
-  const heads = await listInstanceHeads(boardId);
-  const already = startedAlready(heads, whenIso);
-  if (already) return already;
-  const board = await getBoard(boardId);
+  const [heads, board] = await Promise.all([listInstanceHeads(boardId), getBoard(boardId)]);
   if (!board) throw new Error(`unknown board ${boardId}`);
   const manifest = parseManifest(board.manifestRaw);
+  const meeting = { when: whenIso, isAdhoc: adhoc };
+  const shiftly = isShiftly(board.occurrenceSettingsRaw);
+  const already = sameMeeting(heads, meeting, shiftly);
+  if (already) return await seeded(already, manifest.slots);
 
   // the carry chain follows the scheduled cadence — ad-hoc records are
   // neither carry sources nor influenced by being newest
   const previous = heads.find((i) => i.when < whenIso && !i.isAdhoc) ?? null;
 
-  const created = settle(await Ben_ltkboardinstancesService.create({
+  const result = await Ben_ltkboardinstancesService.create({
     ben_name: `${board.name} — ${whenIso.slice(0, 16).replace("T", " ")}`,
     ben_boardid: boardId,
+    ben_meetingkey: meetingKey(meeting, shiftly),
     ben_when: whenIso,
     ben_status: "open",
     ben_isadhoc: adhoc,
     ben_settingsjson: board.occurrenceSettingsRaw,
     "ben_Board@odata.bind": `/ben_ltkboards(${board.id})`,
-  } as never), "create");
+  } as never);
+  if (result.success === false) {
+    // refused: somebody's press landed between our look and our write,
+    // or something else is wrong, and only looking again tells which
+    const theirs = sameMeeting(await listInstanceHeads(boardId), meeting, shiftly);
+    if (theirs) return await seeded(theirs, manifest.slots);
+  }
+  const created = settle(result, "create");
   const instance = created.data ? fromRow(created.data) : null;
   if (!instance) throw new Error("instance create returned no row");
   try {
@@ -125,6 +129,23 @@ export async function createInstance(
     throw err;
   }
   return instance;
+}
+
+/** A colleague's meeting, once its cards are there: the record is made
+ *  first and its cards after it, so one opened in those seconds showed
+ *  some of them missing. Waited for only while the record is new; what
+ *  is still not there after a few looks is opened as it stands. */
+async function seeded(head: InstanceHead, slots: ReturnType<typeof parseManifest>["slots"]): Promise<InstanceHead> {
+  const row = await firstWhere(Ben_ltkboardinstancesService.getAll, `ben_ltkboardinstanceid eq ${head.id}`, ["createdon"]);
+  const age = Date.now() - new Date(row?.createdon ?? "").getTime();
+  if (!(Math.abs(age) < 60_000)) return head;
+  const wanted = slots.filter((s) => !isActionSurface(s)).map((s) => s.cardId);
+  for (let look = 0; look < 8; look++) {
+    const there = new Set((await allWhere(Ben_ltkcarddatasService.getAll, `_ben_instance_value eq ${head.id}`, ["ben_cardid"])).map((r) => r.ben_cardid));
+    if (wanted.every((id) => there.has(id))) break;
+    await new Promise((r) => setTimeout(r, 700));
+  }
+  return head;
 }
 
 /** Half a meeting (or a gate's snapshot) is taken away again, so that
@@ -267,15 +288,25 @@ export async function resetInstance(instance: InstanceHead): Promise<void> {
   await saveInstanceManifest(instance.id, "");
 }
 
-/** Move a meeting record to a new scheduled datetime. */
+/** A move onto a meeting that has its own record. `message` is for the
+ *  person. */
+export class MeetingTaken extends Error {}
+
+/** Move a meeting record to a new scheduled datetime. A day that has its
+ *  own record already is refused: the schedule shows one record a
+ *  meeting, so the other would be out of reach. */
 export async function rescheduleInstance(
   instance: InstanceHead,
   whenIso: string
 ): Promise<void> {
-  const board = await getBoard(instance.boardId);
+  const [board, heads] = await Promise.all([getBoard(instance.boardId), listInstanceHeads(instance.boardId)]);
+  const shiftly = isShiftly(board?.occurrenceSettingsRaw ?? "");
+  const to = { when: whenIso, isAdhoc: instance.isAdhoc };
+  if (sameMeeting(heads, to, shiftly, instance.id)) throw new MeetingTaken("That day already has a meeting with its own record.");
   settle(
     await Ben_ltkboardinstancesService.update(instance.id, {
       ben_when: whenIso,
+      ben_meetingkey: meetingKey(to, shiftly),
       ben_name: `${board?.name ?? instance.boardId} — ${whenIso.slice(0, 16).replace("T", " ")}`,
     }),
     "update"

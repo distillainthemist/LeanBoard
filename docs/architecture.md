@@ -144,7 +144,14 @@ model section) — the canvas/PCF sections there are historical.
   meeting stamps its pictures, then writes "closed" and the board's
   layout in ONE update, so a refusal leaves it open to be closed at the
   next visit; the layout column holds as much as a board's own
-  (1,048,576 characters since v0.114.0). `ben_ltkcardcatalog`
+  (1,048,576 characters since v0.114.0). **One record of a meeting**
+  (2026-12-29): `ben_meetingkey` says which meeting of its board a record
+  is (`store/meetingKey.ts`: the day, with its shift where there are two,
+  or "adhoc|" and the minute; empty on a gate's snapshot and on records
+  from before), and the key on board + `ben_meetingkey` refuses a second;
+  the person refused is given the first one. `ben_rowkey` does the same
+  for a card within its meeting. Records doubled before it are both in
+  the schedule, the later marked "Second record". `ben_ltkcardcatalog`
   holds the card-type catalog and default tiles; `ben_ltkcardseries`
   holds every dated series (card readings, value-driver actuals at board
   `"vdt"`, a priority's own metric readings at board `"priority"`, and
@@ -154,7 +161,17 @@ model section) — the canvas/PCF sections there are historical.
   carried until changed — `c|row|field`. A value past the 400
   characters of `ben_value` is kept in `ben_valuejson`, in the table
   since v0.12.0 and first written by that card: `SeriesCell.long`);
-  `ben_ltkaction` is the central actions register (§3.4; an action
+  `ben_ltkactionperson` says WHO IS ON WHICH ACTION (2026-12-29): one
+  short row a person and action, with a lookup to the action (relationship
+  `ben_ltkaction_people`), so a person's list is looked up and not
+  searched for in the actions' long text. The action's own JSON is the
+  truth; the rows are written with it at the one write path, made for a
+  person at their first visit and checked against it once a week
+  (`store/actionPeople.ts`; the row whose action id is "checked" holds
+  the day). It holds no status: another app closes an action without it;
+  `ben_ltkaction` is the central actions register (two further keys,
+  board + action id and initiative + action id, are there for the indexes
+  they keep; §3.4; an action
   raised ON a priority carries `ben_instanceid` =
   `priority:<priorityId>@<org mark>` and no board, 2026-11-18;
   `ben_assigneeorgs` and `ben_raisedorg`, 2026-11-25 = the ORG on the

@@ -5,7 +5,9 @@
 // solution so environments receive them by (managed) solution import.
 //
 // Column kinds: text {max}, memo {max}, bool, dateonly, datetime,
-// file {maxKB}. key: alternate-key column list. lookups are declared
+// file {maxKB}. key: alternate-key column list. keys: further ones by
+// name ({ meeting: [columns] }): a key also keeps an index, led by its
+// first column. A key may not hold a memo or a row's own GUID. lookups are declared
 // separately (they become 1:N relationships).
 //
 // role: { delete: true|false } — the deployer also grants the LeanBoard
@@ -75,7 +77,14 @@ export const TABLES = [
       // as long as a board's own (2026-12-29): closing a meeting copies the
       // board's layout here, and at 100,000 a large board's was refused
       ben_manifestjson: { ...memo(1048576), display: "Instance board override (JSON)", widen: true },
+      // WHICH meeting of its board this is (2026-12-29): the day, with |D
+      // or |N where there are two shifts, or "adhoc|" and the minute
+      // (app/src/store/meetingKey.ts). Two records of one meeting are
+      // refused by the key below. EMPTY on a gate's snapshot and on every
+      // record from before.
+      ben_meetingkey: { ...text(60), display: "Meeting key" },
     },
+    keys: { meeting: ["ben_boardid", "ben_meetingkey"] },
   },
   {
     schema: "ben_LTKCardData",
@@ -91,7 +100,12 @@ export const TABLES = [
       ben_cardtype: { ...text(40), display: "Card Type" },
       ben_outputjson: { ...memo(1048576), display: "Output (JSON)" },
       ben_tilesvg: { ...memo(200000), display: "Tile SVG" },
+      // the card within its meeting (2026-12-29): "<meeting's id>|<card>",
+      // or "live|<card>" for the row that belongs to none. One row of a
+      // card in a meeting, by the key below. Empty on rows from before.
+      ben_rowkey: { ...text(130), display: "Row key" },
     },
+    keys: { row: ["ben_boardid", "ben_rowkey"] },
   },
   {
     schema: "ben_LTKCardCatalog",
@@ -171,6 +185,29 @@ export const TABLES = [
       ben_raisedorg: { ...text(1000), display: "Raised at org (stamp)" },
     },
     key: ["ben_actionid"],
+    // for the INDEX they keep (2026-12-29): a board's actions and an
+    // initiative's are looked up, not searched for. The action's own id
+    // at the end makes each unique by itself.
+    keys: { board: ["ben_boardid", "ben_actionid"], initiative: ["ben_initiativeid", "ben_actionid"] },
+  },
+  {
+    // WHO IS ON WHICH ACTION (2026-12-29, Ben: "Build the table of who is
+    // on which action"): one short row for each person and action, so a
+    // person's actions are looked up. The people themselves stay in the
+    // action's own JSON, which is the truth; these rows are written with
+    // it (app/src/store/actionPeople.ts) and put right against it. NO
+    // status here: an app beside this one closes an action without it.
+    schema: "ben_LTKActionPerson",
+    logical: "ben_ltkactionperson",
+    display: "LeanBoard Action Person",
+    plural: "LeanBoard Action People",
+    primaryNameMax: 200,
+    columns: {
+      ben_whoid: { ...text(120), display: "Person (whoId)" },
+      ben_actionid: { ...text(40), display: "Action Id" },
+    },
+    key: ["ben_whoid", "ben_actionid"],
+    role: { delete: true },
   },
   {
     // One row per site: its org subtree + protected time zones. The app
@@ -1129,6 +1166,13 @@ export const LOOKUPS = [
     referencing: "ben_ltkcarddata",
     lookupSchema: "ben_Instance",
     display: "Instance",
+  },
+  {
+    schemaName: "ben_ltkaction_people",
+    referenced: "ben_ltkaction",
+    referencing: "ben_ltkactionperson",
+    lookupSchema: "ben_Action",
+    display: "Action",
   },
   // ---- Issues (I0) ----------------------------------------------------
   {

@@ -121,6 +121,10 @@ export interface MeetingInstance {
    *  none. The calendar says "meeting: label". */
   label: string;
   recordId: string; // "" when no record exists yet
+  /** A SECOND record of a meeting whose first has the row above it
+   *  (2026-12-29): made before Dataverse refused one. Nobody could open
+   *  it; it has a row of its own now (Ben). */
+  second?: true;
   rescheduledTo: string;
   status: InstanceStatus;
   values: Record<string, string>; // custom-column values from the record
@@ -757,9 +761,23 @@ export function generateInstances(
       new Date(`${inst.date}T${inst.time}:00`).getTime() >= staleCutoff
   );
 
+  // a record is never without a row (2026-12-29). Two of one meeting: the
+  // cadence's row took the first, and the second was out of reach. A
+  // record on a day the cadence does not name (moved there, or the
+  // cadence changed since) had no row at all.
+  const shown = new Set(out.map((r) => r.recordId));
+  const shiftOf = (hour: number): "day" | "night" => (hour >= 6 && hour < 18 ? "day" : "night");
+  const strays = existing.filter((e) => {
+    if (e.adhoc || e.recordId === "" || shown.has(e.recordId)) return false;
+    const d = parseLocalDate(e.date);
+    return d !== null && d >= from && d <= to;
+  });
+
   // ad-hoc records render as their own rows, outside the cadence
-  for (const e of existing) {
-    if (!e.adhoc || e.recordId === "") continue;
+  for (const e of [...existing.filter((x) => x.adhoc && x.recordId !== ""), ...strays]) {
+    const sameShift = (r: MeetingInstance): boolean =>
+      cfg.category !== "shiftly" || e.hour < 0 || (r.shift || shiftOf(Number(r.time.slice(0, 2)))) === shiftOf(e.hour);
+    const second = !e.adhoc && visible.some((r) => !r.adhoc && r.recordId !== "" && r.date === e.date && sameShift(r));
     const hh = e.hour >= 0 ? String(e.hour).padStart(2, "0") : "00";
     const mm = e.minute >= 0 ? String(e.minute).padStart(2, "0") : "00";
     const d = parseLocalDate(e.date);
@@ -773,7 +791,8 @@ export function generateInstances(
       topic: "",
       session: 0,
       label: "",
-      adhoc: true,
+      adhoc: e.adhoc,
+      ...(second ? { second: true as const } : {}),
       closed: e.closed,
       recordId: e.recordId,
       rescheduledTo: e.rescheduledTo,

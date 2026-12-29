@@ -5,6 +5,7 @@ export const MEETING_CSS = `
 .ltk-ms-adhoc { font-size: 10.5px; font-weight: 700; letter-spacing: 0.04em; text-transform: uppercase;
   background: color-mix(in srgb, var(--ltk-accent) 14%, transparent); color: var(--ltk-accent);
   border: 1px solid var(--ltk-accent); border-radius: 999px; padding: 1px 7px; }
+.ltk-ms-second { display: block; white-space: nowrap; color: var(--ltk-accent); font-weight: 700; }
 /* the ad-hoc strip opens under the title, where the pane menu lives */
 .ltk-ms-adhocadd {
   flex: 0 0 auto;

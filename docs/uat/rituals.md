@@ -860,12 +860,33 @@ expected: step 1 the latest meeting shows with its own content; step 2 a short w
 ### UAT-RIT-065 — A meeting already started by a colleague is opened, not made twice
 persona: participant
 modules: store/instances.ts screens/board.ts
-preconditions: a ritual with a meeting not yet started; two windows open on its board, both read before anyone starts it
+preconditions: a ritual with a meeting not yet started; two windows open on its board, both read before anyone starts it; for step 4, a second meeting not yet started and two people (or two windows side by side)
 steps:
 1. In the first window press Start on the meeting. Write something on a card.
 2. In the second window, without reloading, press Start on the same meeting.
 3. Look at the schedule in both windows.
-expected: step 2 the meeting opens with what was written in the first window; step 3 one record of the meeting, not two
+4. Press Start on the other meeting in both windows as close together as you can.
+expected: step 2 the meeting opens with what was written in the first window; step 3 one record of the meeting, not two; step 4 both windows open the same meeting with all its cards, and the schedule has one row for it
+
+### UAT-RIT-069 — Two records of one meeting are both in the schedule
+persona: owner
+modules: store/meetingKey.ts store/instances.ts screens/board.ts
+preconditions: a ritual that has two records of one planned meeting, made before v0.115.0
+steps:
+1. Open the ritual's board and look at that day in the schedule.
+2. Press each of the two rows in turn.
+3. On the second one open a card, then press Back.
+expected: step 1 two rows for the day, one with Second record under its date; step 2 each opens its own meeting, and only the pressed row is lit; step 3 the board comes back on the second record, not on the first
+
+### UAT-RIT-070 — A meeting is not moved onto a day that has its own
+persona: owner
+modules: store/instances.ts screens/board.ts
+preconditions: a daily ritual with a recorded meeting today and another yesterday
+steps:
+1. In the schedule open the ⋮ of today's meeting and press Change date/time….
+2. Choose yesterday and press Move meeting.
+3. Do the same again and choose a day that has no record.
+expected: step 2 it says the meeting was not moved because that day has its own record, and nothing changes; step 3 the meeting moves to the chosen day
 
 ### UAT-RIT-066 — A board's layout that was not saved says so
 persona: owner

@@ -479,7 +479,21 @@ workflow (the asset is replaced) and import again.
   `.create(…)` RESOLVES when refused: `settle` it (`store/dv.ts`), and
   say it (`guardSave`); `dataReads.test.ts` scans four stores for one.
   The harness's Dataverse returns only the columns asked for, as the real
-  one does: a store that forgot one fails there.
+  one does: a store that forgot one fails there. It refuses a second row
+  of a key too (its `KEYS`): a new key in the schema is added there.
+- **One record of a meeting, and who is on which action** (2026-12-29,
+  the data review's step 2). WHICH meeting a record is, is `meetingKey`
+  (`store/meetingKey.ts`) and nowhere else: the schedule's own rule (the
+  day, a check-in shares it), never the minute. A meeting's address
+  carries its record (`meetingAt`, `meetingOf`), because two can share a
+  minute. A person's actions are found by rows of `ben_ltkactionperson`
+  (`rowsOfPerson`); the action's JSON is the truth, and only
+  `upsertActions` changes who is on an action: a second place that did
+  would leave the rows behind until the weekly check. `actionsForViewer`
+  gives the OPEN ones and those closed in the last week, never all: a
+  list that needs closed ones asks for its own (`actionsFromSource`). A
+  key in the schema is `Active` only when `data/verify-schema.mjs` says
+  so; the deploy's "created" is not that.
 - **One write path, one read path.** Anything that must hold for EVERY
   action (initiative id, confidentiality, board id) lives in
   `store/actions.ts` — `upsertActions` and the `visible()` filter on

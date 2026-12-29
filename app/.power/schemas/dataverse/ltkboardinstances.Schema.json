@@ -83,6 +83,14 @@
           "x-ms-schema-name": "ben_manifestjson",
           "maxLength": 1048576
         },
+        "ben_meetingkey": {
+          "type": "string",
+          "title": "Meeting key",
+          "x-ms-dataverse-attribute": "ben_meetingkey",
+          "x-ms-dataverse-type": "StringType",
+          "x-ms-schema-name": "ben_meetingkey",
+          "maxLength": 60
+        },
         "ben_name": {
           "type": "string",
           "title": "Name",

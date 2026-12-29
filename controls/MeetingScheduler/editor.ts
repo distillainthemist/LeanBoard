@@ -38,6 +38,9 @@ interface MenuItem {
 
 const CREW_FALLBACKS = ["#2b88d8", "#107c10", "#f2c811", "#8764b8"];
 
+/** A row's own name: its time, and its record where it has one. */
+const rowId = (i: MeetingInstance): string => `${i.iso}|${i.second || i.adhoc ? i.recordId : ""}`;
+
 export class MeetingSchedulerView {
   private readonly root: HTMLElement;
   private instances: MeetingInstance[] = [];
@@ -48,8 +51,11 @@ export class MeetingSchedulerView {
   private lastPromptsRaw: string | null = null;
   private readOnly = false;
   private selectedIso = "";
+  /** The selected row's record: two records of one meeting can stand at
+   *  the same minute (2026-12-29). */
+  private selectedRecord = "";
   private columns: MeetingColumn[] = [];
-  // in-card edits to column values, by instance iso then column key
+  // in-card edits to column values, by row then column key
   private edits: Record<string, Record<string, string>> = {};
   /** The settings blob's meeting section (owner, purpose, org, people). */
   private meetingInfo: MeetingInfo | null = null;
@@ -84,8 +90,11 @@ export class MeetingSchedulerView {
     }
     this.instances = instances;
     this.crews = crews;
-    if (this.selectedIso !== "" && !instances.some((i) => i.iso === this.selectedIso)) {
-      this.selectedIso = "";
+    if (this.selectedIso !== "" && !instances.some((i) => this.isSelected(i))) {
+      // the row lit before its record was made has one now
+      const now = instances.find((i) => i.iso === this.selectedIso);
+      if (now) this.selectedRecord = now.recordId;
+      else this.selectedIso = "";
     }
     this.render();
   }
@@ -201,16 +210,20 @@ export class MeetingSchedulerView {
     }
   }
 
-  selectByIso(iso: string): void {
+  selectByIso(iso: string, recordId = ""): void {
     const target =
+      (recordId === ""
+        ? undefined
+        : (this.instances.find((i) => i.iso === iso && i.recordId === recordId) ?? this.instances.find((i) => i.recordId === recordId))) ??
       this.instances.find((i) => i.iso === iso) ??
       this.instances.find((i) => i.date === iso);
     if (!target) return;
     // a deep link may land on another crew's instance — unhide it
-    if (!this.visibleInstances().some((i) => i.iso === target.iso)) {
+    if (!this.visibleInstances().includes(target)) {
       this.crewFilterOn = false;
     }
     this.selectedIso = target.iso;
+    this.selectedRecord = target.recordId;
     this.render();
     this.cb.onSelect(target, this.mergedValues(target));
   }
@@ -349,12 +362,12 @@ export class MeetingSchedulerView {
 
   /** The value to show for a column cell: an in-card edit over the record's. */
   private valueFor(inst: MeetingInstance, key: string): string {
-    return this.edits[inst.iso]?.[key] ?? inst.values[key] ?? "";
+    return this.edits[rowId(inst)]?.[key] ?? inst.values[key] ?? "";
   }
 
   /** Record values overlaid with in-card edits, for emitting on select. */
   private mergedValues(inst: MeetingInstance): Record<string, string> {
-    return { ...inst.values, ...(this.edits[inst.iso] ?? {}) };
+    return { ...inst.values, ...(this.edits[rowId(inst)] ?? {}) };
   }
 
   private crewColor(crew: string): string {
@@ -515,10 +528,14 @@ export class MeetingSchedulerView {
     return ""; // beyond two weeks the date speaks for itself
   }
 
+  private isSelected(inst: MeetingInstance): boolean {
+    return inst.iso === this.selectedIso && inst.recordId === this.selectedRecord;
+  }
+
   private renderRow(inst: MeetingInstance, today: string): HTMLElement {
     const row = el("div", "ltk-ms-row");
     if (inst.date === today) row.classList.add("ltk-ms-today");
-    if (inst.iso === this.selectedIso) row.classList.add("ltk-ms-selected");
+    if (this.isSelected(inst)) row.classList.add("ltk-ms-selected");
     // content column on the left; the row control rides the right edge
     const content = el("div", "ltk-ms-row-content");
     row.appendChild(content);
@@ -529,7 +546,16 @@ export class MeetingSchedulerView {
     const dateCell = el("span", "ltk-ms-row-datecell");
     dateCell.appendChild(el("span", "ltk-ms-row-date", this.prettyDate(inst)));
     const rel = this.relativeDayOf(inst.date, today);
-    if (rel !== "") dateCell.appendChild(el("span", "ltk-ms-row-rel", rel));
+    if (rel !== "" || inst.second) {
+      const under = el("span", "ltk-ms-row-rel", rel);
+      if (inst.second) {
+        // under the date and not a pill beside it: the row is full
+        const second = el("span", "ltk-ms-second", "Second record");
+        second.title = "Two records were made of this meeting. This is the other one.";
+        under.appendChild(second);
+      }
+      dateCell.appendChild(under);
+    }
     main.append(dateCell, el("span", "ltk-ms-row-time", inst.time));
     if (inst.adhoc) main.appendChild(el("span", "ltk-ms-adhoc", "ad-hoc"));
     if (inst.label !== "") main.appendChild(el("span", "ltk-ms-adhoc ltk-ms-session", inst.label));
@@ -582,6 +608,7 @@ export class MeetingSchedulerView {
     }
     main.addEventListener("click", () => {
       this.selectedIso = inst.iso;
+      this.selectedRecord = inst.recordId;
       this.render();
       this.cb.onSelect(inst, this.mergedValues(inst));
     });
@@ -603,7 +630,7 @@ export class MeetingSchedulerView {
         input.addEventListener("click", (e) => e.stopPropagation());
         input.addEventListener("pointerdown", (e) => e.stopPropagation());
         input.addEventListener("input", () => {
-          (this.edits[inst.iso] ??= {})[col.key] = input.value;
+          (this.edits[rowId(inst)] ??= {})[col.key] = input.value;
         });
         input.addEventListener("change", () => {
           this.cb.onSelect(inst, this.mergedValues(inst));

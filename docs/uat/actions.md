@@ -379,3 +379,15 @@ steps:
 6. As A, complete an action with its circle straight after pressing the Actions tab.
 7. Do step 1 on My day (with an action due this week), in "My plan", and with the list set to another person.
 expected: step 1 X has B's words within a second or two, with no reload; step 2 the same on coming back; step 3 the dialog and your words are still there, and X changes only after Close; step 4 your words are still there; step 5 the list stays where you scrolled it, with the change in it; step 6 the action stays completed; step 7 as step 1
+
+### UAT-ACT-030 — A person's actions are looked up, and none is missing
+persona: assignee
+modules: store/actionPeople.ts actions/onAction.ts store/actions.ts
+preconditions: person A with open actions from before v0.115.0; person B
+steps:
+1. As A, open the app and press the Actions tab. Compare it with the actions you know you have.
+2. Close the app, wait a minute, open it again and press Actions.
+3. As B, raise an action for A and a second one that A supports. As A press Actions again.
+4. As B, take A off the first action. As A press Actions again.
+5. As A, open Report an issue and look at its details for the line "actions".
+expected: steps 1 and 2 show the same actions, all of them; step 3 the first is in A's list and the second under Supporting; step 4 the first is gone from A's list; step 5 the line reads "looked up"

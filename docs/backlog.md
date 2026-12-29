@@ -18,7 +18,7 @@ What it LEFT:
 - **Next, at his word ("then start step 2"):** the data review's step 2,
   below.
 
-## In walk: the data review's step 2 (Ben, 2026-12-29: "Cut the release, then start step 2")
+## Built, on dev, in test: the data review's step 2 (Ben, 2026-12-29: "Cut the release, then start step 2")
 
 Planned work, so each item is walked before anything is built. Checked
 against the code and Microsoft's pages first, and the plan changed:
@@ -48,6 +48,31 @@ against the code and Microsoft's pages first, and the plan changed:
 | 2 | Finding a person's actions (S1) | **(1), the table** (Ben, 2026-12-29: "Build the table of who is on which action"). The three put to him: (1) a table of who is on which action, filled for each person at their first visit and checked quietly once a week by the old search; (2) the search kept, completed actions left out; (3) production's count first. The table holds NO status: the canvas app closes an action without LeanBoard, and a copy of the status would then be wrong. How far back completed actions come (the hub's Done chip holds them all) is a choice of its own, after this one |
 | 2b | How far back a person's completed actions come | NOT A CHOICE, found on reading the hub: its "Done" chip lists actions still OPEN where the person's own part is done, and a completed action is drawn nowhere on the hub. Every completed one is fetched at each read and thrown away. So the hub asks for the open ones and those closed in the last week (`tidy` keeps a closed one a day); a health check's list asks for its own |
 | 3 | Keys for looking up by board, meeting and initiative (S2) | **(1), the keys** (Ben, 2026-12-29: "Add the two action keys now"). THE WALK IS CLOSED; all three are built before anything is tested. The two put to him: (1) two keys on the actions table, board + action id and initiative + action id, which nothing old can break since the action id is filled and unique; meetings and cards get theirs from item 1's key, led by the board; (2) left out until production is seen to be slow. No backfill either way |
+
+**Built 2026-12-29.** On dev the same day, checked by `verify-schema.mjs`:
+all six new keys `Active` over the old rows, so an empty value does not
+clash and no old record is filled in; the filter through the actions'
+people is answered. The harness's Dataverse now refuses a second row of a
+key. Decided while building:
+
+- A record with no row in the schedule at all (moved to a day the cadence
+  does not name, or the cadence changed since) has one now, unmarked.
+- A meeting's address carries its record, so Back from a card returns to
+  the second record and not to the first.
+- A colleague's meeting whose cards are still being made is waited for,
+  up to about six seconds.
+- If the look-up of a person's actions is refused, the old search is used
+  and a report's "actions" line says why. That the PLAYER's connection
+  passes the filter on is not proved until Ben sees "looked up" there.
+- Not changed: `restampPerson` still searches the long text (a rare act).
+
+| Test | What | Result |
+|---|---|---|
+| 1 | A person's actions, looked up (UAT-ACT-030) | |
+| 2 | One record of a meeting (UAT-RIT-065, with step 4) | |
+| 3 | A move onto a day that has its own (UAT-RIT-070) | |
+| 4 | Two records of one meeting, both in the schedule (UAT-RIT-069) | |
+
 
 ## Record, released in v0.114.0: work that could be lost, and the data review (Ben, 2026-12-25 and 29)
 

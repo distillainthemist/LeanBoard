@@ -4,6 +4,7 @@
 // the trend strip; drafts kept; Reset; edit for seven days, then
 // read-only; admins void. Opened by the four entry points with a SCOPE.
 
+import { peopleOn } from "../actions/onAction";
 import { clear, el } from "../../../shared/ui/dom";
 import { openDialog } from "../../../shared/ui/dialog";
 import { promptConfirm, promptText } from "../prompts";
@@ -473,8 +474,8 @@ export function openHealthCheck(o: HealthCheckOpts): void {
     box.appendChild(list);
     list.appendChild(el("span", "app-field-hint", "Reading…"));
     void (async () => {
-      const { actionsForBoard, actionsForViewer } = await import("../store/actions");
-      const pool = o.actionBoardId !== undefined ? await actionsForBoard(o.actionBoardId).catch(() => [] as LtkAction[]) : await actionsForViewer(me?.objectId ?? "").catch(() => [] as LtkAction[]);
+      const { actionsForBoard, actionsFromSource } = await import("../store/actions");
+      const pool = o.actionBoardId !== undefined ? await actionsForBoard(o.actionBoardId).catch(() => [] as LtkAction[]) : (await actionsFromSource("healthcheck", shown.rowId).catch(() => [] as LtkAction[])).filter((x) => peopleOn(x).includes(me?.objectId ?? ""));
       const mine = pool.filter((x) => x.context?.source === "healthcheck" && x.context?.sourceId === shown.rowId);
       clear(list);
       if (mine.length === 0) list.appendChild(el("span", "app-field-hint", "None yet."));

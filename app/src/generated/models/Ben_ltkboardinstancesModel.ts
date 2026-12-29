@@ -19,6 +19,7 @@ export interface Ben_ltkboardinstancesBase {
   ben_isadhoc?: boolean;
   ben_ltkboardinstanceid: string;
   ben_manifestjson?: string;
+  ben_meetingkey?: string;
   ben_name?: string;
   ben_settingsjson?: string;
   ben_status?: string;

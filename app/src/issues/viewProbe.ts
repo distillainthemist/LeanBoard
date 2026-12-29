@@ -22,6 +22,8 @@ let watching: IntersectionObserver | null = null;
 const px = (n: number): number => Math.round(n);
 
 /** The observer's answer as one line. Pure. */
+import { roadWords } from "../actions/onAction";
+
 export function inViewWords(ratio: number, box: { width: number; height: number }, shown: { x: number; y: number; width: number; height: number }): string {
   return `${Math.round(ratio * 100)}% · ${px(shown.width)}×${px(shown.height)} at ${px(shown.x)},${px(shown.y)} of ${px(box.width)}×${px(box.height)}`;
 }
@@ -59,6 +61,7 @@ export function viewContext(): Record<string, string> {
     out.inView = seen !== "" ? seen : "not measured";
     const root = document.scrollingElement ?? document.documentElement;
     out.page = pageWords({ scrollX: window.scrollX, scrollY: window.scrollY, scrollHeight: root.scrollHeight, clientHeight: root.clientHeight, innerHeight: window.innerHeight });
+    if (roadWords() !== "") out.actions = roadWords();
     const vv = window.visualViewport;
     out.screen = `${window.screen.width}×${window.screen.height} · zoom ${window.devicePixelRatio}` + (vv ? ` · visual ${px(vv.width)}×${px(vv.height)} at ${px(vv.offsetLeft)},${px(vv.offsetTop)} ×${vv.scale}` : "");
   } catch {

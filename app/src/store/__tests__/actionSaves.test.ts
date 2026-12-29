@@ -38,6 +38,11 @@ vi.mock("../../generated/services/Ben_ltkactionsService", () => ({
     },
   },
 }));
+// who is on an action, as rows (2026-12-29): stepTwoStores.test.ts holds
+// what is written there
+vi.mock("../../generated/services/Ben_ltkactionpersonsService", () => ({
+  Ben_ltkactionpersonsService: { getAll: async () => ({ success: true, data: [] }), create: async () => ({ success: true, data: {} }), delete: async () => undefined },
+}));
 vi.mock("../../runtime", () => ({ currentViewer: () => ({ objectId: "ben", name: "Ben", email: "" }) }));
 vi.mock("../actionOrgs", () => ({ OPEN_ACTIONS: "ben_status ne 'done'", stampsFor: async () => null }));
 vi.mock("../../actions/endorsement", () => ({ endorsementAtWrite: async () => null }));

@@ -225,6 +225,10 @@
         "userprefs": {
           "entitySetName": "ben_ltkuserprefses",
           "logicalName": "ben_ltkuserprefs"
+        },
+        "leanboardactionpeople": {
+          "entitySetName": "ben_ltkactionpersons",
+          "logicalName": "ben_ltkactionperson"
         }
       },
       "environmentVariableName": ""

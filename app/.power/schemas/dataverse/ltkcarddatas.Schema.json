@@ -78,6 +78,14 @@
           "x-ms-schema-name": "ben_outputjson",
           "maxLength": 1048576
         },
+        "ben_rowkey": {
+          "type": "string",
+          "title": "Row key",
+          "x-ms-dataverse-attribute": "ben_rowkey",
+          "x-ms-dataverse-type": "StringType",
+          "x-ms-schema-name": "ben_rowkey",
+          "maxLength": 130
+        },
         "ben_tilesvg": {
           "type": "string",
           "title": "Tile SVG",

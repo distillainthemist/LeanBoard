@@ -5940,14 +5940,54 @@
         "store/instances.ts",
         "screens/board.ts"
        ],
-       "preconditions": "a ritual with a meeting not yet started; two windows open on its board, both read before anyone starts it",
+       "preconditions": "a ritual with a meeting not yet started; two windows open on its board, both read before anyone starts it; for step 4, a second meeting not yet started and two people (or two windows side by side)",
        "steps": [
         "In the first window press Start on the meeting. Write something on a card.",
         "In the second window, without reloading, press Start on the same meeting.",
-        "Look at the schedule in both windows."
+        "Look at the schedule in both windows.",
+        "Press Start on the other meeting in both windows as close together as you can."
        ],
-       "expected": "step 2 the meeting opens with what was written in the first window; step 3 one record of the meeting, not two",
-       "hash": "77efd07d",
+       "expected": "step 2 the meeting opens with what was written in the first window; step 3 one record of the meeting, not two; step 4 both windows open the same meeting with all its cards, and the schedule has one row for it",
+       "hash": "7f4467b9",
+       "changed": "2026-12-29"
+      },
+      {
+       "id": "UAT-RIT-069",
+       "title": "Two records of one meeting are both in the schedule",
+       "journey": "Journey 9 — The Capture list (issue review 2026-12-21, issue 1)",
+       "persona": "owner",
+       "modules": [
+        "store/meetingKey.ts",
+        "store/instances.ts",
+        "screens/board.ts"
+       ],
+       "preconditions": "a ritual that has two records of one planned meeting, made before v0.115.0",
+       "steps": [
+        "Open the ritual's board and look at that day in the schedule.",
+        "Press each of the two rows in turn.",
+        "On the second one open a card, then press Back."
+       ],
+       "expected": "step 1 two rows for the day, one with Second record under its date; step 2 each opens its own meeting, and only the pressed row is lit; step 3 the board comes back on the second record, not on the first",
+       "hash": "f6a605f2",
+       "changed": "2026-12-29"
+      },
+      {
+       "id": "UAT-RIT-070",
+       "title": "A meeting is not moved onto a day that has its own",
+       "journey": "Journey 9 — The Capture list (issue review 2026-12-21, issue 1)",
+       "persona": "owner",
+       "modules": [
+        "store/instances.ts",
+        "screens/board.ts"
+       ],
+       "preconditions": "a daily ritual with a recorded meeting today and another yesterday",
+       "steps": [
+        "In the schedule open the ⋮ of today's meeting and press Change date/time….",
+        "Choose yesterday and press Move meeting.",
+        "Do the same again and choose a day that has no record."
+       ],
+       "expected": "step 2 it says the meeting was not moved because that day has its own record, and nothing changes; step 3 the meeting moves to the chosen day",
+       "hash": "8d74d3e3",
        "changed": "2026-12-29"
       },
       {
@@ -6743,6 +6783,28 @@
        ],
        "expected": "step 1 X has B's words within a second or two, with no reload; step 2 the same on coming back; step 3 the dialog and your words are still there, and X changes only after Close; step 4 your words are still there; step 5 the list stays where you scrolled it, with the change in it; step 6 the action stays completed; step 7 as step 1",
        "hash": "bc2f741b",
+       "changed": "2026-12-29"
+      },
+      {
+       "id": "UAT-ACT-030",
+       "title": "A person's actions are looked up, and none is missing",
+       "journey": "Journey — the personal plan (Ben, 2026-12-24)",
+       "persona": "assignee",
+       "modules": [
+        "store/actionPeople.ts",
+        "actions/onAction.ts",
+        "store/actions.ts"
+       ],
+       "preconditions": "person A with open actions from before v0.115.0; person B",
+       "steps": [
+        "As A, open the app and press the Actions tab. Compare it with the actions you know you have.",
+        "Close the app, wait a minute, open it again and press Actions.",
+        "As B, raise an action for A and a second one that A supports. As A press Actions again.",
+        "As B, take A off the first action. As A press Actions again.",
+        "As A, open Report an issue and look at its details for the line \"actions\"."
+       ],
+       "expected": "steps 1 and 2 show the same actions, all of them; step 3 the first is in A's list and the second under Supporting; step 4 the first is gone from A's list; step 5 the line reads \"looked up\"",
+       "hash": "87c0d453",
        "changed": "2026-12-29"
       }
      ]

@@ -10,6 +10,7 @@
 // Two targets share this editor: the board's own manifest (board setup) and
 // one instance's override manifest (adjust this meeting).
 
+import { meetingAt } from "../store/meetingKey";
 import { BoardGridView } from "../../../controls/BoardGrid/editor";
 import { BoardTile, parseColumns } from "../../../controls/BoardGrid/types";
 import { BoardRef, canvasCardMeta, captureCardMeta } from "../../../controls/CardSettings/types";
@@ -178,9 +179,7 @@ export function mountInstanceComposer(
       );
       return;
     }
-    const doneHref = `#/board/${board.boardId}/${encodeURIComponent(
-      instance.when.slice(0, 16)
-    )}`;
+    const doneHref = `#/board/${board.boardId}/${encodeURIComponent(meetingAt(instance))}`;
     await renderComposer(
       parent,
       board,

@@ -57,6 +57,8 @@ import { memoRead } from "./changes";
 import { parseMeetingInfo } from "../../../shared/schema/meeting";
 import { stampNeedle } from "../actions/orgStamp";
 import { OPEN_ACTIONS, stampsFor } from "./actionOrgs";
+import { rowsOfPerson, writePeople } from "./actionPeople";
+import { peopleOn } from "../actions/onAction";
 
 // ---- confidential actions (2026-09-16): ONE choke point for every read ----
 //
@@ -192,15 +194,18 @@ export async function actionsForPriorities(): Promise<LtkAction[]> {
 
 /** The viewer's rollup for LeanHub — their whoId appears in assignees,
  *  or among the supporters (2026-11-16: the hub lists those apart, under
- *  "Supporting"; every to-do count still reads assignees alone). */
+ *  "Supporting"; every to-do count still reads assignees alone). The
+ *  OPEN ones, and those closed in the last week (2026-12-29): every
+ *  action a person ever closed came at each read, and none was drawn. */
 export async function actionsForViewer(whoId: string): Promise<LtkAction[]> {
   await whenSettled();
-  const needle = odata(`"whoId":"${whoId}"`);
-  const rows = await allWhere(
-    Ben_ltkactionsService.getAll,
-    `contains(ben_assigneesjson, '${needle}') or contains(ben_supportersjson, '${needle}')`
-  );
-  return visible(rows.map(actionFromRow));
+  return visible((await rowsOfPerson(whoId)).map(actionFromRow));
+}
+
+/** The actions raised from ONE thing (a health check), closed or not. */
+export async function actionsFromSource(source: string, sourceId: string): Promise<LtkAction[]> {
+  await whenSettled();
+  return visible((await allWhere(Ben_ltkactionsService.getAll, `${eq("ben_source", source)} and ${eq("ben_sourceid", sourceId)}`)).map(actionFromRow));
 }
 
 /** Every open action (not done / cancelled) — the whole-company scope,
@@ -316,6 +321,7 @@ export async function upsertActions(
     // and the endorsement backstop needs its status
     const existing = await firstWhere(Ben_ltkactionsService.getAll, eq("ben_actionid", action.id));
     const rowNow = existing ? mapActionRow(existing) : null;
+    const was = rowNow ? peopleOn(rowNow) : [];
     if (rowNow && base) keepOthersChanges(base, action, rowNow);
     // ANY action raised on an initiative board belongs to that initiative
     // (Ben, 2026-09-23) — stamped here, at the one write path, FROM THE
@@ -372,7 +378,10 @@ export async function upsertActions(
     // taken as the row is built: an edit made while the write travels
     // differs from it, and so is still to be saved
     const written = actionSnapshot(action);
-    await writeKnown(Ben_ltkactionsService, existing, (row) => row.ben_ltkactionid, { ...actionToRow(action, stamped), ...(orgs ?? {}) });
+    const guid = await writeKnown(Ben_ltkactionsService, existing, (row) => row.ben_ltkactionid, { ...actionToRow(action, stamped), ...(orgs ?? {}) });
+    // who is on it, as rows (2026-12-29): before the action counts as
+    // saved, so one that failed here is written again by "Try again"
+    await writePeople(action.id, guid, was, peopleOn(action));
     rememberRead(action, written);
     wrote += 1;
   };

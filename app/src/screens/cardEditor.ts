@@ -42,6 +42,7 @@ import {
   saveCard,
 } from "../store/cards";
 import { getInstance } from "../store/instances";
+import { meetingAt } from "../store/meetingKey";
 import { parseManifest, slotLinkSource, slotPolicy } from "../store/mappers";
 import { initiativeBinds } from "../store/tiles";
 import { listPeople } from "../store/people";
@@ -265,7 +266,7 @@ export function mountCardEditor(
     const saved = el("span", "app-board-status", "");
     const backHref =
       instance && instance.when !== ""
-        ? `#/board/${boardId}/${encodeURIComponent(instance.when.slice(0, 16))}`
+        ? `#/board/${boardId}/${encodeURIComponent(meetingAt(instance))}`
         : `#/board/${boardId}`;
 
     // non-walk flavours (standard content, overlay, single-card board)

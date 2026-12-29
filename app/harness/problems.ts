@@ -6,6 +6,7 @@
 //
 //   ?narrow=1   the area's card in a 420 px pane (a block a problem)
 //   ?filters=1  the area's card set to one category
+//   ?boardscreen=1&doubles=1  the area's real board, its meeting recorded twice
 //   ?settings=1 the card's filter settings, by themselves
 import "../src/style.css";
 import { detectHost } from "../src/runtime";
@@ -201,6 +202,16 @@ void (async () => {
   if (q.get("boardscreen") === "1") {
     const [{ mountBoard }, { todayIso }] = await Promise.all([import("../src/screens/board"), import("../../shared/schema/id")]);
     host.replaceChildren();
+    // ?doubles=1: today's meeting with two records at the same minute, as
+    // two people made them before the key (2026-12-29)
+    if (q.get("doubles") === "1") {
+      const [{ createInstance }, { dump }] = await Promise.all([import("../src/store/instances"), import("./dataverseStub")]);
+      const made = await createInstance("m-area", `${todayIso()}T08:00:00Z`, false);
+      const rows = dump("ben_ltkboardinstances") as Record<string, unknown>[];
+      const first = rows.find((r) => r.ben_ltkboardinstanceid === made.id)!;
+      first.ben_meetingkey = null;
+      rows.push({ ...first, ben_ltkboardinstanceid: crypto.randomUUID() });
+    }
     mountBoard(host, "m-area", todayIso());
     return;
   }

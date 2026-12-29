@@ -26,6 +26,13 @@ export const dataSourcesInfo = {
     "dataSourceType": "Dataverse",
     "apis": {}
   },
+  "ben_ltkactionpersons": {
+    "tableId": "",
+    "version": "",
+    "primaryKey": "ben_ltkactionpersonid",
+    "dataSourceType": "Dataverse",
+    "apis": {}
+  },
   "ben_ltkattachments": {
     "tableId": "",
     "version": "",

@@ -246,9 +246,14 @@ async function ensureColumn(t, logical, def) {
   return true;
 }
 
-async function ensureKey(t) {
-  if (!t.key) return;
-  const keyName = `${t.logical}_key`;
+async function ensureKeys(t) {
+  if (t.key) await ensureKey(t, `${t.logical}_key`, `${t.display} key`, t.key);
+  for (const [name, columns] of Object.entries(t.keys ?? {})) {
+    await ensureKey(t, `${t.logical}_${name}`, `${t.display} ${name} key`, columns);
+  }
+}
+
+async function ensureKey(t, keyName, display, columns) {
   const existing = await call(
     "GET",
     `EntityDefinitions(LogicalName='${t.logical}')/Keys?$select=SchemaName`
@@ -259,12 +264,12 @@ async function ensureKey(t) {
     `EntityDefinitions(LogicalName='${t.logical}')/Keys`,
     {
       SchemaName: keyName,
-      DisplayName: label(`${t.display} key`),
-      KeyAttributes: t.key,
+      DisplayName: label(display),
+      KeyAttributes: columns,
     },
     inSolution
   );
-  console.log(`  key ${keyName} created (${t.key.join(", ")})`);
+  console.log(`  key ${keyName} created (${columns.join(", ")})`);
 }
 
 async function ensureLookup(rel) {
@@ -370,7 +375,7 @@ for (const t of TABLES) {
   for (const [logical, def] of Object.entries(t.columns)) {
     await ensureColumn(t, logical, def);
   }
-  await ensureKey(t);
+  await ensureKeys(t);
   await ensureRolePrivileges(t);
 }
 for (const rel of LOOKUPS) {
