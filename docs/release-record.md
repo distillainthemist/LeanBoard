@@ -116,6 +116,48 @@ text stood in `CLAUDE.md` until 2026-12-10 and is unchanged from it.
   review's summary tiles and the task banner heading removed) is
   SOLUTION-CARRYING for the Utilities app only: prod imports the managed
   solution; the LeanBoard app is unchanged. No schema change.
+  v0.115.0 (2026-12-29, SOLUTION-CARRYING: one table,
+  `ben_ltkactionperson` (who is on which action); two columns,
+  `ben_meetingkey` on `ben_ltkboardinstance` and `ben_rowkey` on
+  `ben_ltkcarddata`; six keys; Utilities unchanged. Held at Ben's word
+  the same day and cut at his word ("Cut a release"). TWO PIECES OF
+  WORK, both in `docs/backlog.md`.
+  WHAT IT CARRIED. **The data review's step 2:** the database refuses a
+  second record of one meeting and the second person is given the
+  first one's; doubles made before are shown, marked "Second record",
+  and nothing is deleted; a move onto a day that has its own meeting is
+  looked at; a person's actions are looked up by a table and not
+  searched for in long text; a board's and an initiative's actions have
+  a key; a recorded meeting's row shows its own time. **The end to end
+  review, groups A and B:** the hub's reads go together; a meeting's
+  cards are made and closed together, and an old meeting closes behind
+  the board; one save an edit, and a save as the app is put away;
+  Documents opens with one list and keeps the reader's place, and its
+  task list opens at once; a document-only link asks for fewer columns;
+  a load readout on the hub and boards, super admins only; a phone's
+  filters are one line; the complete circle has a bigger touch area; by
+  touch a card is held, then dragged; cards and register rows open by
+  keyboard; "Raise and add another" and quick due dates; an action
+  opened from a card goes back to the card's list or form, its words
+  kept; and on a phone the hub's tabs stand on two rows, every tab on
+  show (Ben, during test 8).
+  WHAT PRODUCTION DOES. Import the managed solution FIRST, then install
+  the app, then look that the new keys read Active (Power Apps, the
+  table, Keys), then "Lock every older build": an older build writes
+  neither the meeting's key nor who is on an action. No SharePoint
+  step. The table of who is on which action fills itself, for each
+  person at their first visit. Skipping v0.114.0 is fine: this holds it.
+  WHAT WENT OUT UNSEEN, at Ben's word: two old records of one meeting in
+  the schedule (UAT-RIT-069); an old meeting closing behind the board
+  (UAT-RIT-072); actions by finger, the circle and hold then drag
+  (UAT-ACT-032), never seen on a touch screen by anyone. Also not seen
+  hosted: two DIFFERENT people starting one meeting (UAT-RIT-065; two
+  windows of one account passed); an action a person only supports, and
+  a list from a second account; raising in a row on a problem and on a
+  priority; back to the list on Skills matrix, Benefit and effort,
+  Fault tree, Risk matrix and Heatmap.
+  MEASURED ON DEV, the first hosted figures: Home 0.4 s, a ritual's
+  board 0.6 s.
   v0.114.0 (2026-12-29, SOLUTION-CARRYING: one column WIDENED,
   `ben_manifestjson` on `ben_ltkboardinstance`, 100,000 to 1,048,576
   characters; no new column or table; Utilities unchanged. Cut at Ben's

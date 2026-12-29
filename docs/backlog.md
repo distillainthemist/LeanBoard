@@ -5,6 +5,27 @@ its decision date and enough context to pick it up cold. The phase plans
 (`leanboard-phase5-plan.md`, `leanboard-standard-documents-plan.md`)
 stay the design detail; this is the queue.
 
+## Released in v0.115.0 (2026-12-29)
+
+**The data review's step 2, and the end to end review's groups A and
+B.** SOLUTION-CARRYING: one table, two columns, six keys. What it
+carried is in `release-record.md`. What it LEFT:
+
+- **Owed by Ben in production:** import the managed solution first; then
+  the app; then look that the new keys read Active; then "Lock every
+  older build". Then, unseen on dev: two people starting one meeting
+  (UAT-RIT-065), a second record in the schedule (UAT-RIT-069), an old
+  meeting closing (UAT-RIT-072), actions by finger (UAT-ACT-032). And
+  the two load lists of a busy board and of Home, to judge speed by.
+- **Still owed from v0.113.0:** issue 8, issue 11 and the Power BI
+  reload (below), before rows 8 and 11 of
+  `issue-resolutions-2026-12-24.csv` are imported.
+- **Not decided:** the data review's step 3 (R3, R5, R7, S4, S5). A
+  board's first two rounds of reads could go together, about 0.2 s on
+  dev: not proposed until production is measured.
+- **Next, recommended to Ben:** two people editing one card at the same
+  time ("To do", below): the cards kept in one record.
+
 ## Released in v0.114.0 (2026-12-29)
 
 **The two reviews' fixes and the data review's step 1.** SOLUTION-
@@ -18,10 +39,11 @@ What it LEFT:
 - **Next, at his word ("then start step 2"):** the data review's step 2,
   below.
 
-## Built and tested on dev, release HELD: the data review's step 2 (Ben, 2026-12-29: "Cut the release, then start step 2")
+## Record, released in v0.115.0: the data review's step 2 (Ben, 2026-12-29: "Cut the release, then start step 2")
 
-**The release is held at Ben's word** (2026-12-29: "Don't cut a release, let's
-move to the next work"). v0.115.0 only when he says; SOLUTION-CARRYING.
+Held at Ben's word for the next work, then released with it (2026-12-29:
+"Cut a release"). Groups A and B of the end to end review are recorded in
+the section after this one.
 
 Planned work, so each item is walked before anything is built. Checked
 against the code and Microsoft's pages first, and the plan changed:
