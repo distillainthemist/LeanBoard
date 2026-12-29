@@ -709,8 +709,8 @@ design and the check speeds"); nothing built until the walk is closed:
 
 | # | Still to decide | Decided |
 |---|---|---|
-| 1 | Whether the card shows who else is in it | put to Ben 2026-12-29 |
-| 2 | Initiatives' fields and Pareto's count | open |
+| 1 | Whether the card shows who else is in it | **Initials in the title line** (Ben, 2026-12-29: "Option 1", over a mark on the piece being edited as well, and showing nothing): the discs of the charter's people (`initialsFor`), the full name on hover or press, grey after a minute idle, a count on a phone |
+| 2 | Initiatives' fields and Pareto's count | put to Ben 2026-12-29 |
 | 3 | Which cards first | open |
 
 ## Released in v0.112.0 (2026-12-22)
