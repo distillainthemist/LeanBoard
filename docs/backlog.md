@@ -58,6 +58,29 @@ with no warning), a roster pattern's PLACE (its teams then stand under
 (`prPillar`). Ritual categories and methods cannot be renamed, only
 removed and added.
 
+**The design being walked (2026-12-29; an outline, not yet agreed).**
+- A table of places, as processes have (`ben_ltkprocessnode`): one row for
+  each company, site, department, area and team; a permanent id, its
+  parent, its name, its PREVIOUS names, retired or not.
+- Each record carries the id of its place BESIDE the names it has now.
+  The names stay as a copy: older builds read them, and they are the
+  evidence for recovery. The STORES turn an id into today's names as a
+  row is read and back as it is written, so the 44 files that hold a
+  place by name in memory mostly stay as they are. (I had told Ben "most
+  screens" would change: too high.)
+- A row with no id is matched by name, then by a previous name: a save
+  from an older build after a rename still finds its place.
+- Moving a site to another company (`saveSiteCompany`) is one row's
+  parent. Today it leaves the same things behind as a company rename.
+- An action raised on a priority carries the place's id, not a mark of
+  its names; existing keys are matched while the names still agree.
+
+Walk: | 1 | What cannot be matched | put to Ben 2026-12-29 | · | 2 |
+Removing a place that has things in it (today a department or area is
+simply deleted) | open | · | 3 | Ids for the three that are not places:
+metric options, roster places, the Priorities card | open | · | 4 | The
+order of build, and production's steps | open |
+
 ## Released in v0.116.0 (2026-12-29)
 
 **Two people on one card.** SOLUTION-CARRYING: one table,
