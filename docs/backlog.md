@@ -19,7 +19,7 @@ NOTHING DECIDED, NOTHING BUILT. What the code showed:
   number after the stamp: `roleReassign.ts` and the fallback in
   `publish.ts` use it. NOT measured: what the label reads while a file is
   already checked out (a revision stays checked out).
-- Eleven files check a document in (`checkInFile`): one function must do the
+- Ten files check a document in (`checkInFile`): one function must do the
   stamp and the check-in, with a test that scans for others.
 - Cancel revision restores the old stamp with the old content; it must be
   stamped again.
