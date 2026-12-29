@@ -711,7 +711,17 @@ design and the check speeds"); nothing built until the walk is closed:
 |---|---|---|
 | 1 | Whether the card shows who else is in it | **Initials in the title line** (Ben, 2026-12-29: "Option 1", over a mark on the piece being edited as well, and showing nothing): the discs of the charter's people (`initialsFor`), the full name on hover or press, grey after a minute idle, a count on a phone |
 | 2 | Initiatives' fields and Pareto's count | **Both go in** (Ben, 2026-12-29: "1", over safe saves without the live part, and leaving both). `saveInitiative` (19 callers, one function) writes only what the window changed, by field, role and metric, over the row as it stands. Pareto's +1 presses ADD UP; a typed count follows the same-field rule. A linked field changed on the charter shows within seconds; changed on another screen, which does not signal, by the slow look (a minute, five when idle and alone): said to him |
-| 3 | Which cards first | put to Ben 2026-12-29 |
+| 3 | Which cards first | **Everything in one release, built in stages** (Ben, 2026-12-29: "Option 1", over live on four cards first, and those four alone). THE WALK IS CLOSED |
+
+**Being built, in this order; each stage committed with its checks green,
+then ONE push to dev and ONE test round:** 1, safe saving on every card
+kept in one record, initiatives and Pareto's count; 2, the table of who
+is there, the speeds, the initials (Ben signs in once for the schema); 3,
+live updates on the cards of one record, the process map last; 4, live
+updates on SQDPC, both Winning conditions cards, Trend chart, Pareto,
+Capture list and a card's actions. Two windows of one account stand for
+two people in the tests; a different person's initials are for
+production.
 
 ## Released in v0.112.0 (2026-12-22)
 
