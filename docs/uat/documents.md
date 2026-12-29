@@ -1773,7 +1773,7 @@ expected: step 1 the ring goes down the rows one at a time; step 2 the document 
 ### UAT-DOC-163 — Each version writes its number and its words into the document
 persona: owner
 modules: docs/versionStamp.ts docs/versionStampModel.ts docs/lifecycleCmds.ts docs/editProperties.ts
-preconditions: the standards library has a single line of text column whose use is "DMS Version" (Settings → Documents → Document columns); an approved Word document in it that shows the column through a quick part
+preconditions: the standards library has a single line of text column whose Role is "DMS Version" (Settings → Documents → Document columns); an approved Word document in it that shows the column through a quick part
 steps:
 1. Start a revision. Check it in from the app as a minor version, with the comment "New step 4". Read DMS Version and the version in the document's properties.
 2. Take it through review to Approve, and type "Annual review" as you approve.

@@ -4092,7 +4092,7 @@
         "docs/lifecycleCmds.ts",
         "docs/editProperties.ts"
        ],
-       "preconditions": "the standards library has a single line of text column whose use is \"DMS Version\" (Settings → Documents → Document columns); an approved Word document in it that shows the column through a quick part",
+       "preconditions": "the standards library has a single line of text column whose Role is \"DMS Version\" (Settings → Documents → Document columns); an approved Word document in it that shows the column through a quick part",
        "steps": [
         "Start a revision. Check it in from the app as a minor version, with the comment \"New step 4\". Read DMS Version and the version in the document's properties.",
         "Take it through review to Approve, and type \"Annual review\" as you approve.",
@@ -4102,7 +4102,7 @@
         "Open the version history."
        ],
        "expected": "step 1 DMS Version reads the new number and \"(New step 4)\", the number the register shows; step 2 it reads the new whole number and \"(Annual review)\", without \"Approved by\"; step 3 the document shows the same words; step 4 the number alone; step 5 the number and your comment; step 6 each version keeps its full comment. Known: Word for the web shows the old value while EDITING, until the file is saved in desktop Word; its reading view and the PDF are right",
-       "hash": "639cf225",
+       "hash": "071d468c",
        "changed": "2026-12-30"
       },
       {

@@ -95,7 +95,7 @@ as the signed-in user):
 
 **DMS Version** (optional; the number a Word quick part shows): create a
 site column named `DMSVersion`, single line of text, title it "DMS
-Version", add it to each library's content type, and give it the use "DMS
+Version", add it to each library's content type, and give it the Role "DMS
 Version" under Settings → Documents → Document columns. Leave it
 optional, not required. LeanBoard writes it, and Title, at every
 check-in. Add the quick part to the Word templates ON THIS SITE: one made
