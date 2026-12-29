@@ -175,7 +175,7 @@ Part B's tests follow Part A's in the one round:
 
 | # | Test | Result |
 |---|---|---|
-| 7 | Every place is given an id (UAT-SET-048) | put to Ben 2026-12-30 |
+| 7 | Every place is given an id (UAT-SET-048) | PASSED (Ben, 2026-12-30); the counts and the time it took were asked for and not given |
 | 8 | A renamed place takes everything with it (UAT-SET-049) | |
 | 9 | A place moved, archived and restored (UAT-SET-050) | |
 | 10 | Items under a name nobody knows (UAT-SET-051) | |
