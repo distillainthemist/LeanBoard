@@ -16,7 +16,8 @@ again (`repaint`, `controls/CanvasCard/editor.ts`), never one being typed
 in, and nothing moves while the mouse is down. A picture made while
 somebody types holds the stored words. App-only. Seen in the harness, no
 errors. On dev as v0.116.0-2-g394f4a46 ("App pushed successfully");
-UAT-IMP-050 put to Ben 2026-12-29.
+UAT-IMP-050 PASSED 2026-12-29 (Ben: "Pass, start on the site rename
+fault"); he named no step as left out. Waits for the next release.
 
 ## Released in v0.116.0 (2026-12-29)
 
