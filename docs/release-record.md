@@ -116,6 +116,36 @@ text stood in `CLAUDE.md` until 2026-12-10 and is unchanged from it.
   review's summary tiles and the task banner heading removed) is
   SOLUTION-CARRYING for the Utilities app only: prod imports the managed
   solution; the LeanBoard app is unchanged. No schema change.
+  v0.114.0 (2026-12-29, SOLUTION-CARRYING: one column WIDENED,
+  `ben_manifestjson` on `ben_ltkboardinstance`, 100,000 to 1,048,576
+  characters; no new column or table; Utilities unchanged. Cut at Ben's
+  word ("Cut the release, then start step 2"). FROM THE END TO END
+  REVIEWS OF 2026-12-25 AND 2026-12-29, all in `docs/backlog.md`.
+  WHAT IT CARRIED. **Work that could be lost** (items 1 to 6 and 14):
+  one tick on the hub writes the one action and not the whole list; a
+  removed date stays removed; a refused save is said, with "Try again";
+  quick taps on a mark keep the last; a process map that was left no
+  longer hears Delete; "Show only approved" on the register's export
+  and the bulk change; the hub's rows keep their height. **Boards keep
+  the columns they were set** (finding A): only a board under 600 px
+  lists. **Every hub tab looks for changes** when it is pressed or come
+  back to, and updates in place (finding B, `keepFresh`). **The data
+  review's step 1:** a board reads one meeting's cards, not every
+  meeting's; the settings rows are read once for every screen; metrics
+  are read together; a meeting a colleague has started is opened, not
+  made twice; a refused layout save is said; a large layout is kept at
+  close. The bundle's size ceilings are gone (Ben).
+  WHAT PRODUCTION DOES. Import the managed solution FIRST, then install
+  the app, then "Lock every older build" in Settings → the release
+  policy: an older bundle still re-saves a whole list of actions. No
+  SharePoint step.
+  WHAT WENT OUT UNSEEN, at Ben's word ("Test in prod"): TWO PEOPLE
+  STARTING ONE MEETING (UAT-RIT-065), seen only in the harness. Two
+  presses within the same second or so still make two records, until
+  step 2's key. Also not seen hosted: a card's words with the network
+  off (UAT-RIT-062 step 4); the export's INCOMPLETE line; an approval
+  noticed by the Documents tab through the library's date; a layout
+  longer than 100,000 characters at close.
   v0.113.0 (2026-12-24, SOLUTION-CARRYING: three columns,
   `ben_plan` on `ben_ltkuserprefs`, `ben_sitesjson` on
   `ben_ltkinitiativetemplate` and `ben_sitenamesjson` on

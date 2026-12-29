@@ -5,7 +5,20 @@ its decision date and enough context to pick it up cold. The phase plans
 (`leanboard-phase5-plan.md`, `leanboard-standard-documents-plan.md`)
 stay the design detail; this is the queue.
 
-## Built, not released: work that could be lost (Ben, 2026-12-25)
+## Released in v0.114.0 (2026-12-29)
+
+**The two reviews' fixes and the data review's step 1.** SOLUTION-
+CARRYING: one column widened. What it carried is in `release-record.md`.
+What it LEFT:
+
+- **Owed by Ben in production:** import the managed solution first; then
+  the app; then "Lock every older build"; then two people starting one
+  meeting (UAT-RIT-065), which nobody has seen hosted. The checks owed
+  from v0.113.0 (below) stand unless he says they are done.
+- **Next, at his word ("then start step 2"):** the data review's step 2,
+  S1 to S3 with their backfill.
+
+## Record, released in v0.114.0: work that could be lost, and the data review (Ben, 2026-12-25 and 29)
 
 From the end-to-end review Ben asked for on 2026-12-25 ("Yes please" to
 items 1 to 6 and 14). App-only, no column. UAT-ACT-028, UAT-RIT-062,
