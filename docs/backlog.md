@@ -44,7 +44,7 @@ against the code and Microsoft's pages first, and the plan changed:
 
 | # | Item | Decided |
 |---|---|---|
-| 1 | One record of a meeting; what to do with doubles already made | put to Ben 2026-12-29 |
+| 1 | One record of a meeting; what to do with doubles already made | **Shown, as a row of their own marked "Second record"** (Ben, 2026-12-29: "Show them as a second record", over merging them and leaving them hidden). Nothing is deleted. With it, settled while building: the database refuses a second record of one planned meeting (board, day, and shift where shiftly), the second person is given the first one's; a move onto a day that has one is refused in words |
 | 2 | Finding a person's actions (S1) | |
 | 3 | Keys for looking up by board, meeting and initiative (S2) | |
 
