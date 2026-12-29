@@ -616,6 +616,52 @@ action, two people keep what the other did not touch; on the same field
 the later save stands. The dated series is safe by cell. Still open: the
 cards kept in one record.
 
+**2026-12-29, the list, read from the code (nothing seen hosted, nothing
+built).** Ben: "Yes, start on the list of cards at risk. Ideally, let's
+implement something in a smart way that when someone is focussed on a
+live card, there are fast updates that allow people to collaborate in
+near real time?" What the code shows:
+
+- `saveCard` writes the whole document with no read before it, and an
+  open card (`screens/cardEditor.ts`) never looks again. So the danger
+  is not only the same moment: a card left open for an hour puts back
+  the document of an hour ago at its next edit, over everything saved
+  since, and says "saved".
+- LOSES WORK, one record a card: Canvas (the charter), Capture, Agenda,
+  5 Whys, Fishbone, Fault tree, Process map, RACI, Skills matrix, Risk
+  matrix, Benefit and effort, Heatmap, Links, Status tile; and Pareto's
+  category names. The two roll-ups read before they write, so they lose
+  little themselves, but an open source card overwrites what they wrote.
+- ALSO LOSES WORK: an INITIATIVE is saved whole (`saveInitiative`; only
+  its links are guarded), and a charter's linked fields go that way:
+  title, description, fields, roles, metrics, flag, stage. PARETO's
+  count is written as a total, so two people's +1 make one.
+- SAFE BY PIECE, but not seen until reopened: SQDPC, Winning conditions,
+  Advanced winning conditions, Trend chart readings, Capture list, and
+  actions. Two first presses on one empty mark: the table's key refuses
+  the second, which is said, and "Try again" saves it.
+- A MERGE IS POSSIBLE: nearly every piece keeps an id. By name instead:
+  RACI roles, Fishbone categories. By row key: Capture's fixed rows,
+  whose ids are made on each device. Order (lists, a map's places) needs
+  a rule of its own.
+- A NEW DOCUMENT CLOSES AN OPEN FORM: every `setEnvelope` repaints. An
+  update must wait while a form or a box is being written in.
+- THE SDK HAS NO VERSION CHECK on an update (1.2.7: no header can be
+  passed), so a save cannot be refused for being late. In its place:
+  read, merge, write; each save leaves its mark in the document; a mark
+  missing at the next look means it was written over, and it is merged
+  in again.
+- NO PUSH without a service of its own: a code app's `connect-src` is
+  'none' by default, so SignalR or the like needs Azure, an admin's
+  change and a new place for the data to go. Looking again costs one
+  small request a look (the row's version number): 1,200 an hour at 3
+  seconds. Microsoft's allowance is 40,000 a day for a Premium licence
+  and 6,000 for per-app and pay-as-you-go.
+
+Put to Ben 2026-12-29: how live it is to be. Next, each its own message:
+whether it shows who else is in the card; whether initiatives' fields
+and Pareto's count go in with it.
+
 ## Released in v0.112.0 (2026-12-22)
 
 **The 2026-12-22 issue round** (7 reports, `issue-review-2026-12-22.md`),
