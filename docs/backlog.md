@@ -161,7 +161,10 @@ records of 8 cards at 19 kB a card); production's own sizes are not known.
   90, by test; readings are faked in the harness). Four reads a board
   opens with are asked for together, a part of finding 8. The next
   release is SOLUTION-CARRYING: `ben_ltkboardinstance.ben_manifestjson`
-  widened to 1,048,576.
+  widened to 1,048,576 (deployed to dev 2026-12-29; a column is widened
+  only where `data/schema.mjs` says `widen: true`, and the first deploy
+  passed it by without a word). On dev as v0.113.0-24-g0b02e2f1 ("App
+  pushed successfully").
 - *What F1 leaves, for S3:* two presses within the same second or so
   still make two records; and a person who opens a meeting while a
   colleague's press is still making its cards sees some of them missing
@@ -173,7 +176,7 @@ records of 8 cards at 19 kB a card); production's own sizes are not known.
 
 | # | Test | Result |
 |---|---|---|
-| 1 | A meeting's board and a past meeting (UAT-RIT-064) | |
+| 1 | A meeting's board and a past meeting (UAT-RIT-064) | put to Ben 2026-12-29 |
 | 2 | Two people start one meeting (UAT-RIT-065) | |
 | 3 | A board's layout, saved and refused (UAT-RIT-066) | |
 | 4 | A linked card and a roll-up (UAT-RIT-067) | |
