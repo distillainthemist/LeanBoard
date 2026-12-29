@@ -181,6 +181,26 @@ Part B's tests follow Part A's in the one round:
 | 10 | Items under a name nobody knows (UAT-SET-051) | PASSED (Ben, 2026-12-30) |
 | 11 | A card's organisation and pillar (UAT-RIT-085) | PASSED (Ben, 2026-12-30), with two comments: the list of organisations is in no order, and "place" should read "organisation" |
 
+**Every table read for an organisation held by name (Ben, at test 11,
+2026-12-30); from the schema and the code that writes each column. NOTHING OF
+THIS FIXED YET, put to him.** Fifteen tables hold the names WITH the id.
+Held by name and kept level by the pass: the settings rows (the tree
+itself, owners, visions, teams, order of problems), an action's two
+stamps, and its key on a priority. Held by name and NOT kept level:
+
+| Where | What | After a rename |
+|---|---|---|
+| `ben_ltkboardinstance.ben_manifestjson` | a meeting's own layout (adjusted, or closed): its Priorities, Gantt and Advanced conditions cards' places | `instances.ts` reads it without `manifestNow`: the card stays on the old name when that meeting is opened |
+| `ben_ltkdoclibrary.ben_configjson` | `sharedViewsJson`: the site each shared Documents view belongs to; old entries of `defaultOrgFilter` keyed by the site's name (newer ones by term id) | the site's people are not offered their site's views |
+| `ben_ltkuserprefs.ben_preferences` | the hub's remembered organisation (`org`); Priorities' view choices keyed by organisation | the hub's organisation scope opens on a name nothing matches; the view goes back to simple |
+
+By name on purpose: the history (priority and initiative events), a health
+check's label. Never read: `ben_ltkboardinstance.ben_settingsjson`; a
+process node's `ben_aliasesjson` is retired. Test 11's comments: the
+card's list is in the tree's order but shows an area without what it is
+under, so it reads as unordered, and an unsearched list stops at 50
+(`typeAhead.ts`); "place" is to read "organisation" on screen.
+
 **Found while answering Ben's question at test 7 (2026-12-30), not fixed, to be
 put to him after the round:** an action's `ben_raisedorg` stamp is worked
 out from its priority, initiative or board when the ACTION is saved.
