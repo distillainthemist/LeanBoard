@@ -6,6 +6,10 @@
    "date": "2026-12-29"
   },
   {
+   "tag": "v0.115.0",
+   "date": "2026-12-29"
+  },
+  {
    "tag": "v0.113.0",
    "date": "2026-12-24"
   },
@@ -6240,6 +6244,53 @@
        "expected": "step 1 the ring is plain to see and goes from card to card in the board's order; step 2 the card opens; step 3 no ring is drawn for the mouse",
        "hash": "ff1447b3",
        "changed": "2026-12-29"
+      },
+      {
+       "id": "UAT-RIT-077",
+       "title": "Two people change one card and both are kept",
+       "journey": "Journey 9 — The Capture list (issue review 2026-12-21, issue 1)",
+       "persona": "participant",
+       "modules": [
+        "store/openCard.ts",
+        "store/cards.ts",
+        "cardDocs.ts",
+        "shared/schema/docMerge.ts",
+        "screens/cardEditor.ts"
+       ],
+       "preconditions": "a meeting's board with a Fishbone or a 5 Whys, a Canvas and a RACI; two windows on it, side by side (one account in both will do)",
+       "steps": [
+        "Open the same Fishbone in both windows.",
+        "In the first, add a cause. In the second, add a cause under another bone and reword an old one.",
+        "Close the card in both, and open it again.",
+        "Open the RACI in both. In the first rename a role. In the second give that role a letter on a task.",
+        "Close the card in both, and open it again.",
+        "Open the Canvas in both. Fill in one field in the first and another in the second, within a second of each other. Close and open it again.",
+        "Open the Fishbone in both. Delete a cause in the first. Reword the same cause in the second. Close and open it again."
+       ],
+       "expected": "step 3 both new causes and the new words are there; step 5 the role has its new name and the letter is under it; step 6 both fields are filled in; step 7 the cause is there with its new words, because one of the two still worked on it",
+       "hash": "30908234",
+       "changed": "2026-12-29"
+      },
+      {
+       "id": "UAT-RIT-078",
+       "title": "Presses of ＋ on a Pareto add up",
+       "journey": "Journey 9 — The Capture list (issue review 2026-12-21, issue 1)",
+       "persona": "participant",
+       "modules": [
+        "store/paretoCounts.ts",
+        "controls/ParetoCard/editor.ts",
+        "cardRegistry.ts"
+       ],
+       "preconditions": "a meeting's board with a Pareto; two windows on it, side by side",
+       "steps": [
+        "Open the Pareto in both windows. Note a category's count.",
+        "Press ＋ under it three times in the first window and twice in the second.",
+        "Close the card in both, and open it again.",
+        "Press the category's name, type a count and save. Open the card again."
+       ],
+       "expected": "step 3 the count is five more than it was; step 4 the count is what was typed",
+       "hash": "4bd8a601",
+       "changed": "2026-12-29"
       }
      ]
     }
@@ -8182,6 +8233,28 @@
        ],
        "expected": "step 2 each reading and date is the one the list shows; the old reading is shown as old, not as \"No data\"; step 3 the list shows the new reading; step 4 the tile's charts and figures are as before",
        "hash": "4387a9a8",
+       "changed": "2026-12-29"
+      },
+      {
+       "id": "UAT-IMP-048",
+       "title": "Two people change one initiative and both are kept",
+       "journey": "Journey — issue review 2026-12-21",
+       "persona": "siteadmin",
+       "modules": [
+        "store/initiatives.ts",
+        "improvement/initiativeMerge.ts",
+        "improvement/binding.ts"
+       ],
+       "preconditions": "an initiative with a charter, a sponsor role and two linked priorities; two windows, side by side",
+       "steps": [
+        "Open the initiative's charter in both windows.",
+        "In the first, change the description. In the second, change another field and add a person to the team.",
+        "Close both and open the initiative again.",
+        "Leave its Edit details open in the first window. In the second, raise its flag from the board's header with a note.",
+        "In the first, change the title and save. Look at the board again."
+       ],
+       "expected": "step 3 the description, the other field and the person are all there; step 5 the title is new and the flag and its note are still there",
+       "hash": "72cabcee",
        "changed": "2026-12-29"
       }
      ]

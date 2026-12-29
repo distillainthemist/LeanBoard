@@ -11,6 +11,7 @@ import { canvasFieldFor, decodeFieldValue, encodeFieldValue, plainFieldValue } f
 import { promptConfirm, promptText } from "../prompts";
 import { listPeople } from "../store/people";
 import { listInitiatives, saveInitiative } from "../store/initiatives";
+import { initiativeCopy, levelInitiative } from "./initiativeMerge";
 import { track } from "../store/inflight";
 import { pickOwner, pickPeople } from "../priorities/dialogs";
 import { myDirectoryRoad } from "../people/directoryAdd";
@@ -240,28 +241,24 @@ export async function makeInitiativeBinding(boardId: string, onChanged: () => vo
     const s = get(bound);
     return s === "" ? undefined : s;
   };
-  /** What the initiative holds now, as a way back to it. */
-  const keep = (): (() => void) => {
-    const was = { title: i.title, description: i.description, period: i.period, method: i.method, fieldValues: { ...i.fieldValues }, roles: { ...i.roles } };
-    return () => {
-      i.title = was.title;
-      i.description = was.description;
-      i.period = was.period;
-      i.method = was.method;
-      i.fieldValues = was.fieldValues;
-      i.roles = was.roles;
-    };
+  /** What the initiative holds now, as a way back to it: from `after`,
+   *  how it stood when the change was sent. THAT change alone goes; one
+   *  made since, or brought in from somebody else, stays (2026-12-29). */
+  const keep = (): ((after: Initiative) => void) => {
+    const was = initiativeCopy(i);
+    return (after) => levelInitiative(i, after, was);
   };
   /** Save a change already made in memory. A REFUSED write used to
    *  vanish: nothing caught it, the card kept showing text the server
    *  never took, and it was gone on the next open (issue review
    *  2026-12-13, report 2). Now what is stored is put back and a message
    *  says so. Never rejects: the card repaints either way. */
-  const saveOr = async (undo: () => void): Promise<void> => {
+  const saveOr = async (undo: (after: Initiative) => void): Promise<void> => {
+    const after = initiativeCopy(i);
     try {
       await track(saveInitiative(i));
     } catch {
-      undo();
+      undo(after);
       void promptConfirm({
         title: "Not saved",
         note: "The change could not be saved, so this shows what is stored. Try again; if it happens again you may not have the right to change this initiative.",

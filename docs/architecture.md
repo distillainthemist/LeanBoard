@@ -2617,9 +2617,35 @@ one-shot copy of it.
   a time for a card. What is tapped while one travels waits, and only
   the last value of each cell is then written. Cells that fail are kept
   and go with the card's next write or with `retrySeries`.
-- **A card's document** (`store/cards.ts` `saveCard`, through `lastWins`
-  in `saver.ts`): one write at a time, the newest value last. The record
-  is still written WHOLE: two people in one card is open, `backlog.md`.
+- **A card's document** (`store/openCard.ts`, the one caller of
+  `saveCard`; 2026-12-29, two people on one card). A save READS the record
+  as it stands and lays over it only what this window changed since it
+  opened the card (`mergeDocs`, `shared/schema/docMerge.ts`, pure): by
+  piece (found by its id) and by field. What only one side changed is
+  kept; of one field both changed, the later save stands and the other's
+  words come back as a `Clash`; a piece one deleted and another worked on
+  is kept. The SDK cannot refuse a late write, so each save leaves a mark
+  in the document (`saves`, the last 30) and is looked for 1.5 s later, or
+  by the next save; a mark that is not there was written over, and the
+  change is laid in again, five times at most. A document is handed out
+  by `cardRowById` and its siblings through `forCard`: every piece has an
+  id (made from its place, the same on every device) and the marks are
+  left out. `cardDocs.ts` holds each card's own form of its document, so
+  what a card fills in by itself is not taken for a person's change. The
+  card studio's standard content, a priority's card and the roll-ups'
+  write-back go the same way.
+- **An initiative** (`store/initiatives.ts` `saveInitiative`). Each object
+  carries the row it was read from (a symbol, so a spread copy has it).
+  A save lays what THIS copy changed over the row as it stands
+  (`improvement/initiativeMerge.ts`, the same merge), writes only the
+  columns that then differ, and brings the object level in place. Saves
+  of one initiative go in turn, and one that wrote a JSON column is
+  looked for 1.5 s later. A field two people changed sends
+  `ltk-initiative-clash` with the other's words.
+- **A Pareto's count** (`store/paretoCounts.ts`). A day's count is the SUM
+  of its rows: `-` holds what was typed, and each window's ＋ presses are a
+  row of its own (`+xyz` in `ben_shift`), so presses add up. Nothing can
+  be changed until the counts are read.
 - **A refused save.** Dataverse resolves a refused write with
   `success: false`; each of the writes above throws on it. `guardSave`
   (`prompts.ts`) names what was not saved in one bar at the foot of the

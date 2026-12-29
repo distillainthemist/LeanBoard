@@ -13,7 +13,9 @@ import { Ben_ltkinitiativesService } from "../generated/services/Ben_ltkinitiati
 import type { Ben_ltkinitiatives } from "../generated/models/Ben_ltkinitiativesModel";
 import { Ben_ltkinitiativeeventsService } from "../generated/services/Ben_ltkinitiativeeventsService";
 import { Ben_ltkboardsService } from "../generated/services/Ben_ltkboardsService";
-import { allWhere, eq, upsertWhere } from "./dv";
+import { allWhere, eq, firstWhere, settle, upsertWhere } from "./dv";
+import { alike } from "../../../shared/schema/docMerge";
+import { initiativeCopy, levelInitiative, mergeInitiative } from "../improvement/initiativeMerge";
 import { linksToSave, parseLinkRequests } from "../improvement/linkRequests";
 import { getBoard } from "./boards";
 import { parseManifest } from "./mappers";
@@ -30,9 +32,18 @@ import {
 import { TemplateMetric, InitiativeTemplate, parseMetrics, slotFlags } from "../improvement/templateModel";
 import { madeInitiative, parseProblem, problemNo, serializeProblem } from "../problems/model";
 
+/** The row an initiative was read from: what a save compares with, to
+ *  know what THIS copy changed. On a symbol, so that a copy made by
+ *  `{ ...i }` carries it and no JSON does. */
+const READ_FROM = Symbol("the row it was read from");
+type Read = { [READ_FROM]?: Ben_ltkinitiatives };
+const rowReadFrom = (i: Initiative): Ben_ltkinitiatives | undefined => (i as Read)[READ_FROM];
+const readFrom = (i: Initiative, row: Ben_ltkinitiatives): void => void ((i as Read)[READ_FROM] = row);
+
 function fromRow(r: Ben_ltkinitiatives): Initiative {
   const snapshot = parseSnapshot(r.ben_snapshotjson ?? "");
   return {
+    ...({ [READ_FROM]: r } as Read),
     rowId: r.ben_ltkinitiativeid,
     id: r.ben_initiativeid ?? "",
     title: r.ben_name ?? "",
@@ -171,69 +182,161 @@ export async function unlinkPriorityEverywhere(priorityId: string): Promise<numb
   return n;
 }
 
+/** The row's columns a save of an initiative writes. */
+function columnsOf(i: Initiative) {
+  return {
+    ben_initiativeid: i.id,
+    ben_name: i.title.slice(0, 300),
+    ben_templateid: i.templateId,
+    ben_method: i.method,
+    ben_description: i.description,
+    ben_singleaction: i.singleAction,
+    ben_company: i.org.company,
+    ben_site: i.org.site,
+    ben_department: i.org.department,
+    ben_area: i.org.area,
+    ben_stage: i.stageId,
+    ben_status: i.status,
+    ben_confidential: i.confidential,
+    ben_flag: i.flag,
+    ben_flagnote: i.flagNote.slice(0, 400),
+    ben_endorsement: i.endorsement,
+    ben_period: i.period,
+    ben_toperiod: i.toPeriod,
+    ben_boardid: i.boardId,
+    ben_snapshotjson: JSON.stringify(i.snapshot),
+    ben_rolesjson: JSON.stringify(i.roles),
+    ben_prioritiesjson: JSON.stringify(i.priorities),
+    ben_fieldsjson: JSON.stringify(i.fieldValues),
+    ben_metricsjson: JSON.stringify(i.metrics),
+    ben_gatejson: i.gate ? JSON.stringify(i.gate) : "",
+    ben_stagetargetsjson: JSON.stringify(i.stageTargets),
+    ben_alsoorgsjson: JSON.stringify(i.alsoOrgs ?? []),
+    ben_processnodeid: i.processNodeId ?? "",
+    // the problem it is, or began as: written ONLY for such a row, so
+    // an initiative that never was one sends neither column
+    ...(i.problem ? { ben_kind: i.kind === "problem" ? "problem" : "", ben_problemjson: serializeProblem(i.problem) } : {}),
+  };
+}
+type Columns = Record<string, unknown>;
+
+/** The columns whose value is not the row's already. An absent column and
+ *  an empty one are the same; JSON is compared as what it says. */
+function columnsChanged(row: Ben_ltkinitiatives, next: Columns): Columns {
+  const said = (v: unknown): unknown => {
+    if (v === undefined || v === null || v === false) return "";
+    if (typeof v !== "string" || !/^[[{]/.test(v)) return v;
+    try {
+      return JSON.parse(v) as unknown;
+    } catch {
+      return v;
+    }
+  };
+  const was = { ...(columnsOf(fromRow(row)) as Columns) };
+  return Object.fromEntries(Object.entries(next).filter(([k, v]) => !alike(said(v), said((row as unknown as Columns)[k])) && !alike(said(v), said(was[k]))));
+}
+
+/** Saves of ONE initiative go one after another: the second starts from
+ *  what the first left, or it would take the first's merge back off. */
+const turns = new Map<string, Promise<unknown>>();
+function inTurn<T>(id: string, work: () => Promise<T>): Promise<T> {
+  const before = turns.get(id);
+  // after a refused save, let its caller put the change back first
+  const mine = before ? before.then(work, () => new Promise((r) => setTimeout(r)).then(work)) : work();
+  turns.set(id, mine);
+  const done = () => void (turns.get(id) === mine && turns.delete(id));
+  mine.then(done, done);
+  return mine;
+}
+
 /** NB the link rule (store/linkRule.ts) is checked by the two writers
  *  that set links — createInitiative below and Edit details — before
- *  anything is written; a plain save never adds a link. */
+ *  anything is written; a plain save never adds a link.
+ *
+ *  Only what THIS COPY changed since it was read is laid over the row as
+ *  it stands (improvement/initiativeMerge.ts), and only the columns that
+ *  then differ are written. The object is brought level with the result,
+ *  in place, so the screen that holds it shows what others changed. */
 export async function saveInitiative(i: Initiative): Promise<string> {
   // tracked: a screen mounting next waits for it (store/inflight.ts)
-  return track(
-    writing(
-      "initiatives",
-      upsertWhere(
-    Ben_ltkinitiativesService,
-    eq("ben_initiativeid", i.id),
-    (row: Ben_ltkinitiatives) => row.ben_ltkinitiativeid,
-    {
-      ben_initiativeid: i.id,
-      ben_name: i.title.slice(0, 300),
-      ben_templateid: i.templateId,
-      ben_method: i.method,
-      ben_description: i.description,
-      ben_singleaction: i.singleAction,
-      ben_company: i.org.company,
-      ben_site: i.org.site,
-      ben_department: i.org.department,
-      ben_area: i.org.area,
-      ben_stage: i.stageId,
-      ben_status: i.status,
-      ben_confidential: i.confidential,
-      ben_flag: i.flag,
-      ben_flagnote: i.flagNote.slice(0, 400),
-      ben_endorsement: i.endorsement,
-      ben_period: i.period,
-      ben_toperiod: i.toPeriod,
-      ben_boardid: i.boardId,
-      ben_snapshotjson: JSON.stringify(i.snapshot),
-      ben_rolesjson: JSON.stringify(i.roles),
-      ben_prioritiesjson: JSON.stringify(i.priorities),
-      ben_fieldsjson: JSON.stringify(i.fieldValues),
-      ben_metricsjson: JSON.stringify(i.metrics),
-      ben_gatejson: i.gate ? JSON.stringify(i.gate) : "",
-      ben_stagetargetsjson: JSON.stringify(i.stageTargets),
-      ben_alsoorgsjson: JSON.stringify(i.alsoOrgs ?? []),
-      ben_processnodeid: i.processNodeId ?? "",
-      // the problem it is, or began as: written ONLY for such a row, so
-      // an initiative that never was one sends neither column
-      ...(i.problem ? { ben_kind: i.kind === "problem" ? "problem" : "", ben_problemjson: serializeProblem(i.problem) } : {}),
-      // a NEW row is stamped "known, none yet"; an update never writes
-      // the stamp (the merge drops it) — it belongs to the comment
-      // write alone, and a stale in-memory copy must not turn it back
-      ben_lastupdateat: NO_UPDATE_YET,
-    },
-    (existing, fields) => {
-      const { ben_lastupdateat: _stamp, ...rest } = fields;
-      // a link an APPROVAL added is not taken off by a copy read before
-      // it (issue 12, 2026-12-21: an initiative is saved whole, from
-      // whatever copy the saver holds). The requests column itself is
-      // never written here: it belongs to store/linkRequests.ts alone.
-      const kept = linksToSave(
-        { links: parsePriorityLinks(existing.ben_prioritiesjson ?? ""), requests: parseLinkRequests((existing as LinkRequestsRow).ben_linkrequestsjson ?? "") },
-        { links: i.priorities, requests: i.linkRequests ?? [] }
-      );
-      if (kept !== i.priorities) (rest as { ben_prioritiesjson: string }).ben_prioritiesjson = JSON.stringify(kept);
-      return rest as typeof fields;
-    }
-  )));
+  return track(writing("initiatives", inTurn(i.id, () => saveOver(i))));
+}
+
+async function saveOver(i: Initiative): Promise<string> {
+  const existing = await firstWhere(Ben_ltkinitiativesService.getAll, eq("ben_initiativeid", i.id));
+  const sent = initiativeCopy(i);
+  if (!existing) {
+    // a NEW row is stamped "known, none yet"; an update never writes the
+    // stamp: it belongs to the comment write alone
+    const created = settle(await Ben_ltkinitiativesService.create({ ...columnsOf(sent), ben_lastupdateat: NO_UPDATE_YET } as never), "create");
+    if (!created.data) throw new Error("create returned no row");
+    readFrom(i, { ...columnsOf(sent), ben_ltkinitiativeid: created.data.ben_ltkinitiativeid } as Ben_ltkinitiatives);
+    return created.data.ben_ltkinitiativeid;
+  }
+  // with what the save before this one may have lost to a crossing
+  const theirs = fromRow({ ...existing, ...takeLost(i.id, existing) } as Ben_ltkinitiatives);
+  const base = rowReadFrom(i);
+  // a copy that was never read (made by hand) is taken whole, as it was
+  const { merged, clashes } = base ? mergeInitiative(fromRow(base), sent, theirs) : { merged: sent, clashes: [] };
+  // a link an APPROVAL added is not taken off by a copy read before it
+  // (issue 12, 2026-12-21). The requests column itself is never written
+  // here: it belongs to store/linkRequests.ts alone.
+  merged.priorities = linksToSave({ links: theirs.priorities, requests: theirs.linkRequests ?? [] }, { links: merged.priorities, requests: i.linkRequests ?? [] });
+  const changed = columnsChanged(existing, columnsOf(merged));
+  const rowId = existing.ben_ltkinitiativeid;
+  if (Object.keys(changed).length > 0) settle(await Ben_ltkinitiativesService.update(rowId, changed as never), "update");
+  const now = { ...existing, ...changed } as Ben_ltkinitiatives;
+  levelInitiative(i, sent, merged);
+  readFrom(i, now);
+  if (clashes.length > 0) window.dispatchEvent(new CustomEvent(INITIATIVE_CLASH_EVENT, { detail: { id: i.id, clashes } }));
+  // columns that hold several things can be crossed by another's save
+  if (Object.keys(changed).some((k) => k.endsWith("json"))) lookLater(i.id, existing, now);
+  return rowId;
+}
+
+/** Two people changed one thing: this window's stands, and `detail` has
+ *  the other's words (`{ id, clashes }`). */
+export const INITIATIVE_CLASH_EVENT = "ltk-initiative-clash";
+
+/** Two saves can cross between one's read and its write (the SDK cannot
+ *  refuse a late one). So a save is looked for a moment later, or by the
+ *  next save if that comes first, and what is not there is laid in
+ *  again. Something changed SINCE to a third value is somebody's newer
+ *  change, and stands. */
+const LOOK_AFTER_MS = 1500;
+const LOOKS_AT_MOST = 3;
+interface Unseen {
+  before: Ben_ltkinitiatives;
+  after: Ben_ltkinitiatives;
+  timer: ReturnType<typeof setTimeout>;
+}
+const unseen = new Map<string, Unseen>();
+
+function lookLater(id: string, before: Ben_ltkinitiatives, after: Ben_ltkinitiatives, look = 1): void {
+  if (look > LOOKS_AT_MOST) return;
+  const timer = setTimeout(
+    () =>
+      void inTurn(id, async () => {
+        if (unseen.get(id)?.timer !== timer) return; // a newer save looks for itself
+        const row = await firstWhere(Ben_ltkinitiativesService.getAll, eq("ben_initiativeid", id));
+        if (!row) return;
+        const lost = takeLost(id, row);
+        if (Object.keys(lost).length === 0) return;
+        await track(writing("initiatives", Ben_ltkinitiativesService.update(row.ben_ltkinitiativeid, lost as never).then((r) => settle(r, "update"))));
+        lookLater(id, row, { ...row, ...lost } as Ben_ltkinitiatives, look + 1);
+      }).catch(() => undefined),
+    LOOK_AFTER_MS
+  );
+  unseen.set(id, { before, after, timer });
+}
+
+/** The columns of the last save that `row` does not have; asked once. */
+function takeLost(id: string, row: Ben_ltkinitiatives): Columns {
+  const u = unseen.get(id);
+  if (!u) return {};
+  clearTimeout(u.timer);
+  unseen.delete(id);
+  return columnsChanged(row, columnsOf(mergeInitiative(fromRow(u.before), fromRow(row), fromRow(u.after)).merged));
 }
 
 export async function appendInitiativeEvent(

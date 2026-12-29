@@ -553,3 +553,15 @@ steps:
 3. Enter a new reading on one, go back to Improvement and find it.
 4. Home → Priorities. Open a priority whose tile shows metrics.
 expected: step 2 each reading and date is the one the list shows; the old reading is shown as old, not as "No data"; step 3 the list shows the new reading; step 4 the tile's charts and figures are as before
+
+### UAT-IMP-048 — Two people change one initiative and both are kept
+persona: siteadmin
+modules: store/initiatives.ts improvement/initiativeMerge.ts improvement/binding.ts
+preconditions: an initiative with a charter, a sponsor role and two linked priorities; two windows, side by side
+steps:
+1. Open the initiative's charter in both windows.
+2. In the first, change the description. In the second, change another field and add a person to the team.
+3. Close both and open the initiative again.
+4. Leave its Edit details open in the first window. In the second, raise its flag from the board's header with a note.
+5. In the first, change the title and save. Look at the board again.
+expected: step 3 the description, the other field and the person are all there; step 5 the title is new and the flag and its note are still there

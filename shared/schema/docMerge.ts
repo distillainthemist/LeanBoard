@@ -69,6 +69,10 @@ const TOGETHER: Record<string, string[][]> = {
   items: [["benefit", "effort"], ["whoId", "who", "people"]],
   prework: [["whoId", "who", "people"]],
   risks: [["likelihood", "consequence"], ["postLikelihood", "postConsequence"]],
+  // an initiative's row (app/src/improvement/initiativeMerge.ts)
+  initiative: [["flag", "flagNote"]],
+  org: [["company", "site", "department", "area"]],
+  problem: [["pdca", "closedOn"], ["updates", "lastUpdate"], ["flag", "passedBy"]],
 };
 
 /** An object that is one value: a date range, a titled link. */
@@ -251,6 +255,12 @@ function mergeObj(b: Obj, m: Obj, t: Obj, path: string[], name: string, clashes:
   }
   clashes.push(...held);
   return out;
+}
+
+/** The merge of two plain objects, for a record that is no card's document. */
+export function mergePieces(base: Record<string, unknown>, mine: Record<string, unknown>, theirs: Record<string, unknown>, name: string): { value: Record<string, unknown>; clashes: Clash[] } {
+  const clashes: Clash[] = [];
+  return { value: mergeObj(base, mine, theirs, [], name, clashes), clashes };
 }
 
 // ---- what hangs together in one card --------------------------------------------

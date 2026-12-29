@@ -67,7 +67,6 @@ import {
   monthWindow,
   pointsFromCells,
   ratingsFromCells,
-  sumsByKey,
   trailingWindow,
   type SeriesCell,
 } from "./store/seriesMap";
@@ -81,6 +80,7 @@ import { StatusTileEditor } from "../../controls/StatusTile/editor";
 import { parseStateEntries, parseStatusTile, serializeStatusTile } from "../../controls/StatusTile/types";
 import { ParetoEditor } from "../../controls/ParetoCard/editor";
 import { parsePareto, serializePareto } from "../../controls/ParetoCard/types";
+import { ParetoCounts, paretoCounts } from "./store/paretoCounts";
 import { BenefitEffortEditor } from "../../controls/BenefitEffort/editor";
 import { parseBenefitEffort, serializeBenefitEffort } from "../../controls/BenefitEffort/types";
 import { RiskMatrixEditor } from "../../controls/RiskMatrix/editor";
@@ -1154,19 +1154,18 @@ const REGISTRY: Record<string, CardMounter> = {
     );
     const env = parsePareto(opts.outputJson).envelope; // definitions + unit
     let lastItems: typeof env.data.items = [];
-    let edited = false;
-    // the meeting-day row per category (deltas apply against these)
-    const todayValue: Record<string, number> = {};
+    // the counts, once read: until then nothing here can be changed
+    let counts: ParetoCounts | null = null;
+    let pressed = "";
     const editor = new ParetoEditor(opts.host, {
+      onTally: (id) => {
+        pressed = id;
+      },
       onChange: (env2) => {
-        edited = true;
         const { deltas } = diffParetoItems(lastItems, env2.data.items);
         lastItems = env2.data.items.map((i) => ({ ...i }));
-        const put = Object.entries(deltas).map(([id, delta]) => {
-          const next = Math.max(0, (todayValue[id] ?? 0) + delta);
-          todayValue[id] = next;
-          return { key: id, date: day, shift: "-", value: String(next) };
-        });
+        const put = counts ? Object.entries(deltas).map(([id, delta]) => (id === pressed ? counts!.press(id) : counts!.typed(id, delta))) : [];
+        pressed = "";
         if (put.length > 0) {
           saveReadings(opts, put);
         }
@@ -1186,7 +1185,7 @@ const REGISTRY: Record<string, CardMounter> = {
     });
     editor.setTheme(opts.theme);
     editor.setChrome(opts.title, promptsRaw(opts));
-    editor.setReadOnly(opts.readOnly);
+    editor.setReadOnly(true);
     editor.setPeople(opts.people);
     editor.setActions(opts.actions);
     editor.setCanRaise(!actionsOff(opts));
@@ -1212,16 +1211,15 @@ const REGISTRY: Record<string, CardMounter> = {
             cells = await listSeries(opts.boardId, opts.cardId, window.from, window.to);
           }
         }
-        if (edited) return; // never overwrite an edit that beat the load
-        const sums = sumsByKey(cells);
-        for (const c of cells) {
-          if (c.date === day) todayValue[c.key] = Number(c.value) || 0;
-        }
+        counts = paretoCounts(cells, day);
+        const sums = counts.totals();
         env.data.items = env.data.items.map((i) => ({ ...i, count: sums[i.id] ?? 0 }));
         lastItems = env.data.items.map((i) => ({ ...i }));
+        editor.setReadOnly(opts.readOnly);
         editor.setEnvelope(env);
       } catch (err) {
         console.warn("pareto series load failed", err);
+        editor.setCountNote("The counts could not be read, so they cannot be changed here. Open the card again.");
       }
     })();
     return shutDown(opts, editor);

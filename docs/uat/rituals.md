@@ -975,3 +975,28 @@ steps:
 2. Press Enter.
 3. Go back and press a card with the mouse.
 expected: step 1 the ring is plain to see and goes from card to card in the board's order; step 2 the card opens; step 3 no ring is drawn for the mouse
+
+### UAT-RIT-077 — Two people change one card and both are kept
+persona: participant
+modules: store/openCard.ts store/cards.ts cardDocs.ts shared/schema/docMerge.ts screens/cardEditor.ts
+preconditions: a meeting's board with a Fishbone or a 5 Whys, a Canvas and a RACI; two windows on it, side by side (one account in both will do)
+steps:
+1. Open the same Fishbone in both windows.
+2. In the first, add a cause. In the second, add a cause under another bone and reword an old one.
+3. Close the card in both, and open it again.
+4. Open the RACI in both. In the first rename a role. In the second give that role a letter on a task.
+5. Close the card in both, and open it again.
+6. Open the Canvas in both. Fill in one field in the first and another in the second, within a second of each other. Close and open it again.
+7. Open the Fishbone in both. Delete a cause in the first. Reword the same cause in the second. Close and open it again.
+expected: step 3 both new causes and the new words are there; step 5 the role has its new name and the letter is under it; step 6 both fields are filled in; step 7 the cause is there with its new words, because one of the two still worked on it
+
+### UAT-RIT-078 — Presses of ＋ on a Pareto add up
+persona: participant
+modules: store/paretoCounts.ts controls/ParetoCard/editor.ts cardRegistry.ts
+preconditions: a meeting's board with a Pareto; two windows on it, side by side
+steps:
+1. Open the Pareto in both windows. Note a category's count.
+2. Press ＋ under it three times in the first window and twice in the second.
+3. Close the card in both, and open it again.
+4. Press the category's name, type a count and save. Open the card again.
+expected: step 3 the count is five more than it was; step 4 the count is what was typed

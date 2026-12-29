@@ -1221,6 +1221,20 @@ workflow (the asset is replaced) and import again.
   squeezed before it scrolls. "Show only approved" is `applyNonCurrent`
   on EVERY road rows arrive by, and the query asks for the fields it
   reads (`nonCurrentFields`).
+- **Two people may have one card open: a save lays only what changed over
+  the record as it stands** (Ben, 2026-12-29). A card kept in one record
+  is saved through `openCard` / `openStored` (`store/openCard.ts`) and
+  nowhere else; `saveCard` has that one caller and `openCard.test.ts`
+  scans for another. The merge is `shared/schema/docMerge.ts`, for every
+  card and for an initiative: a card type whose pieces HANG TOGETHER in a
+  new way (one names another, two fields are one value) says so there
+  (`TOGETHER`, `prepare`, `settle`). A new card whose reader fills in or
+  mends what it reads goes in `cardDocs.ts`, or what it filled in is
+  saved as the person's change. A new list's pieces carry an `id`; a list
+  without one is merged as one value. An initiative's object carries the
+  row it was read from: change it in place or by `{ ...i }`, never build
+  one by hand and save it over a row. A count that people add to is a sum
+  of rows, one a window (`paretoCounts.ts`), never one shared total.
 - **One rule, applied everywhere it matters.** A rule that must hold
   for every action or every card lives in ONE pure function and is
   applied at the screen for an honest picture AND at the store's

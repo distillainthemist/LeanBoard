@@ -33,6 +33,9 @@ const DEFAULT_GHOST = [
 
 export interface ParetoEditorCallbacks {
   onChange: (env: ParetoEnvelope) => void;
+  /** ＋ was pressed under a category, said just before its `onChange`: a
+   *  press ADDS one, a typed count SETS it, and the host must know which. */
+  onTally?: (id: string) => void;
   onSnapshot?: (svgMarkup: string) => void;
   /** The full card-level action set on every change (already scoped). */
   onActions?: (actions: LtkAction[]) => void;
@@ -433,6 +436,7 @@ export class ParetoEditor {
         inc.addEventListener("click", (e) => {
           e.stopPropagation();
           item.count += 1;
+          this.cb.onTally?.(item.id);
           this.commit();
         });
         svg.appendChild(inc);
