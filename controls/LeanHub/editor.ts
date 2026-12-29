@@ -549,7 +549,8 @@ export class LeanHubView {
     }
     if (this.tabsEnd) tabs.appendChild(this.tabsEnd);
     this.root.appendChild(tabs);
-    // the strip scrolls on a phone (M1): the open tab is always in view
+    // between a phone and a desktop the strip scrolls: the open tab is
+    // always in view (on a phone the tabs wrap and nothing scrolls)
     const onTab = tabs.querySelector<HTMLElement>(".ltk-lh-tab-on");
     if (onTab && typeof onTab.scrollIntoView === "function" && tabs.scrollWidth > tabs.clientWidth) {
       onTab.scrollIntoView({ inline: "nearest", block: "nearest" });

@@ -418,3 +418,13 @@ steps:
 5. With the mouse, drag a card to another column at once, with no hold.
 6. Do steps 1 to 4 in My plan, on the Next column and on Someday / Maybe.
 expected: step 1 the column scrolls and no card moves; step 2 the card lifts after about a third of a second and lands in the column; step 3 nothing moves, and the tap opens the action; step 4 the action completes and comes back, and the action does not open; step 5 as it always did; step 6 the same
+
+### UAT-ACT-033 — Every tab is on show on a phone
+persona: assignee
+modules: controls/LeanHub/styles.ts controls/LeanHub/editor.ts
+preconditions: a phone (or a window under 600 px wide); an action of yours that is late
+steps:
+1. Open the app and read the tabs at the top.
+2. Press Actions, then Documents, then My day.
+3. Turn the phone sideways and back.
+expected: step 1 every tab is in view with nothing to swipe, on two rows (three on a very narrow phone), and Actions wears its red count; step 2 each opens with one press and its line shows which is open; step 3 the tabs are all still there

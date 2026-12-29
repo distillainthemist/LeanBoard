@@ -343,16 +343,17 @@ export const LEANHUB_CSS = `
 .ltk-lh-compose-for { align-self: center; font-size: 12.5px; color: var(--ltk-muted); white-space: nowrap; }
 
 /* ---- the phone frame (mobile review M1, 2026-10-07) ----------------
-   Under 600px: the tab strip scrolls (the open tab kept in view);
+   Under 600px: the tabs wrap onto two rows, all of them on show;
    an action row is TWO lines — tick · disc · title (wrapping in full),
    then with · due · flags; the Actions head stacks (kind select beside
    the person field, the add field full width, the state chips in one
    scrolling row). */
 @media (max-width: 599px) {
-  /* no edge fade: it clipped the last tab's letters; the half-visible
-     next tab is the scroll cue */
-  .ltk-lh-tabs { padding: 0 8px; }
-  .ltk-lh-tab { padding: 12px 12px 10px; font-size: 15px; }
+  /* every tab on show, in two rows (Ben, 2026-12-29). The strip used to
+     scroll, with the half-visible next tab as the cue; where a tab ended
+     at the edge there was no cue, and Actions was out of sight */
+  .ltk-lh-tabs { flex-wrap: wrap; overflow-x: visible; padding: 0 6px; }
+  .ltk-lh-tab { padding: 12px 8px 10px; font-size: 14.5px; min-height: 44px; }
   .ltk-lh-actions { padding: 8px 10px 12px; }
   /* who and due take the second line less the pencil's 44px and the
      gap, so the pencil ends that line instead of dropping to a third */

@@ -1103,9 +1103,9 @@ CSS and layout, no model change:
   ActionBoard (`ACTIONBOARD_NARROW_MAX`, 480 — a tile is narrow on a
   desktop too). Both are 600px except the card's 480.
 - **M1 — the frame.** Icon-only 44px bar buttons (the words stay in
-  `title` / `aria-label`); the hub tab strip scrolls sideways with the
-  open tab `scrollIntoView`'d (it used to clip Actions and Documents —
-  the likely cause of pilot report 20); two-line action rows
+  `title` / `aria-label`); the hub's tabs wrap onto two rows, every
+  tab on show (Ben, 2026-12-29; until then the strip scrolled sideways
+  and hid Actions and Documents); two-line action rows
   (`.ltk-lh-action`, and the shared `.ltk-action-row` in M4); the
   Actions head stacked; Settings says "best on a desktop" on the tabs
   that are; every harness and dev page carries the viewport meta.
