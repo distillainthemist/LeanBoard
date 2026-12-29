@@ -241,8 +241,8 @@ round for groups A and B:
 
 | Test | What | Result |
 |---|---|---|
-| 1 | Several actions in a row, quick due dates (UAT-ACT-031) | put to Ben 2026-12-29 |
-| 2 | Back to a card's list or form, its words kept (UAT-RIT-075) | |
+| 1 | Several actions in a row, quick due dates (UAT-ACT-031) | Passed 2026-12-29 (Ben: "Pass next"; steps not stated one by one). Raising in a row on a problem and on a priority was not put to him: NOT tested hosted |
+| 2 | Back to a card's list or form, its words kept (UAT-RIT-075) | put to Ben 2026-12-29 |
 | 3 | A meeting's cards start with the right content (UAT-RIT-073) | |
 | 4 | An old meeting closes behind the board (UAT-RIT-072) | |
 | 5 | Documents opens once and keeps your place; Document tasks at once (UAT-DOC-159, 160) | |
