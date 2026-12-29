@@ -208,6 +208,24 @@ savings are, and are for Ben to choose from.
 | 20 | Stands for tiles, marks and register rows |
 | Document links | The work link is mended; the document-only link (`docSolo.ts`) still asks for every available column |
 
+**Group A approved as one set** (2026-12-29, Ben: "Yes, approve the ten fixes
+and the readout"): starting a meeting (10), stale meetings closed after
+the board shows (10), the hub's reads together (9), one save an edit (11),
+a save as the app is hidden, Documents loads once (12), the task list
+kept (13), the document-only link's columns, no jump in Documents (19), a
+priority's pillar chip on a phone (16); and first the load readout on the
+hub and boards, for super admins. **Group B is walked one at a time, and
+nothing is built until it is decided; then one push and one test round.**
+
+| # | Group B | Decided |
+|---|---|---|
+| 1 | Phone filters on Priorities and Documents (15) | open |
+| 2 | The complete circle on touch (17) | open |
+| 3 | A swipe on the kanban (18) | open |
+| 4 | Tiles, marks and register rows by keyboard (20) | open |
+| 5 | "Raise and add another", quick due dates | open |
+| 6 | Back to the list after saving one of a card's actions | open |
+
 **The review of the Dataverse reads and the schema (Ben, 2026-12-29:
 "identify any inefficiencys in data pulls and also database schemas that
 could be improved"). NOTHING DECIDED.** The release is held for it.
