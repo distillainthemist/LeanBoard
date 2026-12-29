@@ -389,5 +389,5 @@ steps:
 2. Close the app, wait a minute, open it again and press Actions.
 3. As B, raise an action for A and a second one that A supports. As A press Actions again.
 4. As B, take A off the first action. As A press Actions again.
-5. As A, open Report an issue and look at its details for the line "actions".
+5. As A, press Report and send a report called "Step 2 check". As a super admin, find it in Settings → Issues, export it as a PDF and read the line "actions".
 expected: steps 1 and 2 show the same actions, all of them; step 3 the first is in A's list and the second under Supporting; step 4 the first is gone from A's list; step 5 the line reads "looked up"
