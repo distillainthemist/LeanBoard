@@ -176,8 +176,8 @@ records of 8 cards at 19 kB a card); production's own sizes are not known.
 
 | # | Test | Result |
 |---|---|---|
-| 1 | A meeting's board and a past meeting (UAT-RIT-064) | put to Ben 2026-12-29 |
-| 2 | Two people start one meeting (UAT-RIT-065) | |
+| 1 | A meeting's board and a past meeting (UAT-RIT-064) | Passed 2026-12-29 (Ben: "Pass next"; steps not stated one by one) |
+| 2 | Two people start one meeting (UAT-RIT-065) | put to Ben 2026-12-29 |
 | 3 | A board's layout, saved and refused (UAT-RIT-066) | |
 | 4 | A linked card and a roll-up (UAT-RIT-067) | |
 | 5 | A setting changed is seen on the other tabs (UAT-SET-045) | |
