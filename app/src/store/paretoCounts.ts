@@ -31,21 +31,25 @@ export interface ParetoCounts {
   press(id: string): SeriesCell;
   /** A total typed (or a category added with one): the row to write. */
   typed(id: string, delta: number): SeriesCell;
+  /** The rows read afresh, with everything of this window's in them: the
+   *  others' presses come in, and this window keeps its own row. */
+  reread(cells: SeriesCell[]): ParetoCounts;
 }
 
-export function paretoCounts(cells: SeriesCell[], day: string, random?: () => number): ParetoCounts {
+export function paretoCounts(cells: SeriesCell[], day: string, random?: () => number, was?: { row: string; presses: Record<string, number> }): ParetoCounts {
   const today = cells.filter((c) => c.date === day);
-  const mine = windowRow(today.map((c) => c.shift), random);
+  const mine = was?.row ?? windowRow(today.map((c) => c.shift), random);
   const all = sumsByKey(cells);
   const dayTotal = sumsByKey(today);
   const typedRow = sumsByKey(today.filter((c) => c.shift === TYPED));
-  const presses: Record<string, number> = {};
+  const presses: Record<string, number> = was?.presses ?? {};
   const move = (id: string, by: number) => {
     all[id] = (all[id] ?? 0) + by;
     dayTotal[id] = (dayTotal[id] ?? 0) + by;
   };
   return {
     totals: () => ({ ...all }),
+    reread: (now) => paretoCounts(now, day, random, { row: mine, presses }),
     press(id) {
       presses[id] = (presses[id] ?? 0) + 1;
       move(id, 1);

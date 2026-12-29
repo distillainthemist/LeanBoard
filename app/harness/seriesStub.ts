@@ -1,5 +1,6 @@
 // Harness stand-in for src/store/series (no Dataverse): an in-memory cell
 // store with the same surface the grid uses.
+import { bumpChange, READINGS_TOPIC } from "../src/store/changes";
 export interface SeriesCell { key: string; date: string; shift: string; value: string; long?: string }
 type Kept = Map<string, SeriesCell & { boardId: string; cardId: string }>;
 /** One store for the two windows of twopeople.html (dataverseStub.ts). */
@@ -25,10 +26,16 @@ export async function deleteSeriesAt(boardId: string, cardId: string): Promise<n
   console.log("deleteSeriesAt", boardId, cardId, mine.length);
   return mine.length;
 }
+const travelling = new Map<string, number>();
+export const seriesUnsaved = (boardId: string, cardId: string): boolean => (travelling.get(`${boardId}|${cardId}`) ?? 0) > 0;
 export async function applySeries(boardId: string, cardId: string, put: SeriesCell[], del: SeriesCell[] = []): Promise<void> {
+  const at = `${boardId}|${cardId}`;
+  travelling.set(at, (travelling.get(at) ?? 0) + 1);
   await new Promise((r) => setTimeout(r, 150));
+  travelling.set(at, (travelling.get(at) ?? 1) - 1);
   for (const c of put) cells.set(k(boardId, cardId, c), { ...c, boardId, cardId });
   for (const c of del) cells.delete(k(boardId, cardId, c));
+  bumpChange(READINGS_TOPIC);
   console.log("applySeries", boardId, cardId, put, del);
 }
 export async function retrySeries(): Promise<void> {

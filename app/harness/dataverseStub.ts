@@ -80,6 +80,8 @@ function compile(filter: string): (r: Row) => boolean {
       if (w === "false") return () => false;
       if (w === "null") return () => null;
       if (/^[0-9a-f]{8}-[0-9a-f-]{27}$/i.test(t.v)) return () => t.v;
+      // a day is written bare, as Dataverse takes it (2026-12-29)
+      if (/^\d{4}-\d{2}-\d{2}$/.test(t.v)) return () => t.v;
       return (r) => r[t.v] ?? null;
     }
     throw new Error(`unexpected ${t.v}`);

@@ -14,7 +14,8 @@
 // at the same moment write two rows, and neither replaces the other.
 // Nothing is written at design time (the card studio).
 
-import type { CardMount } from "../cardRegistry";
+import { takesIn, type CardMount } from "../cardRegistry";
+import { cellsMark, liveRows } from "../live/rows";
 import { CaptureListEditor } from "../../../controls/CaptureList/editor";
 import { cellFromEntry, ENTRY_PREFIX, entryFromCell, LIST_SCHEMA_ID, ListEntry, parseShown } from "../../../controls/CaptureList/types";
 import { parseColumns } from "../../../controls/CaptureCard/types";
@@ -22,7 +23,7 @@ import { serializeEnvelope } from "../../../shared/schema/envelope";
 import { nowIso } from "../../../shared/schema/id";
 import { saver } from "../saver";
 import { applySeries, listNewestByPrefix, listSeriesByPrefix } from "../store/series";
-import { instanceDay } from "../store/seriesMap";
+import { instanceDay, SeriesCell } from "../store/seriesMap";
 
 const rawOf = (v: unknown): string => (typeof v === "string" ? v : v === undefined || v === null ? "" : JSON.stringify(v));
 
@@ -46,15 +47,25 @@ export function mountCaptureList(opts: CardMount): () => void {
         if (!dead) editor.setWarning(`That change was not saved: ${err instanceof Error ? err.message : String(err)}`);
       });
     }
+    rows.edited();
     s.save(serializeEnvelope({ schema: LIST_SCHEMA_ID, meta: { title: "", updated: nowIso() }, data: {} }));
   };
 
+  /** Every entry is asked for, and not the newest alone. */
+  let whole = limit === 0;
+  const readCells = (): Promise<SeriesCell[]> =>
+    whole ? listSeriesByPrefix(opts.boardId, opts.cardId, ENTRY_PREFIX, until) : listNewestByPrefix(opts.boardId, opts.cardId, ENTRY_PREFIX, until, limit + 1);
+
   const loadAll = async () => {
     try {
-      const all = entriesOf(await listSeriesByPrefix(opts.boardId, opts.cardId, ENTRY_PREFIX, until));
-      if (!dead) editor.setEntries(all, true);
+      whole = true;
+      const cells = await readCells();
+      if (!dead) editor.setEntries(entriesOf(cells), true);
+      rows.loaded(cells);
     } catch (err) {
       console.warn("capture list: reading every entry failed", err);
+      whole = limit === 0;
+      rows.loaded(null);
       if (!dead) editor.setWarning("The earlier entries could not be read just now.");
     }
   };
@@ -73,15 +84,31 @@ export function mountCaptureList(opts: CardMount): () => void {
   editor.setColumns(columns);
   editor.setShown(limit);
 
+  // what others add while it is open (two people on one card, 2026-12-29)
+  let fresh: ListEntry[] | null = null;
+  const rows = liveRows<SeriesCell[]>({ place: () => opts, read: readCells, mark: cellsMark, lay: (cells) => (fresh = entriesOf(cells)) });
+  takesIn(
+    opts,
+    s,
+    () => {
+      if (fresh) editor.setEntries(fresh, whole || fresh.length <= limit);
+      fresh = null;
+    },
+    { rows }
+  );
+
   if (limit === 0) void loadAll();
   else {
     void (async () => {
       try {
-        const newest = entriesOf(await listNewestByPrefix(opts.boardId, opts.cardId, ENTRY_PREFIX, until, limit + 1));
+        const cells = await readCells();
+        const newest = entriesOf(cells);
         // one more than is shown came back: there are others
         if (!dead) editor.setEntries(newest, newest.length <= limit);
+        rows.loaded(cells);
       } catch (err) {
         console.warn("capture list load failed", err);
+        rows.loaded(null);
         if (!dead) editor.setWarning("The entries could not be read just now.");
       }
     })();

@@ -1242,7 +1242,10 @@ workflow (the asset is replaced) and import again.
   unsaved and `personIsBusy` says no: a new form, menu or drag that a
   repaint would spoil goes in `HELD_OPEN`. Never bring an object level
   with the store under an open form; the form's save would then undo the
-  other person's change and tell nobody. Two windows of any card, side by
+  other person's change and tell nobody. A card whose marks are rows of
+  the series hands `takesIn` its `rows` (`liveRows`, `live/rows.ts`) and
+  calls `rows.edited()` BEFORE each write: without it a read begun before
+  the press takes the mark off the screen again. Two windows of any card, side by
   side: `app/harness/twopeople.html?card=<type>`.
 - **One rule, applied everywhere it matters.** A rule that must hold
   for every action or every card lives in ONE pure function and is

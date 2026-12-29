@@ -210,6 +210,20 @@ export class AdvancedConditionsEditor {
     this.actions = actions;
   }
 
+  /** What others changed while the card is open (two people on one card,
+   *  2026-12-29): every entry as it is stored, one they took away gone,
+   *  where the entries were read again; and the actions. The person stays
+   *  at the day they chose. */
+  takeIn(cells: AdvCell[] | null, actions: LtkAction[]): void {
+    if (cells) {
+      this.book.set(cells);
+      this.touched.clear();
+    }
+    this.actions = actions;
+    this.render();
+    this.snapshots.schedule();
+  }
+
   setTheme(theme: Theme): void {
     if (JSON.stringify(theme) === JSON.stringify(this.theme)) return;
     this.theme = theme;

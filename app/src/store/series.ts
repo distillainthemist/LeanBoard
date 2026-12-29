@@ -287,6 +287,8 @@ interface Lane {
   tail: Promise<void> | null;
 }
 const lanes = new Map<string, Lane>();
+/** A mark or reading of this card is not in the store yet. */
+export const seriesUnsaved = (boardId: string, cardId: string): boolean => lanes.has(`${boardId}|${cardId}`);
 const CHUNK = 10;
 
 async function runBatch(boardId: string, cardId: string, lane: Lane): Promise<void> {

@@ -30,7 +30,7 @@ import { appLeaving, onLeaving } from "../../../shared/ui/leaving";
 import { track } from "../store/inflight";
 import { appTheme, editorHost } from "../cardHost";
 import { currentViewer, detectHost } from "../runtime";
-import { actionsForBoard, actionsForInstance, upsertActions } from "../store/actions";
+import { actionsForBoard, actionsForInstance, actionsTravelling, upsertActions } from "../store/actions";
 import { canViewBoard, getBoard } from "../store/boards";
 import { appPalettes } from "../store/config";
 import { effectivelyClosed, relockOnLeave } from "../relock";
@@ -55,7 +55,7 @@ import { isActionSurface } from "../store/policies";
 import { showLoading } from "../loading";
 import { acquireFrame, frameKey, placeFrame } from "../embedFrames";
 import { embedReload } from "../embedReload";
-import { changeVersion } from "../store/changes";
+import { changeStamp, changeVersion, READINGS_TOPIC, whenWritten } from "../store/changes";
 
 /**
  * "Tuesday 21 July · 06:00 · Day shift · Curtis" for the walk header —
@@ -410,12 +410,11 @@ export function mountCardEditor(
     // changed on it (2026-12-25: one tick re-saved every action on the
     // board, over whatever others had changed since this card opened)
     let actionEdits = 0;
-    let actionsTravelling = 0;
+    let sending = 0;
     const sendActions = async (): Promise<void> => {
       const wrote = await track(upsertActions(latestSet, sourceBoardId, { onlyChanged: true }));
       if (wrote === 0) return;
       saved.textContent = `saved ${new Date().toLocaleTimeString()}`;
-      liveSaved();
       window.dispatchEvent(new CustomEvent("ltk-actions-changed"));
     };
     const flushActions = (): Promise<void> => {
@@ -427,13 +426,13 @@ export function mountCardEditor(
       pendingSet = null;
       if (set) {
         latestSet = set;
-        actionsTravelling++;
+        sending++;
         // a failure is shown and never ends the queue: until 2026-12-25
         // one failed save stopped every later one on the open card
         queue = queue.then(async () => {
           const ok = await guardSave(`actions|${instanceKey}`, `actions on “${slot.title || cardLabel(slot.cardType)}”`, sendActions(), sendActions);
           if (!ok) saved.textContent = "not saved";
-        }).finally(() => actionsTravelling--);
+        }).finally(() => sending--);
       }
       return queue.then(() => undefined);
     };
@@ -663,6 +662,8 @@ export function mountCardEditor(
           });
     if (live) {
       liveSaved = live.saved;
+      // marks and readings, and actions, wherever this window wrote them
+      cleanups.push(whenWritten([READINGS_TOPIC, "actions"], live.saved));
       saved.before(live.box);
       cleanups.push(live.stop);
     }
@@ -821,8 +822,9 @@ export function mountCardEditor(
       actions: {
         list: actions,
         read: () => (surface ? actionsForBoard(sourceBoardId) : actionsForInstance(instanceKey)),
-        edits: () => actionEdits,
-        unsaved: () => pendingSet !== null || actionsTravelling > 0,
+        // the Gantt writes a date by itself, past `sendActions`
+        edits: () => `${actionEdits}|${changeStamp(["actions"])}`,
+        unsaved: () => pendingSet !== null || sending > 0 || actionsTravelling(),
       },
       linked: initiative ? (free) => import("../store/initiatives").then((m) => m.freshenInitiative(initiative.i, free)) : undefined,
     });

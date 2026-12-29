@@ -25,6 +25,13 @@ import type { Initiative } from "../improvement/initiativeModel";
 import { saver } from "../saver";
 import { openCard } from "../store/openCard";
 import registry from "../cardRegistry.ts?raw";
+import advanced from "../conditions/advancedCard.ts?raw";
+import captureList from "../capture/listCard.ts?raw";
+import { Ben_ltkcardseriesesService } from "../generated/services/Ben_ltkcardseriesesService";
+import { cellsMark, liveRows } from "../live/rows";
+import { applySeries, listSeries } from "../store/series";
+import { SeriesCell } from "../store/seriesMap";
+import { paretoCounts } from "../store/paretoCounts";
 
 const cause = (id: string, text = id) => ({ id, text, status: "Hypothesis", votes: 0, isRoot: false, category: "", parentId: null });
 const tree = (problem: string, ...causes: object[]) => JSON.stringify({ schema: "ltk/faulttree@1", meta: { title: "", updated: "" }, data: { problem, causes } });
@@ -68,7 +75,7 @@ function record(start: string) {
           draw();
         },
       }),
-      actions: { list, read: async () => [...row.actions], edits: () => edits, unsaved: () => unsaved },
+      actions: { list, read: async () => [...row.actions], edits: () => String(edits), unsaved: () => unsaved },
     });
     return {
       card,
@@ -262,9 +269,109 @@ describe("every card kept in one record", () => {
     const cards = registry.split(/\n  (?=[A-Z]\w+: )/).slice(1);
     const saves = cards.filter((c) => /\bs\.save\(/.test(c));
     expect(saves.length).toBeGreaterThan(12);
-    // SQDPC, winning conditions, the trend and the Pareto keep their readings in the series
     const without = saves.filter((c) => !c.includes("takesIn(")).map((c) => c.slice(0, c.indexOf(":")));
-    // and a roll-up only shows other cards
-    expect(without).toEqual(["SqdpcCard", "ConditionsCard", "KpiTrendCard", "ParetoCard", "CanvasRollup", "CaptureRollup"]);
+    // those whose readings are rows read them again too, and a mark is told
+    for (const name of ["SqdpcCard", "ConditionsCard", "KpiTrendCard", "ParetoCard"]) {
+      const c = cards.find((x) => x.startsWith(`${name}:`))!;
+      expect(c, name).toMatch(/\{ rows \}/);
+      expect(c, name).toContain("rows.edited()");
+    }
+    for (const lazy of [advanced, captureList]) {
+      expect(lazy).toMatch(/takesIn\([\s\S]*\{ rows \}/);
+      expect(lazy).toContain("rows.edited()");
+    }
+    expect(cards.find((x) => x.startsWith("ActionBoard:"))).toContain("onScreen?.(");
+    // a roll-up only shows other cards
+    expect(without).toEqual(["CanvasRollup", "CaptureRollup"]);
+  });
+});
+
+describe("a card whose marks are rows", () => {
+  const cell = (key: string, value: string, over: object = {}): SeriesCell => ({ key, date: "2026-12-29", shift: "-", value, ...over });
+  let n = 0;
+  const board = () => {
+    const place = { boardId: "b", cardId: `c${++n}` };
+    return async () => {
+      let marks: Record<string, string> = {};
+      const read = () => listSeries(place.boardId, place.cardId, "2026-12-01", "2026-12-31");
+      const lay = (cells: SeriesCell[]) => (marks = Object.fromEntries(cells.map((c) => [c.key, c.value])));
+      const rows = liveRows<SeriesCell[]>({ place: () => place, read, mark: cellsMark, lay });
+      const first = await read();
+      lay(first);
+      rows.loaded(first);
+      const shows: boolean[] = [];
+      const take = takeIn({
+        host: {} as HTMLElement,
+        card: null,
+        screen: () => ({ waiting: () => false, rows, show: (_json, _actions, owed) => shows.push(owed) }),
+        actions: { list: [], read: async () => [], edits: () => "", unsaved: () => false },
+      });
+      const press = (key: string, value: string) => {
+        marks[key] = value;
+        rows.edited();
+        return applySeries(place.boardId, place.cardId, [cell(key, value)]);
+      };
+      return { take, shows, marks: () => marks, press };
+    };
+  };
+  beforeEach(() => void vi.useRealTimers());
+  it("another's mark comes in, once, and the card is not painted for nothing", async () => {
+    const open = board();
+    const [ann, bo] = [await open(), await open()];
+    await bo.press("S|29", "red");
+    expect(await ann.take.look()).toBe(true);
+    expect(ann.marks()).toEqual({ "S|29": "red" });
+    expect(await ann.take.look()).toBe(false);
+    expect(ann.shows).toEqual([false]);
+  });
+  it("a mark made since the read is never taken away", async () => {
+    const open = board();
+    const [ann, bo] = [await open(), await open()];
+    await bo.press("S|29", "red");
+    busy.now = true;
+    await ann.take.look(); // read, and waiting
+    busy.now = false;
+    const saved = ann.press("Q|29", "green");
+    ann.take.settle();
+    expect(ann.marks()).toEqual({ "Q|29": "green" });
+    await saved;
+    ann.take.settle(); // reads again
+    await new Promise((r) => setTimeout(r, 400));
+    expect(ann.marks()).toEqual({ "Q|29": "green", "S|29": "red" });
+    expect(ann.shows).toEqual([true]); // her own picture had only hers
+  });
+  it("a mark that could not be saved stays on the screen", async () => {
+    const ann = await board()();
+    const refused = vi.spyOn(Ben_ltkcardseriesesService, "create").mockResolvedValueOnce({ success: false } as never);
+    await expect(ann.press("Q|29", "green")).rejects.toThrow();
+    refused.mockRestore();
+    expect(await ann.take.look()).toBe(false);
+    ann.take.settle();
+    await new Promise((r) => setTimeout(r, 200));
+    expect(ann.marks()).toEqual({ "Q|29": "green" });
+  });
+  it("what waits to be read again does not hold back the card's actions", async () => {
+    const shows: number[] = [];
+    let list = [act("a1")];
+    const rows = { look: async () => null, waits: () => false, take: () => null }; // a mark that never lands
+    const mine = [act("a1")];
+    const take = takeIn({
+      host: {} as HTMLElement,
+      card: null,
+      screen: () => ({ waiting: () => false, rows, show: (_j, actions) => shows.push(actions.length) }),
+      actions: { list: mine, read: async () => list, edits: () => "", unsaved: () => false },
+    });
+    list = [act("a1"), act("a2")];
+    await take.look();
+    expect(shows).toEqual([2]);
+  });
+  it("a Pareto keeps this window's own row when the others' presses come in", () => {
+    const day = "2026-12-29";
+    const ann = paretoCounts([cell("k", "4")], day, () => 0);
+    const mine = ann.press("k");
+    const now = ann.reread([cell("k", "4"), mine, cell("k", "3", { shift: "+bo1" })]);
+    expect(now.totals()).toEqual({ k: 8 });
+    expect(now.press("k")).toEqual({ ...mine, value: "2" });
+    expect(now.typed("k", 1).value).toBe("5");
   });
 });

@@ -306,9 +306,10 @@ async function saveOver(i: Initiative): Promise<string> {
  *  again. */
 export async function freshenInitiative(i: Initiative, free: () => boolean = () => true): Promise<boolean | null> {
   return inTurn(i.id, async () => {
+    // a save still to be seen looks for itself first
+    if (unseen.has(i.id)) return null;
     const base = rowReadFrom(i);
     const row = await firstWhere(Ben_ltkinitiativesService.getAll, eq("ben_initiativeid", i.id));
-    // a save still to be seen looks for itself first
     if (unseen.has(i.id)) return null;
     if (!base || !row) return false;
     const now = fromRow(row);

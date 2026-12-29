@@ -697,6 +697,13 @@ export class CellBook {
     if (cells.length > 0) this.sorted = new Map();
   }
 
+  /** These entries and no others. */
+  set(cells: AdvCell[]): void {
+    this.byId.clear();
+    this.sorted = new Map();
+    this.add(cells);
+  }
+
   put(cell: AdvCell): void {
     this.byId.set(cellId(cell.key, cell.date, cell.shift), cell);
     this.sorted.delete(cell.key);

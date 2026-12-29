@@ -726,9 +726,17 @@ notice of a clash (BUILT 2026-12-29: all sixteen such cards seen to take
 in another's save in two windows, none answering it with a save of its
 own; the charter's linked fields too); 4, live
 updates on SQDPC, both Winning conditions cards, Trend chart, Pareto,
-Capture list and a card's actions. Two windows of one account stand for
+Capture list and a card's actions (BUILT 2026-12-29: each of the seven
+marked by real presses in both of two windows; both sides showed all of
+it, and the store was quiet afterwards). Two windows of one account stand for
 two people in the tests; a different person's initials are for
 production.
+
+**Found while looking, older than this work, not fixed:** on a Canvas, a
+linked field's save redraws the card as it lands. A person who has gone
+on to write in another field by then loses the cursor, and the console
+shows a `removeChild` error (`controls/CanvasCard/editor.ts`, the two
+`.then(() => this.render())`).
 
 ## Released in v0.112.0 (2026-12-22)
 

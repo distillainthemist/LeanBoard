@@ -12,6 +12,17 @@ export function changeVersion(topic: string): number {
 export function bumpChange(topic: string): void {
   versions.set(topic, changeVersion(topic) + 1);
   for (const k of [...reads.keys()]) if (k.startsWith(`${topic}|`)) reads.delete(k);
+  for (const h of [...hearers]) if (h.topics.includes(topic)) h.then();
+}
+
+const hearers = new Set<{ topics: string[]; then: () => void }>();
+/** Called when this window has written on one of the topics, whatever part
+ *  of the app wrote (a card, its values grid, the Gantt): an open card then
+ *  tells the other windows on it (live/liveCard.ts). Returns how to stop. */
+export function whenWritten(topics: string[], then: () => void): () => void {
+  const h = { topics, then };
+  hearers.add(h);
+  return () => void hearers.delete(h);
 }
 
 /** A short read cache (60s) keyed by topic|key; a bump on the topic drops

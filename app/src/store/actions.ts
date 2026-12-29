@@ -308,6 +308,10 @@ async function stampVisibility(action: LtkAction, boardId?: string): Promise<voi
   action.visibleTo = visibleSetFor(action, (id) => managers.get(id) ?? "", extra);
 }
 
+let travelling = 0;
+/** An action this window changed is on its way to the store. */
+export const actionsTravelling = (): boolean => travelling > 0;
+
 /** Upsert the emitted set — one row per action, keyed by action id.
  *  `onlyChanged`: the caller hands over its whole list because one of
  *  them changed (a card emits its set). Those it did not change since it
@@ -397,9 +401,11 @@ export async function upsertActions(
     rememberRead(action, written);
     wrote += 1;
   };
+  travelling++;
   try {
     for (const action of actions) await inLane(action.id, () => saveOne(action));
   } finally {
+    travelling--;
     if (wrote > 0) bumpChange("actions");
   }
   // the rule changed what the screen believes: open lists refresh

@@ -1036,3 +1036,16 @@ steps:
 3. Do step 1 again with new words. This time press "Use theirs".
 4. Do step 1 again, and leave the card in the second without pressing either.
 expected: step 1 the second's words stand in both windows; step 2 the notice gives both wordings, and goes; step 3 the first's words come back in both windows within about five seconds; step 4 the notice goes with the card and the second's words stand
+
+### UAT-RIT-082 — Two people mark one card at the same time
+persona: participant
+modules: live/rows.ts live/takeIn.ts store/series.ts store/paretoCounts.ts conditions/advancedCard.ts capture/listCard.ts cardRegistry.ts
+preconditions: a meeting's board with SQDPC, Winning conditions, Advanced winning conditions, a Trend chart, a Pareto with a category, a Capture list and an Actions card; two windows on it, side by side (one account in both will do)
+steps:
+1. Open SQDPC in both windows. Mark one day in the first and another day in the second. Then press a mark in the first until it is empty.
+2. Do the same on Winning conditions and on Advanced winning conditions.
+3. Open the Pareto in both. Press ＋ under one category twice in each window, quickly.
+4. Open the Capture list in both. Start an entry in the second and stop halfway. Add an entry in the first. Wait ten seconds, then finish the entry in the second.
+5. Open the Trend chart in both. Press "Update values" in the first and enter a reading. Watch the second.
+6. Open the Actions card in both. Raise an action in the first. Complete it in the second.
+expected: steps 1 and 2 each window shows both marks within about five seconds, and a mark taken away goes from both; step 3 both windows show four more than before; step 4 your half entry stays as you typed it, and both entries are in both windows at the end; step 5 the reading is on the second's chart within about five seconds; step 6 the action shows in the second, and then reads as completed in the first

@@ -2655,7 +2655,15 @@ one-shot copy of it.
   when this window's last save was merged with somebody else's. Each card
   says how it is shown through `onScreen` (`takesIn` in
   `cardRegistry.ts`). A linked initiative is brought level only when no
-  form is open over it. A `Clash` is told at the foot of the window
+  form is open over it. A card whose marks or readings are ROWS of the
+  dated series (SQDPC, both Winning conditions cards, the trend chart, the
+  Pareto, the Capture list) has them read again beside its record
+  (`live/rows.ts`, the `rows` of its `CardScreen`). Nothing is merged
+  there: each window writes its own cells only. What was read is dropped,
+  and read again, when the person has marked something since or a mark of
+  theirs is not yet in the store (`seriesUnsaved`). The other windows are
+  told when a write of readings or actions LANDS, whatever part of the
+  app made it (`whenWritten` in `store/changes.ts`). A `Clash` is told at the foot of the window
   (`live/clashNotice.ts`), with "Use theirs" and "Keep mine".
 - **An initiative** (`store/initiatives.ts` `saveInitiative`). Each object
   carries the row it was read from (a symbol, so a spread copy has it).

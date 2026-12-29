@@ -53,6 +53,7 @@ import {
   serializeConditions,
 } from "../../controls/ConditionsCard/types";
 import { applySeries, hasAnySeries, listSeries, retrySeries } from "./store/series";
+import { cellsMark, liveRows, type RowsOnScreen } from "./live/rows";
 import { guardSave } from "./prompts";
 import { EMPTY_SPEC_SERIES, isSpecSeriesKey } from "../../shared/schema/specSeries";
 import type { Cadence, DriverTracking, NodeFormat } from "./improvement/vdt/model";
@@ -516,12 +517,21 @@ export interface CardScreen {
   /** Show this document and these actions, the person's own place in the
    *  card kept. `owed`: the picture drawn next is to be saved. */
   show: (json: string, actions: LtkAction[], owed: boolean) => void;
+  /** Its marks or readings are rows of the dated series: how they are read
+   *  afresh and laid in, before `show` paints. */
+  rows?: RowsOnScreen;
 }
 
 /** This card takes in what others change. `held`: words of its own that no
  *  save knows of yet. */
-function takesIn(opts: CardMount, s: ReturnType<typeof saver>, show: (json: string, actions: LtkAction[]) => void, held = () => false): void {
+export function takesIn(
+  opts: CardMount,
+  s: ReturnType<typeof saver>,
+  show: (json: string, actions: LtkAction[]) => void,
+  { held = () => false, rows }: { held?: () => boolean; rows?: RowsOnScreen } = {}
+): void {
   opts.onScreen?.({
+    rows,
     waiting: () => s.waiting() || held(),
     show: (json, actions, owed) => {
       s.taken(owed ? json : null);
@@ -591,6 +601,7 @@ const REGISTRY: Record<string, CardMounter> = {
     const editor = new SqdpcEditor(opts.host, {
       onChange: (env2, actions) => {
         edited = true;
+        rows.edited();
         const { put, del } = diffRatings(lastMap, env2.data.ratings);
         lastMap = { ...env2.data.ratings };
         saveReadings(opts, put, del);
@@ -619,6 +630,16 @@ const REGISTRY: Record<string, CardMounter> = {
       disableActions: actionsOff(opts),
     });
     editor.setEnvelope(env, opts.actions);
+    const rows = liveRows<SeriesCell[]>({
+      place: () => opts,
+      read: () => listSeries(opts.boardId, opts.cardId, window.from, window.to),
+      mark: cellsMark,
+      lay: (cells) => {
+        lastMap = ratingsFromCells(cells);
+        env.data.ratings = { ...lastMap };
+      },
+    });
+    takesIn(opts, s, (_raw, actions) => editor.setEnvelope(env, actions), { rows });
     void (async () => {
       try {
         let cells = await listSeries(opts.boardId, opts.cardId, window.from, window.to);
@@ -630,12 +651,14 @@ const REGISTRY: Record<string, CardMounter> = {
             cells = await listSeries(opts.boardId, opts.cardId, window.from, window.to);
           }
         }
+        rows.loaded(edited ? null : cells);
         if (edited) return; // never overwrite an edit that beat the load
         lastMap = ratingsFromCells(cells);
         env.data.ratings = { ...lastMap };
         editor.setEnvelope(env, opts.actions);
       } catch (err) {
         console.warn("sqdpc series load failed", err);
+        rows.loaded(null);
       }
     })();
     return shutDown(opts, editor);
@@ -664,6 +687,7 @@ const REGISTRY: Record<string, CardMounter> = {
     const editor = new ConditionsEditor(opts.host, {
       onChange: (env2, actions) => {
         edited = true;
+        rows.edited();
         const { put, del } = diffRatings(lastMap, env2.data.ratings as Record<string, string>);
         lastMap = { ...(env2.data.ratings as Record<string, string>) };
         saveReadings(opts, put, del);
@@ -686,6 +710,16 @@ const REGISTRY: Record<string, CardMounter> = {
     editor.setDisableActions(actionsOff(opts));
     editor.setOptions({ granularity: gran, conditions, asOf });
     editor.setEnvelope(env, opts.actions);
+    const rows = liveRows<SeriesCell[]>({
+      place: () => opts,
+      read: () => listSeries(opts.boardId, opts.cardId, window.from, window.to),
+      mark: cellsMark,
+      lay: (cells) => {
+        lastMap = ratingsFromCells(cells);
+        (env.data as { ratings: Record<string, string> }).ratings = { ...lastMap };
+      },
+    });
+    takesIn(opts, s, (_raw, actions) => editor.setEnvelope(env, actions), { rows });
     void (async () => {
       try {
         let cells = await listSeries(opts.boardId, opts.cardId, window.from, window.to);
@@ -698,12 +732,14 @@ const REGISTRY: Record<string, CardMounter> = {
             cells = await listSeries(opts.boardId, opts.cardId, window.from, window.to);
           }
         }
+        rows.loaded(edited ? null : cells);
         if (edited) return; // never overwrite an edit that beat the load
         lastMap = ratingsFromCells(cells);
         (env.data as { ratings: Record<string, string> }).ratings = { ...lastMap };
         editor.setEnvelope(env, opts.actions);
       } catch (err) {
         console.warn("conditions series load failed", err);
+        rows.loaded(null);
       }
     })();
     return shutDown(opts, editor);
@@ -916,6 +952,7 @@ const REGISTRY: Record<string, CardMounter> = {
     const editor = new KpiTrendEditor(opts.host, {
       onChange: (env2) => {
         edited = true;
+        rows.edited();
         const st = stateLink();
         // an own state card never writes a point's plotted number over
         // its label: states are entered in the grid, the card only removes
@@ -1000,12 +1037,17 @@ const REGISTRY: Record<string, CardMounter> = {
     editor.setEnvelope(env);
     /** The readings + the per-period spec history for the window (also
      *  re-run after the grid dialog writes). */
-    const reload = async (first = false) => {
+    const readAll = async () => {
       const loc = seriesLoc();
-      const [cellsRaw, spec] = await Promise.all([
+      const [cells, spec] = await Promise.all([
         listSeries(loc.boardId, loc.cardId, window.from, window.to),
         listSpecSeries(loc.boardId, loc.cardId, window.to).catch(() => EMPTY_SPEC_SERIES),
       ]);
+      return { cells, spec };
+    };
+    const reload = async (first = false) => {
+      const loc = seriesLoc();
+      const { cells: cellsRaw, spec } = await readAll();
       let cells = cellsRaw;
       if (first && !link && cells.length === 0 && !(await hasAnySeries(loc.boardId, loc.cardId))) {
         const seed = cellsFromPoints(env.data.points);
@@ -1014,8 +1056,17 @@ const REGISTRY: Record<string, CardMounter> = {
           cells = await listSeries(loc.boardId, loc.cardId, window.from, window.to);
         }
       }
+      if (first && edited) {
+        editor.setSpecSeries(spec);
+        rows.loaded(null);
+        return; // never overwrite an edit that beat the load
+      }
+      lay({ cells, spec });
+      rows.loaded({ cells, spec });
+      editor.setEnvelope(env);
+    };
+    const lay = ({ cells, spec }: { cells: SeriesCell[]; spec: typeof EMPTY_SPEC_SERIES }) => {
       editor.setSpecSeries(spec);
-      if (first && edited) return; // never overwrite an edit that beat the load
       const st = stateLink();
       const own = ownState();
       const points = st ? driverStatePointsFromCells(cells, st) : link ? driverPointsFromCells(cells) : own ? statePointsFromCells(cells, own, isReading).points : pointsFromCells(cells);
@@ -1025,8 +1076,19 @@ const REGISTRY: Record<string, CardMounter> = {
       // adds the shift select (its shifts = D/N plus any already recorded)
       const shifts = link && link.node.cadence === "shiftly" ? [...new Set(["D", "N", ...points.map((p) => (p as { shift?: string }).shift ?? "").filter((x) => x !== "")])] : null;
       editor.setReadingMode({ cadence: link ? link.node.cadence : ownCadence(), shifts });
-      editor.setEnvelope(env);
     };
+    const rows = liveRows({ place: seriesLoc, read: readAll, mark: (g) => cellsMark(g.cells) + JSON.stringify(g.spec), lay });
+    takesIn(
+      opts,
+      s,
+      (raw, actions) => {
+        // the target, limits and unit are the document's; the points are rows
+        env.data = { ...parseKpiTrend(raw).envelope.data, points: env.data.points };
+        editor.setActions(actions);
+        editor.setEnvelope(env);
+      },
+      { rows }
+    );
     /** The driver this card shows: the slot's own link (any board) or, on
      *  an initiative board, the metric's DRIVES link. Lazy — the
      *  improvement chunk. */
@@ -1078,6 +1140,7 @@ const REGISTRY: Record<string, CardMounter> = {
         await reload(true);
       } catch (err) {
         console.warn("kpi series load failed", err);
+        rows.loaded(null);
       }
     })();
     return shutDown(opts, editor);
@@ -1211,6 +1274,7 @@ const REGISTRY: Record<string, CardMounter> = {
         lastItems = env2.data.items.map((i) => ({ ...i }));
         const put = counts ? Object.entries(deltas).map(([id, delta]) => (id === pressed ? counts!.press(id) : counts!.typed(id, delta))) : [];
         pressed = "";
+        rows.edited();
         if (put.length > 0) {
           saveReadings(opts, put);
         }
@@ -1237,12 +1301,38 @@ const REGISTRY: Record<string, CardMounter> = {
     // the count shown is a WINDOW total, but an edit only moves the meeting
     // day's tally — worth saying, in words rather than the ISO shorthand
     // this used to print ("Count = the 2026-06-28 – 2026-07-27 total; …")
-    editor.setCountNote(
-      `Total for ${dayLabel(window.from)} – ${dayLabel(window.to)}. ` +
-        `A change here applies to ${dayLabel(day)}.`
-    );
+    const countNote = `Total for ${dayLabel(window.from)} – ${dayLabel(window.to)}. A change here applies to ${dayLabel(day)}.`;
+    editor.setCountNote(countNote);
     editor.setUnit(cfgStr(opts, "unit"));
     editor.setEnvelope(env);
+    /** The categories of a document, each with its count. */
+    const counted = (raw: string) => {
+      const sums = counts?.totals() ?? {};
+      const next = parsePareto(raw).envelope.data;
+      env.data = { ...next, items: next.items.map((i) => ({ ...i, count: sums[i.id] ?? 0 })) };
+      lastItems = env.data.items.map((i) => ({ ...i }));
+      editor.setReadOnly(opts.readOnly || counts === null);
+    };
+    const rows = liveRows<SeriesCell[]>({
+      place: () => opts,
+      read: () => listSeries(opts.boardId, opts.cardId, window.from, window.to),
+      mark: cellsMark,
+      lay: (cells) => {
+        // read at last, after a first try that failed
+        if (!counts) editor.setCountNote(countNote);
+        counts = counts ? counts.reread(cells) : paretoCounts(cells, day);
+      },
+    });
+    takesIn(
+      opts,
+      s,
+      (raw, actions) => {
+        counted(raw);
+        editor.setActions(actions);
+        editor.setEnvelope(env);
+      },
+      { rows }
+    );
     void (async () => {
       try {
         let cells = await listSeries(opts.boardId, opts.cardId, window.from, window.to);
@@ -1262,8 +1352,10 @@ const REGISTRY: Record<string, CardMounter> = {
         lastItems = env.data.items.map((i) => ({ ...i }));
         editor.setReadOnly(opts.readOnly);
         editor.setEnvelope(env);
+        rows.loaded(cells);
       } catch (err) {
         console.warn("pareto series load failed", err);
+        rows.loaded(null);
         editor.setCountNote("The counts could not be read, so they cannot be changed here. Open the card again.");
       }
     })();
@@ -1652,6 +1744,8 @@ const REGISTRY: Record<string, CardMounter> = {
         teardown();
       };
     });
+    // nothing here waits: an edit goes to the open card at once
+    opts.onScreen?.({ waiting: () => false, show: (_json, actions) => editor.setActions(actions) });
     return () => {
       editor.destroy();
       opts.host.replaceChildren();
@@ -1833,7 +1927,7 @@ const REGISTRY: Record<string, CardMounter> = {
         view.setNotes(env.data.notes);
         view.setActions(actions);
       },
-      () => view.noteWaits()
+      { held: () => view.noteWaits() }
     );
     // the settings key is "embedUrl" (see CardSettings/registry.ts); route
     // through buildEmbedUrl so it is normalised and the Power BI pane
