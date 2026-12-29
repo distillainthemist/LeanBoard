@@ -459,6 +459,19 @@ export function openCardStudio(opts: StudioOptions): Promise<StudioResult> {
     settingsEditor.setTheme(appTheme());
     settingsEditor.setChrome("", "");
     settingsEditor.setBoards(opts.boards);
+    if (opts.slot.cardType === "KpiTrendCard") {
+      // the readings a status picklist already has: its options editor
+      // says which of them have a word that is no option (2026-12-29)
+      void (async () => {
+        try {
+          const [{ allReadings }, { openMenu }] = await Promise.all([import("../store/series"), import("../menu")]);
+          const cells = await allReadings(opts.boardId, opts.slot.cardId);
+          if (overlay.isConnected && cells.length > 0) settingsEditor.setOptionWords({ cells, menu: openMenu });
+        } catch (e) {
+          console.warn("trend card settings: past readings not read", e);
+        }
+      })();
+    }
     if (opts.slot.cardType === "PrioritiesCard") {
       // rotation focus (cascade plan P4): the board's rotation topics + the
       // org's pillars feed the builder — loaded lazily, never on the board path

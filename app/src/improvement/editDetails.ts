@@ -139,6 +139,12 @@ export function openEditDetails(o: EditDetailsOpts): void {
         const { countReadings } = await import("../store/series");
         return countReadings(loc.boardId, loc.cardId);
       },
+      metricCells: async (m) => {
+        const loc = await ownLocation(m);
+        if (loc === null) return [];
+        const { allReadings } = await import("../store/series");
+        return allReadings(loc.boardId, loc.cardId);
+      },
       onMetricRemoved: (m) => takenOff.push(m),
       sites,
       siteCo,

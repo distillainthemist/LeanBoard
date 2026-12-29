@@ -6395,6 +6395,28 @@
        "expected": "steps 1 and 2 each window shows both marks within about five seconds, and a mark taken away goes from both; step 3 both windows show four more than before; step 4 your half entry stays as you typed it, and both entries are in both windows at the end; step 5 the reading is on the second's chart within about five seconds; step 6 the action shows in the second, and then reads as completed in the first",
        "hash": "dc464a26",
        "changed": "2026-12-29"
+      },
+      {
+       "id": "UAT-RIT-083",
+       "title": "A trend card's picklist option is reworded, and lost readings are found again",
+       "journey": "Journey 9 — The Capture list (issue review 2026-12-21, issue 1)",
+       "persona": "owner",
+       "modules": [
+        "cardRegistry.ts",
+        "controls/CardSettings/fields.ts",
+        "screens/cardStudio.ts",
+        "controls/KpiTrendCard/tracking.ts"
+       ],
+       "preconditions": "a meeting's board with a KPI trend card that stands alone, set to Status picklist, with six or more readings under its options",
+       "steps": [
+        "Open the card's settings → Card specific. Change the wording of an option that has readings and save the card.",
+        "Look at the card's chart. Open its grid.",
+        "In the settings, remove another option that has readings. Read under the options.",
+        "Press \"It's now…\", choose an option and save."
+       ],
+       "expected": "step 2 every reading is there under the new words; step 3 a line says how many past readings have the words that are no longer an option; step 4 those readings show under the option you chose",
+       "hash": "c1abc502",
+       "changed": "2026-12-29"
       }
      ]
     }
@@ -8402,6 +8424,52 @@
        ],
        "expected": "step 1 the cursor stays where you type, all through; step 2 both hold what you typed; step 3 the second field opens at the one press; step 4 Enter keeps the words, Escape puts back the ones before; step 5 the tile shows both fields' words, and no text box",
        "hash": "0e916c5b",
+       "changed": "2026-12-29"
+      },
+      {
+       "id": "UAT-IMP-051",
+       "title": "A picklist option is reworded and its readings follow it",
+       "journey": "Journey — issue review 2026-12-21",
+       "persona": "siteadmin",
+       "modules": [
+        "improvement/optionsEditor.ts",
+        "improvement/optionsModel.ts",
+        "improvement/metricsList.ts",
+        "improvement/metricValues.ts",
+        "improvement/metricsCard.ts",
+        "store/gridCells.ts",
+        "store/series.ts"
+       ],
+       "preconditions": "an initiative with a status picklist metric of its own that has six or more readings, at least two of them under one option, shown on a priority's tile",
+       "steps": [
+        "Edit details → Edit… on the metric. Change the wording of the option with two readings. Read under the options.",
+        "Save the metric and the details. Open its chart, then Update values, then the priority's tile.",
+        "Edit the metric again. Press × on an option that has readings. Read under the options.",
+        "Press \"It's now…\" and choose another option. Read the line, press Undo, then choose it again. Save.",
+        "Look at the chart again. Enter a new reading."
+       ],
+       "expected": "step 1 a line says how many past readings change, from which words to which; step 2 every reading is still there, under the new words, in all three places; step 3 a line says how many past readings have the words that are no longer an option; step 4 the line then says what they will read, and Undo brings the first line back; step 5 the readings of the option you removed show under the one you chose, and the new reading is saved",
+       "hash": "9a092279",
+       "changed": "2026-12-29"
+      },
+      {
+       "id": "UAT-IMP-052",
+       "title": "A value driver's picklist option is reworded",
+       "journey": "Journey — issue review 2026-12-21",
+       "persona": "siteadmin",
+       "modules": [
+        "improvement/vdt/settingsTab.ts",
+        "improvement/vdt/valuesTab.ts",
+        "improvement/vdt/grid.ts",
+        "store/driverSeries.ts"
+       ],
+       "preconditions": "a value driver measured as \"Pick from a list\" with readings under two or more options, linked to an initiative's metric",
+       "steps": [
+        "Open the driver's settings. Change one option's wording. Read under the options. Press Save driver.",
+        "Open the tree's values, and the initiative's metric."
+       ],
+       "expected": "step 1 a line says how many past readings change; step 2 every reading is still there, under the new words, in both places",
+       "hash": "00278ea5",
        "changed": "2026-12-29"
       }
      ]

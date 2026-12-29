@@ -17,6 +17,7 @@ import { helpName } from "../../help/help";
 import { newId, todayIso } from "../../../../shared/schema/id";
 import { applySeries } from "../../store/series";
 import { loadGridCells } from "../../store/gridCells";
+import { readingOf } from "../../../../shared/schema/optionReadings";
 import { DEFAULT_ROWS_CARD, SPEC_LABELS, SPEC_SERIES_PREFIX, SpecRows } from "../../../../shared/schema/specSeries";
 import { Aggregate, Cadence, CADENCE_LABELS, DriverTracking, NodeFormat, stateOf, trackingOptions } from "./model";
 import {
@@ -147,7 +148,7 @@ export function renderValueGrid(o: GridOpts): GridHandle {
     : o.home && !(today >= o.home.from && today <= o.home.to)
       ? bucketSpan(o.home.from, src.cadence).from
       : pageOriginAround(today, src.cadence, perPageEarly());
-  let pending: { put: Map<string, { key: string; date: string; shift: string; value: string }>; del: Map<string, { key: string; date: string; shift: string; value: string }> } = { put: new Map(), del: new Map() };
+  let pending: { put: Map<string, { key: string; date: string; shift: string; value: string; long?: string }>; del: Map<string, { key: string; date: string; shift: string; value: string }> } = { put: new Map(), del: new Map() };
   let flushTimer: number | null = null;
   let flushing: Promise<void> = Promise.resolve();
   let focusAfter: { row: GridRowKind; col: number; value: string; sel: number } | null = null;
@@ -188,7 +189,7 @@ export function renderValueGrid(o: GridOpts): GridHandle {
     all = got;
   };
 
-  const queue = (cell: { key: string; date: string; shift: string; value: string }, del: boolean) => {
+  const queue = (cell: { key: string; date: string; shift: string; value: string; long?: string }, del: boolean) => {
     const k = `${cell.key}|${cell.date}|${cell.shift}`;
     if (del) {
       pending.put.delete(k);
@@ -238,7 +239,8 @@ export function renderValueGrid(o: GridOpts): GridHandle {
       cell.actual.raw = "";
     } else {
       const at = cell.actual.existing ?? src.newActual(cell.column);
-      queue({ ...at, value: label }, false);
+      // the option's words, and its id beside them (optionReadings.ts)
+      queue({ ...at, ...readingOf(src.tracking, label) }, false);
       // the cell REMEMBERS its write (the 2026-10-08 lesson, which the
       // state cells never got): a second pick in the same period before
       // the re-read would otherwise mint a second reading there

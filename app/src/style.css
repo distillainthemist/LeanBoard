@@ -4950,6 +4950,13 @@ a.app-ib-folderbtn { text-decoration: none; white-space: nowrap; }
 .app-im-optrow { display: grid; grid-template-columns: 16px minmax(0, 1fr) 112px 66px 28px; gap: 6px; align-items: center; }
 /* the grip (issue review 2026-12-22, issue 7): the row's first cell */
 .app-im-optgrip { padding: 0; text-align: center; }
+.app-im-optnotes:empty { display: none; }
+.app-im-optnote { font-size: 12.5px; line-height: 1.35; color: #4a453c; padding: 2px 0; }
+/* what a rewording left behind, and "It's now…" (shared/ui/lostWords.ts) */
+.ltk-lost { display: flex; flex-direction: column; gap: 6px; margin-top: 6px; }
+.ltk-lost-row { display: flex; align-items: center; gap: 8px; font-size: 12.5px; color: #4a453c; background: #f6f2ea; border-radius: 6px; padding: 6px 8px; }
+.ltk-lost-says { flex: 1 1 auto; min-width: 0; line-height: 1.35; }
+.ltk-lost-now { flex: none; white-space: nowrap; }
 .app-im-opthead { font-size: 11.5px; color: #6d675c; line-height: 1.15; align-items: end; }
 .app-im-optstate { width: 100%; }
 .app-im-optstate.app-im-opt-unset { border-color: #b3261e; box-shadow: 0 0 0 1px #b3261e; }

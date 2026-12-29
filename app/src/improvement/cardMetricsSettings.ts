@@ -80,6 +80,11 @@ export async function mountCardMetrics(o: {
       const { countReadings } = await import("../store/series");
       return countReadings(o.boardId, cardMetricSeries(o.cardId, m));
     },
+    readingCells: async (m) => {
+      if (!wasOn(m) || !hasOwnReadings(m)) return [];
+      const { allReadings } = await import("../store/series");
+      return allReadings(o.boardId, cardMetricSeries(o.cardId, m));
+    },
     onRemoved: (m) => {
       if (wasOn(m)) takenOff.push({ ...m });
     },

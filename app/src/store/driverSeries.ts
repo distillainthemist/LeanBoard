@@ -5,6 +5,7 @@
 
 import { applySeries, listSeries, listSeriesByPrefix } from "./series";
 import { sortPoints } from "./seriesMap";
+import { OptionTracking, wordedCells } from "../../../shared/schema/optionReadings";
 import { Cadence, Aggregate, foldSeries, SeriesPoint } from "../improvement/vdt/model";
 import { isSpecSeriesKey, SPEC_SERIES_KEYS, SPEC_SERIES_PREFIX, SpecKind, SpecSeries, specSeriesFromCells, spreadOverBuckets } from "../../../shared/schema/specSeries";
 import { DriverNode, setValue } from "../improvement/vdt/model";
@@ -61,9 +62,10 @@ export function driverLocation(n: Pick<DriverNode, "id" | "cadence" | "aggregate
   return { boardId: DRIVER_SERIES_BOARD, cardId: n.id, cadence: n.cadence, aggregate: n.aggregate, level: { target: null, lsl: null, usl: null }, rows: n.format.rows, isActual: (k) => k === DRIVER_SERIES_KEY, tracking: n.tracking };
 }
 
-/** The raw actual cells (labels for a non-numeric driver) in a window. */
-export async function listDriverRaw(driverId: string, from: string, to: string): Promise<{ key: string; date: string; shift: string; value: string }[]> {
-  const cells = await listSeries(DRIVER_SERIES_BOARD, driverId, from, to);
+/** The raw actual cells in a window, a picklist's in its options' words
+ *  of today. */
+export async function listDriverRaw(driverId: string, from: string, to: string, tracking?: OptionTracking): Promise<{ key: string; date: string; shift: string; value: string }[]> {
+  const cells = wordedCells(tracking, await listSeries(DRIVER_SERIES_BOARD, driverId, from, to));
   return cells.filter((c) => c.key === DRIVER_SERIES_KEY && c.value !== "").map((c) => ({ key: c.key, date: c.date.slice(0, 10), shift: c.shift || "-", value: c.value }));
 }
 

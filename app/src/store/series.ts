@@ -179,7 +179,7 @@ export const PLACES_A_READ = 20;
 async function readPlaces(places: SeriesPlace[], and: string): Promise<(KeyedCell & SeriesPlace)[]> {
   if (places.length === 0) return [];
   const where = places.map((p) => `(${eq("ben_boardid", p.boardId)} and ${eq("ben_cardid", p.cardId)})`).join(" or ");
-  const rows = await allWhere(Ben_ltkcardseriesesService.getAll, `(${where}) and ${and}`, ["ben_boardid", "ben_cardid", "ben_serieskey", "ben_date", "ben_shift", "ben_value"]);
+  const rows = await allWhere(Ben_ltkcardseriesesService.getAll, `(${where}) and ${and}`, ["ben_boardid", "ben_cardid", "ben_serieskey", "ben_date", "ben_shift", "ben_value", "ben_valuejson"]);
   return rows.map((row) => ({ ...fromRow(row), boardId: row.ben_boardid ?? "", cardId: row.ben_cardid ?? "" }));
 }
 
@@ -210,6 +210,13 @@ export async function hasAnySeries(boardId: string, cardId: string): Promise<boo
 export async function countReadings(boardId: string, cardId: string): Promise<number> {
   const rows = await allWhere(Ben_ltkcardseriesesService.getAll, `${eq("ben_boardid", boardId)} and ${eq("ben_cardid", cardId)}`, ["ben_ltkcardseriesid", "ben_serieskey", "ben_value"]);
   return rows.filter((r) => !(r.ben_serieskey ?? "").startsWith(SPEC_PREFIX) && (r.ben_value ?? "") !== "").length;
+}
+
+/** Every reading a location holds, as stored: which words a picklist's
+ *  readings have (its editor asks, 2026-12-29). */
+export async function allReadings(boardId: string, cardId: string): Promise<SeriesCell[]> {
+  const rows = await allWhere(Ben_ltkcardseriesesService.getAll, `${eq("ben_boardid", boardId)} and ${eq("ben_cardid", cardId)}`, ["ben_ltkcardseriesid", "ben_serieskey", "ben_date", "ben_shift", "ben_value", "ben_valuejson"]);
+  return rows.map(fromRow).filter((c) => !c.key.startsWith(SPEC_PREFIX) && c.value !== "");
 }
 
 /** Delete EVERYTHING a location holds: its readings and the plan /

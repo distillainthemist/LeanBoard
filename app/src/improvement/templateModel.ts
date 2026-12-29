@@ -7,6 +7,7 @@
 // isTemplate) whose slots carry {stage, mandatory}. Everything here is
 // pure and tested; the store maps it to ben_ltkinitiativetemplate.
 
+import { identityOf } from "../../../shared/schema/namedIds";
 import { DEFAULT_ROWS_CARD, parseSpecRows, SpecRows } from "../../../shared/schema/specSeries";
 import { defaultRescheduleSettings, parseRescheduleSettings, RescheduleSettings } from "../../../shared/schema/reschedule";
 
@@ -141,6 +142,10 @@ export interface MetricOption {
   /** While the latest reading is this option the metric is finished:
    *  no stale mark (report 5, 2026-12-08). */
   ends?: boolean;
+  /** Its identity, and what it was called before: a reading follows its
+   *  option through a rewording (shared/schema/optionReadings.ts). */
+  id?: string;
+  was?: string[];
 }
 export const OWN_CADENCES: OwnCadence[] = ["daily", "weekly", "monthly", "quarterly", "annually"];
 
@@ -597,7 +602,7 @@ export function parseFields(raw: string): TemplateField[] {
 export function parseMetricOptions(raw: unknown): MetricOption[] {
   return arr(raw)
     .map((o) => obj(o))
-    .map((o) => ({ label: str(o.label), state: (["green", "amber", "red"].includes(str(o.state)) ? str(o.state) : "green") as MetricOption["state"], ...(o.ends === true ? { ends: true } : {}) }))
+    .map((o) => ({ label: str(o.label), state: (["green", "amber", "red"].includes(str(o.state)) ? str(o.state) : "green") as MetricOption["state"], ...(o.ends === true ? { ends: true } : {}), ...identityOf(o) }))
     .filter((o) => o.label !== "");
 }
 

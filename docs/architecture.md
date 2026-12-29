@@ -166,7 +166,10 @@ model section) — the canvas/PCF sections there are historical.
   field values, keyed `m|row|condition`, `f|row|field` and — a field
   carried until changed — `c|row|field`. A value past the 400
   characters of `ben_value` is kept in `ben_valuejson`, in the table
-  since v0.12.0 and first written by that card: `SeriesCell.long`);
+  since v0.12.0 and first written by that card: `SeriesCell.long`.
+  A PICKLIST'S READING keeps its option's words in `ben_value` and its
+  option's id there, `{"opt":id,"as":words}`, 2026-12-29:
+  `shared/schema/optionReadings.ts`);
   `ben_ltkcardopen` says WHO HAS WHICH CARD OPEN NOW (2026-12-29, two
   people on one card): one row a window, made as the card opens and
   deleted as it closes, with a mark that each of that window's saves

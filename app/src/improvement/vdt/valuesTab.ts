@@ -101,7 +101,7 @@ export function mountValueDrivers(parent: HTMLElement): () => void {
       const leaves = nodes.filter((n) => isLeaf(nodes, n) && isNumeric(n));
       const got = await Promise.all(leaves.map((n) => driverActual(n.id, w.from, w.to, n.cadence, n.aggregate).catch(() => null)));
       const stateful = nodes.filter((n) => !isNumeric(n));
-      const raws = await Promise.all(stateful.map((n) => listDriverRaw(n.id, w.from, w.to).catch(() => [])));
+      const raws = await Promise.all(stateful.map((n) => listDriverRaw(n.id, w.from, w.to, n.tracking).catch(() => [])));
       const statesNow = new Map(
         stateful.map((n, i) => {
           const last = [...raws[i]].sort((a, b) => (a.date + a.shift < b.date + b.shift ? -1 : 1)).pop();

@@ -33,6 +33,7 @@ import { listSharePointFolder } from "./improvement/folderContents";
 import { KpiTrendEditor } from "../../controls/KpiTrendCard/editor";
 import { parseKpiTrend, serializeKpiTrend } from "../../controls/KpiTrendCard/types";
 import { parseCardTracking, removedStatePoints, statePointsFromCells } from "../../controls/KpiTrendCard/tracking";
+import { wordedCells } from "../../shared/schema/optionReadings";
 import { SqdpcEditor } from "../../controls/SqdpcCard/editor";
 import {
   Granularity as SqdpcGranularity,
@@ -1065,10 +1066,12 @@ const REGISTRY: Record<string, CardMounter> = {
       rows.loaded({ cells, spec });
       editor.setEnvelope(env);
     };
-    const lay = ({ cells, spec }: { cells: SeriesCell[]; spec: typeof EMPTY_SPEC_SERIES }) => {
+    const lay = ({ cells: stored, spec }: { cells: SeriesCell[]; spec: typeof EMPTY_SPEC_SERIES }) => {
       editor.setSpecSeries(spec);
       const st = stateLink();
       const own = ownState();
+      // a picklist's readings in their options' words of today
+      const cells = wordedCells(st ?? own, stored);
       const points = st ? driverStatePointsFromCells(cells, st) : link ? driverPointsFromCells(cells) : own ? statePointsFromCells(cells, own, isReading).points : pointsFromCells(cells);
       lastPoints = points.map((p) => ({ ...p }));
       env.data.points = points;

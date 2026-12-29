@@ -31,7 +31,9 @@ import {
   newNode,
   SERIES } from "./model";
 import { renderOptionsEditor } from "../optionsEditor";
-import { EditOption, optionsUnset, savedOptions, starterOptions } from "../optionsModel";
+import { editOptions, EditOption, optionsUnset, savedOptions, starterOptions } from "../optionsModel";
+import { optionsWithIdentity } from "../../../../shared/schema/optionReadings";
+import { newId } from "../../../../shared/schema/id";
 import { checkFormula, computeTree } from "./formula";
 import { renderTree, TreeHandle } from "./tree";
 
@@ -244,11 +246,15 @@ export async function renderValueDriversSettings(body: HTMLElement): Promise<voi
       trkSel.appendChild(o);
     }
     field("Measured as", trkSel, "A good / bad or picklist driver has no number: it never enters a formula and rolls up by its state colour.");
-    const trkOptions: EditOption[] = draft.tracking.options.map((o) => ({ ...o }));
+    const optsBefore = draft.tracking.options.map((o) => ({ ...o }));
+    const trkOptions: EditOption[] = editOptions(optsBefore);
     const optHost = el("div", "app-im-optlist");
     field("Options", optHost);
     const optField = rail.lastElementChild as HTMLElement;
-    const optEditor = renderOptionsEditor(optHost, trkOptions);
+    const optEditor = renderOptionsEditor(optHost, trkOptions, {
+      before: optsBefore,
+      readings: async () => (await import("../../store/series")).allReadings("vdt", n.id).then((cells) => cells.filter((c) => c.key === "actual")),
+    });
     const unit = text(draft.unit, "$, kL, %, $/kL");
     field("Unit", unit);
     const unitField = rail.lastElementChild as HTMLElement;
@@ -369,7 +375,7 @@ export async function renderValueDriversSettings(body: HTMLElement): Promise<voi
       d.definition = def.value.trim();
       if (kindSel) d.kind = kindSel.value === "leading" ? "leading" : "driver";
       d.unit = trkSel.value === "value" ? unit.value.trim() : "";
-      d.tracking = { kind: trkSel.value as DriverNode["tracking"]["kind"], options: trkSel.value === "picklist" ? savedOptions(trkOptions) : [] };
+      d.tracking = { kind: trkSel.value as DriverNode["tracking"]["kind"], options: trkSel.value === "picklist" ? optionsWithIdentity(savedOptions(trkOptions), optsBefore, () => newId("o")) : [] };
       d.source = source.value.trim();
       d.sourceUrl = sourceUrl.value.trim();
       d.processNodeId = procPicker.value();

@@ -4,6 +4,10 @@
 // host.onChanged() to emit. Editors manage their own inner DOM so typing
 // never triggers a full form re-render.
 
+import { newId } from "../../shared/schema/id";
+import { identityOf, nameKey } from "../../shared/schema/namedIds";
+import { foundReadingsSay, lostReadingsSay, lostWords, optionIds, optionsWithIdentity, ReadingCell, takesWord } from "../../shared/schema/optionReadings";
+import { lostWordsList, LostWordsMenu } from "../../shared/ui/lostWords";
 import { el } from "../../shared/ui/dom";
 import { checkItem } from "../../shared/ui/dialog";
 import { defaultPalette, paintPaletteColor, paletteColorRemoved, PaletteEntry, paletteMap, resolvePaletteColor } from "../../shared/palette";
@@ -29,6 +33,15 @@ export interface FieldHost {
    *  the header fields a canvas field may bind to — the app's standard
    *  fields + the template's own. Absent = the select offers a typed key. */
   bindings?: BindingContext;
+  /** A picklist's past readings, and the app's menu to answer "It's
+   *  now…" with (the trend card's options, 2026-12-29). Absent = the
+   *  options are edited with nothing said of their readings. */
+  optionWords?: OptionWordsContext;
+}
+
+export interface OptionWordsContext {
+  cells: ReadingCell[];
+  menu: LostWordsMenu;
 }
 
 export interface BindingContext {
@@ -511,11 +524,15 @@ function cleanRows(rows: Record<string, string>[], fields: ObjectField[]): Recor
 function objectListEditor(spec: FieldSpec, get: Get, set: Set, host: FieldHost): HTMLElement {
   const fields = spec.fields ?? [];
   const cur = get();
+  // a row that is WHICH option it is, whatever it is called: its id and
+  // earlier words ride beside the cells, which alone are typed in
+  const ident = new Map<Record<string, string>, { id?: string; was?: string[] }>();
   const rows: Record<string, string>[] = Array.isArray(cur)
     ? (cur as unknown[]).filter((r) => r && typeof r === "object").map((r) => {
         const src = r as Record<string, unknown>;
         const out: Record<string, string> = {};
         for (const f of fields) out[f.key] = asString(src[f.key]);
+        if (spec.optionIds) ident.set(out, identityOf(src));
         return out;
       })
     : // a field that BECAME an objectList (StatusTile states) may hold a
@@ -542,9 +559,54 @@ function objectListEditor(spec: FieldSpec, get: Get, set: Set, host: FieldHost):
   const minRows = defaultRows.length > 0 ? 1 : 0;
   const tdClass = (f: ObjectField): string => "ltk-cs-td" + (f.narrow ? " ltk-cs-td-narrow" : f.kind === "paletteColor" ? " ltk-cs-td-pal" : "");
 
+  // the options as they stood when the pane opened: what they are called
+  // now is laid over these, never over each letter typed
+  const asOption = (r: Record<string, string>) => ({ ...r, label: r.label ?? "", ...ident.get(r) });
+  const before = spec.optionIds ? rows.map(asOption) : [];
+  if (spec.optionIds) optionIds(before).forEach((id, i) => ident.set(rows[i], { ...ident.get(rows[i]), id }));
+  const withIds = () =>
+    optionsWithIdentity(rows.map((r) => ({ ...asOption(r), ...cleanRows([r], fields)[0] })).filter((o) => o.label.trim() !== ""), before, () => newId("o"));
+  const notes = el("div", "ltk-lost-notes");
+  const answered: { word: string; count: number; to: Record<string, string> }[] = [];
+  const paintNotes = () => {
+    while (notes.firstChild) notes.removeChild(notes.firstChild);
+    const ctx = host.optionWords;
+    if (!spec.optionIds || !ctx) return;
+    const lost = lostWordsList(
+      lostWords(withIds(), ctx.cells).map((l) => ({
+        says: lostReadingsSay(l),
+        choices: rows
+          .filter((r) => (r.label ?? "").trim() !== "")
+          .map((r) => ({
+            label: r.label.trim(),
+            run: () => {
+              ident.set(r, { ...ident.get(r), was: takesWord(asOption(r), l.word).was });
+              answered.push({ ...l, to: r });
+              push();
+            },
+          })),
+      })),
+      host.readOnly ? null : ctx.menu,
+      answered
+        .filter((a) => rows.includes(a.to) && (a.to.label ?? "").trim() !== "")
+        .map((a) => ({
+          says: foundReadingsSay(a, a.to.label.trim()),
+          undo: () => {
+            const held = ident.get(a.to);
+            ident.set(a.to, { ...held, was: (held?.was ?? []).filter((w) => nameKey(w) !== nameKey(a.word)) });
+            answered.splice(answered.indexOf(a), 1);
+            push();
+          },
+        }))
+    );
+    if (lost) notes.appendChild(lost);
+  };
   const push = () => {
-    const cleaned = cleanRows(rows, fields);
+    // a new row is given its id once, and keeps it while it is typed
+    if (spec.optionIds) for (const r of rows) if (!ident.get(r)?.id) ident.set(r, { ...ident.get(r), id: newId("o") });
+    const cleaned = spec.optionIds ? withIds() : cleanRows(rows, fields);
     set(cleaned.length > 0 ? cleaned : undefined);
+    paintNotes();
     host.onChanged();
   };
 
@@ -680,7 +742,11 @@ function objectListEditor(spec: FieldSpec, get: Get, set: Set, host: FieldHost):
     }
   };
   sync();
-  return fieldWrap(spec, table, true);
+  if (!spec.optionIds) return fieldWrap(spec, table, true);
+  const both = el("div");
+  both.append(table, notes);
+  paintNotes();
+  return fieldWrap(spec, both, true);
 }
 
 // ---- key → value pairs (object map) -------------------------------------------

@@ -5,6 +5,8 @@
 // RAG rollups and the tab's metric column both use.
 
 import { GOOD_BAD, optionIndexOf } from "../../../controls/KpiTrendCard/tracking";
+import { wordedCells } from "../../../shared/schema/optionReadings";
+import type { OptionTracking } from "../../../shared/schema/optionReadings";
 import { directionOf } from "./templateModel";
 import type { TemplateMetric } from "./templateModel";
 import { OWN_SERIES_BOARD, ownSeriesCard } from "../priorities/model";
@@ -287,7 +289,7 @@ export async function readLasts(wanted: LastWanted[]): Promise<(DriverLast | nul
     if (!had) places.set(at(loc), { boardId: loc.boardId, cardId: loc.cardId, from });
     else if (from < had.from) had.from = from;
   }
-  type Cell = { key: string; date: string; shift: string; value: string };
+  type Cell = { key: string; date: string; shift: string; value: string; long?: string };
   const found = new Map<string, { cells: Cell[]; spec: Cell[] }>();
   const list = [...places.values()].sort((a, b) => (a.from < b.from ? -1 : a.from > b.from ? 1 : 0));
   const reads: Promise<void>[] = [];
@@ -320,15 +322,24 @@ export async function readLasts(wanted: LastWanted[]): Promise<(DriverLast | nul
  *  metric's own cells. Readings are read in a WINDOW by cadence
  *  (readWindow.ts, 2026-11-22); a metric with nothing inside it is
  *  asked for its one latest reading, so it never reads as "no data". */
-async function lastAt({ loc, d, m }: LastWanted, cells: { key: string; date: string; shift: string; value: string }[], specCells: { key: string; date: string; shift: string; value: string }[], bounded: boolean): Promise<DriverLast> {
+/** An own metric's options, for putting its readings in their words. */
+const optionsOf = (m: Pick<TemplateMetric, "tracking" | "options"> | undefined): OptionTracking | null => (m && m.tracking === "picklist" ? { kind: "picklist", options: m.options ?? [] } : null);
+
+async function lastAt({ loc, d, m }: LastWanted, stored: { key: string; date: string; shift: string; value: string }[], specCells: { key: string; date: string; shift: string; value: string }[], bounded: boolean): Promise<DriverLast> {
   const { latestSeriesCell } = await import("../store/series");
   const spec = specSeriesFromCells(specCells);
+  // each reading in its option's words of today, once, here
+  const picklist = loc.driverId !== "" ? d?.tracking : optionsOf(m);
+  const cells = wordedCells(picklist, stored);
   if (loc.driverId !== "" && d && d.tracking.kind !== "value") {
     // a good / bad or picklist driver: the latest label + its state
     const { stateOf } = await import("./vdt/model");
     const raw = cells.filter((c) => c.key === loc.actualKey && c.value !== "").map((c) => ({ key: c.key, date: c.date.slice(0, 10), shift: c.shift || "-", value: c.value }));
     let lastPt: { date: string; shift: string; value: string } | null = [...raw].sort((a, b) => (a.date + a.shift < b.date + b.shift ? -1 : 1)).pop() ?? null;
-    if (lastPt === null && bounded) lastPt = await latestSeriesCell("vdt", loc.driverId, "actual").catch(() => null);
+    if (lastPt === null && bounded) {
+      const old = await latestSeriesCell("vdt", loc.driverId, "actual").catch(() => null);
+      lastPt = old ? wordedCells(picklist, [old])[0] : null;
+    }
     const st = stateOf(d.tracking, lastPt ? lastPt.value : "");
     const sorted = [...raw].filter((c) => c.value !== "").sort((a, b) => (a.date + a.shift < b.date + b.shift ? -1 : 1));
     const states = stateTailOf(d.tracking.kind === "goodbad" ? "goodbad" : "picklist", d.tracking.options, sorted.length > 0 ? sorted.map((c) => c.value) : lastPt ? [lastPt.value] : []);
@@ -348,7 +359,7 @@ async function lastAt({ loc, d, m }: LastWanted, cells: { key: string; date: str
   let mine = cells;
   if (bounded && !mine.some((c) => loc.isActual(c.key) && c.value !== "")) {
     const old = await latestSeriesCell(loc.boardId, loc.cardId).catch(() => null);
-    if (old) mine = [old];
+    if (old) mine = wordedCells(picklist, [old]);
   }
   return lastFromCells(mine, loc.isActual, spec, m ? (v) => isReadingOf(m, v) : undefined);
 }
@@ -410,10 +421,10 @@ export async function loadOwnMetricLasts(items: { id: string; site: string; metr
         const sorted = sortOwnCells(typed.map((x, k) => ({ card: x.loc.cardId, from: froms[k] })), cells, specCells);
         await Promise.all(
           typed.map(async (x, k) => {
-            let mine: { key: string; date: string; shift: string; value: string }[] = sorted[k].cells;
+            let mine: { key: string; date: string; shift: string; value: string }[] = wordedCells(optionsOf(x.m), sorted[k].cells);
             if (froms[k] !== READ_FROM_START && !mine.some((c) => x.loc.isActual(c.key) && c.value !== "")) {
               const old = await latestSeriesCell(x.loc.boardId, x.loc.cardId).catch(() => null);
-              if (old) mine = [old];
+              if (old) mine = wordedCells(optionsOf(x.m), [old]);
             }
             out.set(`${x.id}|${x.m.key}`, { ...lastFromCells(mine, x.loc.isActual, specSeriesFromCells(sorted[k].spec), (v) => isReadingOf(x.m, v)), cadence: x.loc.cadence });
           })

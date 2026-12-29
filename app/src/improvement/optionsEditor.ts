@@ -6,7 +6,18 @@
 
 import { el, clear } from "../../../shared/ui/dom";
 import { draggableRow } from "../../../shared/ui/dragList";
-import { EditOption, labelCap, MEANINGS, OptionMeaning } from "./optionsModel";
+import { lostWordsList } from "../../../shared/ui/lostWords";
+import { foundReadingsSay, lostReadingsSay, ReadingCell, takesWord } from "../../../shared/schema/optionReadings";
+import { nameKey } from "../../../shared/schema/namedIds";
+import { openMenu } from "../menu";
+import { EditOption, labelCap, MEANINGS, OptionMeaning, optionNotes, rewordedSays, SavedOption } from "./optionsModel";
+
+/** The metric's options as they are stored, and the readings it has:
+ *  asked for once, when the options are on show. */
+export interface OptionsHistory {
+  before: readonly SavedOption[];
+  readings: () => Promise<ReadingCell[]>;
+}
 
 /** Renders into `host`; mutates `options` in place. `focusUnset` puts
  *  the cursor on the first option that counts as nothing yet. */
@@ -14,7 +25,55 @@ import { EditOption, labelCap, MEANINGS, OptionMeaning } from "./optionsModel";
  *  dropped into another metric's list. */
 let editors = 0;
 
-export function renderOptionsEditor(host: HTMLElement, options: EditOption[]): { refresh: () => void; focusUnset: () => void } {
+export function renderOptionsEditor(host: HTMLElement, options: EditOption[], history?: OptionsHistory): { refresh: () => void; focusUnset: () => void } {
+  // what is said of the readings already entered: a line of its own
+  // under the list, drawn again as a name is typed (the rows are not)
+  const notes = el("div", "app-im-optnotes");
+  let cells: ReadingCell[] = [];
+  /** Words answered in this sitting, by the option they were given to. */
+  const answered: { word: string; count: number; to: EditOption }[] = [];
+  const paintNotes = () => {
+    clear(notes);
+    if (!history || cells.length === 0) return;
+    const said = optionNotes(options, history.before, cells);
+    for (const r of said.reworded) notes.appendChild(el("div", "app-im-optnote", rewordedSays(r)));
+    const lost = lostWordsList(
+      said.lost.map((l) => ({
+        says: lostReadingsSay(l),
+        choices: options
+          .filter((o) => o.label.trim() !== "")
+          .map((o) => ({
+            label: o.label.trim(),
+            run: () => {
+              o.was = takesWord({ ...o, label: o.label.trim() }, l.word).was;
+              answered.push({ ...l, to: o });
+              paintNotes();
+            },
+          })),
+      })),
+      openMenu,
+      answered
+        .filter((a) => options.includes(a.to) && a.to.label.trim() !== "")
+        .map((a) => ({
+          says: foundReadingsSay(a, a.to.label.trim()),
+          undo: () => {
+            a.to.was = (a.to.was ?? []).filter((w) => nameKey(w) !== nameKey(a.word));
+            answered.splice(answered.indexOf(a), 1);
+            paintNotes();
+          },
+        }))
+    );
+    if (lost) notes.appendChild(lost);
+  };
+  if (history) {
+    void history
+      .readings()
+      .then((got) => {
+        cells = got;
+        paintNotes();
+      })
+      .catch(() => notes.appendChild(el("div", "app-im-optnote", "This metric\u2019s past readings could not be read, so none are listed here.")));
+  }
   // a label saved longer than the limit keeps its length, row by row
   const caps = new Map<EditOption, number>();
   const capOf = (op: EditOption): number => {
@@ -46,6 +105,7 @@ export function renderOptionsEditor(host: HTMLElement, options: EditOption[]): {
       lbl.addEventListener("input", () => {
         op.label = lbl.value;
         count.textContent = `${lbl.value.length}/${cap}`;
+        paintNotes();
       });
       cell.append(lbl, count);
       const st = el("select", "app-input app-im-optstate") as HTMLSelectElement;
@@ -89,7 +149,7 @@ export function renderOptionsEditor(host: HTMLElement, options: EditOption[]): {
       });
       // the order is the grid's drop-down and the chart's bands (issue
       // review 2026-12-22, issue 7): moved by the app's one grip. A
-      // reading is stored by its option's NAME, so a move changes none
+      // reading is found by its option's id, so a move changes none
       const grip = el("span", "app-drag-handle app-im-optgrip", "⠿");
       grip.title = "Drag to reorder the options";
       draggableRow(row, grip, group, k, options, paint);
@@ -105,7 +165,8 @@ export function renderOptionsEditor(host: HTMLElement, options: EditOption[]): {
       const rows = host.querySelectorAll<HTMLInputElement>(".app-im-optrow:not(.app-im-opthead) .app-im-optlabel input");
       rows[rows.length - 1]?.focus();
     });
-    host.appendChild(add);
+    host.append(add, notes);
+    paintNotes();
   };
   paint();
   return {

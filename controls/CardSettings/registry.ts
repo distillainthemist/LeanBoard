@@ -61,6 +61,9 @@ export interface FieldSpec {
   placeholder?: string;
   options?: { value: string; label: string }[]; // enum
   fields?: ObjectField[]; // objectList columns
+  /** objectList: the rows are a picklist's OPTIONS, each with an id its
+   *  readings are found by (shared/schema/optionReadings.ts). */
+  optionIds?: boolean;
   /** csvChips: values offered as one-click chips while they are unused
    *  (report 9, 2026-12-08). With these the typing box takes a value of
    *  `otherMaxLength` characters at most, for one that is not offered. */
@@ -545,6 +548,7 @@ export const CARDS: CardSpec[] = [
         label: "Picklist options",
         kind: "objectList",
         help: "For a status picklist: each option and what it counts as.",
+        optionIds: true,
         // nothing stored: the card's own four are what draws, so they
         // are real rows (the same four as controls/KpiTrendCard/tracking.ts)
         defaultRows: [

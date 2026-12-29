@@ -112,6 +112,8 @@ export interface InitiativeFormOpts {
   /** An existing initiative: how many readings a metric has, and a note
    *  that one was taken off the list (metricsList.ts, programme C8). */
   metricReadings?: (m: TemplateMetric) => Promise<number>;
+  /** Those readings themselves, for the options editor (2026-12-29). */
+  metricCells?: (m: TemplateMetric) => Promise<{ value: string; long?: string }[]>;
   onMetricRemoved?: (m: TemplateMetric) => void;
 }
 
@@ -529,7 +531,7 @@ export function renderInitiativeForm(o: InitiativeFormOpts): InitiativeFormHandl
     const mBox = el("div");
     // an initiative holds at most eight metrics (Ben, 2026-11-27); one
     // that already has more keeps them and cannot be added to
-    renderMetricsList({ host: mBox, metrics: d.metrics, site: () => siteSel.value, canPromote: o.canPromote, onLinked: o.onMetricLinked, readingsOf: o.metricReadings, onRemoved: o.onMetricRemoved, max: INITIATIVE_METRIC_CAP, fullWords: `An initiative holds at most ${INITIATIVE_METRIC_CAP} metrics. Remove one to add another.` });
+    renderMetricsList({ host: mBox, metrics: d.metrics, site: () => siteSel.value, canPromote: o.canPromote, onLinked: o.onMetricLinked, readingsOf: o.metricReadings, readingCells: o.metricCells, onRemoved: o.onMetricRemoved, max: INITIATIVE_METRIC_CAP, fullWords: `An initiative holds at most ${INITIATIVE_METRIC_CAP} metrics. Remove one to add another.` });
     met.appendChild(mBox);
   }
 

@@ -20,7 +20,9 @@ import { bucketSpan } from "../../../shared/schema/buckets";
 import { todayIso } from "../../../shared/schema/id";
 import { directionOf, keyFor, MetricKind, normalizeMetrics, numbersFor, OWN_CADENCES, OwnCadence, TemplateMetric, Tracking } from "./templateModel";
 import { renderOptionsEditor } from "./optionsEditor";
-import { EditOption, optionsUnset, savedOptions, starterOptions } from "./optionsModel";
+import { editOptions, EditOption, optionsUnset, savedOptions, starterOptions } from "./optionsModel";
+import { optionsWithIdentity, ReadingCell } from "../../../shared/schema/optionReadings";
+import { newId } from "../../../shared/schema/id";
 import { DriverNode, isLeaf, newNode, pathOf } from "./vdt/model";
 import { DriverLink, openDriverLinkPicker } from "./vdt/linkPicker";
 import { hasOwnReadings, leaveDriverWords, removeDriverMetricWords, removeMetricWords } from "./metricRemoval";
@@ -74,6 +76,10 @@ export interface MetricsListOpts {
    *  metric that is a value driver, that its readings are kept. The
    *  count is only asked of a metric with readings of its own. */
   readingsOf?: (m: TemplateMetric) => Promise<number>;
+  /** The readings themselves, as stored: the options editor says which
+   *  of them an option's new words change, and which have a word that is
+   *  no option (2026-12-29). None for a metric not yet saved. */
+  readingCells?: (m: TemplateMetric) => Promise<ReadingCell[]>;
   /** Asked before an own metric's readings are merged into a driver's
    *  series (Link… as the driver itself, or Promote… as a driver):
    *  false stops the link. The host counts and asks (programme D5). */
@@ -415,8 +421,10 @@ export function renderMetricsList(o: MetricsListOpts): { refresh: () => void } {
     dlg.appendChild(optField);
     // the one options editor (report 5, 2026-12-08): what each option
     // counts as, and whether it ends the metric
-    const options: EditOption[] = (existing?.options ?? []).map((x) => ({ ...x }));
-    const optEditor = renderOptionsEditor(optBox, options);
+    const before = (existing?.options ?? []).map((x) => ({ ...x }));
+    const options: EditOption[] = editOptions(before);
+    const cellsOf = o.readingCells;
+    const optEditor = renderOptionsEditor(optBox, options, existing && cellsOf ? { before, readings: () => cellsOf(existing) } : undefined);
     trk.addEventListener("change", () => {
       optField.hidden = trk.value !== "picklist";
       if (trk.value === "picklist" && options.length === 0) {
@@ -501,7 +509,7 @@ export function renderMetricsList(o: MetricsListOpts): { refresh: () => void } {
         rows: { ...rows },
         ...(lsl !== null ? { lsl } : {}),
         ...(usl !== null ? { usl } : {}),
-        ...(trk.value === "picklist" ? { options: savedOptions(options) } : {}),
+        ...(trk.value === "picklist" ? { options: optionsWithIdentity(savedOptions(options), before, () => newId("o")) } : {}),
       };
       if (existing) {
         // the key stays — the board's readings hang off it

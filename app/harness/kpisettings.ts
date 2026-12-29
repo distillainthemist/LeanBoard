@@ -10,6 +10,7 @@ import { defaultPalette, defaultTitlePalette } from "../../shared/palette";
 import { CardSettingsEditor } from "../../controls/CardSettings/editor";
 import { parseDraft } from "../../controls/CardSettings/types";
 import { parseCardTracking } from "../../controls/KpiTrendCard/tracking";
+import { openMenu } from "../src/menu";
 
 const host = document.getElementById("host")!;
 const one = (title: string, config: Record<string, unknown>) => {
@@ -28,6 +29,7 @@ const one = (title: string, config: Record<string, unknown>) => {
   say(config);
   const settings = new CardSettingsEditor(inner, { onChange: (draft) => say((draft as unknown as { config?: Record<string, unknown> }).config ?? {}) });
   settings.setTheme(defaultTheme());
+  settings.setOptionWords({ cells: ["Down", "Down", "Running"].map((value) => ({ value })), menu: openMenu });
   settings.setPalettes(defaultPalette(), defaultTitlePalette());
   settings.setDraft(parseDraft(JSON.stringify({ cardType: "KpiTrendCard", title, config })), true);
 };

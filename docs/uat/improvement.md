@@ -588,3 +588,24 @@ steps:
 4. Type in an unlinked field and press Enter. Type in it again and press Escape.
 5. Type in an unlinked field, press into the description and leave the cursor there for three seconds. Go back to the board and look at the charter's tile.
 expected: step 1 the cursor stays where you type, all through; step 2 both hold what you typed; step 3 the second field opens at the one press; step 4 Enter keeps the words, Escape puts back the ones before; step 5 the tile shows both fields' words, and no text box
+
+### UAT-IMP-051 — A picklist option is reworded and its readings follow it
+persona: siteadmin
+modules: improvement/optionsEditor.ts improvement/optionsModel.ts improvement/metricsList.ts improvement/metricValues.ts improvement/metricsCard.ts store/gridCells.ts store/series.ts
+preconditions: an initiative with a status picklist metric of its own that has six or more readings, at least two of them under one option, shown on a priority's tile
+steps:
+1. Edit details → Edit… on the metric. Change the wording of the option with two readings. Read under the options.
+2. Save the metric and the details. Open its chart, then Update values, then the priority's tile.
+3. Edit the metric again. Press × on an option that has readings. Read under the options.
+4. Press "It's now…" and choose another option. Read the line, press Undo, then choose it again. Save.
+5. Look at the chart again. Enter a new reading.
+expected: step 1 a line says how many past readings change, from which words to which; step 2 every reading is still there, under the new words, in all three places; step 3 a line says how many past readings have the words that are no longer an option; step 4 the line then says what they will read, and Undo brings the first line back; step 5 the readings of the option you removed show under the one you chose, and the new reading is saved
+
+### UAT-IMP-052 — A value driver's picklist option is reworded
+persona: siteadmin
+modules: improvement/vdt/settingsTab.ts improvement/vdt/valuesTab.ts improvement/vdt/grid.ts store/driverSeries.ts
+preconditions: a value driver measured as "Pick from a list" with readings under two or more options, linked to an initiative's metric
+steps:
+1. Open the driver's settings. Change one option's wording. Read under the options. Press Save driver.
+2. Open the tree's values, and the initiative's metric.
+expected: step 1 a line says how many past readings change; step 2 every reading is still there, under the new words, in both places

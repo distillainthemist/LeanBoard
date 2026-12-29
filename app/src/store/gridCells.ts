@@ -4,6 +4,7 @@
 // component, the Metrics card's rows and the driver period re-fold.
 
 import { listSeries, listSeriesByPrefix } from "./series";
+import { wordedCells } from "../../../shared/schema/optionReadings";
 import { SPEC_SERIES_PREFIX } from "../../../shared/schema/specSeries";
 import { columnsWindow, GridCell, gridColumns, GridLocation, resolveGrid, splitGridCells, stateCellsFor } from "../improvement/vdt/gridModel";
 
@@ -12,7 +13,7 @@ export async function loadGridCells(loc: GridLocation, from: string, to: string,
   const w = columnsWindow(probe);
   if (loc.tracking && loc.tracking.kind !== "value") {
     // non-numeric: option labels per bucket, no spec rows, no folding
-    const raw = await listSeries(loc.boardId, loc.cardId, w.from, w.to);
+    const raw = wordedCells(loc.tracking, await listSeries(loc.boardId, loc.cardId, w.from, w.to));
     const shifts = loc.cadence === "shiftly" && shiftsOf ? shiftsOf(raw.filter((c) => loc.isActual(c.key)).map((c) => ({ shift: c.shift }))) : undefined;
     return stateCellsFor(shifts ? gridColumns(loc.cadence, from, to, shifts) : probe, raw, loc.isActual, loc.tracking);
   }

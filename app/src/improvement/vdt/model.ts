@@ -5,6 +5,8 @@
 // edge and never enter a formula.
 
 import { newId } from "../../../../shared/schema/id";
+import { identityOf } from "../../../../shared/schema/namedIds";
+import { readingOf } from "../../../../shared/schema/optionReadings";
 import { DEFAULT_ROWS_DRIVER, parseSpecRows, SpecRows } from "../../../../shared/schema/specSeries";
 
 export type Cadence = "shiftly" | "daily" | "weekly" | "monthly" | "quarterly" | "annually";
@@ -51,6 +53,9 @@ export interface TrackingOption {
   /** While the latest reading is this option the metric is finished:
    *  no stale mark (report 5, 2026-12-08). */
   ends?: boolean;
+  /** Its identity and earlier words (shared/schema/optionReadings.ts). */
+  id?: string;
+  was?: string[];
 }
 export interface DriverTracking {
   kind: TrackingKind;
@@ -358,7 +363,7 @@ export function parseTracking(raw: string): DriverTracking {
     const options: TrackingOption[] = Array.isArray(o.options)
       ? (o.options as unknown[])
           .map((x) => (x && typeof x === "object" ? (x as Record<string, unknown>) : {}))
-          .map((x) => ({ label: str(x.label), state: (x.state === "amber" || x.state === "red" ? x.state : "green") as TrackingOption["state"], ...(x.ends === true ? { ends: true } : {}) }))
+          .map((x) => ({ label: str(x.label), state: (x.state === "amber" || x.state === "red" ? x.state : "green") as TrackingOption["state"], ...(x.ends === true ? { ends: true } : {}), ...identityOf(x) }))
           .filter((x) => x.label !== "")
       : [];
     return { kind, options: kind === "picklist" ? options : [] };
@@ -511,7 +516,7 @@ export function driverDiffStatePoints(
   prev: (KpiLikePoint & { label?: string })[],
   next: (KpiLikePoint & { label?: string })[],
   t: DriverTracking
-): { put: { key: string; date: string; shift: string; value: string }[]; del: { key: string; date: string; shift: string; value: string }[] } {
+): { put: { key: string; date: string; shift: string; value: string; long?: string }[]; del: { key: string; date: string; shift: string; value: string }[] } {
   const opts = trackingOptions(t);
   const labelOf = (p: KpiLikePoint & { label?: string }) => p.label ?? opts[Math.round(p.value)]?.label ?? "";
   const { put, del } = driverDiffPoints(
@@ -519,7 +524,7 @@ export function driverDiffStatePoints(
     next.map((p) => ({ ...p, value: Math.round(p.value) }))
   );
   const byKey = new Map(next.map((p) => [`${p.date}|${p.shift ?? "-"}`, labelOf(p)]));
-  return { put: put.map((c) => ({ ...c, value: byKey.get(`${c.date}|${c.shift}`) ?? c.value })), del };
+  return { put: put.map((c) => ({ ...c, ...readingOf(t, byKey.get(`${c.date}|${c.shift}`) ?? c.value) })), del };
 }
 
 /** Window days a linked card shows, by the driver's cadence. */

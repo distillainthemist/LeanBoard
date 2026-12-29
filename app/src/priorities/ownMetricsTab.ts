@@ -285,6 +285,12 @@ export function mountOwnMetrics(o: OwnMetricsOpts): { refresh: () => void } {
       const { countReadings } = await import("../store/series");
       return countReadings(loc.boardId, loc.cardId);
     },
+    readingCells: async (m) => {
+      if (!hasOwnReadings(m)) return [];
+      const loc = ownMetricLocation(p.id, m, null);
+      const { allReadings } = await import("../store/series");
+      return allReadings(loc.boardId, loc.cardId);
+    },
     onRemoved: (m) => {
       if (!hasOwnReadings(m)) return;
       const loc = ownMetricLocation(p.id, m, null);

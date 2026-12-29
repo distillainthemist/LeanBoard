@@ -1049,3 +1049,14 @@ steps:
 5. Open the Trend chart in both. Press "Update values" in the first and enter a reading. Watch the second.
 6. Open the Actions card in both. Raise an action in the first. Complete it in the second.
 expected: steps 1 and 2 each window shows both marks within about five seconds, and a mark taken away goes from both; step 3 both windows show four more than before; step 4 your half entry stays as you typed it, and both entries are in both windows at the end; step 5 the reading is on the second's chart within about five seconds; step 6 the action shows in the second, and then reads as completed in the first
+
+### UAT-RIT-083 — A trend card's picklist option is reworded, and lost readings are found again
+persona: owner
+modules: cardRegistry.ts controls/CardSettings/fields.ts screens/cardStudio.ts controls/KpiTrendCard/tracking.ts
+preconditions: a meeting's board with a KPI trend card that stands alone, set to Status picklist, with six or more readings under its options
+steps:
+1. Open the card's settings → Card specific. Change the wording of an option that has readings and save the card.
+2. Look at the card's chart. Open its grid.
+3. In the settings, remove another option that has readings. Read under the options.
+4. Press "It's now…", choose an option and save.
+expected: step 2 every reading is there under the new words; step 3 a line says how many past readings have the words that are no longer an option; step 4 those readings show under the option you chose

@@ -4,11 +4,16 @@
 // from the driver; this is for the card that stands alone. Pure, and
 // free of the improvement chunk — the board path mounts the card.
 
+import { identityOf } from "../../shared/schema/namedIds";
+
 export type OptionState = "green" | "amber" | "red";
 
 export interface TrackingOptionDef {
   label: string;
   state: OptionState;
+  /** Its identity and earlier words (shared/schema/optionReadings.ts). */
+  id?: string;
+  was?: string[];
 }
 
 /** Same shape as a value driver's tracking, so the values grid takes
@@ -56,7 +61,7 @@ export function parseCardTracking(kindRaw: unknown, optionsRaw: unknown): CardTr
     const meant = typeof o.state === "string" ? o.state.trim() : "";
     if (meant === "") continue;
     seen.add(label.toLowerCase());
-    options.push({ label, state: STATES.includes(meant as OptionState) ? (meant as OptionState) : "green" });
+    options.push({ label, state: STATES.includes(meant as OptionState) ? (meant as OptionState) : "green", ...identityOf(o) });
   }
   return { kind: "picklist", options: options.length > 0 ? options : DEFAULT_OPTIONS.map((o) => ({ ...o })) };
 }

@@ -16,6 +16,7 @@
 // (`metricsSnapshot.ts`). On an initiative's board nothing changes.
 
 import { statePointsFromCells } from "../../../controls/KpiTrendCard/tracking";
+import { wordedCells } from "../../../shared/schema/optionReadings";
 import type { CardMount } from "../cardRegistry";
 import { el, clear } from "../../../shared/ui/dom";
 import { paletteMap } from "../../../shared/palette";
@@ -204,7 +205,7 @@ export function mountMetricsCard(opts: CardMount & { source?: MetricsCardSource 
     const cells = await loadGridCells(source, cols[0].from, pageTo).catch(() => []);
     let lastRaw = "";
     if (tracking) {
-      const raw = await listSeries(loc.boardId, loc.cardId, "1900-01-01", until()).catch(() => []);
+      const raw = wordedCells(tracking, await listSeries(loc.boardId, loc.cardId, "1900-01-01", until()).catch(() => []));
       // the latest reading that IS a state: an old number is not one
       const last = [...raw.filter((c) => loc.isActual(c.key) && isReadingOf(m, c.value))].sort((a, b) => (a.date + a.shift < b.date + b.shift ? -1 : 1)).pop();
       lastRaw = last ? last.value : "";
@@ -345,11 +346,12 @@ export function mountMetricsCard(opts: CardMount & { source?: MetricsCardSource 
       ed.setTracking({ kind: t.kind === "goodbad" ? "goodbad" : "picklist", options: trackingOptions(t), color: (st) => ragColor(st) });
     }
     void (async () => {
-      const [cells, spec] = await Promise.all([
+      const [stored, spec] = await Promise.all([
         listSeries(r.loc.boardId, r.loc.cardId, window.from, window.to),
         listSpecSeries(r.loc.boardId, r.loc.cardId, window.to).catch(() => EMPTY_SPEC_SERIES),
       ]);
       if (dead || !editors.includes(ed)) return;
+      const cells = wordedCells(r.tracking, stored);
       let points: { id: string; date: string; value: number; shift?: string; label?: string }[];
       if (r.tracking && r.driver) points = driverStatePointsFromCells(cells, r.tracking).map((p) => ({ ...p, id: prefix + p.id }));
       else if (r.tracking) {

@@ -266,7 +266,9 @@ export function partitionSeries(
   return reqs.map((req) =>
     rows
       .filter((r) => r.cardId === req.cardId && r.date >= req.from && r.date <= req.to)
-      .map(({ key, date, shift, value }) => ({ key, date, shift, value }))
+      // the LONG value travels too: dropped here until 2026-12-29, a long
+      // entry on the Advanced winning conditions card came back blank
+      .map(({ key, date, shift, value, long }) => ({ key, date, shift, value, ...(long !== undefined ? { long } : {}) }))
   );
 }
 

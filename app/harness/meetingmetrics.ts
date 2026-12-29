@@ -23,6 +23,12 @@ const METRICS: TemplateMetric[] = [
   metric("tonnes", "Tonnes hauled"),
   metric("delays", "Delay minutes", { unit: "min", target: 30, goodDirection: "down" }),
   { key: "start", name: "Safe start", unit: "", target: null, goodDirection: "up", tracking: "goodbad", kind: "own", cadence: "weekly" },
+  // options stored before they had ids; five readings say "Delayed", which
+  // none of them does (Ben, 2026-12-29)
+  {
+    key: "plan", name: "Shutdown plan", unit: "", target: null, goodDirection: "up", tracking: "picklist", kind: "own", cadence: "weekly",
+    options: [{ label: "On track", state: "green" }, { label: "At risk", state: "amber" }, { label: "Off track", state: "red" }],
+  },
 ];
 // eight weekly readings up to the week of 2026-12-14; the past meeting is 2026-11-24
 const weeks = ["2026-10-26", "2026-11-02", "2026-11-09", "2026-11-16", "2026-11-23", "2026-11-30", "2026-12-07", "2026-12-14"];
@@ -59,7 +65,7 @@ void (async () => {
     seedSeries(
       BOARD,
       cardMetricSeries(CARD, m),
-      weeks.map((d, k) => ({ key: `w${k}`, date: d, shift: "-", value: m.tracking === "goodbad" ? (k === 6 ? "0" : "1") : String(40 + k * 2 + mi * 3) }))
+      weeks.map((d, k) => ({ key: `w${k}`, date: d, shift: "-", value: m.tracking === "picklist" ? (k < 5 ? "Delayed" : k === 5 ? "Off track" : "On track") : m.tracking === "goodbad" ? (k === 6 ? "0" : "1") : String(40 + k * 2 + mi * 3) }))
     );
   });
   const mount = (label: string, when: string, readOnly: boolean, settings: Record<string, unknown>) => {
@@ -114,6 +120,8 @@ void (async () => {
   const h = await mountCardMetrics({ host: slot, boardId: BOARD, cardId: CARD, metrics: draft, onChanged: () => (s.note.textContent = `draft: ${draft.map((m) => m.name).join(", ") || "(none)"}`) });
   (window as unknown as { afterSave: () => Promise<void>; draft: TemplateMetric[] }).afterSave = h.afterSave;
   (window as unknown as { draft: TemplateMetric[] }).draft = draft;
+  // the card drawn from the draft as it stands, once its options are saved
+  (window as unknown as { drawDraft: () => void }).drawDraft = () => mount("From the settings as they stand", "2026-12-15T06:00", false, { metrics: draft });
   const i = panel("On an initiative's board: nothing to set", 120);
   await mountCardMetrics({ host: i.box, boardId: "init-in-h1", cardId: "mc1", metrics: [], onChanged: () => undefined });
 })();

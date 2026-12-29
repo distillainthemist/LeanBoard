@@ -263,6 +263,7 @@ describe("non-numeric drivers (good / bad, picklist)", () => {
     const pts = driverStatePointsFromCells([{ key: "actual", date: "2026-09-07", shift: "-", value: "On time" }], t);
     expect(pts[0]).toMatchObject({ id: "actual@2026-09-07", value: 1, label: "On time" });
     const { put } = driverDiffStatePoints(pts, [...pts, { id: "k9", date: "2026-09-14", value: 0, label: "Late" }], t);
-    expect(put).toEqual([{ key: "actual", date: "2026-09-14", shift: "-", value: "Late" }]);
+    // the option's id beside its words: a reading follows a rewording
+    expect(put).toEqual([{ key: "actual", date: "2026-09-14", shift: "-", value: "Late", long: '{"opt":"o:late","as":"Late"}' }]);
   });
 });

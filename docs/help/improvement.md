@@ -113,7 +113,7 @@ The name is what people see on charts and rows.
 Tracking sets how people record the metric: a number, good or bad, or a choice from a list.
 
 ### imp.metric.options — {label}
-These are the choices people pick from. Drag an option by its grip to change the order.
+These are the choices people pick from. Reword one and its past readings follow it.
 
 ### imp.metric.unit — {label}
 The unit follows each number, such as min or %.

@@ -20,6 +20,9 @@ export async function hasAnySeries(): Promise<boolean> { return true; }
 export async function countReadings(boardId: string, cardId: string): Promise<number> {
   return [...cells.values()].filter((c) => c.boardId === boardId && c.cardId === cardId && !c.key.startsWith("spec:") && c.value !== "").length;
 }
+export async function allReadings(boardId: string, cardId: string): Promise<SeriesCell[]> {
+  return [...cells.values()].filter((c) => c.boardId === boardId && c.cardId === cardId && !c.key.startsWith("spec:") && c.value !== "");
+}
 export async function deleteSeriesAt(boardId: string, cardId: string): Promise<number> {
   const mine = [...cells.entries()].filter(([, c]) => c.boardId === boardId && c.cardId === cardId);
   for (const [key] of mine) cells.delete(key);

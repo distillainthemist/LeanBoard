@@ -26,7 +26,7 @@ import {
   policyOnPick,
   THEME_FIELDS,
 } from "./registry";
-import { renderField, renderPromptsField, FieldHost, labelRow, RotationContext, BindingContext } from "./fields";
+import { renderField, renderPromptsField, FieldHost, labelRow, RotationContext, BindingContext, OptionWordsContext } from "./fields";
 import { BoardRef, BoardRefCard, SettingsDraft, ThemeDraft, emptyDraft } from "./types";
 import { CARDSETTINGS_CSS } from "./styles";
 
@@ -86,6 +86,7 @@ export class CardSettingsEditor {
   private titlePalette: PaletteEntry[] = defaultTitlePalette();
   /** Rotation-focus context (PrioritiesCard): board topics + org pillars. */
   private rotation: RotationContext | null = null;
+  private optionWords: OptionWordsContext | null = null;
   private bindings: BindingContext | null = null;
   /** Which properties tab is showing. */
   private tab = "Common";
@@ -178,6 +179,12 @@ export class CardSettingsEditor {
    *  PrioritiesCard's Rotation focus builder. */
   setRotationContext(ctx: RotationContext | null): void {
     this.rotation = ctx;
+    this.render();
+  }
+
+  /** A trend card's past readings, for its picklist options (2026-12-29). */
+  setOptionWords(ctx: OptionWordsContext | null): void {
+    this.optionWords = ctx;
     this.render();
   }
 
@@ -312,6 +319,7 @@ export class CardSettingsEditor {
       palette: this.palette,
       titlePalette: this.titlePalette,
       rotation: this.rotation ?? undefined,
+      optionWords: this.optionWords ?? undefined,
       bindings: this.bindings ?? undefined,
       onChanged: () => this.commit(),
       // the selection bridge, both directions, for layout builders
