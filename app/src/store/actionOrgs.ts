@@ -1,7 +1,8 @@
 // The org stamps on an action row (programme E13, 2026-11-25) — the
 // store's half of actions/orgStamp.ts: working a row's two stamps out,
-// and putting them right in bulk (a person who moved, an org renamed,
-// the rows from before the stamp existed).
+// and putting them right in bulk (a person, an initiative or a meeting
+// that moved, the rows from before the stamp or from before its ids). A
+// rename needs nothing here: a stamp holds ids.
 //
 // It never imports store/actions.ts (which imports this for its write):
 // the bulk passes read and write the two columns directly, and touch
@@ -10,7 +11,7 @@
 import { Ben_ltkactionsService } from "../generated/services/Ben_ltkactionsService";
 import { Ben_ltkpeoplesService as PeoplesRows } from "../generated/services/Ben_ltkpeoplesService";
 import { PRIORITY_KEY_PREFIX, homeBoardOf, orgMark, priorityOfKey } from "../../../shared/schema/actionLinks";
-import { assigneeStamp, isStamped, NO_ORG_STAMP, OrgPlace, raisedStamp, renameInStamp, stampNeedle } from "../actions/orgStamp";
+import { assigneeStamp, ID_STAMP, isStamped, NO_ORG_STAMP, OrgPlace, raisedStamp } from "../actions/orgStamp";
 import { allWhere, eq, firstWhere, odata } from "./dv";
 import { bumpChange, memoRead } from "./changes";
 import { actionKeyNow, places } from "./places";
@@ -45,8 +46,8 @@ async function placesOf(whoIds: string[]): Promise<Map<string, OrgPlace | null>>
 
 /** The stamp of where these assignees sit. */
 export async function assigneeStampFor(assignees: { whoId: string }[]): Promise<string> {
-  const places = await placesOf(assignees.map((a) => a.whoId));
-  return assigneeStamp(assignees, (id) => places.get(id) ?? null);
+  const [at, book] = await Promise.all([placesOf(assignees.map((a) => a.whoId)), places()]);
+  return assigneeStamp(assignees, (id) => at.get(id) ?? null, book);
 }
 
 /** The org an action was raised at:
@@ -90,7 +91,7 @@ export async function homeOrgOf(a: { instanceId: string; initiativeId?: string }
 export async function stampsFor(a: { instanceId: string; initiativeId?: string; assignees: { whoId: string }[] }, boardId: string, isNew: boolean): Promise<{ ben_assigneeorgs: string; ben_raisedorg?: string }> {
   const [assignees, home] = await Promise.all([assigneeStampFor(a.assignees), homeOrgOf(a, boardId)]);
   if (home === undefined) return isNew ? { ben_assigneeorgs: assignees, ben_raisedorg: NO_ORG_STAMP } : { ben_assigneeorgs: assignees };
-  return { ben_assigneeorgs: assignees, ben_raisedorg: raisedStamp(home) };
+  return { ben_assigneeorgs: assignees, ben_raisedorg: raisedStamp(home, await places()) };
 }
 
 // ---- putting stamps right in bulk -------------------------------------------------
@@ -146,9 +147,9 @@ async function restampRows(rows: StampRow[], onProgress?: (done: number, total: 
   return out;
 }
 
-/** How many open actions have never been stamped. */
+/** How many open actions have no stamp, or one from before the ids. */
 export async function countUnstamped(): Promise<number> {
-  return (await allWhere(Ben_ltkactionsService.getAll, `${OPEN_ACTIONS} and (ben_assigneeorgs eq null or ben_assigneeorgs eq '')`, ["ben_ltkactionid"])).length;
+  return (await allWhere(Ben_ltkactionsService.getAll, `${OPEN_ACTIONS} and (ben_assigneeorgs eq null or ben_assigneeorgs eq '' or not startswith(ben_assigneeorgs, '${ID_STAMP}'))`, ["ben_ltkactionid"])).length;
 }
 
 /** Every open action, stamped afresh from the roster and its home — the
@@ -167,17 +168,25 @@ export async function restampPerson(whoId: string): Promise<RestampResult> {
   return restampRows(rows, undefined);
 }
 
-/** People whose open actions are waiting to be stamped afresh. One at a
+/** An initiative or a meeting moved org: what was raised there and is
+ *  still open is stamped afresh (2026-12-30; until then the hub went on
+ *  listing it under the old one). */
+async function restampRaised(of: "initiative" | "board", id: string): Promise<void> {
+  const rows = (await allWhere(Ben_ltkactionsService.getAll, `${OPEN_ACTIONS} and ${eq(of === "board" ? "ben_boardid" : "ben_initiativeid", id)}`, STAMP_COLUMNS)) as StampRow[];
+  await restampRows(rows, undefined);
+}
+
+/** What is waiting for its open actions to be stamped afresh. One at a
  *  time, each once: a team import that places thousands of people must
  *  not fire thousands of reads at once. */
-const restampQueue: string[] = [];
+const restampQueue: { of: "person" | "initiative" | "board"; id: string }[] = [];
 let restamping = false;
 
-/** Queue a person's open actions for a fresh stamp (behind a roster
- *  write — it never fails or slows it). */
-export function queueRestampPerson(whoId: string): void {
-  if (whoId === "" || restampQueue.includes(whoId)) return;
-  restampQueue.push(whoId);
+/** Queue the open actions of what moved for a fresh stamp (behind the
+ *  write that moved it — it never fails or slows it). */
+export function queueRestamp(of: "person" | "initiative" | "board", id: string): void {
+  if (id === "" || restampQueue.some((x) => x.of === of && x.id === id)) return;
+  restampQueue.push({ of, id });
   if (restamping) return;
   restamping = true;
   void (async () => {
@@ -185,48 +194,10 @@ export function queueRestampPerson(whoId: string): void {
       for (;;) {
         const next = restampQueue.shift();
         if (next === undefined) break;
-        await restampPerson(next).catch((err) => console.warn("action org stamps: restamp failed", err));
+        await (next.of === "person" ? restampPerson(next.id) : restampRaised(next.of, next.id)).catch((err) => console.warn("action org stamps: restamp failed", err));
       }
     } finally {
       restamping = false;
     }
   })();
-}
-
-/** An org was renamed: on every open action carrying the old token (in
- *  either stamp), that token and everything under it takes the new name.
- *  Text for text — the roster and the boards were renamed by the same
- *  step, an initiative's own org was not, so the stamp is moved, never
- *  worked out again. */
-export async function renameOrgStamps(from: string, to: string, onProgress?: (done: number, total: number) => void): Promise<RestampResult> {
-  const out: RestampResult = { total: 0, changed: 0, failed: 0 };
-  if (from === "" || from === to) return out;
-  const hit = (col: string) => `contains(${col}, '${odata(stampNeedle(from))}') or contains(${col}, '${odata(`|${from}>`)}')`;
-  const rows = (await allWhere(Ben_ltkactionsService.getAll, `${OPEN_ACTIONS} and (${hit("ben_assigneeorgs")} or ${hit("ben_raisedorg")})`, STAMP_COLUMNS)) as StampRow[];
-  out.total = rows.length;
-  let done = 0;
-  for (let i = 0; i < rows.length; i += 8) {
-    await Promise.all(
-      rows.slice(i, i + 8).map(async (r) => {
-        try {
-          const fields: Record<string, string> = {};
-          const a = renameInStamp(r.ben_assigneeorgs ?? "", from, to);
-          const h = renameInStamp(r.ben_raisedorg ?? "", from, to);
-          if (a !== (r.ben_assigneeorgs ?? "")) fields.ben_assigneeorgs = a;
-          if (h !== (r.ben_raisedorg ?? "")) fields.ben_raisedorg = h;
-          if (Object.keys(fields).length > 0) {
-            const res = await Ben_ltkactionsService.update(r.ben_ltkactionid, fields as never);
-            if (res.success === false) throw new Error(res.error?.message ?? "update failed");
-            out.changed++;
-          }
-        } catch {
-          out.failed++;
-        }
-        done++;
-      })
-    );
-    onProgress?.(done, rows.length);
-  }
-  if (out.changed > 0) bumpChange("actions");
-  return out;
 }

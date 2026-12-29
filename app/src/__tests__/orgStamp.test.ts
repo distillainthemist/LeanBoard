@@ -1,8 +1,15 @@
-// The org on the action row (programme E13, 2026-11-25).
+// The org on the action row (programme E13, 2026-11-25), as ids
+// (2026-12-30).
 
 import { describe, expect, it } from "vitest";
-import { assigneeStamp, isStamped, makeStamp, NO_ORG_STAMP, orgTokens, raisedStamp, renameInStamp, scopeToken, stampHas, stampNeedle } from "../actions/orgStamp";
+import { orgRef } from "../../../shared/schema/orgAddress";
+import { Place, PlaceBook, renamed } from "../../../shared/schema/places";
+import { ID_STAMP, assigneeStamp, isStamped, makeStamp, nameTokens, NO_ORG_STAMP, orgTokens, raisedStamp, scopeTokens, stampNeedle } from "../actions/orgStamp";
 
+const p = (id: string, parentId: string, level: Place["level"], name: string): Place => ({ id, parentId, level, name, was: [], archived: false, kept: "" });
+const list = [p("w", "", "site", "Weipa"), p("wm", "w", "department", "Mine"), p("wa", "wm", "area", "Crew A"), p("b", "", "site", "Bell Bay"), p("bc", "b", "department", "Casting")];
+const book = new PlaceBook(list);
+const none = new PlaceBook([]);
 const roster: Record<string, { site: string; department: string; area: string }> = {
   ana: { site: "Weipa", department: "Mine", area: "Crew A" },
   bo: { site: "Weipa", department: "Mine", area: "" },
@@ -10,34 +17,32 @@ const roster: Record<string, { site: string; department: string; area: string }>
   dee: { site: "", department: "", area: "" },
 };
 const placeOf = (id: string) => roster[id] ?? null;
+const has = (stamp: string, token: string) => stamp.includes(stampNeedle(token));
 
 describe("an org's tokens", () => {
-  it("are its site, department and area, widest first", () => {
-    expect(orgTokens({ site: "Weipa", department: "Mine", area: "Crew A" })).toEqual(["Weipa", "Weipa>Mine", "Weipa>Mine>Crew A"]);
-    expect(orgTokens({ site: "Weipa", department: "", area: "" })).toEqual(["Weipa"]);
+  it("are the ids of its site, department and area, widest first", () => {
+    expect(orgTokens(roster.ana, book)).toEqual(["w", "wm", "wa"]);
     // an area with no department is not a place
-    expect(orgTokens({ site: "Weipa", department: "", area: "Crew A" })).toEqual(["Weipa"]);
-    expect(orgTokens({ site: "", department: "Mine" })).toEqual([]);
-    expect(orgTokens(null)).toEqual([]);
+    expect(orgTokens({ site: "Weipa", department: "", area: "Crew A" }, book)).toEqual(["w"]);
+    expect(orgTokens({ site: "", department: "Mine" }, book)).toEqual([]);
+    expect(orgTokens(null, book)).toEqual([]);
   });
-  it("never carry a separator from a name", () => {
-    expect(orgTokens({ site: "A|B", department: "C > D", area: "" })).toEqual(["A B", "A B>C D"]);
+  it("a level nobody knows stands by its names, what is above it by its id", () => {
+    expect(orgTokens({ site: "Weipa", department: "Old shed", area: "" }, book)).toEqual(["w", "Weipa>Old shed"]);
+    expect(orgTokens(roster.bo, none)).toEqual(["Weipa", "Weipa>Mine"]);
+  });
+  it("names never carry a separator", () => {
+    expect(nameTokens({ site: "A|B", department: "C > D", area: "" })).toEqual(["A B", "A B>C D"]);
   });
 });
 
 describe("where an action's assignees sit", () => {
   it("each org once, sites first", () => {
-    expect(assigneeStamp([{ whoId: "ana" }, { whoId: "bo" }], placeOf)).toBe("|Weipa|Weipa>Mine|Weipa>Mine>Crew A|");
-  });
-  it("an action shared across orgs carries both", () => {
-    const s = assigneeStamp([{ whoId: "ana" }, { whoId: "cy" }], placeOf);
-    expect(stampHas(s, "Weipa")).toBe(true);
-    expect(stampHas(s, "Bell Bay>Casting")).toBe(true);
-    expect(s.startsWith("|Weipa|Bell Bay|")).toBe(true);
+    expect(assigneeStamp([{ whoId: "ana" }, { whoId: "bo" }], placeOf, book)).toBe("|~|w|wm|wa|");
+    expect(assigneeStamp([{ whoId: "ana" }, { whoId: "cy" }], placeOf, book)).toBe("|~|w|b|wm|bc|wa|");
   });
   it("nobody placed is stamped, with nothing to find", () => {
-    expect(assigneeStamp([{ whoId: "dee" }, { whoId: "" }, { whoId: "stranger" }], placeOf)).toBe(NO_ORG_STAMP);
-    expect(assigneeStamp([], placeOf)).toBe(NO_ORG_STAMP);
+    expect(assigneeStamp([{ whoId: "dee" }, { whoId: "" }, { whoId: "stranger" }], placeOf, book)).toBe(NO_ORG_STAMP);
     expect(isStamped(NO_ORG_STAMP)).toBe(true);
     expect(isStamped("")).toBe(false);
     expect(isStamped(null)).toBe(false);
@@ -45,52 +50,28 @@ describe("where an action's assignees sit", () => {
 });
 
 describe("a scope's filter", () => {
-  it("looks for its narrowest level, whole tokens only", () => {
-    expect(scopeToken({ site: "Weipa", department: "", area: "" })).toBe("Weipa");
-    expect(scopeToken({ site: "Weipa", department: "Mine", area: "" })).toBe("Weipa>Mine");
-    expect(scopeToken({ site: "Weipa", department: "Mine", area: "Crew A" })).toBe("Weipa>Mine>Crew A");
-    expect(scopeToken({ site: "", department: "", area: "" })).toBeNull();
-    expect(stampNeedle("Weipa>Mine")).toBe("|Weipa>Mine|");
-    // "Weipa" must not find "Weipa North", nor "Mine" find "Mine East"
-    const other = assigneeStamp([{ whoId: "x" }], () => ({ site: "Weipa North", department: "Mine East", area: "" }));
-    expect(stampHas(other, "Weipa")).toBe(false);
-    expect(stampHas(other, "Weipa North>Mine")).toBe(false);
-    expect(stampHas(other, "Weipa North")).toBe(true);
+  it("looks for its narrowest level: the id, and the names a stamp from before the ids has", () => {
+    expect(scopeTokens({ site: "Weipa", department: "Mine", area: "" }, book)).toEqual(["wm", "Weipa>Mine"]);
+    expect(scopeTokens({ site: "Weipa", department: "Mine", area: "" }, none)).toEqual(["Weipa>Mine"]);
+    expect(scopeTokens({ site: "", department: "", area: "" }, book)).toEqual([]);
   });
-});
-
-describe("where it was raised", () => {
-  it("is its home org's tokens, or none", () => {
-    expect(raisedStamp({ site: "Weipa", department: "Mine", area: "" })).toBe("|Weipa|Weipa>Mine|");
-    expect(raisedStamp(null)).toBe(NO_ORG_STAMP);
+  it("finds an action after a rename nobody wrote to it for", () => {
+    const stamp = raisedStamp(roster.ana, book);
+    const after = new PlaceBook(list.map((x) => (x.id === "wm" ? renamed(x, "Mining") : x)));
+    expect(scopeTokens({ site: "Weipa", department: "Mining", area: "" }, after).some((t) => has(stamp, t))).toBe(true);
+    expect(after.named(orgRef("", "Weipa", "Mining", "Crew A"))?.id).toBe("wa");
+    // and a new department under the old name finds none of them
+    const both = new PlaceBook([...after.list, p("wn", "w", "department", "Mine")]);
+    expect(scopeTokens({ site: "Weipa", department: "Mine", area: "" }, both).some((t) => has(stamp, t))).toBe(false);
   });
 });
 
 describe("a stamp cut to its column", () => {
   it("keeps the site tokens first", () => {
-    const tokens = Array.from({ length: 40 }, (_, i) => [`Site ${i}`, `Site ${i}>Department ${i}`, `Site ${i}>Department ${i}>Area ${i}`]).flat();
-    const s = makeStamp(tokens, 400);
+    const s = makeStamp(Array.from({ length: 40 }, (_, i) => [`s${i}`, `department-${i}`, `area-${i}`]), 400);
     expect(s.length).toBeLessThanOrEqual(400);
-    for (let i = 0; i < 40; i++) expect(stampHas(s, `Site ${i}`)).toBe(true);
+    expect(s.startsWith(ID_STAMP)).toBe(true);
+    for (let i = 0; i < 40; i++) expect(has(s, `s${i}`)).toBe(true);
     expect(s.endsWith("|")).toBe(true);
-  });
-});
-
-describe("a rename", () => {
-  const s = "|Weipa|Bell Bay|Weipa>Mine|Weipa>Mine>Crew A|Weipa>Plant|";
-  it("moves a site and everything under it", () => {
-    const r = renameInStamp(s, "Weipa", "Weipa North");
-    expect(stampHas(r, "Weipa")).toBe(false);
-    for (const t of ["Weipa North", "Weipa North>Mine", "Weipa North>Mine>Crew A", "Weipa North>Plant", "Bell Bay"]) expect(stampHas(r, t)).toBe(true);
-  });
-  it("moves a department and its areas only", () => {
-    const r = renameInStamp(s, "Weipa>Mine", "Weipa>Mining");
-    for (const t of ["Weipa", "Weipa>Mining", "Weipa>Mining>Crew A", "Weipa>Plant"]) expect(stampHas(r, t)).toBe(true);
-    expect(stampHas(r, "Weipa>Mine")).toBe(false);
-  });
-  it("leaves a stamp it does not touch, and an unstamped row, alone", () => {
-    expect(renameInStamp(s, "Gove", "Gove 2")).toBe(s);
-    expect(renameInStamp("", "Weipa", "X")).toBe("");
-    expect(renameInStamp(NO_ORG_STAMP, "Weipa", "X")).toBe(NO_ORG_STAMP);
   });
 });

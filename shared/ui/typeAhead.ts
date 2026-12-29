@@ -26,6 +26,10 @@ export interface TypeAheadOption {
   run: () => void | Promise<void>;
   /** Shown, and not pickable ("already listed"). */
   disabled?: boolean;
+  /** How deep it stands in a tree (0 = at the top). */
+  indent?: number;
+  /** A heading over it: the first of a part of the list. */
+  head?: string;
 }
 
 export interface TypeAheadRemote {
@@ -62,7 +66,8 @@ export interface TypeAheadOpts {
   /** The input's class ("ltk-input" by default; a host passes its own). */
   inputClass?: string;
   /** At most this many options from each source (default 8 remote, 12
-   *  held; the unasked list of `listOnFocus` shows up to 50). */
+   *  held; the unasked list of `listOnFocus` shows 50, or `maxLocal` when
+   *  that is more). */
   maxLocal?: number;
   maxRemote?: number;
   /** A pick leaves the box's text alone (the caller writes the picked
@@ -193,6 +198,7 @@ export function buildTypeAhead(o: TypeAheadOpts): TypeAhead {
     const b = el("button", "ltk-who-opt") as HTMLButtonElement;
     b.type = "button";
     b.setAttribute("role", "option");
+    if ((opt.indent ?? 0) > 0) b.style.paddingLeft = `${10 + 16 * opt.indent!}px`;
     const name = el("span", "ltk-who-opt-name", opt.label);
     if ((opt.tag ?? "") !== "") name.appendChild(el("span", "ltk-ta-tag", opt.tag));
     b.appendChild(name);
@@ -235,12 +241,15 @@ export function buildTypeAhead(o: TypeAheadOpts): TypeAhead {
     const all = o.local?.(q.toLowerCase()) ?? [];
     // nothing typed and nothing known to list: the box stays plain
     if (q === "" && all.length === 0) return close();
-    const held = all.slice(0, q === "" ? 50 : (o.maxLocal ?? 12));
+    const held = all.slice(0, q === "" ? Math.max(50, o.maxLocal ?? 0) : (o.maxLocal ?? 12));
     const remote = remoteNow();
     const phase = q === "" ? "off" : remotePhase(q, remote !== null, minChars(remote), asked);
     const far = phase === "done" ? asked.hits.slice(0, o.maxRemote ?? 8) : [];
     if (held.length > 0 && remote !== null && (o.localHeading ?? "") !== "" && far.length > 0) pop.appendChild(el("div", "ltk-who-pop-h", o.localHeading));
-    for (const h of held) pop.appendChild(option(h));
+    for (const h of held) {
+      if ((h.head ?? "") !== "") pop.appendChild(el("div", "ltk-who-pop-h", h.head));
+      pop.appendChild(option(h));
+    }
     if (far.length > 0 && (remote?.heading ?? "") !== "") pop.appendChild(el("div", "ltk-who-pop-h", remote?.heading));
     for (const h of far) pop.appendChild(option(h));
     const note = typeAheadNote(phase, held.length + far.length, {

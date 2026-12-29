@@ -83,6 +83,8 @@ export interface PassResult {
   read: number;
   written: Counts;
   failed: number;
+  /** Settings rows that were (or would be) brought level. */
+  settings: number;
   /** Rows left where they were because the other place has them already. */
   left: number;
   /** Rows at each place, by its id. */
@@ -103,9 +105,9 @@ export type Progress = (words: string) => void;
  *  name given a place pass their own); `dry` writes nothing. */
 async function pass(book: PlaceBook, o: { dry?: boolean; find?: Finder; onProgress?: Progress } = {}): Promise<PassResult> {
   const find = o.find ?? finder(book);
-  const out: PassResult = { read: 0, written: {}, failed: 0, left: 0, held: new Map(), unplaced: [] };
+  const out: PassResult = { read: 0, written: {}, failed: 0, settings: 0, left: 0, held: new Map(), unplaced: [] };
   const lost = new Map<string, Unplaced>();
-  o.onProgress?.("Reading what is held at each place…");
+  o.onProgress?.("Reading what each organisation holds…");
   const tables = await Promise.all(KEYS.map(async (k) => ({ k, rows: await allWhere((SERVICES[k] as Raw).getAll, undefined, selectOf(k)) })));
   const nearest = (o: OrgRef): Place | null => {
     const s = steps(o);
@@ -117,7 +119,10 @@ async function pass(book: PlaceBook, o: { dry?: boolean; find?: Finder; onProgre
     }
     return null;
   };
-  const settings = await allWhere(Ben_ltksitesettingsesService.getAll as unknown as Raw["getAll"], undefined, TREE_COLUMNS);
+  // (a move leaves the tree alone: the place it empties is archived by
+  // its own step)
+  const settings = o.find ? [] : await settingsAsStored();
+  out.settings = settings.filter((r) => Object.keys(settingsNowOf(r, book, find, APP_ROW)).length > 0).length;
   const todo: { k: PlaceTableKey; id: string; fields: Row }[] = [];
   // a priority is held once at a place
   const heldOnce = new Set(tables.find((t) => t.k === "assignments")!.rows.map((r) => `${String(r._ben_priority_value)} ${String(r.ben_placeid ?? "")}`));
@@ -164,12 +169,8 @@ async function pass(book: PlaceBook, o: { dry?: boolean; find?: Finder; onProgre
   for (const x of todo) add(out.written, x.k);
   if (o.dry) return out;
   try {
-    // the settings first: what every picker offers. (A move leaves the
-    // tree alone: the place it empties is archived by its own step.)
-    await eachTogether(o.find ? [] : settings, async (row) => {
-      const fields = settingsNowOf(row, book, find, APP_ROW);
-      if (Object.keys(fields).length > 0) settle(await Ben_ltksitesettingsesService.update(String(row.ben_ltksitesettingsid), fields as never), "update");
-    });
+    // the settings first: what every picker offers
+    await levelSettings(book, settings);
     let done = 0;
     await eachTogether(todo, async ({ k, id, fields }) => {
       const t: PlaceTable = PLACE_TABLES[k];
@@ -214,18 +215,29 @@ const mintFor = (book: PlaceBook) => (key: string): string => {
   return book.get(id) === null ? id : `p${crypto.randomUUID().replace(/-/g, "").slice(0, 16)}`;
 };
 
-async function missing(book: PlaceBook): Promise<Place[]> {
-  const rows = await allWhere(Ben_ltksitesettingsesService.getAll as unknown as Raw["getAll"], undefined, TREE_COLUMNS);
-  const { companies, sites } = treeOf(rows, APP_ROW);
+const settingsAsStored = (): Promise<Row[]> => allWhere(Ben_ltksitesettingsesService.getAll as unknown as Raw["getAll"], undefined, TREE_COLUMNS);
+
+/** What the tree has and the places have not. The tree is read by its ids
+ *  first, so an entry a rename has not reached is no new place. */
+function missing(book: PlaceBook, rows: Row[]): Place[] {
+  const { companies, sites } = treeOf(rows.map((r) => ({ ...r, ...settingsNowOf(r, book, finder(book), APP_ROW) })), APP_ROW);
   return placesFor(book, companies, sites, mintFor(book));
+}
+
+/** The settings rows brought level: names, and the ids of the tree. */
+async function levelSettings(book: PlaceBook, rows: Row[]): Promise<void> {
+  await eachTogether(rows, async (row) => {
+    const fields = settingsNowOf(row, book, finder(book), APP_ROW);
+    if (Object.keys(fields).length > 0) settle(await Ben_ltksitesettingsesService.update(String(row.ben_ltksitesettingsid), fields as never), "update");
+  });
 }
 
 const withAll = (book: PlaceBook, list: Place[]): PlaceBook => new PlaceBook([...book.list.filter((p) => !list.some((x) => x.id === p.id)), ...list]);
 
 /** What the setup would do. Writes nothing. */
 export async function previewSetUp(onProgress?: Progress): Promise<PassResult & { places: number }> {
-  const book = await placesAfresh();
-  const add = await missing(book);
+  const [book, rows] = await Promise.all([placesAfresh(), settingsAsStored()]);
+  const add = missing(book, rows);
   return { ...(await pass(withAll(book, add), { dry: true, onProgress })), places: add.length };
 }
 
@@ -246,10 +258,10 @@ async function pillarIds(): Promise<void> {
  *  carries on; run once more, it changes nothing. The same thing mends a
  *  copy of a name that has fallen behind. */
 export async function setUp(onProgress?: Progress): Promise<PassResult & { places: number }> {
-  const before = await placesAfresh();
-  const add = await missing(before);
+  const [before, rows] = await Promise.all([placesAfresh(), settingsAsStored()]);
+  const add = missing(before, rows);
   if (add.length > 0) {
-    onProgress?.(`${add.length.toLocaleString()} places`);
+    onProgress?.(`${add.length.toLocaleString()} organisations`);
     await savePlaces(add);
   }
   const r = await pass(await placesAfresh(), { onProgress });
@@ -260,12 +272,15 @@ export async function setUp(onProgress?: Progress): Promise<PassResult & { place
 
 // ---- changing the organisation -----------------------------------------------------
 
-/** Rows for places the tree has gained since. Called at every save. */
+/** Rows for places the tree has gained since, and their ids in the tree.
+ *  Called at every save. */
 export async function keepPlaces(): Promise<void> {
-  const book = await placesAfresh();
+  const [book, rows] = await Promise.all([placesAfresh(), settingsAsStored()]);
   if (book.empty) return;
-  const add = await missing(book);
+  const add = missing(book, rows);
   if (add.length > 0) await savePlaces(add);
+  await levelSettings(withAll(book, add), rows);
+  dropNames();
 }
 
 /** RENAMES, in the order they were made; each names the place as it was
@@ -276,7 +291,7 @@ export async function renamePlaces(list: { at: OrgRef; to: string }[]): Promise<
   const wrote = new Map<string, Place>();
   for (const { at, to } of list) {
     const p = book.named(at);
-    if (p === null) throw new Error(`${steps(at).map((s) => s.name).join(" › ")} has no place`);
+    if (p === null) throw new Error(`${steps(at).map((s) => s.name).join(" › ")} has no id`);
     const next = renamed(p, to);
     if (next === p) continue;
     wrote.set(p.id, next);
@@ -388,5 +403,5 @@ export async function keepRetired(u: Unplaced, onProgress?: Progress): Promise<P
 /** Everything that names a place nobody knows. Writes nothing. */
 export async function unplaced(onProgress?: Progress): Promise<{ list: Unplaced[]; behind: number }> {
   const r = await pass(await placesAfresh(), { dry: true, onProgress });
-  return { list: r.unplaced, behind: Object.values(r.written).reduce((n, x) => n + x, 0) };
+  return { list: r.unplaced, behind: Object.values(r.written).reduce((n, x) => n + x, r.settings) };
 }

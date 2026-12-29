@@ -2,8 +2,9 @@
 // organisation's own tree, owners, visions, teams, order of problems, and
 // the people of the standard roles. Pure; `placeWork.ts` reads and writes.
 
+import { nameKey } from "../../../shared/schema/namedIds";
 import { orgRef } from "../../../shared/schema/orgAddress";
-import { PlaceBook, TreeSite, placesInText, sitesInText } from "../../../shared/schema/places";
+import { Place, PlaceBook, TreeSite, placesInText, sitesInText } from "../../../shared/schema/places";
 import type { Finder } from "./cardPlaces";
 
 type Row = Record<string, unknown>;
@@ -18,7 +19,7 @@ const read = (raw: unknown): unknown => {
 const obj = (v: unknown): Row | null => (v && typeof v === "object" && !Array.isArray(v) ? (v as Row) : null);
 const list = (v: unknown): unknown[] => (Array.isArray(v) ? v : []);
 
-export const TREE_COLUMNS = ["ben_ltksitesettingsid", "ben_site", "ben_company", "ben_isarchived", "ben_departments", "ben_teams", "ben_companies", "ben_orgowners", "ben_orgvisions", "ben_problemorder", "ben_improvementsettings"];
+export const TREE_COLUMNS = ["ben_ltksitesettingsid", "ben_site", "ben_company", "ben_placeid", "ben_isarchived", "ben_departments", "ben_teams", "ben_companies", "ben_orgowners", "ben_orgvisions", "ben_problemorder", "ben_improvementsettings"];
 
 /** The organisation the settings hold: companies, and each site's tree. */
 export function treeOf(rows: Row[], appRow: string): { companies: string[]; sites: TreeSite[] } {
@@ -48,7 +49,21 @@ function keysNow(v: unknown, now: (k: string) => string): Row | null {
   return out;
 }
 
-/** The columns of one settings row that are behind the places. */
+/** Which place each entry of a list in the tree is: by its id first, then
+ *  by its name now, then by a name it had. No place is given to two: a
+ *  department added under a name another has just left is a new one, not
+ *  the other's earlier name. */
+function each<T>(entries: T[], nameOf: (e: T) => string, idOf: (e: T) => string, find: (e: T, id: string) => Place | null): (Place | null)[] {
+  const met = entries.map((e) => find(e, idOf(e)));
+  const sure = entries.map((e, i) => met[i] !== null && (met[i].id === idOf(e) || nameKey(met[i].name) === nameKey(nameOf(e))));
+  const taken = new Set<string>();
+  const take = (p: Place | null): Place | null => (p === null || taken.has(p.id) ? null : (taken.add(p.id), p));
+  const first = met.map((p, i) => (sure[i] ? take(p) : null));
+  return met.map((p, i) => (sure[i] ? first[i] : take(p)));
+}
+
+/** The columns of one settings row that are behind the places: names
+ *  brought to today's, and the ids of the tree beside them. */
 export function settingsNowOf(row: Row, book: PlaceBook, find: Finder, appRow: string): Row {
   const out: Row = {};
   const put = (c: string, next: unknown): void => {
@@ -73,23 +88,45 @@ export function settingsNowOf(row: Row, book: PlaceBook, find: Finder, appRow: s
     return out;
   }
   const site = str(row.ben_site);
-  const at = (d: string, a = "", t = ""): string => {
-    const p = find(orgRef("", site, d, a, t), "");
-    const here = t !== "" ? t : a !== "" ? a : d;
-    return p === null ? here : p.name;
-  };
-  const place = find(orgRef("", site), "");
+  // the tree says which place each name on this row is; what else is held
+  // by a name here (owners, visions) follows it
+  const names = new Map<string, string>();
+  const keyOf = (d: string, a: string): string => JSON.stringify([nameKey(d), nameKey(a)]);
+  const at = (d: string, a = ""): string => names.get(keyOf(d, a)) ?? find(orgRef("", site, d, a), "")?.name ?? (a !== "" ? a : d);
+  const place = find(orgRef("", site), str(row.ben_placeid));
+  if (place !== null && place.level === "site" && place.id !== str(row.ben_placeid)) out.ben_placeid = place.id;
   if (place !== null && place.level === "site" && place.name !== site) Object.assign(out, { ben_site: place.name, ben_name: place.name });
   const firm = str(row.ben_company).trim();
   if (company(firm) !== firm) out.ben_company = company(firm);
   const tree = read(row.ben_departments);
-  if (Array.isArray(tree)) put("ben_departments", tree.map((d) => (obj(d) && typeof obj(d)!.department === "string" ? { ...(d as Row), department: at(str((d as Row).department)), areas: list((d as Row).areas).map((a) => (typeof a === "string" ? at(str((d as Row).department), a) : a)) } : d)));
+  if (Array.isArray(tree)) {
+    const depts = tree.map((d) => (str(obj(d)?.department) !== "" ? obj(d) : null));
+    const found = each(depts, (d) => str(d?.department), (d) => str(d?.id), (d, id) => (d === null ? null : find(orgRef("", site, str(d.department)), id)));
+    put("ben_departments", tree.map((raw, i) => {
+      const d = depts[i];
+      if (d === null) return raw;
+      const was = str(d.department);
+      names.set(keyOf(was, ""), found[i]?.name ?? was);
+      const areas = list(d.areas);
+      const ids = obj(d.areaIds) ?? {};
+      const inside = each(areas, str, (a) => str(ids[str(a)]), (a, id) => (str(a) === "" ? null : find(orgRef("", site, was, str(a)), id)));
+      areas.forEach((a, n) => names.set(keyOf(was, str(a)), inside[n]?.name ?? str(a)));
+      const areaIds = Object.fromEntries(inside.flatMap((p) => (p === null ? [] : [[p.name, p.id]])));
+      const { id: _id, areaIds: _ids, ...rest } = d;
+      return { ...rest, department: found[i]?.name ?? was, areas: areas.map((a, n) => inside[n]?.name ?? a), ...(found[i] ? { id: found[i].id } : {}), ...(Object.keys(areaIds).length > 0 ? { areaIds } : {}) };
+    }));
+  }
   const teams = read(row.ben_teams);
-  if (Array.isArray(teams)) put("ben_teams", teams.map((t) => {
-    const o = obj(t);
-    if (!o || str(o.team) === "" || str(o.area) === "") return t;
-    return { ...o, department: at(str(o.department)), area: at(str(o.department), str(o.area)), team: at(str(o.department), str(o.area), str(o.team)) };
-  }));
+  if (Array.isArray(teams)) {
+    const real = teams.map((t) => (str(obj(t)?.team) !== "" && str(obj(t)?.area) !== "" ? obj(t) : null));
+    const found = each(real, (o) => str(o?.team), (o) => str(o?.id), (o, id) => (o === null ? null : find(orgRef("", site, str(o.department), str(o.area), str(o.team)), id)));
+    put("ben_teams", teams.map((t, i) => {
+      const o = real[i];
+      if (o === null) return t;
+      const { id: _id, ...rest } = o;
+      return { ...rest, department: at(str(o.department)), area: at(str(o.department), str(o.area)), team: found[i]?.name ?? str(o.team), ...(found[i] ? { id: found[i].id } : {}) };
+    }));
+  }
   const owners = obj(read(row.ben_orgowners));
   if (owners) {
     const areas = keysNow(owners.areas, (k) => {

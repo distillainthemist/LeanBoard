@@ -11,6 +11,7 @@ import { Place, PlaceBook, addressesOf, restOf, steps } from "../../../shared/sc
 import { TeamDef } from "../../../shared/schema/teams";
 import { clear, el } from "../../../shared/ui/dom";
 import { buildTypeAhead } from "../../../shared/ui/typeAhead";
+import { byPath, orgOptions, orgPath } from "../../../shared/ui/orgOptions";
 import { modal } from "../priorities/dialogs";
 import { progressNote, promptChoice, promptConfirm } from "../prompts";
 import { SiteOwners, allSiteOwners, allSiteTeams, companies, orgJson, saveCompanies, saveSiteCompany, saveSiteDepartments, saveSiteOwners, saveSiteTeams } from "../store/config";
@@ -86,7 +87,7 @@ export async function orgPlaces(d: OrgPlacesDeps): Promise<OrgPlaces> {
   // the table comes with the solution: without it nothing here can run
   const book = await placesAfresh().catch(() => null);
   const ready = book !== null && !book.empty && (await placesSetUp());
-  const why = ready ? "" : book === null ? "Places cannot be read here yet. The newest solution has to be imported first." : d.isSuper ? "Give every place an id first: see the top of this page." : "A super admin has to give every place an id first, on this page.";
+  const why = ready ? "" : book === null ? "The organisation's ids cannot be read here yet. The newest solution has to be imported first." : d.isSuper ? "Give every organisation an id first: see the top of this page." : "A super admin has to give every organisation an id first, on this page.";
   const loadedKeys = new Set(addressesOf(d.loaded.companies, d.loaded.sites).map(({ at }) => orgKey({ ...at, company: orgLevel(at) === "company" ? at.company : "" })));
   const renames: StagedRename[] = [];
 
@@ -111,7 +112,7 @@ export async function orgPlaces(d: OrgPlacesDeps): Promise<OrgPlaces> {
     }
   };
   /** What could not be done, in words; "" when all was. */
-  const short = (r: PassResult): string => (r.failed > 0 ? `${items(r.failed)} could not be written. Press "Check for unplaced items" and bring them level.` : "");
+  const short = (r: PassResult): string => (r.failed > 0 ? `${items(r.failed)} could not be written. Press "Check for unknown organisations" and bring them level.` : "");
   const restamp = async (say: (w: string) => void): Promise<void> => {
     say("Updating the open actions…");
     await import("../store/actionOrgs").then((m) => m.restampAllOpen((a, b) => say(`${a.toLocaleString()} of ${b.toLocaleString()} actions`))).catch((e) => console.warn("action org stamps", e));
@@ -122,7 +123,7 @@ export async function orgPlaces(d: OrgPlacesDeps): Promise<OrgPlaces> {
     return { departments: (parseOrgTree(tree) as { site: string; departments: SiteTree["departments"] }[]).find((t) => t.site === site)?.departments ?? [], owners: owners[site] ?? ({ departments: {}, areas: {} } as SiteOwners), teams: teams[site] ?? [] };
   };
   const writeSite = async (site: string, t: SiteTree): Promise<void> => {
-    await saveSiteDepartments(site, JSON.stringify(t.departments));
+    await saveSiteDepartments(site, t.departments);
     await saveSiteOwners(site, t.owners);
     await saveSiteTeams(site, t.teams);
   };
@@ -146,30 +147,29 @@ export async function orgPlaces(d: OrgPlacesDeps): Promise<OrgPlaces> {
       const go = el("button", "app-btn app-btn-primary", o.confirm) as HTMLButtonElement;
       go.type = "button";
       go.disabled = true;
-      const all = o.from.map((p) => ({ p, at: o.where.address(p), path: pathOf(o.where.address(p)) }));
-      // the likest first: an order, not an answer
-      const byLikeness = [...all].sort((a, b) => likeness(b.p.name, o.like) - likeness(a.p.name, o.like) || a.path.localeCompare(b.path));
+      const take = (p: Place, path: string[]) => () => {
+        picked = p;
+        ta.input.value = orgPath(path);
+        said.textContent = "";
+        go.disabled = false;
+      };
+      const tree = o.from
+        .map((p) => ({ p, path: steps(o.where.address(p)).map((s) => s.name) }))
+        .sort((a, b) => byPath(a.path, b.path))
+        .map((x) => ({ ...x, run: take(x.p, x.path) }));
+      // the likest named first, under a heading: an order, not an answer
+      const near = tree.map((x) => ({ x, by: o.like === "" ? 0 : likeness(x.p.name, o.like) })).filter((n) => n.by > 0.4).sort((a, b) => b.by - a.by).slice(0, 5);
       const ta = buildTypeAhead({
-        placeholder: "Search places",
+        placeholder: "Search organisations",
         inputClass: "app-input",
         listOnFocus: true,
-        noneWords: "No place matches.",
+        noneWords: "No organisation matches.",
         keepText: true,
-        local: (ql) => {
-          const words = ql.split(/[\s›]+/).filter((w) => w !== "");
-          return byLikeness
-            .filter((x) => words.every((w) => x.path.toLowerCase().includes(w)))
-            .map((x) => ({
-              label: x.p.name,
-              sub: x.path === x.p.name ? x.p.level : x.path,
-              run: () => {
-                picked = x.p;
-                ta.input.value = x.path;
-                said.textContent = "";
-                go.disabled = false;
-              },
-            }));
-        },
+        maxLocal: Infinity,
+        local: (ql) => [
+          ...(ql !== "" ? [] : near.map(({ x }, i) => ({ label: x.p.name, sub: orgPath(x.path), run: x.run, ...(i === 0 ? { head: "Most alike" } : {}) }))),
+          ...orgOptions(tree, ql).map((t, i) => (ql === "" && i === 0 && near.length > 0 ? { ...t, head: "All organisations" } : t)),
+        ],
       });
       ta.input.addEventListener("input", () => {
         picked = null;
@@ -197,12 +197,9 @@ export async function orgPlaces(d: OrgPlacesDeps): Promise<OrgPlaces> {
       await tree();
       await keepPlaces();
       const r = await levelAll(say);
-      // the open actions' stamps, and the SharePoint terms, are by name
+      // the SharePoint terms are by name (an action's stamps are ids)
       const path = (o: OrgRef) => steps(o).map((s) => s.name);
       const named = list.filter((x) => ["site", "department", "area"].includes(orgLevel(x.at))).map((x) => ({ from: path(x.at), to: path({ ...x.at, [orgLevel(x.at)]: x.to }) }));
-      say("Updating the open actions…");
-      const { renameOrgStamps } = await import("../store/actionOrgs");
-      for (const n of named) await renameOrgStamps(n.from.join(">"), n.to.join(">"), (a, b) => say(`${a.toLocaleString()} of ${b.toLocaleString()} actions`)).catch((e) => console.warn("action org stamps", e));
       await import("../docs/orgJournal").then((m) => m.journalOrgRenames(named)).catch((e) => console.warn("the Organisation terms' journal", e));
       const sites = list.filter((x) => orgLevel(x.at) === "site");
       if (sites.length > 0)
@@ -286,7 +283,7 @@ export async function orgPlaces(d: OrgPlacesDeps): Promise<OrgPlaces> {
     const at = b.address(p);
     if (p.level === "company") await saveCompanies([...(await companies()), p.name]);
     else if (p.level === "site") {
-      await saveSiteDepartments(p.name, "[]");
+      await saveSiteDepartments(p.name, []);
       if (at.company !== "") await saveSiteCompany(p.name, at.company);
     } else {
       const live = b.children(p).filter((c) => !c.archived);
@@ -320,7 +317,7 @@ export async function orgPlaces(d: OrgPlacesDeps): Promise<OrgPlaces> {
     });
     if (out.length === 0) return null;
     const box = el("details", "app-org-archived") as HTMLDetailsElement;
-    box.appendChild(el("summary", undefined, `Archived places (${out.length})`));
+    box.appendChild(el("summary", undefined, `Archived organisations (${out.length})`));
     for (const x of out.map((p) => ({ p, path: pathOf(b.address(p)) })).sort((a, c) => a.path.localeCompare(c.path))) {
       const row = el("div", "app-org-archived-row");
       row.appendChild(el("span", "app-site-name", x.path));
@@ -340,27 +337,31 @@ export async function orgPlaces(d: OrgPlacesDeps): Promise<OrgPlaces> {
     const p = await working("Looking at what there is", (say) => previewSetUp(say));
     const lost = p.unplaced.reduce((n, u) => n + total(u.counts), 0);
     const yes = await promptConfirm({
-      title: "Give every place an id?",
-      note: `${p.places.toLocaleString()} places get an id, and ${items(total(p.written))} get their place: ${countWords(p.written) || "none"}. ${
-        lost === 0 ? "" : `${items(lost)} name ${p.unplaced.length === 1 ? "a place" : `${p.unplaced.length} places`} the organisation does not have. They stay as they are and are listed afterwards. `
+      title: "Give every organisation an id?",
+      note: `${p.places.toLocaleString()} organisations get an id, and ${items(total(p.written))} get the id of theirs: ${countWords(p.written) || "none"}. The open actions are stamped with them. ${
+        lost === 0 ? "" : `${items(lost)} name ${p.unplaced.length === 1 ? "an organisation" : `${p.unplaced.length} organisations`} nobody knows. They stay as they are and are listed afterwards. `
       }No name changes and nothing moves. It can be run again.`,
       confirmLabel: "Run",
     });
     if (!yes) return;
-    const r = await working("Giving every place an id", (say) => setUp(say));
+    const r = await working("Giving every organisation an id", async (say) => {
+      const done = await setUp(say);
+      await restamp(say);
+      return done;
+    });
     found = r.unplaced;
     await d.reload();
-    d.say(r.failed > 0 ? `${items(r.failed)} could not be written. Press "Set up places…" again to carry on.` : `Done: ${r.places.toLocaleString()} places, ${items(total(r.written))}.`);
+    d.say(r.failed > 0 ? `${items(r.failed)} could not be written. Press "Set up organisation ids…" again to carry on.` : `Done: ${r.places.toLocaleString()} organisations, ${items(total(r.written))}.`);
   };
 
   const setupBox = ((): HTMLElement | null => {
     if (ready) return null;
     const row = el("div", "app-org-stamps app-org-setup");
-    row.appendChild(el("span", "app-settings-note", book === null || !d.isSuper ? `Renaming, moving and archiving are off. ${why}` : "Renaming, moving and archiving are off until every place has an id."));
+    row.appendChild(el("span", "app-settings-note", book === null || !d.isSuper ? `Renaming, moving and archiving are off. ${why}` : "Renaming, moving and archiving are off until every organisation has an id."));
     if (book !== null && d.isSuper) {
-      const go = el("button", "app-btn app-btn-primary", "Set up places…") as HTMLButtonElement;
+      const go = el("button", "app-btn app-btn-primary", "Set up organisation ids…") as HTMLButtonElement;
       go.type = "button";
-      go.addEventListener("click", () => void runSetUp().catch((e) => d.say(`Places could not be set up: ${reason(e)}`)));
+      go.addEventListener("click", () => void runSetUp().catch((e) => d.say(`The organisation ids could not be set up: ${reason(e)}`)));
       row.appendChild(go);
     }
     return row;
@@ -374,8 +375,8 @@ export async function orgPlaces(d: OrgPlacesDeps): Promise<OrgPlaces> {
     clear(lostBox);
     if (!ready || !d.isSuper) return;
     const head = el("div", "app-org-stamps");
-    const line = el("span", "app-settings-note", found === null ? "Items can name a place the organisation does not have." : behind > 0 ? `${items(behind)} are behind the names of today.` : found.length === 0 ? "Every item has its place." : `Unplaced items: ${found.length === 1 ? "one name" : `${found.length} names`} the organisation does not have.`);
-    const go = el("button", "app-btn", behind > 0 ? "Bring them level" : "Check for unplaced items") as HTMLButtonElement;
+    const line = el("span", "app-settings-note", found === null ? "Items can name an organisation nobody knows." : behind > 0 ? `${items(behind)} are behind the names of today.` : found.length === 0 ? "Every item has an organisation that is known." : `Unknown organisations: ${found.length === 1 ? "one name" : `${found.length} names`} that nobody knows.`);
+    const go = el("button", "app-btn", behind > 0 ? "Bring them level" : "Check for unknown organisations") as HTMLButtonElement;
     go.type = "button";
     go.addEventListener("click", () => {
       void (async () => {
@@ -384,7 +385,7 @@ export async function orgPlaces(d: OrgPlacesDeps): Promise<OrgPlaces> {
           found = r.unplaced;
           drawLost(r.failed);
         } else {
-          const r = await working("Looking for unplaced items", (say) => unplaced(say));
+          const r = await working("Looking for unknown organisations", (say) => unplaced(say));
           found = r.list;
           drawLost(r.behind);
         }
@@ -432,7 +433,7 @@ export async function orgPlaces(d: OrgPlacesDeps): Promise<OrgPlaces> {
           return r;
         });
       });
-      act("Keep as a retired place", () => working("Keeping it", (say) => keepRetired(u, say)));
+      act("Keep as a retired organisation", () => working("Keeping it", (say) => keepRetired(u, say)));
       list.appendChild(row);
     }
     lostBox.appendChild(list);

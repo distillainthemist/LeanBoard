@@ -17,6 +17,9 @@ import {
 import { allWhere, eachTogether, eq, firstWhere, settle } from "./dv";
 import { isShiftly, meetingKey, sameMeeting } from "./meetingKey";
 import { parseManifest, serializeManifest } from "./mappers";
+import { manifestNow } from "./cardPlaces";
+import { finder } from "./placeRows";
+import { places } from "./places";
 import { archiveSlots, isActionSurface, isLinkCard, seedPlan } from "./policies";
 
 export interface InstanceSummary {
@@ -48,9 +51,23 @@ function fromRow(row: Ben_ltkboardinstances): InstanceSummary {
   };
 }
 
+/** A meeting's own layout (an adjusted meeting's, or the one kept as it
+ *  closed) names organisations in its cards' settings as a board's does,
+ *  and is brought to the names of today, with their ids, as a board's is
+ *  (2026-12-30): a rename does not write to meetings. */
+async function layoutNow(raw: string, boardId: string): Promise<string> {
+  if (raw.trim() === "") return raw;
+  const [book, board] = await Promise.all([places(), getBoard(boardId).catch(() => null)]);
+  return book.empty ? raw : manifestNow(raw, book, finder(book), board?.site ?? "");
+}
+const withLayout = async (row: Ben_ltkboardinstances): Promise<InstanceSummary> => {
+  const i = fromRow(row);
+  return { ...i, manifestRaw: await layoutNow(i.manifestRaw, i.boardId) };
+};
+
 export async function getInstance(id: string): Promise<InstanceSummary | null> {
   const result = await Ben_ltkboardinstancesService.get(id);
-  return result.data ? fromRow(result.data) : null;
+  return result.data ? withLayout(result.data) : null;
 }
 
 /** A board's meetings, newest first, without their layouts. */
@@ -66,14 +83,14 @@ export async function listInstanceHeads(boardId: string): Promise<InstanceHead[]
  *  read throws, so it is never taken for a meeting with no layout. */
 export async function readInstance(id: string): Promise<InstanceSummary | null> {
   const row = await firstWhere(Ben_ltkboardinstancesService.getAll, `ben_ltkboardinstanceid eq ${id}`, [...HEAD, "ben_manifestjson"]);
-  return row ? fromRow(row) : null;
+  return row ? withLayout(row) : null;
 }
 
 /** A board's instances WITH their layouts: the gate snapshots, whose
  *  marker is kept in there. A meeting's board asks for the heads. */
 export async function listInstances(boardId: string): Promise<InstanceSummary[]> {
   const rows = await allWhere(Ben_ltkboardinstancesService.getAll, eq("ben_boardid", boardId), [...HEAD, "ben_manifestjson"], ["ben_when desc"]);
-  return rows.map(fromRow);
+  return Promise.all(rows.map(withLayout));
 }
 
 /**
@@ -225,9 +242,10 @@ async function seedInstanceRows(
 /** Save (or clear, with "") the instance's board-override manifest. */
 export async function saveInstanceManifest(
   instanceGuid: string,
-  manifestRaw: string
+  manifestRaw: string,
+  boardId = ""
 ): Promise<void> {
-  settle(await Ben_ltkboardinstancesService.update(instanceGuid, { ben_manifestjson: manifestRaw }), "update");
+  settle(await Ben_ltkboardinstancesService.update(instanceGuid, { ben_manifestjson: await layoutNow(manifestRaw, boardId) }), "update");
 }
 
 /**

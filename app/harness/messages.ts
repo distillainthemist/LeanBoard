@@ -66,10 +66,10 @@ void (async () => {
   await board("m-site", "Weipa site meeting", { site: "Weipa" });
   await saveSiteDepartments(
     "Weipa",
-    JSON.stringify([
+    [
       { department: "Mining", areas: ["Bake", "Haul"] },
       { department: "Processing", areas: ["Crush"] },
-    ])
+    ]
   );
   await saveSiteTeams("Weipa", [
     { department: "Mining", area: "Bake", team: "Red", owners: [{ whoId: "u2", who: "Priya Deol" }], pattern: "p1", place: "A" },

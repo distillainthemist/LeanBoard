@@ -56,7 +56,7 @@
           "x-ms-dataverse-attribute": "ben_departments",
           "x-ms-dataverse-type": "MemoType",
           "x-ms-schema-name": "ben_departments",
-          "maxLength": 10000
+          "maxLength": 100000
         },
         "ben_healthchecks": {
           "type": "string",
@@ -171,6 +171,14 @@
           "x-ms-dataverse-type": "MemoType",
           "x-ms-schema-name": "ben_orgvisions",
           "maxLength": 20000
+        },
+        "ben_placeid": {
+          "type": "string",
+          "title": "Place (id)",
+          "x-ms-dataverse-attribute": "ben_placeid",
+          "x-ms-dataverse-type": "StringType",
+          "x-ms-schema-name": "ben_placeid",
+          "maxLength": 40
         },
         "ben_placessetat": {
           "type": "string",

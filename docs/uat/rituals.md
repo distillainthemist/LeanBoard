@@ -722,7 +722,7 @@ expected: step 1 each row is a block headed by its area and row with the crew on
 ### UAT-RIT-054 — The card follows a rename in Organisation
 persona: superadmin
 modules: store/cardPlaces.ts store/placed.ts store/boards.ts controls/AdvancedConditions/types.ts conditions/advancedSettings.ts
-preconditions: places are set up (UAT-SET-048); the card of UAT-RIT-049 with marks made; Settings → Organisation open for its site
+preconditions: the organisation ids are set up (UAT-SET-048); the card of UAT-RIT-049 with marks made; Settings → Organisation open for its site
 steps:
 1. Rename one of the card's areas and save.
 2. Open the board and the card. Read its headings and its marks.
@@ -1075,12 +1075,12 @@ expected: step 1 the line gives the old and the new wording, and what you type i
 ### UAT-RIT-085 — A card's organisation and pillar are chosen from a list
 persona: owner
 modules: controls/CardSettings/fields.ts controls/CardSettings/registry.ts screens/cardStudio.ts store/cardPlaces.ts priorities/prioritiesCard.ts improvement/ganttCard.ts
-preconditions: places are set up (UAT-SET-048); a meeting's board with a Priorities card and an Initiatives Gantt card
+preconditions: the organisation ids are set up (UAT-SET-048); a meeting's board with a Priorities card and an Initiatives Gantt card
 steps:
 1. Open the Priorities card's settings → Card specific. Press into Organisation and read the list. Type part of a department's name and press Enter.
 2. Press into Pillar filter and choose a pillar. Save, and open the card.
-3. Type something into Organisation that is no place and press outside the box.
+3. Type something into Organisation that is no organisation and press outside the box.
 4. Do step 1 on the Gantt card. Save.
 5. In Organisation rename that department, and in Settings → Priorities rename that pillar. Open both cards.
-6. Choose "This board's own place" on both and save.
-expected: step 1 the list starts with "This board's own place", then every site, department and area; the preview follows the choice; step 2 the card shows that department and that pillar; step 3 the box goes back to what was chosen; step 4 the Gantt's list has sites and departments and no areas; step 5 both cards still show the same department and pillar, under the new names; step 6 both show the board's own organisation
+6. Choose "This board's own organisation" on both and save.
+expected: step 1 the list starts with "This board's own organisation", then every site with its departments under it and their areas under those, each indented; a searched one shows its whole path; the preview follows the choice; step 2 the card shows that department and that pillar; step 3 the box goes back to what was chosen; step 4 the Gantt's list has sites and departments and no areas; step 5 both cards still show the same department and pillar, under the new names; step 6 both show the board's own organisation

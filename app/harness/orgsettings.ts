@@ -35,7 +35,7 @@ void (async () => {
   await meeting("m-sos", "Start of shift", "2D-2N-4O");
   await meeting("m-old", "Old huddle", "7D-7O");
   if (new URLSearchParams(location.search).get("rosters") === "1") {
-    await saveSiteDepartments("Weipa", JSON.stringify([{ department: "Mining", areas: ["Pit"] }, { department: "Processing", areas: ["Wash plant"] }]));
+    await saveSiteDepartments("Weipa", [{ department: "Mining", areas: ["Pit"] }, { department: "Processing", areas: ["Wash plant"] }]);
     await saveSiteSettings("Weipa", {
       timezone: "",
       accent: "",
@@ -45,7 +45,7 @@ void (async () => {
     await saveSiteTeams("Weipa", [t("Pit", "Red", "A"), t("Pit", "Blue", "B"), t("Pit", "Green", "C"), t("Pit", "Gold", "D"), t("Wash plant", "Night owls", "C")]);
   }
   // ?lost=1: two priorities whose department the site has no longer, and a
-  // person at a team that is gone (2026-12-29: "Unplaced items")
+  // person at a team that is gone (2026-12-29: "Unknown organisations")
   if (new URLSearchParams(location.search).get("lost") === "1") {
     const { Ben_ltkprioritiesService } = await import("../src/generated/services/Ben_ltkprioritiesService");
     for (const [id, department] of [["lost1", "Minning"], ["lost2", "Minning"], ["lost3", "Old smelter"]])

@@ -260,16 +260,16 @@ export async function actionsRaisedBy(whoId: string): Promise<LtkAction[]> {
 }
 
 /** The organisation scope, filtered BY THE SERVER (programme E13,
- *  2026-11-25): the open actions whose assignees sit at `token`'s org
- *  (actions/orgStamp.ts `scopeToken`), and those RAISED there. Until
+ *  2026-11-25): the open actions whose assignees sit at the org of
+ *  `tokens` (actions/orgStamp.ts `scopeTokens`), and those RAISED there. Until
  *  2026-11-25 the scope read every open action in the environment and
  *  matched assignees to the roster in the browser. */
-export async function openActionsInOrg(token: string): Promise<{ assigned: LtkAction[]; raised: LtkAction[]; unstamped: LtkAction[] }> {
+export async function openActionsInOrg(tokens: string[]): Promise<{ assigned: LtkAction[]; raised: LtkAction[]; unstamped: LtkAction[] }> {
   await whenSettled();
-  const needle = odata(stampNeedle(token));
+  const holds = (col: string) => `(${tokens.map((t) => `contains(${col}, '${odata(stampNeedle(t))}')`).join(" or ")})`;
   const [assigned, raised, unstamped] = await Promise.all([
-    allWhere(Ben_ltkactionsService.getAll, `${OPEN_ACTIONS} and contains(ben_assigneeorgs, '${needle}')`),
-    allWhere(Ben_ltkactionsService.getAll, `${OPEN_ACTIONS} and contains(ben_raisedorg, '${needle}')`),
+    allWhere(Ben_ltkactionsService.getAll, `${OPEN_ACTIONS} and ${holds("ben_assigneeorgs")}`),
+    allWhere(Ben_ltkactionsService.getAll, `${OPEN_ACTIONS} and ${holds("ben_raisedorg")}`),
     // rows from before the stamp: read whole and matched the old way by
     // the caller, until "Re-stamp actions" has emptied this set
     allWhere(Ben_ltkactionsService.getAll, `${OPEN_ACTIONS} and (ben_assigneeorgs eq null or ben_assigneeorgs eq '')`),

@@ -190,7 +190,7 @@ export function mountInstanceComposer(
           ? parseManifest(instance.manifestRaw)
           : parseManifest(board.manifestRaw),
         doneHref,
-        persist: (m) => saveInstanceManifest(instanceGuid, serializeManifest(m)),
+        persist: (m) => saveInstanceManifest(instanceGuid, serializeManifest(m), board.boardId),
         onReset: async () => {
           await saveInstanceManifest(instanceGuid, "");
           window.location.hash = doneHref;

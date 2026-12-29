@@ -1276,8 +1276,15 @@ workflow (the asset is replaced) and import again.
   schema with `ben_placeid`, and in the pass's `SERVICES`
   (`placeWork.ts`), or a rename leaves it behind. NEVER write a rename for
   one table: a rename is one row of `ben_ltkplace` and the pass. A name
-  nobody knows is listed for a person ("Unplaced items"), never matched
-  by guess. A place is archived, never deleted, and never by inference:
+  nobody knows is listed for a person ("Unknown organisations"), never
+  matched by guess. ON SCREEN it is an ORGANISATION, never a "place" (Ben,
+  2026-12-30: "misleading"; a roster's Places are positions on a shift and
+  keep the word), and one is chosen from the TREE, each indented under
+  what it is in (`shared/ui/orgOptions.ts`). The settings tree holds each
+  one's id beside its name and is read by the id (`settingsNowOf`); the
+  tree is saved by `saveSiteDepartments` alone, which keeps the ids. An
+  action's two stamps hold ids: never write a rename to actions, and
+  re-stamp (`queueRestamp`) whatever can MOVE. A place is archived, never deleted, and never by inference:
   a place missing from the tree is left as it is. A card's setting that
   names a place or a pillar is a field of kind `place` or `pillar`, never
   a text box: it stores the names, and the store puts the id beside them.

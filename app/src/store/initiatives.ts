@@ -291,6 +291,9 @@ async function saveOver(i: Initiative): Promise<string> {
   const rowId = existing.ben_ltkinitiativeid;
   if (Object.keys(changed).length > 0) settle(await Ben_ltkinitiativesService.update(rowId, changed as never), "update");
   const now = { ...existing, ...changed } as Ben_ltkinitiatives;
+  // it moved: the hub finds what was raised on it by where it was raised
+  if (["ben_site", "ben_department", "ben_area"].some((k) => k in changed))
+    void import("./actionOrgs").then((m) => m.queueRestamp("initiative", i.id)).catch((err) => console.warn("action org stamps: restamp failed", err));
   levelInitiative(i, sent, merged);
   readFrom(i, now);
   if (clashes.length > 0) window.dispatchEvent(new CustomEvent(INITIATIVE_CLASH_EVENT, { detail: { id: i.id, i, clashes } }));

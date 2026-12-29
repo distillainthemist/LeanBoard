@@ -196,11 +196,13 @@ model section) — the canvas/PCF sections there are historical.
   `priority:<priorityId>@<org mark>` and no board, 2026-11-18;
   `ben_assigneeorgs` and `ben_raisedorg`, 2026-11-25 = the ORG on the
   action row: "|token|" stamps of where its assignees sit and where it
-  was raised — site, "site>department", "site>department>area", by NAME
-  because orgs have no id here — written at every save
+  was raised — its site, department and area, by their IDS (§3.9a;
+  2026-12-30, names until then) — written at every save
   (`actions/orgStamp.ts`, `store/actionOrgs.ts`) so the hub's
   organisation scope is a server filter; an empty stamp = a row from
-  before, read the old way; a person's move and an org rename re-stamp;
+  before, read the old way, and one that does not begin "|~|" is from
+  before the ids, found by its names; a person, an initiative or a meeting
+  that moves re-stamps, a rename writes to no action;
   `ben_supportersjson` = people who support an action without owing a
   part of it, 2026-11-16; `ben_doneat` = when it was completed, and
   `ben_assigneesjson` widened to 100 000 characters for a shared action
@@ -1314,12 +1316,22 @@ queries filter on them, and an id that was never set is found by them.
 | `app/src/store/cardPlaces.ts` | the same for the settings of a board's cards |
 | `app/src/store/placed.ts` | the door: `placed(service, table)` wraps a generated service. A read answers with the names of today, a write puts the id beside the names, a query by a site's name asks for its earlier names too |
 | `app/src/store/placeWork.ts` | the work: one PASS over every table and the settings rows that writes what is behind. Setting up, a rename, a move, "It's now…" and a repair are all that pass; run twice, the second writes nothing. Loaded by Settings → Organisation alone |
-| `app/src/screens/orgPlaces.ts` | what the Organisation editor does with it: the setup, a rename, the × (move everything or archive), restoring, and the Unplaced items list |
+| `app/src/screens/orgPlaces.ts` | what the Organisation editor does with it: the setup, a rename, the × (move everything or archive), restoring, and the list of unknown organisations |
 | `app/src/store/placeTree.ts` | a site's tree with a place taken out and put back, its owners and teams with it (kept on the archived row, `ben_keptjson`). Pure |
 
 The tree itself (which departments a site has, in what order, who owns
-them) stays in the settings rows, as every picker reads it; the pass keeps
-its names level. An address known only in part (a site everybody knows, a
+them) stays in the settings rows, as every picker reads it, each entry
+with its id beside its name (2026-12-30): `ben_departments` holds `id` and
+`areaIds`, `ben_teams` holds `id`, and the site's own row `ben_placeid`.
+The entry IS its id: `settingsNowOf` (`store/placeSettings.ts`) finds it by
+that first, on every read of the settings (`settingsNow` in
+`store/config.ts`) and at every save (`keepPlaces`), so a page left open
+since before a rename puts no old name back. An entry with no id (an older
+build saved it) is found by its names and given one; no place is given to
+two entries. An initiative's or a meeting's change of organisation is no
+rename: its open actions are stamped afresh (`queueRestamp`). A meeting's
+own layout and a person's preferences are not written by a rename: they
+are read in the names of today (`store/instances.ts`, `userPrefsAndHelp`). An address known only in part (a site everybody knows, a
 department nobody does) is brought to today's names as far down as it is
 known (`PlaceBook.known`), and stays unplaced. **Until the setup has run** (`ben_placessetat` on the
 app's row) there are no places, every one of these does nothing, and

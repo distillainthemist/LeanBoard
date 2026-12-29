@@ -1,5 +1,5 @@
 {
- "generatedAt": "2026-12-29",
+ "generatedAt": "2026-12-30",
  "releases": [
   {
    "tag": "v0.114.0",
@@ -5763,7 +5763,7 @@
         "controls/AdvancedConditions/types.ts",
         "conditions/advancedSettings.ts"
        ],
-       "preconditions": "places are set up (UAT-SET-048); the card of UAT-RIT-049 with marks made; Settings → Organisation open for its site",
+       "preconditions": "the organisation ids are set up (UAT-SET-048); the card of UAT-RIT-049 with marks made; Settings → Organisation open for its site",
        "steps": [
         "Rename one of the card's areas and save.",
         "Open the board and the card. Read its headings and its marks.",
@@ -5771,8 +5771,8 @@
         "In Organisation press × on the other area (or one with nothing in it that the card holds), and archive it. Edit the card and read its settings."
        ],
        "expected": "step 2 the heading has the area's new name and every mark made under the old name is still there; step 3 the renamed area is ticked in the tree under its new name; step 4 the removed area's box stays in the list and says it is no longer in Organisation and that its history stays on the card; it goes only when its × is pressed",
-       "hash": "b72f6776",
-       "changed": "2026-12-29"
+       "hash": "41b2ef2b",
+       "changed": "2026-12-30"
       }
      ]
     },
@@ -6456,18 +6456,18 @@
         "priorities/prioritiesCard.ts",
         "improvement/ganttCard.ts"
        ],
-       "preconditions": "places are set up (UAT-SET-048); a meeting's board with a Priorities card and an Initiatives Gantt card",
+       "preconditions": "the organisation ids are set up (UAT-SET-048); a meeting's board with a Priorities card and an Initiatives Gantt card",
        "steps": [
         "Open the Priorities card's settings → Card specific. Press into Organisation and read the list. Type part of a department's name and press Enter.",
         "Press into Pillar filter and choose a pillar. Save, and open the card.",
-        "Type something into Organisation that is no place and press outside the box.",
+        "Type something into Organisation that is no organisation and press outside the box.",
         "Do step 1 on the Gantt card. Save.",
         "In Organisation rename that department, and in Settings → Priorities rename that pillar. Open both cards.",
-        "Choose \"This board's own place\" on both and save."
+        "Choose \"This board's own organisation\" on both and save."
        ],
-       "expected": "step 1 the list starts with \"This board's own place\", then every site, department and area; the preview follows the choice; step 2 the card shows that department and that pillar; step 3 the box goes back to what was chosen; step 4 the Gantt's list has sites and departments and no areas; step 5 both cards still show the same department and pillar, under the new names; step 6 both show the board's own organisation",
-       "hash": "2bc45086",
-       "changed": "2026-12-29"
+       "expected": "step 1 the list starts with \"This board's own organisation\", then every site with its departments under it and their areas under those, each indented; a searched one shows its whole path; the preview follows the choice; step 2 the card shows that department and that pillar; step 3 the box goes back to what was chosen; step 4 the Gantt's list has sites and departments and no areas; step 5 both cards still show the same department and pillar, under the new names; step 6 both show the board's own organisation",
+       "hash": "71395e11",
+       "changed": "2026-12-30"
       }
      ]
     }
@@ -6863,23 +6863,25 @@
         "store/actionOrgs.ts",
         "store/actions.ts",
         "store/people.ts",
+        "store/boards.ts",
         "screens/hub.ts",
-        "screens/settings.ts",
+        "screens/settingsOrg.ts",
         "controls/LeanHub/editor.ts"
        ],
        "preconditions": "two sites, each with a department and people placed in it; a meeting board at the FIRST site; open actions that existed before this build; you are a super admin; a second person who is a site admin",
        "steps": [
-        "Settings → Organisation: read the line about org stamps at the foot. Press \"Re-stamp actions\" and read the result.",
+        "Settings → Organisation: read the line about organisation stamps at the foot. Press \"Re-stamp actions\" and read the result.",
         "On the first site's meeting board raise three actions: one assigned to a person at the first site, one to a person at the SECOND site, one shared by a person at each.",
         "Hub → Actions → the organisation scope: choose the first site, then its department, then the second site. Read each list and its groups.",
         "Choose the whole company. Read the list while it loads.",
         "Settings → People: move the first site's assignee to the second site. Wait a few seconds; read both sites' scopes again.",
         "Settings → Organisation: rename the second site's department and Save. Read the scope at the renamed department.",
+        "Edit the first site's meeting: choose another department and save. Wait a few seconds; read both departments' scopes.",
         "Archive a site that has open actions; read the organisation scope picker and the whole-company scope."
        ],
-       "expected": "step 1 the line counts the open actions with no stamp (\"N open actions have no org stamp yet.\"); the button reports \"N open actions checked, N stamped\" and the line then reads \"Every open action carries its org stamp.\"; step 3 the first site lists the action assigned there and the shared one; under \"Raised here, assigned elsewhere · 1\" it lists the one handed to the second site; the first site's department lists the same only when its people are in that department; the second site lists the action assigned there and the shared one, and has no \"Raised here\" group; step 4 the whole-company scope paints at once with \"Loading… N actions read so far\" until every action is in; step 5 the moved person's action leaves the first site's scope and shows in the second's (and, raised at the first site, under its \"Raised here, assigned elsewhere\"); step 6 a note \"Updating actions\" counts while the rename runs; the actions show under the department's new name; step 7 the archived site is not offered in the picker; its open actions still show in the whole-company scope, on its boards and in each person's own list. Before step 1 (rows not yet stamped) every list in step 3 is already complete: unstamped actions are found the old way",
-       "hash": "d38b607a",
-       "changed": "2026-11-25"
+       "expected": "step 1 the line counts the open actions with no stamp or an old one (\"N open actions need their organisation stamp.\"); the button reports \"N open actions checked, N stamped\" and the line then reads \"Every open action is stamped with its organisation.\"; step 3 the first site lists the action assigned there and the shared one; under \"Raised here, assigned elsewhere · 1\" it lists the one handed to the second site; the first site's department lists the same only when its people are in that department; the second site lists the action assigned there and the shared one, and has no \"Raised here\" group; step 4 the whole-company scope paints at once with \"Loading… N actions read so far\" until every action is in; step 5 the moved person's action leaves the first site's scope and shows in the second's (and, raised at the first site, under its \"Raised here, assigned elsewhere\"); step 6 the actions show under the department's new name; step 7 the meeting's open actions show at its new department and are no longer raised at the old one; step 8 the archived site is not offered in the picker; its open actions still show in the whole-company scope, on its boards and in each person's own list. Before step 1 (rows not yet stamped) every list in step 3 is already complete: unstamped actions are found the old way",
+       "hash": "efd912cc",
+       "changed": "2026-12-30"
       },
       {
        "id": "UAT-ACT-017",
@@ -11342,7 +11344,7 @@
         "store/mappers.ts",
         "people/importTeam.ts"
        ],
-       "preconditions": "places are set up (UAT-SET-048); you are a site admin of a site with a department that has two areas; the first area has two teams, the second has one; one person of your site sits in no area",
+       "preconditions": "the organisation ids are set up (UAT-SET-048); you are a site admin of a site with a department that has two areas; the first area has two teams, the second has one; one person of your site sits in no area",
        "steps": [
         "Settings → Users. Read the column headings, and that person's row.",
         "On their row choose the department, then the first area, then one of its teams.",
@@ -11352,8 +11354,8 @@
         "Settings → My profile. Read the fields, and choose an area and a team for yourself. Save."
        ],
        "expected": "step 1 the column that read \"Crew\" reads \"Team\"; with no area chosen the Team select is greyed and empty; step 2 Team offers the teams of the chosen area and no others; the choice is kept as it is made; step 3 the team is cleared, and Team now offers the second area's team; step 4 the row is as you left it; step 5 the person's row shows the area's new name and the team's new name, whichever was renamed first; step 6 the fourth field reads \"Team\", with nothing written under it; it offers the teams of the area chosen above it and empties when the site, department or area changes",
-       "hash": "21322caf",
-       "changed": "2026-12-29"
+       "hash": "48ccd7f8",
+       "changed": "2026-12-30"
       },
       {
        "id": "UAT-SET-037",
@@ -11623,7 +11625,7 @@
       },
       {
        "id": "UAT-SET-048",
-       "title": "Every place is given an id",
+       "title": "Every organisation is given an id",
        "journey": "Journey 11 — Document roles (issue review 2026-12-17)",
        "persona": "superadmin",
        "modules": [
@@ -11636,21 +11638,21 @@
         "store/placeSettings.ts",
         "shared/schema/places.ts"
        ],
-       "preconditions": "an environment where places have not been set up; the solution that brings the places table is imported",
+       "preconditions": "an environment where the organisation ids have not been set up; the newest solution is imported",
        "steps": [
         "Settings → Organisation. Read the box at the top. Rest the pointer on a department's pencil and on its ×.",
-        "Press \"Set up places…\". Read what it will do. Press Cancel, and open Priorities, a meeting and Users.",
-        "Press \"Set up places…\" again and press Run. Wait for the line that says Done.",
-        "Read the box at the foot of the page. Press \"Check for unplaced items\".",
+        "Press \"Set up organisation ids…\". Read what it will do. Press Cancel, and open Priorities, a meeting and Users.",
+        "Press \"Set up organisation ids…\" again and press Run. Wait for the line that says Done.",
+        "Read the box at the foot of the page. Press \"Check for unknown organisations\".",
         "Open Home, Priorities, Improvement, Documents, a meeting's board and Users."
        ],
-       "expected": "step 1 the box says renaming, moving and archiving are off until every place has an id; the pencil and × are greyed and say why; step 2 the message says how many places get an id, how many items are linked, and how many items name a place the organisation does not have; after Cancel nothing has changed; step 3 it says how many places and items were done, the box at the top goes, and the pencils and × can be pressed; step 4 it lists each old name with how many items are under it, or says that every item has its place; step 5 every screen shows what it showed before",
-       "hash": "de4d2982",
-       "changed": "2026-12-29"
+       "expected": "step 1 the box says renaming, moving and archiving are off until every organisation has an id; the pencil and × are greyed and say why; step 2 the message says how many organisations get an id, how many items are linked, and how many items name an organisation nobody knows; after Cancel nothing has changed; step 3 it says how many organisations and items were done, after the open actions are stamped, the box at the top goes, and the pencils and × can be pressed; step 4 it lists each old name with how many items are under it, or says that every item has an organisation that is known; step 5 every screen shows what it showed before, and the line about the actions' organisation stamps says that every open action is stamped",
+       "hash": "d356b9d0",
+       "changed": "2026-12-30"
       },
       {
        "id": "UAT-SET-049",
-       "title": "A renamed place takes everything with it",
+       "title": "A renamed organisation takes everything with it",
        "journey": "Journey 11 — Document roles (issue review 2026-12-17)",
        "persona": "superadmin",
        "modules": [
@@ -11665,23 +11667,23 @@
         "store/actions.ts",
         "priorities/prioritiesScreen.ts"
        ],
-       "preconditions": "places are set up (UAT-SET-048); a department with an area and a team, and at that department: a priority with an action raised on it, an initiative, a problem, a message, a meeting, a person, a value driver at its site; a copied link to the department's Priorities view",
+       "preconditions": "the organisation ids are set up (UAT-SET-048); a department with an area and a team, and at that department: a priority with an action raised on it, an initiative, a problem, a message, a meeting, a person, a value driver at its site; a copied link to the department's Priorities view; a meeting there that was adjusted for one day and has a Priorities card set to the department; your Home rituals left on that department",
        "steps": [
         "Settings → Organisation. Rename the department, its area and the team with their pencils. Save.",
         "Open Priorities at the department, the priority and its actions. Open Improvement, the Problems and messages cards, the meeting, and Users.",
         "Edit the meeting, change its purpose and save. Read its organisation.",
-        "Open the link you copied.",
+        "Open the link you copied, the adjusted meeting, and Home. In Home → Actions choose the department.",
         "Rename the site with its pencil. Open the same screens, and Value drivers and Process.",
         "Rename the company. Open Priorities at the company.",
         "Give each its old name back."
        ],
-       "expected": "step 2 every item is there under the new names, the action on its priority too; step 3 the meeting keeps the new names; step 4 the link opens the department under its new name; steps 5 and 6 nothing has gone from any screen; step 7 everything is as it was",
-       "hash": "d0fb7dea",
-       "changed": "2026-12-29"
+       "expected": "step 2 every item is there under the new names, the action on its priority too; step 3 the meeting keeps the new names; step 4 the link, the meeting's card and Home show the department under its new name, and the organisation scope lists the same open actions as before; steps 5 and 6 nothing has gone from any screen; step 7 everything is as it was",
+       "hash": "8113f241",
+       "changed": "2026-12-30"
       },
       {
        "id": "UAT-SET-050",
-       "title": "A place with things in it is moved or archived, and restored",
+       "title": "An organisation with things in it is moved or archived, and restored",
        "journey": "Journey 11 — Document roles (issue review 2026-12-17)",
        "persona": "superadmin",
        "modules": [
@@ -11691,19 +11693,19 @@
         "screens/settingsOrg.ts",
         "screens/orgTeams.ts"
        ],
-       "preconditions": "places are set up; a department with an area, a team, an owner, an open and a closed priority and a person; another department of the site; a department with nothing in it",
+       "preconditions": "the organisation ids are set up; a department with an area, a team, an owner, an open and a closed priority and a person; another department of the site; a department with nothing in it",
        "steps": [
         "Settings → Organisation. Press × on the empty department.",
         "Press × on the department with things in it. Read the question. Press Cancel.",
         "Press × again, then \"Archive as it is\". Open Priorities and the organisation picker.",
-        "At the foot of the page open \"Archived places\" and press Restore beside it.",
-        "Press × once more, then \"Move everything to…\". Type part of the other department's name, choose it and press Move.",
+        "At the foot of the page open \"Archived organisations\" and press Restore beside it.",
+        "Press × once more, then \"Move everything to…\". Read the list, type part of the other department's name, choose it and press Move.",
         "Open Priorities, closed ones too, and Users at the other department.",
         "Change something on the page and leave it unsaved. Press × on a team."
        ],
-       "expected": "step 1 it goes at once, with no question; step 2 the question counts what is there by kind, closed items too, and Cancel changes nothing; step 3 the department is offered nowhere; step 4 it is back with its area, its team and its owner, and its items show; step 5 a line says how many items moved, and that the department is archived; step 6 everything is at the other department; step 7 it asks about the unsaved changes first",
-       "hash": "3891bfd5",
-       "changed": "2026-12-29"
+       "expected": "step 1 it goes at once, with no question; step 2 the question counts what is there by kind, closed items too, and Cancel changes nothing; step 3 the department is offered nowhere; step 4 it is back with its area, its team and its owner, and its items show; step 5 the list is a tree, each indented under what it is in, and a searched name shows its whole path; a line says how many items moved, and that the department is archived; step 6 everything is at the other department; step 7 it asks about the unsaved changes first",
+       "hash": "1c2a5d6e",
+       "changed": "2026-12-30"
       },
       {
        "id": "UAT-SET-051",
@@ -11716,16 +11718,16 @@
         "store/placeRows.ts",
         "shared/schema/places.ts"
        ],
-       "preconditions": "places are set up; the foot of Settings → Organisation lists at least two old names under \"Unplaced items\"",
+       "preconditions": "the organisation ids are set up; the foot of Settings → Organisation lists at least two old names under \"Unknown organisations\"",
        "steps": [
-        "Read a line. Press \"It's now…\". Read the order of the list, choose a place and press \"Link them\".",
-        "Open the screen those items belong to, at that place.",
-        "On another line press \"Keep as a retired place\". Open \"Archived places\".",
-        "Press \"Check for unplaced items\"."
+        "Read a line. Press \"It's now…\". Read the order of the list, choose an organisation and press \"Link them\".",
+        "Open the screen those items belong to, at that organisation.",
+        "On another line press \"Keep as a retired organisation\". Open \"Archived organisations\".",
+        "Press \"Check for unknown organisations\"."
        ],
-       "expected": "step 1 the line gives the old name and what is under it; the list starts with the name most like it, and nothing is linked until you press \"Link them\"; step 2 the items are there under the place's name; step 3 the old name is among the archived places, and its items are as they were; step 4 neither name is listed again",
-       "hash": "32404ec3",
-       "changed": "2026-12-29"
+       "expected": "step 1 the line gives the old name and what is under it; the list starts with \"Most alike\", then \"All organisations\" as a tree, each indented under what it is in; nothing is linked until you press \"Link them\"; step 2 the items are there under that organisation's name; step 3 the old name is among the archived organisations, and its items are as they were; step 4 neither name is listed again",
+       "hash": "81385ee0",
+       "changed": "2026-12-30"
       }
      ]
     }

@@ -36,6 +36,9 @@ export interface TeamDef {
   /** WHICH place that is, whatever it is called now (2026-12-29,
    *  `teamsOnPlaces`). Absent on a team not saved since. */
   placeId?: string;
+  /** The team's own id in the organisation (`ben_ltkplace`), beside its
+   *  names (2026-12-30). */
+  id?: string;
 }
 
 export const TEAM_NAME_MAX = 100;
@@ -78,7 +81,7 @@ export function parseTeams(raw: string | null | undefined): TeamDef[] {
     }
     const pattern = str(o.pattern);
     const placeId = pattern === "" ? "" : str(o.placeId);
-    out.push({ department, area, team, owners, pattern, place: pattern === "" ? "" : str(o.place), ...(placeId !== "" ? { placeId } : {}) });
+    out.push({ department, area, team, owners, pattern, place: pattern === "" ? "" : str(o.place), ...(placeId !== "" ? { placeId } : {}), ...(str(o.id) !== "" ? { id: str(o.id) } : {}) });
   }
   return out;
 }

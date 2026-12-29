@@ -7,12 +7,13 @@
 // names UNDER the place, so a parent renamed meanwhile changes nothing.
 
 import { nameKey } from "../../../shared/schema/namedIds";
+import type { OrgDepartment } from "../../../shared/schema/meeting";
 import type { OrgRef } from "../../../shared/schema/orgAddress";
 import type { TeamDef } from "../../../shared/schema/teams";
 import type { SiteOwners } from "./config";
 
 export interface SiteTree {
-  departments: { department: string; areas: string[] }[];
+  departments: OrgDepartment[];
   owners: SiteOwners;
   teams: TeamDef[];
 }

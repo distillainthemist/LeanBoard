@@ -10,6 +10,7 @@ import { foundReadingsSay, lostReadingsSay, lostWords, optionIds, optionsWithIde
 import { focusOnTopics, parseTopicFocus, serializeTopicFocus, TOPIC_PREFIX, TopicFocus } from "../../shared/schema/topicFocus";
 import { lostWordsList, LostWordsMenu } from "../../shared/ui/lostWords";
 import { buildTypeAhead } from "../../shared/ui/typeAhead";
+import { OrgChoice, orgOptions, orgPath } from "../../shared/ui/orgOptions";
 import { el } from "../../shared/ui/dom";
 import { checkItem } from "../../shared/ui/dialog";
 import { defaultPalette, paintPaletteColor, paletteColorRemoved, PaletteEntry, paletteMap, resolvePaletteColor } from "../../shared/palette";
@@ -920,7 +921,7 @@ export function renderPromptsField(
 
 /** A box that holds ONE of a known list. What is typed only searches:
  *  leaving the box puts back what is chosen. */
-function pickOne(spec: FieldSpec, host: FieldHost, o: { none: string; shown: () => string; search: string; list: () => { label: string; sub: string; words: string; take: () => void }[] | null; clear: () => void; lost: () => string }): HTMLElement {
+function pickOne(spec: FieldSpec, host: FieldHost, o: { none: string; shown: () => string; search: string; list: () => OrgChoice[] | null; clear: () => void; lost: () => string }): HTMLElement {
   const said = el("div", "ltk-cs-help");
   const paint = () => {
     ta.input.value = o.shown();
@@ -939,16 +940,11 @@ function pickOne(spec: FieldSpec, host: FieldHost, o: { none: string; shown: () 
     listOnFocus: true,
     keepText: true,
     noneWords: o.search,
-    maxLocal: 50,
+    maxLocal: Infinity, // a known list, shown whole
     local: (ql) => {
-      const list = o.list() ?? [];
-      const words = ql.split(/[\s›]+/).filter((w) => w !== "");
       // the box opens on what is chosen: that is not a search
-      const all = ql === o.shown().toLowerCase();
-      return [
-        ...(all || words.length === 0 ? [{ label: o.none, run: () => taken(o.clear) }] : []),
-        ...list.filter((x) => all || words.every((w) => x.words.toLowerCase().includes(w))).map((x) => ({ label: x.label, sub: x.sub, run: () => taken(x.take) })),
-      ];
+      const asked = ql === o.shown().toLowerCase() ? "" : ql;
+      return [...(asked === "" ? [{ label: o.none, run: () => taken(o.clear) }] : []), ...orgOptions((o.list() ?? []).map((x) => ({ path: x.path, run: () => taken(x.run) })), asked)];
     },
   });
   ta.input.addEventListener("focus", () => ta.input.select());
@@ -964,7 +960,8 @@ function placeEditor(spec: FieldSpec, host: FieldHost): HTMLElement {
   const at = spec.at!;
   const c = host.config!;
   const held = () => ({ site: asString(c.get(at.site)), department: asString(c.get(at.department)), area: at.area ? asString(c.get(at.area)) : "" });
-  const path = (p: PlaceChoice) => [p.site, p.department, p.area].filter((x) => x !== "").join(" › ");
+  const parts = (p: PlaceChoice) => [p.site, p.department, p.area].filter((x) => x !== "");
+  const path = (p: PlaceChoice) => orgPath(parts(p));
   const put = (p: PlaceChoice) => {
     const or = (v: string) => (v === "" ? undefined : v);
     c.set(at.site, or(p.site));
@@ -975,16 +972,16 @@ function placeEditor(spec: FieldSpec, host: FieldHost): HTMLElement {
   };
   const places = host.places?.filter((p) => p.area === "" || at.area !== undefined);
   return pickOne(spec, host, {
-    none: "This board's own place",
-    search: "No place matches.",
+    none: "This board's own organisation",
+    search: "No organisation matches.",
     shown: () => path(held()),
-    list: () => places?.map((p) => ({ label: p.area || p.department || p.site, sub: p.department === "" ? "" : path(p), words: path(p), take: () => put(p) })) ?? null,
+    list: () => places?.map((p) => ({ path: parts(p), run: () => put(p) })) ?? null,
     clear: () => put({ site: "", department: "", area: "" }),
     lost: () => {
       const h = held();
       // a card with a department alone is on its board's own site
       const known = path(h) === "" || !places || places.some((p) => (h.site === "" || p.site === h.site) && p.department === h.department && p.area === h.area);
-      return known ? "" : "The organisation has no such place. Choose one.";
+      return known ? "" : "There is no such organisation now. Choose one.";
     },
   });
 }
@@ -1006,7 +1003,7 @@ function pillarEditor(spec: FieldSpec, get: Get, set: Set, host: FieldHost): HTM
     none: "All pillars",
     search: "No pillar matches.",
     shown: () => chosen()?.name ?? asString(get()),
-    list: () => tops?.map((p) => ({ label: p.name, sub: "", words: p.name, take: () => put(p.id, p.name) })) ?? null,
+    list: () => tops?.map((p) => ({ path: [p.name], run: () => put(p.id, p.name) })) ?? null,
     clear: () => put(undefined, undefined),
     lost: () => (tops && asString(get()) !== "" && chosen() === null ? "There is no such pillar now. Choose one." : ""),
   });

@@ -63,7 +63,7 @@ void (async () => {
 
   // the tree beneath the site, its teams and their owners: what a
   // problem can be assigned down to, and who would be told (stage D)
-  await saveSiteDepartments("Weipa", JSON.stringify([{ department: "Mining", areas: ["Bake", "Haul"] }, { department: "Processing", areas: [] }]));
+  await saveSiteDepartments("Weipa", [{ department: "Mining", areas: ["Bake", "Haul"] }, { department: "Processing", areas: [] }]);
   await saveSiteOwners("Weipa", { site: { whoId: "u1", who: "Ben Pechey" }, departments: { Mining: { whoId: "u2", who: "Priya Deol" } }, areas: { "Mining/Bake": { whoId: "u2", who: "Priya Deol" } } });
   await saveSiteTeams("Weipa", [
     { department: "Mining", area: "Bake", team: "Red", owners: [{ whoId: "u2", who: "Priya Deol" }], pattern: "", place: "" },
@@ -249,7 +249,7 @@ void (async () => {
     // at both sites; Mining › Crushing only at the old one.
     let settings: Record<string, unknown> = {};
     if (q.get("othersite") === "1") {
-      await saveSiteDepartments("Andoom", JSON.stringify([{ department: "Mining", areas: ["Bake", "Crushing"] }]));
+      await saveSiteDepartments("Andoom", [{ department: "Mining", areas: ["Bake", "Crushing"] }]);
       await saveSiteTeams("Andoom", [{ department: "Mining", area: "Bake", team: "Red", owners: [], pattern: "", place: "" }]);
       const row = (id: string, kind: string, team = "", name = "") => ({ id, kind, pattern: "", team, name, grain: "day", conditions: [], fields: [] });
       settings = {

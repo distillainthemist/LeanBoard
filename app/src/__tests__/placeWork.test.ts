@@ -15,7 +15,13 @@ vi.mock("../runtime", () => ({ currentViewer: () => null }));
 import { dump } from "../../harness/dataverseStub";
 import { priorityKey } from "../../../shared/schema/actionLinks";
 import { orgRef } from "../../../shared/schema/orgAddress";
-import { APP_ROW } from "../store/config";
+import { serializeDepartments } from "../../../shared/schema/meeting";
+import { scopeTokens } from "../actions/orgStamp";
+import { countUnstamped, restampAllOpen } from "../store/actionOrgs";
+import { openActionsInOrg } from "../store/actions";
+import { saveMeetingBoard } from "../store/boards";
+import { APP_ROW, allSiteOwners, orgJson, userPrefsJson } from "../store/config";
+import { readInstance } from "../store/instances";
 import { heldAt, itsNow, keepPlaces, keepRetired, levelAll, moveEverything, placesSetUp, previewSetUp, renamePlaces, setArchived, setUp, unplaced } from "../store/placeWork";
 import { SiteTree, likeness, parseKept, putBack, takenOut } from "../store/placeTree";
 import { dropNames, placesAfresh } from "../store/places";
@@ -63,6 +69,8 @@ function seed(): void {
   put("ben_ltkvaluedrivers", [{ ben_ltkvaluedriverid: "v1", ben_site: "Weipa", ben_name: "Tonnes" }]);
   put("ben_ltkhealthchecks", [{ ben_ltkhealthcheckid: "h1", ben_site: "Weipa", ben_scopekey: "pillar:p|org:PacOps|Weipa|Mining|" }]);
   put("ben_ltkactions", [{ ben_ltkactionid: "ac1", ben_actionid: "ac1", ben_instanceid: priorityKey("pr3", "PacOps|Weipa|Mining|") }]);
+  put("ben_ltkboardinstances", []);
+  put("ben_ltkuserprefses", []);
   dropNames();
 }
 beforeEach(seed);
@@ -101,7 +109,7 @@ describe("a rename", () => {
     expect((await loadCascade("")).priorities.find((p) => p.id === "pr1")!.org.department).toBe("Mine");
     expect((await levelAll()).failed).toBe(0);
     const s = one("ben_ltksitesettingses", "s1");
-    expect(json(s.ben_departments)[0]).toEqual({ department: "Mine", areas: ["Bake", "Crush"] });
+    expect(json(s.ben_departments)[0]).toMatchObject({ department: "Mine", areas: ["Bake", "Crush"] });
     expect(json(s.ben_teams)[0]).toMatchObject({ department: "Mine", team: "Red" });
     expect(json(s.ben_orgowners)).toEqual({ departments: { Mine: { whoId: "u2" } }, areas: { "Mine/Bake": { whoId: "u3" } } });
     expect(json(s.ben_orgvisions).departments).toEqual({ Mine: "Dig" });
@@ -164,6 +172,95 @@ describe("a rename", () => {
     expect(wrote(await levelAll())).toBe(0);
     expect(one("ben_ltkpriorities", "g1").ben_area).toBe("Carbon");
     expect(json(s.ben_departments)[0].areas).toEqual(["Carbon", "Crush", "Bake"]);
+  });
+});
+
+describe("the ids in the organisation's own tree", () => {
+  const tree = () => json(one("ben_ltksitesettingses", "s1").ben_departments) as { department: string; areas: string[]; id?: string; areaIds?: Record<string, string> }[];
+  const store = (v: unknown) => (one("ben_ltksitesettingses", "s1").ben_departments = JSON.stringify(v));
+
+  it("the setup puts them beside the names, and the site's own on its row", async () => {
+    await setUp();
+    const [mining] = tree();
+    expect(mining).toEqual({ department: "Mining", areas: ["Bake", "Crush"], id: (await place("Weipa", "Mining")).id, areaIds: { Bake: (await place("Weipa", "Mining", "Bake")).id, Crush: (await place("Weipa", "Mining", "Crush")).id } });
+    expect(one("ben_ltksitesettingses", "s1").ben_placeid).toBe((await place("Weipa")).id);
+    expect(json(one("ben_ltksitesettingses", "s1").ben_teams)[0].id).toMatch(/^p/);
+  });
+
+  it("a page left open since before a rename puts nothing back", async () => {
+    await setUp();
+    const before = tree();
+    await renamePlaces([{ at: orgRef("", "Weipa", "Mining"), to: "Mine ops" }]);
+    await levelAll();
+    store(before); // the old page is saved over it
+    const many = T("ben_ltkplaces").length;
+    await keepPlaces();
+    expect(tree().map((d) => d.department)).toEqual(["Mine ops", "Port"]);
+    expect(T("ben_ltkplaces")).toHaveLength(many);
+  });
+
+  it("a screen shows today's name before the settings row has it", async () => {
+    await setUp();
+    await renamePlaces([{ at: orgRef("", "Weipa", "Mining"), to: "Mine ops" }]);
+    expect(tree()[0].department).toBe("Mining");
+    expect(json(await orgJson()).find((s: { site: string }) => s.site === "Weipa").departments[0].department).toBe("Mine ops");
+    expect(Object.keys((await allSiteOwners()).Weipa.areas)).toEqual(["Mine ops/Bake"]);
+  });
+
+  it("a department added under a name another has just left is a new one", async () => {
+    await setUp();
+    const id = (await place("Weipa", "Mining")).id;
+    await renamePlaces([{ at: orgRef("", "Weipa", "Mining"), to: "Mine ops" }]);
+    store([{ ...tree()[0], department: "Mine ops" }, { department: "Mining", areas: [] }]);
+    await keepPlaces();
+    const [old, added] = tree();
+    expect([old.department, old.id, added.department]).toEqual(["Mine ops", id, "Mining"]);
+    expect(added.id).toBeTruthy();
+    expect(added.id).not.toBe(id);
+  });
+
+  it("an id left by an area taken out is not kept for the next of that name", () => {
+    expect(json(serializeDepartments([{ department: "D", areas: ["A"], id: "d", areaIds: { A: "a", B: "b" } }]))).toEqual([{ department: "D", areas: ["A"], id: "d", areaIds: { A: "a" } }]);
+  });
+});
+
+describe("the actions' stamps", () => {
+  it("are ids: found after a rename that wrote to none of them; and a moved meeting's are made afresh", async () => {
+    await setUp();
+    T("ben_ltkactions").push({ ben_ltkactionid: "ac2", ben_actionid: "ac2", ben_instanceid: "x", ben_boardid: "bd1", ben_status: "open", ben_assigneesjson: '[{"whoId":"u1"}]' });
+    expect(await countUnstamped()).toBeGreaterThan(0);
+    await restampAllOpen();
+    expect(await countUnstamped()).toBe(0);
+    const row = () => one("ben_ltkactions", "ac2");
+    const stamped = row().ben_raisedorg;
+    expect(stamped).toBe(`|~|${(await place("Weipa")).id}|${(await place("Weipa", "Mining")).id}|`);
+    await renamePlaces([{ at: orgRef("", "Weipa", "Mining"), to: "Mine ops" }]);
+    await levelAll();
+    expect(row().ben_raisedorg).toBe(stamped);
+    expect((await openActionsInOrg(scopeTokens({ site: "Weipa", department: "Mine ops", area: "" }, await placesAfresh()))).raised.map((a) => a.id)).toContain("ac2");
+    // the meeting moves
+    const blob = json(one("ben_ltkboards", "b1").ben_occurrencesettings);
+    await saveMeetingBoard("bd1", JSON.stringify({ ...blob, meeting: { org: { site: "Weipa", department: "Port", area: "" } } }));
+    const port = (await place("Weipa", "Port")).id;
+    await vi.waitFor(() => expect(row().ben_raisedorg).toContain(`|${port}|`));
+  });
+
+  it("one from before the ids is found by its names, and counted as to be made again", async () => {
+    await setUp();
+    T("ben_ltkactions").push({ ben_ltkactionid: "ac3", ben_actionid: "ac3", ben_status: "open", ben_assigneeorgs: "|Weipa|Weipa>Mining|", ben_raisedorg: "|-|" });
+    expect((await openActionsInOrg(scopeTokens({ site: "Weipa", department: "Mining", area: "" }, await placesAfresh()))).assigned.map((a) => a.id)).toContain("ac3");
+    expect(await countUnstamped()).toBeGreaterThan(0);
+  });
+});
+
+describe("what a rename does not write to", () => {
+  it("a meeting's own layout, and what a person's hub remembers, are read in the names of today", async () => {
+    await setUp();
+    T("ben_ltkboardinstances").push({ ben_ltkboardinstanceid: "11111111-2222-3333-4444-555555555555", ben_boardid: "bd1", ben_when: "2026-12-01T00:00:00Z", ben_manifestjson: one("ben_ltkboards", "b1").ben_manifestjson });
+    T("ben_ltkuserprefses").push({ ben_ltkuserprefsid: "up1", ben_userid: "u1", ben_preferences: '{"scopeKind":"org","org":{"site":"Weipa","department":"Mining","area":""}}' });
+    await renamePlaces([{ at: orgRef("", "Weipa", "Mining"), to: "Mine ops" }]);
+    expect((await readInstance("11111111-2222-3333-4444-555555555555"))!.manifestRaw).toContain('"prDepartment":"Mine ops"');
+    expect(json(await userPrefsJson("u1")).org.department).toBe("Mine ops");
   });
 });
 

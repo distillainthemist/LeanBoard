@@ -28,8 +28,9 @@ import { effectivePerson } from "../viewAs";
 import { actionsAwaitingEndorsement, actionsForViewer, actionsRaisedBy, openActions, openActionsInOrg, upsertActions } from "../store/actions";
 import { track } from "../store/inflight";
 import { guardSave } from "../prompts";
-import { scopeToken } from "../actions/orgStamp";
+import { scopeTokens } from "../actions/orgStamp";
 import { canViewBoard, listBoards } from "../store/boards";
+import { places } from "../store/places";
 import { selfHealCatalog } from "../store/catalog";
 import {
   meetingCategories,
@@ -783,7 +784,7 @@ export function mountHub(parent: HTMLElement): () => void {
     // the organisation scope (programme E13, 2026-11-25): filtered by
     // the SERVER on the stamp each action carries — it used to read
     // every open action and match assignees to the roster here
-    const token = scopeToken(scope.org);
+    const tokens = scopeTokens(scope.org, await places());
     /** The people placed in the scope — for the rows that carry no
      *  stamp yet, and for the whole-company scope. */
     const membersNow = async (): Promise<Set<string>> => {
@@ -794,7 +795,7 @@ export function mountHub(parent: HTMLElement): () => void {
           .map((p) => p.whoId)
       );
     };
-    if (token === null) {
+    if (tokens.length === 0) {
       // the whole company: every open action whatever the filter, so
       // the list paints as the pages arrive
       const members = await membersNow();
@@ -802,7 +803,7 @@ export function mountHub(parent: HTMLElement): () => void {
       const all = await openActions(onPart ? (soFar) => onPart(pick(soFar), soFar.length) : undefined);
       return { actions: pick(all), raisedElsewhere: [] };
     }
-    const got = await openActionsInOrg(token);
+    const got = await openActionsInOrg(tokens);
     let old: LtkAction[] = [];
     if (got.unstamped.length > 0) {
       // rows from before the stamp: matched the old way, until

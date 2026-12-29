@@ -19,12 +19,13 @@ import { promptConfirm, promptText, promptUnsaved } from "../prompts";
 import { APP_ROW, PersonRef, allSiteHubTabs, allSiteOwners, allSitePrioritySettings, allSiteTeams, archivedSites, companies, companyOwners, orgJson, rosterPatternLibrary, saveCompanies, saveCompanyOwners, saveSiteCompany, saveSiteDepartments, saveSiteHubTabs, saveSiteOrder, saveSiteOwners, saveSitePrioritySettingsJson, saveSiteTeams, setSiteArchived, siteCompanies } from "../store/config";
 import { RosterPerson } from "../store/mappers";
 import { listPeople } from "../store/people";
+import type { OrgDepartment } from "../../../shared/schema/meeting";
 import { orgPlaces } from "./orgPlaces";
 import { DirtyCtx, adder, editBtn, removeBtn } from "./settings";
 
 interface OrgSiteNode {
   site: string;
-  departments: { department: string; areas: string[] }[];
+  departments: OrgDepartment[];
 }
 
 /** What is folded, for this sitting. */
@@ -227,7 +228,7 @@ export async function renderOrg(
       ).trim();
       if (name === "" || name === APP_ROW || sites.includes(name)) return;
       if (!(await guardLeave())) return;
-      await saveSiteDepartments(name, "[]");
+      await saveSiteDepartments(name, []);
       await saveSiteCompany(name, company);
       await places.save(async () => undefined); // its place
       await renderOrg(body, me, ctx);
@@ -303,6 +304,10 @@ export async function renderOrg(
       }
       teamsEd.areaRenamed(site, d.department, a, name);
       d.areas[ai] = name;
+      if (d.areaIds?.[a] !== undefined) {
+        const { [a]: id, ...rest } = d.areaIds;
+        d.areaIds = { ...rest, [name]: id };
+      }
       redraw();
     })();
   };
@@ -712,7 +717,7 @@ export async function renderOrg(
     // button repairs a stamp that has drifted.
     if (isSuper) {
       const row = el("div", "app-org-stamps");
-      const line = el("span", "app-settings-note", "Checking the org stamps on open actions…");
+      const line = el("span", "app-settings-note", "Checking the organisation stamps on open actions…");
       const go = el("button", "app-btn", "Re-stamp actions") as HTMLButtonElement;
       go.type = "button";
       go.title = "Work out afresh where every open action's assignees sit and where it was raised";
@@ -720,10 +725,10 @@ export async function renderOrg(
         void import("../store/actionOrgs")
           .then((m) => m.countUnstamped())
           .then((n) => {
-            line.textContent = n === 0 ? "Every open action carries its org stamp." : `${n.toLocaleString()} open action${n === 1 ? " has" : "s have"} no org stamp yet.`;
+            line.textContent = n === 0 ? "Every open action is stamped with its organisation." : `${n.toLocaleString()} open action${n === 1 ? " needs its" : "s need their"} organisation stamp.`;
           })
           .catch(() => {
-            line.textContent = "The org stamps could not be checked.";
+            line.textContent = "The organisation stamps could not be checked.";
           });
       go.addEventListener("click", () => {
         go.disabled = true;
@@ -777,7 +782,7 @@ export async function renderOrg(
       for (const site of touched) {
         const node = tree.find((t) => t.site === site);
         if (!node) continue;
-        await saveSiteDepartments(site, JSON.stringify(node.departments));
+        await saveSiteDepartments(site, node.departments);
         await saveSiteOwners(site, ownersBySite[site]);
         await saveSiteTeams(site, teamsBySite[site] ?? []);
       }

@@ -97,7 +97,7 @@ void (async () => {
     ben_department: "Carbon",
     ben_occurrencesettings: JSON.stringify({ title: "Carbon start of shift", meeting: { org: { site: "Weipa", department: "Carbon" }, owner: { whoId: "u1", who: "Ben Pechey" }, participants: [] } }),
   } as never);
-  await saveSiteDepartments("Weipa", JSON.stringify([{ department: "Carbon", areas: ["Bake", "Green", "Rodding Room"] }, { department: "Maintenance", areas: ["Workshop"] }]));
+  await saveSiteDepartments("Weipa", [{ department: "Carbon", areas: ["Bake", "Green", "Rodding Room"] }, { department: "Maintenance", areas: ["Workshop"] }]);
   await saveSiteTeams("Weipa", [
     { department: "Carbon", area: "Bake", team: "Bake A crew", owners: [], pattern: "p1", place: "A" },
     { department: "Carbon", area: "Bake", team: "Bake B crew", owners: [], pattern: "p1", place: "B" },

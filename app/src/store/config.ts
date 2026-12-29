@@ -22,7 +22,10 @@ import {
 import { allWhere, eq, settle, upsertWhere } from "./dv";
 import { orgTreeFromRows, protectedTimesForSite } from "./mappers";
 import { placesInText } from "../../../shared/schema/places";
+import { OrgDepartment, serializeDepartments } from "../../../shared/schema/meeting";
+import { finder } from "./placeRows";
 import { places } from "./places";
+import { settingsNowOf } from "./placeSettings";
 
 /** Reserved sitesettings row that carries app-level branding. */
 export const APP_ROW = "__app__";
@@ -50,9 +53,17 @@ const LIGHT = [
 ] as const satisfies readonly (keyof Ben_ltksitesettingses)[];
 export type SettingsRow = Pick<Ben_ltksitesettingses, (typeof LIGHT)[number]>;
 
-/** The light columns as they stand in Dataverse now. */
+/** The light columns as they stand in Dataverse now, the tree and what
+ *  hangs on it in the names of today: a tree entry is its id (2026-12-30),
+ *  so a name a rename has not reached here yet is never shown. The site's
+ *  own name stays as the row has it: a write finds the row by it. */
 async function settingsNow(filter?: string): Promise<SettingsRow[]> {
-  return allWhere(Ben_ltksitesettingsesService.getAll, filter, [...LIGHT]);
+  const [rows, book] = await Promise.all([allWhere(Ben_ltksitesettingsesService.getAll, filter, [...LIGHT]) as Promise<SettingsRow[]>, places()]);
+  if (book.empty) return rows;
+  return rows.map((r) => {
+    const { ben_site: _site, ben_name: _name, ben_placeid: _id, ...now } = settingsNowOf(r, book, finder(book), APP_ROW);
+    return { ...r, ...now };
+  });
 }
 
 /** Every site's row and the app's own, light columns, remembered. */
@@ -642,12 +653,12 @@ export async function saveSiteTeams(site: string, teams: TeamDef[]): Promise<voi
   );
 }
 
-export async function saveSiteDepartments(site: string, departmentsJson: string): Promise<void> {
+export async function saveSiteDepartments(site: string, departments: OrgDepartment[]): Promise<void> {
   // through writing(): `store/siteTree.ts` caches one site's tree under
   // "orgtree", and a change in Organisation must drop it as it lands
   await writing(
     "orgtree",
-    putSettings(site, { ben_departments: departmentsJson })
+    putSettings(site, { ben_departments: serializeDepartments(departments) })
   );
 }
 
@@ -669,7 +680,7 @@ export async function userPrefsAndHelp(whoId: string): Promise<{ prefs: string; 
   const rows = await allWhere(Ben_ltkuserprefsesService.getAll, eq("ben_userid", whoId));
   const kept = rows[0]?.ben_preferences ?? "";
   // what a person set for an organisation stays with it through a rename
-  const prefs = kept.includes("|") ? placesInText(kept, await places()) : kept;
+  const prefs = kept !== "" ? placesInText(kept, await places()) : kept;
   return { prefs, helpSeen: seenRecord(prefs, rows[0]?.ben_helpseen ?? "") };
 }
 

@@ -19,7 +19,7 @@ export async function seed(): Promise<void> {
   await saveCompanies(["PacOps"]);
   for (const site of ["Weipa", "BSL", "BBA"]) {
     await saveSiteCompany(site, "PacOps");
-    await saveSiteDepartments(site, JSON.stringify(site === "Weipa" ? [{ department: "Mining", areas: [] }, { department: "Processing", areas: [] }] : [{ department: "Casting", areas: [] }]));
+    await saveSiteDepartments(site, site === "Weipa" ? [{ department: "Mining", areas: [] }, { department: "Processing", areas: [] }] : [{ department: "Casting", areas: [] }]);
   }
   await saveCompanyOwners({ PacOps: { whoId: "u5", who: "Vallance, Colin" } });
   await saveSiteOwners("Weipa", { site: { whoId: "u1", who: "O'Brien, Ben" }, departments: { Mining: { whoId: "u2", who: "Smith, Jane" } }, areas: {} });

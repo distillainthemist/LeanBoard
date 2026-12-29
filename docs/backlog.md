@@ -182,8 +182,8 @@ Part B's tests follow Part A's in the one round:
 | 11 | A card's organisation and pillar (UAT-RIT-085) | PASSED (Ben, 2026-12-30), with two comments: the list of organisations is in no order, and "place" should read "organisation" |
 
 **Every table read for an organisation held by name (Ben, at test 11,
-2026-12-30); from the schema and the code that writes each column. NOTHING OF
-THIS FIXED YET, put to him.** Fifteen tables hold the names WITH the id.
+2026-12-30); from the schema and the code that writes each column. Fixed
+in the build below.** Fifteen tables hold the names WITH the id.
 Held by name and kept level by the pass: the settings rows (the tree
 itself, owners, visions, teams, order of problems), an action's two
 stamps, and its key on a priority. Held by name and NOT kept level:
@@ -214,8 +214,25 @@ card's list is in the tree's order but shows an area without what it is
 under, so it reads as unordered, and an unsearched list stops at 50
 (`typeAhead.ts`); "place" is to read "organisation" on screen.
 
-**Found while answering Ben's question at test 7 (2026-12-30), not fixed, to be
-put to him after the round:** an action's `ben_raisedorg` stamp is worked
+**BUILT (2026-12-30), all four:** `ben_departments` holds `id` and `areaIds`
+(widened to 100 000), `ben_teams` holds `id`, the site's row the new
+`ben_placeid`; stamps are ids after the mark `|~|`; a meeting's own
+layout, the remembered organisation and old default filters are read in
+today's names; an initiative or a meeting that moves re-stamps its open
+actions; the lists are a tree (`shared/ui/orgOptions.ts`); "organisation"
+on screen. Correction to the table above, not yet told to Ben: a person's
+preferences were already brought level wherever they held a key by
+organisation; the gap was only a hub that remembered nothing else. The
+re-test, on dev after "Bring them level" and "Re-stamp actions":
+
+| # | Test | Result |
+|---|---|---|
+| 1 | The ids in the tree and the stamps (UAT-SET-048 steps 4 and 5, UAT-ACT-016 step 1) | put to Ben |
+| 2 | A rename and a move (UAT-SET-049, UAT-ACT-016 steps 6 and 7) | open |
+| 3 | The lists' order and the wording (UAT-RIT-085, UAT-SET-051) | open |
+
+**Found while answering Ben's question at test 7 (2026-12-30), FIXED in the
+build above:** an action's `ben_raisedorg` stamp is worked
 out from its priority, initiative or board when the ACTION is saved.
 Changing an initiative's or a meeting's own organisation renews nothing,
 so its open actions stay under "raised" at the old organisation on the

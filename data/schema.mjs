@@ -175,11 +175,12 @@ export const TABLES = [
       // hub's organisation scope is filtered BY THE SERVER, not by
       // reading every open action. Both are "|token|token|" stamps
       // (app/src/actions/orgStamp.ts), written on every save.
-      //   ben_assigneeorgs — where its assignees sit: for each, the
-      //     site, "site>department" and "site>department>area";
-      //     "|-|" = stamped, nobody placed.
+      //   ben_assigneeorgs — where its assignees sit: for each, the ids
+      //     (ben_ltkplace) of the site, department and area, after the
+      //     mark "|~|" (2026-12-30; a stamp without it is from before
+      //     and holds names); "|~|" alone = stamped, nobody placed.
       //   ben_raisedorg — where it was raised: the org of its board,
-      //     initiative or priority, the same three tokens.
+      //     initiative or priority, the same three ids.
       // Empty = not stamped yet (rows from before): the scope reads
       // those the old way until "Re-stamp actions" has run.
       ben_assigneeorgs: { ...text(4000), display: "Assignee orgs (stamp)" },
@@ -245,7 +246,8 @@ export const TABLES = [
     columns: {
       ben_site: { ...text(100), display: "Site", required: true },
       ben_company: { ...text(100), display: "Company" },
-      ben_departments: { ...memo(10000), display: "Departments (JSON)" },
+      ben_departments: { ...memo(100000), display: "Departments (JSON)", widen: true }, // each with its id and its areas' (2026-12-30)
+      ben_placeid: { ...text(40), display: "Place (id)" }, // the site's own
       ben_protectedtimes: { ...memo(10000), display: "Protected Times (JSON)" },
       ben_timezone: { ...text(60), display: "Time zone (IANA)" },
       ben_accent: { ...text(20), display: "Accent colour" },

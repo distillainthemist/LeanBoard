@@ -109,6 +109,7 @@ import {
 import { openDialog } from "../../../shared/ui/dialog";
 import { currentViewer } from "../runtime";
 import { viewerPerson } from "../store/people";
+import { places } from "../store/places";
 import { dateRangeToApply, modifiedRangeToApply, defaultBranchRoots, featuredFor, firstVisitFolds, leadTerms, restAfterLead, openBranches, orderFilterColumns, picksOf, pickWords, tickStates, ticksOf, toggleTick, TREE_FILTER_MIN_DEPTH, matchesTermFilters, vocabularyDepth } from "./filterModel";
 import {
   docLinkUrl,
@@ -3186,7 +3187,8 @@ export function mountDocs(
         (siteTerm !== null
           ? app.defaultOrgFilter[siteTerm.id.toLowerCase()]
           : undefined) ??
-        app.defaultOrgFilter[siteKeyL] ?? // legacy name-keyed entries
+        // older entries are keyed by the site's name, or one it had
+        (await places()).siteNames(me?.site ?? "").map((n) => app.defaultOrgFilter[n.trim().toLowerCase()]).find((x) => x !== undefined) ??
         [];
       if (mapped.length > 0) {
         // the user's own site first (Ben, 2026-08-14) — ticked or not

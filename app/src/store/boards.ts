@@ -177,6 +177,7 @@ export async function saveMeetingBoard(
   const meeting = (blob.meeting ?? {}) as Record<string, unknown>;
   const org = (meeting.org ?? {}) as Record<string, unknown>;
   const participants = Array.isArray(meeting.participants) ? meeting.participants : [];
+  const before = await getBoard(boardId).catch(() => null);
   await writing("boards", upsertWhere(
     Ben_ltkboardsService,
     eq("ben_boardid", boardId),
@@ -201,6 +202,9 @@ export async function saveMeetingBoard(
   // a fresh meeting board starts double-column with Agenda + Actions —
   // a working ritual even if the maker skips the board-design step
   const board = await getBoard(boardId);
+  // it moved: the hub finds what was raised in it by where it was raised
+  if (before && board && (before.site !== board.site || before.department !== board.department))
+    void import("./actionOrgs").then((m) => m.queueRestamp("board", boardId)).catch((err) => console.warn("action org stamps: restamp failed", err));
   if (board && board.manifestRaw.trim() === "") {
     const rand = () => Math.random().toString(36).slice(2, 6);
     await writing("boards", patchBoard(board.id, {

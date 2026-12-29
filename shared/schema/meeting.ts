@@ -65,6 +65,17 @@ export function orgLabel(o: MeetingOrg): string {
   return [o.site, o.department, o.area, o.team ?? ""].filter((v) => v !== "").join(" / ");
 }
 
+/** A department of a site's tree. The names are what every screen reads;
+ *  the ids beside them (2026-12-30) say WHICH place each is, whatever it
+ *  is called now (`store/placeSettings.ts`). */
+export interface OrgDepartment {
+  department: string;
+  areas: string[];
+  id?: string;
+  /** The areas' ids, by the area's name here. */
+  areaIds?: Record<string, string>;
+}
+
 /**
  * The org picklist tree supplied to MeetingWizard via orgJSON:
  * [{site, departments:[{department, areas:[…]}]}]. Areas may be empty
@@ -72,7 +83,7 @@ export function orgLabel(o: MeetingOrg): string {
  */
 export interface OrgSite {
   site: string;
-  departments: { department: string; areas: string[] }[];
+  departments: OrgDepartment[];
 }
 
 function asStr(v: unknown): string {
@@ -205,6 +216,18 @@ export function buildMeetingSection(info: MeetingInfo): Record<string, unknown> 
 }
 
 /** Parse the orgJSON picklist tree defensively; never throws. */
+/** A site's departments as they are stored. An id is kept only for an
+ *  area that is there: one left behind by an area taken out would be
+ *  given to the next area of that name. */
+export function serializeDepartments(list: readonly OrgDepartment[]): string {
+  return JSON.stringify(
+    list.map(({ areaIds, ...d }) => {
+      const held = Object.entries(areaIds ?? {}).filter(([a]) => d.areas.includes(a));
+      return held.length > 0 ? { ...d, areaIds: Object.fromEntries(held) } : d;
+    })
+  );
+}
+
 export function parseOrgTree(raw: string | null | undefined): OrgSite[] {
   const t = (raw ?? "").trim();
   if (t === "") return [];
@@ -227,7 +250,9 @@ export function parseOrgTree(raw: string | null | undefined): OrgSite[] {
           const areas = Array.isArray(dep.areas)
             ? dep.areas.map((a) => asStr(a)).filter((a) => a !== "")
             : [];
-          departments.push({ department, areas });
+          const id = asStr(dep.id);
+          const ids = dep.areaIds && typeof dep.areaIds === "object" ? Object.entries(dep.areaIds as Record<string, unknown>).flatMap(([a, x]) => (typeof x === "string" ? [[a, x]] : [])) : [];
+          departments.push({ department, areas, ...(id !== "" ? { id } : {}), ...(ids.length > 0 ? { areaIds: Object.fromEntries(ids) as Record<string, string> } : {}) });
         }
       }
       out.push({ site, departments });

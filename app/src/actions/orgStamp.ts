@@ -5,20 +5,25 @@
 // a column the server could filter on. Two stamps put it on the row:
 //
 //   ben_assigneeorgs — where the action's assignees sit. For each: the
-//     site, "site>department" and "site>department>area". An action
-//     shared across orgs carries each org once.
+//     site, its department and its area. An action shared across orgs
+//     carries each org once.
 //   ben_raisedorg — where it was raised: the org of its board, its
-//     initiative or its priority, the same three tokens.
+//     initiative or its priority, the same three.
 //
-// A stamp is "|token|token|", so `contains(col,'|Weipa>Mine|')` can never
-// match half a name. "|-|" = stamped, nobody placed (free-text names, a
-// personal action with no home). EMPTY = never stamped: a row from
-// before this, read the old way until "Re-stamp actions" has run.
+// A stamp is "|~|token|token|", so `contains(col,'|p1a2…|')` can never
+// match half a token. A TOKEN IS THE PLACE'S ID (Ben, 2026-12-30: "why
+// wouldn't the stamps use IDs rather than names?"): a rename writes to no
+// action. Only a level nobody knows stands by its names ("Weipa>Old
+// shed"), until somebody says what it is now. "~" marks a stamp made this
+// way; one without it is from before the ids, all names, and is found by
+// the names until "Re-stamp actions" has run. "|~|" = stamped, nobody
+// placed. EMPTY = never stamped.
 //
-// Orgs have no id in this app — a site, a department and an area are
-// their NAMES, as the roster holds them — so a rename re-stamps.
-//
-// PURE. The store (store/actions.ts) writes and reads with these.
+// PURE. The store (store/actionOrgs.ts, store/actions.ts) writes and
+// reads with these.
+
+import { orgRef } from "../../../shared/schema/orgAddress";
+import type { PlaceBook } from "../../../shared/schema/places";
 
 export interface OrgPlace {
   site: string;
@@ -26,63 +31,67 @@ export interface OrgPlace {
   area: string;
 }
 
+/** The mark of a stamp made of ids. */
+export const ID_STAMP = "|~|";
 /** Nobody placed / no home: stamped, with nothing to find. */
-export const NO_ORG_STAMP = "|-|";
+export const NO_ORG_STAMP = ID_STAMP;
 export const ASSIGNEE_STAMP_MAX = 4000;
 export const RAISED_STAMP_MAX = 1000;
 
 /** A name as a token part: the two separators can never be in it. */
 const part = (s: string): string => s.replace(/[|>]/g, " ").replace(/\s+/g, " ").trim();
 
-/** One org's tokens, widest first: site · site>department ·
+/** One org as names, widest first: site · site>department ·
  *  site>department>area. Nothing for a place with no site. */
-export function orgTokens(p: Partial<OrgPlace> | null | undefined): string[] {
-  const site = part(p?.site ?? "");
-  if (site === "") return [];
-  const department = part(p?.department ?? "");
-  const area = part(p?.area ?? "");
-  const out = [site];
-  if (department !== "") {
-    out.push(`${site}>${department}`);
-    if (area !== "") out.push(`${site}>${department}>${area}`);
+export function nameTokens(p: Partial<OrgPlace> | null | undefined): string[] {
+  const out: string[] = [];
+  for (const name of [p?.site, p?.department, p?.area]) {
+    const x = part(name ?? "");
+    if (x === "") break;
+    out.push(out.length === 0 ? x : `${out[out.length - 1]}>${x}`);
   }
   return out;
 }
 
-/** Tokens → the stored stamp: each once, the widest (site) tokens first
- *  so a stamp cut to its column always keeps what the site scope needs. */
-export function makeStamp(tokens: string[], max: number): string {
-  const unique = [...new Set(tokens.filter((t) => t !== ""))];
-  if (unique.length === 0) return NO_ORG_STAMP;
-  const depth = (t: string) => t.split(">").length;
-  const ordered = unique.map((t, i) => ({ t, i })).sort((a, b) => depth(a.t) - depth(b.t) || a.i - b.i);
-  let out = "|";
-  for (const { t } of ordered) {
+/** One org's tokens, widest first: each level's id, or its names where
+ *  nobody knows it. */
+export function orgTokens(p: Partial<OrgPlace> | null | undefined, book: PlaceBook): string[] {
+  const at = [p?.site ?? "", p?.department ?? "", p?.area ?? ""];
+  return nameTokens(p).map((names, i) => book.placeOf(orgRef("", at[0], i > 0 ? at[1] : "", i > 1 ? at[2] : ""))?.id ?? names);
+}
+
+/** Every org's tokens → the stored stamp: each once, every org's site
+ *  first, so a stamp cut to its column always keeps what the site scope
+ *  needs. */
+export function makeStamp(orgs: string[][], max: number): string {
+  const ordered = [0, 1, 2].flatMap((level) => orgs.flatMap((o) => (o[level] ?? "" ? [o[level]] : [])));
+  let out = ID_STAMP;
+  for (const t of new Set(ordered)) {
     if (out.length + t.length + 1 > max) break;
     out += `${t}|`;
   }
-  return out === "|" ? NO_ORG_STAMP : out;
+  return out;
 }
 
 /** Where an action's assignees sit. `placeOf`: the roster's placement of
  *  a person, or null (not on the roster, no site, a typed name). */
-export function assigneeStamp(assignees: { whoId: string }[], placeOf: (whoId: string) => Partial<OrgPlace> | null): string {
+export function assigneeStamp(assignees: { whoId: string }[], placeOf: (whoId: string) => Partial<OrgPlace> | null, book: PlaceBook): string {
   return makeStamp(
-    assignees.flatMap((a) => (a.whoId !== "" ? orgTokens(placeOf(a.whoId)) : [])),
+    assignees.map((a) => (a.whoId !== "" ? orgTokens(placeOf(a.whoId), book) : [])),
     ASSIGNEE_STAMP_MAX
   );
 }
 
 /** Where an action was raised: its home org, or none. */
-export function raisedStamp(home: Partial<OrgPlace> | null): string {
-  return makeStamp(orgTokens(home), RAISED_STAMP_MAX);
+export function raisedStamp(home: Partial<OrgPlace> | null, book: PlaceBook): string {
+  return makeStamp([orgTokens(home, book)], RAISED_STAMP_MAX);
 }
 
-/** The token an organisation scope looks for — its narrowest level; null
- *  for the whole company (no site: every action, nothing to filter on). */
-export function scopeToken(scope: Partial<OrgPlace>): string | null {
-  const tokens = orgTokens(scope);
-  return tokens.length > 0 ? tokens[tokens.length - 1] : null;
+/** What an organisation scope looks for, at its narrowest level: the id,
+ *  and the names for a stamp from before the ids. None for the whole
+ *  company (no site: every action, nothing to filter on). */
+export function scopeTokens(scope: Partial<OrgPlace>, book: PlaceBook): string[] {
+  return [...new Set([orgTokens(scope, book).pop(), nameTokens(scope).pop()].filter((t): t is string => t !== undefined))];
 }
 
 /** What a filter searches a stamp for. */
@@ -90,32 +99,7 @@ export function stampNeedle(token: string): string {
   return `|${token}|`;
 }
 
-/** Does a stamp carry this scope? (The browser's check of a row read the
- *  old way, and the tests'.) */
-export function stampHas(stamp: string, token: string): boolean {
-  return stamp.includes(stampNeedle(token));
-}
-
 /** Has this row ever been stamped? */
 export function isStamped(stamp: string | null | undefined): boolean {
   return (stamp ?? "").trim() !== "";
-}
-
-/** The stamps a rename rewrites: every token at or under the old org
- *  becomes the same token under the new name. `from` / `to` are tokens of
- *  the same depth ("Weipa" → "Weipa North", "Weipa>Mine" → "Weipa>Mining"). */
-export function renameInStamp(stamp: string, from: string, to: string): string {
-  if (!isStamped(stamp) || from === "" || from === to) return stamp;
-  // org-key-gate: ok — a STAMP of org marks ("|Weipa>Mine|…|"), this file's own format, not an organisation's key
-  const tokens = stamp.split("|").filter((t) => t !== "" && t !== "-");
-  let changed = false;
-  const next = tokens.map((t) => {
-    if (t === from || t.startsWith(`${from}>`)) {
-      changed = true;
-      return to + t.slice(from.length);
-    }
-    return t;
-  });
-  if (!changed) return stamp;
-  return makeStamp(next, Math.max(stamp.length + (to.length - from.length) * tokens.length, ASSIGNEE_STAMP_MAX));
 }
