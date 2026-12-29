@@ -85,8 +85,14 @@ it out of the tree; a site is archived and can be restored; a company
 cannot be removed) | DECIDED (Ben, 2026-12-29): "Archive it, and ask
 first": the × says what is there, then "Move everything to…" (closed
 items too), "Archive as it is" or Cancel; an empty place without a
-question. "Retired" in item 1 IS archived | · | 3 | Ids for the three that are not places:
-metric options, roster places, the Priorities card | open | · | 4 | The
+question. "Retired" in item 1 IS archived | · | 3 | Ids for what else goes by name. Found
+reading for this item: the place is TYPED in the settings of three cards
+(Priorities `prSite`…, Gantt `gxSite` / `gxDepartment`, documents
+`docsOrg`), so with ids it becomes a picker, and `prPillar` with it; a
+Priorities card's rotation focus is kept by the topic's words
+(`prTopicMap`). A metric option's id can ride in the reading's long value
+(`ben_valuejson`) beside the label: no table change | put to Ben
+2026-12-29: all of them | · | 4 | The
 order of build, and production's steps | open |
 
 ## Released in v0.116.0 (2026-12-29)
