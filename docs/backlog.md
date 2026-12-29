@@ -69,8 +69,8 @@ key. Decided while building:
 | Test | What | Result |
 |---|---|---|
 | 1 | A person's actions, looked up (UAT-ACT-030) | put to Ben 2026-12-29 on v0.114.0-7-gb4979f8f ("App pushed successfully"); **PASSED** (2026-12-29: "Pass, it says looked up, next"), so the player passes the filter on. NOT tested: an action the person only supports, and a list seen from a second account |
-| 2 | One record of a meeting (UAT-RIT-065, with step 4) | put to Ben 2026-12-29 |
-| 3 | A move onto a day that has its own (UAT-RIT-070) | |
+| 2 | One record of a meeting (UAT-RIT-065, with step 4) | put to Ben 2026-12-29; **PASSED** (2026-12-29: "Pass next, including step 4"): two presses together, in two windows of one account. Two different people: not tested |
+| 3 | A move onto a day that has its own (UAT-RIT-070) | put to Ben 2026-12-29 |
 | 4 | Two records of one meeting, both in the schedule (UAT-RIT-069) | |
 
 
