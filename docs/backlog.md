@@ -11,7 +11,7 @@ Ben: a column, DMS Version, that a Word quick part can show: on every
 minor or major version, "stamped prior to publishing with the new
 (incoming version number), and the version comments from the owner in
 brackets"; and Title = the file's name without its extension. REVIEWED,
-NOTHING DECIDED, NOTHING BUILT. What the code showed:
+THE FIVE DECISIONS MADE (below), NOTHING BUILT. What the code showed:
 
 - The number can be known before the check-in: a minor is X.(Y+1), a
   major (X+1).0, and an approved minor keeps its number (the Approve
@@ -44,7 +44,17 @@ extension, whatever stood there (`titleAfter`'s "leave somebody's own
 title" goes with it); 4 existing documents: DECIDED
 (Ben, 2026-12-30), stamped at their next version, no run over what is there ("we
 are upgrading documents to modern templates so this would work fine"); 5
-versions made outside the app.
+versions made outside the app: DECIDED (Ben, 2026-12-30), listed in the health
+report (a stamp that is not the document's version; one never stamped is
+not listed), no flow. THE WALK IS CLOSED.
+
+BEFORE BUILDING, Ben's test by hand on dev, NOT YET RUN: a column changed
+in SharePoint, not in Word, and which of these show it without the file
+being saved in Word: LeanBoard's view, its downloaded PDF, Word for the
+web, desktop Word. With it, what the register's Version reads before and
+after a check-out. If the PDF keeps the old value the design goes back to
+Ben. TO CONFIRM: a quick part is probably tied to the SITE its column came
+from, so a template made on dev may show nothing in production.
 
 ## Released in v0.117.0 (2026-12-30)
 
