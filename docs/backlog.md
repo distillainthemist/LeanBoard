@@ -15,7 +15,8 @@ field was lost (two presses to go on); Enter in one threw the same
 again (`repaint`, `controls/CanvasCard/editor.ts`), never one being typed
 in, and nothing moves while the mouse is down. A picture made while
 somebody types holds the stored words. App-only. Seen in the harness, no
-errors; UAT-IMP-050 is Ben's to run.
+errors. On dev as v0.116.0-2-g394f4a46 ("App pushed successfully");
+UAT-IMP-050 put to Ben 2026-12-29.
 
 ## Released in v0.116.0 (2026-12-29)
 
