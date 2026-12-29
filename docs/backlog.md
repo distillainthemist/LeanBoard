@@ -223,7 +223,7 @@ nothing is built until it is decided; then one push and one test round.**
 | 2 | The complete circle on touch (17) | **Same circle, bigger touch area** (Ben, 2026-12-29: "Choice 1", over a circle drawn at 36 px, and leaving it). Up to about 10 px around it counts as a tick, on any device with a touch screen (`any-pointer: coarse`); neighbouring areas never overlap |
 | 3 | A swipe on the kanban (18) | **Hold, then drag** (Ben, 2026-12-29: "Hold, then drag", over a grip on each card, and an Undo line after a move). By touch a card lifts after about a third of a second and a plain swipe scrolls; a mouse and a quick tap are as before. The plan's columns (`plan/planView.ts`) with it. A phone shows the list, so tablets and room screens. Needs a real hand on a real touch screen |
 | 4 | Tiles, marks and register rows by keyboard (20) | **Cards and rows only** (Ben, 2026-12-29: "Choice 2", over marks as well, and leaving it): a board's card and a register row are a Tab stop and Enter opens them, by the initiative row's rule. Marks still need a mouse or a finger: left out, said to him |
-| 5 | "Raise and add another", quick due dates | open |
+| 5 | "Raise and add another", quick due dates | **Both** (Ben, 2026-12-29: "Both, add another and quick due dates"). A second button beside Raise saves and leaves a fresh form: the due date and the link stay, the words and Who are cleared (nobody is given an action by a name left in). Today, 1 week and Next meeting on the line under Start and Due; Next meeting only from a meeting's board, the ritual's next planned one. Raising only, never an edit |
 | 6 | Back to the list after saving one of a card's actions | open |
 
 **The review of the Dataverse reads and the schema (Ben, 2026-12-29:
