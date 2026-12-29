@@ -979,7 +979,7 @@ expected: step 1 the ring is plain to see and goes from card to card in the boar
 ### UAT-RIT-077 — Two people change one card and both are kept
 persona: participant
 modules: store/openCard.ts store/cards.ts cardDocs.ts shared/schema/docMerge.ts screens/cardEditor.ts
-preconditions: a meeting's board with a Fishbone or a 5 Whys, a Canvas and a RACI; two windows on it, side by side (one account in both will do)
+preconditions: a meeting's board with a Fishbone or a 5 Whys, a Canvas and a RACI; two windows on it, side by side, neither covering the other (one account in both will do)
 steps:
 1. Open the same Fishbone in both windows.
 2. In the first, add a cause. In the second, add a cause under another bone and reword an old one.
@@ -1004,7 +1004,7 @@ expected: step 3 the count is five more than it was; step 4 the count is what wa
 ### UAT-RIT-079 — A card says who else has it open
 persona: participant
 modules: live/watch.ts live/speeds.ts live/liveCard.ts live/discs.ts store/cardOpen.ts screens/cardEditor.ts
-preconditions: a meeting's board; two windows on it, side by side (one account in both will do); a phone, if there is one
+preconditions: a meeting's board; two windows on it, side by side, neither covering the other: a window that is wholly covered counts as put away, and its initials go (one account in both will do); a phone, if there is one
 steps:
 1. Open the same card in both windows. Look at the card's title line in each.
 2. Rest the mouse on the initials.
@@ -1012,12 +1012,12 @@ steps:
 4. Go back to the board in the second window. Look at the first.
 5. Open the card in both again, and close the second window itself. Look at the first after three minutes.
 6. Open the card on a phone while it is open in a window.
-expected: step 1 within fifteen seconds each shows the other's initials; step 2 it names the person, and says "another window of yours" where it is you; step 3 the initials go grey in both, and dark again in the window that was left alone, within about ten seconds; step 4 the initials go within a few seconds; step 5 they have gone; step 6 the phone says "2 here"
+expected: step 1 within fifteen seconds each shows the other's initials; step 2 it names the person, and says "another window of yours" where it is you; step 3 the initials go grey in both, and dark again in the window that was left alone, within about ten seconds; step 4 the initials go within a few seconds; step 5 they have gone; step 6 the phone says "2 here", as a narrow window does
 
 ### UAT-RIT-080 — What another person changes shows on your open card
 persona: participant
 modules: live/takeIn.ts live/watch.ts store/openCard.ts cardRegistry.ts screens/cardEditor.ts keepFresh.ts
-preconditions: a meeting's board with a Fishbone, a Process map and a Canvas; two windows on it, side by side (one account in both will do)
+preconditions: a meeting's board with a Fishbone, a Process map and a Canvas; two windows on it, side by side, neither covering the other (one account in both will do)
 steps:
 1. Open the Fishbone in both windows and wait for the initials. Add a cause in the first. Watch the second.
 2. Raise an action on the card in the first. Watch the second.
@@ -1040,7 +1040,7 @@ expected: step 1 the second's words stand in both windows; step 2 the notice giv
 ### UAT-RIT-082 — Two people mark one card at the same time
 persona: participant
 modules: live/rows.ts live/takeIn.ts store/series.ts store/paretoCounts.ts conditions/advancedCard.ts capture/listCard.ts cardRegistry.ts
-preconditions: a meeting's board with SQDPC, Winning conditions, Advanced winning conditions, a Trend chart, a Pareto with a category, a Capture list and an Actions card; two windows on it, side by side (one account in both will do)
+preconditions: a meeting's board with SQDPC, Winning conditions, Advanced winning conditions, a Trend chart, a Pareto with a category, a Capture list and an Actions card; two windows on it, side by side, neither covering the other (one account in both will do)
 steps:
 1. Open SQDPC in both windows. Mark one day in the first and another day in the second. Then press a mark in the first until it is empty.
 2. Do the same on Winning conditions and on Advanced winning conditions.

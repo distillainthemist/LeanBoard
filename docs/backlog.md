@@ -737,14 +737,22 @@ successfully", 2026-12-29):
 
 | # | Test | Result |
 |---|---|---|
-| 1 | Who else has the card open (UAT-RIT-079) | put to Ben 2026-12-29 |
-| 2 | Another's change shows on the open card (UAT-RIT-080) | |
+| 1 | Who else has the card open (UAT-RIT-079) | PASSED 2026-12-29 (Ben: "I see the initials now, pass next"), once neither window covered the other. He did not say which of the steps on grey initials, leaving, a closed window and a phone he reached: those are not recorded as tested |
+| 2 | Another's change shows on the open card (UAT-RIT-080) | put to Ben 2026-12-29 |
 | 3 | Two people change one card, both kept (UAT-RIT-077) | |
 | 4 | The same words changed by two (UAT-RIT-081) | |
 | 5 | A Pareto's presses add up (UAT-RIT-078) | |
 | 6 | Marks, readings, list entries, actions (UAT-RIT-082) | |
 | 7 | Two people change one initiative (UAT-IMP-048) | |
 | 8 | A linked field on the open charter (UAT-IMP-049) | |
+
+**Found at test 1:** Ben first saw no initials. A window wholly covered
+by another is hidden to the browser and counts as put away, as designed;
+the test had not said so (its case now does). Looking for the cause also
+showed a gap, fixed the same day and NOT YET ON DEV: when the store refuses
+a window's own row but still answers reads, the card said nothing. It
+now says "others cannot see you here" after two refusals
+(`onUnseen`, `live/watch.ts`). It goes with the round's next push.
 
 **Found while looking, older than this work, not fixed:** on a Canvas, a
 linked field's save redraws the card as it lands. A person who has gone

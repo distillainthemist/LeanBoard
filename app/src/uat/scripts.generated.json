@@ -6257,7 +6257,7 @@
         "shared/schema/docMerge.ts",
         "screens/cardEditor.ts"
        ],
-       "preconditions": "a meeting's board with a Fishbone or a 5 Whys, a Canvas and a RACI; two windows on it, side by side (one account in both will do)",
+       "preconditions": "a meeting's board with a Fishbone or a 5 Whys, a Canvas and a RACI; two windows on it, side by side, neither covering the other (one account in both will do)",
        "steps": [
         "Open the same Fishbone in both windows.",
         "In the first, add a cause. In the second, add a cause under another bone and reword an old one.",
@@ -6268,7 +6268,7 @@
         "Open the Fishbone in both. Delete a cause in the first. Reword the same cause in the second. Close and open it again."
        ],
        "expected": "step 3 both new causes and the new words are there; step 5 the role has its new name and the letter is under it; step 6 both fields are filled in; step 7 the cause is there with its new words, because one of the two still worked on it",
-       "hash": "30908234",
+       "hash": "882fe65d",
        "changed": "2026-12-29"
       },
       {
@@ -6305,7 +6305,7 @@
         "store/cardOpen.ts",
         "screens/cardEditor.ts"
        ],
-       "preconditions": "a meeting's board; two windows on it, side by side (one account in both will do); a phone, if there is one",
+       "preconditions": "a meeting's board; two windows on it, side by side, neither covering the other: a window that is wholly covered counts as put away, and its initials go (one account in both will do); a phone, if there is one",
        "steps": [
         "Open the same card in both windows. Look at the card's title line in each.",
         "Rest the mouse on the initials.",
@@ -6314,8 +6314,8 @@
         "Open the card in both again, and close the second window itself. Look at the first after three minutes.",
         "Open the card on a phone while it is open in a window."
        ],
-       "expected": "step 1 within fifteen seconds each shows the other's initials; step 2 it names the person, and says \"another window of yours\" where it is you; step 3 the initials go grey in both, and dark again in the window that was left alone, within about ten seconds; step 4 the initials go within a few seconds; step 5 they have gone; step 6 the phone says \"2 here\"",
-       "hash": "6f80630f",
+       "expected": "step 1 within fifteen seconds each shows the other's initials; step 2 it names the person, and says \"another window of yours\" where it is you; step 3 the initials go grey in both, and dark again in the window that was left alone, within about ten seconds; step 4 the initials go within a few seconds; step 5 they have gone; step 6 the phone says \"2 here\", as a narrow window does",
+       "hash": "12123031",
        "changed": "2026-12-29"
       },
       {
@@ -6331,7 +6331,7 @@
         "screens/cardEditor.ts",
         "keepFresh.ts"
        ],
-       "preconditions": "a meeting's board with a Fishbone, a Process map and a Canvas; two windows on it, side by side (one account in both will do)",
+       "preconditions": "a meeting's board with a Fishbone, a Process map and a Canvas; two windows on it, side by side, neither covering the other (one account in both will do)",
        "steps": [
         "Open the Fishbone in both windows and wait for the initials. Add a cause in the first. Watch the second.",
         "Raise an action on the card in the first. Watch the second.",
@@ -6340,7 +6340,7 @@
         "In the second, zoom in on a corner of the map. Move a step in the first. Watch the second."
        ],
        "expected": "step 1 the cause shows in the second within about five seconds, with nothing pressed; step 2 the action shows there too; step 3 nothing moves while you type, and both causes are there within a few seconds of the save; step 4 both steps are in both windows; step 5 the step moves and the second stays zoomed where it was",
-       "hash": "1904204e",
+       "hash": "8c300395",
        "changed": "2026-12-29"
       },
       {
@@ -6379,7 +6379,7 @@
         "capture/listCard.ts",
         "cardRegistry.ts"
        ],
-       "preconditions": "a meeting's board with SQDPC, Winning conditions, Advanced winning conditions, a Trend chart, a Pareto with a category, a Capture list and an Actions card; two windows on it, side by side (one account in both will do)",
+       "preconditions": "a meeting's board with SQDPC, Winning conditions, Advanced winning conditions, a Trend chart, a Pareto with a category, a Capture list and an Actions card; two windows on it, side by side, neither covering the other (one account in both will do)",
        "steps": [
         "Open SQDPC in both windows. Mark one day in the first and another day in the second. Then press a mark in the first until it is empty.",
         "Do the same on Winning conditions and on Advanced winning conditions.",
@@ -6389,7 +6389,7 @@
         "Open the Actions card in both. Raise an action in the first. Complete it in the second."
        ],
        "expected": "steps 1 and 2 each window shows both marks within about five seconds, and a mark taken away goes from both; step 3 both windows show four more than before; step 4 your half entry stays as you typed it, and both entries are in both windows at the end; step 5 the reading is on the second's chart within about five seconds; step 6 the action shows in the second, and then reads as completed in the first",
-       "hash": "5a414973",
+       "hash": "dc464a26",
        "changed": "2026-12-29"
       }
      ]

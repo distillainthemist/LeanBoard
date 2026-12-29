@@ -14,14 +14,27 @@ export function hereWords(p: Here, me: string): string {
   return `${who} has this card open${p.idle ? ", but has not touched it for a minute" : ""}`;
 }
 
-export function hereDiscs(me: string): { box: HTMLElement; show: (here: Here[]) => void; late: (since: number | null) => void } {
+export function hereDiscs(me: string): { box: HTMLElement; show: (here: Here[]) => void; late: (since: number | null) => void; unseen: (refused: boolean) => void } {
   const box = el("span", "app-here");
   const people = el("span", "app-here-people");
   const old = el("span", "app-here-late");
   box.append(old, people);
   box.hidden = true;
-  let [some, late] = [false, false];
-  const paint = () => (box.hidden = !some && !late);
+  let some = false;
+  let since: number | null = null;
+  let refused = false;
+  const paint = () => {
+    // one line at a time: what is shown being old matters more
+    old.textContent =
+      since !== null ? `not up to date since ${new Date(since).toLocaleTimeString([], { hour: "numeric", minute: "2-digit" })}` : refused ? "others cannot see you here" : "";
+    old.title =
+      since !== null
+        ? "What others change cannot be read just now. Your own changes are kept and saved."
+        : refused
+          ? "LeanBoard could not record that you have this card open. Your changes are saved, but others may see them late."
+          : "";
+    box.hidden = !some && old.textContent === "";
+  };
   return {
     box,
     show(here) {
@@ -46,10 +59,12 @@ export function hereDiscs(me: string): { box: HTMLElement; show: (here: Here[]) 
       }
       paint();
     },
-    late(since) {
-      late = since !== null;
-      old.textContent = since === null ? "" : `not up to date since ${new Date(since).toLocaleTimeString([], { hour: "numeric", minute: "2-digit" })}`;
-      old.title = since === null ? "" : "What others change cannot be read just now. Your own changes are kept and saved.";
+    late(from) {
+      since = from;
+      paint();
+    },
+    unseen(now) {
+      refused = now;
       paint();
     },
   };

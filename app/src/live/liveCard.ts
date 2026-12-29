@@ -35,7 +35,7 @@ export function liveCard(o: { key: string; host: HTMLElement; me: { whoId: strin
     here = now;
     discs.show(now);
   };
-  const watch = watchCard({ store: cardOpenStore(o.key, o.me), onPeople, onLate: discs.late, onLook: o.onLook, settled: whenSettled });
+  const watch = watchCard({ store: cardOpenStore(o.key, o.me), onPeople, onLate: discs.late, onUnseen: discs.unseen, onLook: o.onLook, settled: whenSettled });
   const active = () => watch.active();
   // a form or a box is being opened: what it shows should be the latest
   const opening = (e: FocusEvent) => {

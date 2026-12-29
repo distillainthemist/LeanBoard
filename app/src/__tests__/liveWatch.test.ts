@@ -38,9 +38,9 @@ describe("who is here", () => {
 function table() {
   const rows = new Map<string, OpenRow>();
   let n = 0;
-  const t = { reads: 0, writes: 0, down: false, rows };
+  const t = { reads: 0, writes: 0, down: false, refuse: false, rows };
   const open = (who: string, more: Partial<WatchOptions> = {}) => {
-    const seen = { people: [] as Here[], looks: 0, late: [] as (number | null)[] };
+    const seen = { people: [] as Here[], looks: 0, late: [] as (number | null)[], unseen: [] as boolean[] };
     const w: Watch = watchCard({
       store: {
         rows: async () => {
@@ -49,7 +49,7 @@ function table() {
           return [...rows.values()].map((r) => ({ ...r }));
         },
         add: async (s) => {
-          if (t.down) throw new Error("down");
+          if (t.down || t.refuse) throw new Error("down");
           const id = `r${++n}`;
           rows.set(id, { ...row(id, { whoId: who, who }), ...s, at: Date.now() });
           return id;
@@ -64,6 +64,7 @@ function table() {
       onPeople: (h) => (seen.people = h),
       onLook: async () => (seen.looks++, false),
       onLate: (since) => seen.late.push(since),
+      onUnseen: (r) => seen.unseen.push(r),
       ...more,
     });
     return { w, seen };
@@ -75,6 +76,22 @@ beforeEach(() => void vi.useFakeTimers({ now: 1_000_000 }));
 afterEach(() => void vi.useRealTimers());
 
 describe("two windows on a card", () => {
+  it("a refused row of one's own is said, while the others' are still read", async () => {
+    const { t, open } = table();
+    open("Bo");
+    await pass(100);
+    t.refuse = true;
+    const ann = open("Ann");
+    await pass(100);
+    expect(ann.seen.people.map((p) => p.who)).toEqual(["Bo"]);
+    expect(ann.seen.unseen).toEqual([]); // once may be a blink
+    await pass(SPEED.alone);
+    expect(ann.seen.unseen).toEqual([true]);
+    expect(ann.seen.late).toEqual([]);
+    t.refuse = false;
+    await pass(SPEED.alone);
+    expect(ann.seen.unseen).toEqual([true, false]);
+  });
   it("each sees the other come, and go", async () => {
     const { t, open } = table();
     const ann = open("Ann");

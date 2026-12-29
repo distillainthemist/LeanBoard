@@ -48,6 +48,9 @@ export interface WatchOptions {
   onLook: () => Promise<boolean>;
   /** Looks are failing: since when what is shown may be old; null = well. */
   onLate: (since: number | null) => void;
+  /** This window's own row is refused though the others' can be read:
+   *  nobody sees this person here, and nothing else would say so. */
+  onUnseen?: (refused: boolean) => void;
   /** Ends when this window's saves have landed: its row goes only then, or
    *  the others would look at its going and miss the last of them. */
   settled?: () => Promise<unknown>;
@@ -96,6 +99,7 @@ export function watchCard(o: WatchOptions): Watch {
   let touchedAt = now();
   let changeAt = -Infinity;
   let failed = 0;
+  let refused = 0;
   let goodAt = now();
   let fullAt = now();
   let others: OpenRow[] = [];
@@ -121,11 +125,15 @@ export function watchCard(o: WatchOptions): Watch {
           if (myId === "") myId = await o.store.add(s);
           else await o.store.update(myId, s);
           wroteAt = now();
+          if (refused > 1) o.onUnseen?.(false);
+          refused = 0;
         }
       } catch {
-        // tried again by the next look, which says so if it fails too
+        // tried again by the next look, and said when that is refused too
+        // (a look alone cannot say it: the read may well succeed)
         wanted = false;
         wroteAt = -Infinity;
+        if (++refused === 2 && !off()) o.onUnseen?.(true);
       } finally {
         writing = null;
       }
