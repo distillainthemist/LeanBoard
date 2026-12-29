@@ -191,8 +191,21 @@ stamps, and its key on a priority. Held by name and NOT kept level:
 | Where | What | After a rename |
 |---|---|---|
 | `ben_ltkboardinstance.ben_manifestjson` | a meeting's own layout (adjusted, or closed): its Priorities, Gantt and Advanced conditions cards' places | `instances.ts` reads it without `manifestNow`: the card stays on the old name when that meeting is opened |
-| `ben_ltkdoclibrary.ben_configjson` | `sharedViewsJson`: the site each shared Documents view belongs to; old entries of `defaultOrgFilter` keyed by the site's name (newer ones by term id) | the site's people are not offered their site's views |
+| `ben_ltkdoclibrary.ben_configjson` | old entries of `defaultOrgFilter` keyed by the site's name (newer ones by term id) | that site's default filter falls back to its own branch. (I first listed the shared Documents views here and told Ben so: WRONG, a site rename does carry them, `follow` in `orgPlaces.ts`, though a refusal there is only a console line) |
 | `ben_ltkuserprefs.ben_preferences` | the hub's remembered organisation (`org`); Priorities' view choices keyed by organisation | the hub's organisation scope opens on a name nothing matches; the view goes back to simple |
+
+**Ben asked why not ids (2026-12-30), put to him with the gaps, both
+recommended:** (1) the settings tree holds each place's id BESIDE its
+name (names stay: 27 files and older builds read them); today a tree name
+is matched to its place by `placesFor`'s inference, including the
+half-finished rename. The column is 10,000 characters and an id is 17: it
+is widened with it. (2) an action's two stamps hold ids, a name only
+where the place is unknown: a rename then writes no action at all. My
+reason for names ("a search index, on purpose") was weak: the stamps are
+older than the ids. A search asks for id and name until every open action
+is re-stamped, which the setup does. An older build finds none of them:
+"Lock every older build" already stands in the production steps. The key
+of an action on a priority stays a mark of names (`actionKeyNow`).
 
 By name on purpose: the history (priority and initiative events), a health
 check's label. Never read: `ben_ltkboardinstance.ben_settingsjson`; a
