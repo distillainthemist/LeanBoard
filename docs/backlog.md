@@ -130,7 +130,7 @@ together." NOTHING OF PART A IS TESTED YET; the round waits for part B:
 
 | # | Test | Result |
 |---|---|---|
-| 1 | An initiative's metric: an option reworded, and one removed (UAT-IMP-051) | waits for part B |
+| 1 | An initiative's metric: an option reworded, and one removed (UAT-IMP-051) | put to Ben 2026-12-29 |
 | 2 | A value driver's option reworded (UAT-IMP-052) | |
 | 3 | A meeting's trend card, the same two (UAT-RIT-083) | |
 | 4 | A roster's place renamed, and one removed (UAT-SET-047) | |
@@ -167,6 +167,9 @@ Seen in the harness by real presses: setup, rename of a department, a
 team, a site and the company, moving, archiving, restoring, both answers
 to an old name, both pickers, a site admin's page. NOT seen: anything
 hosted, and how long the setup takes on production's numbers.
+
+On dev as v0.116.0-23-g11e161e1 ("App pushed successfully", 2026-12-29),
+parts A and B together.
 
 Part B's tests follow Part A's in the one round:
 
