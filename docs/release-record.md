@@ -116,6 +116,34 @@ text stood in `CLAUDE.md` until 2026-12-10 and is unchanged from it.
   review's summary tiles and the task banner heading removed) is
   SOLUTION-CARRYING for the Utilities app only: prod imports the managed
   solution; the LeanBoard app is unchanged. No schema change.
+  v0.116.0 (2026-12-29, SOLUTION-CARRYING: one table,
+  `ben_ltkcardopen` (who has which card open now, one short-lived row a
+  window); Utilities unchanged. Cut at Ben's word ("Pass, cut the
+  release."). TWO PEOPLE ON ONE CARD, in `docs/backlog.md`.
+  WHAT IT CARRIED. **Nothing is lost when two people work on one card:**
+  a card kept in one record, and an initiative, are saved by laying only
+  what the person changed over the record as it stands; a Pareto's
+  presses add up. **Another person's change shows on the open card**
+  within a few seconds, never while something is half typed: every card
+  kept in one record, the seven whose marks, readings or entries are
+  rows, a card's actions, and the charter's linked fields. **Who else
+  has the card open** is said by initials in its title line, grey after
+  a minute idle, "2 here" on a phone. **The same words changed by two:**
+  the later save stands and its writer is shown both, with "Keep mine"
+  and "Use theirs". The looks go quicker with another there and slower
+  when alone or idle, at the speeds Ben agreed.
+  WHAT PRODUCTION DOES. Import the managed solution FIRST, then install
+  the app, then "Lock every older build": an older build writes a card
+  whole and would still replace another person's work. No SharePoint
+  step. Skipping v0.115.0 is fine: this holds its table, columns and
+  keys; look that those five keys read Active.
+  WHAT WENT OUT UNSEEN: the eight tests passed on dev with two windows
+  of ONE account, so a different person's initials and name, on the card
+  and in the notice, are not seen hosted. Of UAT-RIT-079 the steps on
+  grey initials, leaving, a window closed outright and a phone were not
+  recorded as reached. "Others cannot see you here", said when the store
+  refuses this window's row, was added after the round was pushed: it
+  has a test in the suite and nobody has seen it on a screen.
   v0.115.0 (2026-12-29, SOLUTION-CARRYING: one table,
   `ben_ltkactionperson` (who is on which action); two columns,
   `ben_meetingkey` on `ben_ltkboardinstance` and `ben_rowkey` on

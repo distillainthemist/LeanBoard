@@ -5,6 +5,26 @@ its decision date and enough context to pick it up cold. The phase plans
 (`leanboard-phase5-plan.md`, `leanboard-standard-documents-plan.md`)
 stay the design detail; this is the queue.
 
+## Released in v0.116.0 (2026-12-29)
+
+**Two people on one card.** SOLUTION-CARRYING: one table,
+`ben_ltkcardopen`. What it carried is in `release-record.md`; the
+decisions and the test round are in the record below. What it LEFT:
+
+- **Owed by Ben in production:** import the managed solution first; then
+  the app; then "Lock every older build" (an older build still writes a
+  card whole, over what another person did). Then, with a second
+  PERSON: their initials and name, the notice's use of their name, and
+  the steps of UAT-RIT-079 not recorded as tested (grey after a minute,
+  leaving, a window closed outright, "2 here" on a phone).
+- **Production may go straight to this release:** its managed solution
+  holds v0.115.0's table, columns and keys too. The checks owed under
+  v0.115.0 and v0.113.0, below, still stand.
+- **Not fixed, recorded in the section below:** the Canvas redraws as a
+  linked field's save lands, and a person writing in another field loses
+  the cursor. Older than this work.
+- **Not decided:** the data review's step 3 (R3, R5, R7, S4, S5).
+
 ## Released in v0.115.0 (2026-12-29)
 
 **The data review's step 2, and the end to end review's groups A and
@@ -28,8 +48,6 @@ carried is in `release-record.md`. What it LEFT:
   `data/schema.mjs`. Whether Dataverse's index follows that order is not
   known; if it does, a look-up by board, initiative or person is right but
   no faster. Production's load lists are the evidence.
-- **Next, recommended to Ben:** two people editing one card at the same
-  time ("To do", below): the cards kept in one record.
 
 ## Released in v0.114.0 (2026-12-29)
 
@@ -595,7 +613,7 @@ another window. Only a reliable signal earns a prompt that appears by
 itself.
 
 
-## To do: two people editing one card at the same time (Ben, 2026-12-21)
+## Record, released in v0.116.0: two people editing one card at the same time (Ben, 2026-12-21 and 29)
 
 "In general, add the backlog identify risks of people simultaneously
 editing the same card." Raised in the 2026-12-21 issue round (issue 1),
@@ -744,15 +762,16 @@ successfully", 2026-12-29):
 | 5 | A Pareto's presses add up (UAT-RIT-078) | PASSED 2026-12-29 (Ben: "Pass next"); he named no step as left out |
 | 6 | Marks, readings, list entries, actions (UAT-RIT-082) | PASSED 2026-12-29 (Ben: "Pass next"); asked which cards he did not get to, he named none |
 | 7 | Two people change one initiative (UAT-IMP-048) | PASSED 2026-12-29 (Ben: "Pass next"); he named no step as left out |
-| 8 | A linked field on the open charter (UAT-IMP-049) | put to Ben 2026-12-29 |
+| 8 | A linked field on the open charter (UAT-IMP-049) | PASSED 2026-12-29 (Ben: "Pass, cut the release."); he named no step as left out. The walk is closed |
 
 **Found at test 1:** Ben first saw no initials. A window wholly covered
 by another is hidden to the browser and counts as put away, as designed;
 the test had not said so (its case now does). Looking for the cause also
-showed a gap, fixed the same day and NOT YET ON DEV: when the store refuses
+showed a gap, fixed the same day: when the store refuses
 a window's own row but still answers reads, the card said nothing. It
 now says "others cannot see you here" after two refusals
-(`onUnseen`, `live/watch.ts`). It goes with the round's next push.
+(`onUnseen`, `live/watch.ts`). It went out in v0.116.0 with its test
+in the suite, and nobody has seen it on a screen.
 
 **Found while looking, older than this work, not fixed:** on a Canvas, a
 linked field's save redraws the card as it lands. A person who has gone
