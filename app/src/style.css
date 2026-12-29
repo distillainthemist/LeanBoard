@@ -2048,7 +2048,9 @@ input[type="color"].app-color:disabled { opacity: 0.4; cursor: default; }
 /* write-through outcome lines (term-store-proposal §8) */
 /* said over the page, wherever on it the person is: a place is restored at
    its foot (2026-12-29) */
-.app-org-termpush { position: sticky; top: 8px; z-index: 5; margin: 0 0 8px; padding: 6px 10px; background: #f6f5f2; border: 1px solid #d9d3c8; border-radius: 8px; }
+.app-org-said { position: sticky; top: 8px; height: 0; z-index: 5; }
+.app-org-said > div { position: absolute; left: 0; right: 0; }
+.app-org-termpush { margin: 0 0 4px; padding: 8px 10px; background: #f6f5f2; border: 1px solid #d9d3c8; border-radius: 8px; box-shadow: 0 2px 8px rgba(0, 0, 0, 0.12); }
 .app-proc-termpush { margin-top: 6px; min-height: 15px; }
 .app-docs-ampfold > summary { cursor: pointer; }
 .app-docs-alignset { border: 1px solid #e4dfd6; border-radius: 10px; padding: 10px 14px; margin: 8px 0; display: flex; flex-direction: column; gap: 4px; }

@@ -51,6 +51,8 @@ void (async () => {
     for (const [id, department] of [["lost1", "Minning"], ["lost2", "Minning"], ["lost3", "Old smelter"]])
       await Ben_ltkprioritiesService.create({ ben_priorityid: id, ben_statement: `Lost ${id}`, ben_company: "", ben_site: "Weipa", ben_department: department, ben_area: "" } as never);
   }
+  // ?setup=1: places have their ids already
+  if (new URLSearchParams(location.search).get("setup") === "1") await import("../src/store/placeWork").then((m) => m.setUp());
   // ?tab=cadence opens Site cadence (the roster grids, stage 2)
   mountSettings(document.getElementById("host")!, new URLSearchParams(location.search).get("tab") ?? "org");
 })();

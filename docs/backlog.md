@@ -164,9 +164,9 @@ a table, are DELETED. Decided while building:
   (its filters replaced it), so it has no picker.
 
 Seen in the harness by real presses: setup, rename of a department, a
-team and a site, moving, archiving, restoring, both answers to an old
-name, both pickers. NOT seen: a company rename, a site admin's page,
-anything hosted, and how long the setup takes on production's numbers.
+team, a site and the company, moving, archiving, restoring, both answers
+to an old name, both pickers, a site admin's page. NOT seen: anything
+hosted, and how long the setup takes on production's numbers.
 
 Part B's tests follow Part A's in the one round:
 

@@ -86,11 +86,20 @@ export async function renderOrg(
   const touched = new Set<string>();
   let coOwnersTouched = false;
   /** Write-through's outcome, shown at the top of the page after a
-   *  save: the term set followed, or the push is owed. */
+   *  save: the term set followed, or the push is owed. LAID OVER the
+   *  page: a line that pushed it down and went by itself moved the
+   *  buttons under a press. */
   const sayTermPush = (summary: string) => {
     if (summary === "") return;
+    const said = body.querySelector(".app-org-said > div") ?? (() => {
+      const over = el("div", "app-org-said");
+      const lines = el("div");
+      over.appendChild(lines);
+      body.prepend(over);
+      return lines;
+    })();
     const line = el("div", "app-settings-note app-org-termpush", summary);
-    body.prepend(line);
+    said.appendChild(line);
     setTimeout(() => line.remove(), 12000);
   };
   /** What a rename, a move or an archiving came to, in the same place. */
