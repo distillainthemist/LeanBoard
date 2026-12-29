@@ -26,7 +26,8 @@ import type { CaptureRow } from "../../../controls/CaptureCard/types";
 import { cardLabel } from "../../../controls/CardSettings/registry";
 import { nowIso } from "../../../shared/schema/id";
 import { getBoard } from "./boards";
-import { cardRowById, liveRow, newestDocuments, updateOutputJson } from "./cards";
+import { cardRowById, liveRow, newestDocuments } from "./cards";
+import { openStored } from "./openCard";
 import { listInstanceHeads } from "./instances";
 import { ManifestSlot, parseManifest, slotPolicy } from "./mappers";
 
@@ -195,7 +196,7 @@ export async function writeBackRow(
   if (!fresh) return "gone";
   const next = mutateCaptureRowJson(fresh.outputJson, rowId, mutate, nowIso());
   if (next === null) return "gone";
-  await updateOutputJson(docRowGuid, next);
+  await openStored(fresh, "CaptureCard", {}).put({ outputJson: next, tileSvg: null });
   return "ok";
 }
 
@@ -211,9 +212,6 @@ export async function writeBackCanvasField(
 ): Promise<WriteBackResult> {
   const fresh = await cardRowById(docRowGuid);
   if (!fresh) return "gone";
-  await updateOutputJson(
-    docRowGuid,
-    mutateCanvasValueJson(fresh.outputJson, fieldId, value, nowIso())
-  );
+  await openStored(fresh, "CanvasCard", {}).put({ outputJson: mutateCanvasValueJson(fresh.outputJson, fieldId, value, nowIso()), tileSvg: null });
   return "ok";
 }

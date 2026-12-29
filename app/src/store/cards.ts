@@ -7,6 +7,7 @@ import { whenSettled } from "./inflight";
 import { Ben_ltkcarddatasService } from "../generated/services/Ben_ltkcarddatasService";
 import { allWhere, eachTogether, eq, firstWhere, settle } from "./dv";
 import { rowKey } from "./meetingKey";
+import { forCard } from "../../../shared/schema/docMerge";
 import { CardRowLite } from "./tiles";
 
 export interface CardRow {
@@ -22,7 +23,9 @@ function fromRow(row: Ben_ltkcarddatas): CardRow {
     id: row.ben_ltkcarddataid,
     cardId: row.ben_cardid,
     instanceId: row._ben_instance_value ?? "",
-    outputJson: row.ben_outputjson ?? "",
+    // the ONE place a stored document is handed out (two people on one
+    // card, 2026-12-29): every piece has its id before any card reads it
+    outputJson: forCard(row.ben_outputjson ?? ""),
     tileSvg: row.ben_tilesvg ?? "",
   };
 }
@@ -155,30 +158,29 @@ export async function cardRowById(rowGuid: string): Promise<CardRow | null> {
   return result.data ? fromRow(result.data) : null;
 }
 
-/**
- * The rollup's write-back: outputJson ONLY — never the tile svg, which
- * belongs to the source card's own snapshot road (saveCard would clobber
- * it with whatever the rollup held).
- */
-export async function updateOutputJson(rowGuid: string, outputJson: string): Promise<void> {
-  const result = await Ben_ltkcarddatasService.update(rowGuid, {
-    ben_outputjson: outputJson,
-  });
+/** The document exactly as it is stored, its saves' marks with it: what a
+ *  save is laid over (store/openCard.ts). null = the record is gone. It
+ *  never waits for writes to settle: it is part of one. */
+export async function storedDocument(rowGuid: string): Promise<string | null> {
+  const result = await Ben_ltkcarddatasService.get(rowGuid, { select: ["ben_ltkcarddataid", "ben_outputjson"] });
   if (result.success === false) {
-    throw new Error(`Dataverse write failed: ${result.error?.message ?? "unknown error"}`);
+    throw new Error(`Dataverse read failed: ${result.error?.message ?? "unknown error"}`);
   }
+  return result.data ? (result.data.ben_outputjson ?? "") : null;
 }
 
-/** The card's OnChange save: document + fresh tile in one patch. */
+/** Write a card's document, its picture, or both; null leaves that one as
+ *  it is. ONLY `openCard` calls it: a document written without being laid
+ *  over the stored one takes everybody else's work with it. */
 export async function saveCard(
   rowGuid: string,
-  outputJson: string,
-  tileSvg: string
+  outputJson: string | null,
+  tileSvg: string | null
 ): Promise<void> {
   const result = await Ben_ltkcarddatasService.update(rowGuid, {
-    ben_outputjson: outputJson,
+    ...(outputJson !== null ? { ben_outputjson: outputJson } : {}),
     // oversized exports fall back to the default tile rather than failing
-    ben_tilesvg: tileSvg.length <= 190000 ? tileSvg : "",
+    ...(tileSvg !== null ? { ben_tilesvg: tileSvg.length <= 190000 ? tileSvg : "" } : {}),
   });
   // a REFUSED write resolves; until 2026-12-25 nobody looked, and the
   // card said "saved 10:42" over work that was not kept

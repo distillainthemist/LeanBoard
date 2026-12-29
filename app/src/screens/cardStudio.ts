@@ -33,7 +33,8 @@ import { cardMounter } from "../cardRegistry";
 import { appTheme } from "../cardHost";
 import { markDialog, trapFocus } from "../focusTrap";
 import { promptConfirm, promptUnsaved } from "../prompts";
-import { ensureLiveRow, liveRow, saveCard } from "../store/cards";
+import { ensureLiveRow, liveRow } from "../store/cards";
+import { openStored } from "../store/openCard";
 import { appPalettes } from "../store/config";
 import { ManifestSlot } from "../store/mappers";
 import { listPeople } from "../store/people";
@@ -333,7 +334,9 @@ export function openCardStudio(opts: StudioOptions): Promise<StudioResult> {
         if (authorable && pendingDoc !== null) {
           await ensureLiveRow(opts.boardId, opts.slot.cardId, opts.slot.cardType);
           const row = await liveRow(opts.boardId, opts.slot.cardId);
-          if (row) await saveCard(row.id, pendingDoc, pendingSvg || row.tileSvg);
+          // over the record as it stands, from the document the studio opened
+          if (row)
+            await openStored({ ...row, outputJson: baseDoc }, opts.slot.cardType, opts.slot.settings).put({ outputJson: pendingDoc, tileSvg: pendingSvg || null });
         }
         close(then);
       } catch (err) {

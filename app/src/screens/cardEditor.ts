@@ -26,7 +26,6 @@ import { statusChip } from "../../../shared/ui/format";
 import { cardMounter, supportedCardTypes } from "../cardRegistry";
 import { MenuEntry, MenuHandle, openMenu } from "../menu";
 import { guardSave } from "../prompts";
-import { lastWins } from "../saver";
 import { appLeaving, onLeaving } from "../../../shared/ui/leaving";
 import { track } from "../store/inflight";
 import { appTheme, editorHost } from "../cardHost";
@@ -40,8 +39,8 @@ import {
   ensureLiveRow,
   instanceRow,
   liveRow,
-  saveCard,
 } from "../store/cards";
+import { openStored } from "../store/openCard";
 import { getInstance } from "../store/instances";
 import { meetingAt } from "../store/meetingKey";
 import { parseManifest, slotLinkSource, slotPolicy } from "../store/mappers";
@@ -626,8 +625,17 @@ export function mountCardEditor(
       host = editorHost(wrap, { capped: true });
     }
     const rowGuid = row?.id ?? "";
-    // one save of the document at a time, the newest always the last
-    const cardDoc = lastWins((v: { outputJson: string; tileSvg: string }) => saveCard(rowGuid, v.outputJson, v.tileSvg));
+    const saveName = `“${slot.title || cardLabel(slot.cardType)}”`;
+    /** A save of the document is watched: said when made, and when refused. */
+    const watchSave = (save: Promise<void>, retry: () => Promise<void>): void => {
+      // tracked: the board mounting after this view waits for it
+      void guardSave(`card|${rowGuid}`, saveName, track(save), () => track(retry())).then((ok) => {
+        saved.textContent = ok ? `saved ${new Date().toLocaleTimeString()}` : "not saved";
+      });
+    };
+    // one save of the document at a time, the newest always the last, and
+    // each laid over the record as it stands (two people on one card)
+    const cardDoc = row ? openStored(row, slot.cardType, slot.settings, { again: watchSave }) : null;
 
     // The universal "＋ Action" button — a card-LEVEL linked action from
     // every card's title bar (in addition to whatever a card raises from
@@ -727,11 +735,8 @@ export function mountCardEditor(
           who: viewer?.name ?? "",
         },
         onSave: (outputJson, tileSvg) => {
-          if (rowGuid === "") return; // action surfaces have no document row
-          // tracked: the board mounting after this view waits for it
-          void guardSave(`card|${rowGuid}`, `“${slot.title || cardLabel(slot.cardType)}”`, track(cardDoc.put({ outputJson, tileSvg })), () => track(cardDoc.retry())).then((ok) => {
-            saved.textContent = ok ? `saved ${new Date().toLocaleTimeString()}` : "not saved";
-          });
+          if (!cardDoc) return; // action surfaces have no document row
+          watchSave(cardDoc.put({ outputJson, tileSvg }), cardDoc.retry);
         },
         onActions: pushActions,
         // Adopt the frame the board already loaded rather than building our

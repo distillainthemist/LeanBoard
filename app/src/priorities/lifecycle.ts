@@ -39,7 +39,6 @@ import type { Initiative } from "../improvement/initiativeModel";
 import { rememberBoardOrigin } from "../improvement/boardOrigin";
 import { popupTabFor, rememberPopupTab } from "../sessionView";
 import { guardSave, promptChoice, promptConfirm, promptUnsaved } from "../prompts";
-import { lastWins } from "../saver";
 import { initiativeRow, initiativeRowHead, rowRank, yearOfPeriod } from "../improvement/initiativeRow";
 import { offerStepMessage } from "./stepMessage";
 import { openOwn } from "./actionsTabModel";
@@ -471,7 +470,7 @@ async function mountPrimaryCard(
   who: { actor: { whoId: string; who: string }; adminScope: AdminScope; priorityId?: string }
 ): Promise<void> {
   host.appendChild(el("div", "app-cp-muted", "Loading…"));
-  const [{ listInitiatives }, { getBoard }, { parseManifest }, { liveRow, ensureLiveRow, saveCard }, { cardMounter }, { makeInitiativeBinding }, { defaultTheme }, { myRoles, adminOver }, { upsertActions }] = await Promise.all([
+  const [{ listInitiatives }, { getBoard }, { parseManifest }, { liveRow, ensureLiveRow }, { cardMounter }, { makeInitiativeBinding }, { defaultTheme }, { myRoles, adminOver }, { upsertActions }] = await Promise.all([
     import("../store/initiatives"),
     import("../store/boards"),
     import("../store/mappers"),
@@ -540,7 +539,9 @@ async function mountPrimaryCard(
     const card = el("div", `app-cp-ov-chartercard${cardType === "MetricsCard" ? " app-cp-ov-chartercard-scroll" : ""}`);
     host.appendChild(card);
     const rowId = row?.id ?? "";
-    const cardDoc = lastWins((v: { outputJson: string; tileSvg: string }) => saveCard(rowId, v.outputJson, v.tileSvg));
+    const { openStored } = await import("../store/openCard");
+    const watchSave = (save: Promise<void>, retry: () => Promise<void>): void => void guardSave(`card|${rowId}`, `“${slot.title || cardType}”`, save, retry);
+    const cardDoc = row ? openStored(row, cardType, slot.settings, { again: watchSave }) : null;
     mounter({
       host: card,
       title,
@@ -558,8 +559,8 @@ async function mountPrimaryCard(
       sources: [],
       viewer: who.actor,
       onSave: (outputJson, tileSvg) => {
-        if (!canEdit || rowId === "") return;
-        void guardSave(`card|${rowId}`, `“${slot.title || cardType}”`, cardDoc.put({ outputJson, tileSvg }), cardDoc.retry);
+        if (!canEdit || !cardDoc) return;
+        watchSave(cardDoc.put({ outputJson, tileSvg }), cardDoc.retry);
       },
       onTile: () => undefined,
       onActions: (actions) => {

@@ -205,10 +205,11 @@ const client = {
     const at = t.findIndex((r) => r[pk(name)] === id);
     if (at >= 0) t.splice(at, 1);
   },
-  async retrieveRecordAsync(name: string, id: string) {
+  async retrieveRecordAsync(name: string, id: string, options?: { select?: string[] }) {
     await wait();
     const row = rowsOf(name).find((r) => r[pk(name)] === id);
-    return row ? ok({ ...row }) : { success: false as const, error: { message: `No ${name} row ${id}` } };
+    const cols = options?.select;
+    return row ? ok(Object.fromEntries(Object.entries(row).filter(([k]) => !cols || cols.length === 0 || k === pk(name) || cols.includes(k)))) : { success: false as const, error: { message: `No ${name} row ${id}` } };
   },
   async retrieveMultipleRecordsAsync(name: string, options?: { filter?: string; select?: string[]; orderBy?: string[]; top?: number; count?: boolean }) {
     await wait();
