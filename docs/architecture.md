@@ -1252,7 +1252,12 @@ are on its row (`ben_ltkboard.ben_area`, `ben_team`).
 `ben_rosterpatterns`) each have an identity (`patternIdAt` in
 `shared/schema/teamRosters.ts`: the stored id, or one from the
 pattern's position until its first save) and a list of PLACES in
-rotation order (stored under `crews`, the key every build reads). A
+rotation order (stored under `crews`, the key every build reads). Each
+place has an IDENTITY beside its name (`places`, 2026-12-29: id, name,
+the names it had before; `shared/schema/namedIds.ts`), and a team holds
+its place's id beside the name (`TeamDef.placeId`): `teamsOnPlaces`,
+applied where the teams are read (`allSiteTeams`), puts each team on its
+place under the name of today, so a rename moves nobody. A
 team takes one pattern and one place, or none. Each pattern's grid —
 areas down, places across — is where a team's roster is set
 (`screens/rosterGrid.ts`).

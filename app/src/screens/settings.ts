@@ -29,7 +29,8 @@ import { bootFail, showLoading } from "../loading";
 import { setLeaveGuard } from "../navGuard";
 import { confirmRemoval, guardSave, promptConfirm, promptText, promptUnsaved } from "../prompts";
 import { newId } from "../../../shared/schema/id";
-import { followSitePatternInBlob, patternIdAt, placesOf, teamsAfterPatternRemoved } from "../../../shared/schema/teamRosters";
+import { nameKey, NamedThing, retyped } from "../../../shared/schema/namedIds";
+import { followSitePatternInBlob, patternIdAt, PLACE_PREFIX, placeIds, placesOf, placesWithIds, teamsAfterPatternRemoved, teamsOnPlaces } from "../../../shared/schema/teamRosters";
 import { TeamDef, teamsOf } from "../../../shared/schema/teams";
 import { currentViewer, detectHost } from "../runtime";
 import { EmulatedRole, effectivePerson, setViewAsRole, viewAsRole } from "../viewAs";
@@ -2340,6 +2341,10 @@ async function renderSiteCadence(
       pattern: string;
       baseDate: string;
       crews: string; // the rotation's PLACES, as a CSV; stored as an array under `crews`
+      /** Those places with their identities, as last settled: what is
+       *  typed is laid over them (`placesNow`), so a place renamed in
+       *  its box keeps its teams (2026-12-29). */
+      named: NamedThing[];
       dayStart: string; // day shift start "HH:MM"; nights assumed +12h
     }
     let patterns: RosterPatternRow[] = [];
@@ -2352,6 +2357,7 @@ async function renderSiteCadence(
           pattern: typeof o.pattern === "string" ? o.pattern : "",
           baseDate: typeof o.baseDate === "string" ? o.baseDate : "",
           crews: Array.isArray(o.crews) ? o.crews.map(String).join(", ") : "",
+          named: placesWithIds(Array.isArray(o.crews) ? placesOf(o.crews.map(String).join(",")) : [], o.places),
           dayStart:
             typeof o.dayStart === "string"
               ? o.dayStart
@@ -2363,6 +2369,16 @@ async function renderSiteCadence(
     } catch {
       /* fresh */
     }
+
+    /** A new place keeps the id it was first given while it is typed. */
+    const newPlaces = new Map<string, string>();
+    const placesNow = (p: RosterPatternRow): NamedThing[] =>
+      retyped(PLACE_PREFIX, p.named, placesOf(p.crews), (name) => {
+        const k = `${p.id}\n${nameKey(name)}`;
+        const id = newPlaces.get(k) ?? newId("pl");
+        newPlaces.set(k, id);
+        return id;
+      });
 
     // --- site settings ---
     pane.appendChild(sectionTitle("Site settings"));
@@ -2425,9 +2441,10 @@ async function renderSiteCadence(
           rosterUi.buildRosterGrid({
             patternId: pat.id,
             places: placesOf(pat.crews),
+            placeIds: placeIds(placesNow(pat)),
             patternIds,
             canEdit,
-            teams: () => teams,
+            teams: () => teamsOnPlaces(teams, patterns.map((x) => ({ id: x.id, named: placesNow(x) }))),
             setTeams,
             areas: siteAreas,
             shown,
@@ -2522,6 +2539,8 @@ async function renderSiteCadence(
           pat.crews = v;
           drawRosters();
         });
+        // what was typed is settled once the box is left
+        placesInput.addEventListener("change", () => (pat.named = placesNow(pat)));
         grid.append(
           field(
             "Pattern",
@@ -2547,7 +2566,7 @@ async function renderSiteCadence(
       if (canEdit) {
         const add = el("button", "app-org-add", "\uFF0B Add roster pattern") as HTMLButtonElement;
         add.addEventListener("click", () => {
-          patterns.push({ id: newId("rp"), name: "", pattern: "", baseDate: "", crews: "", dayStart: "" });
+          patterns.push({ id: newId("rp"), name: "", pattern: "", baseDate: "", crews: "", named: [], dayStart: "" });
           drawPatterns();
           ctx.markDirty();
         });
@@ -2646,6 +2665,7 @@ async function renderSiteCadence(
                 pattern: p.pattern.trim(),
                 baseDate: p.baseDate,
                 crews: placesOf(p.crews),
+                places: placesNow(p),
                 dayStart: p.dayStart,
               }))
           ),

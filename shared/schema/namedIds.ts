@@ -85,7 +85,7 @@ export function named(id: string, name: string, was: readonly string[] = []): Re
  *  which are the same things. The same word is the same thing wherever
  *  it moved to; of what is left, a word standing where an old one stood
  *  is that one reworded; anything else is new. */
-export function retyped(prefix: string, before: readonly NamedThing[], names: readonly string[], mint: () => string): NamedThing[] {
+export function retyped(prefix: string, before: readonly NamedThing[], names: readonly string[], mint: (name: string) => string): NamedThing[] {
   const ids = idsOf(prefix, before);
   const used = new Set<number>();
   const from = names.map((n) => {
@@ -99,7 +99,7 @@ export function retyped(prefix: string, before: readonly NamedThing[], names: re
       at = i;
       used.add(i);
     }
-    return at < 0 ? named(mint(), n.trim()) : named(ids[at], n.trim(), wasAfter(before[at].was, before[at].name, n));
+    return at < 0 ? named(mint(n.trim()), n.trim()) : named(ids[at], n.trim(), wasAfter(before[at].was, before[at].name, n));
   });
 }
 

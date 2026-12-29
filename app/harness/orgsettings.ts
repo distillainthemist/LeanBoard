@@ -2,10 +2,13 @@
 // priorities.html): the tree with its fifth level, an area's TEAMS
 // (2026-12-15, cards proposal piece 1, stage 1).
 //   ?as=u2   sign in as someone else
+//   ?rosters=1   a pattern and four teams as they were stored before a
+//                place had an id (2026-12-29): rename one in Places
 import "../src/style.css";
 import { detectHost } from "../src/runtime";
 import { seed } from "./prioritiesSeed";
 import { mountSettings } from "../src/screens/settings";
+import { saveSiteDepartments, saveSiteSettings, saveSiteTeams } from "../src/store/config";
 import { Ben_ltkboardsService } from "../src/generated/services/Ben_ltkboardsService";
 
 void (async () => {
@@ -30,6 +33,16 @@ void (async () => {
     } as never);
   await meeting("m-sos", "Start of shift", "2D-2N-4O");
   await meeting("m-old", "Old huddle", "7D-7O");
+  if (new URLSearchParams(location.search).get("rosters") === "1") {
+    await saveSiteDepartments("Weipa", JSON.stringify([{ department: "Mining", areas: ["Pit"] }, { department: "Processing", areas: ["Wash plant"] }]));
+    await saveSiteSettings("Weipa", {
+      timezone: "",
+      accent: "",
+      rosterPatternsJson: JSON.stringify([{ id: "rp1", name: "4-crew rotating", pattern: "2D-2N-4O", baseDate: "2026-01-05", crews: ["A", "B", "C", "D"], dayStart: "06:00" }]),
+    });
+    const t = (area: string, team: string, place: string) => ({ department: area === "Pit" ? "Mining" : "Processing", area, team, owners: [], pattern: "rp1", place });
+    await saveSiteTeams("Weipa", [t("Pit", "Red", "A"), t("Pit", "Blue", "B"), t("Pit", "Green", "C"), t("Pit", "Gold", "D"), t("Wash plant", "Night owls", "C")]);
+  }
   // ?tab=cadence opens Site cadence (the roster grids, stage 2)
   mountSettings(document.getElementById("host")!, new URLSearchParams(location.search).get("tab") ?? "org");
 })();

@@ -1,6 +1,7 @@
 // A team's roster (cards proposal 2026-12-15, piece 1, stage 2).
 import { describe, expect, it } from "vitest";
-import { TeamDef } from "../../../shared/schema/teams";
+import { parseTeams, serializeTeams, TeamDef } from "../../../shared/schema/teams";
+import { retyped } from "../../../shared/schema/namedIds";
 import { buildMeetingSection, parseMeetingInfo } from "../../../shared/schema/meeting";
 import {
   areaKey,
@@ -13,6 +14,10 @@ import {
   followSitePatternInBlob,
   LibraryPattern,
   patternIdAt,
+  PLACE_PREFIX,
+  placeIds,
+  placesWithIds,
+  teamsOnPlaces,
   placeOnPattern,
   sitePatternFor,
   storedParticipantCrews,
@@ -43,15 +48,15 @@ const PLACES = ["A", "B", "C", "D"];
 describe("a site's patterns", () => {
   it("reads a pattern stored before it had an identity, and its crews as places", () => {
     const [p] = parseSitePatterns(JSON.stringify([{ name: "4-crew", pattern: "2D-2N-4O", baseDate: "2026-01-05", crews: ["A", "B", " C ", "a"], dayStart: "06:00" }]));
-    expect(p).toEqual({ id: "rp-first-0", name: "4-crew", pattern: "2D-2N-4O", baseDate: "2026-01-05", places: ["A", "B", "C"], dayStart: "06:00" });
+    expect(p).toEqual({ id: "rp-first-0", name: "4-crew", pattern: "2D-2N-4O", baseDate: "2026-01-05", places: ["A", "B", "C"], named: [{ name: "A" }, { name: "B" }, { name: "C" }], dayStart: "06:00" });
   });
   it("keeps the identity, and stores the places under the key every build reads", () => {
-    const stored = JSON.parse(serializeSitePatterns([{ id: "rp1", name: " Days ", pattern: "5D-2O", baseDate: "", places: ["1", "2"], dayStart: "" }]));
-    expect(stored).toEqual([{ id: "rp1", name: "Days", pattern: "5D-2O", baseDate: "", crews: ["1", "2"], dayStart: "" }]);
+    const stored = JSON.parse(serializeSitePatterns([{ id: "rp1", name: " Days ", pattern: "5D-2O", baseDate: "", places: ["1", "2"], named: [{ id: "p1", name: "1" }, { id: "p2", name: "2" }], dayStart: "" }]));
+    expect(stored).toEqual([{ id: "rp1", name: "Days", pattern: "5D-2O", baseDate: "", crews: ["1", "2"], places: [{ id: "p1", name: "1" }, { id: "p2", name: "2" }], dayStart: "" }]);
     expect(parseSitePatterns(JSON.stringify(stored))[0].id).toBe("rp1");
   });
   it("does not keep a blank card, and never throws on bad text", () => {
-    expect(serializeSitePatterns([{ id: "x", name: "", pattern: "", baseDate: "", places: [], dayStart: "" }])).toBe("[]");
+    expect(serializeSitePatterns([{ id: "x", name: "", pattern: "", baseDate: "", places: [], named: [], dayStart: "" }])).toBe("[]");
     expect(parseSitePatterns("{not json")).toEqual([]);
     expect(parseSitePatterns(null)).toEqual([]);
   });
@@ -391,5 +396,51 @@ describe("the teams a meeting covers, and their people attending (O-4c)", () => 
     expect(section.teamsAttend).toBe(true);
     // a meeting whose only attendees come through its teams is still a meeting with settings
     expect(parseMeetingInfo(blob({ teamsAttend: true }))).not.toBeNull();
+  });
+});
+
+describe("a place keeps its teams when it is renamed (2026-12-29)", () => {
+  const onC = team("Ops", "Bake", "Green", "rot", "C");
+  const before = placesWithIds(["A", "B", "C", "D"], undefined);
+  const mint = (n: string) => `pl-${n}`;
+  const pattern = (named: ReturnType<typeof placesWithIds>) => [{ id: "rot", named }];
+
+  it("a team saved before places had ids follows the rename", () => {
+    const now = retyped(PLACE_PREFIX, before, ["A", "B", "Blue", "D"], mint);
+    const [t] = teamsOnPlaces([onC], pattern(now));
+    expect(t.place).toBe("Blue");
+    expect(t.placeId).toBe("p:c");
+    expect(rosterGrid("rot", now.map((p) => p.name), [t], AREAS)[0].strays).toEqual([]);
+  });
+  it("the id is saved with the team and read back", () => {
+    const [t] = teamsOnPlaces([onC], pattern(before));
+    expect(parseTeams(serializeTeams([t]))[0].placeId).toBe("p:c");
+  });
+  it("a new place under an old name does not take the team that has an id", () => {
+    const renamed = retyped(PLACE_PREFIX, before, ["A", "B", "Blue", "D"], mint);
+    const again = retyped(PLACE_PREFIX, renamed, ["A", "B", "Blue", "D", "C"], mint);
+    const old = { ...onC, placeId: "p:c" };
+    const fresh = { ...team("Ops", "Bake", "New", "rot", "C"), placeId: "pl-C" };
+    expect(teamsOnPlaces([old, fresh], pattern(again)).map((t) => t.place)).toEqual(["Blue", "C"]);
+    expect(new Set(placeIds(again)).size).toBe(5);
+  });
+  it("places put in another order move no team", () => {
+    const now = retyped(PLACE_PREFIX, before, ["C", "A", "D", "B"], mint);
+    expect(teamsOnPlaces([onC], pattern(now))[0].place).toBe("C");
+  });
+  it("a team on a place that was taken out keeps the name it had", () => {
+    const now = retyped(PLACE_PREFIX, before, ["A", "B"], mint);
+    expect(teamsOnPlaces([onC], pattern(now))).toEqual([onC]);
+  });
+  it("a rename made by an older build, which keeps the names alone, is followed", () => {
+    const stored = [{ id: "p:a", name: "A" }, { id: "p:b", name: "B" }, { id: "p:c", name: "C" }];
+    const now = placesWithIds(["A", "B", "Blue"], stored);
+    expect(teamsOnPlaces([onC], pattern(now))[0].place).toBe("Blue");
+  });
+  it("moving a team, or taking it off, never leaves the old place's id on it", () => {
+    const has = { ...onC, placeId: "p:c" };
+    expect(setRoster([has], "Ops", "Bake", "Green", "rot", "A", "p:a")[0]).toMatchObject({ place: "A", placeId: "p:a" });
+    expect(clearRoster([has], "Ops", "Bake", "Green")[0]).not.toHaveProperty("placeId");
+    expect(teamsAfterPatternRemoved([has], "rot")[0]).not.toHaveProperty("placeId");
   });
 });

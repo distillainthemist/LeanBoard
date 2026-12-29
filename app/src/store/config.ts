@@ -5,7 +5,7 @@
 import { seenRecord } from "../help/dot";
 import { companyKey, orgKey, orgRef } from "../../../shared/schema/orgAddress";
 import { parseTeams, serializeTeams, TeamDef } from "../../../shared/schema/teams";
-import { patternIdAt } from "../../../shared/schema/teamRosters";
+import { parseSitePatterns, patternIdAt, teamsOnPlaces } from "../../../shared/schema/teamRosters";
 import { bumpChange, memoRead, writing } from "./changes";
 import type { Ben_ltksitesettingses } from "../generated/models/Ben_ltksitesettingsesModel";
 import { Ben_ltksitesettingsesService } from "../generated/services/Ben_ltksitesettingsesService";
@@ -512,12 +512,16 @@ export async function siteSettings(site: string): Promise<SiteSettings> {
 
 export async function saveSiteSettings(site: string, s: SiteSettings): Promise<void> {
   // "rosters" AND "boards": a meeting's roster is read from here, so a
-  // changed pattern must reach the boards already cached
+  // changed pattern must reach the boards already cached — and "teams",
+  // which are read on the pattern's places as they are named today
   await writing(
     "rosters",
     writing(
-      "boards",
-      putSettings(site, { ben_timezone: s.timezone, ben_accent: s.accent, ben_rosterpatterns: s.rosterPatternsJson })
+      "teams",
+      writing(
+        "boards",
+        putSettings(site, { ben_timezone: s.timezone, ben_accent: s.accent, ben_rosterpatterns: s.rosterPatternsJson })
+      )
     )
   );
 }
@@ -641,7 +645,9 @@ export async function saveProtectedTimes(site: string, timesJson: string): Promi
 // the shape every build reads, so a build from before teams sees none.
 
 /** Every real site's teams in one read. */
-/** Cached (60 s, topic "teams"): a rostered meeting read asks. */
+/** Cached (60 s, topic "teams"): a rostered meeting read asks. Each team
+ *  is on its roster's place under the place's name of today
+ *  (`teamsOnPlaces`), so no reader after this knows of a rename. */
 export function allSiteTeams(): Promise<Record<string, TeamDef[]>> {
   return memoRead("teams", "all", allSiteTeamsUncached);
 }
@@ -650,7 +656,7 @@ async function allSiteTeamsUncached(): Promise<Record<string, TeamDef[]>> {
   const rows = await settingsRows();
   const out: Record<string, TeamDef[]> = {};
   for (const r of rows) {
-    if (r.ben_site && r.ben_site !== APP_ROW) out[r.ben_site] = parseTeams(r.ben_teams ?? "");
+    if (r.ben_site && r.ben_site !== APP_ROW) out[r.ben_site] = teamsOnPlaces(parseTeams(r.ben_teams ?? ""), parseSitePatterns(r.ben_rosterpatterns));
   }
   return out;
 }

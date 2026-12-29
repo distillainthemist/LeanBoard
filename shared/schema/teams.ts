@@ -33,6 +33,9 @@ export interface TeamDef {
   pattern: string;
   /** Its place in that pattern's rotation ("A"); "" with no roster. */
   place: string;
+  /** WHICH place that is, whatever it is called now (2026-12-29,
+   *  `teamsOnPlaces`). Absent on a team not saved since. */
+  placeId?: string;
 }
 
 export const TEAM_NAME_MAX = 100;
@@ -74,7 +77,8 @@ export function parseTeams(raw: string | null | undefined): TeamDef[] {
       }
     }
     const pattern = str(o.pattern);
-    out.push({ department, area, team, owners, pattern, place: pattern === "" ? "" : str(o.place) });
+    const placeId = pattern === "" ? "" : str(o.placeId);
+    out.push({ department, area, team, owners, pattern, place: pattern === "" ? "" : str(o.place), ...(placeId !== "" ? { placeId } : {}) });
   }
   return out;
 }

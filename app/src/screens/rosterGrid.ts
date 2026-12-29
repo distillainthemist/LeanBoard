@@ -13,6 +13,7 @@
 // that resets itself after acting reads as a fault even when it works.
 
 import { el } from "../../../shared/ui/dom";
+import { lostWordsList } from "../../../shared/ui/lostWords";
 import { openMenu } from "../menu";
 import { TeamDef } from "../../../shared/schema/teams";
 import {
@@ -31,6 +32,8 @@ import {
 export interface RosterGridDeps {
   patternId: string;
   places: string[];
+  /** Those places' ids, in the same order (teamRosters `placeIds`). */
+  placeIds: string[];
   /** Every pattern of the site, by id — to know who has no roster. */
   patternIds: string[];
   canEdit: boolean;
@@ -56,6 +59,10 @@ export function rosterStatus(teams: number, gaps: number, meetings = 0): string 
   if (gaps > 0) parts.push(plural(gaps, "place has", "places have") + " no team");
   return parts.join(" \u00b7 ");
 }
+
+/** A team on a place its pattern no longer has, in words. */
+export const straySays = (area: string, s: { team: string; place: string }): string =>
+  s.place === "" ? `${area} \u00b7 ${s.team} has no place on this roster.` : `${area} \u00b7 ${s.team} is on \u201C${s.place}\u201D, which is no longer a place.`;
 
 export function buildRosterGrid(d: RosterGridDeps): HTMLElement {
   const box = el("div", "app-roster");
@@ -102,13 +109,16 @@ export function buildRosterGrid(d: RosterGridDeps): HTMLElement {
   }
   box.appendChild(bar);
 
+  const move = (r: AreaRef, team: string, patternId: string, place: string, placeId: string) => {
+    d.shown.add(areaKey(r));
+    d.setTeams(setRoster(d.teams(), r.department, r.area, team, patternId, place, placeId));
+    d.redraw();
+  };
   if (rows.length > 0) {
-    const strays = rows.some((r) => r.strays.length > 0);
     const table = el("table", "app-roster-grid");
     const head = el("tr");
     head.appendChild(el("th", "app-roster-area", "Area"));
     for (const p of d.places) head.appendChild(el("th", "", p));
-    if (strays) head.appendChild(el("th", "", "Not a place"));
     table.appendChild(head);
 
     const chip = (r: AreaRef, team: string, label: string): HTMLElement => {
@@ -131,7 +141,7 @@ export function buildRosterGrid(d: RosterGridDeps): HTMLElement {
       const tr = el("tr");
       tr.appendChild(el("th", "app-roster-area", `${r.department} › ${r.area}`));
       const free = teamsToPlace(d.teams(), r, d.patternIds);
-      for (const cell of r.cells) {
+      for (const [at, cell] of r.cells.entries()) {
         const td = el("td", cell.teams.length === 0 ? "app-roster-gap" : "");
         for (const t of cell.teams) td.appendChild(chip(r, t, t));
         // an empty place a person can fill shows the button alone, on the
@@ -148,7 +158,7 @@ export function buildRosterGrid(d: RosterGridDeps): HTMLElement {
               free.map((t) => ({
                 label: t,
                 run: () => {
-                  d.setTeams(setRoster(d.teams(), r.department, r.area, t, d.patternId, cell.place));
+                  d.setTeams(setRoster(d.teams(), r.department, r.area, t, d.patternId, cell.place, d.placeIds[at]));
                   d.redraw();
                 },
               }))
@@ -158,17 +168,28 @@ export function buildRosterGrid(d: RosterGridDeps): HTMLElement {
         }
         tr.appendChild(td);
       }
-      if (strays) {
-        const td = el("td");
-        for (const s of r.strays) td.appendChild(chip(r, s.team, `${s.team} (${s.place === "" ? "no place" : s.place})`));
-        tr.appendChild(td);
-      }
       table.appendChild(tr);
     }
     // a pattern of many places on a narrow screen scrolls here, never the page
     const scroller = el("div", "app-roster-scroll");
     scroller.appendChild(table);
     box.appendChild(scroller);
+    // a team whose place was taken out of the pattern, and what to do
+    // about it (2026-12-29; it was a column, "Not a place", which said
+    // so and offered nothing)
+    const lost = lostWordsList(
+      rows.flatMap((r) =>
+        r.strays.map((s) => ({
+          says: straySays(r.area, s),
+          choices: [
+            ...d.places.map((p, at) => ({ label: p, run: () => move(r, s.team, d.patternId, p, d.placeIds[at]) })),
+            { label: "No roster", run: () => move(r, s.team, "", "", "") },
+          ],
+        }))
+      ),
+      d.canEdit ? openMenu : null
+    );
+    if (lost) box.appendChild(lost);
   }
   return box;
 }

@@ -18,6 +18,7 @@
 //
 // Pure: no DOM, no store.
 
+import { findNamed, firstId, identityOf, idsOf, NamedThing, retyped } from "./namedIds";
 import { TeamDef } from "./teams";
 
 /** A pattern's identity: the one stored with it, or — for a pattern
@@ -38,6 +39,10 @@ export interface SitePattern {
   baseDate: string;
   /** The rotation's places, in order (stored as `crews`). */
   places: string[];
+  /** The same places, each with its identity (stored beside `crews` as
+   *  `places`, 2026-12-29): a team stays on its place when it is
+   *  renamed. */
+  named: NamedThing[];
   dayStart: string;
 }
 
@@ -55,6 +60,38 @@ export function placesOf(csv: string): string[] {
   return out;
 }
 
+export const PLACE_PREFIX = "p";
+
+/** A pattern's places with their identities. `crews` are the names, and
+ *  they decide: a build from before 2026-12-29 saves those alone, and
+ *  drops the identities or leaves them behind the names. */
+export function placesWithIds(crews: readonly string[], stored: unknown): NamedThing[] {
+  const kept: NamedThing[] = (Array.isArray(stored) ? stored : []).flatMap((x) => {
+    const o = x && typeof x === "object" ? (x as Record<string, unknown>) : {};
+    return str(o.name) === "" ? [] : [{ ...identityOf(o), name: str(o.name) }];
+  });
+  if (kept.length === crews.length && kept.every((k, i) => k.name === crews[i])) return kept;
+  // laid over nothing, a name has no id of its own yet: `placeIds` makes it
+  return kept.length === 0 ? crews.map((name) => ({ name })) : retyped(PLACE_PREFIX, kept, crews, (name) => firstId(PLACE_PREFIX, name));
+}
+
+/** Each place's id, stored or made from its name. */
+export const placeIds = (places: readonly NamedThing[]): string[] => idsOf(PLACE_PREFIX, places);
+
+/** A site's teams, each on its place under the name the place has TODAY.
+ *  Applied where the teams are read (store/config.ts `allSiteTeams`), so
+ *  every reader after it compares names, as it always did. A team whose
+ *  place its pattern does not have keeps the name it had: a stray. */
+export function teamsOnPlaces(teams: TeamDef[], patterns: readonly { id: string; named: NamedThing[] }[]): TeamDef[] {
+  return teams.map((t) => {
+    if (t.pattern === "") return t;
+    const p = patterns.find((x) => x.id === t.pattern);
+    if (!p) return t;
+    const at = findNamed(PLACE_PREFIX, p.named, { id: t.placeId, name: t.place });
+    return at < 0 ? t : { ...t, place: p.named[at].name, placeId: placeIds(p.named)[at] };
+  });
+}
+
 /** A site's patterns from their stored JSON; never throws. */
 export function parseSitePatterns(raw: string | null | undefined): SitePattern[] {
   let arr: unknown;
@@ -68,12 +105,14 @@ export function parseSitePatterns(raw: string | null | undefined): SitePattern[]
   for (const [index, item] of arr.entries()) {
     if (!item || typeof item !== "object") continue;
     const o = item as Record<string, unknown>;
+    const places = Array.isArray(o.crews) ? placesOf(o.crews.map(String).join(",")) : [];
     out.push({
       id: patternIdAt(o.id, index),
       name: str(o.name),
       pattern: str(o.pattern),
       baseDate: str(o.baseDate),
-      places: Array.isArray(o.crews) ? placesOf(o.crews.map(String).join(",")) : [],
+      places,
+      named: placesWithIds(places, o.places),
       dayStart: str(o.dayStart) || (Array.isArray(o.handovers) ? str(o.handovers[0]) : ""),
     });
   }
@@ -86,7 +125,7 @@ export function serializeSitePatterns(list: SitePattern[]): string {
   return JSON.stringify(
     list
       .filter((p) => p.name.trim() !== "" || p.pattern.trim() !== "")
-      .map((p) => ({ id: p.id, name: p.name.trim(), pattern: p.pattern.trim(), baseDate: p.baseDate, crews: p.places, dayStart: p.dayStart }))
+      .map((p) => ({ id: p.id, name: p.name.trim(), pattern: p.pattern.trim(), baseDate: p.baseDate, crews: p.places, places: p.named, dayStart: p.dayStart }))
   );
 }
 
@@ -107,9 +146,15 @@ export function unrostered(teams: TeamDef[], patternIds: string[]): TeamDef[] {
 }
 
 /** Put a team on a pattern's place (or move it there). */
-export function setRoster(teams: TeamDef[], department: string, area: string, team: string, patternId: string, place: string): TeamDef[] {
-  return teams.map((t) => (sameTeam(t, department, area, team) ? { ...t, pattern: patternId, place: patternId === "" ? "" : place } : t));
+export function setRoster(teams: TeamDef[], department: string, area: string, team: string, patternId: string, place: string, placeId = ""): TeamDef[] {
+  return teams.map((t) => (sameTeam(t, department, area, team) ? onPlace(t, patternId, place, placeId) : t));
 }
+
+const onPlace = (t: TeamDef, pattern: string, place: string, placeId: string): TeamDef => {
+  const { placeId: _was, ...rest } = t;
+  void _was;
+  return { ...rest, pattern, place: pattern === "" ? "" : place, ...(pattern !== "" && placeId !== "" ? { placeId } : {}) };
+};
 
 /** Take a team off its roster. */
 export function clearRoster(teams: TeamDef[], department: string, area: string, team: string): TeamDef[] {
@@ -118,7 +163,7 @@ export function clearRoster(teams: TeamDef[], department: string, area: string, 
 
 /** A pattern removed: its teams have no roster. */
 export function teamsAfterPatternRemoved(teams: TeamDef[], patternId: string): TeamDef[] {
-  return teams.map((t) => (onPattern(t, patternId) ? { ...t, pattern: "", place: "" } : t));
+  return teams.map((t) => (onPattern(t, patternId) ? onPlace(t, "", "", "") : t));
 }
 
 export interface AreaRef {
