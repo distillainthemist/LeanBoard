@@ -8,7 +8,7 @@ stay the design detail; this is the queue.
 ## Released in v0.115.0 (2026-12-29)
 
 **The data review's step 2, and the end to end review's groups A and
-B.** SOLUTION-CARRYING: one table, two columns, six keys. What it
+B.** SOLUTION-CARRYING: one table, two columns, five keys. What it
 carried is in `release-record.md`. What it LEFT:
 
 - **Owed by Ben in production:** import the managed solution first; then
@@ -23,6 +23,11 @@ carried is in `release-record.md`. What it LEFT:
 - **Not decided:** the data review's step 3 (R3, R5, R7, S4, S5). A
   board's first two rounds of reads could go together, about 0.2 s on
   dev: not proposed until production is measured.
+- **Not known:** the exported solution lists a key's columns by name
+  (`ben_actionid` before `ben_boardid`), not in the order of
+  `data/schema.mjs`. Whether Dataverse's index follows that order is not
+  known; if it does, a look-up by board, initiative or person is right but
+  no faster. Production's load lists are the evidence.
 - **Next, recommended to Ben:** two people editing one card at the same
   time ("To do", below): the cards kept in one record.
 
@@ -75,7 +80,7 @@ against the code and Microsoft's pages first, and the plan changed:
 | 3 | Keys for looking up by board, meeting and initiative (S2) | **(1), the keys** (Ben, 2026-12-29: "Add the two action keys now"). THE WALK IS CLOSED; all three are built before anything is tested. The two put to him: (1) two keys on the actions table, board + action id and initiative + action id, which nothing old can break since the action id is filled and unique; meetings and cards get theirs from item 1's key, led by the board; (2) left out until production is seen to be slow. No backfill either way |
 
 **Built 2026-12-29.** On dev the same day, checked by `verify-schema.mjs`:
-all six new keys `Active` over the old rows, so an empty value does not
+all five new keys `Active` over the old rows, so an empty value does not
 clash and no old record is filled in; the filter through the actions'
 people is answered. The harness's Dataverse now refuses a second row of a
 key. Decided while building:

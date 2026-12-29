@@ -142,8 +142,9 @@ text stood in `CLAUDE.md` until 2026-12-10 and is unchanged from it.
   kept; and on a phone the hub's tabs stand on two rows, every tab on
   show (Ben, during test 8).
   WHAT PRODUCTION DOES. Import the managed solution FIRST, then install
-  the app, then look that the new keys read Active (Power Apps, the
-  table, Keys), then "Lock every older build": an older build writes
+  the app, then look that the five new keys read Active (Power
+  Apps, the table, Keys: two on `ben_ltkaction`, one each on
+  `ben_ltkactionperson`, `ben_ltkboardinstance` and `ben_ltkcarddata`), then "Lock every older build": an older build writes
   neither the meeting's key nor who is on an action. No SharePoint
   step. The table of who is on which action fills itself, for each
   person at their first visit. Skipping v0.114.0 is fine: this holds it.
@@ -158,6 +159,13 @@ text stood in `CLAUDE.md` until 2026-12-10 and is unchanged from it.
   Fault tree, Risk matrix and Heatmap.
   MEASURED ON DEV, the first hosted figures: Home 0.4 s, a ritual's
   board 0.6 s.
+  THE WORKFLOW: green, with the check that the managed solution carries
+  the tag's app; three assets, `LeanBoardApp_v0.115.0.zip`,
+  `LeanBoardUtilitiesApp_v0.115.0.zip`, `LeanBoard_v0.115.0_managed.zip`;
+  the managed solution was opened and holds the table, both columns and
+  the five keys. Dev held the tag's own build before the tag was pushed;
+  the first push to it was refused by Microsoft's service (502, exit 0)
+  and the second went in.
   v0.114.0 (2026-12-29, SOLUTION-CARRYING: one column WIDENED,
   `ben_manifestjson` on `ben_ltkboardinstance`, 100,000 to 1,048,576
   characters; no new column or table; Utilities unchanged. Cut at Ben's
