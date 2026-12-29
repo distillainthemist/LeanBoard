@@ -45,7 +45,7 @@ against the code and Microsoft's pages first, and the plan changed:
 | # | Item | Decided |
 |---|---|---|
 | 1 | One record of a meeting; what to do with doubles already made | **Shown, as a row of their own marked "Second record"** (Ben, 2026-12-29: "Show them as a second record", over merging them and leaving them hidden). Nothing is deleted. With it, settled while building: the database refuses a second record of one planned meeting (board, day, and shift where shiftly), the second person is given the first one's; a move onto a day that has one is refused in words |
-| 2 | Finding a person's actions (S1) | |
+| 2 | Finding a person's actions (S1) | put to Ben 2026-12-29: (1) a table of who is on which action, filled for each person at their first visit and checked quietly once a week by the old search; (2) the search kept, completed actions left out; (3) production's count first. The table holds NO status: the canvas app closes an action without LeanBoard, and a copy of the status would then be wrong. How far back completed actions come (the hub's Done chip holds them all) is a choice of its own, after this one |
 | 3 | Keys for looking up by board, meeting and initiative (S2) | |
 
 ## Record, released in v0.114.0: work that could be lost, and the data review (Ben, 2026-12-25 and 29)
