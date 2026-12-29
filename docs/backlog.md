@@ -221,7 +221,7 @@ nothing is built until it is decided; then one push and one test round.**
 |---|---|---|
 | 1 | Phone filters on Priorities and Documents (15) | **Folded into one line** (Ben, 2026-12-29: "Fold them all into one line", over keeping the organisation out, and leaving it). The line names what is in view ("Weipa · 2026 · Active · All pillars"), a press opens today's selects in place and folds them again; folded on every arrival. The search box and "Field interfaces" stay in view in Documents. Phone only |
 | 2 | The complete circle on touch (17) | **Same circle, bigger touch area** (Ben, 2026-12-29: "Choice 1", over a circle drawn at 36 px, and leaving it). Up to about 10 px around it counts as a tick, on any device with a touch screen (`any-pointer: coarse`); neighbouring areas never overlap |
-| 3 | A swipe on the kanban (18) | open |
+| 3 | A swipe on the kanban (18) | **Hold, then drag** (Ben, 2026-12-29: "Hold, then drag", over a grip on each card, and an Undo line after a move). By touch a card lifts after about a third of a second and a plain swipe scrolls; a mouse and a quick tap are as before. The plan's columns (`plan/planView.ts`) with it. A phone shows the list, so tablets and room screens. Needs a real hand on a real touch screen |
 | 4 | Tiles, marks and register rows by keyboard (20) | open |
 | 5 | "Raise and add another", quick due dates | open |
 | 6 | Back to the list after saving one of a card's actions | open |
