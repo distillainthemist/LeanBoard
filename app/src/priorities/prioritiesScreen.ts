@@ -99,6 +99,7 @@ import PRI_SHAPES from "../help/shapes/pri.generated.json";
 import { orgMenuEntries } from "../orgMenu";
 import { loadClock, rowsOf, seconds } from "../loadTiming";
 import { loadReadout } from "../loadReadout";
+import { foldWords, phoneFold } from "../phoneFold";
 import {
   canApproveAt,
   canCustomiseAt,
@@ -1128,14 +1129,25 @@ export function mountPriorities(parent: HTMLElement, opts: PrioritiesMountOpts =
     };
 
     /** The phone (M3): a stacked head — the period lead, then org,
-     *  period, status and pillar as native selects, the cascade chip,
+     *  period, status and pillar as native selects folded into one line
+     *  (`phoneFold.ts`, 2026-12-29), the cascade chip,
      *  ＋ Priority and ⋮ — the vision band, and the walk inline: one
      *  objective per screen, swipe or PREV / NEXT, tap a row for the
      *  overlay. The same state the desktop reads, so a shared link and
      *  the person's prefs mean the same thing on both. */
+    let phoneFoldOpen = false;
     const renderPhone = () => {
       const head = el("div", "app-cp-phonehead");
       head.appendChild(el("div", "app-cp-phonehead-lead", `${state.period} Cascaded Priorities`));
+      // everything that chooses what is shown, folded into one line
+      const l1s = strategyChips(livePillars());
+      const l1 = l1s.find((p) => p.id === state.l1);
+      const fold = phoneFold({
+        words: foldWords([orgName(state.org), state.period, { active: "Active", completed: "Completed", all: "All priorities" }[state.status], l1s.length > 1 ? (l1 ? nm(l1) : "All pillars") : ""]),
+        open: phoneFoldOpen,
+        onToggle: (open) => (phoneFoldOpen = open),
+      });
+      head.append(fold.line, fold.body);
       const sel = (label: string, options: { value: string; label: string }[], value: string, onPick: (v: string) => void) => {
         const s = el("select", "app-input app-cp-phonesel") as HTMLSelectElement;
         s.setAttribute("aria-label", label);
@@ -1143,13 +1155,13 @@ export function mountPriorities(parent: HTMLElement, opts: PrioritiesMountOpts =
         for (const o of options) s.appendChild(new Option(o.label, o.value));
         s.value = value;
         s.addEventListener("change", () => onPick(s.value));
-        head.appendChild(s);
+        fold.body.appendChild(s);
         return s;
       };
       // the organisation as stacked cascading selects (Ben, 2026-10-12)
       const orgHost = el("div", "app-cp-phoneorg");
       mountOrgCascade(orgHost, { tree, value: state.org, selectClass: "app-input app-cp-phonesel", onChange: (o) => void goTo(o) });
-      head.appendChild(orgHost);
+      fold.body.appendChild(orgHost);
       sel("Period", periodsOnOffer().map((p) => ({ value: p, label: p })), state.period, (v) => {
         state.period = v;
         render();
@@ -1167,7 +1179,6 @@ export function mountPriorities(parent: HTMLElement, opts: PrioritiesMountOpts =
           render();
         }
       );
-      const l1s = strategyChips(livePillars());
       if (l1s.length > 1) {
         sel(
           "Pillar",

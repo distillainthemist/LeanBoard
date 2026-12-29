@@ -1117,7 +1117,10 @@ CSS and layout, no model change:
   Fishbone — backlog).
 - **M3 — Priorities.** `prioritiesScreen` renders `renderPhone()`:
   native selects for organisation (`orgSelectOptions`, the tree in
-  order, tested), period, status and pillar; the vision band; then the
+  order, tested), period, status and pillar, folded into one line that
+  says what is on show (`src/phoneFold.ts`, 2026-12-29; a press opens
+  them, a choice leaves them open, arriving finds them folded; Documents
+  uses the same piece); the vision band; then the
   existing walk mounted inline (`mountWalk({ inline: true })` — no
   Exit, no Esc, no fullscreen). One objective per screen, swipe or
   rails; the matrix stays desktop. Same state as the desktop, so prefs
@@ -1668,7 +1671,8 @@ Key concepts (details: [leanboard-standard-documents-plan.md](leanboard-standard
   screen, so the window is the wrong measure) and that CSS on
   `.app-docs-phone` turns into the limited layout. The folders pane,
   Document tasks, Add, Filters, tiles, the kebab and the row actions
-  hide; four native selects (`paintPhoneFilters`): Library first —
+  hide; four native selects (`paintPhoneFilters`), folded into one line
+  under the search box (`phoneFold.ts`): Library first —
   "All libraries" or one of them through the Libraries card's own
   `switchTo` (a remount), the desktop's ticked subset named until a
   pick replaces it (`phoneLibraryState`); then organisation, document
@@ -1685,6 +1689,15 @@ Key concepts (details: [leanboard-standard-documents-plan.md](leanboard-standard
   wrap and the list pane: hiding the folders pane changes the pane's
   width, and a pane already hidden by the B5 pref would never re-fire
   on its own. `app/docs-phone.html` renders the real cells at 375px.
+- **Documents opens with one list** (2026-12-29). The opening load waits
+  for the filters that arrive by themselves (the person's site, up to
+  `OPENING_WAIT_MS`; `openingFilters`), so the list is not read whole and
+  then again filtered; nothing calls for rows before it (`opened`). A
+  reset while a load runs replaces it. Document tasks paints the answer
+  the count already fetched (`tasksHeld`) and reads behind it, repainting
+  only what differs. A list handed new rows keeps its scroll place and
+  only an emptied one goes to the top. A document's own link asks for
+  the columns its view shows (`rowFieldsToOpen`), never every column.
 
 - **The term manager** (2026-10-12, [term-store-proposal-2026-10.md](term-store-proposal-2026-10.md)):
   a sheet per term set (`docs/termManager.ts`) over the v2.1 term-store

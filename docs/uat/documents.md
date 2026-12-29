@@ -149,12 +149,14 @@ expected: Favourites lists the starred documents across libraries, each with the
 
 ### UAT-DOC-016 — The register on a phone
 persona: reader
-modules: docs/phoneRegister.ts docs/docsScreen.ts
+modules: docs/phoneRegister.ts docs/docsScreen.ts phoneFold.ts
 preconditions: the app open on a phone (or a window under 600 px wide)
 steps:
-1. Open Documents → a library.
-2. Search; apply a status filter; open a document.
-expected: one stacked cell per document (name, status, owner, modified); search and filters work; the document opens in the viewer; no sideways scroll
+1. Open Documents and read the line under the search box.
+2. Press the line. Choose a library, then a status.
+3. Press the line again. Search; open a document.
+4. Go to another tab and come back to Documents.
+expected: step 1 one line says what is on show (for example "All libraries · Weipa"), with "Field interfaces" under it; step 2 the selects open under the line, stay open after each choice, and the line names what was chosen; step 3 they fold away; one stacked cell per document (name, status, owner, modified); search and filters work; the document opens in the viewer; no sideways scroll; step 4 the selects are folded
 
 ## Journey 2 — Open and read
 
@@ -1729,3 +1731,32 @@ steps:
 4. Tick Favourites and press the Documents tab. Then go back to the library, search for a word, and press the Documents tab.
 5. Scroll to the end of the list after step 2.
 expected: step 1 the new name shows within a few seconds and the list stays where you scrolled it, as long as it was; step 2 the added document is there, the deleted one is not, and the count of documents follows; step 3 the number on "Document tasks" goes up; step 4 the favourites, then the search's results, stay as they were; step 5 more documents load and none is listed twice
+
+### UAT-DOC-159 — Documents opens with one list, and keeps your place
+persona: reader
+modules: docs/docsScreen.ts docs/listView.ts docs/docsTiles.ts
+preconditions: a person with a site, and more than twenty documents at it
+steps:
+1. Close and reopen the app and open Documents. Watch the list as it fills.
+2. Scroll well down the list, open a document and close it.
+3. Press the heading of a column to sort by it.
+4. Type a word in the search box and, before the list has answered, type another.
+expected: step 1 the list opens on your own site's documents and is not replaced by another a moment later, and the folders are listed once; step 2 the list is where you left it; step 3 it starts again at the top; step 4 the list is the one for both words
+
+### UAT-DOC-160 — Document tasks opens on what is already known
+persona: owner
+modules: docs/docsScreen.ts
+preconditions: an owner with at least two document tasks; the number shows on "Document tasks"
+steps:
+1. Press "Document tasks" once its number shows.
+2. Complete one of the tasks from the list.
+3. Close the list and press "Document tasks" again.
+expected: step 1 the tasks show at once, with no "Asking SharePoint…"; step 2 that task leaves the list and the rest stay where they were; step 3 the list opens at once without it
+
+### UAT-DOC-161 — A scanned document link opens the document
+persona: reader
+modules: docs/docSolo.ts docs/openWords.ts
+preconditions: a document's link or its QR code, in a library with many person and term columns
+steps:
+1. Scan the code on a phone, or open the link.
+expected: step 1 the document opens by itself, with its name, library and date above it

@@ -7,16 +7,23 @@ import { appearsAs } from "./hubSharePointRow";
 export const DOCS_SITE = "https://example.sharepoint.com/sites/dms";
 const LIST = "11111111-aaaa-4aaa-8aaa-111111111111";
 
+// ?org=ms: an Organisation term set of two sites, each of its requests
+// held that long; the register then opens on the viewer's own site
+const ORG = "22222222-aaaa-4aaa-8aaa-222222222222";
+const q = new URLSearchParams(location.search);
+const orgHold = q.get("org") === null ? null : Number(q.get("org"));
+const orgCol = { internal: "OrgUnit", label: "Organisation", available: true, inDefault: false, role: "orgUnit", termSetId: ORG };
+
 export async function installSharePoint(note: (what: string) => void) {
-  await saveAppDocsConfig({ ...emptyAppDocsConfig(), siteUrl: DOCS_SITE });
-  await saveDocLibrary({ listId: LIST, siteUrl: DOCS_SITE, name: "Standards", libType: "record", config: { title: "Standards", columns: [], statusColors: {}, renditionPath: "" } });
+  await saveAppDocsConfig({ ...emptyAppDocsConfig(), siteUrl: DOCS_SITE, ...(orgHold !== null ? { orgSetId: ORG } : {}) });
+  await saveDocLibrary({ listId: LIST, siteUrl: DOCS_SITE, name: "Standards", libType: "record", config: { title: "Standards", columns: orgHold !== null ? [orgCol] : [], statusColors: {}, renditionPath: "" } });
   const minute = 60_000;
   const start = Date.now() - 600 * minute;
   // newest first, as the register's own order is
   const docs = Array.from({ length: 180 }, (_, i) => ({ id: i + 1, name: `Procedure ${String(i + 1).padStart(3, "0")}.docx`, at: start - i * minute }));
   let changed = start;
   let deleted = start - minute;
-  (window as unknown as { __harnessExecute: (r: unknown) => unknown }).__harnessExecute = (req) => {
+  (window as unknown as { __harnessExecute: (r: unknown) => unknown }).__harnessExecute = async (req) => {
     const op = (req as { connectorOperation?: { operationName: string; parameters: Record<string, unknown> } }).connectorOperation;
     if (op?.operationName !== "HttpRequest") return { success: true, data: {} };
     const p = op.parameters.parameters as { method: string; uri: string; body?: string };
@@ -28,6 +35,12 @@ export async function installSharePoint(note: (what: string) => void) {
       note(`rows ${from}+${limit}`);
       const sorted = [...docs].sort((a, b) => b.at - a.at);
       return { success: true, data: { Row: sorted.slice(from, from + limit).map(appearsAs), ...(from + limit < sorted.length ? { NextHref: `?from=${from + limit}` } : {}) } };
+    }
+    if (/termStore\/sets\//.test(uri)) {
+      note("terms");
+      if (orgHold !== null) await new Promise((r) => setTimeout(r, orgHold));
+      const top = /\/children/.test(uri) && !/\/terms\//.test(uri);
+      return { success: true, data: { value: top ? ["Weipa", "Bell Bay"].map((n, i) => ({ id: `t${i}`, labels: [{ name: n, isDefault: true, languageTag: "en-US" }], childrenCount: 0 })) : [] } };
     }
     if (/_api\/web\/lists\?/.test(uri)) {
       note("libraries?");

@@ -17,7 +17,8 @@ import { takePendingDoc } from "../links";
 import { docsConfig } from "./docsStore";
 import { driveIdFor, renderListPage } from "./data";
 import { DocRow, buildRenderViewXml } from "./rows";
-import { paneLabels, sortByDictionary } from "./model";
+import { libRoleInternal, paneLabels, sortByDictionary } from "./model";
+import { rowFieldsToOpen } from "./openWords";
 import { openDocViewer } from "./viewer";
 
 export function mountDocSolo(parent: HTMLElement): () => void {
@@ -47,13 +48,21 @@ export function mountDocSolo(parent: HTMLElement): () => void {
       note("This document's library is not available to you.");
       return;
     }
+    // only what this view can show before the document's own details
+    // arrive (2026-12-29): it asked for EVERY available column, which is
+    // slow, and refused past twelve person and term columns
+    const { gate } = rowFieldsToOpen(
+      new Set(lib.config.columns.map((c) => c.internal)),
+      [],
+      ["status", "documentId", "docType"].map((role) => libRoleInternal(lib.config.columns, role))
+    );
     const [page, driveId] = await Promise.all([
       renderListPage(
         app.siteUrl,
         lib.listId,
         buildRenderViewXml({
           idIn: [itemId],
-          fields: lib.config.columns.filter((c) => c.available).map((c) => c.internal),
+          fields: gate,
           rowLimit: 1,
         })
       ),

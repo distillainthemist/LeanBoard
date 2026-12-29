@@ -171,11 +171,12 @@ export function mountDocTiles(host: HTMLElement, opts: DocTilesOptions): DocList
     setRows: (rows) => {
       // the outgoing tiles are about to leave the DOM — stop watching
       // them before they do (appendRows re-observes the new ones)
+      const at = rows.length === 0 ? 0 : wrap.scrollTop; // as in listView.ts
       thumbObserver.disconnect();
       clear(grid);
       held = [];
       appendRows(rows);
-      wrap.scrollTop = 0;
+      wrap.scrollTop = at;
     },
     append: appendRows,
     setLoading: (on) => {

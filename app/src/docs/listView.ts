@@ -147,11 +147,15 @@ export function mountDocList<T>(host: HTMLElement, opts: DocListOptions<T>): Doc
   empty();
   return {
     setRows: (rows) => {
+      // the same place in the list: one row changed must not send the
+      // reader back to the first (2026-12-29). A new list starts with
+      // `setRows([])`, which is the top.
+      const at = rows.length === 0 ? 0 : bodyWrap.scrollTop;
       clear(body);
       n = 0;
       held = [];
       appendRows(rows);
-      bodyWrap.scrollTop = 0;
+      bodyWrap.scrollTop = at;
     },
     append: appendRows,
     setLoading: (on) => {

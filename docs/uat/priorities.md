@@ -24,7 +24,7 @@ steps:
 1. Priorities tab → ⋮ in the toolbar: read the sections.
 2. Change the year with the year pill in the header.
 3. ⋮ → Show → Health check scores; close and reopen the app.
-expected: the menu has Status · Show · Share — no View section (the Objectives switch in the toolbar replaced it, 2026-11-18), no Period section and no Roll-up rule (the strict / ratio rule went with the status rule, 2026-11-17) — the year pill (and the phone head's Period select) is the one period door; Health check scores is off by default and the headers carry no chip; on, the chips appear and the choice is remembered for this person across sessions
+expected: the menu has Status · Show · Share — no View section (the Objectives switch in the toolbar replaced it, 2026-11-18), no Period section and no Roll-up rule (the strict / ratio rule went with the status rule, 2026-11-17) — the year pill (and the Period select in the phone's folded filters) is the one period door; Health check scores is off by default and the headers carry no chip; on, the chips appear and the choice is remembered for this person across sessions
 
 ## Journey 2 — Who manages an org, pulling from above (issue round 2026-11-06)
 
@@ -930,7 +930,7 @@ steps:
 5. Open the proposed priority, the completed one, and the one you do not manage.
 6. Open the priority that awaits your decision.
 7. Open the active priority at a phone's width.
-expected: step 1 the header reads Add action, Add initiative, Complete…, ⋮ and ✕, with Add initiative the one solid button; the ⋮ menu holds Archive…, "Move back to proposed…" where you may accept, and Delete…, and no Complete…; step 2 the dialog asks why the priority is closing; Cancel completes nothing; step 3 you are asked about the unsaved change first; step 4 a callout says Complete… closes a priority that has reached its end, and that it asks why; the menu's callout says it archives or deletes and can move it back to proposed; step 5 none of the three has Complete… in its header (the completed one has Reopen where you manage it); step 6 the header is Decline…, Hold…, Customise… and Accept, with no Complete… beside them; Complete… is still in its ⋮; step 7 on a phone the header is as it was before (Add action, Add initiative, ⋮, ? and ✕) and Complete… is in the ⋮ menu
+expected: step 1 the header reads Add action, Add initiative, Complete…, ⋮ and ✕, with Add initiative the one solid button; the ⋮ menu holds Archive…, "Move back to proposed…" where you may accept, and Delete…, and no Complete…; step 2 the dialog asks why the priority is closing; Cancel completes nothing; step 3 you are asked about the unsaved change first; step 4 a callout says Complete… closes a priority that has reached its end, and that it asks why; the menu's callout says it archives or deletes and can move it back to proposed; step 5 none of the three has Complete… in its header (the completed one has Reopen where you manage it); step 6 the header is Decline…, Hold…, Customise… and Accept, with no Complete… beside them; Complete… is still in its ⋮; step 7 on a phone the header has Add action, Add initiative, ⋮, ? and ✕, and Complete… is in the ⋮ menu; the pillar's name wraps in its chip beside the buttons and none of it is under them
 
 ### UAT-PRI-074 — The admin table: the Actions filter, and a search that reads actions
 persona: superadmin
@@ -1013,3 +1013,14 @@ steps:
 5. In Improvement type two letters in the search and leave the cursor there. As B rename an initiative that matches. Go to another window for half a minute, come back, and wait five seconds. Then press outside the box and wait five seconds.
 6. Open a priority's popup. As B change another priority. Go to another window for half a minute and come back. Read the popup, then close it and wait five seconds.
 expected: step 1 the new words show within a few seconds, with no spinner, and the page stays where you scrolled it; step 2 nothing moves; step 3 the new name, and the priority is gone; step 4 the new name; step 5 your letters stay, and the new name shows only after you leave the box; step 6 the popup is not disturbed, and the change shows after it is closed
+
+### UAT-PRI-079 — The filters on a phone are one line
+persona: viewer
+modules: priorities/prioritiesScreen.ts phoneFold.ts
+preconditions: a phone (or a window under 600 px wide); a site with a department and more than one strategic pillar
+steps:
+1. Open Priorities and read the line under the title.
+2. Press the line. Choose a department, then "Completed priorities".
+3. Press the line again.
+4. Go to another tab and come back.
+expected: step 1 one line names the place, the year, the status and the pillar, for example "Weipa · 2026 · Active · All pillars", and the priorities start higher on the page; step 2 the selects open under the line, stay open after each choice, and the line changes with them; step 3 the selects fold away and what you chose still applies; step 4 the selects are folded

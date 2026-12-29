@@ -888,16 +888,19 @@
        "persona": "reader",
        "modules": [
         "docs/phoneRegister.ts",
-        "docs/docsScreen.ts"
+        "docs/docsScreen.ts",
+        "phoneFold.ts"
        ],
        "preconditions": "the app open on a phone (or a window under 600 px wide)",
        "steps": [
-        "Open Documents → a library.",
-        "Search; apply a status filter; open a document."
+        "Open Documents and read the line under the search box.",
+        "Press the line. Choose a library, then a status.",
+        "Press the line again. Search; open a document.",
+        "Go to another tab and come back to Documents."
        ],
-       "expected": "one stacked cell per document (name, status, owner, modified); search and filters work; the document opens in the viewer; no sideways scroll",
-       "hash": "e66fe18d",
-       "changed": "2026-10-19"
+       "expected": "step 1 one line says what is on show (for example \"All libraries · Weipa\"), with \"Field interfaces\" under it; step 2 the selects open under the line, stay open after each choice, and the line names what was chosen; step 3 they fold away; one stacked cell per document (name, status, owner, modified); search and filters work; the document opens in the viewer; no sideways scroll; step 4 the selects are folded",
+       "hash": "1786b63e",
+       "changed": "2026-12-29"
       }
      ]
     },
@@ -3991,6 +3994,62 @@
        ],
        "expected": "step 1 the new name shows within a few seconds and the list stays where you scrolled it, as long as it was; step 2 the added document is there, the deleted one is not, and the count of documents follows; step 3 the number on \"Document tasks\" goes up; step 4 the favourites, then the search's results, stay as they were; step 5 more documents load and none is listed twice",
        "hash": "8f532810",
+       "changed": "2026-12-29"
+      },
+      {
+       "id": "UAT-DOC-159",
+       "title": "Documents opens with one list, and keeps your place",
+       "journey": "Journey — issue review 2026-12-21",
+       "persona": "reader",
+       "modules": [
+        "docs/docsScreen.ts",
+        "docs/listView.ts",
+        "docs/docsTiles.ts"
+       ],
+       "preconditions": "a person with a site, and more than twenty documents at it",
+       "steps": [
+        "Close and reopen the app and open Documents. Watch the list as it fills.",
+        "Scroll well down the list, open a document and close it.",
+        "Press the heading of a column to sort by it.",
+        "Type a word in the search box and, before the list has answered, type another."
+       ],
+       "expected": "step 1 the list opens on your own site's documents and is not replaced by another a moment later, and the folders are listed once; step 2 the list is where you left it; step 3 it starts again at the top; step 4 the list is the one for both words",
+       "hash": "a07187fd",
+       "changed": "2026-12-29"
+      },
+      {
+       "id": "UAT-DOC-160",
+       "title": "Document tasks opens on what is already known",
+       "journey": "Journey — issue review 2026-12-21",
+       "persona": "owner",
+       "modules": [
+        "docs/docsScreen.ts"
+       ],
+       "preconditions": "an owner with at least two document tasks; the number shows on \"Document tasks\"",
+       "steps": [
+        "Press \"Document tasks\" once its number shows.",
+        "Complete one of the tasks from the list.",
+        "Close the list and press \"Document tasks\" again."
+       ],
+       "expected": "step 1 the tasks show at once, with no \"Asking SharePoint…\"; step 2 that task leaves the list and the rest stay where they were; step 3 the list opens at once without it",
+       "hash": "253bfa1f",
+       "changed": "2026-12-29"
+      },
+      {
+       "id": "UAT-DOC-161",
+       "title": "A scanned document link opens the document",
+       "journey": "Journey — issue review 2026-12-21",
+       "persona": "reader",
+       "modules": [
+        "docs/docSolo.ts",
+        "docs/openWords.ts"
+       ],
+       "preconditions": "a document's link or its QR code, in a library with many person and term columns",
+       "steps": [
+        "Scan the code on a phone, or open the link."
+       ],
+       "expected": "step 1 the document opens by itself, with its name, library and date above it",
+       "hash": "30a8a201",
        "changed": "2026-12-29"
       }
      ]
@@ -8031,9 +8090,9 @@
         "Change the year with the year pill in the header.",
         "⋮ → Show → Health check scores; close and reopen the app."
        ],
-       "expected": "the menu has Status · Show · Share — no View section (the Objectives switch in the toolbar replaced it, 2026-11-18), no Period section and no Roll-up rule (the strict / ratio rule went with the status rule, 2026-11-17) — the year pill (and the phone head's Period select) is the one period door; Health check scores is off by default and the headers carry no chip; on, the chips appear and the choice is remembered for this person across sessions",
-       "hash": "e7bc18e6",
-       "changed": "2026-11-18"
+       "expected": "the menu has Status · Show · Share — no View section (the Objectives switch in the toolbar replaced it, 2026-11-18), no Period section and no Roll-up rule (the strict / ratio rule went with the status rule, 2026-11-17) — the year pill (and the Period select in the phone's folded filters) is the one period door; Health check scores is off by default and the headers carry no chip; on, the chips appear and the choice is remembered for this person across sessions",
+       "hash": "62037c0f",
+       "changed": "2026-12-29"
       }
      ]
     },
@@ -9782,9 +9841,9 @@
         "Open the priority that awaits your decision.",
         "Open the active priority at a phone's width."
        ],
-       "expected": "step 1 the header reads Add action, Add initiative, Complete…, ⋮ and ✕, with Add initiative the one solid button; the ⋮ menu holds Archive…, \"Move back to proposed…\" where you may accept, and Delete…, and no Complete…; step 2 the dialog asks why the priority is closing; Cancel completes nothing; step 3 you are asked about the unsaved change first; step 4 a callout says Complete… closes a priority that has reached its end, and that it asks why; the menu's callout says it archives or deletes and can move it back to proposed; step 5 none of the three has Complete… in its header (the completed one has Reopen where you manage it); step 6 the header is Decline…, Hold…, Customise… and Accept, with no Complete… beside them; Complete… is still in its ⋮; step 7 on a phone the header is as it was before (Add action, Add initiative, ⋮, ? and ✕) and Complete… is in the ⋮ menu",
-       "hash": "c54bcefd",
-       "changed": "2026-12-24"
+       "expected": "step 1 the header reads Add action, Add initiative, Complete…, ⋮ and ✕, with Add initiative the one solid button; the ⋮ menu holds Archive…, \"Move back to proposed…\" where you may accept, and Delete…, and no Complete…; step 2 the dialog asks why the priority is closing; Cancel completes nothing; step 3 you are asked about the unsaved change first; step 4 a callout says Complete… closes a priority that has reached its end, and that it asks why; the menu's callout says it archives or deletes and can move it back to proposed; step 5 none of the three has Complete… in its header (the completed one has Reopen where you manage it); step 6 the header is Decline…, Hold…, Customise… and Accept, with no Complete… beside them; Complete… is still in its ⋮; step 7 on a phone the header has Add action, Add initiative, ⋮, ? and ✕, and Complete… is in the ⋮ menu; the pillar's name wraps in its chip beside the buttons and none of it is under them",
+       "hash": "c5a7740f",
+       "changed": "2026-12-29"
       },
       {
        "id": "UAT-PRI-074",
@@ -9942,6 +10001,26 @@
        ],
        "expected": "step 1 the new words show within a few seconds, with no spinner, and the page stays where you scrolled it; step 2 nothing moves; step 3 the new name, and the priority is gone; step 4 the new name; step 5 your letters stay, and the new name shows only after you leave the box; step 6 the popup is not disturbed, and the change shows after it is closed",
        "hash": "0947ecb3",
+       "changed": "2026-12-29"
+      },
+      {
+       "id": "UAT-PRI-079",
+       "title": "The filters on a phone are one line",
+       "journey": "Journey — issue review 2026-12-21",
+       "persona": "viewer",
+       "modules": [
+        "priorities/prioritiesScreen.ts",
+        "phoneFold.ts"
+       ],
+       "preconditions": "a phone (or a window under 600 px wide); a site with a department and more than one strategic pillar",
+       "steps": [
+        "Open Priorities and read the line under the title.",
+        "Press the line. Choose a department, then \"Completed priorities\".",
+        "Press the line again.",
+        "Go to another tab and come back."
+       ],
+       "expected": "step 1 one line names the place, the year, the status and the pillar, for example \"Weipa · 2026 · Active · All pillars\", and the priorities start higher on the page; step 2 the selects open under the line, stay open after each choice, and the line changes with them; step 3 the selects fold away and what you chose still applies; step 4 the selects are folded",
+       "hash": "47ee04d2",
        "changed": "2026-12-29"
       }
      ]

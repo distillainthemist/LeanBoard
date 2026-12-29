@@ -55,6 +55,7 @@ import { groupTitle, lossWords, mayManageShared, saveTargets, takeSharedOpen, vi
 import { changeSharedViews } from "./sharedViewsStore";
 import { askSite } from "./siteChoice";
 import { openFailureWords, rowFieldsToOpen } from "./openWords";
+import { foldWords, phoneFold } from "../phoneFold";
 import { identityReady, isSelf } from "../identity";
 import type { AccessRequest } from "./accessRequests";
 import { GRANT_COLUMN_HINT, alreadyGranted, isPending, presidesOver, requestWords, requestsWaitingOn } from "./requestsModel";
@@ -210,6 +211,9 @@ export interface DocsMountOpts {
    *  counters drift, and a badge nobody believes is worse than none. */
   onTaskCount?: (n: number) => void;
 }
+
+/** The longest the first list waits for the filters it opens with. */
+const OPENING_WAIT_MS = 1500;
 
 export function mountDocs(
   parent: HTMLElement,
@@ -2274,6 +2278,8 @@ export function mountDocs(
     const taskVisible = (t: MyTasks) => taskCount(t) > 0;
 
     let tasksBadgeGen = 0;
+    /** The last answer to "what needs me", for the panel to open on. */
+    let tasksHeld: MyTasks | null = null;
     const paintTasksBadge = (n: number) => {
       actionNeeded.classList.remove("app-docs-actionneeded-pending");
       actionNeeded.title = "Documents checked out to you, and your documents due for review";
@@ -2300,6 +2306,7 @@ export function mountDocs(
       const gen = ++tasksBadgeGen;
       void fetchMyTasks().then((t) => {
         if (dead || gen !== tasksBadgeGen) return;
+        tasksHeld = t;
         paintTasksBadge(taskCount(t));
         paintIngestBtn(t.ingestion, t.ingestionClosed);
       });
@@ -2350,327 +2357,341 @@ export function mountDocs(
         // list would jump under a dialog that has just closed
         if (bodyEl.childElementCount === 0) bodyEl.appendChild(el("div", "app-loading-line", "Asking SharePoint…"));
         else head.classList.add("app-docs-taskshead-busy");
+        const mine = ++reads;
         void fetchMyTasks().then((t) => {
-          if (!scrim.isConnected) return;
+          tasksHeld = t;
+          if (!scrim.isConnected || mine !== reads) return;
           head.classList.remove("app-docs-taskshead-busy");
-          clear(bodyEl);
           paintTasksBadge(taskCount(t));
-          if (!taskVisible(t)) {
-            bodyEl.appendChild(el("div", "app-field-hint", "Nothing needs you."));
-            return;
-          }
-          // R5/R6 anatomy lives in taskRows.ts since B3 of the doc-cards
-          // plan — the Document-health board card renders the same rows
-          const group = (
-            title: string,
-            rows: TaskRow[],
-            pill: (tr: TaskRow) => HTMLElement,
-            actions: (tr: TaskRow) => TaskAction[] = () => []
-          ) => {
-            if (rows.length === 0) return;
-            bodyEl.appendChild(taskGroupHeader(title, rows.length));
-            for (const tr of rows) {
-              bodyEl.appendChild(
-                taskRowEl({
-                  pill: pill(tr),
-                  name: tr.row.name,
-                  meta: [tr.why !== "" ? `Due ${tr.why}` : "", tr.libName].filter((x) => x !== "").join(" · "),
-                  onOpen: () => {
-                    closePanel();
-                    onRowOpen(tr.row, { details: true }); // a task open arrives with work to do
-                  },
-                  actions: actions(tr),
-                })
-              );
-            }
-          };
-          // quick actions (report 10): each opens THE SAME dialog the
-          // command has on the document, over this list; the list reads
-          // again when the step lands. One document at a time.
-          const fromList = { unseen: true, onDone: () => reload() };
-          const stepActions = (tr: TaskRow, keys: { key: string; primary?: boolean }[]): TaskAction[] => {
-            const cmds = lifecycleActionsFor(tr.row, byListId.get(tr.row.listId));
-            return keys.flatMap(({ key, primary }) => {
-              const cmd = cmds.find((c) => c.key === key);
-              return cmd === undefined ? [] : [{ label: cmd.label, primary, onClick: () => runLifecycle(tr.row, cmd, fromList) }];
-            });
-          };
-          // edit-access requests (5G2): decisions about PEOPLE lead —
-          // someone is blocked until the owner answers
-          if (t.requests.length > 0) {
-            // the panel widens while it holds requests (Ellen, 2026-10-28:
-            // the reason was only readable inside the Approve dialog)
-            panel.classList.add("app-docs-taskspanel-wide");
-            bodyEl.appendChild(
-              el("div", "app-docs-tasksgroup", `Access requests (${t.requests.length})`)
-            );
-            for (const rt of t.requests) {
-              // a request is a small CARD, not a one-line row: the
-              // document name in full, who asked and when, the whole
-              // reason, then the decision buttons — nothing is read for
-              // the first time inside a decision dialog
-              const rowEl = el("div", "app-docs-reqcard");
-              const seat = rt.req.kind === "reviewer";
-              // the words come from the one rule the popup's card uses
-              const words = requestWords(rt.req, rt.req.when !== "" ? formatWhen(rt.req.when) : "", rt.libName);
-              rowEl.append(
-                el("div", "app-docs-reqname", rt.req.name),
-                el("div", "app-field-hint", words.meta),
-                el("div", "app-docs-reqreason", words.reason)
-              );
-              const acts = el("div", "app-docs-reqacts");
-              rowEl.appendChild(acts);
-              if (rt.row !== null) {
-                const liveRow = rt.row;
-                const openLink = el("button", "app-link", "Open document") as HTMLButtonElement;
-                openLink.addEventListener("click", () => {
-                  closePanel();
-                  onRowOpen(liveRow, { details: true });
-                });
-                acts.appendChild(openLink);
-              }
-              const decided = () => {
-                refreshTasksBadge();
-                reload();
-              };
-              if (seat) {
-                const note = el("div", "app-field-hint");
-                const letIn = el("button", "app-btn app-btn-primary app-docs-taskact", "Let them in") as HTMLButtonElement;
-                letIn.addEventListener("click", (e) => {
-                  e.stopPropagation();
-                  void letReviewerIn(rt.req, { note: (t2) => (note.textContent = t2), busy: (on) => (letIn.disabled = on) }, decided);
-                });
-                acts.appendChild(letIn);
-                rowEl.appendChild(note);
-              } else
-              // approve needs the live row (the check-out door) AND a
-              // mapped grant column — without one, the hint says which
-              if (rt.row !== null && revEditorsInternal !== "") {
-                const liveRow = rt.row;
-                const app2 = el("button", "app-btn app-btn-primary app-docs-taskact", "Approve…") as HTMLButtonElement;
-                app2.addEventListener("click", (e) => {
-                  e.stopPropagation();
-                  openApproveFor(rt.req, liveRow, decided);
-                });
-                acts.appendChild(app2);
-              } else {
-                rowEl.appendChild(
-                  el("div", "app-field-hint", rt.row === null ? "Document not found — decline to clear." : GRANT_COLUMN_HINT)
-                );
-              }
-              const dec = el("button", "app-btn app-docs-taskact", "Decline…") as HTMLButtonElement;
-              dec.addEventListener("click", (e) => {
-                e.stopPropagation();
-                openDeclineFor(rt.req, decided);
-              });
-              acts.appendChild(dec);
-              bodyEl.appendChild(rowEl);
-            }
-          }
-          // most actionable first: sign-off, then review work, then
-          // your own held documents, then the review cadence
-          group("Awaiting your approval", t.toApprove, () => tonePill("◐ Approve", "amber"), (tr) => stepActions(tr, [{ key: "approve", primary: true }, { key: "requestRevision" }]));
-          group("Awaiting your review", t.toReview, () => tonePill("◐ Review", "amber"), (tr) => stepActions(tr, [{ key: "reviewComplete", primary: true }]));
-          group("Checked out to you", t.held, () => tonePill("🔒 Checked out", "neutral"), (tr) => [
-            { label: "Check in…", primary: true, onClick: () => openCheckIn(tr.row) },
-            { label: "Discard", onClick: () => openDiscard(tr.row) },
-          ]);
-          group(
-            "Review due",
-            t.review,
-            (tr) => (tr.overdue ? tonePill("⚑ Overdue", "red") : tonePill("● Due soon", "amber")),
-            (tr) => (canMarkReviewedRow(tr.row, byListId.get(tr.row.listId)) ? [{ label: "Mark reviewed…", primary: true, onClick: () => openMarkReviewedRow(tr.row) }] : [])
-          );
-          // flagged for review (issue 23): someone asked; the owner (or
-          // a controller) answers from the overlay's flag chip
-          if (t.flagged.length > 0) {
-            bodyEl.appendChild(taskGroupHeader("Flagged for review", t.flagged.length));
-            for (const ft of t.flagged) {
-              const liveRow = ft.row;
-              bodyEl.appendChild(
-                taskRowEl({
-                  pill: tonePill(`⚑ ${ft.flag.level}`, "amber"),
-                  name: ft.flag.docName,
-                  meta: `${ft.flag.flaggerName || ft.flag.flaggerEmail}${ft.flag.comment !== "" ? ` — ${ft.flag.comment.slice(0, 80)}` : ""}`,
-                  onOpen: () => {
-                    closePanel();
-                    if (liveRow !== null) onRowOpen(liveRow, { details: true });
-                    else openFlagQueueAll();
-                  },
-                })
-              );
-            }
-          }
-          // your OWN requests, every state — the outcome reaches you
-          // here, not only buried in the document overlay
-          if (t.outgoing.length > 0) {
-            bodyEl.appendChild(
-              el("div", "app-docs-tasksgroup", `Your access requests (${t.outgoing.length})`)
-            );
-            for (const rt of t.outgoing) {
-              const req = rt.req;
-              const rowEl = el("div", "app-docs-taskrow");
-              // the row OPENS the document it is about — a granted row
-              // is one click from Start revision (Ben, 2026-08-06)
-              if (rt.row !== null) {
-                const liveRow = rt.row;
-                rowEl.setAttribute("role", "button");
-                rowEl.tabIndex = 0;
-                const open = () => {
-                  closePanel();
-                  onRowOpen(liveRow, { details: true });
-                };
-                rowEl.addEventListener("click", open);
-                rowEl.addEventListener("keydown", (e) => {
-                  if (e.key === "Enter") open();
-                });
-              }
-              const state =
-                req.granted !== undefined
-                  ? `Granted by ${req.granted.by} — open and Start revision`
-                  : req.declined !== undefined
-                    ? `Declined by ${req.declined.by} — ${req.declined.reason}`
-                    : "Waiting on the document owner";
-              rowEl.append(
-                el("span", "app-docs-taskname", req.name),
-                el("span", "app-field-hint", state)
-              );
-              if (req.granted === undefined) {
-                const act = el(
-                  "button",
-                  "app-btn app-docs-taskact",
-                  req.declined !== undefined ? "Dismiss" : "Withdraw"
-                ) as HTMLButtonElement;
-                act.addEventListener("click", (e) => {
-                  e.stopPropagation();
-                  void import("./accessRequests").then(({ removeRequest }) =>
-                    removeRequest(req.id).then(() => {
-                      refreshTasksBadge();
-                      reload();
-                    })
-                  );
-                });
-                rowEl.appendChild(act);
-              } else if (
-                rt.row !== null &&
-                revEditorsInternal !== "" &&
-                !isMine(rt.row)
-              ) {
-                // unused grant: the grantee's own exit (once revising,
-                // Discard check-out is the road out)
-                const liveRow = rt.row;
-                const act = el("button", "app-btn app-docs-taskact", "End access…") as HTMLButtonElement;
-                act.addEventListener("click", (e) => {
-                  e.stopPropagation();
-                  closePanel();
-                  openEndMyAccess(liveRow);
-                });
-                rowEl.appendChild(act);
-              }
-              bodyEl.appendChild(rowEl);
-            }
-            // painted = seen: the grant stops counting on the badge
-            // (the entry itself lives on for the whole cycle)
-            const unseen = t.outgoing
-              .filter((e) => e.req.granted !== undefined && e.req.seen !== true)
-              .map((e) => e.req.id);
-            if (unseen.length > 0) {
-              void import("./accessRequests").then(({ markSeen }) =>
-                markSeen(unseen).then(
-                  () => recountTasksBadge(),
-                  () => {}
-                )
-              );
-            }
-          }
-          // standing grants this user presides over — the easy road to
-          // revoke, and the answer to "who can edit what right now"
-          if (t.grantedByMe.length > 0) {
-            bodyEl.appendChild(
-              el("div", "app-docs-tasksgroup", `Edit access you granted (${t.grantedByMe.length})`)
-            );
-            for (const rt of t.grantedByMe) {
-              const req = rt.req;
-              const rowEl = el("div", "app-docs-taskrow");
-              if (rt.row !== null) {
-                const liveRow = rt.row;
-                rowEl.setAttribute("role", "button");
-                rowEl.tabIndex = 0;
-                const open = () => {
-                  closePanel();
-                  onRowOpen(liveRow, { details: true });
-                };
-                rowEl.addEventListener("click", open);
-                rowEl.addEventListener("keydown", (e) => {
-                  if (e.key === "Enter") open();
-                });
-              }
-              rowEl.append(
-                el("span", "app-docs-taskname", req.name),
-                el(
-                  "span",
-                  "app-field-hint",
-                  `${req.who.name} · granted ${formatDayMonthYear(req.granted?.when ?? "")}`
-                )
-              );
-              if (rt.row !== null && revEditorsInternal !== "") {
-                const liveRow = rt.row;
-                const rev = el("button", "app-btn app-docs-taskact", "Revoke…") as HTMLButtonElement;
-                rev.addEventListener("click", (e) => {
-                  e.stopPropagation();
-                  closePanel();
-                  // one-person revoke: everyone else's grant survives
-                  openRevokeAccessRow(liveRow, { email: req.who.email, name: req.who.name });
-                });
-                rowEl.appendChild(rev);
-              }
-              bodyEl.appendChild(rowEl);
-            }
-          }
-          // R5 footer: the panel's DOCUMENTS as a register scope — one
-          // click from triage to the full list, filter removable as a
-          // chip like any other
-          const uniq = new Map<string, DocRow>();
-          for (const tr of [...t.toApprove, ...t.toReview, ...t.held, ...t.review]) {
-            uniq.set(`${tr.row.listId.toLowerCase()}:${tr.row.id}`, tr.row);
-          }
-          if (uniq.size > 0) {
-            const foot = el(
-              "button",
-              "app-docs-tasksfoot",
-              `Show all ${uniq.size} in register`
-            ) as HTMLButtonElement;
-            foot.addEventListener("click", () => {
-              const map = new Map<string, number[]>();
-              for (const r of uniq.values()) {
-                const k = r.listId.toLowerCase();
-                map.set(k, [...(map.get(k) ?? []), r.id]);
-              }
-              // task documents are mid-workflow by nature — the status
-              // filter (the approved default included) steps aside
-              // "show ALL my tasks" means all of them: any standing
-              // query, column filter, folder pick or date window would
-              // intersect tasks away (Ben, 2026-08-08)
-              query = "";
-              search.value = "";
-              filters = [];
-              dateFilters = [];
-              modifiedDays = 0;
-              modifiedFrom = "";
-              modifiedTo = "";
-              taskFilter = map;
-              taskFilterN = uniq.size;
-              scopeLabel = "";
-              closePanel();
-              paintChips();
-              paintTreeSelection();
-              void load(true);
-            });
-            bodyEl.appendChild(foot);
-          }
+          // nothing moved: the rows stay as they are, under the finger
+          if (JSON.stringify(t) !== shown) paint(t);
         });
       };
+      /** The rows on show, as text; and which read is the newest. */
+      let shown = "";
+      let reads = 0;
+      const paint = (t: MyTasks) => {
+        shown = JSON.stringify(t);
+        const at = bodyEl.scrollTop;
+        clear(bodyEl);
+        if (!taskVisible(t)) {
+          bodyEl.appendChild(el("div", "app-field-hint", "Nothing needs you."));
+          return;
+        }
+        // R5/R6 anatomy lives in taskRows.ts since B3 of the doc-cards
+        // plan — the Document-health board card renders the same rows
+        const group = (
+          title: string,
+          rows: TaskRow[],
+          pill: (tr: TaskRow) => HTMLElement,
+          actions: (tr: TaskRow) => TaskAction[] = () => []
+        ) => {
+          if (rows.length === 0) return;
+          bodyEl.appendChild(taskGroupHeader(title, rows.length));
+          for (const tr of rows) {
+            bodyEl.appendChild(
+              taskRowEl({
+                pill: pill(tr),
+                name: tr.row.name,
+                meta: [tr.why !== "" ? `Due ${tr.why}` : "", tr.libName].filter((x) => x !== "").join(" · "),
+                onOpen: () => {
+                  closePanel();
+                  onRowOpen(tr.row, { details: true }); // a task open arrives with work to do
+                },
+                actions: actions(tr),
+              })
+            );
+          }
+        };
+        // quick actions (report 10): each opens THE SAME dialog the
+        // command has on the document, over this list; the list reads
+        // again when the step lands. One document at a time.
+        const fromList = { unseen: true, onDone: () => reload() };
+        const stepActions = (tr: TaskRow, keys: { key: string; primary?: boolean }[]): TaskAction[] => {
+          const cmds = lifecycleActionsFor(tr.row, byListId.get(tr.row.listId));
+          return keys.flatMap(({ key, primary }) => {
+            const cmd = cmds.find((c) => c.key === key);
+            return cmd === undefined ? [] : [{ label: cmd.label, primary, onClick: () => runLifecycle(tr.row, cmd, fromList) }];
+          });
+        };
+        // edit-access requests (5G2): decisions about PEOPLE lead —
+        // someone is blocked until the owner answers
+        if (t.requests.length > 0) {
+          // the panel widens while it holds requests (Ellen, 2026-10-28:
+          // the reason was only readable inside the Approve dialog)
+          panel.classList.add("app-docs-taskspanel-wide");
+          bodyEl.appendChild(
+            el("div", "app-docs-tasksgroup", `Access requests (${t.requests.length})`)
+          );
+          for (const rt of t.requests) {
+            // a request is a small CARD, not a one-line row: the
+            // document name in full, who asked and when, the whole
+            // reason, then the decision buttons — nothing is read for
+            // the first time inside a decision dialog
+            const rowEl = el("div", "app-docs-reqcard");
+            const seat = rt.req.kind === "reviewer";
+            // the words come from the one rule the popup's card uses
+            const words = requestWords(rt.req, rt.req.when !== "" ? formatWhen(rt.req.when) : "", rt.libName);
+            rowEl.append(
+              el("div", "app-docs-reqname", rt.req.name),
+              el("div", "app-field-hint", words.meta),
+              el("div", "app-docs-reqreason", words.reason)
+            );
+            const acts = el("div", "app-docs-reqacts");
+            rowEl.appendChild(acts);
+            if (rt.row !== null) {
+              const liveRow = rt.row;
+              const openLink = el("button", "app-link", "Open document") as HTMLButtonElement;
+              openLink.addEventListener("click", () => {
+                closePanel();
+                onRowOpen(liveRow, { details: true });
+              });
+              acts.appendChild(openLink);
+            }
+            const decided = () => {
+              refreshTasksBadge();
+              reload();
+            };
+            if (seat) {
+              const note = el("div", "app-field-hint");
+              const letIn = el("button", "app-btn app-btn-primary app-docs-taskact", "Let them in") as HTMLButtonElement;
+              letIn.addEventListener("click", (e) => {
+                e.stopPropagation();
+                void letReviewerIn(rt.req, { note: (t2) => (note.textContent = t2), busy: (on) => (letIn.disabled = on) }, decided);
+              });
+              acts.appendChild(letIn);
+              rowEl.appendChild(note);
+            } else
+            // approve needs the live row (the check-out door) AND a
+            // mapped grant column — without one, the hint says which
+            if (rt.row !== null && revEditorsInternal !== "") {
+              const liveRow = rt.row;
+              const app2 = el("button", "app-btn app-btn-primary app-docs-taskact", "Approve…") as HTMLButtonElement;
+              app2.addEventListener("click", (e) => {
+                e.stopPropagation();
+                openApproveFor(rt.req, liveRow, decided);
+              });
+              acts.appendChild(app2);
+            } else {
+              rowEl.appendChild(
+                el("div", "app-field-hint", rt.row === null ? "Document not found — decline to clear." : GRANT_COLUMN_HINT)
+              );
+            }
+            const dec = el("button", "app-btn app-docs-taskact", "Decline…") as HTMLButtonElement;
+            dec.addEventListener("click", (e) => {
+              e.stopPropagation();
+              openDeclineFor(rt.req, decided);
+            });
+            acts.appendChild(dec);
+            bodyEl.appendChild(rowEl);
+          }
+        }
+        // most actionable first: sign-off, then review work, then
+        // your own held documents, then the review cadence
+        group("Awaiting your approval", t.toApprove, () => tonePill("◐ Approve", "amber"), (tr) => stepActions(tr, [{ key: "approve", primary: true }, { key: "requestRevision" }]));
+        group("Awaiting your review", t.toReview, () => tonePill("◐ Review", "amber"), (tr) => stepActions(tr, [{ key: "reviewComplete", primary: true }]));
+        group("Checked out to you", t.held, () => tonePill("🔒 Checked out", "neutral"), (tr) => [
+          { label: "Check in…", primary: true, onClick: () => openCheckIn(tr.row) },
+          { label: "Discard", onClick: () => openDiscard(tr.row) },
+        ]);
+        group(
+          "Review due",
+          t.review,
+          (tr) => (tr.overdue ? tonePill("⚑ Overdue", "red") : tonePill("● Due soon", "amber")),
+          (tr) => (canMarkReviewedRow(tr.row, byListId.get(tr.row.listId)) ? [{ label: "Mark reviewed…", primary: true, onClick: () => openMarkReviewedRow(tr.row) }] : [])
+        );
+        // flagged for review (issue 23): someone asked; the owner (or
+        // a controller) answers from the overlay's flag chip
+        if (t.flagged.length > 0) {
+          bodyEl.appendChild(taskGroupHeader("Flagged for review", t.flagged.length));
+          for (const ft of t.flagged) {
+            const liveRow = ft.row;
+            bodyEl.appendChild(
+              taskRowEl({
+                pill: tonePill(`⚑ ${ft.flag.level}`, "amber"),
+                name: ft.flag.docName,
+                meta: `${ft.flag.flaggerName || ft.flag.flaggerEmail}${ft.flag.comment !== "" ? ` — ${ft.flag.comment.slice(0, 80)}` : ""}`,
+                onOpen: () => {
+                  closePanel();
+                  if (liveRow !== null) onRowOpen(liveRow, { details: true });
+                  else openFlagQueueAll();
+                },
+              })
+            );
+          }
+        }
+        // your OWN requests, every state — the outcome reaches you
+        // here, not only buried in the document overlay
+        if (t.outgoing.length > 0) {
+          bodyEl.appendChild(
+            el("div", "app-docs-tasksgroup", `Your access requests (${t.outgoing.length})`)
+          );
+          for (const rt of t.outgoing) {
+            const req = rt.req;
+            const rowEl = el("div", "app-docs-taskrow");
+            // the row OPENS the document it is about — a granted row
+            // is one click from Start revision (Ben, 2026-08-06)
+            if (rt.row !== null) {
+              const liveRow = rt.row;
+              rowEl.setAttribute("role", "button");
+              rowEl.tabIndex = 0;
+              const open = () => {
+                closePanel();
+                onRowOpen(liveRow, { details: true });
+              };
+              rowEl.addEventListener("click", open);
+              rowEl.addEventListener("keydown", (e) => {
+                if (e.key === "Enter") open();
+              });
+            }
+            const state =
+              req.granted !== undefined
+                ? `Granted by ${req.granted.by} — open and Start revision`
+                : req.declined !== undefined
+                  ? `Declined by ${req.declined.by} — ${req.declined.reason}`
+                  : "Waiting on the document owner";
+            rowEl.append(
+              el("span", "app-docs-taskname", req.name),
+              el("span", "app-field-hint", state)
+            );
+            if (req.granted === undefined) {
+              const act = el(
+                "button",
+                "app-btn app-docs-taskact",
+                req.declined !== undefined ? "Dismiss" : "Withdraw"
+              ) as HTMLButtonElement;
+              act.addEventListener("click", (e) => {
+                e.stopPropagation();
+                void import("./accessRequests").then(({ removeRequest }) =>
+                  removeRequest(req.id).then(() => {
+                    refreshTasksBadge();
+                    reload();
+                  })
+                );
+              });
+              rowEl.appendChild(act);
+            } else if (
+              rt.row !== null &&
+              revEditorsInternal !== "" &&
+              !isMine(rt.row)
+            ) {
+              // unused grant: the grantee's own exit (once revising,
+              // Discard check-out is the road out)
+              const liveRow = rt.row;
+              const act = el("button", "app-btn app-docs-taskact", "End access…") as HTMLButtonElement;
+              act.addEventListener("click", (e) => {
+                e.stopPropagation();
+                closePanel();
+                openEndMyAccess(liveRow);
+              });
+              rowEl.appendChild(act);
+            }
+            bodyEl.appendChild(rowEl);
+          }
+          // painted = seen: the grant stops counting on the badge
+          // (the entry itself lives on for the whole cycle)
+          const unseen = t.outgoing
+            .filter((e) => e.req.granted !== undefined && e.req.seen !== true)
+            .map((e) => e.req.id);
+          if (unseen.length > 0) {
+            void import("./accessRequests").then(({ markSeen }) =>
+              markSeen(unseen).then(
+                () => recountTasksBadge(),
+                () => {}
+              )
+            );
+          }
+        }
+        // standing grants this user presides over — the easy road to
+        // revoke, and the answer to "who can edit what right now"
+        if (t.grantedByMe.length > 0) {
+          bodyEl.appendChild(
+            el("div", "app-docs-tasksgroup", `Edit access you granted (${t.grantedByMe.length})`)
+          );
+          for (const rt of t.grantedByMe) {
+            const req = rt.req;
+            const rowEl = el("div", "app-docs-taskrow");
+            if (rt.row !== null) {
+              const liveRow = rt.row;
+              rowEl.setAttribute("role", "button");
+              rowEl.tabIndex = 0;
+              const open = () => {
+                closePanel();
+                onRowOpen(liveRow, { details: true });
+              };
+              rowEl.addEventListener("click", open);
+              rowEl.addEventListener("keydown", (e) => {
+                if (e.key === "Enter") open();
+              });
+            }
+            rowEl.append(
+              el("span", "app-docs-taskname", req.name),
+              el(
+                "span",
+                "app-field-hint",
+                `${req.who.name} · granted ${formatDayMonthYear(req.granted?.when ?? "")}`
+              )
+            );
+            if (rt.row !== null && revEditorsInternal !== "") {
+              const liveRow = rt.row;
+              const rev = el("button", "app-btn app-docs-taskact", "Revoke…") as HTMLButtonElement;
+              rev.addEventListener("click", (e) => {
+                e.stopPropagation();
+                closePanel();
+                // one-person revoke: everyone else's grant survives
+                openRevokeAccessRow(liveRow, { email: req.who.email, name: req.who.name });
+              });
+              rowEl.appendChild(rev);
+            }
+            bodyEl.appendChild(rowEl);
+          }
+        }
+        // R5 footer: the panel's DOCUMENTS as a register scope — one
+        // click from triage to the full list, filter removable as a
+        // chip like any other
+        const uniq = new Map<string, DocRow>();
+        for (const tr of [...t.toApprove, ...t.toReview, ...t.held, ...t.review]) {
+          uniq.set(`${tr.row.listId.toLowerCase()}:${tr.row.id}`, tr.row);
+        }
+        if (uniq.size > 0) {
+          const foot = el(
+            "button",
+            "app-docs-tasksfoot",
+            `Show all ${uniq.size} in register`
+          ) as HTMLButtonElement;
+          foot.addEventListener("click", () => {
+            const map = new Map<string, number[]>();
+            for (const r of uniq.values()) {
+              const k = r.listId.toLowerCase();
+              map.set(k, [...(map.get(k) ?? []), r.id]);
+            }
+            // task documents are mid-workflow by nature — the status
+            // filter (the approved default included) steps aside
+            // "show ALL my tasks" means all of them: any standing
+            // query, column filter, folder pick or date window would
+            // intersect tasks away (Ben, 2026-08-08)
+            query = "";
+            search.value = "";
+            filters = [];
+            dateFilters = [];
+            modifiedDays = 0;
+            modifiedFrom = "";
+            modifiedTo = "";
+            taskFilter = map;
+            taskFilterN = uniq.size;
+            scopeLabel = "";
+            closePanel();
+            paintChips();
+            paintTreeSelection();
+            void load(true);
+          });
+          bodyEl.appendChild(foot);
+        }
+        bodyEl.scrollTop = at;
+      };
       tasksPanelReload = reload;
+      // what is already known, at once; what has changed since, behind it
+      if (tasksHeld !== null) paint(tasksHeld);
       reload();
     });
     // toggles that used to be toolbar checkboxes ride the register
@@ -3202,6 +3223,11 @@ export function mountDocs(
     // group-by was redundant) — saved views' groupBy is ignored
     const groupBy = "";
     let treeNodes: TermNode[] = [];
+    /** The opening list waits for the filters it opens with (2026-12-29:
+     *  the site's own branch arrived a moment after the list was asked
+     *  for, so every opening read the list twice). */
+    let orgFilterSettled = (): void => {};
+    const openingFilters: Promise<unknown>[] = [new Promise<void>((done) => (orgFilterSettled = done))];
     const treeButtons = new Map<string, HTMLElement>();
     let allBtn: HTMLButtonElement | null = null;
     let collapsed = new Set<string>();
@@ -3342,7 +3368,8 @@ export function mountDocs(
         // the path down to them; everything else waits behind the
         // "Show other sites" row. No mapping/site = the full tree.
         const myRoots = groupBy === "" ? await viewerBranchRoots(nodes) : [];
-        if (dead || setFor(groupBy) !== setId) return;
+        // a newer paint has begun: two went on, and the tree stood twice
+        if (dead || setFor(groupBy) !== setId || paintSeq !== treePaintSeq || mine !== renderSeq) return;
         const isPrefix = (a: string[], b: string[]) =>
           a.length <= b.length && a.every((l, i) => l.toLowerCase() === b[i].toLowerCase());
         const inScope = (n: TermNode): boolean =>
@@ -3487,6 +3514,7 @@ export function mountDocs(
               // collapsed, one click away, never pre-selected
               applyDefaultFilter(roots.slice(0, 1), nodes);
             }
+            orgFilterSettled();
           }
         }
       };
@@ -3499,7 +3527,7 @@ export function mountDocs(
           onLevel: (nodes) => void render({ nodes, truncated: false, failed: 0, error: "" }, false),
         });
         await render(walk, true);
-      })();
+      })().finally(() => orgFilterSettled());
     };
 
     // keyboard: Up/Down walk the visible rows, Left/Right drive the
@@ -3533,6 +3561,7 @@ export function mountDocs(
       nav.appendChild(treeCard);
       paintTree();
     }
+    if (app.orgSetId === "" || favMode || groupBy !== "") orgFilterSettled();
 
     // boot: filters a shared/saved view carries beyond the organisation —
     // each needs its own set's walk for subtree ids
@@ -3543,7 +3572,7 @@ export function mountDocs(
     for (const [col, asked] of bootByCol) {
       const setId = setFor(col);
       if (setId === "" || filterFor(col) !== null) continue;
-      void cachedTermPaths(app.siteUrl, setId, 6, 6000).then(({ nodes }) => {
+      const walked = cachedTermPaths(app.siteUrl, setId, 6, 6000).then(({ nodes }) => {
         if (dead) return;
         const found = asked.flatMap((a) => {
           const node = nodes.find((n) => n.id === a.termId);
@@ -3557,6 +3586,7 @@ export function mountDocs(
           void load(true, "view term filter");
         }
       });
+      openingFilters.push(walked.catch(() => undefined));
     }
 
     // ---- the register pane ---------------------------------------------
@@ -3859,9 +3889,14 @@ export function mountDocs(
     /** The vocabularies behind the selects, read once per column (the
      *  same cached walk the tree and the popover use). */
     const phoneNodes = new Map<string, TermNode[]>();
+    /** The selects are folded into one line (Ben, 2026-12-29); the search
+     *  box and "Field interfaces" stay in view. */
+    let phoneFoldOpen = false;
     const paintPhoneFilters = () => {
       clear(phoneFilters);
       if (!phone) return;
+      const says: string[] = [];
+      const picks = el("div", "app-docs-phonepicks");
       // the library first (Ben, 2026-10-07): the folders pane's
       // Libraries card, as one pick — "All libraries" or one of them
       // (templates for controllers only, as the card); the desktop's
@@ -3873,6 +3908,7 @@ export function mountDocs(
         sel.title = "Which library to show";
         const chosen = offered.filter((l) => isSelected(l.listId)).map((l) => ({ id: l.listId, label: l.config.title || l.name }));
         const state = phoneLibraryState(chosen, offered.length);
+        says.push(state.value === PHONE_SEVERAL ? state.severalLabel : state.value === PHONE_ALL_LIBRARIES ? "All libraries" : (chosen[0]?.label ?? ""));
         sel.appendChild(new Option("All libraries", PHONE_ALL_LIBRARIES));
         if (state.value === PHONE_SEVERAL) sel.appendChild(new Option(state.severalLabel, PHONE_SEVERAL));
         for (const l of offered) sel.appendChild(new Option(l.config.title || l.name, l.listId));
@@ -3881,7 +3917,7 @@ export function mountDocs(
           if (sel.value === PHONE_SEVERAL) return;
           switchTo(sel.value === PHONE_ALL_LIBRARIES ? allListIds : [sel.value]);
         });
-        phoneFilters.appendChild(sel);
+        picks.appendChild(sel);
       }
       const typeCol = internalForRole("docType");
       const want = filterColumns().filter((c) => c === "" || c === typeCol || c === statusInternal);
@@ -3895,6 +3931,8 @@ export function mountDocs(
           });
         }
         const nodes = phoneNodes.get(col) ?? [];
+        const on = filterFor(col);
+        if (on !== null) says.push(on.nodes.map((n) => n.labels[n.labels.length - 1] + (on.only.has(n.id) ? " only" : "")).join(", "));
         // a HIERARCHICAL set (the organisation) as stacked cascading
         // selects (Ben, 2026-10-12); flat sets keep the one select
         if (col === "" && nodes.some((n) => n.labels.length > 1)) {
@@ -3913,7 +3951,7 @@ export function mountDocs(
           });
           if (picked.length > 1) host.appendChild(el("div", "app-field-hint", `${picked.length} picked on the desktop — choose one here to replace them`));
           else if (onlyPicked.size > 0) host.appendChild(el("div", "app-field-hint", `“${picked[0].labels[picked[0].labels.length - 1]} only” picked on the desktop — choose one here to replace it`));
-          phoneFilters.appendChild(host);
+          picks.appendChild(host);
           continue;
         }
         const sel = el("select", "app-input app-docs-phonesel") as HTMLSelectElement;
@@ -3934,7 +3972,12 @@ export function mountDocs(
           const node = nodes.find((n) => n.id === sel.value) ?? null;
           applyFilter(col, node, nodes);
         });
-        phoneFilters.appendChild(sel);
+        picks.appendChild(sel);
+      }
+      if (picks.childElementCount > 0) {
+        const fold = phoneFold({ words: foldWords(says) || "Filters", open: phoneFoldOpen, onToggle: (open) => (phoneFoldOpen = open) });
+        fold.body.appendChild(picks);
+        phoneFilters.append(fold.line, fold.body);
       }
       // a phone has no ⋮ menu: the way into the field interfaces is here
       // (Ben, 2026-11-29 — the phone is where they are most wanted)
@@ -5883,6 +5926,9 @@ export function mountDocs(
      *  page): replayed when the load finishes, or the keystroke that
      *  landed mid-flight would silently never be queried. */
     let pendingReset = false;
+    /** False until the opening load: what is asked before it only sets
+     *  what that load will ask for. */
+    let opened = false;
     /** Per-library feed state for the browse union (RenderListDataAsStream). */
     interface BrowseFeed {
       listId: string;
@@ -6282,9 +6328,14 @@ export function mountDocs(
       // unfiltered page across every library, with the real first load
       // waiting behind it (Ben's production tooltip, 2026-10-12: 4.2 s
       // to rows, 10 s of feed). Paging only ever follows a reset.
-      if (!reset && generation === 0) return;
+      if (!opened) return;
       if (inFlight) {
-        if (reset) pendingReset = true;
+        // a load that is no longer wanted stops at its next page
+        // (2026-12-29; it was read to its end first)
+        if (reset) {
+          pendingReset = true;
+          generation++;
+        }
         return;
       }
       if (done && !reset) return;
@@ -7370,11 +7421,20 @@ export function mountDocs(
       // report 10) — the approved-only default is for readers; a view,
       // a task scope or Favourites keep their own answer
       whenStanding(() => {
-        if (bootView === null && !favMode && taskFilter === null && statusInternal !== "" && onlyApproved && (docAdmin() || superHere())) {
+        const wider = bootView === null && !favMode && taskFilter === null && statusInternal !== "" && onlyApproved && (docAdmin() || superHere());
+        if (wider) {
           onlyApproved = false;
           paintChips();
         }
-        void load(true, "open").then(() => {
+        // a standing that changed nothing the list asks for reads nothing
+        if (opened && !wider) return;
+        // a slow walk of the terms does not hold the list back for long
+        const filtersIn = opened ? Promise.resolve() : Promise.race([Promise.all(openingFilters), new Promise((r) => window.setTimeout(r, OPENING_WAIT_MS))]);
+        void filtersIn.then(() => {
+          if (dead) return;
+          opened = true;
+          return load(true, "open");
+        }).then(() => {
           // said once the list is up, so the count does not wipe it
           if (viewLibsLost && !dead) status.textContent = `${status.textContent ?? ""} · This view's libraries are no longer in Documents, so it opened on all libraries.`;
         });
