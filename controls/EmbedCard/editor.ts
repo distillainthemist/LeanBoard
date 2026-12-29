@@ -703,8 +703,8 @@ export class EmbedView {
       action,
       people: this.people,
       isNew: true,
-      onCommit: () => {
-        this.actions.push(action);
+      onCommit: (saved) => {
+        this.actions.push(saved);
         this.commitActions();
       },
     });
@@ -714,7 +714,7 @@ export class EmbedView {
   private manageActions(): void {
     openActionManager({
       host: this.root,
-      actions: this.actions,
+      actions: () => this.actions,
       source: "embed",
       sourceId: "",
       seedIssue: this.cardTitle,

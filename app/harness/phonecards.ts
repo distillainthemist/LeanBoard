@@ -101,7 +101,7 @@ if (focus !== "" && docs[focus]) {
   observeHostTier(pane);
   cardMounter(docs[focus].type)?.({
     ...mountOpts(focus, pane),
-    people: [],
+    people: [{ whoId: "u1", who: "O'Brien, Ben", initials: "BO" }, { whoId: "u2", who: "Smith, Jane", initials: "JS" }],
     readOnly: false,
     sources: [],
     viewer: { whoId: "u1", who: "Ben" },
@@ -116,9 +116,13 @@ if (focus !== "" && docs[focus]) {
   const base = Object.keys(docs).filter((id) => only === "" || id === only);
   const ids = Array.from({ length: num("n", base.length) }, (_, i) => base[i % base.length]);
   const tiles: BoardTile[] = ids.map((id, i) => ({ pos: i * span + 1, cardId: id, cardType: docs[id].type, title: docs[id].title, svg: "", w: span, h: 1, barColor: "", nav: i + 1 }));
-  const grid = new BoardGridView(host, { onSelect: () => undefined, onLayout: () => undefined });
+  const grid = new BoardGridView(host, {
+    // ?keys=1: a board whose cards open; the page keeps what was opened
+    onSelect: (e) => ((window as unknown as { opened: unknown[] }).opened ??= []).push(e),
+    onLayout: () => undefined,
+  });
   grid.setTheme(theme);
-  grid.setReadOnly(true);
+  grid.setReadOnly(!q.has("keys"));
   grid.setLiveRenderer((h, tile) => mountTile(tile.cardType, mountOpts(tile.cardId, h)) ?? (() => undefined));
   grid.setTiles(tiles, num("cols", 2));
 }

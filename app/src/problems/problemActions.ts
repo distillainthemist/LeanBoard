@@ -5,6 +5,7 @@
 // it was raised (the meeting's card, so the meeting follows it up) — and
 // the PROBLEM holds the link (`ProblemData.actions`), never the action.
 
+import { guardSave } from "../prompts";
 import { LtkAction, newAction, pdcaOf, settleFromParts } from "../../../shared/schema/actions";
 import { todayIso } from "../../../shared/schema/id";
 import { assigneePeople } from "../../../shared/schema/people";
@@ -99,6 +100,7 @@ export function mountPartActions(o: PartActionsMount): () => void {
       onCommit: () => void write(a).then(load).then(o.onChanged),
     });
   };
+  let joining: Promise<unknown> = Promise.resolve();
   const add = async () => {
     const p = o.problem();
     const a = newAction({ source: "problem", sourceId: p.id });
@@ -116,10 +118,12 @@ export function mountPartActions(o: PartActionsMount): () => void {
       // it is the problem's: where it lives is not a choice made here
       noLinkField: true,
       viewer: o.actor.whoId !== "" ? o.actor : undefined,
-      onCommit: () =>
-        void write(a)
-          .then(() => relink((list) => withAction(list, a.id, o.part)))
-          .then(load),
+      // one after another: the problem's list of actions is read, changed
+      // and written back, and two at once would drop one
+      onCommit: (saved) => {
+        const join = () => write(saved).then(() => relink((list) => withAction(list, saved.id, o.part))).then(load);
+        joining = joining.then(() => guardSave(`problem-action|${saved.id}`, "the action", join(), join));
+      },
     });
   };
 

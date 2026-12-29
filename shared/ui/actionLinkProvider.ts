@@ -245,3 +245,19 @@ export function actionProblemRoad(): ActionProblemRoad | null {
 /** Fired when the endorsement rule changed an action at the write (a
  *  closing road that could not apply it itself) — open lists refresh. */
 export const ACTION_RULED_EVENT = "ltk-action-ruled";
+
+/** The day of the open ritual's next planned meeting (yyyy-mm-dd), "" on
+ *  any other screen: the "Next meeting" quick due date (Ben, 2026-12-29). */
+let nextMeetingProvider: (() => Promise<string>) | null = null;
+
+export function setNextMeetingProvider(p: (() => Promise<string>) | null): void {
+  nextMeetingProvider = p;
+}
+
+export async function nextMeetingDay(): Promise<string> {
+  try {
+    return nextMeetingProvider ? await nextMeetingProvider() : "";
+  } catch {
+    return "";
+  }
+}

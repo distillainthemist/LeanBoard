@@ -4051,6 +4051,23 @@
        "expected": "step 1 the document opens by itself, with its name, library and date above it",
        "hash": "30a8a201",
        "changed": "2026-12-29"
+      },
+      {
+       "id": "UAT-DOC-162",
+       "title": "The register's rows by keyboard",
+       "journey": "Journey — issue review 2026-12-21",
+       "persona": "reader",
+       "modules": [
+        "docs/listView.ts"
+       ],
+       "preconditions": "a register in list view with several documents",
+       "steps": [
+        "Press Tab until a row has a ring round it. Press Tab twice more.",
+        "Press Enter."
+       ],
+       "expected": "step 1 the ring goes down the rows one at a time; step 2 the document of that row opens, as a press on it does",
+       "hash": "73fb4e35",
+       "changed": "2026-12-29"
       }
      ]
     }
@@ -6173,6 +6190,56 @@
        "expected": "step 2 the change is there; step 3 the action is still complete; step 4 the board's picture of the card shows the change",
        "hash": "8cfd04f6",
        "changed": "2026-12-29"
+      },
+      {
+       "id": "UAT-RIT-075",
+       "title": "An action opened from a card's list goes back to the list",
+       "journey": "Journey 9 — The Capture list (issue review 2026-12-21, issue 1)",
+       "persona": "participant",
+       "modules": [
+        "shared/ui/actionUi.ts",
+        "shared/ui/dialog.ts",
+        "controls/Raci/editor.ts",
+        "controls/SkillsMatrix/editor.ts",
+        "controls/BenefitEffort/editor.ts",
+        "controls/AgendaCard/editor.ts",
+        "controls/FiveWhys/editor.ts",
+        "controls/FaultTree/editor.ts",
+        "controls/RiskMatrix/editor.ts",
+        "controls/HeatmapCard/editor.ts"
+       ],
+       "preconditions": "a board with a 5 Whys, a RACI and an Agenda card you can edit; the 5 Whys has a cause",
+       "steps": [
+        "Open the cause on the 5 Whys. Add words to it and do NOT save. Press ＋ Raise action, fill it in and press Raise.",
+        "Press the pencil on that action, change its words and press Save. Press the pencil again and press Close.",
+        "Press Save on the cause. Open the cause again.",
+        "On the RACI press the ＋ of a deliverable with no actions, fill in the form and press Raise.",
+        "Press the same deliverable's action count. Press the pencil, change the due date and press Save.",
+        "Press ＋ Raise action in that list and press Cancel in the form.",
+        "On the Agenda open an item, change its title without saving, and raise an action from it."
+       ],
+       "expected": "step 1 the cause's form comes back with your unsaved words and the new action in its list; step 2 both times the form comes back, the changed words in the list; step 3 the cause has your words; step 4 you are back on the card, its count at 1; step 5 the list comes back with the new due date; step 6 the list comes back as it was; step 7 the item's form comes back with your title and the action",
+       "hash": "ef70dd38",
+       "changed": "2026-12-29"
+      },
+      {
+       "id": "UAT-RIT-076",
+       "title": "A board's cards by keyboard",
+       "journey": "Journey 9 — The Capture list (issue review 2026-12-21, issue 1)",
+       "persona": "participant",
+       "modules": [
+        "controls/BoardGrid/editor.ts",
+        "controls/BoardGrid/styles.ts"
+       ],
+       "preconditions": "a meeting's board with three cards or more",
+       "steps": [
+        "Press Tab until a card has a ring round it. Press Tab again.",
+        "Press Enter.",
+        "Go back and press a card with the mouse."
+       ],
+       "expected": "step 1 the ring is plain to see and goes from card to card in the board's order; step 2 the card opens; step 3 no ring is drawn for the mouse",
+       "hash": "ff1447b3",
+       "changed": "2026-12-29"
       }
      ]
     }
@@ -6948,6 +7015,61 @@
        ],
        "expected": "steps 1 and 2 show the same actions, all of them; step 3 the first is in A's list and the second under Supporting; step 4 the first is gone from A's list; step 5 the line reads \"looked up\"",
        "hash": "1c01ed0b",
+       "changed": "2026-12-29"
+      },
+      {
+       "id": "UAT-ACT-031",
+       "title": "Several actions raised in a row, with a quick due date",
+       "journey": "Journey — the personal plan (Ben, 2026-12-24)",
+       "persona": "assignee",
+       "modules": [
+        "shared/ui/actionUi.ts",
+        "shared/ui/actionLinkProvider.ts",
+        "actions/nextMeeting.ts",
+        "actions/openBoard.ts",
+        "actions/quickAdd.ts",
+        "shared/schema/recurrence.ts",
+        "problems/problemActions.ts",
+        "priorities/priorityActions.ts"
+       ],
+       "preconditions": "a ritual that meets on set days, its board open on a meeting; an initiative's board",
+       "steps": [
+        "On the meeting's board press ＋ Add action in the top bar. Read the line under Start and Due. Press each of its buttons and watch Due.",
+        "Press Next meeting, type an action, tick a person and press \"Raise and add another\". Read the title, the due date, the Action box and Who.",
+        "Type a second action, tick a person and press Raise.",
+        "Open the board's Action card and find both.",
+        "Press ＋ Add action, type words, tick a person, press Today, press \"Raise and add another\", then Cancel.",
+        "Do step 1 on the initiative's board and on the hub.",
+        "Open an action that exists."
+       ],
+       "expected": "step 1 the line reads \"Due\" with Today, 1 week and Next meeting, each sets Due (Start is not touched), and Next meeting is the ritual's next planned day; step 2 the title reads \"Raise action · 1 raised\", the due date and \"Linked to\" are kept, Action and Who are empty; steps 3 and 4 both actions are there, each with its own words and person; step 5 the first is raised and Cancel raises nothing more; step 6 there is no \"Next meeting\"; step 7 there is no quick line and no \"Raise and add another\"",
+       "hash": "29a6fff1",
+       "changed": "2026-12-29"
+      },
+      {
+       "id": "UAT-ACT-032",
+       "title": "Actions by finger: the circle, and hold then drag",
+       "journey": "Journey — the personal plan (Ben, 2026-12-24)",
+       "persona": "assignee",
+       "modules": [
+        "shared/interact/drag.ts",
+        "shared/ui/baseCss.ts",
+        "controls/ActionBoard/editor.ts",
+        "controls/ActionBoard/styles.ts",
+        "plan/planView.ts",
+        "plan/planCss.ts"
+       ],
+       "preconditions": "a tablet or a touch laptop, at least 1,000 px wide, with an Action card on Kanban holding more cards than a column shows; a mouse for step 5",
+       "steps": [
+        "On the kanban swipe a finger up over the cards, starting on a card.",
+        "Hold a finger still on a card until it lifts, then move it to another column and let go.",
+        "Hold a card until it lifts and let go without moving. Then tap a card once.",
+        "Press just outside a card's complete circle, then press Undo.",
+        "With the mouse, drag a card to another column at once, with no hold.",
+        "Do steps 1 to 4 in My plan, on the Next column and on Someday / Maybe."
+       ],
+       "expected": "step 1 the column scrolls and no card moves; step 2 the card lifts after about a third of a second and lands in the column; step 3 nothing moves, and the tap opens the action; step 4 the action completes and comes back, and the action does not open; step 5 as it always did; step 6 the same",
+       "hash": "b45b1b75",
        "changed": "2026-12-29"
       }
      ]

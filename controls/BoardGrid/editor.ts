@@ -560,6 +560,15 @@ export class BoardGridView {
 
     if (this.readOnly) return slot;
 
+    // the keyboard's way in (Ben, 2026-12-29): a card is a Tab stop and
+    // Enter does what a press does, the initiative row's rule
+    card.tabIndex = 0;
+    card.setAttribute("role", "link");
+    card.setAttribute("aria-label", barText);
+    card.addEventListener("keydown", (e) => {
+      if (e.key === "Enter" && e.target === card) this.cb.onSelect(event(this.editMode ? "configure" : "open"));
+    });
+
     const event = (action: SlotAction): SlotEvent => ({
       action,
       pos: anchorPos,

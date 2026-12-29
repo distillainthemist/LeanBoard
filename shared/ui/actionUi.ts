@@ -14,6 +14,9 @@ import { ActionLink, applyLink, boardOnlyTarget, currentLink, isCardKeyed, linkC
 import { ACTION_MOVED_EVENT, actionAttachments, ActionProblemMark, actionProblemRoad, actionCommentTeller, actionDirectory, ActionDirectoryRoad, ActionLinkContext, actionLinkProvider, actionMessenger, actionTeam, ActionTeamRoad, actionViewer, endorsementFor } from "./actionLinkProvider";
 import { dueMove, dueMoves, isLaterMove, reasonChoices, recordDueMove, slipCount } from "../schema/reschedule";
 import { currentRescheduleSettings, rescheduleFields } from "./reschedulePrompt";
+import { nextMeetingDay } from "./actionLinkProvider";
+import { isoDate } from "../schema/buckets";
+import { newId } from "../schema/id";
 import { applyEndorsementRule, awaitingEndorsement, endorse, sendBack } from "../schema/actionEndorsement";
 import { Person, splitWho } from "../schema/people";
 import { textOn } from "../tokens";
@@ -42,6 +45,7 @@ export interface ActionForm {
   hasContent: () => boolean;
   /** The due date as the form holds it now (yyyy-mm-dd, "" = none). */
   due: () => string;
+  setDue: (day: string) => void;
   /** The Start / Due row — the dialog sets its two flags beside the dates. */
   dates: HTMLElement;
   apply: (action: LtkAction) => void;
@@ -840,6 +844,40 @@ export function buildActionForm(
   if (raising) dueRow.querySelector(".ltk-field-label")?.appendChild(lateStar());
   dates.append(startRow, dueRow);
   wrap.appendChild(dates);
+  // the due dates most actions get, one press each, on a NEW action only
+  // (Ben, 2026-12-29); "Next meeting" where a meeting's board is open
+  const paintQuick: (() => void)[] = [];
+  const setDue = (day: string) => {
+    due.value = day;
+    due.dispatchEvent(new Event("change", { bubbles: true }));
+  };
+  if (raising) {
+    const quick = el("div", "ltk-act-quick");
+    quick.setAttribute("role", "group");
+    quick.setAttribute("aria-label", "Quick due dates");
+    // they stand under Start as much as under Due: say which they set
+    quick.appendChild(el("span", "ltk-act-quicklabel", "Due"));
+    const offer = (label: string, day: string) => {
+      const b = el("button", "ltk-act-quickday", label) as HTMLButtonElement;
+      b.type = "button";
+      b.title = `Due ${day}`;
+      b.addEventListener("click", () => setDue(day));
+      paintQuick.push(() => {
+        b.classList.toggle("ltk-act-quickday-on", due.value === day);
+        b.setAttribute("aria-pressed", String(due.value === day));
+      });
+      quick.appendChild(b);
+    };
+    const now = new Date();
+    offer("Today", isoDate(now));
+    offer("1 week", isoDate(new Date(now.getFullYear(), now.getMonth(), now.getDate() + 7)));
+    void nextMeetingDay().then((day) => {
+      if (day === "") return;
+      offer("Next meeting", day);
+      paintQuick[paintQuick.length - 1]();
+    });
+    wrap.appendChild(quick);
+  }
 
   // what is missing, said in one line and shown on the fields
   const missingLine = el("div", "ltk-act-missing");
@@ -864,6 +902,7 @@ export function buildActionForm(
   const requiredListeners: (() => void)[] = [];
   const changed = () => {
     clearMissing();
+    for (const p of paintQuick) p();
     // an optional action's Who and Due are asked for once it has words
     const started = desc.value.trim() !== "";
     for (const star of lateStars) star.style.display = started ? "" : "none";
@@ -907,6 +946,7 @@ export function buildActionForm(
     focus: () => desc.focus(),
     hasContent: () => desc.value.trim() !== "",
     due: () => due.value,
+    setDue,
     dates,
     // a shared action that is being raised has every part still to do;
     // one that exists counts the circles as they stand
@@ -1358,7 +1398,15 @@ export interface ActionDialogOptions {
   action: LtkAction;
   people: Person[];
   isNew: boolean;
-  onCommit: () => void;
+  /** Saved. For a NEW action take the parameter and use it, never the
+   *  `action` you passed in: "Raise and add another" (Ben, 2026-12-29) is
+   *  offered only to a host that does, and hands it each one in turn. */
+  onCommit: (saved: LtkAction) => void;
+  /** The dialog this one is opened from, a card's list or its form. It
+   *  comes back when this one goes, saved or closed, with what was typed
+   *  in it, and `onBack` brings it up to date first. */
+  over?: DialogHandle;
+  onBack?: () => void;
   /** Board cards the action may link to instead (Ben, 2026-08-31: the
    *  discussion often reveals an action belongs to another card). Keys
    *  are instance keys ("board:card"); shown as a "Linked card" select. */
@@ -1813,13 +1861,13 @@ interface LinkField {
 /** "Linked to": a chip naming the ritual or initiative the action belongs
  *  to (✕ unlinks), or a search over both. Taking an existing action off
  *  the card it hangs from is confirmed first. */
-function buildLinkField(o: ActionDialogOptions, body: () => HTMLElement, onTouched: () => void): LinkField | null {
+function buildLinkField(o: ActionDialogOptions, body: () => HTMLElement, onTouched: () => void, start?: LinkTarget | null): LinkField | null {
   const source = o.links ? () => Promise.resolve(o.links!) : actionLinkProvider();
   if (source === null) return null;
   const wrap = el("div", "ltk-link");
   let ctx: ActionLinkContext | null = null;
   let origin: ActionLink | null = null;
-  let chosen: LinkTarget | null | undefined = undefined;
+  let chosen: LinkTarget | null | undefined = start;
 
   const shown = (): ActionLink | null =>
     chosen === undefined ? origin : chosen === null ? { kind: "personal", target: null, cardId: "", cardLabel: "" } : { kind: chosen.kind, target: chosen, cardId: "", cardLabel: "" };
@@ -1980,7 +2028,7 @@ function buildLinkField(o: ActionDialogOptions, body: () => HTMLElement, onTouch
           () => undefined
         );
       }
-      if (o.isNew && o.linkToOpenBoard === true) {
+      if (o.isNew && o.linkToOpenBoard === true && start === undefined) {
         // the open board, whether or not the list carries it (findings 1–3)
         const openId = c.openBoardId ?? o.openBoardId ?? null;
         if (openId !== null) chosen = c.targets.find((t) => t.boardId === openId) ?? boardOnlyTarget(openId, c.openBoardTitle ?? "");
@@ -2003,8 +2051,28 @@ export function confidentialGlyph(a: LtkAction): HTMLElement | null {
   return g;
 }
 
-export function openActionDialog(o: ActionDialogOptions): void {
+/** What "Raise and add another" carries into the next form: the due date
+ *  and the link stay, the words and the people do not. */
+interface Carry {
+  due: string;
+  card: string | null;
+  link: LinkTarget | null | undefined;
+  back: (() => void) | null;
+  /** How many have been raised in this sitting, said in the title. */
+  raised: number;
+}
+
+export function openActionDialog(o: ActionDialogOptions, carry?: Carry): void {
   const action = o.action;
+  const putBack = carry ? carry.back : (o.over?.setAside() ?? null);
+  /** This dialog is done with: the one under it shows again. */
+  const goBack = () => {
+    if (putBack === null) return;
+    o.onBack?.();
+    putBack();
+  };
+  // the next action starts as this one did before anything was typed
+  const another = o.isNew && o.onCommit.length > 0 ? (JSON.parse(JSON.stringify(action)) as LtkAction) : null;
   const issue = textInput(action.issue, { placeholder: "Issue" });
   const form = buildActionForm(o.people, o.isNew && o.prefill !== true ? undefined : action, o.isNew);
 
@@ -2118,6 +2186,7 @@ export function openActionDialog(o: ActionDialogOptions): void {
       origin !== "" ? origin : targets[0].key,
       targets.map((t) => ({ value: t.key, label: t.label }))
     );
+    if (carry?.card) linkSel.value = carry.card;
   }
 
   // linked to (2026-09-29): one ritual or one initiative, or nothing.
@@ -2129,10 +2198,13 @@ export function openActionDialog(o: ActionDialogOptions): void {
     () => dlg.body,
     () => {
       if (linkRow !== null) linkRow.style.display = "none";
-    }
+    },
+    carry?.link
   );
+  if (carry) form.setDue(carry.due);
 
   let asking = false;
+  let more = false;
   const save = () => {
     // what, who and when for a new action; some words for an old one.
     // The button is disabled until then (below) — this is the same rule
@@ -2193,8 +2265,12 @@ export function openActionDialog(o: ActionDialogOptions): void {
       if (linkSel.value !== origin) action.context = { source: "card", sourceId: "" };
     }
     dlg.close();
-    o.onCommit();
+    o.onCommit(action);
     comments.announce(action);
+    if (more && another !== null) {
+      const next: LtkAction = { ...another, id: newId("a") };
+      openActionDialog({ ...o, action: next }, { due: action.due, card: linkSel?.value ?? null, link: linkField?.chosen(), back: putBack, raised: (carry?.raised ?? 0) + 1 });
+    } else goBack();
     // an existing action that left its home: the list it left refreshes
     if (moves && !o.isNew) window.dispatchEvent(new CustomEvent(ACTION_MOVED_EVENT, { detail: { id: action.id } }));
   };
@@ -2208,7 +2284,8 @@ export function openActionDialog(o: ActionDialogOptions): void {
     confirmBar(dlg.body, "Cancel this action? It is marked cancelled and leaves the open lists.", "Yes, cancel it", "Keep the action", () => {
       action.status = "cancelled";
       dlg.close();
-      o.onCommit();
+      o.onCommit(action);
+      goBack();
     });
   const duplicate = (dup: (copy: LtkAction) => void) => {
     // the copy is of the action AS SAVED; what is typed here and not
@@ -2225,10 +2302,25 @@ export function openActionDialog(o: ActionDialogOptions): void {
     kind: "secondary" as const,
     // a comment written and not saved is asked about, never lost quietly
     onClick: () => {
-      if (!comments.unsaved()) return dlg.close();
-      confirmBar(dlg.body, "A comment you wrote or changed has not been saved. Leave without it?", "Leave without saving", "Keep editing", () => dlg.close());
+      const leave = () => {
+        dlg.close();
+        goBack();
+      };
+      if (!comments.unsaved()) return leave();
+      confirmBar(dlg.body, "A comment you wrote or changed has not been saved. Leave without it?", "Leave without saving", "Keep editing", leave);
     },
   });
+  if (another !== null) {
+    buttons.push({
+      label: "Raise and add another",
+      kind: "secondary" as const,
+      onClick: () => {
+        more = true;
+        save();
+        more = false;
+      },
+    });
+  }
   buttons.push({
     label: o.isNew ? "Raise" : "Save",
     kind: "primary" as const,
@@ -2242,7 +2334,7 @@ export function openActionDialog(o: ActionDialogOptions): void {
   // body), so it is right wherever the dialog is hosted.
   const dlg = openDialog({
     host: o.host,
-    title: o.isNew ? "Raise action" : "Edit action",
+    title: o.isNew ? `Raise action${carry ? ` \u00b7 ${carry.raised} raised` : ""}` : "Edit action",
     buttons,
     // wide enough for Start, Due and the two flags to share a row
     maxWidth: 940,
@@ -2251,12 +2343,14 @@ export function openActionDialog(o: ActionDialogOptions): void {
   // Raise / Save waits for what the action needs (Ben, 2026-11-18): the
   // button is disabled until the starred fields are filled, and says
   // what is still to do when the pointer rests on it
-  const saveBtn = dlg.root.querySelector<HTMLButtonElement>(".ltk-dialog-footer .ltk-btn-primary");
+  const footBtns = Array.from(dlg.root.querySelectorAll<HTMLButtonElement>(".ltk-dialog-footer button"));
+  const saveBtns = footBtns.slice(another !== null ? -2 : -1);
   const syncSave = () => {
-    if (!saveBtn) return;
     const missing = form.missing({ issue: issue.value });
-    saveBtn.disabled = missing.length > 0;
-    saveBtn.title = missing.length > 0 ? `Still needed: ${missing.join(", ")}` : "";
+    for (const b of saveBtns) {
+      b.disabled = missing.length > 0;
+      b.title = missing.length > 0 ? `Still needed: ${missing.join(", ")}` : "";
+    }
   };
   form.onRequiredChange(syncSave);
   issue.addEventListener("input", syncSave);
@@ -2430,6 +2524,8 @@ export function openActionDialog(o: ActionDialogOptions): void {
   if (linkSel !== null) {
     linkRow = fieldRow(o.linkLabel ?? "Linked card", linkSel);
     side.appendChild(linkRow);
+    // a link carried over was chosen by hand, and hid this as it does
+    if (carry && carry.link !== undefined) linkRow.style.display = "none";
   }
   const state = el("div", "ltk-field");
   state.append(el("div", "ltk-field-label", "PDCA state"), pdcaWrap);
@@ -2453,8 +2549,9 @@ export function openActionDialog(o: ActionDialogOptions): void {
           sendBack(action, who!, new Date().toISOString(), reason);
           comments.apply(action);
           dlg.close();
-          o.onCommit();
+          o.onCommit(action);
           comments.announce(action);
+          goBack();
         })
       );
       const ok = el("button", "ltk-btn ltk-btn-primary", "Endorse") as HTMLButtonElement;
@@ -2463,8 +2560,9 @@ export function openActionDialog(o: ActionDialogOptions): void {
         endorse(action, who!, new Date().toISOString());
         comments.apply(action);
         dlg.close();
-        o.onCommit();
+        o.onCommit(action);
         comments.announce(action);
+        goBack();
       });
       row.append(back, ok);
       wait.appendChild(row);
@@ -2502,13 +2600,92 @@ export function openActionDialog(o: ActionDialogOptions): void {
   form.focus();
 }
 
+export interface ActionListOptions {
+  /** The dialog the list is in: it is set aside while one action is open
+   *  and comes back, brought up to date, when that one goes. */
+  dialog: DialogHandle;
+  host: HTMLElement;
+  /** The actions as they stand NOW, asked at every paint. */
+  actions: () => LtkAction[];
+  people: Person[];
+  doneColor: string;
+  readOnly?: boolean;
+  /** "Actions" unless the card has its own word ("Treatments"). */
+  heading?: string;
+  /** Said in place of rows. Omitted: nothing. */
+  emptyText?: string;
+  linkTargets?: { key: string; label: string }[];
+  linkTarget?: string;
+  /** A new action for this list, and how it joins the card's own.
+   *  Omitted: nothing can be raised here. */
+  raise?: { fresh: () => LtkAction; add: (a: LtkAction) => void };
+  /** Draw "＋ Raise action" under the rows; off where it is in the
+   *  dialog's footer. */
+  raiseButton?: boolean;
+  onChanged: () => void;
+}
+
+/** A card's own actions inside a dialog: its list, or the form of the
+ *  thing they hang from. THE one such list (2026-12-29: nine cards had
+ *  written it, and an action saved from it dropped the person on the
+ *  card, with what they had typed in the form gone). */
+export function actionList(o: ActionListOptions): { el: HTMLElement; raise: () => void } {
+  const box = el("div", "ltk-act-list");
+  const open = (action: LtkAction, isNew: boolean, onCommit: (saved: LtkAction) => void) =>
+    openActionDialog({
+      host: o.host,
+      action,
+      people: o.people,
+      isNew,
+      linkTargets: o.linkTargets,
+      linkTarget: !isNew && action.instanceId !== "" ? action.instanceId : o.linkTarget,
+      over: o.dialog,
+      onBack: paint,
+      onCommit,
+    });
+  const raise = () => {
+    const road = o.raise;
+    if (!road) return;
+    open(road.fresh(), true, (saved) => {
+      road.add(saved);
+      o.onChanged();
+    });
+  };
+  const paint = () => {
+    while (box.firstChild) box.removeChild(box.firstChild);
+    const live = o.actions();
+    const heading = o.heading ?? "Actions";
+    box.appendChild(sectionLabel(live.length > 0 ? `${heading} (${live.length})` : heading));
+    for (const a of live) {
+      box.appendChild(
+        actionRow(a, {
+          doneColor: o.doneColor,
+          readOnly: o.readOnly,
+          onChanged: () => o.onChanged(),
+          onEdit: (act) => open(act, false, () => o.onChanged()),
+        })
+      );
+    }
+    if (live.length === 0 && o.emptyText !== undefined) box.appendChild(el("div", "ltk-act-listempty", o.emptyText));
+    if (o.raise && o.raiseButton === true) {
+      const b = el("button", "ltk-btn ltk-btn-secondary", "＋ Raise action") as HTMLButtonElement;
+      b.type = "button";
+      b.addEventListener("click", raise);
+      box.appendChild(b);
+    }
+  };
+  paint();
+  return { el: box, raise };
+}
+
 export interface ActionManagerOptions {
   host: HTMLElement;
   /** Optional re-link targets, handed to the raise/edit dialogs. */
   linkTargets?: { key: string; label: string }[];
   linkTarget?: string;
-  /** The card's action set — mutated in place (new pushed, edits applied). */
-  actions: LtkAction[];
+  /** The card's action set — mutated in place (new pushed, edits
+   *  applied). A function where the card's array may be replaced. */
+  actions: LtkAction[] | (() => LtkAction[]);
   /** Component kind stamped on new actions ("fishbone", "kpitrend"…). */
   source: string;
   /** The element the actions hang off — a cause / node id, "" for card-level. */
@@ -2536,64 +2713,48 @@ export interface ActionManagerOptions {
  */
 export function openActionManager(o: ActionManagerOptions): void {
   const canRaise = (o.canRaise ?? true) && !o.readOnly;
-  const live = o.actions.filter(
-    (a) => a.context.sourceId === o.sourceId && a.status !== "cancelled"
-  );
-  const raise = () => {
+  const all = () => (typeof o.actions === "function" ? o.actions() : o.actions);
+  const live = () => all().filter((a) => a.context.sourceId === o.sourceId && a.status !== "cancelled");
+  const fresh = () => {
     const action = newAction({ source: o.source, sourceId: o.sourceId, hint: o.hint });
     if (o.seedIssue) action.issue = o.seedIssue;
+    return action;
+  };
+  if (live().length === 0 && canRaise) {
+    // nothing to list: straight to the form, and from it to the card
     openActionDialog({
       host: o.host,
-      action,
+      action: fresh(),
       people: o.people,
       isNew: true,
       linkTargets: o.linkTargets,
       linkTarget: o.linkTarget,
-      onCommit: () => {
-        o.actions.push(action);
+      onCommit: (saved) => {
+        all().push(saved);
         o.onChanged();
       },
     });
-  };
-  if (live.length === 0 && canRaise) {
-    raise();
     return;
   }
   const dlg = openDialog({
     host: o.host,
     title: o.title ?? "Actions",
-    buttons: !canRaise
-      ? [{ label: "Close", kind: "secondary", onClick: () => dlg.close() }]
-      : [
-          { label: "Close", kind: "secondary", onClick: () => dlg.close() },
-          {
-            label: "＋ Raise action",
-            kind: "primary",
-            onClick: () => {
-              dlg.close();
-              raise();
-            },
-          },
-        ],
+    buttons: [
+      { label: "Close", kind: "secondary" as const, onClick: () => dlg.close() },
+      ...(canRaise ? [{ label: "＋ Raise action", kind: "primary" as const, onClick: () => list.raise() }] : []),
+    ],
   });
-  dlg.body.appendChild(sectionLabel(`Actions (${live.length})`));
-  for (const a of live) {
-    dlg.body.appendChild(
-      actionRow(a, {
-        doneColor: o.doneColor,
-        readOnly: o.readOnly,
-        onChanged: () => o.onChanged(),
-        onEdit: (act) =>
-          openActionDialog({
-            host: o.host,
-            action: act,
-            people: o.people,
-            isNew: false,
-            linkTargets: o.linkTargets,
-            linkTarget: act.instanceId !== "" ? act.instanceId : o.linkTarget,
-            onCommit: () => o.onChanged(),
-          }),
-      })
-    );
-  }
+  const list = actionList({
+    dialog: dlg,
+    host: o.host,
+    actions: live,
+    people: o.people,
+    doneColor: o.doneColor,
+    readOnly: o.readOnly,
+    linkTargets: o.linkTargets,
+    linkTarget: o.linkTarget,
+    raise: canRaise ? { fresh, add: (a) => all().push(a) } : undefined,
+    onChanged: o.onChanged,
+  });
+  dlg.body.appendChild(list.el);
 }

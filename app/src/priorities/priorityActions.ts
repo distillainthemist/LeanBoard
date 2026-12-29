@@ -44,11 +44,11 @@ export function raisePriorityAction(ctx: LifecycleCtx, p: Priority, after?: () =
     people: assigneePeople(near, ctx.roster, "search"),
     isNew: true,
     viewer: actor.whoId !== "" ? actor : undefined,
-    onCommit: () => {
+    onCommit: (saved) => {
       // still on the priority (the dialog may have moved it to an
       // initiative through "Linked to"): it joins the screen's own list
-      if (action.instanceId === key && !ctx.own.all.includes(action)) ctx.own.all.push(action);
-      void upsertActions([action])
+      if (saved.instanceId === key && !ctx.own.all.includes(saved)) ctx.own.all.push(saved);
+      void upsertActions([saved])
         .then(() => ctx.changed())
         .then(() => after?.())
         .catch((err) => console.warn("priority action: write failed", err));

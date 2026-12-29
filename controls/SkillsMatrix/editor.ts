@@ -8,20 +8,13 @@
 import { applyThemeVars, defaultTheme, Theme, tint } from "../../shared/tokens";
 import { LTK_BASE_CSS } from "../../shared/ui/baseCss";
 import { clear, el, ensureStylesheet } from "../../shared/ui/dom";
-import {
-  DialogButton,
-  fieldRow,
-  openDialog,
-  sectionLabel,
-  selectInput,
-  textInput,
-} from "../../shared/ui/dialog";
-import { actionRow, openActionDialog } from "../../shared/ui/actionUi";
+import { fieldRow, openDialog, selectInput, textInput } from "../../shared/ui/dialog";
+import { openActionManager } from "../../shared/ui/actionUi";
 import { parsePrompts, Prompts, renderGhost, renderTitleBar } from "../../shared/ui/chrome";
 import { renderKebab } from "../../shared/ui/menu";
 import { makeInteractive } from "../../shared/interact/drag";
 import { htmlToPng, htmlToSvg, saveSvg, SnapshotScheduler } from "../../shared/export/png";
-import { LtkAction, newAction } from "../../shared/schema/actions";
+import { LtkAction } from "../../shared/schema/actions";
 import { newId, nowIso } from "../../shared/schema/id";
 import { Person } from "../../shared/schema/people";
 import {
@@ -656,64 +649,20 @@ export class SkillsMatrixEditor {
   }
 
   private openPersonActions(person: Person): void {
-    const existing = this.actions.filter(
-      (a) => a.context.sourceId === person.whoId && a.status !== "cancelled"
-    );
-    if (existing.length === 0) {
-      if (this.disableActions) return;
-      this.raiseAction(person);
-      return;
-    }
-    const buttons: DialogButton[] = [
-      { label: "Close", kind: "secondary", onClick: () => dlg.close() },
-    ];
-    if (!this.disableActions) {
-      buttons.push({
-        label: "＋ Raise action",
-        kind: "primary",
-        onClick: () => {
-          dlg.close();
-          this.raiseAction(person);
-        },
-      });
-    }
-    const dlg = openDialog({
+    const live = this.actions.some((a) => a.context.sourceId === person.whoId && a.status !== "cancelled");
+    // nothing to view and nothing may be raised: the button does nothing
+    if (!live && this.disableActions) return;
+    openActionManager({
       host: this.root,
       title: person.who,
-      buttons,
-    });
-    dlg.body.appendChild(sectionLabel(`Actions (${existing.length})`));
-    for (const a of existing) {
-      dlg.body.appendChild(
-        actionRow(a, {
-          doneColor: this.theme.legend[1] ?? "#107c10",
-          onChanged: () => this.emit(),
-          onEdit: (act) =>
-            openActionDialog({
-              host: this.root,
-              action: act,
-              people: this.people,
-              isNew: false,
-              onCommit: () => this.emit(),
-            }),
-        })
-      );
-    }
-  }
-
-  private raiseAction(person: Person): void {
-    if (this.disableActions) return;
-    const action = newAction({ source: "skills", sourceId: person.whoId });
-    action.issue = `Training — ${person.who}`;
-    openActionDialog({
-      host: this.root,
-      action,
+      actions: () => this.actions,
+      source: "skills",
+      sourceId: person.whoId,
+      seedIssue: `Training — ${person.who}`,
       people: this.people,
-      isNew: true,
-      onCommit: () => {
-        this.actions.push(action);
-        this.emit();
-      },
+      doneColor: this.theme.legend[1] ?? "#107c10",
+      canRaise: !this.disableActions,
+      onChanged: () => this.emit(),
     });
   }
 

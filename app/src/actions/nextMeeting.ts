@@ -1,0 +1,31 @@
+// "Next meeting" among a new action's quick due dates (Ben, 2026-12-29):
+// the next one the ritual on screen has planned, after now and after the
+// meeting being looked at. Only on a meeting's board or one of its cards.
+
+import { nextPlannedDay } from "../../../shared/schema/recurrence";
+import { getBoard } from "../store/boards";
+import { getInstance } from "../store/instances";
+import { openBoardId, openMeeting } from "./openBoard";
+
+/** When a meeting was planned for never changes under an open card. */
+const whens = new Map<string, string>();
+
+async function whenOf(meeting: { when: string; id: string }): Promise<string> {
+  if (meeting.when !== "" || meeting.id === "") return meeting.when;
+  const known = whens.get(meeting.id);
+  if (known !== undefined) return known;
+  const when = (await getInstance(meeting.id).catch(() => null))?.when ?? "";
+  if (when !== "") whens.set(meeting.id, when);
+  return when;
+}
+
+export async function nextMeeting(): Promise<string> {
+  const id = openBoardId(window.location.hash);
+  if (id === null) return "";
+  const board = await getBoard(id);
+  // an initiative's board has no meetings
+  if (board === null || board.kind === "project") return "";
+  const when = await whenOf(openMeeting(window.location.hash));
+  const open = when === "" ? NaN : new Date(when.slice(0, 16)).getTime();
+  return nextPlannedDay(board.occurrenceSettingsRaw, new Date(Math.max(Date.now(), Number.isNaN(open) ? 0 : open)));
+}

@@ -37,7 +37,7 @@ button.app-plan-more { margin-left: auto; flex: none; min-width: 30px; min-heigh
 button.app-plan-more:hover { background: var(--ltk-hairline); color: var(--ltk-fg); }
 
 /* the simple card of the three narrow columns: a line and its date */
-.app-plan-simple { background: var(--ltk-bg); border: 1px solid var(--ltk-hairline); border-left: 3px solid var(--ltk-hairline); border-radius: 6px; padding: 6px 4px 6px 8px; display: grid; grid-template-columns: auto minmax(0, 1fr) auto; column-gap: 6px; row-gap: 2px; align-items: start; cursor: pointer; touch-action: none; font-size: 12.5px; }
+.app-plan-simple { background: var(--ltk-bg); border: 1px solid var(--ltk-hairline); border-left: 3px solid var(--ltk-hairline); border-radius: 6px; padding: 6px 4px 6px 8px; display: grid; grid-template-columns: auto minmax(0, 1fr) auto; column-gap: 6px; row-gap: 2px; align-items: start; cursor: pointer; touch-action: manipulation; -webkit-touch-callout: none; -webkit-user-select: none; user-select: none; font-size: 12.5px; }
 .app-plan-simple:hover { box-shadow: 0 2px 8px rgba(0, 0, 0, 0.12); }
 .app-plan-simple.app-plan-ro { cursor: default; }
 .app-plan-simple .ltk-action-circle { width: 20px; height: 20px; font-size: 11px; margin-top: 1px; }

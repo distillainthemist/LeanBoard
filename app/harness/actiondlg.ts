@@ -110,9 +110,9 @@ const cases: [string, () => void][] = [
   ["Quick add (board open)", () => { openBoardId = "init-I1"; open(make("hub:u1"), true, true); openBoardId = null; }],
 ];
 function open(action: LtkAction, isNew: boolean, linkToOpenBoard = false, who = people): void {
-  openActionDialog({ host, action, people: who, isNew, linkToOpenBoard, onCommit: () => {
-    (window as unknown as { last: unknown }).last = JSON.parse(JSON.stringify(action));
-    console.log("commit", action.instanceId, action.initiativeId ?? "-", action.status);
+  openActionDialog({ host, action, people: who, isNew, linkToOpenBoard, onCommit: (saved) => {
+    (window as unknown as { last: unknown }).last = JSON.parse(JSON.stringify(saved));
+    console.log("commit", saved.id, saved.instanceId, saved.initiativeId ?? "-", saved.status, saved.due);
   } });
 }
 const bar = document.getElementById("bar")!;

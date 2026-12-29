@@ -80,6 +80,13 @@ export const BOARDGRID_CSS = `
 .ltk-bg-edit .ltk-bg-tile { cursor: grab; touch-action: none; }
 .ltk-bg-readonly .ltk-bg-tile { cursor: default; }
 .ltk-bg-tile:hover { box-shadow: 0 2px 10px rgba(0, 0, 0, 0.10); }
+/* reached by the keyboard: a ring over the card, whose picture covers an
+   outline drawn inside it and whose slot clips one drawn outside */
+.ltk-root .ltk-bg-tile:focus-visible { outline: none; }
+.ltk-bg-tile:focus-visible::after {
+  content: ""; position: absolute; inset: 0; z-index: 5; pointer-events: none;
+  border: 3px solid var(--ltk-accent); border-radius: inherit;
+}
 
 /* the snapshot area: a positioning context for the scaled stage / svg / img */
 .ltk-bg-snap {

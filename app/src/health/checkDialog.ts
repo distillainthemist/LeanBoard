@@ -509,9 +509,9 @@ export function openHealthCheck(o: HealthCheckOpts): void {
             action,
             people,
             isNew: true,
-            onCommit: () => {
+            onCommit: (saved) => {
               void (async () => {
-                await upsertActions([action], o.actionBoardId);
+                await upsertActions([saved], o.actionBoardId);
                 window.dispatchEvent(new CustomEvent(ACTIONS_CHANGED_EVENT));
                 paint();
               })();

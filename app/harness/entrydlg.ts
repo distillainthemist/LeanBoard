@@ -3,6 +3,7 @@
 // required field's asterisk, the held Add button, and Who / Due asked
 // for only once an action is being typed (backlog programme, tranche 1).
 import { FiveWhysEditor } from "../../controls/FiveWhys/editor";
+import { setNextMeetingProvider } from "../../shared/ui/actionLinkProvider";
 import { RiskMatrixEditor } from "../../controls/RiskMatrix/editor";
 
 document.documentElement.style.setProperty("--ltk-accent", "#2563eb");
@@ -12,6 +13,8 @@ const people = [
 ];
 const whys = new FiveWhysEditor(document.getElementById("whys")!, { onChange: () => undefined } as never);
 whys.setPeople(people as never);
+// "Next meeting" among the quick due dates, as on a meeting's board
+setNextMeetingProvider(() => Promise.resolve("2027-01-04"));
 whys.setChrome("5 Whys", "");
 const risks = new RiskMatrixEditor(document.getElementById("risks")!, { onChange: () => undefined } as never);
 (risks as unknown as { setPeople: (p: unknown) => void }).setPeople(people);

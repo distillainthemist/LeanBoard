@@ -19,6 +19,11 @@ export interface DialogHandle {
   root: HTMLElement;
   body: HTMLElement;
   close: () => void;
+  /** Take this dialog off the screen while another stands in its place.
+   *  The function it returns puts it back AS IT WAS: what was typed in it,
+   *  where it was scrolled (Ben, 2026-12-29: an action opened from a
+   *  card's list goes back to the list). `onClose` is not called. */
+  setAside: () => () => void;
 }
 
 export interface DialogOptions {
@@ -31,11 +36,16 @@ export interface DialogOptions {
   maxWidth?: number;
 }
 
+/** How to take an overlay's listeners off, for one that is replaced: its
+ *  key listener stayed behind and swallowed every Escape from then on. */
+const retire = new WeakMap<Element, () => void>();
+
 export function openDialog(opts: DialogOptions): DialogHandle {
   // one dialog at a time per control — a second open replaces the first
   for (const existing of Array.from(
     opts.host.querySelectorAll(".ltk-dialog-overlay")
   )) {
+    retire.get(existing)?.();
     existing.remove();
   }
   const overlay = el("div", "ltk-dialog-overlay");
@@ -48,11 +58,30 @@ export function openDialog(opts: DialogOptions): DialogHandle {
   const footer = el("div", "ltk-dialog-footer");
 
   let untrap: () => void = () => {};
-  const close = () => {
+  const silence = () => {
     untrap();
-    overlay.remove();
     document.removeEventListener("keydown", onKey, true);
+  };
+  retire.set(overlay, silence);
+  const close = () => {
+    silence();
+    overlay.remove();
     if (opts.onClose) opts.onClose();
+  };
+  const setAside = () => {
+    const at = body.scrollTop;
+    const had = document.activeElement;
+    silence();
+    overlay.remove();
+    return () => {
+      if (overlay.isConnected) return;
+      opts.host.appendChild(overlay);
+      document.addEventListener("keydown", onKey, true);
+      untrap = trapFocus(overlay);
+      body.scrollTop = at;
+      if (had instanceof HTMLElement && overlay.contains(had)) had.focus({ preventScroll: true });
+      else footer.querySelector<HTMLElement>("button:not([disabled])")?.focus({ preventScroll: true });
+    };
   };
   // Escape is SWALLOWED, not honoured: closing is the buttons' job, and
   // letting the key through would close whatever overlay sits beneath
@@ -91,7 +120,7 @@ export function openDialog(opts: DialogOptions): DialogHandle {
       footer.querySelector<HTMLElement>("button:not([disabled])");
     target?.focus();
   }, 0);
-  return { root: overlay, body, close };
+  return { root: overlay, body, close, setAside };
 }
 
 // ---- field builders -------------------------------------------------------

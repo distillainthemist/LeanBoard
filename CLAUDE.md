@@ -682,6 +682,15 @@ workflow (the asset is replaced) and import again.
     a chip in `--ltk-flag`; a card's left edge means done / overdue /
     open and nothing else. An initiative's people reach an action form
     with their role (`assigneesFrom`, `Person.role`).
+    A NEW ACTION IS TAKEN FROM `onCommit: (saved) => …`, never from the
+    `action` handed to `openActionDialog` (2026-12-29): "Raise and add
+    another" raises several from one opening, and a host that used its
+    own copy would save the first one again. A card's actions inside a
+    dialog are `actionList` (or `openActionManager`), never a card's own
+    loop over `actionRow`: it is what brings the list, or the form with
+    its unsaved words, back (`over`, `DialogHandle.setAside`). A card
+    that is dragged inside a list that scrolls passes `holdToDrag` and
+    is never given `touch-action: none`, which stopped every swipe.
     AN ACTION IS DRAWN AS A ROW BY `actionRow` (`shared/ui/actionUi.ts`)
     AND NOWHERE ELSE, the hub's Actions tab and My day included (Ben,
     2026-12-23, who chose the row AS IT IS over a hub-only relative due

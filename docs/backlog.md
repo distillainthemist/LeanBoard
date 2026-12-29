@@ -226,6 +226,16 @@ nothing is built until it is decided; then one push and one test round.**
 | 5 | "Raise and add another", quick due dates | **Both** (Ben, 2026-12-29: "Both, add another and quick due dates"). A second button beside Raise saves and leaves a fresh form: the due date and the link stay, the words and Who are cleared (nobody is given an action by a name left in). Today, 1 week and Next meeting on the line under Start and Due; Next meeting only from a meeting's board, the ritual's next planned one. Raising only, never an edit |
 | 6 | Back to the list after saving one of a card's actions | **Always back to where it was opened** (Ben, 2026-12-29: "Choice 1", over only after a save, and mending the lost words alone). Save or Close of an action opened or raised from a card's list shows the list again, up to date. Found on the way: in 5 Whys and the agenda the actions sit inside the cause's or item's form, and pressing one dropped the words typed in that form without a warning; the form comes back with them. A card with no actions still goes straight to the raise form and back to the card. The kanban, the hub and the plan are unchanged |
 
+**Both groups are BUILT** (2026-12-29), seen in the harness; not yet
+tested by Ben. Found while building and mended with it: nine cards had
+each written their own list of a thing's actions (now one,
+`actionList`); a board's card in focus had no ring that could be seen; a
+dialog replaced by another left its key listener behind and swallowed
+Escape; an action raised on a problem that was refused by Dataverse said
+nothing. The quick dates carry the word "Due", since they stand under
+Start as well, and the next form's title counts what was raised. Hold
+then drag needs a real finger: NOT seen by me.
+
 **The review of the Dataverse reads and the schema (Ben, 2026-12-29:
 "identify any inefficiencys in data pulls and also database schemas that
 could be improved"). NOTHING DECIDED.** The release is held for it.

@@ -441,6 +441,18 @@ export const LTK_BASE_CSS = `
 .ltk-act-when { display: flex; flex-wrap: wrap; gap: 12px; align-items: flex-end; }
 .ltk-act-when > .ltk-act-date { flex: 1 1 128px; min-width: 128px; }
 .ltk-act-flags { display: flex; gap: 8px; flex: 0 0 auto; }
+/* a new action's quick due dates, a line under Start and Due */
+.ltk-act-quick { display: flex; flex-wrap: wrap; align-items: center; gap: 6px; margin-top: -4px; }
+.ltk-act-quicklabel { font-size: 12.5px; color: var(--ltk-muted); }
+button.ltk-act-quickday { font: inherit; font-size: 12.5px; color: var(--ltk-fg); background: var(--ltk-bg); border: 1px solid var(--ltk-hairline); border-radius: 999px; padding: 4px 12px; min-height: 30px; cursor: pointer; }
+button.ltk-act-quickday:hover { border-color: var(--ltk-muted); }
+button.ltk-act-quickday-on, button.ltk-act-quickday-on:hover { border-color: var(--ltk-accent); color: var(--ltk-accent); font-weight: 600; }
+@media (any-pointer: coarse) { button.ltk-act-quickday { min-height: 40px; padding: 4px 16px; } }
+/* a card's own actions inside its dialog (actionList) */
+.ltk-act-list { display: flex; flex-direction: column; gap: 12px; }
+.ltk-act-list > * { flex-shrink: 0; }
+.ltk-act-list > button { align-self: flex-start; }
+.ltk-act-listempty { font-size: 13px; color: var(--ltk-muted); }
 .ltk-act-flags .ltk-check { flex: 0 0 auto; white-space: nowrap; padding: 8px 10px 8px 8px; gap: 6px; }
 /* the due-date record, one line that opens */
 .ltk-resched-sum { display: flex; flex-direction: column; gap: 6px; }
@@ -558,6 +570,14 @@ export const LTK_BASE_CSS = `
   transition: border-color 150ms ease, background 150ms ease;
 }
 .ltk-action-circle:hover { border-color: var(--ltk-muted); }
+/* on a touch screen a press near the circle is a press of it (Ben,
+   2026-12-29: "same circle, bigger touch area"). Up and down it stops at
+   the row's or card's own edge, so two rows' areas never meet. */
+@media (any-pointer: coarse) {
+  button.ltk-action-circle:not(:disabled) { position: relative; }
+  button.ltk-action-circle:not(:disabled)::after { content: ""; position: absolute; inset: -7px -8px -8px -11px; }
+  .ltk-action-row button.ltk-action-circle:not(:disabled)::after { inset: -7px -10px -7px -11px; }
+}
 .ltk-action-nocircle, .ltk-action-nocircle:hover { border-color: transparent; cursor: default; }
 .ltk-action-main { flex: 1; min-width: 0; cursor: pointer; text-align: left; }
 .ltk-action-issue {

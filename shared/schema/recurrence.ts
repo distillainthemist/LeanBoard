@@ -900,6 +900,26 @@ export function cadenceFromConfig(
   };
 }
 
+/** The day of a ritual's first planned meeting after `after`
+ *  (yyyy-mm-dd), "" when its cadence names none within fourteen months. */
+export function nextPlannedDay(occurrenceSettingsRaw: string, after: Date): string {
+  let config: Record<string, unknown>;
+  try {
+    config = ((JSON.parse(occurrenceSettingsRaw) as { config?: unknown } | null)?.config ?? {}) as Record<string, unknown>;
+  } catch {
+    return "";
+  }
+  // no cadence set: `parseCategory` would call it daily
+  if (String(config.category ?? "").trim() === "") return "";
+  const from = startOfDay(after);
+  const days = 430;
+  const to = new Date(from.getFullYear(), from.getMonth(), from.getDate() + days);
+  const gone = `${isoLocal(after)}T${String(after.getHours()).padStart(2, "0")}:${String(after.getMinutes()).padStart(2, "0")}`;
+  const ahead = generateInstances({ ...cadenceFromConfig(config, from), finalDate: to, daysPrior: days }, [], new Date(0)).filter((r) => r.iso > gone);
+  // newest first: the last is the next
+  return ahead.length > 0 ? ahead[ahead.length - 1].date : "";
+}
+
 /** What the calendar calls an occurrence: "meeting: label", or the
  *  meeting alone when the session has no label. */
 export function occurrenceTitle(meetingTitle: string, label: string): string {

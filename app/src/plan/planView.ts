@@ -400,6 +400,11 @@ export function mountPlan(host: HTMLElement, first: PlanHostContext, source: Pla
       for (const z of zones) z.el.classList.remove("app-plan-drop");
     };
     makeInteractive(card, {
+      holdToDrag: true,
+      onCancel: () => {
+        target = undefined;
+        end();
+      },
       onTap: () => ctx.onEdit(a),
       onStart: (e) => {
         closeMenus();

@@ -91,11 +91,11 @@ export async function openQuickAction(): Promise<void> {
     // the board on screen, known NOW — the link holds even if the list
     // is slow or does not carry this initiative (action-link-review-2026-10-30)
     openBoardId: openBoardId(window.location.hash) ?? undefined,
-    onCommit: () => {
+    onCommit: (saved) => {
       void (async () => {
         // the store stamps the board (and the initiative, for an
         // initiative board) from the key the link left
-        await upsertActions([action]);
+        await upsertActions([saved]);
         bumpChange("actions");
         window.dispatchEvent(new CustomEvent(ACTIONS_CHANGED_EVENT));
       })();

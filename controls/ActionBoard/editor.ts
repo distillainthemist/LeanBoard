@@ -1245,6 +1245,8 @@ export class ActionBoardEditor {
 
   private attachDrag(card: HTMLElement, a: LtkAction, columnKey: string): void {
     makeInteractive(card, {
+      holdToDrag: true,
+      onCancel: () => this.clearDrag(card),
       onTap: () => this.editAction(a),
       onStart: (e) => {
         this.dragFrom = columnKey;
@@ -1438,8 +1440,8 @@ export class ActionBoardEditor {
       // several homes on one card: a new action goes to one of THEM —
       // the select is the whole choice, no free "Linked to" beside it
       noLinkField: this.sectionOf !== null,
-      onCommit: () => {
-        this.actions.push(action);
+      onCommit: (saved) => {
+        this.actions.push(saved);
         this.commit();
       },
     });

@@ -106,6 +106,12 @@ export function mountDocList<T>(host: HTMLElement, opts: DocListOptions<T>): Doc
         r.appendChild(cell);
       }
       r.addEventListener("click", () => opts.onRow(row));
+      // the keyboard's way in: a Tab stop, and Enter opens it
+      r.tabIndex = 0;
+      r.setAttribute("role", "link");
+      r.addEventListener("keydown", (e) => {
+        if (e.key === "Enter" && e.target === r) opts.onRow(row);
+      });
       frag.appendChild(r);
       n++;
     }

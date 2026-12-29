@@ -1760,3 +1760,12 @@ preconditions: a document's link or its QR code, in a library with many person a
 steps:
 1. Scan the code on a phone, or open the link.
 expected: step 1 the document opens by itself, with its name, library and date above it
+
+### UAT-DOC-162 — The register's rows by keyboard
+persona: reader
+modules: docs/listView.ts
+preconditions: a register in list view with several documents
+steps:
+1. Press Tab until a row has a ring round it. Press Tab twice more.
+2. Press Enter.
+expected: step 1 the ring goes down the rows one at a time; step 2 the document of that row opens, as a press on it does

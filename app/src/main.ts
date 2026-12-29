@@ -3,7 +3,7 @@
 // from the typed Dataverse store inside Power Apps, demo data on a bare
 // dev server.
 
-import { setActionAttachmentsProvider, setActionDirectoryProvider, setActionProblemRoad, setActionLinkProvider, setActionCommentTeller, setActionMessageProvider, setActionTeamProvider, setActionViewerProvider, setEndorsementLookup, setRescheduleProvider } from "../../shared/ui/actionLinkProvider";
+import { setActionAttachmentsProvider, setActionDirectoryProvider, setActionProblemRoad, setActionLinkProvider, setActionCommentTeller, setActionMessageProvider, setActionTeamProvider, setActionViewerProvider, setEndorsementLookup, setNextMeetingProvider, setRescheduleProvider } from "../../shared/ui/actionLinkProvider";
 import { firstScreenMounted, whenFirstScreenLoaded } from "./store/reads";
 import { el, clear } from "../../shared/ui/dom";
 import { helpBarButton } from "./help/help";
@@ -22,6 +22,8 @@ setActionLinkProvider(() => import("./actions/linkTargets").then((m) => m.loadLi
 // due-date moves: which actions ask for a reason, and the organisation's
 // reasons — read on first use, like the link list
 setRescheduleProvider(() => import("./actions/reschedule").then((m) => m.loadRescheduleSettings()));
+// the "Next meeting" quick due date, on a meeting's board only
+setNextMeetingProvider(() => (/^#\/(board|edit)\//.test(window.location.hash) ? import("./actions/nextMeeting").then((m) => m.nextMeeting()) : Promise.resolve("")));
 // adding someone from the directory while assigning an action: offered
 // to admins only (people/directoryAdd.ts decides), loaded on first use
 setActionDirectoryProvider(() =>

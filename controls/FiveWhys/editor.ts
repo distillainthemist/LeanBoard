@@ -5,22 +5,8 @@
 import { applyThemeVars, defaultTheme, textOn, Theme, tint, readableShade } from "../../shared/tokens";
 import { LTK_BASE_CSS } from "../../shared/ui/baseCss";
 import { clear, el, ensureStylesheet, svgEl } from "../../shared/ui/dom";
-import {
-  charCounter,
-  checkItem,
-  fieldRow,
-  openDialog,
-  sectionLabel,
-  selectInput,
-  textArea,
-} from "../../shared/ui/dialog";
-import {
-  ActionForm,
-  actionRow,
-  addActionSection,
-  openActionDialog,
-  holdEntryDialog,
-} from "../../shared/ui/actionUi";
+import { charCounter, checkItem, fieldRow, openDialog, selectInput, textArea } from "../../shared/ui/dialog";
+import { ActionForm, addActionSection, holdEntryDialog, actionList } from "../../shared/ui/actionUi";
 import { parsePrompts, Prompts, renderGhost, renderTitleBar, hintFor } from "../../shared/ui/chrome";
 import { renderKebab } from "../../shared/ui/menu";
 import { PanZoom } from "../../shared/ui/panzoom";
@@ -674,52 +660,23 @@ export class FiveWhysEditor {
     holdEntryDialog(dlg, { label: "Cause", rows: [causeRow], filled: () => ta.value.trim() !== "", inputs: [ta] }, null);
 
     // existing actions on this cause + raise a new one
-    const existing = this.actions.filter(
-      (a) => a.context.sourceId === cause.id && a.status !== "cancelled"
-    );
     dlg.body.appendChild(
-      sectionLabel(existing.length > 0 ? `Actions (${existing.length})` : "Actions")
+      actionList({
+        dialog: dlg,
+        host: this.root,
+        actions: () => this.actions.filter((a) => a.context.sourceId === cause.id && a.status !== "cancelled"),
+        people: this.people,
+        doneColor: this.doneColor(),
+        raise: this.disableActions
+          ? undefined
+          : {
+              fresh: () => ({ ...newAction({ source: "fivewhys", sourceId: cause.id, hint: cause.isRoot ? "root-cause" : undefined }), issue: cause.text }),
+              add: (a) => this.actions.push(a),
+            },
+        raiseButton: true,
+        onChanged: () => this.commitActions(),
+      }).el
     );
-    for (const a of existing) {
-      dlg.body.appendChild(
-        actionRow(a, {
-          doneColor: this.doneColor(),
-          onChanged: () => this.commitActions(),
-          onEdit: (act) =>
-            openActionDialog({
-              host: this.root,
-              action: act,
-              people: this.people,
-              isNew: false,
-              onCommit: () => this.commitActions(),
-            }),
-        })
-      );
-    }
-    if (!this.disableActions) {
-      const raise = el("button", "ltk-btn ltk-btn-secondary", "＋ Raise action");
-      raise.type = "button";
-      raise.addEventListener("click", () => {
-        dlg.close();
-        const action = newAction({
-          source: "fivewhys",
-          sourceId: cause.id,
-          hint: cause.isRoot ? "root-cause" : undefined,
-        });
-        action.issue = cause.text;
-        openActionDialog({
-          host: this.root,
-          action,
-          people: this.people,
-          isNew: true,
-          onCommit: () => {
-            this.actions.push(action);
-            this.commitActions();
-          },
-        });
-      });
-      dlg.body.appendChild(raise);
-    }
     ta.focus();
   }
 

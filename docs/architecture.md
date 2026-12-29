@@ -787,6 +787,23 @@ initiative health check (`healthQuestions`, `__health`) was removed.
 
 ### 3.4 Actions
 
+- **Raising, and going back** (Ben, 2026-12-29; `shared/ui/actionUi.ts`).
+  `openActionDialog` hands `onCommit` the action it SAVED: "Raise and
+  add another" makes a new one each time, and is offered only to a host
+  whose `onCommit` takes it. A new action has quick due dates (Today, 1
+  week, and Next meeting on a meeting's board: `setNextMeetingProvider`,
+  `actions/nextMeeting.ts`, over `nextPlannedDay`). `over` is the dialog
+  it was opened from: `DialogHandle.setAside` takes that one off the
+  screen as it stands and puts it back when the action's goes, saved or
+  closed, so what was typed in it is kept. A card's own actions inside
+  a dialog are ONE piece, `actionList`; `openActionManager` is that list
+  in a dialog of its own. Until then nine cards had each written one.
+- **By finger** (2026-12-29). A card in a list that scrolls passes
+  `holdToDrag` to `draggable` (`shared/interact/drag.ts`): a finger
+  that moves within a third of a second scrolls, one that stays lifts
+  the card; the mouse is unchanged. The complete circle answers about
+  10 px round its edge where the device has a touch screen
+  (`any-pointer: coarse`), drawn no larger.
 - **An action travels as a link** (Ben, 2026-12-22; `links.ts`
   `actionUrl`, `actions/actionLink.ts`): launch parameter
   `ltkaction=<ben_actionid>`. As every launch link, it lands on the
@@ -1135,6 +1152,9 @@ CSS and layout, no model change:
 - **M5 — Cadence.** The week default becomes Day under 600px until the
   person picks a view (`viewTouched`); a one-day grid drops the week's
   640px minimum.
+- **By keyboard** (Ben, 2026-12-29: cards and rows only). A board's
+  card (`BoardGrid`) and a register row (`docs/listView.ts`) are Tab
+  stops and Enter opens them. The marks inside a card are not.
 - **Settings.** My profile was already a stacked form; Users opens
   with the add-person card, a full-width search and each person's
   controls behind an Edit toggle (admins adding someone on the fly);

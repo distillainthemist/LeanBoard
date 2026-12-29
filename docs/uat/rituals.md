@@ -951,3 +951,27 @@ steps:
 3. Tick an action on the card and at once go to the phone's home screen. Swipe the app closed and open the card again.
 4. On a computer change the card and go back to the board.
 expected: step 2 the change is there; step 3 the action is still complete; step 4 the board's picture of the card shows the change
+
+### UAT-RIT-075 — An action opened from a card's list goes back to the list
+persona: participant
+modules: shared/ui/actionUi.ts shared/ui/dialog.ts controls/Raci/editor.ts controls/SkillsMatrix/editor.ts controls/BenefitEffort/editor.ts controls/AgendaCard/editor.ts controls/FiveWhys/editor.ts controls/FaultTree/editor.ts controls/RiskMatrix/editor.ts controls/HeatmapCard/editor.ts
+preconditions: a board with a 5 Whys, a RACI and an Agenda card you can edit; the 5 Whys has a cause
+steps:
+1. Open the cause on the 5 Whys. Add words to it and do NOT save. Press ＋ Raise action, fill it in and press Raise.
+2. Press the pencil on that action, change its words and press Save. Press the pencil again and press Close.
+3. Press Save on the cause. Open the cause again.
+4. On the RACI press the ＋ of a deliverable with no actions, fill in the form and press Raise.
+5. Press the same deliverable's action count. Press the pencil, change the due date and press Save.
+6. Press ＋ Raise action in that list and press Cancel in the form.
+7. On the Agenda open an item, change its title without saving, and raise an action from it.
+expected: step 1 the cause's form comes back with your unsaved words and the new action in its list; step 2 both times the form comes back, the changed words in the list; step 3 the cause has your words; step 4 you are back on the card, its count at 1; step 5 the list comes back with the new due date; step 6 the list comes back as it was; step 7 the item's form comes back with your title and the action
+
+### UAT-RIT-076 — A board's cards by keyboard
+persona: participant
+modules: controls/BoardGrid/editor.ts controls/BoardGrid/styles.ts
+preconditions: a meeting's board with three cards or more
+steps:
+1. Press Tab until a card has a ring round it. Press Tab again.
+2. Press Enter.
+3. Go back and press a card with the mouse.
+expected: step 1 the ring is plain to see and goes from card to card in the board's order; step 2 the card opens; step 3 no ring is drawn for the mouse

@@ -5,19 +5,8 @@
 import { applyThemeVars, defaultTheme, Theme } from "../../shared/tokens";
 import { LTK_BASE_CSS } from "../../shared/ui/baseCss";
 import { clear, el, ensureStylesheet } from "../../shared/ui/dom";
-import {
-  fieldRow,
-  openDialog,
-  sectionLabel,
-  selectInput,
-  textArea,
-} from "../../shared/ui/dialog";
-import {
-  actionRow,
-  addActionSection,
-  openActionDialog,
-  holdEntryDialog,
-} from "../../shared/ui/actionUi";
+import { fieldRow, openDialog, selectInput, textArea } from "../../shared/ui/dialog";
+import { addActionSection, holdEntryDialog, actionList } from "../../shared/ui/actionUi";
 import { parsePrompts, Prompts, renderTitleBar, hintFor } from "../../shared/ui/chrome";
 import { renderKebab } from "../../shared/ui/menu";
 import { htmlToPng, htmlToSvg, saveSvg, SnapshotScheduler } from "../../shared/export/png";
@@ -462,48 +451,23 @@ export class HeatmapEditor {
     if (inline) {
       dlg.body.appendChild(inline.el);
     } else if (pin) {
-      const existing = this.actions.filter(
-        (a) => a.context.sourceId === pin.id && a.status !== "cancelled"
-      );
       dlg.body.appendChild(
-        sectionLabel(existing.length > 0 ? `Actions (${existing.length})` : "Actions")
+        actionList({
+          dialog: dlg,
+          host: this.root,
+          actions: () => this.actions.filter((a) => a.context.sourceId === pin.id && a.status !== "cancelled"),
+          people: this.people,
+          doneColor: this.doneColor(),
+          raise: this.disableActions
+            ? undefined
+            : {
+                fresh: () => ({ ...newAction({ source: "heatmap", sourceId: pin.id }), issue: pin.note }),
+                add: (a) => this.actions.push(a),
+              },
+          raiseButton: true,
+          onChanged: () => this.commitActions(),
+        }).el
       );
-      for (const a of existing) {
-        dlg.body.appendChild(
-          actionRow(a, {
-            doneColor: this.doneColor(),
-            onChanged: () => this.commitActions(),
-            onEdit: (act) =>
-              openActionDialog({
-                host: this.root,
-                action: act,
-                people: this.people,
-                isNew: false,
-                onCommit: () => this.commitActions(),
-              }),
-          })
-        );
-      }
-      if (!this.disableActions) {
-        const raise = el("button", "ltk-btn ltk-btn-secondary", "＋ Raise action");
-        raise.type = "button";
-        raise.addEventListener("click", () => {
-          dlg.close();
-          const action = newAction({ source: "heatmap", sourceId: pin.id });
-          action.issue = pin.note;
-          openActionDialog({
-            host: this.root,
-            action,
-            people: this.people,
-            isNew: true,
-            onCommit: () => {
-              this.actions.push(action);
-              this.commitActions();
-            },
-          });
-        });
-        dlg.body.appendChild(raise);
-      }
     }
     ta.focus();
   }

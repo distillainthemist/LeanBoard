@@ -391,3 +391,30 @@ steps:
 4. As B, take A off the first action. As A press Actions again.
 5. As A, press Report and send a report called "Step 2 check". As a super admin, find it in Settings → Issues, export it as a PDF and read the line "actions".
 expected: steps 1 and 2 show the same actions, all of them; step 3 the first is in A's list and the second under Supporting; step 4 the first is gone from A's list; step 5 the line reads "looked up"
+
+### UAT-ACT-031 — Several actions raised in a row, with a quick due date
+persona: assignee
+modules: shared/ui/actionUi.ts shared/ui/actionLinkProvider.ts actions/nextMeeting.ts actions/openBoard.ts actions/quickAdd.ts shared/schema/recurrence.ts problems/problemActions.ts priorities/priorityActions.ts
+preconditions: a ritual that meets on set days, its board open on a meeting; an initiative's board
+steps:
+1. On the meeting's board press ＋ Add action in the top bar. Read the line under Start and Due. Press each of its buttons and watch Due.
+2. Press Next meeting, type an action, tick a person and press "Raise and add another". Read the title, the due date, the Action box and Who.
+3. Type a second action, tick a person and press Raise.
+4. Open the board's Action card and find both.
+5. Press ＋ Add action, type words, tick a person, press Today, press "Raise and add another", then Cancel.
+6. Do step 1 on the initiative's board and on the hub.
+7. Open an action that exists.
+expected: step 1 the line reads "Due" with Today, 1 week and Next meeting, each sets Due (Start is not touched), and Next meeting is the ritual's next planned day; step 2 the title reads "Raise action · 1 raised", the due date and "Linked to" are kept, Action and Who are empty; steps 3 and 4 both actions are there, each with its own words and person; step 5 the first is raised and Cancel raises nothing more; step 6 there is no "Next meeting"; step 7 there is no quick line and no "Raise and add another"
+
+### UAT-ACT-032 — Actions by finger: the circle, and hold then drag
+persona: assignee
+modules: shared/interact/drag.ts shared/ui/baseCss.ts controls/ActionBoard/editor.ts controls/ActionBoard/styles.ts plan/planView.ts plan/planCss.ts
+preconditions: a tablet or a touch laptop, at least 1,000 px wide, with an Action card on Kanban holding more cards than a column shows; a mouse for step 5
+steps:
+1. On the kanban swipe a finger up over the cards, starting on a card.
+2. Hold a finger still on a card until it lifts, then move it to another column and let go.
+3. Hold a card until it lifts and let go without moving. Then tap a card once.
+4. Press just outside a card's complete circle, then press Undo.
+5. With the mouse, drag a card to another column at once, with no hold.
+6. Do steps 1 to 4 in My plan, on the Next column and on Someday / Maybe.
+expected: step 1 the column scrolls and no card moves; step 2 the card lifts after about a third of a second and lands in the column; step 3 nothing moves, and the tap opens the action; step 4 the action completes and comes back, and the action does not open; step 5 as it always did; step 6 the same

@@ -144,7 +144,11 @@ export const ACTIONBOARD_CSS = `
   border-radius: 6px;
   padding: 8px 10px;
   cursor: pointer;
-  touch-action: none;
+  /* a swipe scrolls; a card held still lifts (drag.ts, holdToDrag) */
+  touch-action: manipulation;
+  -webkit-touch-callout: none;
+  -webkit-user-select: none;
+  user-select: none;
   display: flex;
   flex-direction: column;
   gap: 4px;

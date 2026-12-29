@@ -7,19 +7,8 @@
 import { applyThemeVars, defaultTheme, textOn, Theme, tint } from "../../shared/tokens";
 import { LTK_BASE_CSS } from "../../shared/ui/baseCss";
 import { clear, el, ensureStylesheet } from "../../shared/ui/dom";
-import {
-  fieldRow,
-  openDialog,
-  sectionLabel,
-  selectInput,
-  textArea,
-} from "../../shared/ui/dialog";
-import {
-  actionRow,
-  addActionSection,
-  openActionDialog,
-  holdEntryDialog,
-} from "../../shared/ui/actionUi";
+import { fieldRow, openDialog, sectionLabel, selectInput, textArea } from "../../shared/ui/dialog";
+import { addActionSection, holdEntryDialog, actionList } from "../../shared/ui/actionUi";
 import { parsePrompts, Prompts, renderTitleBar, hintFor } from "../../shared/ui/chrome";
 import { renderKebab } from "../../shared/ui/menu";
 import { htmlToPng, htmlToSvg, saveSvg, SnapshotScheduler } from "../../shared/export/png";
@@ -556,50 +545,24 @@ export class RiskMatrixEditor {
     if (inline) {
       dlg.body.appendChild(inline.el);
     } else if (risk) {
-      const existing = this.actions.filter(
-        (a) => a.context.sourceId === risk.id && a.status !== "cancelled"
-      );
       dlg.body.appendChild(
-        sectionLabel(
-          existing.length > 0 ? `Treatments (${existing.length})` : "Treatments"
-        )
+        actionList({
+          dialog: dlg,
+          host: this.root,
+          heading: "Treatments",
+          actions: () => this.actions.filter((a) => a.context.sourceId === risk.id && a.status !== "cancelled"),
+          people: this.people,
+          doneColor: this.doneColor(),
+          raise: this.disableActions
+            ? undefined
+            : {
+                fresh: () => ({ ...newAction({ source: "riskmatrix", sourceId: risk.id }), issue: riskLabel(risk) }),
+                add: (a) => this.actions.push(a),
+              },
+          raiseButton: true,
+          onChanged: () => this.commitActions(),
+        }).el
       );
-      for (const a of existing) {
-        dlg.body.appendChild(
-          actionRow(a, {
-            doneColor: this.doneColor(),
-            onChanged: () => this.commitActions(),
-            onEdit: (act) =>
-              openActionDialog({
-                host: this.root,
-                action: act,
-                people: this.people,
-                isNew: false,
-                onCommit: () => this.commitActions(),
-              }),
-          })
-        );
-      }
-      if (!this.disableActions) {
-        const raise = el("button", "ltk-btn ltk-btn-secondary", "＋ Raise action");
-        raise.type = "button";
-        raise.addEventListener("click", () => {
-          dlg.close();
-          const action = newAction({ source: "riskmatrix", sourceId: risk.id });
-          action.issue = riskLabel(risk);
-          openActionDialog({
-            host: this.root,
-            action,
-            people: this.people,
-            isNew: true,
-            onCommit: () => {
-              this.actions.push(action);
-              this.commitActions();
-            },
-          });
-        });
-        dlg.body.appendChild(raise);
-      }
     }
     (risk ? riskField : hazard).focus();
   }

@@ -6,13 +6,13 @@
 import { applyThemeVars, defaultTheme, Theme } from "../../shared/tokens";
 import { LTK_BASE_CSS } from "../../shared/ui/baseCss";
 import { clear, el, ensureStylesheet } from "../../shared/ui/dom";
-import { checkItem, fieldRow, openDialog, sectionLabel, textArea } from "../../shared/ui/dialog";
+import { checkItem, fieldRow, openDialog, textArea } from "../../shared/ui/dialog";
 import { parsePrompts, Prompts, renderTitleBar, hintFor } from "../../shared/ui/chrome";
 import { renderKebab } from "../../shared/ui/menu";
-import { actionRow, openActionDialog } from "../../shared/ui/actionUi";
+import { openActionManager } from "../../shared/ui/actionUi";
 import { makeInteractive } from "../../shared/interact/drag";
 import { htmlToPng, htmlToSvg, saveSvg, SnapshotScheduler } from "../../shared/export/png";
-import { LtkAction, newAction } from "../../shared/schema/actions";
+import { LtkAction } from "../../shared/schema/actions";
 import { Person } from "../../shared/schema/people";
 import { newId, nowIso } from "../../shared/schema/id";
 import { BenefitEffortEnvelope, BenefitEffortItem, SCHEMA_ID } from "./types";
@@ -424,66 +424,20 @@ export class BenefitEffortEditor {
 
   /** List + raise actions for an idea; when there are none, raise one directly. */
   private openItemActions(item: BenefitEffortItem): void {
-    const existing = this.actions.filter(
-      (a) => a.context.sourceId === item.id && a.status !== "cancelled"
-    );
-    if (existing.length === 0) {
-      // nothing to view and creating is disabled → the affordance does nothing
-      if (this.disableActions) return;
-      this.raiseAction(item);
-      return;
-    }
-    const dlg = openDialog({
+    const live = this.actions.some((a) => a.context.sourceId === item.id && a.status !== "cancelled");
+    // nothing to view and nothing may be raised: the button does nothing
+    if (!live && this.disableActions) return;
+    openActionManager({
       host: this.root,
       title: item.text || "Idea",
-      buttons: [
-        { label: "Close", kind: "secondary", onClick: () => dlg.close() },
-        ...(this.disableActions
-          ? []
-          : [
-              {
-                label: "＋ Raise action",
-                kind: "primary" as const,
-                onClick: () => {
-                  dlg.close();
-                  this.raiseAction(item);
-                },
-              },
-            ]),
-      ],
-    });
-    dlg.body.appendChild(sectionLabel(`Actions (${existing.length})`));
-    for (const a of existing) {
-      dlg.body.appendChild(
-        actionRow(a, {
-          doneColor: this.goodColor(),
-          onChanged: () => this.emit(),
-          onEdit: (act) =>
-            openActionDialog({
-              host: this.root,
-              action: act,
-              people: this.people,
-              isNew: false,
-              onCommit: () => this.emit(),
-            }),
-        })
-      );
-    }
-  }
-
-  private raiseAction(item: BenefitEffortItem): void {
-    if (this.disableActions) return;
-    const action = newAction({ source: "benefiteffort", sourceId: item.id });
-    action.issue = item.text;
-    openActionDialog({
-      host: this.root,
-      action,
+      actions: () => this.actions,
+      source: "benefiteffort",
+      sourceId: item.id,
+      seedIssue: item.text,
       people: this.people,
-      isNew: true,
-      onCommit: () => {
-        this.actions.push(action);
-        this.emit();
-      },
+      doneColor: this.goodColor(),
+      canRaise: !this.disableActions,
+      onChanged: () => this.emit(),
     });
   }
 

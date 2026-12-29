@@ -7,13 +7,13 @@
 import { applyThemeVars, defaultTheme, textOn, Theme, tint } from "../../shared/tokens";
 import { LTK_BASE_CSS } from "../../shared/ui/baseCss";
 import { clear, el, ensureStylesheet } from "../../shared/ui/dom";
-import { DialogButton, fieldRow, openDialog, sectionLabel, textInput } from "../../shared/ui/dialog";
-import { actionRow, openActionDialog } from "../../shared/ui/actionUi";
+import { fieldRow, openDialog, textInput } from "../../shared/ui/dialog";
+import { openActionManager } from "../../shared/ui/actionUi";
 import { parsePrompts, Prompts, renderTitleBar } from "../../shared/ui/chrome";
 import { renderKebab } from "../../shared/ui/menu";
 import { makeInteractive } from "../../shared/interact/drag";
 import { htmlToPng, htmlToSvg, saveSvg, SnapshotScheduler } from "../../shared/export/png";
-import { LtkAction, newAction } from "../../shared/schema/actions";
+import { LtkAction } from "../../shared/schema/actions";
 import { newId, nowIso } from "../../shared/schema/id";
 import { Person } from "../../shared/schema/people";
 import {
@@ -441,64 +441,20 @@ export class RaciEditor {
 
   /** Manage the actions for a deliverable (list + raise); empty → raise now. */
   private openTaskActions(task: RaciTask): void {
-    const existing = this.actions.filter(
-      (a) => a.context.sourceId === task.id && a.status !== "cancelled"
-    );
-    if (existing.length === 0) {
-      if (this.disableActions) return;
-      this.raiseAction(task);
-      return;
-    }
-    const buttons: DialogButton[] = [
-      { label: "Close", kind: "secondary", onClick: () => dlg.close() },
-    ];
-    if (!this.disableActions) {
-      buttons.push({
-        label: "＋ Raise action",
-        kind: "primary",
-        onClick: () => {
-          dlg.close();
-          this.raiseAction(task);
-        },
-      });
-    }
-    const dlg = openDialog({
+    const live = this.actions.some((a) => a.context.sourceId === task.id && a.status !== "cancelled");
+    // nothing to view and nothing may be raised: the button does nothing
+    if (!live && this.disableActions) return;
+    openActionManager({
       host: this.root,
       title: task.label || "Deliverable",
-      buttons,
-    });
-    dlg.body.appendChild(sectionLabel(`Actions (${existing.length})`));
-    for (const a of existing) {
-      dlg.body.appendChild(
-        actionRow(a, {
-          doneColor: this.theme.legend[1] ?? "#107c10",
-          onChanged: () => this.emit(),
-          onEdit: (act) =>
-            openActionDialog({
-              host: this.root,
-              action: act,
-              people: this.people,
-              isNew: false,
-              onCommit: () => this.emit(),
-            }),
-        })
-      );
-    }
-  }
-
-  private raiseAction(task: RaciTask): void {
-    if (this.disableActions) return;
-    const action = newAction({ source: "raci", sourceId: task.id });
-    action.issue = task.label;
-    openActionDialog({
-      host: this.root,
-      action,
+      actions: () => this.actions,
+      source: "raci",
+      sourceId: task.id,
+      seedIssue: task.label,
       people: this.people,
-      isNew: true,
-      onCommit: () => {
-        this.actions.push(action);
-        this.emit();
-      },
+      doneColor: this.theme.legend[1] ?? "#107c10",
+      canRaise: !this.disableActions,
+      onChanged: () => this.emit(),
     });
   }
 

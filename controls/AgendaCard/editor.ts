@@ -9,7 +9,7 @@ import { applyThemeVars, defaultTheme, textOn, Theme } from "../../shared/tokens
 import { LTK_BASE_CSS } from "../../shared/ui/baseCss";
 import { clear, el, ensureStylesheet } from "../../shared/ui/dom";
 import { buildTypeAhead } from "../../shared/ui/typeAhead";
-import { actionRow, openActionDialog } from "../../shared/ui/actionUi";
+import { openActionDialog, actionList } from "../../shared/ui/actionUi";
 import { hintFor, parsePrompts, Prompts, renderTitleBar } from "../../shared/ui/chrome";
 import { renderKebab } from "../../shared/ui/menu";
 import {
@@ -21,6 +21,7 @@ import {
   textArea,
   textInput,
   DialogButton,
+  DialogHandle,
 } from "../../shared/ui/dialog";
 import { htmlToPng, htmlToSvg, saveSvg, SnapshotScheduler } from "../../shared/export/png";
 import { makeInteractive } from "../../shared/interact/drag";
@@ -659,37 +660,7 @@ export class AgendaEditor {
     // existing actions on this item + raise a new one (existing items only —
     // a brand-new item has no id in the document yet for actions to hang off)
     if (!isNew) {
-      const existing = this.actionsFor(item.id);
-      dlg.body.appendChild(
-        sectionLabel(
-          existing.length > 0 ? `Actions (${existing.length})` : "Actions"
-        )
-      );
-      for (const a of existing) {
-        dlg.body.appendChild(
-          actionRow(a, {
-            doneColor: this.doneColor(),
-            onChanged: () => this.commitActions(),
-            onEdit: (act) =>
-              openActionDialog({
-                host: this.root,
-                action: act,
-                people: this.people,
-                isNew: false,
-                onCommit: () => this.commitActions(),
-              }),
-          })
-        );
-      }
-      if (!this.disableActions) {
-        const raise = el("button", "ltk-btn ltk-btn-secondary", "＋ Raise action");
-        raise.type = "button";
-        raise.addEventListener("click", () => {
-          dlg.close();
-          this.raiseActionFor(item);
-        });
-        dlg.body.appendChild(raise);
-      }
+      dlg.body.appendChild(this.actionsIn(dlg, item));
     }
     title.focus();
   }
@@ -701,21 +672,42 @@ export class AgendaEditor {
    */
   private raiseActionFor(item: AgendaItem): void {
     if (this.disableActions) return;
+    openActionDialog({
+      host: this.root,
+      action: this.freshAction(item),
+      people: this.people,
+      isNew: true,
+      onCommit: (saved) => {
+        this.actions.push(saved);
+        this.commitActions();
+      },
+    });
+  }
+
+  private freshAction(item: AgendaItem): LtkAction {
     const action = newAction({ source: "agenda", sourceId: item.id });
     action.issue = item.title;
     if (item.people.length > 0) {
       action.assignees = item.people.map((p) => ({ whoId: p.whoId, who: p.who, done: false }));
     }
-    openActionDialog({
+    return action;
+  }
+
+  /** An item's actions inside a dialog of it: they open over it and come
+   *  back to it. */
+  private actionsIn(dialog: DialogHandle, item: AgendaItem): HTMLElement {
+    return actionList({
+      dialog,
       host: this.root,
-      action,
+      actions: () => this.actionsFor(item.id),
       people: this.people,
-      isNew: true,
-      onCommit: () => {
-        this.actions.push(action);
-        this.commitActions();
-      },
-    });
+      doneColor: this.doneColor(),
+      readOnly: this.readOnly,
+      emptyText: "No actions yet.",
+      raise: this.readOnly || this.disableActions ? undefined : { fresh: () => this.freshAction(item), add: (a) => this.actions.push(a) },
+      raiseButton: true,
+      onChanged: () => this.commitActions(),
+    }).el;
   }
 
   /**
@@ -729,50 +721,7 @@ export class AgendaEditor {
       title: item.title || "Actions",
       buttons: [{ label: "Close", kind: "secondary", onClick: () => dlg.close() }],
     });
-    const list = el("div");
-    const paint = () => {
-      clear(list);
-      const existing = this.actionsFor(item.id);
-      list.appendChild(
-        sectionLabel(
-          existing.length > 0 ? `Actions (${existing.length})` : "Actions"
-        )
-      );
-      for (const a of existing) {
-        list.appendChild(
-          actionRow(a, {
-            doneColor: this.doneColor(),
-            readOnly: this.readOnly,
-            onChanged: () => this.commitActions(),
-            onEdit: (act) =>
-              openActionDialog({
-                host: this.root,
-                action: act,
-                people: this.people,
-                isNew: false,
-                onCommit: () => {
-                  this.commitActions();
-                  paint();
-                },
-              }),
-          })
-        );
-      }
-      if (existing.length === 0) {
-        list.appendChild(el("div", "ltk-ag-empty", "No actions yet."));
-      }
-      if (!this.readOnly && !this.disableActions) {
-        const raise = el("button", "ltk-btn ltk-btn-secondary", "＋ Raise action");
-        raise.type = "button";
-        raise.addEventListener("click", () => {
-          dlg.close();
-          this.raiseActionFor(item);
-        });
-        list.appendChild(raise);
-      }
-    };
-    paint();
-    dlg.body.appendChild(list);
+    dlg.body.appendChild(this.actionsIn(dlg, item));
   }
 
   /**

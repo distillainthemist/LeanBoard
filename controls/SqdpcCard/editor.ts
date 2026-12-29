@@ -514,8 +514,8 @@ export class SqdpcEditor {
       action,
       people: this.people,
       isNew: true,
-      onCommit: () => {
-        this.actions.push(action);
+      onCommit: (saved) => {
+        this.actions.push(saved);
         this.commitActions();
       },
     });
