@@ -665,8 +665,8 @@ slow down even further; but check immediately on fresh action? Let's
 refine option 1 and make it robust"; over a true push through Azure, one
 editor at a time, and a merge at the save alone).
 
-**The refined design, put to Ben 2026-12-29, not yet agreed, nothing
-built:**
+**The refined design, AGREED** (Ben, 2026-12-29: "Yes, agree with the
+design and the check speeds"); nothing built until the walk is closed:
 
 - ONE SMALL TABLE says who has which card open. A row is a person's
   window: the card, active or idle, and a mark changed by each of that
@@ -707,8 +707,11 @@ built:**
 - NEEDS "Lock every older build": an older build still writes the whole
   card.
 
-Next, each its own message: names on show; initiatives' fields and
-Pareto's count; which cards first.
+| # | Still to decide | Decided |
+|---|---|---|
+| 1 | Whether the card shows who else is in it | put to Ben 2026-12-29 |
+| 2 | Initiatives' fields and Pareto's count | open |
+| 3 | Which cards first | open |
 
 ## Released in v0.112.0 (2026-12-22)
 
