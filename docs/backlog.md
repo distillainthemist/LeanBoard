@@ -124,11 +124,13 @@ Seen in the harness by real presses. NOT seen: a value driver's settings
 page, Undo in the metric form, anything hosted.
 
 On dev as v0.116.0-17-g68d1ce79 ("App pushed successfully", 2026-12-29).
-The test round:
+Ben,
+2026-12-29, at test 1: "Proceed to part B, we can test A and B
+together." NOTHING OF PART A IS TESTED YET; the round waits for part B:
 
 | # | Test | Result |
 |---|---|---|
-| 1 | An initiative's metric: an option reworded, and one removed (UAT-IMP-051) | put to Ben 2026-12-29 |
+| 1 | An initiative's metric: an option reworded, and one removed (UAT-IMP-051) | waits for part B |
 | 2 | A value driver's option reworded (UAT-IMP-052) | |
 | 3 | A meeting's trend card, the same two (UAT-RIT-083) | |
 | 4 | A roster's place renamed, and one removed (UAT-SET-047) | |
