@@ -73,6 +73,13 @@ key. Decided while building:
 | 3 | A move onto a day that has its own (UAT-RIT-070) | put to Ben 2026-12-29; **PASSED** (2026-12-29: "Pass next"). Not stated: whether the day in step 3 was one the ritual does not meet on |
 | 4 | Two records of one meeting, both in the schedule (UAT-RIT-069) | put to Ben 2026-12-29; needs a meeting doubled before the key |
 
+**Found while looking at test 4 (2026-12-29), not fixed, to be put to
+Ben:** a recorded meeting's row shows the PLANNED time, not the record's
+own. Held or moved to 08:00 in a 07:00 cadence, the row reads 07:00 and
+the board's title 08:00. Older than step 2 (v0.113.0 has it:
+`generateInstances`, `push`). A daily ritual's check-ins share one record,
+so their rows must keep their own times.
+
 
 ## Record, released in v0.114.0: work that could be lost, and the data review (Ben, 2026-12-25 and 29)
 
