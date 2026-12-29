@@ -219,7 +219,7 @@ nothing is built until it is decided; then one push and one test round.**
 
 | # | Group B | Decided |
 |---|---|---|
-| 1 | Phone filters on Priorities and Documents (15) | open |
+| 1 | Phone filters on Priorities and Documents (15) | **Folded into one line** (Ben, 2026-12-29: "Fold them all into one line", over keeping the organisation out, and leaving it). The line names what is in view ("Weipa · 2026 · Active · All pillars"), a press opens today's selects in place and folds them again; folded on every arrival. The search box and "Field interfaces" stay in view in Documents. Phone only |
 | 2 | The complete circle on touch (17) | open |
 | 3 | A swipe on the kanban (18) | open |
 | 4 | Tiles, marks and register rows by keyboard (20) | open |
