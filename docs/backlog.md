@@ -249,6 +249,7 @@ round for groups A and B:
 | 6 | One line of filters on a phone (UAT-PRI-079, UAT-DOC-016) | Passed 2026-12-29 on his phone (Ben: "Pass on my phone, next"; steps not stated one by one) |
 | 7 | An edit kept when a phone puts the app away (UAT-RIT-074) | Passed 2026-12-29 (Ben: "Pass next"; steps not stated one by one) |
 | 8 | By finger: the circle, hold then drag (UAT-ACT-032) | **NOT TESTED on dev**, to production at Ben's word (2026-12-29: "For this test, test in prod."). His comment with it, "at low phone width - the tabs at the top are difficult to test": four of the hub's seven tabs fitted and nothing showed there were more. **Two rows, every tab on show** (Ben, 2026-12-29, over a menu button at the end, and a fade with an arrow); UAT-ACT-033 |
+| 8b | Every tab on show on a phone (UAT-ACT-033) | on dev as v0.114.0-39-ga5577386 ("App pushed successfully"); put to Ben 2026-12-29 |
 | 9 | Cards and register rows by keyboard (UAT-RIT-076, UAT-DOC-162) | |
 | 10 | A scanned document link; the load readout (UAT-DOC-161, UAT-SET-046) | |
 
