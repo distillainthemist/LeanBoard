@@ -246,8 +246,8 @@ round for groups A and B:
 | 3 | A meeting's cards start with the right content (UAT-RIT-073) | Passed 2026-12-29 (Ben: "Pass next"; steps not stated one by one) |
 | 4 | An old meeting closes behind the board (UAT-RIT-072) | **NOT TESTED on dev**, to production at Ben's word (2026-12-29: "Leave for prod.") |
 | 5 | Documents opens once and keeps your place; Document tasks at once (UAT-DOC-159, 160) | Passed 2026-12-29 (Ben: "Pass next"; steps not stated one by one) |
-| 6 | One line of filters on a phone (UAT-PRI-079, UAT-DOC-016) | put to Ben 2026-12-29 |
-| 7 | An edit kept when a phone puts the app away (UAT-RIT-074) | |
+| 6 | One line of filters on a phone (UAT-PRI-079, UAT-DOC-016) | Passed 2026-12-29 on his phone (Ben: "Pass on my phone, next"; steps not stated one by one) |
+| 7 | An edit kept when a phone puts the app away (UAT-RIT-074) | put to Ben 2026-12-29 |
 | 8 | By finger: the circle, hold then drag (UAT-ACT-032) | |
 | 9 | Cards and register rows by keyboard (UAT-RIT-076, UAT-DOC-162) | |
 | 10 | A scanned document link; the load readout (UAT-DOC-161, UAT-SET-046) | |
