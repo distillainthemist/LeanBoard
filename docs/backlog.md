@@ -82,7 +82,7 @@ the board's title 08:00. Older than step 2 (v0.113.0 has it:
 `generateInstances`, `push`). A daily ritual's check-ins share one record,
 so their rows must keep their own times.
 Built the same day (UAT-RIT-071) and on dev as v0.114.0-15-g87673666
-("App pushed successfully"); put to Ben as test 5. The hub's list of
+("App pushed successfully"); test 5 **PASSED** (2026-12-29: "Pass, what is next?"). The hub's list of
 meetings still shows the planned time: it works from the cadence alone,
 and reading records there would add a read at every start (said to Ben).
 
