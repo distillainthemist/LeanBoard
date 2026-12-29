@@ -48,12 +48,12 @@ versions made outside the app: DECIDED (Ben, 2026-12-30), listed in the health
 report (a stamp that is not the document's version; one never stamped is
 not listed), no flow. THE WALK IS CLOSED.
 
-BEFORE BUILDING, Ben's test by hand on dev, NOT YET RUN: a column changed
-in SharePoint, not in Word, and which of these show it without the file
-being saved in Word: LeanBoard's view, its downloaded PDF, Word for the
-web, desktop Word. With it, what the register's Version reads before and
-after a check-out. If the PDF keeps the old value the design goes back to
-Ben. TO CONFIRM: a quick part is probably tied to the SITE its column came
+Ben's test by hand on dev, 2026-12-30, before anything was built: a column
+changed in SharePoint and not in Word SHOWS in the PDF and in Word for the
+web's reading view; it does NOT show in Word for the web's EDIT view.
+Desktop Word was not reported, nor what the register's Version reads
+before and after a check-out. BUILDING.
+TO CONFIRM: a quick part is probably tied to the SITE its column came
 from, so a template made on dev may show nothing in production.
 
 ## Released in v0.117.0 (2026-12-30)
