@@ -18,7 +18,10 @@ What it LEFT:
 - **Next, at his word ("then start step 2"):** the data review's step 2,
   below.
 
-## Built, on dev, in test: the data review's step 2 (Ben, 2026-12-29: "Cut the release, then start step 2")
+## Built and tested on dev, release HELD: the data review's step 2 (Ben, 2026-12-29: "Cut the release, then start step 2")
+
+**The release is held at Ben's word** (2026-12-29: "Don't cut a release, let's
+move to the next work"). v0.115.0 only when he says; SOLUTION-CARRYING.
 
 Planned work, so each item is walked before anything is built. Checked
 against the code and Microsoft's pages first, and the plan changed:
