@@ -178,8 +178,8 @@ Part B's tests follow Part A's in the one round:
 | 7 | Every place is given an id (UAT-SET-048) | PASSED (Ben, 2026-12-30); the counts and the time it took were asked for and not given |
 | 8 | A renamed place takes everything with it (UAT-SET-049) | PASSED (Ben, 2026-12-30) |
 | 9 | A place moved, archived and restored (UAT-SET-050) | PASSED (Ben, 2026-12-30) |
-| 10 | Items under a name nobody knows (UAT-SET-051) | put to Ben 2026-12-30 |
-| 11 | A card's organisation and pillar (UAT-RIT-085) | |
+| 10 | Items under a name nobody knows (UAT-SET-051) | PASSED (Ben, 2026-12-30) |
+| 11 | A card's organisation and pillar (UAT-RIT-085) | put to Ben 2026-12-30 |
 
 **Found while answering Ben's question at test 7 (2026-12-30), not fixed, to be
 put to him after the round:** an action's `ben_raisedorg` stamp is worked
