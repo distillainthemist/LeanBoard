@@ -192,6 +192,22 @@ savings are, and are for Ben to choose from.
   closing the browser is lost, since nothing saves when the app is
   hidden.
 
+**Checked against the code 2026-12-29, before the next work** (Ben:
+"let's move to the next work"). By reading, not measured again:
+
+| Finding | Today |
+|---|---|
+| 7, 8 | Done in step 1 of the data review |
+| 9 | Stands: after its first round the hub reads priorities' names, processes, sites' process roots and protected times one after another; the endorser's queue reads every initiative's actions, then asks about each waiting one in turn |
+| 10 | Stands: `seedInstanceRows` and `closeInstance` go card by card, up to three requests a card; `renderBoard` closes stale meetings BEFORE it draws |
+| 11 | Stands: `saver.ts` saves 400 ms after the edit, and again 400 ms after the card's picture, which is drawn 400 ms after the edit |
+| 12 | Half: a second load still waits for the first to end (`pendingReset`). What starts it at opening is to be found in the harness |
+| 13 | Stands: the panel asks SharePoint again although the count has just read the same rows |
+| 15, 16, 17, 18 | Stand (15 and 16 seen on 25 December, their code not changed since) |
+| 19 | The hub is mended. Documents still jumps where one row changes (`setRows` in `listView.ts`, `docsTiles.ts`) |
+| 20 | Stands for tiles, marks and register rows |
+| Document links | The work link is mended; the document-only link (`docSolo.ts`) still asks for every available column |
+
 **The review of the Dataverse reads and the schema (Ben, 2026-12-29:
 "identify any inefficiencys in data pulls and also database schemas that
 could be improved"). NOTHING DECIDED.** The release is held for it.
