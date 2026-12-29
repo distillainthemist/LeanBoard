@@ -68,7 +68,7 @@ key. Decided while building:
 
 | Test | What | Result |
 |---|---|---|
-| 1 | A person's actions, looked up (UAT-ACT-030) | |
+| 1 | A person's actions, looked up (UAT-ACT-030) | put to Ben 2026-12-29 on v0.114.0-7-gb4979f8f ("App pushed successfully") |
 | 2 | One record of a meeting (UAT-RIT-065, with step 4) | |
 | 3 | A move onto a day that has its own (UAT-RIT-070) | |
 | 4 | Two records of one meeting, both in the schedule (UAT-RIT-069) | |
