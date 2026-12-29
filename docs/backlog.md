@@ -658,9 +658,57 @@ near real time?" What the code shows:
   seconds. Microsoft's allowance is 40,000 a day for a Premium licence
   and 6,000 for per-app and pay-as-you-go.
 
-Put to Ben 2026-12-29: how live it is to be. Next, each its own message:
-whether it shows who else is in the card; whether initiatives' fields
-and Pareto's count go in with it.
+**Decided: (1), merge and look often** (Ben, 2026-12-29: "I like option 1
+- I think if there is no one else with the card open, we should slow
+down the checks … if no activity by the user for more than a minute,
+slow down even further; but check immediately on fresh action? Let's
+refine option 1 and make it robust"; over a true push through Azure, one
+editor at a time, and a merge at the save alone).
+
+**The refined design, put to Ben 2026-12-29, not yet agreed, nothing
+built:**
+
+- ONE SMALL TABLE says who has which card open. A row is a person's
+  window: the card, active or idle, and a mark changed by each of that
+  person's saves to anything the card shows (its document, an action, a
+  mark, an initiative's field). So ONE request a look answers "who is
+  here" and "has anything changed". Freshness is judged by the server's
+  own times, one row against another, never by a device's clock. The row
+  is removed on leaving and one's own old rows on arriving, so the table
+  stays small and keeps no history. Makes the release SOLUTION-CARRYING.
+- THE SIGNAL IS NEVER TRUSTED ALONE. A save always reads the real row
+  and merges into it, whatever the signals said; and a slow look at the
+  real rows (once a minute; every five when idle and alone) finds what
+  was written by something that does not signal.
+- SPEEDS: another person here and you active, 3 s; alone and active,
+  15 s; idle over a minute with another here, 10 s; idle and alone,
+  60 s; the app hidden or the meeting closed, none. A change that ARRIVES
+  brings 3 s for the next half minute, idle or not: a meeting room's
+  screen is never touched while others write from laptops.
+- AT ONCE: on opening, on coming back to the window, on the first touch
+  or key after being idle, and as a form or box is opened.
+- WHAT IT COSTS (worked out, not measured): about 1,500 requests an hour
+  working together, 450 alone and active, 130 alone and idle. A day of
+  one, three and three hours is about 3,300; four hours together in a
+  day comes to a per-app licence's 6,000.
+- MERGE RULES. By piece and by field, against what this window last
+  read. The same field: the later save stands, and the one saving is
+  shown the other's words with a button to put them back. A piece one
+  person deletes and another edits or adds under is KEPT. Order: the
+  person who moved something decides, new pieces keep beside their
+  neighbour. The picture is drawn from the merged card.
+- EACH SAVE IS CHECKED: it leaves its mark in the document, and one look
+  soon after sees that it is there; if not, it was written over in the
+  same instant and is merged in again. Left open: a person who closes
+  the app within that second.
+- WHEN LOOKS FAIL they grow rarer, up to a minute apart, and the card
+  says since when it is not up to date. Edits are kept and offered again
+  as today.
+- NEEDS "Lock every older build": an older build still writes the whole
+  card.
+
+Next, each its own message: names on show; initiatives' fields and
+Pareto's count; which cards first.
 
 ## Released in v0.112.0 (2026-12-22)
 
