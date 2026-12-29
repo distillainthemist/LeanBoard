@@ -19,6 +19,41 @@ errors. On dev as v0.116.0-2-g394f4a46 ("App pushed successfully");
 UAT-IMP-050 PASSED 2026-12-29 (Ben: "Pass, start on the site rename
 fault"); he named no step as left out. Waits for the next release.
 
+## In hand: what a rename leaves behind (Ben, 2026-12-29)
+
+"Pass, start on the site rename fault. Can you do a double check review
+to make sure there aren't any other cross linkages with org / process (or
+anything else that is renamable for that matter) that depend on text
+matching vs linking to an underlying ID." Read in the code, 2026-12-29;
+nothing was renamed on dev to prove it. NOTHING BUILT; the road (carry
+the names, or give places ids) is put to Ben.
+
+**Places are held by NAME everywhere; there is no id.** What follows a
+rename today, and what does not:
+
+| Renamed | Follows | Left under the old name |
+|---|---|---|
+| Company | the list, each site's row, its owner | priorities, assignments, pillars, templates, initiatives and problems, messages and marks, company visions, health checks, problem order |
+| Site | its settings row, people, the boards' site COLUMN, open actions' stamps, processes, terms, templates' sites, pillars' site names | the boards' own settings (`meeting.org`, `alsoOrgs`: the next edit of a meeting writes the OLD site back, `saveMeetingBoard`), Advanced conditions cards (`AdvConfig.site`), priorities, assignments, initiatives and problems, messages and marks, value drivers and scenarios, health checks, field interfaces, ingestion tasks, shared document views, standard roles' people (`StandardRole.people[site]`), problem order, processes' local names |
+| Department, area | people, boards, conditions cards, owners, teams, open actions' stamps, terms | priorities, assignments, initiatives and problems, messages and marks, department visions, health checks, problem order |
+| Team | people, boards, conditions cards | messages and marks, problems (`problem.team` and its keys) |
+
+Also: an action raised on a priority carries a MARK worked out from the
+place's names (`orgMark` in `priorityKey`), so ANY rename above it hides
+the action from the priority; several steps of a site rename end in
+`.catch(() => undefined)`, so a step that fails is not said; a person's
+saved view per organisation and old view links open on the default.
+
+**Not places.** By id or key already, and safe: processes, pillars and
+sub-pillars, value drivers in formulas, roster patterns, problem
+categories, stages, roles, fields, document terms, plan contexts. By
+NAME: a picklist METRIC'S OPTION (the readings store the label, so a
+reworded option drops its past readings from charts, tiles and status,
+with no warning), a roster pattern's PLACE (its teams then stand under
+"Not a place"), the pillar a Priorities card on a meeting is set to
+(`prPillar`). Ritual categories and methods cannot be renamed, only
+removed and added.
+
 ## Released in v0.116.0 (2026-12-29)
 
 **Two people on one card.** SOLUTION-CARRYING: one table,
