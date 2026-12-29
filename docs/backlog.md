@@ -742,8 +742,8 @@ successfully", 2026-12-29):
 | 3 | Two people change one card, both kept (UAT-RIT-077) | PASSED 2026-12-29 (Ben: "Pass next."); he named no step as left out |
 | 4 | The same words changed by two (UAT-RIT-081) | PASSED 2026-12-29 (Ben: "Pass next"); he named no step as left out |
 | 5 | A Pareto's presses add up (UAT-RIT-078) | PASSED 2026-12-29 (Ben: "Pass next"); he named no step as left out |
-| 6 | Marks, readings, list entries, actions (UAT-RIT-082) | put to Ben 2026-12-29 |
-| 7 | Two people change one initiative (UAT-IMP-048) | |
+| 6 | Marks, readings, list entries, actions (UAT-RIT-082) | PASSED 2026-12-29 (Ben: "Pass next"); asked which cards he did not get to, he named none |
+| 7 | Two people change one initiative (UAT-IMP-048) | put to Ben 2026-12-29 |
 | 8 | A linked field on the open charter (UAT-IMP-049) | |
 
 **Found at test 1:** Ben first saw no initials. A window wholly covered
