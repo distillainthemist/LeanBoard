@@ -133,8 +133,8 @@ together." NOTHING OF PART A IS TESTED YET; the round waits for part B:
 | 1 | An initiative's metric: an option reworded, and one removed (UAT-IMP-051) | PASSED (Ben, 2026-12-30) |
 | 2 | A value driver's option reworded (UAT-IMP-052) | PASSED (Ben, 2026-12-30) |
 | 3 | A meeting's trend card, the same two (UAT-RIT-083) | PASSED (Ben, 2026-12-30) |
-| 4 | A roster's place renamed, and one removed (UAT-SET-047) | put to Ben 2026-12-30 |
-| 5 | A rotation's topic reworded (UAT-RIT-084) | |
+| 4 | A roster's place renamed, and one removed (UAT-SET-047) | PASSED (Ben, 2026-12-30) |
+| 5 | A rotation's topic reworded (UAT-RIT-084) | put to Ben 2026-12-30 |
 | 6 | A long entry on the Advanced winning conditions card (UAT-RIT-051 step 7) | |
 
 **PART B, IN HAND (2026-12-29).** The design as built differs from the
