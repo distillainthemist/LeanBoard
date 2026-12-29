@@ -123,6 +123,18 @@ Two faults found on the way and mended with it, neither reported:
 Seen in the harness by real presses. NOT seen: a value driver's settings
 page, Undo in the metric form, anything hosted.
 
+On dev as v0.116.0-17-g68d1ce79 ("App pushed successfully", 2026-12-29).
+The test round:
+
+| # | Test | Result |
+|---|---|---|
+| 1 | An initiative's metric: an option reworded (UAT-IMP-051) | put to Ben 2026-12-29 |
+| 2 | Readings under a word that is no option (UAT-IMP-052) | |
+| 3 | A meeting's trend card, the same two (UAT-RIT-083) | |
+| 4 | A roster's place renamed, and one removed (UAT-SET-047) | |
+| 5 | A rotation's topic reworded (UAT-RIT-084) | |
+| 6 | A long entry on the Advanced winning conditions card (UAT-RIT-051 step 7) | |
+
 ## Released in v0.116.0 (2026-12-29)
 
 **Two people on one card.** SOLUTION-CARRYING: one table,
