@@ -145,6 +145,12 @@ text stood in `CLAUDE.md` until 2026-12-10 and is unchanged from it.
   rotation topic that was reworded or lost). The setup's counts and how
   long it takes were not noted on dev, and production holds far more
   rows.
+  THE WORKFLOW: green, with the check that the managed solution carries
+  the tag's app; three assets, `LeanBoardApp_v0.117.0.zip`,
+  `LeanBoardUtilitiesApp_v0.117.0.zip`, `LeanBoard_v0.117.0_managed.zip`;
+  the managed solution was opened and holds the new table, its key and
+  its columns, and v0.115.0's and v0.116.0's tables. Dev held the tag's
+  own build before the tag was pushed.
   v0.116.0 (2026-12-29, SOLUTION-CARRYING: one table,
   `ben_ltkcardopen` (who has which card open now, one short-lived row a
   window); Utilities unchanged. Cut at Ben's word ("Pass, cut the

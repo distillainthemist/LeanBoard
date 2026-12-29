@@ -5,6 +5,38 @@ its decision date and enough context to pick it up cold. The phase plans
 (`leanboard-phase5-plan.md`, `leanboard-standard-documents-plan.md`)
 stay the design detail; this is the queue.
 
+## In hand: DMS Version and Title written with each version (Ben, 2026-12-30)
+
+Ben: a column, DMS Version, that a Word quick part can show: on every
+minor or major version, "stamped prior to publishing with the new
+(incoming version number), and the version comments from the owner in
+brackets"; and Title = the file's name without its extension. REVIEWED,
+NOTHING DECIDED, NOTHING BUILT. What the code showed:
+
+- The number can be known before the check-in: a minor is X.(Y+1), a
+  major (X+1).0, and an approved minor keeps its number (the Approve
+  road). The FORMS publish road records a new major, so it would move the
+  number after the stamp: `roleReassign.ts` and the fallback in
+  `publish.ts` use it. NOT measured: what the label reads while a file is
+  already checked out (a revision stays checked out).
+- Eleven files check a document in (`checkInFile`): one function must do the
+  stamp and the check-in, with a test that scans for others.
+- Cancel revision restores the old stamp with the old content; it must be
+  stamped again.
+- Title is written today only by a rename, and only where it already
+  matched the name (`titleAfter`).
+- A check-in made in Word or SharePoint itself is not stamped: a health
+  finding.
+- A write makes a version, so filling in existing documents would put
+  every one of them up by one.
+- THE RISK: a 2019 test (sharepains.com) saw a changed property in desktop
+  Word and the preview, and the OLD value in Word for the web until a
+  desktop save. LeanBoard's readers see a PDF that SharePoint makes; no
+  source covers that. To be tried by hand before anything is built.
+
+Walk: 1 the words in the brackets; 2 which versions; 3 Title over a title
+somebody typed; 4 existing documents; 5 versions made outside the app.
+
 ## Released in v0.117.0 (2026-12-30)
 
 **What a person can reword has an id.** SOLUTION-CARRYING. What it
