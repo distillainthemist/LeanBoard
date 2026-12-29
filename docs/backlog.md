@@ -739,8 +739,8 @@ successfully", 2026-12-29):
 |---|---|---|
 | 1 | Who else has the card open (UAT-RIT-079) | PASSED 2026-12-29 (Ben: "I see the initials now, pass next"), once neither window covered the other. He did not say which of the steps on grey initials, leaving, a closed window and a phone he reached: those are not recorded as tested |
 | 2 | Another's change shows on the open card (UAT-RIT-080) | PASSED 2026-12-29 (Ben: "Pass next"); he named no step as left out |
-| 3 | Two people change one card, both kept (UAT-RIT-077) | put to Ben 2026-12-29 |
-| 4 | The same words changed by two (UAT-RIT-081) | |
+| 3 | Two people change one card, both kept (UAT-RIT-077) | PASSED 2026-12-29 (Ben: "Pass next."); he named no step as left out |
+| 4 | The same words changed by two (UAT-RIT-081) | put to Ben 2026-12-29 |
 | 5 | A Pareto's presses add up (UAT-RIT-078) | |
 | 6 | Marks, readings, list entries, actions (UAT-RIT-082) | |
 | 7 | Two people change one initiative (UAT-IMP-048) | |
