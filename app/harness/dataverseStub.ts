@@ -10,7 +10,10 @@
 // filter it cannot read matches everything and says so in the console.
 
 type Row = Record<string, unknown>;
-const tables = new Map<string, Row[]>();
+/** Two windows on one store (twopeople.html, 2026-12-29): a frame whose page
+ *  holds the data uses that page's. */
+const held = (globalThis as unknown as { window?: { parent?: { __harnessData?: Map<string, unknown> } } }).window?.parent?.__harnessData;
+const tables = (held ?? new Map()) as Map<string, Row[]>;
 let info: Record<string, { primaryKey?: string }> = {};
 const rowsOf = (name: string): Row[] => {
   let t = tables.get(name);

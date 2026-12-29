@@ -229,6 +229,10 @@
         "leanboardactionpeople": {
           "entitySetName": "ben_ltkactionpersons",
           "logicalName": "ben_ltkactionperson"
+        },
+        "leanboardopencards": {
+          "entitySetName": "ben_ltkcardopens",
+          "logicalName": "ben_ltkcardopen"
         }
       },
       "environmentVariableName": ""

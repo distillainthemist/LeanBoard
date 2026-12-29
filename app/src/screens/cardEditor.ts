@@ -41,6 +41,7 @@ import {
   liveRow,
 } from "../store/cards";
 import { openStored } from "../store/openCard";
+import { liveCard, liveKey } from "../live/liveCard";
 import { getInstance } from "../store/instances";
 import { meetingAt } from "../store/meetingKey";
 import { parseManifest, slotLinkSource, slotPolicy } from "../store/mappers";
@@ -631,8 +632,24 @@ export function mountCardEditor(
       // tracked: the board mounting after this view waits for it
       void guardSave(`card|${rowGuid}`, saveName, track(save), () => track(retry())).then((ok) => {
         saved.textContent = ok ? `saved ${new Date().toLocaleTimeString()}` : "not saved";
+        if (ok) live?.saved();
       });
     };
+    // who else has it open, and what they change (two people on one card).
+    // Not for a closed meeting, which nobody can change
+    const live =
+      instance && effectivelyClosed(instance)
+        ? null
+        : liveCard({
+            key: liveKey(slot.cardType, boardId, cardId, rowGuid),
+            host,
+            me: { whoId: viewer?.objectId ?? "", who: viewer?.name ?? "" },
+            onLook: async () => false,
+          });
+    if (live) {
+      saved.before(live.box);
+      cleanups.push(live.stop);
+    }
     // one save of the document at a time, the newest always the last, and
     // each laid over the record as it stands (two people on one card)
     const cardDoc = row ? openStored(row, slot.cardType, slot.settings, { again: watchSave }) : null;

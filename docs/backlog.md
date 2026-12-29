@@ -718,7 +718,9 @@ then ONE push to dev and ONE test round:** 1, safe saving on every card
 kept in one record, initiatives and Pareto's count (BUILT 2026-12-29, not
 yet on dev; the other person's words after a clash are handed on but shown
 nowhere until stage 3); 2, the table of who
-is there, the speeds, the initials (Ben signs in once for the schema); 3,
+is there, the speeds, the initials (BUILT 2026-12-29: the table is in dev,
+`app/src/live/`, seen in two windows in `app/harness/twopeople.html`,
+which runs the real card as two people over one store); 3,
 live updates on the cards of one record, the process map last; 4, live
 updates on SQDPC, both Winning conditions cards, Trend chart, Pareto,
 Capture list and a card's actions. Two windows of one account stand for

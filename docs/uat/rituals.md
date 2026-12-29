@@ -1000,3 +1000,16 @@ steps:
 3. Close the card in both, and open it again.
 4. Press the category's name, type a count and save. Open the card again.
 expected: step 3 the count is five more than it was; step 4 the count is what was typed
+
+### UAT-RIT-079 — A card says who else has it open
+persona: participant
+modules: live/watch.ts live/speeds.ts live/liveCard.ts live/discs.ts store/cardOpen.ts screens/cardEditor.ts
+preconditions: a meeting's board; two windows on it, side by side (one account in both will do); a phone, if there is one
+steps:
+1. Open the same card in both windows. Look at the card's title line in each.
+2. Rest the mouse on the initials.
+3. Leave both windows alone for a little over a minute, then move the mouse in one of them.
+4. Go back to the board in the second window. Look at the first.
+5. Open the card in both again, and close the second window itself. Look at the first after three minutes.
+6. Open the card on a phone while it is open in a window.
+expected: step 1 within fifteen seconds each shows the other's initials; step 2 it names the person, and says "another window of yours" where it is you; step 3 the initials go grey in both, and dark again in the window that was left alone, within about ten seconds; step 4 the initials go within a few seconds; step 5 they have gone; step 6 the phone says "2 here"

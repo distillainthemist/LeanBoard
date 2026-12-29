@@ -1,7 +1,10 @@
 // Harness stand-in for src/store/series (no Dataverse): an in-memory cell
 // store with the same surface the grid uses.
 export interface SeriesCell { key: string; date: string; shift: string; value: string; long?: string }
-const cells = new Map<string, SeriesCell & { boardId: string; cardId: string }>();
+type Kept = Map<string, SeriesCell & { boardId: string; cardId: string }>;
+/** One store for the two windows of twopeople.html (dataverseStub.ts). */
+const held = (globalThis as unknown as { window?: { parent?: { __harnessSeries?: Kept } } }).window?.parent?.__harnessSeries;
+const cells: Kept = held ?? new Map();
 const k = (b: string, c: string, x: { key: string; date: string; shift: string }) => `${b}|${c}|${x.key}|${x.date}|${x.shift}`;
 export function seed(boardId: string, cardId: string, list: SeriesCell[]): void {
   for (const c of list) cells.set(k(boardId, cardId, c), { ...c, boardId, cardId });

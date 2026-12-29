@@ -271,6 +271,19 @@ button.app-link:disabled { cursor: default; opacity: 0.5; }
 }
 .app-board-title { font-size: 19px; font-weight: 800; letter-spacing: 0.01em; }
 .app-board-status { font-size: 13px; color: #57534a; }
+/* who else has this card open (two people on one card, 2026-12-29) */
+.app-here { display: inline-flex; align-items: center; gap: 8px; flex: 0 0 auto; }
+.app-here[hidden] { display: none; }
+.app-here-people { display: inline-flex; align-items: center; }
+.app-here-disc {
+  display: inline-flex; align-items: center; justify-content: center;
+  width: 26px; height: 26px; border-radius: 999px; background: #26241f;
+  color: #fff; font-size: 11px; font-weight: 700; border: 2px solid #fff;
+}
+.app-here-disc + .app-here-disc { margin-left: -5px; }
+.app-here-idle { background: #dcd7cd; color: #57534a; }
+.app-here-count { display: none; font-size: 13px; font-weight: 600; color: #26241f; }
+.app-here-late { font-size: 13px; color: #57534a; }
 .app-bar-gap { flex: 1; }
 .app-btn {
   font: inherit;
@@ -5067,6 +5080,8 @@ a.app-ib-folderbtn { text-decoration: none; white-space: nowrap; }
   .app-card-titlerow { padding: 0; gap: 8px; }
   .app-card-meeting { font-size: 16px; }
   .app-card-present { display: none; }
+  .app-here-disc { display: none; }
+  .app-here-count { display: inline; }
   .app-card-head { padding: 0; }
   .app-card-tab { max-width: 150px; }
   .app-card-row { flex-direction: column; gap: 6px; }

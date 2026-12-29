@@ -171,7 +171,13 @@ model section) — the canvas/PCF sections there are historical.
   people on one card): one row a window, made as the card opens and
   deleted as it closes, with a mark that each of that window's saves
   changes. No history is kept; while a card is open its row is readable
-  in Dataverse like any other.
+  in Dataverse like any other. `app/src/live/` reads it: `speeds.ts` holds
+  how often (3 s together, 15 s alone, 10 s idle together, 60 s idle and
+  alone; nothing while the app is put away), `watch.ts` who is here and
+  when the card itself must be read, `liveCard.ts` ties both to the open
+  card and draws the initials; `store/cardOpen.ts` is the table's only
+  reader and writer. A row not written for 150 s is a window that has
+  gone, judged by the store's own times and never by a device's clock.
   `ben_ltkactionperson` says WHO IS ON WHICH ACTION (2026-12-29): one
   short row a person and action, with a lookup to the action (relationship
   `ben_ltkaction_people`), so a person's list is looked up and not

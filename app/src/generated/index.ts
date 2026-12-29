@@ -12,6 +12,7 @@ export * as Ben_ltkboardinstancesModel from './models/Ben_ltkboardinstancesModel
 export * as Ben_ltkboardsModel from './models/Ben_ltkboardsModel';
 export * as Ben_ltkcardcatalogsModel from './models/Ben_ltkcardcatalogsModel';
 export * as Ben_ltkcarddatasModel from './models/Ben_ltkcarddatasModel';
+export * as Ben_ltkcardopensModel from './models/Ben_ltkcardopensModel';
 export * as Ben_ltkcardseriesesModel from './models/Ben_ltkcardseriesesModel';
 export * as Ben_ltkdocflagsModel from './models/Ben_ltkdocflagsModel';
 export * as Ben_ltkdocinterfacesModel from './models/Ben_ltkdocinterfacesModel';
@@ -57,6 +58,7 @@ export * from './services/Ben_ltkboardinstancesService';
 export * from './services/Ben_ltkboardsService';
 export * from './services/Ben_ltkcardcatalogsService';
 export * from './services/Ben_ltkcarddatasService';
+export * from './services/Ben_ltkcardopensService';
 export * from './services/Ben_ltkcardseriesesService';
 export * from './services/Ben_ltkdocflagsService';
 export * from './services/Ben_ltkdocinterfacesService';

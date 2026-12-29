@@ -131,6 +131,13 @@ export const dataSourcesInfo = {
     "dataSourceType": "Dataverse",
     "apis": {}
   },
+  "ben_ltkcardopens": {
+    "tableId": "",
+    "version": "",
+    "primaryKey": "ben_ltkcardopenid",
+    "dataSourceType": "Dataverse",
+    "apis": {}
+  },
   "ben_ltkpillars": {
     "tableId": "",
     "version": "",
