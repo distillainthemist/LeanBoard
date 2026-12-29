@@ -82,8 +82,10 @@ and links nothing until somebody confirms | · | 2 |
 Removing a place that has things in it (today a department or area is
 simply deleted: the × says nothing of what is there, and the save takes
 it out of the tree; a site is archived and can be restored; a company
-cannot be removed) | put to Ben 2026-12-29: archive, as a site is, and
-ask first, with "Move everything to…" | · | 3 | Ids for the three that are not places:
+cannot be removed) | DECIDED (Ben, 2026-12-29): "Archive it, and ask
+first": the × says what is there, then "Move everything to…" (closed
+items too), "Archive as it is" or Cancel; an empty place without a
+question. "Retired" in item 1 IS archived | · | 3 | Ids for the three that are not places:
 metric options, roster places, the Priorities card | open | · | 4 | The
 order of build, and production's steps | open |
 
