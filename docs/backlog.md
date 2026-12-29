@@ -75,7 +75,10 @@ removed and added.
 - An action raised on a priority carries the place's id, not a mark of
   its names; existing keys are matched while the names still agree.
 
-Walk: | 1 | What cannot be matched | put to Ben 2026-12-29 | · | 2 |
+Walk: | 1 | What cannot be matched | DECIDED (Ben, 2026-12-29): "A person
+decides each old name": grouped by old name on an Unplaced items list,
+"It's now…" a place or "Keep as a retired place"; the app may suggest,
+and links nothing until somebody confirms | · | 2 |
 Removing a place that has things in it (today a department or area is
 simply deleted) | open | · | 3 | Ids for the three that are not places:
 metric options, roster places, the Priorities card | open | · | 4 | The
