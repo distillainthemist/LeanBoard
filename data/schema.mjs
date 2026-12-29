@@ -74,7 +74,7 @@ export const TABLES = [
       ben_isadhoc: { kind: "bool", display: "Ad hoc", default: false },
       // as long as a board's own (2026-12-29): closing a meeting copies the
       // board's layout here, and at 100,000 a large board's was refused
-      ben_manifestjson: { ...memo(1048576), display: "Instance board override (JSON)" },
+      ben_manifestjson: { ...memo(1048576), display: "Instance board override (JSON)", widen: true },
     },
   },
   {

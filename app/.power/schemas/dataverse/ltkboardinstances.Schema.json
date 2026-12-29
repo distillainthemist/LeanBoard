@@ -81,7 +81,7 @@
           "x-ms-dataverse-attribute": "ben_manifestjson",
           "x-ms-dataverse-type": "MemoType",
           "x-ms-schema-name": "ben_manifestjson",
-          "maxLength": 100000
+          "maxLength": 1048576
         },
         "ben_name": {
           "type": "string",
