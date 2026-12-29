@@ -1254,6 +1254,20 @@ workflow (the asset is replaced) and import again.
   calls `rows.edited()` BEFORE each write: without it a read begun before
   the press takes the mark off the screen again. Two windows of any card, side by
   side: `app/harness/twopeople.html?card=<type>`.
+- **What a person can reword has an id, and what points at it holds the
+  id** (Ben, 2026-12-29: "We do need to have proper IDs in place"). A
+  metric's options, a roster's places and a rotation's topics share ONE
+  rule, `shared/schema/namedIds.ts`: found by id, then by a word it had
+  before (`was`), then by its word now; one stored without an id gets
+  the same id from its words on every read (`firstId`), never a random
+  one. The words are always kept beside the id: older builds read them,
+  and they are what a lost thing is found again by. A word nothing
+  answers to is NEVER matched by guess: it is a line with "It's now…"
+  (`lostWordsList`, `shared/ui/lostWords.ts`), and a person says. A new
+  list a person names things in uses these two files. A reading is
+  matched to its option by `shared/schema/optionReadings.ts`, never by
+  its label. A read of a reading's cells carries `long`: dropping it
+  loses the id, and lost the Advanced conditions card's long entries.
 - **One rule, applied everywhere it matters.** A rule that must hold
   for every action or every card lives in ONE pure function and is
   applied at the screen for an honest picture AND at the store's

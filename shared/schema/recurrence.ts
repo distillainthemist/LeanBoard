@@ -812,6 +812,7 @@ export function generateInstances(
 
 // ---- attendees ----
 
+import { identityOf, NamedThing, nameKey } from "./namedIds";
 import { Person } from "./people";
 
 /**
@@ -855,6 +856,26 @@ export function rotationTopics(occurrenceSettingsRaw: string): { key: string; la
     cfg.weekTopics.forEach((t, i) => push(t, `${ord[i] ?? `${i + 1}th`} week · ${t}`));
   }
   return out;
+}
+
+/** The rotation's topics as NAMED THINGS (2026-12-29): each once, under
+ *  its words of now, with the id and the earlier words the wizard kept
+ *  for it (`config.topics`). What a card holds of a topic is found
+ *  against these (topicFocus.ts). */
+export function topicThings(occurrenceSettingsRaw: string): NamedThing[] {
+  const kept = rotationConfig(occurrenceSettingsRaw)?.topics ?? [];
+  return rotationTopics(occurrenceSettingsRaw)
+    .filter((t, i, all) => all.findIndex((x) => nameKey(x.key) === nameKey(t.key)) === i)
+    .map((t) => ({ ...(kept.find((k) => nameKey(k.name) === nameKey(t.key)) ?? {}), name: t.key }));
+}
+
+/** Stored topics, read defensively. */
+export function parseTopicThings(raw: unknown): NamedThing[] {
+  return (Array.isArray(raw) ? raw : []).flatMap((x) => {
+    const o = x && typeof x === "object" ? (x as Record<string, unknown>) : {};
+    const name = typeof o.name === "string" ? o.name.trim() : "";
+    return name === "" ? [] : [{ ...identityOf(o), name }];
+  });
 }
 
 /** The rotation topic for one occurrence date ("" = none). Same rule the
@@ -928,7 +949,7 @@ export function occurrenceTitle(meetingTitle: string, label: string): string {
 
 function rotationConfig(
   occurrenceSettingsRaw: string
-): { category: Category; weekTopics: string[]; dayTopics: Record<number, string> } | null {
+): { category: Category; weekTopics: string[]; dayTopics: Record<number, string>; topics: NamedThing[] } | null {
   try {
     const raw = String(occurrenceSettingsRaw ?? "").trim();
     if (!raw.startsWith("{")) return null;
@@ -941,6 +962,7 @@ function rotationConfig(
       dayTopics: parseDayTopics(
         config.dayTopics && typeof config.dayTopics === "object" ? JSON.stringify(config.dayTopics) : s("dayTopics")
       ),
+      topics: parseTopicThings(config.topics),
     };
   } catch {
     return null;

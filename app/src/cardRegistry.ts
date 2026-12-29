@@ -180,6 +180,9 @@ export interface CardMount {
   /** The occurrence's rotation topic ("" = none) — the PrioritiesCard's
    *  rotation focus reads it (cascade plan P4). */
   instanceTopic?: string;
+  /** The rotation's topics with their identities (`topicThings`): a
+   *  card's focus is found by its topic's id, whatever it is called. */
+  rotation?: import("../../shared/schema/namedIds").NamedThing[];
   /** Initiative boards (P6d): the charter's bound-field data source. */
   binding?: import("../../controls/CanvasCard/types").CanvasBinding;
   /** The card's current actions from the central table. */
@@ -2003,7 +2006,7 @@ export type TileMount = Pick<
   | "instanceWhen"
   | "actions"
 > &
-  Pick<CardMount, "onEmbedFrame" | "embedPreload" | "palette" | "instanceTopic" | "binding"> &
+  Pick<CardMount, "onEmbedFrame" | "embedPreload" | "palette" | "instanceTopic" | "rotation" | "binding"> &
   // an action surface's tile names where each action came from
   Partial<Pick<CardMount, "sources">>;
 

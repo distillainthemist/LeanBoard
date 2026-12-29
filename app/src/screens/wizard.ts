@@ -46,6 +46,8 @@ export function mountWizard(parent: HTMLElement, editBoardId = ""): () => void {
     const hosted = await detectHost();
     // creation is admin-gated; editing is open to admins AND the owner
     let editRaw = "";
+    /** Whether a card on its board is focused by the rotation's topics. */
+    let topicFocused = false;
     /** The meeting being edited, so the title says WHICH one. */
     let editingName = "";
     if (hosted) {
@@ -60,6 +62,7 @@ export function mountWizard(parent: HTMLElement, editBoardId = ""): () => void {
           return;
         }
         editRaw = board.occurrenceSettingsRaw;
+        topicFocused = board.manifestRaw.includes("prTopicMap");
         editingName = board.name;
         let ownerId = "";
         try {
@@ -199,6 +202,7 @@ export function mountWizard(parent: HTMLElement, editBoardId = ""): () => void {
         })();
       },
     });
+    view.setTopicFocused(topicFocused);
     view.setTheme(appTheme());
     view.setChrome(
       editing

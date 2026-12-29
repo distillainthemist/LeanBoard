@@ -2199,6 +2199,13 @@ conditional access all apply. The important roads:
   are one editor (`improvement/optionsEditor.ts`); quarterly is a
   cadence (`shared/schema/buckets.ts`). Five master colours are
   protected (`shared/palette.ts`).
+- **A Priorities card's rotation focus** (ids 2026-12-29): the meeting's
+  settings hold its topics beside the slots (`config.topics`: id, name,
+  the names it had before; written only once a topic was reworded or
+  minted), and the card's `prTopicMap` holds topic to pillar ids with
+  the topics' ids under `@ids`, which an older build skips.
+  `focusForTopic` (`shared/schema/topicFocus.ts`) finds a topic by id,
+  then by an earlier word, then by its word now.
 - **The Gantt's groupings** (2026-12-09): `improvement/gantt.ts` is
   still the one Gantt. Board and initiative scopes take the kanban's
   groups; the org scope takes `priorityGroups` (a heading a priority,

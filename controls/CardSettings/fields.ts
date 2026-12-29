@@ -5,8 +5,9 @@
 // never triggers a full form re-render.
 
 import { newId } from "../../shared/schema/id";
-import { identityOf, nameKey } from "../../shared/schema/namedIds";
+import { identityOf, idsOf, NamedThing, nameKey } from "../../shared/schema/namedIds";
 import { foundReadingsSay, lostReadingsSay, lostWords, optionIds, optionsWithIdentity, ReadingCell, takesWord } from "../../shared/schema/optionReadings";
+import { focusOnTopics, parseTopicFocus, serializeTopicFocus, TOPIC_PREFIX, TopicFocus } from "../../shared/schema/topicFocus";
 import { lostWordsList, LostWordsMenu } from "../../shared/ui/lostWords";
 import { el } from "../../shared/ui/dom";
 import { checkItem } from "../../shared/ui/dialog";
@@ -53,6 +54,10 @@ export interface BindingContext {
 
 export interface RotationContext {
   topics: { key: string; label: string }[];
+  /** The same topics with their identities (`topicThings`). */
+  things: NamedThing[];
+  /** The app's one menu, for "It's now…". */
+  menu: LostWordsMenu;
   pillars: { id: string; name: string; sub: boolean; parentName: string }[];
 }
 
@@ -910,21 +915,22 @@ function topicPillarsEditor(spec: FieldSpec, get: Get, set: Set, host: FieldHost
   if (!rot) {
     return jsonEditor({ ...spec, kind: "json", help: (spec.help ?? "") + " (the board's rotation was not available here — edited as JSON)" }, get, set, host);
   }
-  let map: Record<string, string[]> = {};
-  try {
-    const raw = get();
-    const o = typeof raw === "string" ? (JSON.parse(raw || "{}") as unknown) : raw;
-    if (o && typeof o === "object" && !Array.isArray(o)) {
-      for (const [k, v] of Object.entries(o as Record<string, unknown>)) {
-        if (Array.isArray(v)) map[k] = v.filter((x): x is string => typeof x === "string");
-      }
+  // the focuses under today's topics, and those whose topic has gone
+  // from the rotation (topicFocus.ts)
+  let { now, lost } = focusOnTopics(parseTopicFocus(get()), rot.things);
+  const ids0 = idsOf(TOPIC_PREFIX, rot.things);
+  const at = (topic: string): TopicFocus => {
+    let f = now.find((x) => nameKey(x.topic) === nameKey(topic));
+    if (!f) {
+      const i = rot.things.findIndex((t) => nameKey(t.name) === nameKey(topic));
+      f = { topic, ...(i >= 0 ? { id: ids0[i] } : {}), pillars: [] };
+      now.push(f);
     }
-  } catch {
-    map = {};
-  }
+    return f;
+  };
   const push = () => {
-    const clean = Object.fromEntries(Object.entries(map).filter(([, ids]) => ids.length > 0));
-    set(Object.keys(clean).length > 0 ? JSON.stringify(clean) : undefined);
+    const raw = serializeTopicFocus([...now, ...lost]);
+    set(raw === "" ? undefined : raw);
     host.onChanged();
   };
   const nameOf = (id: string) => {
@@ -932,24 +938,18 @@ function topicPillarsEditor(spec: FieldSpec, get: Get, set: Set, host: FieldHost
     return p ? (p.sub ? `${p.parentName} › ${p.name}` : p.name) : `(retired ${id.slice(0, 6)})`;
   };
   const box = el("div", "ltk-cs-topics");
-  const rows: { key: string; label: string; stale: boolean }[] = [
-    ...rot.topics.map((t) => ({ ...t, stale: false })),
-    { key: "", label: "No topic / ad hoc", stale: false },
-    ...Object.keys(map)
-      .filter((k) => k !== "" && !rot.topics.some((t) => t.key === k))
-      .map((k) => ({ key: k, label: `${k} — not in the current rotation`, stale: true })),
-  ];
+  const rows = [...rot.topics, { key: "", label: "No topic / ad hoc" }];
   const paint = () => {
     box.replaceChildren();
     if (rot.topics.length === 0) {
       box.appendChild(el("div", "ltk-cs-help", "This meeting has no rotation topics yet — set them in the meeting wizard (weekly: 1st–5th week; daily: by weekday). Until then only the \"No topic\" row applies."));
     }
     for (const r of rows) {
-      const row = el("div", "ltk-cs-topic-row" + (r.stale ? " ltk-cs-topic-stale" : ""));
+      const row = el("div", "ltk-cs-topic-row");
       const lab = el("div", "ltk-cs-topic-label", r.label);
       row.appendChild(lab);
       const chips = el("div", "ltk-cs-chips");
-      const ids = map[r.key] ?? [];
+      const ids = at(r.key).pillars;
       for (const id of ids) {
         const chip = el("span", "ltk-cs-chip");
         chip.appendChild(el("span", undefined, nameOf(id)));
@@ -958,7 +958,7 @@ function topicPillarsEditor(spec: FieldSpec, get: Get, set: Set, host: FieldHost
           x.type = "button";
           x.title = "Remove";
           x.addEventListener("click", () => {
-            map[r.key] = (map[r.key] ?? []).filter((v) => v !== id);
+            at(r.key).pillars = at(r.key).pillars.filter((v) => v !== id);
             paint();
             push();
           });
@@ -993,27 +993,42 @@ function topicPillarsEditor(spec: FieldSpec, get: Get, set: Set, host: FieldHost
         if (grpSub.childElementCount > 0) sel.appendChild(grpSub);
         sel.addEventListener("change", () => {
           if (sel.value === "") return;
-          map[r.key] = [...(map[r.key] ?? []), sel.value];
+          at(r.key).pillars = [...at(r.key).pillars, sel.value];
           paint();
           push();
         });
         chips.appendChild(sel);
-        if (r.stale) {
-          const rm = el("button", "ltk-cs-chip-x", "remove row");
-          rm.type = "button";
-          rm.addEventListener("click", () => {
-            delete map[r.key];
-            const i = rows.findIndex((x) => x.key === r.key);
-            if (i >= 0) rows.splice(i, 1);
-            paint();
-            push();
-          });
-          chips.appendChild(rm);
-        }
       }
       row.appendChild(chips);
       box.appendChild(row);
     }
+    const gone = (f: TopicFocus) => (lost = lost.filter((x) => x !== f));
+    const list = lostWordsList(
+      lost.map((f) => ({
+        says: `\u201C${f.topic}\u201D is no longer a topic. The card showed ${f.pillars.map((id) => rot.pillars.find((p) => p.id === id)?.name ?? nameOf(id)).join(", ")}.`,
+        choices: [
+          ...rot.things.map((t) => ({
+            label: t.name,
+            run: () => {
+              at(t.name).pillars = [...new Set([...at(t.name).pillars, ...f.pillars])];
+              gone(f);
+              paint();
+              push();
+            },
+          })),
+          {
+            label: "Forget it",
+            run: () => {
+              gone(f);
+              paint();
+              push();
+            },
+          },
+        ],
+      })),
+      host.readOnly ? null : rot.menu
+    );
+    if (list) box.appendChild(list);
   };
   paint();
   return fieldWrap(spec, box, true);

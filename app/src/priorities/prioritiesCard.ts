@@ -9,7 +9,7 @@
 import type { CardMount } from "../cardRegistry";
 import { getBoard } from "../store/boards";
 import { mountPriorities } from "./prioritiesScreen";
-import { focusForTopic, parseTopicMap } from "./model";
+import { focusForTopic, parseTopicFocus } from "../../../shared/schema/topicFocus";
 
 const cfg = (opts: CardMount, key: string): string => {
   const c = (opts.settings.config ?? {}) as Record<string, unknown>;
@@ -43,7 +43,7 @@ export function mountPrioritiesCard(opts: CardMount): () => void {
     // rotation focus: the occurrence's topic → pillars; no focus → the
     // plain pillar-name filter → all
     const topic = opts.instanceTopic ?? "";
-    const focus = focusForTopic(parseTopicMap(cfg(opts, "prTopicMap")), topic);
+    const focus = focusForTopic(parseTopicFocus(cfg(opts, "prTopicMap")), opts.rotation ?? [{ name: topic }], topic);
     teardown = mountPriorities(opts.host, {
       embedded: true,
       card: {

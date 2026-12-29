@@ -16,6 +16,7 @@
 // Lazy chunk (dynamic import from settings.ts); the settings screen's
 // dirty/save contract.
 
+import { parseTopicFocus } from "../../../shared/schema/topicFocus";
 import { el, clear } from "../../../shared/ui/dom";
 import { settingsSection } from "../settingsSection";
 import type { RosterPerson } from "../store/mappers";
@@ -40,7 +41,6 @@ import {
   pillarUse,
   spanLiveIn,
   nextPeriod,
-  parseTopicMap,
 } from "./model";
 import { newId, todayIso } from "../../../shared/schema/id";
 
@@ -219,7 +219,7 @@ async function renderPillars(body: HTMLElement, ctx: DirtyCtx, saves: (() => Pro
             for (const slot of parseManifest(b.manifestRaw).slots) {
               const raw = (slot.settings as Record<string, unknown> | undefined)?.prTopicMap;
               if (typeof raw !== "string" || raw === "") continue;
-              const ids = [...new Set(Object.values(parseTopicMap(raw)).flat())];
+              const ids = [...new Set(parseTopicFocus(raw).flatMap((f) => f.pillars))];
               if (ids.length > 0) out.push({ board: b.name, ids });
             }
           }

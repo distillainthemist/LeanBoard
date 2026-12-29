@@ -19,6 +19,7 @@ import { mountProblemFilters } from "../src/problems/cardFilterSettings";
 import { parseFilters } from "../src/problems/model";
 import { listInitiatives, listProblems, saveInitiative } from "../src/store/initiatives";
 import { saveSiteDepartments, saveSiteOwners, saveSiteTeams, siteCompanies } from "../src/store/config";
+import { saveMeetingBoard } from "../src/store/boards";
 import { siteProblemOrder } from "../src/store/problemOrder";
 import { addProblemUpdate, raiseProblem, saveProblemActions } from "../src/store/problems";
 import { upsertActions } from "../src/store/actions";
@@ -265,8 +266,14 @@ void (async () => {
         },
       };
     }
+    // ?topics=1 (type=PrioritiesCard): a card focused by topic, where one
+    // topic was reworded since and one has gone (2026-12-29)
+    if (q.get("topics") === "1") {
+      await saveMeetingBoard("m-area", JSON.stringify({ title: "Bake start of shift", config: { category: "weekly", daysOfWeek: "Mon", weekTopics: ["Safety", "Waste", "Cost"], topics: [{ id: "t:quality", name: "Waste", was: ["Quality"] }] }, meeting: { org: { site: "Weipa", department: "Mining", area: "Bake" }, participants: [] } }));
+      settings = { config: { prTopicMap: JSON.stringify({ Safety: ["S1"], Quality: ["S3"], People: ["S2", "L1a"] }) } };
+    }
     const slot = { cardId: "pc1", cardType: q.get("type") ?? "ProblemCard", title: "Our problems", pos: { x: 0, y: 0, w: 4, h: 3 }, settings };
-    void openCardStudio({ boardId: "m-area", slot: slot as never, boards: [] }).then((r) => {
+    void openCardStudio({ boardId: "m-area", slot: slot as never, boards: [], persist: async () => undefined } as never).then((r) => {
       tally.textContent = `Studio closed: ${JSON.stringify(r)} · slot settings ${JSON.stringify((slot as { settings: unknown }).settings)}`;
     });
     return;

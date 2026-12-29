@@ -25,6 +25,8 @@ export interface LostWord {
 export interface AnsweredWord {
   says: string;
   undo: () => void;
+  /** What taking it back is called; "Undo". */
+  undoLabel?: string;
 }
 
 /** The lines, or null with none. */
@@ -33,7 +35,7 @@ export function lostWordsList(words: LostWord[], menu: LostWordsMenu | null, ans
   const box = el("div", "ltk-lost");
   for (const a of answered) {
     const row = el("div", "ltk-lost-row");
-    const undo = el("button", "app-link ltk-lost-now", "Undo") as HTMLButtonElement;
+    const undo = el("button", "app-link ltk-lost-now", a.undoLabel ?? "Undo") as HTMLButtonElement;
     undo.type = "button";
     undo.addEventListener("click", a.undo);
     row.append(el("span", "ltk-lost-says", a.says), undo);

@@ -92,7 +92,8 @@ export function placePopup(pop: HTMLElement, anchor: Element | PopupBox, opts: P
   pop.style.right = "auto";
   pop.style.bottom = "auto";
   const r = pop.getBoundingClientRect();
-  const view = { width: window.innerWidth, height: window.innerHeight };
+  // the width WITHOUT the page's own scrollbar, which lies over a popup
+  const view = { width: document.documentElement.clientWidth || window.innerWidth, height: window.innerHeight };
   const place = popupPlace({ left: a.left, top: a.top, right: a.right, bottom: a.bottom }, { width: r.width, height: r.height }, view, opts);
   pop.style.top = `${Math.round(place.top)}px`;
   pop.style.left = `${Math.round(place.left)}px`;

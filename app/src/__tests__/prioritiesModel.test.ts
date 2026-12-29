@@ -412,15 +412,6 @@ describe("rotation focus (P4)", () => {
     expect(m.objectiveColumns(pillars, ["s1b", "s2"]).map((c) => c.id)).toEqual(["s1b", "s2a"]);
     expect(m.objectiveColumns(pillars, "s1").map((c) => c.id)).toEqual(["s1a", "s1b"]);
   });
-  it("topic map parses and matches loosely; blank / unknown → no focus", async () => {
-    const m = await import("../priorities/model");
-    const map = m.parseTopicMap('{"Safety":["s1"],"Ops":["s2","s1b"],"":["s2"],"bad":"x"}');
-    expect(map).toEqual({ Safety: ["s1"], Ops: ["s2", "s1b"], "": ["s2"] });
-    expect(m.focusForTopic(map, " safety ")).toEqual(["s1"]);
-    expect(m.focusForTopic(map, "")).toEqual(["s2"]);
-    expect(m.focusForTopic(map, "Quality")).toBeNull();
-    expect(m.focusForTopic(m.parseTopicMap("{oops"), "Safety")).toBeNull();
-  });
 });
 
 describe("site cascade customisation floor", () => {

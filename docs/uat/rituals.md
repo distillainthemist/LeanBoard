@@ -1060,3 +1060,14 @@ steps:
 3. In the settings, remove another option that has readings. Read under the options.
 4. Press "It's now…", choose an option and save.
 expected: step 2 every reading is there under the new words; step 3 a line says how many past readings have the words that are no longer an option; step 4 those readings show under the option you chose
+
+### UAT-RIT-084 — A rotation's topic is reworded, and the Priorities card keeps its focus
+persona: owner
+modules: controls/MeetingWizard/editor.ts controls/MeetingWizard/types.ts controls/CardSettings/fields.ts priorities/prioritiesCard.ts screens/wizard.ts screens/cardStudio.ts
+preconditions: a weekly meeting with topics by week of the month, and on its board a Priorities card with pillars chosen for two of them under Rotation focus
+steps:
+1. Open the meeting's settings → Cadence. Type a new wording over one of the two topics. Press into the next box and read the line under the topics.
+2. Save the meeting. Open the card's settings → Card specific and look at Rotation focus.
+3. In the meeting's settings type over the other topic and press "It's a new topic". Save the meeting.
+4. Open the card's settings again and read the line under Rotation focus. Press "It's now…", choose a topic and save.
+expected: step 1 the line gives the old and the new wording, and what you type is never interrupted; step 2 the reworded topic has the pillars it had; step 3 the line goes; step 4 a line says which pillars the old topic showed, and after your answer the topic you chose has them

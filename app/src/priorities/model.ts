@@ -1611,35 +1611,6 @@ export function parsePriorityPrefs(raw: string): PriorityPrefs {
   return d;
 }
 
-// ---- rotation focus (P4): meeting topic → pillars ------------------------------
-
-/** `prTopicMap` — topic text → pillar / sub-pillar ids; "" = no topic. */
-export type TopicMap = Record<string, string[]>;
-
-export function parseTopicMap(raw: string): TopicMap {
-  try {
-    const o = JSON.parse(raw || "{}") as unknown;
-    if (!o || typeof o !== "object" || Array.isArray(o)) return {};
-    const out: TopicMap = {};
-    for (const [k, v] of Object.entries(o as Record<string, unknown>)) {
-      if (Array.isArray(v)) out[k] = v.filter((x): x is string => typeof x === "string" && x !== "");
-    }
-    return out;
-  } catch {
-    return {};
-  }
-}
-
-/** The pillar ids in focus for a topic (case/space-insensitive lookup;
- *  "" for occurrences without a topic). null = no focus → all pillars. */
-export function focusForTopic(map: TopicMap, topic: string): string[] | null {
-  const want = topic.trim().toLowerCase();
-  for (const [k, ids] of Object.entries(map)) {
-    if (k.trim().toLowerCase() === want) return ids.length > 0 ? ids : null;
-  }
-  return null;
-}
-
 // ---- per-site cascade settings: how far down customisation is allowed ---------
 
 /** Customisation floor for a site: the deepest org level that may "Accept

@@ -17,6 +17,7 @@ import {
   parseExistingMeetings,
   startOfDay,
   topicForDate,
+  topicThings,
 } from "../../../shared/schema/recurrence";
 import { parseMeetingInfo } from "../../../shared/schema/meeting";
 import { openDialog } from "../../../shared/ui/dialog";
@@ -457,6 +458,7 @@ async function renderBoard(
       instanceKey,
       instanceWhen: current?.when ?? "",
       instanceTopic: current ? topicForDate(board.occurrenceSettingsRaw, current.when) : "",
+      rotation: topicThings(board.occurrenceSettingsRaw),
       // the links card's tile pins the working folder too (Ben, 2026-10-08)
       binding: initiativeBinds(tile.cardType, slot.settings) !== null ? charterBinding : undefined,
       // a card shows its own actions; an action surface shows the board's

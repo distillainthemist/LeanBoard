@@ -477,7 +477,8 @@ export function openCardStudio(opts: StudioOptions): Promise<StudioResult> {
       // org's pillars feed the builder — loaded lazily, never on the board path
       void (async () => {
         try {
-          const [{ getBoard }, { listPillars }, rec] = await Promise.all([
+          const [{ openMenu }, { getBoard }, { listPillars }, rec] = await Promise.all([
+            import("../menu"),
             import("../store/boards"),
             import("../store/priorities"),
             import("../../../shared/schema/recurrence"),
@@ -487,6 +488,8 @@ export function openCardStudio(opts: StudioOptions): Promise<StudioResult> {
           const tops = pillars.filter((p) => p.level === 1 && p.active);
           settingsEditor.setRotationContext({
             topics: rec.rotationTopics(board?.occurrenceSettingsRaw ?? ""),
+            things: rec.topicThings(board?.occurrenceSettingsRaw ?? ""),
+            menu: openMenu,
             pillars: [
               ...tops.map((p) => ({ id: p.id, name: p.name, sub: false, parentName: "" })),
               ...pillars

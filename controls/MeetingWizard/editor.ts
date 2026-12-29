@@ -14,7 +14,10 @@ import { ProcessNode, ProcessTree, buildProcessTree, processPathLabel, siteRootO
 import { mountProcessPicker } from "../../shared/ui/processPicker";
 import { applyThemeVars, defaultTheme, Theme } from "../../shared/tokens";
 import { LTK_BASE_CSS } from "../../shared/ui/baseCss";
+import { newId } from "../../shared/schema/id";
+import { named, NamedThing, nameKey } from "../../shared/schema/namedIds";
 import { clear, el, ensureStylesheet } from "../../shared/ui/dom";
+import { lostWordsList } from "../../shared/ui/lostWords";
 import { TypeAheadRemote, buildTypeAhead } from "../../shared/ui/typeAhead";
 import { parsePrompts, Prompts, renderTitleBar } from "../../shared/ui/chrome";
 import { OrgSite } from "../../shared/schema/meeting";
@@ -34,6 +37,8 @@ import {
   isSingleDay,
   NWEEKS,
   WEEKDAYS,
+  topicsReworded,
+  topicsTyped,
   WizardDraft,
 } from "./types";
 import { cadenceLabel, parseIntervalWeeks } from "../../shared/schema/recurrence";
@@ -69,6 +74,11 @@ export class MeetingWizardView {
   private prompts: Prompts = { general: [], fields: {} };
   private lastPromptsRaw: string | null = null;
   private readOnly = false;
+  /** The topics as the settings were opened, and whether a card on the
+   *  board is focused by them: what the line under the rotation needs. */
+  private topicsAtStart: NamedThing[] = [];
+  private topicFocused = false;
+  private topicNotes: HTMLElement | null = null;
   private stepKey = "basics";
   private submitLabel = "Create meeting";
   private submitHostDisabled = false;
@@ -105,8 +115,14 @@ export class MeetingWizardView {
 
   // ---- host-facing API ----
 
+  /** Whether a card on the meeting's board is focused by topic. */
+  setTopicFocused(on: boolean): void {
+    this.topicFocused = on;
+  }
+
   setDraft(draft: WizardDraft): void {
     this.draft = draft;
+    this.topicsAtStart = draft.topics;
     this.stepKey = "basics";
     this.render();
   }
@@ -309,6 +325,35 @@ export class MeetingWizardView {
     const host = el("div", "ltk-mw-boardhost");
     body.appendChild(host);
     this.boardStepMount?.(host);
+  }
+
+  /** One edit of the rotation's topics: a reworded one stays the topic a
+   *  card is focused on, and where a card has a focus that is said. */
+  private typeTopic(edit: () => void): void {
+    topicsTyped(this.draft, edit, () => newId("tp"));
+    this.paintTopicNotes();
+    this.commit();
+  }
+
+  private paintTopicNotes(): void {
+    const box = this.topicNotes;
+    if (!box) return;
+    clear(box);
+    const notes = this.topicFocused && !this.readOnly ? topicsReworded(this.topicsAtStart, this.draft.topics) : [];
+    const list = lostWordsList(
+      [],
+      null,
+      notes.map((n) => ({
+        says: `\u201C${n.from}\u201D is now \u201C${n.to}\u201D. The Priorities card keeps the focus it had.`,
+        undo: () => {
+          this.draft.topics = this.draft.topics.map((t) => (nameKey(t.name) === nameKey(n.to) ? named(newId("tp"), t.name) : t));
+          this.paintTopicNotes();
+          this.commit();
+        },
+        undoLabel: "It\u2019s a new topic",
+      }))
+    );
+    if (list) box.appendChild(list);
   }
 
   private commit(): void {
@@ -1065,9 +1110,10 @@ export class MeetingWizardView {
         input.disabled = this.readOnly;
         input.addEventListener("change", () => {
           const v = input.value.trim();
-          if (v === "") delete this.draft.dayTopics[day];
-          else this.draft.dayTopics[day] = v;
-          this.commit();
+          this.typeTopic(() => {
+            if (v === "") delete this.draft.dayTopics[day];
+            else this.draft.dayTopics[day] = v;
+          });
         });
         row.appendChild(input);
         box.appendChild(row);
@@ -1080,6 +1126,7 @@ export class MeetingWizardView {
         )
       );
     }
+    this.topicNotes = el("div");
     if (d.category === "weekly") {
       const box = el("div", "ltk-mw-people");
       const ORDINALS = ["1st week", "2nd week", "3rd week", "4th week", "5th week"];
@@ -1098,9 +1145,10 @@ export class MeetingWizardView {
         input.placeholder = i === 4 ? "Only when the month has a 5th" : "e.g. Safety focus";
         input.disabled = this.readOnly;
         input.addEventListener("change", () => {
-          while (this.draft.weekTopics.length <= i) this.draft.weekTopics.push("");
-          this.draft.weekTopics[i] = input.value.trim();
-          this.commit();
+          this.typeTopic(() => {
+            while (this.draft.weekTopics.length <= i) this.draft.weekTopics.push("");
+            this.draft.weekTopics[i] = input.value.trim();
+          });
         });
         row.appendChild(input);
         box.appendChild(row);
@@ -1112,6 +1160,10 @@ export class MeetingWizardView {
           "Optional — the 1st to 5th occurrence each month; a day's own time (above) wins over a week's. Shown on every scheduler row."
         )
       );
+    }
+    if (hasDayRows(d.category)) {
+      body.appendChild(this.topicNotes);
+      this.paintTopicNotes();
     }
   }
 

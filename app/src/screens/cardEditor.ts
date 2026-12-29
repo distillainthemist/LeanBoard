@@ -16,6 +16,7 @@ import {
   parseExistingMeetings,
   startOfDay,
   topicForDate,
+  topicThings,
 } from "../../../shared/schema/recurrence";
 import { readableShade, textOn } from "../../../shared/tokens";
 import { openActionManager } from "../../../shared/ui/actionUi";
@@ -779,6 +780,7 @@ export function mountCardEditor(
         instanceKey,
         instanceWhen: instance?.when ?? "",
         instanceTopic: instance ? topicForDate(board.occurrenceSettingsRaw, instance.when) : "",
+        rotation: topicThings(board.occurrenceSettingsRaw),
         binding: charterBinding,
         actions,
         sources: manifest.slots

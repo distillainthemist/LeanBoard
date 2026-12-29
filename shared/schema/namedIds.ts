@@ -103,6 +103,36 @@ export function retyped(prefix: string, before: readonly NamedThing[], names: re
   });
 }
 
+/** The same for words that stand in SLOTS (a rotation's topics: a word a
+ *  weekday, a word a week of the month), where one word may stand in
+ *  several. `stood` and `now` are the slots before and after ONE edit.
+ *  A word that is new, in a slot whose old word stands nowhere any more,
+ *  is that thing reworded. */
+export function retypedAt(prefix: string, before: readonly NamedThing[], stood: readonly string[], now: readonly string[], mint: (name: string) => string): NamedThing[] {
+  const ids = idsOf(prefix, before);
+  const names: string[] = [];
+  for (const w of now) if (nameKey(w) !== "" && !names.some((n) => nameKey(n) === nameKey(w))) names.push(w.trim());
+  const used = new Set<number>();
+  const at = (word: string): number => before.findIndex((b) => nameKey(b.name) === nameKey(word));
+  const from = names.map((n) => {
+    const i = at(n);
+    if (i >= 0) used.add(i);
+    return i;
+  });
+  return names.map((n, k) => {
+    let i = from[k];
+    if (i < 0) {
+      i = now.reduce((hit, w, slot) => {
+        if (hit >= 0 || nameKey(w) !== nameKey(n)) return hit;
+        const old = at(stood[slot] ?? "");
+        return old >= 0 && !used.has(old) ? old : -1;
+      }, -1);
+      if (i >= 0) used.add(i);
+    }
+    return i < 0 ? named(mint(n), n) : named(ids[i], n, wasAfter(before[i].was, before[i].name, n));
+  });
+}
+
 /** Stored `was` words, read defensively. */
 export function parseWas(raw: unknown): string[] {
   return Array.isArray(raw) ? raw.filter((w): w is string => typeof w === "string" && w.trim() !== "").map((w) => w.trim()) : [];

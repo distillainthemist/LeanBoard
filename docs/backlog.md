@@ -101,7 +101,27 @@ roster places, rotation focus, with the Canvas fix. PART B, places: the
 setup shows what it will do before it writes, can be run again, and
 renaming, moving and archiving wait until it has run |
 
-The walk is closed. PART A IS BEING BUILT.
+The walk is closed.
+
+**PART A, BUILT 2026-12-29 (app-only), one test round to come.** One rule
+for all three (`shared/schema/namedIds.ts`), nothing old is rewritten,
+older builds read the same words:
+
+| Piece | What it does | Test |
+|---|---|---|
+| Metric options | a reading holds its option's id; a rewording says how many past readings will read differently; readings under a word that is no option are listed with "It's now…" | UAT-IMP-051, UAT-IMP-052, UAT-RIT-083 |
+| Roster places | a team holds its place's id; a renamed place keeps its teams; a team on a removed place is listed with "It's now…" | UAT-SET-047, UAT-SET-034 |
+| Rotation focus | a reworded topic keeps the card's pillars, and the meeting's settings say so with "It's a new topic"; a focus on a topic that has gone is listed on the card | UAT-RIT-084 |
+
+Two faults found on the way and mended with it, neither reported:
+- A LONG ENTRY on the Advanced winning conditions card came back blank
+  when a board's cells were read together (since the card shipped,
+  2026-12-21). The entry was stored; nothing was lost. UAT-RIT-051 step 7.
+- A menu near the right edge lay under the page's scrollbar
+  (`placePopup` measured the window with the scrollbar in it).
+
+Seen in the harness by real presses. NOT seen: a value driver's settings
+page, Undo in the metric form, anything hosted.
 
 ## Released in v0.116.0 (2026-12-29)
 

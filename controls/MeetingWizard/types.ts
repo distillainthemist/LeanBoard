@@ -12,7 +12,9 @@ import {
   MeetingPerson,
   parseMeetingInfo,
 } from "../../shared/schema/meeting";
-import { parseIntervalWeeks } from "../../shared/schema/recurrence";
+import { firstId, idsOf, NamedThing, nameKey, retypedAt } from "../../shared/schema/namedIds";
+import { parseIntervalWeeks, parseTopicThings } from "../../shared/schema/recurrence";
+import { TOPIC_PREFIX } from "../../shared/schema/topicFocus";
 
 export const CADENCES = [
   { value: "annually", label: "Annually" },
@@ -119,6 +121,10 @@ export interface WizardDraft {
   weekTopics: string[];
   /** Daily/shiftly/weekly topics keyed by weekday label ("Mon".."Sun"). */
   dayTopics: Record<string, string>;
+  /** The topics in those two, each once, with its identity
+   *  (2026-12-29): a card's focus stays on a topic that is reworded.
+   *  Changed with them, by `topicsTyped`. */
+  topics: NamedThing[];
   /** Per-day time overrides keyed by weekday label, HH:MM; absent = default. */
   dayTimes: Record<string, string>;
   /** Weekly per-week-of-month time overrides [1st..5th]; "" = default. */
@@ -163,6 +169,7 @@ export function emptyDraft(): WizardDraft {
     confidential: false,
     weekTopics: [],
     dayTopics: {},
+    topics: [],
     dayTimes: {},
     weekTimes: [],
     timeLabel: "",
@@ -172,6 +179,39 @@ export function emptyDraft(): WizardDraft {
     extraTop: {},
     extraConfig: {},
   };
+}
+
+/** The rotation's words by slot: the weekdays, then the weeks. */
+export function topicSlots(d: Pick<WizardDraft, "dayTopics" | "weekTopics">): string[] {
+  return [...WEEKDAYS.map((day) => d.dayTopics[day] ?? ""), ...[0, 1, 2, 3, 4].map((i) => d.weekTopics[i] ?? "")];
+}
+
+/** The words of `slots`, each once, with what is known of them. */
+function topicsOf(slots: readonly string[], known: readonly NamedThing[]): NamedThing[] {
+  const out: NamedThing[] = [];
+  for (const w of slots) {
+    if (w.trim() === "" || out.some((t) => nameKey(t.name) === nameKey(w))) continue;
+    out.push({ ...(known.find((k) => nameKey(k.name) === nameKey(w)) ?? {}), name: w.trim() });
+  }
+  return out;
+}
+
+/** One edit of the rotation's words, with the topics' identities kept. */
+export function topicsTyped(d: WizardDraft, edit: () => void, mint: () => string): void {
+  const stood = topicSlots(d);
+  edit();
+  d.topics = retypedAt(TOPIC_PREFIX, d.topics, stood, topicSlots(d), mint);
+}
+
+/** The topics that were called something else when the settings were
+ *  opened. */
+export function topicsReworded(atStart: readonly NamedThing[], now: readonly NamedThing[]): { id: string; from: string; to: string }[] {
+  const were = idsOf(TOPIC_PREFIX, atStart);
+  const ids = idsOf(TOPIC_PREFIX, now);
+  return now.flatMap((t, i) => {
+    const at = were.indexOf(ids[i]);
+    return at < 0 || nameKey(atStart[at].name) === nameKey(t.name) ? [] : [{ id: ids[i], from: atStart[at].name, to: t.name }];
+  });
 }
 
 const MANAGED_TOP = ["cardType", "title", "config", "meeting", "meetingCategory", "instancesAdjustable", "confidential"];
@@ -189,6 +229,7 @@ const MANAGED_CONFIG = [
   "columns",
   "weekTopics",
   "dayTopics",
+  "topics",
   "dayTimes",
   "weekTimes",
 ];
@@ -240,6 +281,7 @@ export function parseWizardDraft(raw: string | null | undefined): WizardDraft {
         if (day && s(v) !== "") draft.dayTopics[day] = s(v);
       }
     }
+    draft.topics = topicsOf(topicSlots(draft), parseTopicThings(config.topics));
     draft.timeLabel = s(config.timeLabel).trim();
     if (Array.isArray(config.checkIns)) {
       draft.checkIns = config.checkIns
@@ -344,6 +386,12 @@ export function serializeWizardDraft(draft: WizardDraft): string {
     }
     if (Object.keys(times).length > 0) config.dayTimes = times;
   }
+  // the topics' identities, only once one says more than its words do
+  const used = topicsOf(
+    topicSlots({ dayTopics: (config.dayTopics ?? {}) as Record<string, string>, weekTopics: (config.weekTopics ?? []) as string[] }),
+    draft.topics
+  );
+  if (used.some((x) => (x.id ?? firstId(TOPIC_PREFIX, x.name)) !== firstId(TOPIC_PREFIX, x.name) || (x.was ?? []).length > 0)) config.topics = used;
   if (draft.columns !== "") config.columns = draft.columns;
 
   const out: Record<string, unknown> = { ...draft.extraTop, cardType: "MeetingScheduler" };
