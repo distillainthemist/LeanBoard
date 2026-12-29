@@ -71,7 +71,9 @@ key. Decided while building:
 | 1 | A person's actions, looked up (UAT-ACT-030) | put to Ben 2026-12-29 on v0.114.0-7-gb4979f8f ("App pushed successfully"); **PASSED** (2026-12-29: "Pass, it says looked up, next"), so the player passes the filter on. NOT tested: an action the person only supports, and a list seen from a second account |
 | 2 | One record of a meeting (UAT-RIT-065, with step 4) | put to Ben 2026-12-29; **PASSED** (2026-12-29: "Pass next, including step 4"): two presses together, in two windows of one account. Two different people: not tested |
 | 3 | A move onto a day that has its own (UAT-RIT-070) | put to Ben 2026-12-29; **PASSED** (2026-12-29: "Pass next"). Not stated: whether the day in step 3 was one the ritual does not meet on |
-| 4 | Two records of one meeting, both in the schedule (UAT-RIT-069) | put to Ben 2026-12-29; needs a meeting doubled before the key |
+| 4 | Two records of one meeting, both in the schedule (UAT-RIT-069) | **NOT TESTED on dev**, to production at Ben's word (2026-12-29: "None, test in prod"): dev holds no doubled meeting. Seen in the harness only |
+
+The walk is closed 2026-12-29: tests 1 to 3 passed, test 4 to production unseen.
 
 **Found while looking at test 4 (2026-12-29), not fixed, to be put to
 Ben:** a recorded meeting's row shows the PLANNED time, not the record's
