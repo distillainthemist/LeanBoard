@@ -194,8 +194,8 @@ stamps, and its key on a priority. Held by name and NOT kept level:
 | `ben_ltkdoclibrary.ben_configjson` | old entries of `defaultOrgFilter` keyed by the site's name (newer ones by term id) | that site's default filter falls back to its own branch. (I first listed the shared Documents views here and told Ben so: WRONG, a site rename does carry them, `follow` in `orgPlaces.ts`, though a refusal there is only a console line) |
 | `ben_ltkuserprefs.ben_preferences` | the hub's remembered organisation (`org`); Priorities' view choices keyed by organisation | the hub's organisation scope opens on a name nothing matches; the view goes back to simple |
 
-**Ben asked why not ids (2026-12-30), put to him with the gaps, both
-recommended:** (1) the settings tree holds each place's id BESIDE its
+**Ben asked why not ids (2026-12-30), DECIDED (Ben, 2026-12-30: "Yes, build all
+four and push to dev"), with the gaps, the list's order and the wording:** (1) the settings tree holds each place's id BESIDE its
 name (names stay: 27 files and older builds read them); today a tree name
 is matched to its place by `placesFor`'s inference, including the
 half-finished rename. The column is 10,000 characters and an id is 17: it
