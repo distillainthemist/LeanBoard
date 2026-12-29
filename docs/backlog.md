@@ -180,8 +180,8 @@ records of 8 cards at 19 kB a card); production's own sizes are not known.
 | 2 | Two people start one meeting (UAT-RIT-065) | NOT TESTED on dev; to production unseen (Ben 2026-12-29: "Test in prod"). Seen only in the harness, with a colleague's record put in by hand |
 | 3 | A board's layout, saved and refused (UAT-RIT-066) | Passed 2026-12-29 (Ben: "Pass next"; steps not stated one by one) |
 | 4 | A linked card and a roll-up (UAT-RIT-067) | Passed 2026-12-29 (Ben: "Pass next"; which of the two not stated) |
-| 5 | A setting changed is seen on the other tabs (UAT-SET-045) | put to Ben 2026-12-29 |
-| 6 | Metrics read as before (UAT-IMP-047) | |
+| 5 | A setting changed is seen on the other tabs (UAT-SET-045) | Passed 2026-12-29 (Ben: "Pass next"; steps not stated one by one) |
+| 6 | Metrics read as before (UAT-IMP-047) | put to Ben 2026-12-29 |
 
 ## Released in v0.113.0 (2026-12-24)
 
