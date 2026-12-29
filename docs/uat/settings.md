@@ -552,6 +552,6 @@ preconditions: Home open on Priorities; a site you may change
 steps:
 1. Settings → Organisation. Rename a department of the site and save.
 2. Go to Home → Priorities and to Improvement. Open the organisation menu on each.
-3. Settings → Rituals. Change the colour of a ritual category. Open a board of that category.
+3. Settings → Branding. Change the colour of a ritual category. Open a board of that category.
 4. Settings → Site cadence. Read the site's roster patterns and protected times.
 expected: step 2 the new name on both tabs at once; step 3 the new colour on the board's schedule pane; step 4 they are as they were left
