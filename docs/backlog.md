@@ -35,7 +35,10 @@ NOTHING DECIDED, NOTHING BUILT. What the code showed:
   source covers that. To be tried by hand before anything is built.
 
 Walk: 1 the words in the brackets: DECIDED (Ben, 2026-12-30), only the words a
-person typed, the number alone where nobody typed any; 2 which versions; 3 Title over a title
+person typed, the number alone where nobody typed any; 2 which versions:
+DECIDED (Ben, 2026-12-30), every one, a housekeeping version (properties, a
+rename, a bulk change, a role reassigned) with ITS OWN typed words or the
+number alone, never the approval's words carried on; 3 Title over a title
 somebody typed; 4 existing documents; 5 versions made outside the app.
 
 ## Released in v0.117.0 (2026-12-30)
