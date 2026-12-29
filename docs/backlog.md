@@ -95,9 +95,13 @@ Priorities card's rotation focus is kept by the topic's words
 (Ben, 2026-12-29): all of them, metric options, roster places, the three
 cards and the rotation focus; an old wording is recovered as a place is,
 and the options' editor says that rewording changes how the past reads | · | 4 | The
-order of build, and production's steps | put to Ben 2026-12-29: two
-releases, the small app-only one first (metric options, roster places,
-rotation focus, with the Canvas fix), then places |
+order of build, and production's steps | DECIDED (Ben,
+2026-12-29): "Two releases". PART A, app-only, first: metric options,
+roster places, rotation focus, with the Canvas fix. PART B, places: the
+setup shows what it will do before it writes, can be run again, and
+renaming, moving and archiving wait until it has run |
+
+The walk is closed. PART A IS BEING BUILT.
 
 ## Released in v0.116.0 (2026-12-29)
 
