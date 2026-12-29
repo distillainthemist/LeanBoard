@@ -25,8 +25,10 @@ fault"); he named no step as left out. Waits for the next release.
 to make sure there aren't any other cross linkages with org / process (or
 anything else that is renamable for that matter) that depend on text
 matching vs linking to an underlying ID." Read in the code, 2026-12-29;
-nothing was renamed on dev to prove it. NOTHING BUILT; the road (carry
-the names, or give places ids) is put to Ben.
+nothing was renamed on dev to prove it. DECIDED (Ben, 2026-12-29, over
+my recommendation to carry the names): "We do need to have proper IDs in
+place; but will need a process to transition/recovery orphaned items."
+NOTHING BUILT; the design is walked with him first.
 
 **Places are held by NAME everywhere; there is no id.** What follows a
 rename today, and what does not:
