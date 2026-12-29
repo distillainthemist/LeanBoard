@@ -167,6 +167,11 @@ model section) — the canvas/PCF sections there are historical.
   carried until changed — `c|row|field`. A value past the 400
   characters of `ben_value` is kept in `ben_valuejson`, in the table
   since v0.12.0 and first written by that card: `SeriesCell.long`);
+  `ben_ltkcardopen` says WHO HAS WHICH CARD OPEN NOW (2026-12-29, two
+  people on one card): one row a window, made as the card opens and
+  deleted as it closes, with a mark that each of that window's saves
+  changes. No history is kept; while a card is open its row is readable
+  in Dataverse like any other.
   `ben_ltkactionperson` says WHO IS ON WHICH ACTION (2026-12-29): one
   short row a person and action, with a lookup to the action (relationship
   `ben_ltkaction_people`), so a person's list is looked up and not

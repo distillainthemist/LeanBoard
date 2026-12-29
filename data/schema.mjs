@@ -210,6 +210,30 @@ export const TABLES = [
     role: { delete: true },
   },
   {
+    // WHO HAS WHICH CARD OPEN NOW (two people on one card, Ben,
+    // 2026-12-29): one row a window, made as a card opens and deleted as
+    // it closes (app/src/store/cardOpen.ts). One small read of a card's
+    // rows answers "who else is here" and "has anything changed": the mark
+    // is changed by each of that window's saves. How fresh a row is, is
+    // read from modifiedon, one row against another, never a device's own
+    // clock; the beat makes every update a change. NO history is kept.
+    schema: "ben_LTKCardOpen",
+    logical: "ben_ltkcardopen",
+    display: "LeanBoard Open Card",
+    plural: "LeanBoard Open Cards",
+    primaryNameMax: 200, // the person's name, for the initials
+    columns: {
+      // the card's record (its GUID), or board|card for a card whose
+      // readings live in the series
+      ben_cardkey: { ...text(200), display: "Card", required: true },
+      ben_whoid: { ...text(120), display: "Person (whoId)" },
+      ben_idle: { kind: "bool", display: "Idle", default: false },
+      ben_mark: { ...text(40), display: "Last save's mark" },
+      ben_beat: { ...text(20), display: "Beat" },
+    },
+    role: { delete: true },
+  },
+  {
     // One row per site: its org subtree + protected time zones. The app
     // assembles orgJSON as [{site, departments}] across rows.
     schema: "ben_LTKSiteSettings",
