@@ -8,11 +8,16 @@
 // nothing else on the row — no history, no merge, no endorsement rule.
 
 import { Ben_ltkactionsService } from "../generated/services/Ben_ltkactionsService";
-import { Ben_ltkpeoplesService } from "../generated/services/Ben_ltkpeoplesService";
+import { Ben_ltkpeoplesService as PeoplesRows } from "../generated/services/Ben_ltkpeoplesService";
 import { PRIORITY_KEY_PREFIX, homeBoardOf, orgMark, priorityOfKey } from "../../../shared/schema/actionLinks";
 import { assigneeStamp, isStamped, NO_ORG_STAMP, OrgPlace, raisedStamp, renameInStamp, stampNeedle } from "../actions/orgStamp";
 import { allWhere, eq, firstWhere, odata } from "./dv";
 import { bumpChange, memoRead } from "./changes";
+import { actionKeyNow, places } from "./places";
+import { placed } from "./placed";
+
+// the rows sit at places: read and written through the one door
+const Ben_ltkpeoplesService = placed(PeoplesRows, "people");
 
 /** Open = what the organisation scope lists. */
 export const OPEN_ACTIONS = "ben_status ne 'done' and ben_status ne 'cancelled'";
@@ -54,7 +59,8 @@ export async function homeOrgOf(a: { instanceId: string; initiativeId?: string }
   try {
     if (a.instanceId.startsWith(PRIORITY_KEY_PREFIX)) {
       const id = priorityOfKey(a.instanceId);
-      const mark = a.instanceId.slice(a.instanceId.indexOf("@") + 1);
+      const key = actionKeyNow(a.instanceId, await places());
+      const mark = key.slice(key.indexOf("@") + 1);
       const [{ loadCascade }, { orgKey }] = await Promise.all([import("./priorities"), import("../priorities/model")]);
       const data = await memoRead("priorities", "cascade:all:stamp", () => loadCascade(""));
       const p = data.priorities.find((x) => x.id === id);

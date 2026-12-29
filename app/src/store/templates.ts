@@ -2,9 +2,9 @@
 // template board they lay their cards on (a project-kind board flagged
 // isTemplate). Pure shape in improvement/templateModel.ts.
 
-import { Ben_ltkinitiativetemplatesService } from "../generated/services/Ben_ltkinitiativetemplatesService";
+import { Ben_ltkinitiativetemplatesService as InitiativetemplatesRows } from "../generated/services/Ben_ltkinitiativetemplatesService";
 import type { Ben_ltkinitiativetemplates } from "../generated/models/Ben_ltkinitiativetemplatesModel";
-import { Ben_ltkboardsService } from "../generated/services/Ben_ltkboardsService";
+import { Ben_ltkboardsService as BoardsRows } from "../generated/services/Ben_ltkboardsService";
 import { allWhere, eq, upsertWhere } from "./dv";
 import { getBoard } from "./boards";
 import { writing } from "./changes";
@@ -19,6 +19,11 @@ import { parseTemplateMetricsBlob,
   parseStages,
   serializeStages,
 } from "../improvement/templateModel";
+import { placed } from "./placed";
+
+// the rows sit at places: read and written through the one door
+const Ben_ltkinitiativetemplatesService = placed(InitiativetemplatesRows, "templates");
+const Ben_ltkboardsService = placed(BoardsRows, "boards");
 
 function fromRow(r: Ben_ltkinitiativetemplates): InitiativeTemplate {
   const st = parseStages(r.ben_stagesjson ?? "");

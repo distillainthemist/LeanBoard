@@ -9,10 +9,10 @@ import { bumpChange, memoRead, writing } from "./changes";
 import { track } from "./inflight";
 import { firstFreePos, metricsCardSlot, slotsFromTemplate } from "../improvement/boardLayout";
 export { firstFreePos, metricsCardSlot, slotsFromTemplate };
-import { Ben_ltkinitiativesService } from "../generated/services/Ben_ltkinitiativesService";
+import { Ben_ltkinitiativesService as InitiativesRows } from "../generated/services/Ben_ltkinitiativesService";
 import type { Ben_ltkinitiatives } from "../generated/models/Ben_ltkinitiativesModel";
 import { Ben_ltkinitiativeeventsService } from "../generated/services/Ben_ltkinitiativeeventsService";
-import { Ben_ltkboardsService } from "../generated/services/Ben_ltkboardsService";
+import { Ben_ltkboardsService as BoardsRows } from "../generated/services/Ben_ltkboardsService";
 import { allWhere, eq, firstWhere, settle, upsertWhere } from "./dv";
 import { alike } from "../../../shared/schema/docMerge";
 import { initiativeCopy, levelInitiative, mergeInitiative } from "../improvement/initiativeMerge";
@@ -31,6 +31,11 @@ import {
   stageTargetsFrom, parseAlsoOrgs } from "../improvement/initiativeModel";
 import { TemplateMetric, InitiativeTemplate, parseMetrics, slotFlags } from "../improvement/templateModel";
 import { madeInitiative, parseProblem, problemNo, serializeProblem } from "../problems/model";
+import { placed } from "./placed";
+
+// the rows sit at places: read and written through the one door
+const Ben_ltkinitiativesService = placed(InitiativesRows, "initiatives");
+const Ben_ltkboardsService = placed(BoardsRows, "boards");
 
 /** The row an initiative was read from: what a save compares with, to
  *  know what THIS copy changed. On a symbol, so that a copy made by

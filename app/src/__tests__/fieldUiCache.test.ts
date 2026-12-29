@@ -4,6 +4,7 @@
 import { describe, expect, it, vi } from "vitest";
 
 vi.mock("../generated/services/Ben_ltkdocinterfacesService", () => ({ Ben_ltkdocinterfacesService: {} }));
+vi.mock("../generated/services/Ben_ltkplacesService", () => ({ Ben_ltkplacesService: {} }));
 
 import { LISTS_KEPT, ROWS_KEPT, fetchedWords, forgetInterface, keepDefinition, keepList, keptDefinition, keptList } from "../docs/fieldUi/cache";
 import { interfacesFor, mayEditInterface } from "../docs/fieldUi/store";

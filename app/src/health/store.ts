@@ -2,7 +2,7 @@
 // the definitions on the settings rows (store/config.ts helpers) and the
 // checks table. A refused call throws so the dialog can say so.
 
-import { Ben_ltkhealthchecksService } from "../generated/services/Ben_ltkhealthchecksService";
+import { Ben_ltkhealthchecksService as HealthchecksRows } from "../generated/services/Ben_ltkhealthchecksService";
 import type { Ben_ltkhealthchecks } from "../generated/models/Ben_ltkhealthchecksModel";
 import { currentViewer } from "../runtime";
 import { nowIso, todayIso } from "../../../shared/schema/id";
@@ -29,6 +29,10 @@ import {
   serializeHealthStandard,
   serializeScope,
 } from "./model";
+import { placed } from "../store/placed";
+
+// the rows sit at places: read and written through the one door
+const Ben_ltkhealthchecksService = placed(HealthchecksRows, "health");
 
 const fail = (what: string, err: unknown): never => {
   const msg = (err as { message?: unknown })?.message;

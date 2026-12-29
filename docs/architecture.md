@@ -1300,6 +1300,34 @@ boards, in their settings and their columns (`boardAfterRenames`,
 beside it, so opening another part of Settings does not load it.
 
 
+### 3.9a Places and their ids (2026-12-29)
+
+A company, a site, a department, an area and a team are each a row of
+`ben_ltkplace`: a permanent id (`ben_placeid`, the key), its parent, its
+level, its name, the names it had before (`ben_wasjson`), archived or
+not. Fifteen tables hold the id of the place a row sits at, BESIDE the
+names they always held. The names are a copy: older builds read them,
+queries filter on them, and an id that was never set is found by them.
+
+| Piece | What it is |
+|---|---|
+| `shared/schema/places.ts` | the rule, pure: `PlaceBook` says which place a record means (`placeOf`): its id while the names fit it, else the place with those names now, else its id, else the names a place had before. Nothing found = unplaced, never guessed |
+| `app/src/store/places.ts` | the table, read once and remembered (topic `places`) |
+| `app/src/store/placeRows.ts` | THE LIST of which column of which table holds a place, and a row brought to the names of today or given its id |
+| `app/src/store/cardPlaces.ts` | the same for the settings of a board's cards |
+| `app/src/store/placed.ts` | the door: `placed(service, table)` wraps a generated service. A read answers with the names of today, a write puts the id beside the names, a query by a site's name asks for its earlier names too |
+| `app/src/store/placeWork.ts` | the work: one PASS over every table and the settings rows that writes what is behind. Setting up, a rename, a move, "It's now…" and a repair are all that pass; run twice, the second writes nothing. Loaded by Settings → Organisation alone |
+
+The tree itself (which departments a site has, in what order, who owns
+them) stays in the settings rows, as every picker reads it; the pass keeps
+its names level. **Until the setup has run** (`ben_placessetat` on the
+app's row) there are no places, every one of these does nothing, and
+renaming, moving and archiving are switched off. A place is archived,
+never deleted.
+
+An action raised on a priority is keyed to a mark of the organisation's
+NAMES; `actionKeyNow` brings the key to today's as actions are read.
+
 ### 3.10 Problems and cascaded messages (2026-12-16, v0.107.0)
 
 Two cards that are each a WINDOW ONTO AN ORGANISATION — the board's

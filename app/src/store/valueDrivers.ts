@@ -2,9 +2,9 @@
 // scenario. Values + the change log ride JSON columns on the node.
 
 import { memoRead, writing } from "./changes";
-import { Ben_ltkvaluedriversService } from "../generated/services/Ben_ltkvaluedriversService";
+import { Ben_ltkvaluedriversService as ValuedriversRows } from "../generated/services/Ben_ltkvaluedriversService";
 import type { Ben_ltkvaluedrivers } from "../generated/models/Ben_ltkvaluedriversModel";
-import { Ben_ltkvdtscenariosService } from "../generated/services/Ben_ltkvdtscenariosService";
+import { Ben_ltkvdtscenariosService as VdtscenariosRows } from "../generated/services/Ben_ltkvdtscenariosService";
 import type { Ben_ltkvdtscenarios } from "../generated/models/Ben_ltkvdtscenariosModel";
 import { allWhere, eq, upsertWhere } from "./dv";
 import {
@@ -17,6 +17,11 @@ import {
   parseScenarioToggles,
   parseValues,
   Scenario, parseTracking } from "../improvement/vdt/model";
+import { placed } from "./placed";
+
+// the rows sit at places: read and written through the one door
+const Ben_ltkvaluedriversService = placed(ValuedriversRows, "drivers");
+const Ben_ltkvdtscenariosService = placed(VdtscenariosRows, "scenarios");
 
 function nodeFromRow(r: Ben_ltkvaluedrivers): DriverNode {
   const cadence = CADENCES.includes(r.ben_cadence as DriverNode["cadence"]) ? (r.ben_cadence as DriverNode["cadence"]) : "monthly";

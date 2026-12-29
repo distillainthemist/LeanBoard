@@ -24,6 +24,7 @@ export interface Ben_ltkinitiativetemplatesBase {
   ben_metricsjson?: string;
   ben_name?: string;
   ben_order?: number;
+  ben_placeid?: string;
   ben_rolesjson?: string;
   ben_singleaction?: boolean;
   ben_sitesjson?: string;

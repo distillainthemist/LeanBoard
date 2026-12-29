@@ -21,6 +21,8 @@ import {
 } from "../../../shared/palette";
 import { allWhere, eq, settle, upsertWhere } from "./dv";
 import { orgTreeFromRows, protectedTimesForSite } from "./mappers";
+import { placesInText } from "../../../shared/schema/places";
+import { places } from "./places";
 
 /** Reserved sitesettings row that carries app-level branding. */
 export const APP_ROW = "__app__";
@@ -693,7 +695,9 @@ export const userPrefsService = Ben_ltkuserprefsesService;
  *  home screen hands that to the dot, so the dot costs no read. */
 export async function userPrefsAndHelp(whoId: string): Promise<{ prefs: string; helpSeen: Record<string, string> }> {
   const rows = await allWhere(Ben_ltkuserprefsesService.getAll, eq("ben_userid", whoId));
-  const prefs = rows[0]?.ben_preferences ?? "";
+  const kept = rows[0]?.ben_preferences ?? "";
+  // what a person set for an organisation stays with it through a rename
+  const prefs = kept.includes("|") ? placesInText(kept, await places()) : kept;
   return { prefs, helpSeen: seenRecord(prefs, rows[0]?.ben_helpseen ?? "") };
 }
 

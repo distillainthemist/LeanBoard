@@ -10,9 +10,9 @@ import type { Ben_ltkpillars } from "../generated/models/Ben_ltkpillarsModel";
 import type { Ben_ltkpriorities } from "../generated/models/Ben_ltkprioritiesModel";
 import type { Ben_ltkpriorityassignments } from "../generated/models/Ben_ltkpriorityassignmentsModel";
 import type { Ben_ltkpriorityevents } from "../generated/models/Ben_ltkpriorityeventsModel";
-import { Ben_ltkpillarsService } from "../generated/services/Ben_ltkpillarsService";
-import { Ben_ltkprioritiesService } from "../generated/services/Ben_ltkprioritiesService";
-import { Ben_ltkpriorityassignmentsService } from "../generated/services/Ben_ltkpriorityassignmentsService";
+import { Ben_ltkpillarsService as PillarsRows } from "../generated/services/Ben_ltkpillarsService";
+import { Ben_ltkprioritiesService as PrioritiesRows } from "../generated/services/Ben_ltkprioritiesService";
+import { Ben_ltkpriorityassignmentsService as PriorityassignmentsRows } from "../generated/services/Ben_ltkpriorityassignmentsService";
 import { Ben_ltkpriorityeventsService } from "../generated/services/Ben_ltkpriorityeventsService";
 import {
   AssignmentStatus,
@@ -38,6 +38,12 @@ import {
   withSiteName,
 } from "../priorities/model";
 import { allWhere, eq } from "./dv";
+import { placed } from "./placed";
+
+// the rows sit at places: read and written through the one door
+const Ben_ltkpillarsService = placed(PillarsRows, "pillars");
+const Ben_ltkprioritiesService = placed(PrioritiesRows, "priorities");
+const Ben_ltkpriorityassignmentsService = placed(PriorityassignmentsRows, "assignments");
 
 function settle<R extends { success?: boolean; error?: { message?: string } }>(r: R, what: string): R {
   if (r.success === false) {

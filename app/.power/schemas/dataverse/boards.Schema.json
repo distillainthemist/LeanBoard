@@ -156,6 +156,14 @@
           "x-ms-schema-name": "ben_peoplejson",
           "maxLength": 100000
         },
+        "ben_placeid": {
+          "type": "string",
+          "title": "Place (id)",
+          "x-ms-dataverse-attribute": "ben_placeid",
+          "x-ms-dataverse-type": "StringType",
+          "x-ms-schema-name": "ben_placeid",
+          "maxLength": 40
+        },
         "ben_processnodeid": {
           "type": "string",
           "title": "Process (node id)",

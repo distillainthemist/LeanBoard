@@ -23,6 +23,7 @@ export interface Ben_ltkprocessnodesBase {
   ben_nodeid: string;
   ben_order?: string;
   ben_parentid?: string;
+  ben_placeid?: string;
   ben_site?: string;
   ben_termid?: string;
   importsequencenumber?: number;

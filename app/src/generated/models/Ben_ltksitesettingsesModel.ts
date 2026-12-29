@@ -31,6 +31,7 @@ export interface Ben_ltksitesettingsesBase {
   ben_name?: string;
   ben_orgowners?: string;
   ben_orgvisions?: string;
+  ben_placessetat?: string;
   ben_prioritysettings?: string;
   ben_problemorder?: string;
   ben_processtype?: string;

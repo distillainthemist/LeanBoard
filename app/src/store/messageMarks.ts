@@ -4,7 +4,7 @@
 // stands is folded from them (`messages/marks.ts`). A card reads the
 // marks of the messages it shows in one cached read.
 
-import { Ben_ltkmessagemarksService } from "../generated/services/Ben_ltkmessagemarksService";
+import { Ben_ltkmessagemarksService as MessagemarksRows } from "../generated/services/Ben_ltkmessagemarksService";
 import type { Ben_ltkmessagemarks } from "../generated/models/Ben_ltkmessagemarksModel";
 import { nowIso } from "../../../shared/schema/id";
 import { OrgRef, orgRef } from "../../../shared/schema/orgAddress";
@@ -12,6 +12,10 @@ import { MarkKind, markKindOf, MessageMark, parseMarkDetail } from "../messages/
 import type { Who } from "../messages/model";
 import { allWhere, eq } from "./dv";
 import { memoRead, writing } from "./changes";
+import { placed } from "./placed";
+
+// the rows sit at places: read and written through the one door
+const Ben_ltkmessagemarksService = placed(MessagemarksRows, "marks");
 
 export const MARKS_TOPIC = "messageMarks";
 /** How many messages one request asks for: a filter is an address, and

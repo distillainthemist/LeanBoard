@@ -25,6 +25,7 @@ export interface Ben_ltkmessagemarksBase {
   ben_ltkmessagemarkid: string;
   ben_messageid?: string;
   ben_name?: string;
+  ben_placeid?: string;
   ben_site?: string;
   ben_team?: string;
   importsequencenumber?: number;

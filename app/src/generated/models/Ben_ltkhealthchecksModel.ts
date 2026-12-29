@@ -26,6 +26,7 @@ export interface Ben_ltkhealthchecksBase {
   ben_editedbyname?: string;
   ben_ltkhealthcheckid: string;
   ben_name?: string;
+  ben_placeid?: string;
   ben_scopejson?: string;
   ben_scopekey?: string;
   ben_scopelabel?: string;

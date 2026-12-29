@@ -181,6 +181,7 @@ const KEYS: Record<string, string[]> = {
   ben_ltkboardinstances: ["ben_boardid", "ben_meetingkey"],
   ben_ltkcarddatas: ["ben_boardid", "ben_rowkey"],
   ben_ltkactionpersons: ["ben_whoid", "ben_actionid"],
+  ben_ltkplaces: ["ben_placeid"],
 };
 const clashes = (name: string, row: Row): boolean => {
   const key = KEYS[name];

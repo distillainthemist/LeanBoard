@@ -26,6 +26,7 @@ export interface Ben_ltkboardsBase {
   ben_name?: string;
   ben_occurrencesettings?: string;
   ben_peoplejson?: string;
+  ben_placeid?: string;
   ben_processnodeid?: string;
   ben_site?: string;
   ben_team?: string;

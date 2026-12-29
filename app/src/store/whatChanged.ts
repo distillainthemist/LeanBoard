@@ -56,7 +56,7 @@ const TABLES = {
   priorities: { look: Ben_ltkprioritiesService.getAll as Look, topics: ["priorities"] },
   assignments: { look: Ben_ltkpriorityassignmentsService.getAll as Look, topics: ["priorities"] },
   people: { look: Ben_ltkpeoplesService.getAll as Look, topics: ["people"] },
-  settings: { look: Ben_ltksitesettingsesService.getAll as Look, topics: [SETTINGS_TOPIC, "orgtree"] },
+  settings: { look: Ben_ltksitesettingsesService.getAll as Look, topics: [SETTINGS_TOPIC, "orgtree", "places"] },
   processes: { look: Ben_ltkprocessnodesService.getAll as Look, topics: ["processes"] },
   docflags: { look: Ben_ltkdocflagsService.getAll as Look, topics: [] },
   ingestion: { look: Ben_ltkingestiontasksService.getAll as Look, topics: [] },

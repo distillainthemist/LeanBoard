@@ -31,6 +31,7 @@ import type { RosterPerson } from "../store/mappers";
 import { improvementSettingsJson, orgJson, orgOwnersMap, prioritySettingsJson, siteCompanies } from "../store/config";
 import { effectivePerson } from "../viewAs";
 import { loadCascade } from "../store/priorities";
+import { places } from "../store/places";
 import { listTemplates } from "../store/templates";
 import { appendInitiativeEvent, listInitiatives, saveInitiative } from "../store/initiatives";
 import { actionsForInitiatives, upsertActions } from "../store/actions";
@@ -144,7 +145,8 @@ export function mountImprovement(parent: HTMLElement, _opts: ImprovementMountOpt
     // tab twice during a launch, and the holder forgets it by itself.
     const linked = decodeImprovementView(takePendingImprovementView());
     if (linked) {
-      if (linked.org !== "") rememberSharedOrg(linked.org);
+      // (an old link names the organisation as it was called then)
+      if (linked.org !== "") rememberSharedOrg((await places()).keyNow(linked.org));
       rememberImprovement(fitImprovementView(linked.view, { methods: imp.methods, hasProcess: (id) => processNodes.some((n) => n.nodeId === id) }));
     }
     const session = sharedView();

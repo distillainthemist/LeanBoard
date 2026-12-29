@@ -12,11 +12,15 @@ import { writing } from "./changes";
 import { track } from "./inflight";
 import { firstWhere, eq } from "./dv";
 import { appendInitiativeEvent, LinkRequestsRow } from "./initiatives";
-import { Ben_ltkinitiativesService } from "../generated/services/Ben_ltkinitiativesService";
+import { Ben_ltkinitiativesService as InitiativesRows } from "../generated/services/Ben_ltkinitiativesService";
 import type { Initiative } from "../improvement/initiativeModel";
 import { parsePriorityLinks } from "../improvement/initiativeModel";
 import { isWaiting, LinkRequest, linksAfterApproval, parseLinkRequests, serializeLinkRequests, withAsk, withDecision, withoutAsk } from "../improvement/linkRequests";
 import { nowIso } from "../../../shared/schema/id";
+import { placed } from "./placed";
+
+// the rows sit at places: read and written through the one door
+const Ben_ltkinitiativesService = placed(InitiativesRows, "initiatives");
 
 type Actor = { whoId: string; who: string };
 

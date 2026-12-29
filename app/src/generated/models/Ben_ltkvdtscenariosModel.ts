@@ -21,6 +21,7 @@ export interface Ben_ltkvdtscenariosBase {
   ben_ltkvdtscenarioid: string;
   ben_name?: string;
   ben_period?: string;
+  ben_placeid?: string;
   ben_scenarioid: string;
   ben_site?: string;
   ben_togglesjson?: string;

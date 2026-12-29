@@ -3,11 +3,15 @@
 // so two site admins saving at once cannot overwrite each other, and
 // fetched alone, so the page reads one small row and nothing else.
 
-import { Ben_ltkdocinterfacesService } from "../../generated/services/Ben_ltkdocinterfacesService";
+import { Ben_ltkdocinterfacesService as DocinterfacesRows } from "../../generated/services/Ben_ltkdocinterfacesService";
 import type { Ben_ltkdocinterfaces } from "../../generated/models/Ben_ltkdocinterfacesModel";
 import { allWhere, eq, firstWhere, upsertWhere } from "../../store/dv";
 import { writing } from "../../store/changes";
 import { FieldInterface, parseInterface, serializeInterface } from "./model";
+import { placed } from "../../store/placed";
+
+// the rows sit at places: read and written through the one door
+const Ben_ltkdocinterfacesService = placed(DocinterfacesRows, "interfaces");
 
 const TOPIC = "docinterfaces";
 

@@ -5,13 +5,17 @@
 // site's process TYPE on its settings row is retired and read only by
 // the migration readout.
 
-import { Ben_ltkprocessnodesService } from "../generated/services/Ben_ltkprocessnodesService";
+import { Ben_ltkprocessnodesService as ProcessnodesRows } from "../generated/services/Ben_ltkprocessnodesService";
 import { Ben_ltksitesettingsesService } from "../generated/services/Ben_ltksitesettingsesService";
 import { settingsRows, putSettings } from "./config";
 import { allWhere, eq, upsertWhere } from "./dv";
 import { memoRead, writing } from "./changes";
 import { APP_ROW } from "./config";
 import { ProcessNode, ProcessNodeRow, allSiteRoots, buildProcessTree, nodeFromRow, rowFromNode } from "../processes/model";
+import { placed } from "./placed";
+
+// the rows sit at places: read and written through the one door
+const Ben_ltkprocessnodesService = placed(ProcessnodesRows, "processes");
 
 const TOPIC = "processes";
 

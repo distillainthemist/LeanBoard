@@ -3,9 +3,13 @@
 // generated service is called directly, as tagProposals.ts does, and a
 // refused call is thrown so the screen can say so.
 
-import { Ben_ltkingestiontasksService } from "../generated/services/Ben_ltkingestiontasksService";
+import { Ben_ltkingestiontasksService as IngestiontasksRows } from "../generated/services/Ben_ltkingestiontasksService";
 import { IngestionTask, IngestionTaskRow, rowFromTask, taskFromRow } from "./ingestionModel";
 import { trimLog } from "./ingestionRun";
+import { placed } from "../store/placed";
+
+// the rows sit at places: read and written through the one door
+const Ben_ltkingestiontasksService = placed(IngestiontasksRows, "ingestion");
 
 const fail = (what: string, err: unknown): never => {
   const msg = (err as { message?: unknown })?.message;

@@ -3,7 +3,7 @@
 // shared_office365users connection added via pac code add-data-source).
 
 import { noteLogin } from "../logins";
-import { Ben_ltkpeoplesService } from "../generated/services/Ben_ltkpeoplesService";
+import { Ben_ltkpeoplesService as PeoplesRows } from "../generated/services/Ben_ltkpeoplesService";
 import { Office365UsersService } from "../generated/services/Office365UsersService";
 import { currentViewer } from "../runtime";
 import { syncPersonAccess } from "./accessGroup";
@@ -12,6 +12,10 @@ import { memoRead, writing } from "./changes";
 import { personFromRow, RosterPerson } from "./mappers";
 
 import { directoryAsks, mergeDirectoryHits } from "../../../shared/schema/personMatch";
+import { placed } from "./placed";
+
+// the rows sit at places: read and written through the one door
+const Ben_ltkpeoplesService = placed(PeoplesRows, "people");
 export async function listPeople(includeInactive = false): Promise<RosterPerson[]> {
   const rows = await allWhere(
     Ben_ltkpeoplesService.getAll,

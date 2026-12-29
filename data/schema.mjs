@@ -59,6 +59,7 @@ export const TABLES = [
       // found by its team
       ben_area: { ...text(100), display: "Area" },
       ben_team: { ...text(100), display: "Team" },
+      ben_placeid: { ...text(40), display: "Place (id)" }, // beside the names, which are a copy (2026-12-29)
     },
     key: ["ben_boardid"],
   },
@@ -304,6 +305,7 @@ export const TABLES = [
       // the app's OWN headings and sentences over the shipped ones, and
       // its links, on the app's row. One set for the whole app.
       ben_helpwords: { ...memo(1048576), display: "Help: own words and links (JSON)" },
+      ben_placessetat: { ...text(40), display: "Place ids set up at (app row)" },
     },
     key: ["ben_site"],
   },
@@ -386,6 +388,7 @@ export const TABLES = [
       ben_active: { kind: "bool", display: "Active", default: true },
       // the build the person last booted on (release gate, 2026-10-31)
       ben_lastbuild: { ...text(60), display: "Last build" },
+      ben_placeid: { ...text(40), display: "Place (id)" }, // beside the names, which are a copy (2026-12-29)
     },
     key: ["ben_whoid"],
   },
@@ -590,6 +593,7 @@ export const TABLES = [
       ben_voidedbyname: { ...text(200), display: "Voided by (name)" },
       ben_voidedat: { ...text(40), display: "Voided at (ISO)" },
       ben_voidreason: { ...memo(4000), display: "Void reason" },
+      ben_placeid: { ...text(40), display: "Place (id)" }, // beside the names, which are a copy (2026-12-29)
     },
     // a DRAFT may be discarded (the app never deletes a submitted check)
     role: { delete: true },
@@ -670,8 +674,30 @@ export const TABLES = [
       // the Organisation unit and Process area editors then offer that
       // site's branches only; "" = any site (every task before this)
       ben_site: { ...text(100), display: "Site ('' = any)" },
+      ben_placeid: { ...text(40), display: "Place (id)" }, // beside the names, which are a copy (2026-12-29)
     },
     role: { delete: true },
+  },
+  {
+    // PLACES (Ben, 2026-12-29: "We do need to have proper IDs in place"):
+    // one row for each company, site, department, area and team. The id is
+    // permanent; the name is what people see, wherever a record holds the
+    // id (shared/schema/places.ts). Archived, never deleted.
+    schema: "ben_LTKPlace",
+    logical: "ben_ltkplace",
+    display: "LeanBoard Place",
+    plural: "LeanBoard Places",
+    primaryNameMax: 100,
+    columns: {
+      ben_placeid: { ...text(40), display: "Place id", required: true },
+      ben_parentid: { ...text(40), display: "Parent place id" },
+      ben_level: { ...text(12), display: "Level (company, site, department, area, team)" },
+      ben_wasjson: { ...memo(4000), display: "Earlier names (JSON)" },
+      ben_isarchived: { kind: "bool", display: "Archived", default: false },
+      ben_keptjson: { ...memo(20000), display: "Kept for a restore (JSON)" },
+    },
+    key: ["ben_placeid"],
+    role: { delete: false },
   },
   {
     // The process model (term-store-proposal-2026-10.md §6, 2026-10-12):
@@ -700,6 +726,7 @@ export const TABLES = [
       // "" = inherit the nearest linked ancestor's link.
       ben_site: { ...text(100), display: "Site ('' = central)" },
       ben_centralnodeid: { ...text(40), display: "Central node id (soft link)" },
+      ben_placeid: { ...text(40), display: "Place (id)" }, // beside the names, which are a copy (2026-12-29)
     },
     key: ["ben_nodeid"],
     role: { delete: true },
@@ -749,6 +776,7 @@ export const TABLES = [
       ben_order: { kind: "int", min: 0, max: 100000, display: "Order" },
       ben_valuesjson: { ...memo(100000), display: "Values (JSON)" },
       ben_historyjson: { ...memo(50000), display: "Value history (JSON)" },
+      ben_placeid: { ...text(40), display: "Place (id)" }, // beside the names, which are a copy (2026-12-29)
     },
     key: ["ben_driverid"],
     role: { delete: true },
@@ -771,6 +799,7 @@ export const TABLES = [
       ben_at: { kind: "datetime", display: "Saved at" },
       ben_togglesjson: { ...memo(20000), display: "Toggles (JSON)" },
       ben_assumedjson: { ...memo(10000), display: "Assumed effects (JSON)" },
+      ben_placeid: { ...text(40), display: "Place (id)" }, // beside the names, which are a copy (2026-12-29)
     },
     key: ["ben_scenarioid"],
     role: { delete: true },
@@ -807,6 +836,7 @@ export const TABLES = [
       // 13): the company's name shows wherever a site has none. Written
       // one column at a time, from the row as it stands.
       ben_sitenamesjson: { ...memo(8000), display: "Site names (JSON)" },
+      ben_placeid: { ...text(40), display: "Place (id)" }, // beside the names, which are a copy (2026-12-29)
     },
     key: ["ben_pillarid"],
     role: { delete: true },
@@ -848,6 +878,7 @@ export const TABLES = [
       // the sub-pillars it sat under in earlier years (2026-11-16, issue
       // 4): [{pillarId, to}] — the ben_Pillar lookup stays its current home
       ben_placementsjson: { ...memo(4000), display: "Placements (JSON)" },
+      ben_placeid: { ...text(40), display: "Place (id)" }, // beside the names, which are a copy (2026-12-29)
     },
     key: ["ben_priorityid"],
     role: { delete: true },
@@ -872,6 +903,7 @@ export const TABLES = [
       ben_decidedbyname: { ...text(200), display: "Decided by name" },
       ben_decidedat: { kind: "datetime", display: "Decided at" },
       ben_childpriorityid: { ...text(40), display: "Child priority Id" },
+      ben_placeid: { ...text(40), display: "Place (id)" }, // beside the names, which are a copy (2026-12-29)
     },
     role: { delete: true },
   },
@@ -954,6 +986,7 @@ export const TABLES = [
       ben_order: { kind: "int", display: "Order" },
       ben_modifiedbyname: { ...text(200), display: "Last saved by (name)" },
       ben_savedat: { ...text(40), display: "Last saved at (ISO)" },
+      ben_placeid: { ...text(40), display: "Place (id)" }, // beside the names, which are a copy (2026-12-29)
     },
     key: ["ben_interfaceid"],
     role: { delete: true },
@@ -985,6 +1018,7 @@ export const TABLES = [
       ben_fieldsjson: { ...memo(10000), display: "Custom fields (JSON)" },
       ben_metricsjson: { ...memo(10000), display: "Mandatory metrics (JSON)" },
       ben_boardid: { ...text(80), display: "Template board Id" },
+      ben_placeid: { ...text(40), display: "Place (id)" }, // beside the names, which are a copy (2026-12-29)
     },
     key: ["ben_templateid"],
     role: { delete: true },
@@ -1047,6 +1081,7 @@ export const TABLES = [
       // event is written (2026-11-17, the status rule's recency clock —
       // the Priorities screen must not read every event trail)
       ben_lastupdateat: { ...text(30), display: "Last update at (ISO)" },
+      ben_placeid: { ...text(40), display: "Place (id)" }, // beside the names, which are a copy (2026-12-29)
     },
     key: ["ben_initiativeid"],
     role: { delete: true },
@@ -1096,6 +1131,7 @@ export const TABLES = [
       ben_authorname: { ...text(200), display: "Written by (name)" },
       ben_at: { ...text(30), display: "Written at (ISO)" },
       ben_datajson: { ...memo(100000), display: "Data (JSON)" },
+      ben_placeid: { ...text(40), display: "Place (id)" }, // beside the names, which are a copy (2026-12-29)
     },
     role: { delete: true },
   },
@@ -1126,6 +1162,7 @@ export const TABLES = [
       ben_actorid: { ...text(120), display: "Actor (whoId)" },
       ben_actorname: { ...text(200), display: "Actor name" },
       ben_at: { ...text(30), display: "At (ISO)" },
+      ben_placeid: { ...text(40), display: "Place (id)" }, // beside the names, which are a copy (2026-12-29)
     },
     role: { delete: true },
   },

@@ -20,6 +20,7 @@ export interface Ben_ltkdocinterfacesBase {
   ben_modifiedbyname?: string;
   ben_name?: string;
   ben_order?: number;
+  ben_placeid?: string;
   ben_savedat?: string;
   ben_site?: string;
   importsequencenumber?: number;

@@ -1,7 +1,7 @@
 // Boards IO — list/get, creation from the wizard blob (build-kit §6b),
 // manifest/layout persistence (§4), occurrence-settings updates.
 
-import { Ben_ltkboardsService } from "../generated/services/Ben_ltkboardsService";
+import { Ben_ltkboardsService as BoardsRows } from "../generated/services/Ben_ltkboardsService";
 import { allWhere, eq, firstWhere, upsertWhere, settle } from "./dv";
 import { memoRead, writing } from "./changes";
 import { BoardManifest, BoardSummary, boardFromRow, parseManifest, serializeManifest } from "./mappers";
@@ -11,6 +11,10 @@ import { coveredTeams, followSitePatternInBlob, placeOnPattern, storedParticipan
 import { PlaceRename, boardAfterRenames } from "../../../shared/schema/teams";
 import { parseMeetingInfo } from "../../../shared/schema/meeting";
 import { placeOfOccurrence } from "../../../shared/schema/recurrence";
+import { placed } from "./placed";
+
+// the rows sit at places: read and written through the one door
+const Ben_ltkboardsService = placed(BoardsRows, "boards");
 
 /** A rostered meeting FOLLOWS its site's roster pattern (2026-12-15,
  *  cards proposal piece 1, stage 4a): its stored copy of the pattern,

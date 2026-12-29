@@ -1268,6 +1268,18 @@ workflow (the asset is replaced) and import again.
   matched to its option by `shared/schema/optionReadings.ts`, never by
   its label. A read of a reading's cells carries `long`: dropping it
   loses the id, and lost the Advanced conditions card's long entries.
+- **A place is its id; its name is a copy** (Ben, 2026-12-29;
+  architecture §3.9a). A store that reads or writes a table with a
+  company, site, department, area or team on it takes the service through
+  `placed(service, table)` (`store/placed.ts`; `placed.test.ts` scans).
+  Screens go on holding a place by its names: they are always today's. A
+  new table or column that holds a place goes in `placeRows.ts`, in the
+  schema with `ben_placeid`, and in the pass's `SERVICES`
+  (`placeWork.ts`), or a rename leaves it behind. NEVER write a rename for
+  one table: a rename is one row of `ben_ltkplace` and the pass. A name
+  nobody knows is listed for a person ("Unplaced items"), never matched
+  by guess. A place is archived, never deleted, and never by inference:
+  a place missing from the tree is left as it is.
 - **One rule, applied everywhere it matters.** A rule that must hold
   for every action or every card lives in ONE pure function and is
   applied at the screen for an honest picture AND at the store's

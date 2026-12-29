@@ -132,6 +132,14 @@
           "x-ms-read-only": true,
           "maxLength": 200
         },
+        "ben_placeid": {
+          "type": "string",
+          "title": "Place (id)",
+          "x-ms-dataverse-attribute": "ben_placeid",
+          "x-ms-dataverse-type": "StringType",
+          "x-ms-schema-name": "ben_placeid",
+          "maxLength": 40
+        },
         "ben_placementsjson": {
           "type": "string",
           "title": "Placements (JSON)",

@@ -115,6 +115,14 @@
           "x-ms-dataverse-type": "IntegerType",
           "x-ms-schema-name": "ben_order"
         },
+        "ben_placeid": {
+          "type": "string",
+          "title": "Place (id)",
+          "x-ms-dataverse-attribute": "ben_placeid",
+          "x-ms-dataverse-type": "StringType",
+          "x-ms-schema-name": "ben_placeid",
+          "maxLength": 40
+        },
         "ben_rolesjson": {
           "type": "string",
           "title": "Roles (JSON)",

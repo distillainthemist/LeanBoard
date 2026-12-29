@@ -27,6 +27,7 @@ export interface Ben_ltkprioritiesBase {
   "ben_ParentPriority@odata.bind"?: string;
   ben_period?: string;
   "ben_Pillar@odata.bind"?: string;
+  ben_placeid?: string;
   ben_placementsjson?: string;
   ben_plannedend?: string;
   ben_primaryinitiativeid?: string;

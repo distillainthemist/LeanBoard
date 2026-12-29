@@ -233,6 +233,10 @@
         "leanboardopencards": {
           "entitySetName": "ben_ltkcardopens",
           "logicalName": "ben_ltkcardopen"
+        },
+        "leanboardplaces": {
+          "entitySetName": "ben_ltkplaces",
+          "logicalName": "ben_ltkplace"
         }
       },
       "environmentVariableName": ""

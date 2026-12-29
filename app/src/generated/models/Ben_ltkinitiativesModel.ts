@@ -35,6 +35,7 @@ export interface Ben_ltkinitiativesBase {
   ben_metricsjson?: string;
   ben_name?: string;
   ben_period?: string;
+  ben_placeid?: string;
   ben_prioritiesjson?: string;
   ben_problemjson?: string;
   ben_processnodeid?: string;

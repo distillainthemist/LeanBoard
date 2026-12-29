@@ -23,6 +23,7 @@ export interface Ben_ltkpriorityassignmentsBase {
   ben_department?: string;
   ben_ltkpriorityassignmentid: string;
   ben_name?: string;
+  ben_placeid?: string;
   "ben_Priority@odata.bind"?: string;
   ben_reason?: string;
   ben_site?: string;

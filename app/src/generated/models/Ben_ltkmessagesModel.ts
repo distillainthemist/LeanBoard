@@ -26,6 +26,7 @@ export interface Ben_ltkmessagesBase {
   ben_endedat?: string;
   ben_ltkmessageid: string;
   ben_name?: string;
+  ben_placeid?: string;
   ben_site?: string;
   ben_starts?: string;
   ben_team?: string;

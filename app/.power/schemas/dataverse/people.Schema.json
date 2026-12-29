@@ -100,6 +100,14 @@
           "x-ms-dataverse-primary-name": true,
           "maxLength": 150
         },
+        "ben_placeid": {
+          "type": "string",
+          "title": "Place (id)",
+          "x-ms-dataverse-attribute": "ben_placeid",
+          "x-ms-dataverse-type": "StringType",
+          "x-ms-schema-name": "ben_placeid",
+          "maxLength": 40
+        },
         "ben_role": {
           "type": "string",
           "title": "Role (user|siteadmin|superadmin)",

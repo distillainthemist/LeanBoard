@@ -54,6 +54,7 @@ async function inBatches<T>(items: T[], size: number, work: (item: T) => Promise
 }
 import { currentViewer } from "../runtime";
 import { memoRead } from "./changes";
+import { actionKeyNow, places } from "./places";
 import { parseMeetingInfo } from "../../../shared/schema/meeting";
 import { stampNeedle } from "../actions/orgStamp";
 import { OPEN_ACTIONS, stampsFor } from "./actionOrgs";
@@ -75,7 +76,11 @@ async function viewerContext(): Promise<{ whoId: string; superAdmin: boolean }> 
   return { whoId, superAdmin: role === "superadmin" };
 }
 
-async function visible(actions: LtkAction[]): Promise<LtkAction[]> {
+async function visible(rows: LtkAction[]): Promise<LtkAction[]> {
+  // …and through here an action raised on a priority is keyed to the
+  // organisation as it is called TODAY (store/places.ts)
+  const book = rows.some((a) => a.instanceId.startsWith(PRIORITY_KEY_PREFIX)) ? await places() : null;
+  const actions = book === null ? rows : rows.map((a) => (actionKeyNow(a.instanceId, book) === a.instanceId ? a : { ...a, instanceId: actionKeyNow(a.instanceId, book) }));
   if (!actions.some((a) => a.confidential === true)) return actions;
   const v = await viewerContext();
   return actions.filter((a) => actionVisibleTo(a, v.whoId, v.superAdmin));

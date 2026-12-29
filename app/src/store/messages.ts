@@ -9,13 +9,17 @@
 // paint, and nothing is written on the day a message starts. Every
 // write goes through writing().
 
-import { Ben_ltkmessagesService } from "../generated/services/Ben_ltkmessagesService";
+import { Ben_ltkmessagesService as MessagesRows } from "../generated/services/Ben_ltkmessagesService";
 import type { Ben_ltkmessages } from "../generated/models/Ben_ltkmessagesModel";
 import { nowIso } from "../../../shared/schema/id";
 import { OrgRef, orgKey, orgRef } from "../../../shared/schema/orgAddress";
 import { cleanDetails, cleanLine, dayOf, Message, messageErrors, parseMessageData, serializeMessageData, Who } from "../messages/model";
 import { allWhere, eq } from "./dv";
 import { memoRead, writing } from "./changes";
+import { placed } from "./placed";
+
+// the rows sit at places: read and written through the one door
+const Ben_ltkmessagesService = placed(MessagesRows, "messages");
 
 export const MESSAGES_TOPIC = "messages";
 

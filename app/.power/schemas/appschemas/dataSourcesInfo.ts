@@ -145,6 +145,13 @@ export const dataSourcesInfo = {
     "dataSourceType": "Dataverse",
     "apis": {}
   },
+  "ben_ltkplaces": {
+    "tableId": "",
+    "version": "",
+    "primaryKey": "ben_ltkplaceid",
+    "dataSourceType": "Dataverse",
+    "apis": {}
+  },
   "ben_ltkpriorities": {
     "tableId": "",
     "version": "",

@@ -24,7 +24,7 @@ import { loadCascade } from "../store/priorities";
 import { newlyStarred } from "../priorities/measures";
 import { getTemplate } from "../store/templates";
 import { appendInitiativeEvent, ensureMetricCards, saveInitiative } from "../store/initiatives";
-import { Ben_ltkboardsService } from "../generated/services/Ben_ltkboardsService";
+import { Ben_ltkboardsService as BoardsRows } from "../generated/services/Ben_ltkboardsService";
 import { eq, upsertWhere } from "../store/dv";
 import { promptConfirm } from "../prompts";
 import { Initiative } from "./initiativeModel";
@@ -34,6 +34,10 @@ import { hasOwnReadings, removedForGood } from "./metricRemoval";
 import { renderInitiativeForm } from "./initiativeForm";
 import { buildProcessTree } from "../processes/model";
 import { allSiteProcessRoots, listProcessNodes } from "../store/processes";
+import { placed } from "../store/placed";
+
+// the rows sit at places: read and written through the one door
+const Ben_ltkboardsService = placed(BoardsRows, "boards");
 
 // help callouts: the dot on Help needs to know this tab's screens
 helpShapes(IMP_SHAPES);

@@ -137,6 +137,17 @@ together." NOTHING OF PART A IS TESTED YET; the round waits for part B:
 | 5 | A rotation's topic reworded (UAT-RIT-084) | |
 | 6 | A long entry on the Advanced winning conditions card (UAT-RIT-051 step 7) | |
 
+**PART B, IN HAND (2026-12-29).** The design as built differs from the
+outline in one way, found by reading: every record goes through a few
+Dataverse services, so ONE wrapper (`store/placed.ts`) turns names into
+today's on a read and adds the id on a write, and the files that hold a
+place by name do not change. The tree stays in the settings rows.
+Architecture §3.9a. SCHEMA ON DEV (2026-12-29): table `ben_ltkplace`,
+`ben_placeid` on fifteen tables, `ben_placessetat` on the settings row.
+Built: the rule, the wrapper, the work (setup, rename, move, archive,
+"It's now…", keep as retired). To build: the Organisation editor, Unplaced
+items, the cards' place pickers.
+
 ## Released in v0.116.0 (2026-12-29)
 
 **Two people on one card.** SOLUTION-CARRYING: one table,

@@ -22,6 +22,7 @@ export interface Ben_ltkpeoplesBase {
   ben_lastbuild?: string;
   ben_ltkpeopleid: string;
   ben_name?: string;
+  ben_placeid?: string;
   ben_role?: string;
   ben_site?: string;
   ben_team?: string;

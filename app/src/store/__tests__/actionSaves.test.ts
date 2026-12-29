@@ -40,6 +40,7 @@ vi.mock("../../generated/services/Ben_ltkactionsService", () => ({
 }));
 // who is on an action, as rows (2026-12-29): stepTwoStores.test.ts holds
 // what is written there
+vi.mock("../../generated/services/Ben_ltkplacesService", () => ({ Ben_ltkplacesService: { getAll: async () => ({ success: true, data: [] }) } }));
 vi.mock("../../generated/services/Ben_ltkactionpersonsService", () => ({
   Ben_ltkactionpersonsService: { getAll: async () => ({ success: true, data: [] }), create: async () => ({ success: true, data: {} }), delete: async () => undefined },
 }));

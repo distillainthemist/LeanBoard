@@ -21,6 +21,7 @@
 
 import { mountOrgCascade } from "./orgCascade";
 import { changeStamp, changeVersion } from "../store/changes";
+import { places } from "../store/places";
 import { keepFresh, sameData } from "../keepFresh";
 import type { TableKey } from "../store/whatChanged";
 import { PRIORITIES_TOPIC } from "./topics";
@@ -364,7 +365,8 @@ export function mountPriorities(parent: HTMLElement, opts: PrioritiesMountOpts =
     };
     // a shared view link (Ben, 2026-10-07) sets the opening state once
     const linkView = card ? null : decodePrioritiesView(takePendingPrioritiesView());
-    const linkOrg = linkView && linkView.org !== "" ? orgFromKey(linkView.org) : null;
+    // an old link names the organisation as it was called then
+    const linkOrg = linkView && linkView.org !== "" ? orgFromKey((await places()).keyNow(linkView.org)) : null;
     // the person's site at app START (Ben, 2026-10-19: a remembered org
     // used to win across sessions and pinned whatever the screen first
     // opened on) — and, within the session, where they last were (Ben,

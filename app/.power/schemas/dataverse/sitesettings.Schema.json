@@ -172,6 +172,14 @@
           "x-ms-schema-name": "ben_orgvisions",
           "maxLength": 20000
         },
+        "ben_placessetat": {
+          "type": "string",
+          "title": "Place ids set up at (app row)",
+          "x-ms-dataverse-attribute": "ben_placessetat",
+          "x-ms-dataverse-type": "StringType",
+          "x-ms-schema-name": "ben_placessetat",
+          "maxLength": 40
+        },
         "ben_prioritysettings": {
           "type": "string",
           "title": "Priorities settings (JSON)",
