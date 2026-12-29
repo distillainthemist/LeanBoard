@@ -710,8 +710,8 @@ design and the check speeds"); nothing built until the walk is closed:
 | # | Still to decide | Decided |
 |---|---|---|
 | 1 | Whether the card shows who else is in it | **Initials in the title line** (Ben, 2026-12-29: "Option 1", over a mark on the piece being edited as well, and showing nothing): the discs of the charter's people (`initialsFor`), the full name on hover or press, grey after a minute idle, a count on a phone |
-| 2 | Initiatives' fields and Pareto's count | put to Ben 2026-12-29 |
-| 3 | Which cards first | open |
+| 2 | Initiatives' fields and Pareto's count | **Both go in** (Ben, 2026-12-29: "1", over safe saves without the live part, and leaving both). `saveInitiative` (19 callers, one function) writes only what the window changed, by field, role and metric, over the row as it stands. Pareto's +1 presses ADD UP; a typed count follows the same-field rule. A linked field changed on the charter shows within seconds; changed on another screen, which does not signal, by the slow look (a minute, five when idle and alone): said to him |
+| 3 | Which cards first | put to Ben 2026-12-29 |
 
 ## Released in v0.112.0 (2026-12-22)
 
