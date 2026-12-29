@@ -41,7 +41,10 @@ rename, a bulk change, a role reassigned) with ITS OWN typed words or the
 number alone, never the approval's words carried on; 3 Title over a title
 somebody typed: DECIDED (Ben, 2026-12-30), ALWAYS the file's name without its
 extension, whatever stood there (`titleAfter`'s "leave somebody's own
-title" goes with it); 4 existing documents; 5 versions made outside the app.
+title" goes with it); 4 existing documents: DECIDED
+(Ben, 2026-12-30), stamped at their next version, no run over what is there ("we
+are upgrading documents to modern templates so this would work fine"); 5
+versions made outside the app.
 
 ## Released in v0.117.0 (2026-12-30)
 
