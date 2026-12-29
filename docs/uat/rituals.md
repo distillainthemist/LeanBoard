@@ -888,6 +888,17 @@ steps:
 3. Do the same again and choose a day that has no record.
 expected: step 2 it says the meeting was not moved because that day has its own record, and nothing changes; step 3 the meeting moves to the chosen day
 
+### UAT-RIT-071 — A moved meeting's row shows its own time
+persona: owner
+modules: shared/schema/recurrence.ts screens/board.ts
+preconditions: a ritual without check-ins, with a recorded meeting today
+steps:
+1. In the schedule open the ⋮ of today's meeting and press Change date/time….
+2. Keep the day, choose a time one hour later and press Move meeting.
+3. Open Change date/time… on the same meeting again, then press Cancel.
+4. Press Home, then open the same meeting from the hub.
+expected: step 2 the row and the board's title both show the new time; step 3 the box starts on the new time; step 4 the same meeting opens and its row is lit
+
 ### UAT-RIT-066 — A board's layout that was not saved says so
 persona: owner
 modules: screens/composer.ts store/boards.ts screens/wizard.ts

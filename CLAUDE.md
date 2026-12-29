@@ -486,7 +486,9 @@ workflow (the asset is replaced) and import again.
   (`store/meetingKey.ts`) and nowhere else: the schedule's own rule (the
   day, a check-in shares it), never the minute. A meeting's address
   carries its record (`meetingAt`, `meetingOf`), because two can share a
-  minute. A person's actions are found by rows of `ben_ltkactionperson`
+  minute. A schedule row's `time` is the RECORD'S own, its `iso` the
+  planned minute the hub's links name: never use one for the other (a
+  ritual with check-ins keeps its planned times). A person's actions are found by rows of `ben_ltkactionperson`
   (`rowsOfPerson`); the action's JSON is the truth, and only
   `upsertActions` changes who is on an action: a second place that did
   would leave the rows behind until the weekly check. `actionsForViewer`

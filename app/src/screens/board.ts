@@ -970,7 +970,7 @@ async function renderBoard(
       } else {
         const when = el("input", "ltk-ms-adhocfield") as HTMLInputElement;
         when.type = "datetime-local";
-        when.value = inst.iso;
+        when.value = rec.when.slice(0, 16); // the record's own, not the planned time
         const dlg = openDialog({
           host: dlgHost,
           title: "Change date & time",

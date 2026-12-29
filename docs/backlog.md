@@ -75,8 +75,8 @@ key. Decided while building:
 
 The walk is closed 2026-12-29: tests 1 to 3 passed, test 4 to production unseen.
 
-**Found while looking at test 4 (2026-12-29), not fixed, to be put to
-Ben:** a recorded meeting's row shows the PLANNED time, not the record's
+**Found while looking at test 4 (2026-12-29); Ben: "Show the meeting's
+own time in the row" (over two times in the row, or leaving it):** a recorded meeting's row shows the PLANNED time, not the record's
 own. Held or moved to 08:00 in a 07:00 cadence, the row reads 07:00 and
 the board's title 08:00. Older than step 2 (v0.113.0 has it:
 `generateInstances`, `push`). A daily ritual's check-ins share one record,

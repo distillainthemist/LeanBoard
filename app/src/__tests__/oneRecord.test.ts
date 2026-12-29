@@ -78,3 +78,26 @@ describe("the schedule has a row for every record", () => {
     expect(got.some((r) => r.second)).toBe(false);
   });
 });
+
+describe("a recorded meeting's row shows its own time (Ben, 2026-12-29)", () => {
+  const now = new Date(2026, 11, 29, 9, 0);
+  const rows = (config: Record<string, unknown>, date: string, records: Record<string, unknown>[] = [{ date, recordId: "a" }]) =>
+    generateInstances({ ...cadenceFromConfig({ timeOfDay: "07:00", ...config }, now), finalDate: now, daysPrior: 1 }, parseExistingMeetings(JSON.stringify(records)), now);
+  it("moved to 08:30 it reads 08:30, and the planned minute still finds it", () => {
+    const row = rows({ category: "daily" }, "2026-12-29T08:30:00Z").find((r) => r.recordId === "a")!;
+    expect(row.time).toBe("08:30");
+    expect(row.iso).toBe("2026-12-29T07:00");
+  });
+  it("a shift's meeting moves alone", () => {
+    const got = rows({ category: "shiftly" }, "2026-12-29T09:00:00Z").filter((r) => r.date === "2026-12-29");
+    expect(got.map((r) => `${r.shift} ${r.time}`).sort()).toEqual(["day 09:00", "night 19:00"]);
+  });
+  it("a record with no time, and a day with no record, keep the planned one", () => {
+    expect(rows({ category: "daily" }, "2026-12-29").every((r) => r.time === "07:00")).toBe(true);
+    expect(rows({ category: "daily" }, "", []).every((r) => r.time === "07:00")).toBe(true);
+  });
+  it("a day's check-ins share a record and keep their own times", () => {
+    const got = rows({ category: "daily", checkIns: [{ time: "11:00", label: "Midday" }] }, "2026-12-29T11:00:00Z").filter((r) => r.recordId === "a");
+    expect(got.map((r) => r.time).sort()).toEqual(["07:00", "11:00"]);
+  });
+});

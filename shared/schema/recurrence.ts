@@ -701,6 +701,7 @@ export function generateInstances(
   // (1st..5th occurrence of the weekday), daily/shiftly follows the weekday
   const topicFor = (date: Date): string => topicForCfg(cfg, date);
 
+  const hasCheckIns = cfg.category === "daily" && (cfg.checkIns ?? []).length > 0;
   const out: MeetingInstance[] = [];
   const push = (date: Date, time: string, shift: "" | "day" | "night", crew: string, session = 0, label = "") => {
     const dIso = isoLocal(date);
@@ -708,12 +709,16 @@ export function generateInstances(
     // a team's own board: not this place's shift, and nothing was held
     if (only !== "" && hasRoster && crew.toLowerCase() !== only && !(rec && rec.recordId !== "")) return;
     const iso = `${dIso}T${time}`;
+    // a meeting held or moved to another minute shows ITS time (Ben,
+    // 2026-12-29); `iso` stays the planned one, which the hub's links
+    // name. A day's check-ins share one record, so they keep their own.
+    const own = rec && rec.recordId !== "" && rec.hour >= 0 && !hasCheckIns;
     const past = new Date(`${dIso}T${time}:00`) < now;
     out.push({
       iso,
       date: dIso,
       day: DAY_LABELS[date.getDay()],
-      time,
+      time: own ? `${String(rec.hour).padStart(2, "0")}:${String(Math.max(0, rec.minute)).padStart(2, "0")}` : time,
       crew,
       shift,
       topic: topicFor(date),
