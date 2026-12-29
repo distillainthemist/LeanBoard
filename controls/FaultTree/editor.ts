@@ -90,11 +90,11 @@ export class FaultTreeEditor {
 
   // ---- host-facing API (setters no-op when unchanged) ----
 
-  setEnvelope(env: FaultTreeEnvelope, actions: LtkAction[]): void {
+  setEnvelope(env: FaultTreeEnvelope, actions: LtkAction[], fit = true): void {
     this.env = env;
     this.actions = actions;
     this.render();
-    this.panzoom.requestFit(); // auto-fit the (re)loaded tree
+    if (fit) this.panzoom.requestFit(); // auto-fit the (re)loaded tree
     this.snapshots.schedule();
   }
 

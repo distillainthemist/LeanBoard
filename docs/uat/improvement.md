@@ -565,3 +565,14 @@ steps:
 4. Leave its Edit details open in the first window. In the second, raise its flag from the board's header with a note.
 5. In the first, change the title and save. Look at the board again.
 expected: step 3 the description, the other field and the person are all there; step 5 the title is new and the flag and its note are still there
+
+### UAT-IMP-049 — A linked field changed by another shows on the open charter
+persona: siteadmin
+modules: improvement/binding.ts store/initiatives.ts live/takeIn.ts live/clashNotice.ts main.ts
+preconditions: an initiative whose charter has the description linked; two windows, side by side
+steps:
+1. Open the charter in both. Change the description in the first. Watch the second.
+2. Press into the description in both. Change it in the first and press outside it. Change it differently in the second and press outside it.
+3. Press "Use theirs" in the second.
+4. Leave the charter open in the first. In the second, go to the initiative's Edit details and change its title there. Wait a minute.
+expected: step 1 the new words show in the second within about five seconds; step 2 the second says that both changed the description and gives both wordings; step 3 the first's words are back in both windows; step 4 the title on the charter follows

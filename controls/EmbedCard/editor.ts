@@ -620,6 +620,10 @@ export class EmbedView {
   private sendNote(): void {
     if (this.noteTimer !== null) this.noteWaiting?.();
   }
+  /** Words typed in a note and not yet handed over. */
+  noteWaits(): boolean {
+    return this.noteTimer !== null;
+  }
   private readonly stopLeaving = onLeaving(() => this.sendNote());
 
   private flushNote(heading: string, note: HTMLElement): void {

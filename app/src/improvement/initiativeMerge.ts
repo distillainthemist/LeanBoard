@@ -87,6 +87,27 @@ export function mergeInitiative(base: Initiative, mine: Initiative, theirs: Init
   return { merged, clashes: got.clashes.filter((c) => !alike(c.mine, c.theirs)) };
 }
 
+/** Put the other person's value back on `i`. False when what it was on has
+ *  gone since. */
+export function putBackOn(i: Initiative, c: Clash): boolean {
+  const o = i as unknown as Record<string, Obj>;
+  const value = (k: string, v: unknown): unknown =>
+    c.path[0] === "roles" ? (typeof v === "string" ? JSON.parse(v) : bare(v)) : k === "snapshot" ? JSON.parse(v as string) : v;
+  let at: Obj | undefined;
+  if (c.path.length === 0) at = i as unknown as Obj;
+  else if (c.path.length === 1) at = o[c.path[0]];
+  else if (c.path.length === 2 && Array.isArray(o[c.path[0]])) {
+    const id = c.path[1].slice(1);
+    at = (o[c.path[0]] as unknown as Obj[]).find((x) => x.key === id || x.priorityId === id);
+  }
+  if (!at) return false;
+  for (const k of c.keys) {
+    if (c.theirs[k] === undefined) delete at[k];
+    else at[k] = value(k, c.theirs[k]);
+  }
+  return true;
+}
+
 /** Bring `i` level with `to`, IN PLACE: the screens hold the object. What
  *  was changed on it since `from` stays. */
 export function levelInitiative(i: Initiative, from: Initiative, to: Initiative): void {

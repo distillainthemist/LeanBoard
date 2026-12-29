@@ -16,7 +16,7 @@ export { sameData } from "./store/marks";
 /** What stands over a screen, or holds words not yet saved: a repaint
  *  under it would take it away. */
 export const HELD_OPEN =
-  ".app-modal-overlay, .ltk-dialog-overlay, .app-cp-menu, .app-cp-scrim, .app-cp-walk-fixed, .app-adm, .app-docs-tasksscrim, .app-docs-overlay, .app-docs-scrim, .app-docs-filterpop, .app-docs-fpop, .app-docs-searchpop, .ltk-undo-line, .app-notsaved, .app-help-layer";
+  ".app-modal-overlay, .ltk-dialog-overlay, .app-cp-menu, .app-cp-scrim, .app-cp-walk-fixed, .app-adm, .app-docs-tasksscrim, .app-docs-overlay, .app-docs-scrim, .app-docs-filterpop, .app-docs-fpop, .app-docs-searchpop, .ltk-undo-line, .app-notsaved, .app-help-layer, .ltk-kebab-menu[style*=\"block\"], .ltk-info-pop[style*=\"block\"]";
 
 /** The person is in the middle of something on the page. */
 export function personIsBusy(root: Node): boolean {
@@ -28,7 +28,7 @@ export function personIsBusy(root: Node): boolean {
 // a button held down is a drag, a selection or a press half made
 let pressing = false;
 let watching = false;
-function watchPresses(): void {
+export function watchPresses(): void {
   if (watching) return;
   watching = true;
   document.addEventListener("pointerdown", () => (pressing = true), true);

@@ -2645,6 +2645,18 @@ one-shot copy of it.
   what a card fills in by itself is not taken for a person's change. The
   card studio's standard content, a priority's card and the roll-ups'
   write-back go the same way.
+- **What others change, on the open card** (`live/takeIn.ts`, 2026-12-29).
+  A look reads the record, the card's actions and, for a linked card, the
+  initiative's one row. What is new WAITS until it spoils nothing: nobody
+  is writing in a box, dragging, or in a form or menu (`personIsBusy`), and
+  nothing of this window's is unsaved or still to be seen in the store.
+  Then the card shows the record as it stands; a take never merges and
+  never writes. The one write it may cause is the picture, drawn again
+  when this window's last save was merged with somebody else's. Each card
+  says how it is shown through `onScreen` (`takesIn` in
+  `cardRegistry.ts`). A linked initiative is brought level only when no
+  form is open over it. A `Clash` is told at the foot of the window
+  (`live/clashNotice.ts`), with "Use theirs" and "Keep mine".
 - **An initiative** (`store/initiatives.ts` `saveInitiative`). Each object
   carries the row it was read from (a symbol, so a spread copy has it).
   A save lays what THIS copy changed over the row as it stands

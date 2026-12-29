@@ -1013,3 +1013,26 @@ steps:
 5. Open the card in both again, and close the second window itself. Look at the first after three minutes.
 6. Open the card on a phone while it is open in a window.
 expected: step 1 within fifteen seconds each shows the other's initials; step 2 it names the person, and says "another window of yours" where it is you; step 3 the initials go grey in both, and dark again in the window that was left alone, within about ten seconds; step 4 the initials go within a few seconds; step 5 they have gone; step 6 the phone says "2 here"
+
+### UAT-RIT-080 — What another person changes shows on your open card
+persona: participant
+modules: live/takeIn.ts live/watch.ts store/openCard.ts cardRegistry.ts screens/cardEditor.ts keepFresh.ts
+preconditions: a meeting's board with a Fishbone, a Process map and a Canvas; two windows on it, side by side (one account in both will do)
+steps:
+1. Open the Fishbone in both windows and wait for the initials. Add a cause in the first. Watch the second.
+2. Raise an action on the card in the first. Watch the second.
+3. In the second, open a cause and start to type. Add another cause in the first. Wait ten seconds, then save in the second.
+4. Open the Process map in both. Put a step on it in each, at about the same time, and save both.
+5. In the second, zoom in on a corner of the map. Move a step in the first. Watch the second.
+expected: step 1 the cause shows in the second within about five seconds, with nothing pressed; step 2 the action shows there too; step 3 nothing moves while you type, and both causes are there within a few seconds of the save; step 4 both steps are in both windows; step 5 the step moves and the second stays zoomed where it was
+
+### UAT-RIT-081 — Two people change the same words
+persona: participant
+modules: live/clashNotice.ts live/clashWords.ts store/openCard.ts screens/cardEditor.ts
+preconditions: a meeting's board with a Fishbone that has a cause; two windows on it, side by side
+steps:
+1. Open the same cause in both windows. Reword it in the first and save. Reword it differently in the second and save.
+2. Read the notice at the foot of the second window. Press "Keep mine".
+3. Do step 1 again with new words. This time press "Use theirs".
+4. Do step 1 again, and leave the card in the second without pressing either.
+expected: step 1 the second's words stand in both windows; step 2 the notice gives both wordings, and goes; step 3 the first's words come back in both windows within about five seconds; step 4 the notice goes with the card and the second's words stand

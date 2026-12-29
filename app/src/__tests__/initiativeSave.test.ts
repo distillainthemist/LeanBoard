@@ -21,7 +21,7 @@ import type { Initiative } from "../improvement/initiativeModel";
 import { initiativeCopy, levelInitiative, mergeInitiative } from "../improvement/initiativeMerge";
 import { Ben_ltkinitiativesService } from "../generated/services/Ben_ltkinitiativesService";
 import { bumpChange } from "../store/changes";
-import { INITIATIVE_CLASH_EVENT, listInitiatives, saveInitiative } from "../store/initiatives";
+import { freshenInitiative, INITIATIVE_CLASH_EVENT, listInitiatives, saveInitiative } from "../store/initiatives";
 
 const person = (id: string) => ({ whoId: id, who: id });
 const metric = (key: string, over: object = {}) => ({ key, name: key, unit: "", target: 1, goodDirection: "up", tracking: "value", ...over });
@@ -176,6 +176,23 @@ describe("through the store", () => {
     await new Promise((r) => setTimeout(r, 1900));
     expect(JSON.parse(rowOf(id).ben_fieldsjson)).toEqual({ goal: "g" });
   });
+  it("an open charter is brought level, but never under a form", async () => {
+    const { id, open } = await start();
+    const [ann, bo] = [await open(), await open()];
+    bo.roles.team = [...(bo.roles.team ?? []), person("new")];
+    await saveInitiative(bo);
+    expect(await freshenInitiative(ann)).toBe(null); // a save still to be seen
+    expect(ann.roles.team).not.toContainEqual(person("new"));
+    await new Promise((r) => setTimeout(r, 1900));
+    const picker = [...(ann.roles.team ?? []), person("anns")]; // Ann's picker is open on the old list
+    expect(await freshenInitiative(ann, () => false)).toBe(null);
+    ann.roles.team = picker;
+    await saveInitiative(ann);
+    expect(rowOf(id).ben_rolesjson).toContain('"new"');
+    expect(rowOf(id).ben_rolesjson).toContain('"anns"');
+    await new Promise((r) => setTimeout(r, 1900));
+    expect(await freshenInitiative(ann)).toBe(false);
+  });
   it("the same field: the later stands, and the other's words are handed on", async () => {
     const { id, open } = await start();
     const [ann, bo] = [await open(), await open()];
@@ -186,6 +203,6 @@ describe("through the store", () => {
     bo.description = "Bo's";
     await saveInitiative(bo);
     expect(rowOf(id).ben_description).toBe("Bo's");
-    expect(heard).toHaveBeenCalledWith({ id, clashes: [expect.objectContaining({ keys: ["description"], theirs: { description: "Ann's" } })] });
+    expect(heard).toHaveBeenCalledWith({ id, i: bo, clashes: [expect.objectContaining({ keys: ["description"], theirs: { description: "Ann's" } })] });
   });
 });

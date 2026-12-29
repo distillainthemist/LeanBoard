@@ -165,6 +165,8 @@ export interface InitiativeBindingOpts {
    *  statement is fetched only if "priority" is among them. Unknown
    *  (several cards share the binding) = fetch it. */
   binds?: string[];
+  /** A change made through the binding was saved. */
+  onSaved?: () => void;
 }
 
 export async function makeInitiativeBinding(boardId: string, onChanged: () => void, opts: InitiativeBindingOpts = {}): Promise<CanvasBinding | null> {
@@ -257,6 +259,7 @@ export async function makeInitiativeBinding(boardId: string, onChanged: () => vo
     const after = initiativeCopy(i);
     try {
       await track(saveInitiative(i));
+      opts.onSaved?.();
     } catch {
       undo(after);
       void promptConfirm({
@@ -340,9 +343,9 @@ export async function makeInitiativeBinding(boardId: string, onChanged: () => vo
  *  (`binds` not null — store/tiles.ts `initiativeBinds`), the binding. */
 export async function initiativeCardSide(
   boardId: string,
-  opts: { context: InitiativeContext | null; binds: string[] | null; roster: InitiativeBindingOpts["roster"] }
+  opts: { context: InitiativeContext | null; binds: string[] | null; roster: InitiativeBindingOpts["roster"]; onSaved?: () => void }
 ): Promise<{ binding: CanvasBinding | undefined; assignees: { whoId: string; who: string; role?: string }[] }> {
   if (!opts.context) return { binding: undefined, assignees: [] };
-  const binding = opts.binds !== null ? await makeInitiativeBinding(boardId, () => undefined, { context: opts.context, binds: opts.binds, roster: opts.roster }) : null;
+  const binding = opts.binds !== null ? await makeInitiativeBinding(boardId, () => undefined, { context: opts.context, binds: opts.binds, roster: opts.roster, onSaved: opts.onSaved }) : null;
   return { binding: binding ?? undefined, assignees: assigneesFrom(opts.context.i, opts.context.imp) };
 }

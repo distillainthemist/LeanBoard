@@ -5,7 +5,8 @@
 import { cardOpenStore } from "../store/cardOpen";
 import { whenSettled } from "../store/inflight";
 import { hereDiscs } from "./discs";
-import { watchCard, WatchOptions } from "./watch";
+import { TRY_AGAIN } from "./takeIn";
+import { Here, watchCard, WatchOptions } from "./watch";
 
 /** The cards whose marks and readings are rows of the dated series, keyed
  *  by board and card: two meetings of one ritual share them. */
@@ -20,14 +21,21 @@ const TOUCHES = ["pointerdown", "pointermove", "keydown", "wheel"] as const;
 export interface LiveCard {
   /** Goes in the title line. */
   box: HTMLElement;
+  /** Whoever else has it open, as a name: "somebody else" for several. */
+  other: () => string;
   /** A save of something the card shows has landed. */
   saved: () => void;
   stop: () => void;
 }
 
-export function liveCard(o: { key: string; host: HTMLElement; me: { whoId: string; who: string }; onLook: WatchOptions["onLook"] }): LiveCard {
+export function liveCard(o: { key: string; host: HTMLElement; me: { whoId: string; who: string }; onLook: WatchOptions["onLook"]; settle: () => void }): LiveCard {
   const discs = hereDiscs(o.me.whoId);
-  const watch = watchCard({ store: cardOpenStore(o.key, o.me), onPeople: discs.show, onLate: discs.late, onLook: o.onLook, settled: whenSettled });
+  let here: Here[] = [];
+  const onPeople = (now: Here[]) => {
+    here = now;
+    discs.show(now);
+  };
+  const watch = watchCard({ store: cardOpenStore(o.key, o.me), onPeople, onLate: discs.late, onLook: o.onLook, settled: whenSettled });
   const active = () => watch.active();
   // a form or a box is being opened: what it shows should be the latest
   const opening = (e: FocusEvent) => {
@@ -44,8 +52,17 @@ export function liveCard(o: { key: string; host: HTMLElement; me: { whoId: strin
   document.addEventListener("visibilitychange", seen);
   window.addEventListener("pagehide", gone);
   window.addEventListener("focus", back);
+  // what waited for the person to finish is shown as they do
+  const done = () => void setTimeout(o.settle, 50);
+  const ENDS = ["pointerup", "focusout", "keyup"] as const;
+  for (const e of ENDS) window.addEventListener(e, done);
+  const tick = setInterval(o.settle, TRY_AGAIN);
   return {
     box: discs.box,
+    other: () => {
+      const names = [...new Set(here.filter((h) => h.who !== "" && h.whoId !== o.me.whoId).map((h) => h.who))];
+      return names.length === 1 ? names[0] : "somebody else";
+    },
     saved: watch.saved,
     stop() {
       for (const t of TOUCHES) window.removeEventListener(t, active, { capture: true });
@@ -53,6 +70,8 @@ export function liveCard(o: { key: string; host: HTMLElement; me: { whoId: strin
       document.removeEventListener("visibilitychange", seen);
       window.removeEventListener("pagehide", gone);
       window.removeEventListener("focus", back);
+      for (const e of ENDS) window.removeEventListener(e, done);
+      clearInterval(tick);
       watch.stop();
     },
   };

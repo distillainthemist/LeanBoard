@@ -1235,6 +1235,15 @@ workflow (the asset is replaced) and import again.
   row it was read from: change it in place or by `{ ...i }`, never build
   one by hand and save it over a row. A count that people add to is a sum
   of rows, one a window (`paretoCounts.ts`), never one shared total.
+  WHAT ANOTHER CHANGED COMES ONTO THE OPEN CARD by `live/takeIn.ts` alone:
+  a new card's mounter calls `takesIn` (`takeIn.test.ts` holds the list)
+  and its setter must paint without saving, or two windows answer each
+  other for ever. It is shown only when nothing of this window's is
+  unsaved and `personIsBusy` says no: a new form, menu or drag that a
+  repaint would spoil goes in `HELD_OPEN`. Never bring an object level
+  with the store under an open form; the form's save would then undo the
+  other person's change and tell nobody. Two windows of any card, side by
+  side: `app/harness/twopeople.html?card=<type>`.
 - **One rule, applied everywhere it matters.** A rule that must hold
   for every action or every card lives in ONE pure function and is
   applied at the screen for an honest picture AND at the store's

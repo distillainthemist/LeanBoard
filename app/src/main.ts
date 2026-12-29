@@ -462,6 +462,12 @@ window.addEventListener("hashchange", () => void onHashChange());
 // 9): for six weeks a download that failed did nothing at all. The event
 // is shared/export/png.ts's PICTURE_FAILED_EVENT, named here by its text
 // so the shell does not carry that module.
+// an initiative was saved over what somebody else had just changed: said
+// wherever it was saved from (live/clashNotice.ts, loaded only then)
+window.addEventListener("ltk-initiative-clash", (e) => {
+  const { detail } = e as CustomEvent;
+  void import("./live/clashNotice").then((m) => m.tellOfInitiative(detail));
+});
 window.addEventListener("ltk-picture-failed", () => {
   void import("./prompts").then(({ promptConfirm }) =>
     promptConfirm({ title: "The picture could not be made", note: "Nothing was downloaded. Try Download SVG; if that fails too, report it with the card's name.", confirmLabel: "Close", hideCancel: true })

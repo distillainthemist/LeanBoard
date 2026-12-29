@@ -92,11 +92,11 @@ export class FiveWhysEditor {
 
   // ---- host-facing API ----
 
-  setEnvelope(env: FiveWhysEnvelope, actions: LtkAction[]): void {
+  setEnvelope(env: FiveWhysEnvelope, actions: LtkAction[], fit = true): void {
     this.env = env;
     this.actions = actions;
     this.render();
-    this.panzoom.requestFit(); // auto-fit the (re)loaded chains
+    if (fit) this.panzoom.requestFit(); // auto-fit the (re)loaded chains
     this.snapshots.schedule();
   }
 

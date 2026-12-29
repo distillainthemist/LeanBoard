@@ -6317,6 +6317,53 @@
        "expected": "step 1 within fifteen seconds each shows the other's initials; step 2 it names the person, and says \"another window of yours\" where it is you; step 3 the initials go grey in both, and dark again in the window that was left alone, within about ten seconds; step 4 the initials go within a few seconds; step 5 they have gone; step 6 the phone says \"2 here\"",
        "hash": "6f80630f",
        "changed": "2026-12-29"
+      },
+      {
+       "id": "UAT-RIT-080",
+       "title": "What another person changes shows on your open card",
+       "journey": "Journey 9 — The Capture list (issue review 2026-12-21, issue 1)",
+       "persona": "participant",
+       "modules": [
+        "live/takeIn.ts",
+        "live/watch.ts",
+        "store/openCard.ts",
+        "cardRegistry.ts",
+        "screens/cardEditor.ts",
+        "keepFresh.ts"
+       ],
+       "preconditions": "a meeting's board with a Fishbone, a Process map and a Canvas; two windows on it, side by side (one account in both will do)",
+       "steps": [
+        "Open the Fishbone in both windows and wait for the initials. Add a cause in the first. Watch the second.",
+        "Raise an action on the card in the first. Watch the second.",
+        "In the second, open a cause and start to type. Add another cause in the first. Wait ten seconds, then save in the second.",
+        "Open the Process map in both. Put a step on it in each, at about the same time, and save both.",
+        "In the second, zoom in on a corner of the map. Move a step in the first. Watch the second."
+       ],
+       "expected": "step 1 the cause shows in the second within about five seconds, with nothing pressed; step 2 the action shows there too; step 3 nothing moves while you type, and both causes are there within a few seconds of the save; step 4 both steps are in both windows; step 5 the step moves and the second stays zoomed where it was",
+       "hash": "1904204e",
+       "changed": "2026-12-29"
+      },
+      {
+       "id": "UAT-RIT-081",
+       "title": "Two people change the same words",
+       "journey": "Journey 9 — The Capture list (issue review 2026-12-21, issue 1)",
+       "persona": "participant",
+       "modules": [
+        "live/clashNotice.ts",
+        "live/clashWords.ts",
+        "store/openCard.ts",
+        "screens/cardEditor.ts"
+       ],
+       "preconditions": "a meeting's board with a Fishbone that has a cause; two windows on it, side by side",
+       "steps": [
+        "Open the same cause in both windows. Reword it in the first and save. Reword it differently in the second and save.",
+        "Read the notice at the foot of the second window. Press \"Keep mine\".",
+        "Do step 1 again with new words. This time press \"Use theirs\".",
+        "Do step 1 again, and leave the card in the second without pressing either."
+       ],
+       "expected": "step 1 the second's words stand in both windows; step 2 the notice gives both wordings, and goes; step 3 the first's words come back in both windows within about five seconds; step 4 the notice goes with the card and the second's words stand",
+       "hash": "3c7f43fb",
+       "changed": "2026-12-29"
       }
      ]
     }
@@ -8281,6 +8328,29 @@
        ],
        "expected": "step 3 the description, the other field and the person are all there; step 5 the title is new and the flag and its note are still there",
        "hash": "72cabcee",
+       "changed": "2026-12-29"
+      },
+      {
+       "id": "UAT-IMP-049",
+       "title": "A linked field changed by another shows on the open charter",
+       "journey": "Journey — issue review 2026-12-21",
+       "persona": "siteadmin",
+       "modules": [
+        "improvement/binding.ts",
+        "store/initiatives.ts",
+        "live/takeIn.ts",
+        "live/clashNotice.ts",
+        "main.ts"
+       ],
+       "preconditions": "an initiative whose charter has the description linked; two windows, side by side",
+       "steps": [
+        "Open the charter in both. Change the description in the first. Watch the second.",
+        "Press into the description in both. Change it in the first and press outside it. Change it differently in the second and press outside it.",
+        "Press \"Use theirs\" in the second.",
+        "Leave the charter open in the first. In the second, go to the initiative's Edit details and change its title there. Wait a minute."
+       ],
+       "expected": "step 1 the new words show in the second within about five seconds; step 2 the second says that both changed the description and gives both wordings; step 3 the first's words are back in both windows; step 4 the title on the charter follows",
+       "hash": "e39b6304",
        "changed": "2026-12-29"
       }
      ]

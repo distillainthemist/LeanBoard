@@ -42,6 +42,10 @@ import {
 } from "../store/cards";
 import { openStored } from "../store/openCard";
 import { liveCard, liveKey } from "../live/liveCard";
+import { TakeIn, takeIn } from "../live/takeIn";
+import type { CardScreen } from "../cardRegistry";
+import type { InitiativeContext } from "../improvement/binding";
+import { flushPendingSaves } from "../saver";
 import { getInstance } from "../store/instances";
 import { meetingAt } from "../store/meetingKey";
 import { parseManifest, slotLinkSource, slotPolicy } from "../store/mappers";
@@ -311,14 +315,19 @@ export function mountCardEditor(
     // initiative drops them; the binding is built only for a card that
     // takes it — `initiativeBinds`, the rule the overview reads too
     // (the card re-renders itself after a bound write, 2026-09-15).
+    /** Tell the others' windows of a save (set once the card is mounted). */
+    let liveSaved: () => void = () => undefined;
+    let initiativeCtx: InitiativeContext | null = null;
     const initiativeSide = board.boardId.startsWith("init-")
-      ? import("../improvement/binding").then(async ({ initiativeContext, initiativeCardSide }) =>
-          initiativeCardSide(board.boardId, {
-            context: await memo(`initctx|${board.boardId}|${changeVersion("initiatives")}`, () => initiativeContext(board.boardId)),
+      ? import("../improvement/binding").then(async ({ initiativeContext, initiativeCardSide }) => {
+          initiativeCtx = await memo(`initctx|${board.boardId}|${changeVersion("initiatives")}`, () => initiativeContext(board.boardId));
+          return initiativeCardSide(board.boardId, {
+            context: initiativeCtx,
             binds: initiativeBinds(slot.cardType, slot.settings),
             roster: () => memo("roster", () => listPeople()),
-          })
-        )
+            onSaved: () => liveSaved(),
+          });
+        })
       : Promise.resolve(null);
     // awaited further down: a failure there must not surface here first
     initiativeSide.catch(() => undefined);
@@ -400,10 +409,13 @@ export function mountCardEditor(
     // the card hands over its WHOLE list; the store writes only what
     // changed on it (2026-12-25: one tick re-saved every action on the
     // board, over whatever others had changed since this card opened)
+    let actionEdits = 0;
+    let actionsTravelling = 0;
     const sendActions = async (): Promise<void> => {
       const wrote = await track(upsertActions(latestSet, sourceBoardId, { onlyChanged: true }));
       if (wrote === 0) return;
       saved.textContent = `saved ${new Date().toLocaleTimeString()}`;
+      liveSaved();
       window.dispatchEvent(new CustomEvent("ltk-actions-changed"));
     };
     const flushActions = (): Promise<void> => {
@@ -415,12 +427,13 @@ export function mountCardEditor(
       pendingSet = null;
       if (set) {
         latestSet = set;
+        actionsTravelling++;
         // a failure is shown and never ends the queue: until 2026-12-25
         // one failed save stopped every later one on the open card
         queue = queue.then(async () => {
           const ok = await guardSave(`actions|${instanceKey}`, `actions on “${slot.title || cardLabel(slot.cardType)}”`, sendActions(), sendActions);
           if (!ok) saved.textContent = "not saved";
-        });
+        }).finally(() => actionsTravelling--);
       }
       return queue.then(() => undefined);
     };
@@ -451,6 +464,7 @@ export function mountCardEditor(
     pendingFlush = flushActions;
     const pushActions = (set: typeof actions) => {
       pendingSet = set;
+      actionEdits++;
       if (actionsTimer !== null) clearTimeout(actionsTimer);
       actionsTimer = setTimeout(() => void flushActions(), 500);
     };
@@ -632,7 +646,7 @@ export function mountCardEditor(
       // tracked: the board mounting after this view waits for it
       void guardSave(`card|${rowGuid}`, saveName, track(save), () => track(retry())).then((ok) => {
         saved.textContent = ok ? `saved ${new Date().toLocaleTimeString()}` : "not saved";
-        if (ok) live?.saved();
+        if (ok) liveSaved();
       });
     };
     // who else has it open, and what they change (two people on one card).
@@ -644,15 +658,41 @@ export function mountCardEditor(
             key: liveKey(slot.cardType, boardId, cardId, rowGuid),
             host,
             me: { whoId: viewer?.objectId ?? "", who: viewer?.name ?? "" },
-            onLook: async () => false,
+            onLook: () => take?.look() ?? Promise.resolve(false),
+            settle: () => take?.settle(),
           });
     if (live) {
+      liveSaved = live.saved;
       saved.before(live.box);
       cleanups.push(live.stop);
     }
     // one save of the document at a time, the newest always the last, and
     // each laid over the record as it stands (two people on one card)
-    const cardDoc = row ? openStored(row, slot.cardType, slot.settings, { again: watchSave }) : null;
+    let cardScreen: CardScreen | null = null;
+    let take: TakeIn | null = null;
+    const cardDoc = row
+      ? openStored(row, slot.cardType, slot.settings, {
+          again: watchSave,
+          // the same thing changed by two: this window's stands, and the
+          // other's words are shown, to put back if they were better
+          onClash: (clashes) =>
+            void import("../live/clashNotice").then((m) => {
+              if (gone) return;
+              m.tellOfClashes(rowGuid, clashes, live?.other() ?? "somebody else", () => "", (c) => {
+                if (!cardDoc || !cardScreen) return;
+                flushPendingSaves(); // what is on the screen, all of it
+                const json = cardDoc.withTheirs(c);
+                cardScreen.show(json, actions, true);
+                watchSave(cardDoc.put({ outputJson: json, tileSvg: null }), cardDoc.retry);
+              });
+            }),
+        })
+      : null;
+    let gone = false;
+    cleanups.push(() => {
+      gone = true;
+      if (row) void import("../live/clashNotice").then((m) => m.forgetClashes(rowGuid));
+    });
 
     // The universal "＋ Action" button — a card-LEVEL linked action from
     // every card's title bar (in addition to whatever a card raises from
@@ -707,8 +747,7 @@ export function mountCardEditor(
       cleanups.push(() => setTitleBarExtras(host, null));
     }
 
-    cleanups.push(
-      mounter({
+    const mounted = mounter({
         host,
         title: slot.title || cardLabel(slot.cardType),
         boardId,
@@ -769,8 +808,33 @@ export function mountCardEditor(
           acquireFrame(key, url);
           placeFrame(key, slot);
         },
-      })
-    );
+        onScreen: (s) => (cardScreen = s),
+      });
+    cleanups.push(mounted);
+    // what others change comes in on the open card. A closed meeting has no
+    // `live`, and so never looks
+    const initiative = charterBinding ? (initiativeCtx as InitiativeContext | null) : null;
+    take = takeIn({
+      host,
+      card: cardDoc,
+      screen: () => cardScreen,
+      actions: {
+        list: actions,
+        read: () => (surface ? actionsForBoard(sourceBoardId) : actionsForInstance(instanceKey)),
+        edits: () => actionEdits,
+        unsaved: () => pendingSet !== null || actionsTravelling > 0,
+      },
+      linked: initiative ? (free) => import("../store/initiatives").then((m) => m.freshenInitiative(initiative.i, free)) : undefined,
+    });
+    if (initiative) {
+      const onShown = (e: Event) => {
+        if ((e as CustomEvent).detail?.id !== initiative.i.id) return;
+        take?.redraw();
+        liveSaved();
+      };
+      window.addEventListener("ltk-initiative-shown", onShown);
+      cleanups.push(() => window.removeEventListener("ltk-initiative-shown", onShown));
+    }
     // Park THIS card's frame on teardown — not every frame. A walk hop
     // mounts the next card BEFORE tearing the old one down (hold-until-
     // ready), so parkAllFrames() here hid the frame the incoming Embed

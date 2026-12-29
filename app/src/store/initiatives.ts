@@ -288,15 +288,44 @@ async function saveOver(i: Initiative): Promise<string> {
   const now = { ...existing, ...changed } as Ben_ltkinitiatives;
   levelInitiative(i, sent, merged);
   readFrom(i, now);
-  if (clashes.length > 0) window.dispatchEvent(new CustomEvent(INITIATIVE_CLASH_EVENT, { detail: { id: i.id, clashes } }));
+  if (clashes.length > 0) window.dispatchEvent(new CustomEvent(INITIATIVE_CLASH_EVENT, { detail: { id: i.id, i, clashes } }));
   // columns that hold several things can be crossed by another's save
   if (Object.keys(changed).some((k) => k.endsWith("json"))) lookLater(i.id, existing, now);
   return rowId;
 }
 
+/** Read an initiative's row afresh and bring this copy level with it, in
+ *  place; what the copy changed and has not saved stays. True when
+ *  something a save would write is different. One row, for an open charter
+ *  (two people on one card): never the whole list.
+ *
+ *  `free`: nobody is in a form over it. A person picker holds the list it
+ *  opened with; levelled under it, its save would take away whoever the
+ *  other person had just added, and tell nobody. null: not levelled for
+ *  that reason, or a save of this window's is still to be seen: ask
+ *  again. */
+export async function freshenInitiative(i: Initiative, free: () => boolean = () => true): Promise<boolean | null> {
+  return inTurn(i.id, async () => {
+    const base = rowReadFrom(i);
+    const row = await firstWhere(Ben_ltkinitiativesService.getAll, eq("ben_initiativeid", i.id));
+    // a save still to be seen looks for itself first
+    if (unseen.has(i.id)) return null;
+    if (!base || !row) return false;
+    const now = fromRow(row);
+    if (Object.keys(columnsChanged(base, columnsOf(now))).length === 0) return false;
+    if (!free()) return null;
+    levelInitiative(i, fromRow(base), now);
+    readFrom(i, row);
+    return true;
+  });
+}
+
 /** Two people changed one thing: this window's stands, and `detail` has
- *  the other's words (`{ id, clashes }`). */
+ *  the other's words (`{ id, i, clashes }`; `i` is the copy that was
+ *  saved). The shell hears it and tells (live/clashNotice.ts). */
 export const INITIATIVE_CLASH_EVENT = "ltk-initiative-clash";
+/** An initiative's copy was changed from outside its screen: draw it. */
+export const INITIATIVE_SHOWN_EVENT = "ltk-initiative-shown";
 
 /** Two saves can cross between one's read and its write (the SDK cannot
  *  refuse a late one). So a save is looked for a moment later, or by the

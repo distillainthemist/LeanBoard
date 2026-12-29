@@ -230,6 +230,8 @@ export interface CardMount {
   sources: { instanceId: string; label: string }[];
   /** The signed-in viewer (EscalationViewer acknowledgements). */
   viewer: { whoId: string; who: string };
+  /** The open card alone passes it: how to show what others changed. */
+  onScreen?: (screen: CardScreen) => void;
   /** Save the document + the freshest tile svg (debounced by the caller). */
   onSave: (outputJson: string, tileSvg: string) => void;
   /** Every fresh snapshot, even without a document edit — lets the board
@@ -505,6 +507,29 @@ const shutDown = (opts: Pick<CardMount, "host">, editor: { destroy: () => void }
   opts.host.replaceChildren();
 };
 
+/** What an open card can be shown while it is open (two people on one
+ *  card, 2026-12-29). A mounter hands it over by `takesIn`; the open card's
+ *  screen (live/takeIn.ts) decides when. */
+export interface CardScreen {
+  /** An edit of this card has not reached `onSave` yet. */
+  waiting: () => boolean;
+  /** Show this document and these actions, the person's own place in the
+   *  card kept. `owed`: the picture drawn next is to be saved. */
+  show: (json: string, actions: LtkAction[], owed: boolean) => void;
+}
+
+/** This card takes in what others change. `held`: words of its own that no
+ *  save knows of yet. */
+function takesIn(opts: CardMount, s: ReturnType<typeof saver>, show: (json: string, actions: LtkAction[]) => void, held = () => false): void {
+  opts.onScreen?.({
+    waiting: () => s.waiting() || held(),
+    show: (json, actions, owed) => {
+      s.taken(owed ? json : null);
+      show(json, actions);
+    },
+  });
+}
+
 /**
  * Per-element action management for the SVG editors (Fishbone causes,
  * Process-map nodes) — the manage/raise dialog reached through their
@@ -524,6 +549,8 @@ function elementActions(
     refresh();
   };
   return {
+    /** The card's actions as they now stand (two people on one card). */
+    take: (now: LtkAction[]) => void actions.splice(0, actions.length, ...now),
     badge: (sourceId: string) =>
       actions.filter(
         (a) =>
@@ -699,6 +726,7 @@ const REGISTRY: Record<string, CardMounter> = {
       disableActions: actionsOff(opts),
     });
     editor.setEnvelope(parseFiveWhys(opts.outputJson).envelope, opts.actions);
+    takesIn(opts, s, (raw, actions) => editor.setEnvelope(parseFiveWhys(raw).envelope, actions, false));
     return shutDown(opts, editor);
   },
   FaultTree: (opts) => {
@@ -719,6 +747,7 @@ const REGISTRY: Record<string, CardMounter> = {
       disableActions: actionsOff(opts),
     });
     editor.setEnvelope(parseFaultTree(opts.outputJson).envelope, opts.actions);
+    takesIn(opts, s, (raw, actions) => editor.setEnvelope(parseFaultTree(raw).envelope, actions, false));
     return shutDown(opts, editor);
   },
   BenefitEffort: (opts) => {
@@ -742,6 +771,7 @@ const REGISTRY: Record<string, CardMounter> = {
       br: cfgStr(opts, "quadBR"),
     });
     editor.setEnvelope(parseBenefitEffort(opts.outputJson).envelope, opts.actions);
+    takesIn(opts, s, (raw, actions) => editor.setEnvelope(parseBenefitEffort(raw).envelope, actions));
     return shutDown(opts, editor);
   },
   RiskMatrix: (opts) => {
@@ -759,6 +789,7 @@ const REGISTRY: Record<string, CardMounter> = {
     editor.setReadOnly(opts.readOnly);
     editor.setDisableActions(actionsOff(opts));
     editor.setEnvelope(parseRiskMatrix(opts.outputJson).envelope, opts.actions);
+    takesIn(opts, s, (raw, actions) => editor.setEnvelope(parseRiskMatrix(raw).envelope, actions));
     return shutDown(opts, editor);
   },
   Raci: (opts) => {
@@ -776,6 +807,7 @@ const REGISTRY: Record<string, CardMounter> = {
     editor.setReadOnly(opts.readOnly);
     editor.setDisableActions(actionsOff(opts));
     editor.setEnvelope(parseRaci(opts.outputJson).envelope, opts.actions);
+    takesIn(opts, s, (raw, actions) => editor.setEnvelope(parseRaci(raw).envelope, actions));
     return shutDown(opts, editor);
   },
   SkillsMatrix: (opts) => {
@@ -793,6 +825,7 @@ const REGISTRY: Record<string, CardMounter> = {
     editor.setReadOnly(opts.readOnly);
     editor.setDisableActions(actionsOff(opts));
     editor.setEnvelope(parseSkills(opts.outputJson).envelope, opts.actions);
+    takesIn(opts, s, (raw, actions) => editor.setEnvelope(parseSkills(raw).envelope, actions));
     return shutDown(opts, editor);
   },
   AgendaCard: (opts) => {
@@ -810,6 +843,7 @@ const REGISTRY: Record<string, CardMounter> = {
     editor.setReadOnly(opts.readOnly);
     editor.setDisableActions(actionsOff(opts));
     editor.setEnvelope(parseAgenda(opts.outputJson).envelope, opts.actions);
+    takesIn(opts, s, (raw, actions) => editor.setEnvelope(parseAgenda(raw).envelope, actions));
     return shutDown(opts, editor);
   },
   HeatmapCard: (opts) => {
@@ -828,6 +862,7 @@ const REGISTRY: Record<string, CardMounter> = {
     editor.setDisableActions(actionsOff(opts));
     editor.setImage(cfgStr(opts, "image"));
     editor.setEnvelope(parseHeatmap(opts.outputJson).envelope, opts.actions);
+    takesIn(opts, s, (raw, actions) => editor.setEnvelope(parseHeatmap(raw).envelope, actions));
     return shutDown(opts, editor);
   },
 
@@ -1060,12 +1095,17 @@ const REGISTRY: Record<string, CardMounter> = {
     editor.setChrome(opts.title, promptsRaw(opts));
     editor.setReadOnly(opts.readOnly);
     editor.setEnvelope(parseLinks(opts.outputJson));
+    let paintPinned: () => void = () => undefined;
+    takesIn(opts, s, (raw) => {
+      editor.setEnvelope(parseLinks(raw));
+      paintPinned(); // the working folder is the initiative's
+    });
     // folder contents (2026-10-08): the open card only — a tile is a picture
     if (!opts.readOnly) editor.setFolderLister(listSharePointFolder);
     const b = opts.binding;
     if (b) {
       const BOUND = WORKING_FOLDER;
-      const paintPinned = () => {
+      paintPinned = () => {
         const url = b.get(BOUND).trim();
         const mayEdit = !opts.readOnly && b.canEdit(BOUND) && typeof b.set === "function";
         editor.setPinned({
@@ -1138,6 +1178,11 @@ const REGISTRY: Record<string, CardMounter> = {
     editor.setReadOnly(opts.readOnly);
     editor.setStates(states);
     editor.setEnvelope(parsed);
+    takesIn(opts, s, (raw) => {
+      const env = parseStatusTile(raw).envelope;
+      lastStateIndex = env.data.stateIndex; // logged by whoever set it
+      editor.setEnvelope(env);
+    });
     return shutDown(opts, editor);
   },
   // Series card: the bars sum each category's DAILY count rows over the
@@ -1242,6 +1287,7 @@ const REGISTRY: Record<string, CardMounter> = {
       rows.titled
     );
     editor.setEnvelope(parseCapture(opts.outputJson).envelope);
+    takesIn(opts, s, (raw) => editor.setEnvelope(parseCapture(raw).envelope));
     return shutDown(opts, editor);
   },
   CanvasCard: (opts) => {
@@ -1267,6 +1313,7 @@ const REGISTRY: Record<string, CardMounter> = {
     editor.setConfig(parseCanvasConfig(cfgRaw(opts, "canvasJSON")));
     editor.setBinding(opts.binding ?? null);
     editor.setEnvelope(parseCanvas(opts.outputJson).envelope);
+    takesIn(opts, s, (raw) => editor.setEnvelope(parseCanvas(raw).envelope));
     // the studio's design mode: the canvas IS the layout editor; layout
     // edits go back up as canvasJSON patches (in the Layout builder's own
     // sparse shape so the inspector reloads them cleanly), and selection
@@ -1413,7 +1460,7 @@ const REGISTRY: Record<string, CardMounter> = {
       opts.outputJson,
       parseCategoriesSetting(cfgRaw(opts, "categories"))
     );
-    const env = parsed.envelope;
+    let env = parsed.envelope;
     // the model handed to the editor, rebuilt to refresh cause badges
     const modelOf = (): FishboneModel => ({
       problem: env.data.problem,
@@ -1470,6 +1517,11 @@ const REGISTRY: Record<string, CardMounter> = {
     editor.setReadOnly(opts.readOnly);
     editor.setDisableActions(opts.readOnly || actionsOff(opts));
     editor.setModel(modelOf());
+    takesIn(opts, s, (raw, actions) => {
+      env = parseFishbone(raw, parseCategoriesSetting(cfgRaw(opts, "categories"))).envelope;
+      mgr.take(actions);
+      editor.setModel(modelOf());
+    });
     return shutDown(opts, editor);
   },
   ProcessMap: (opts) => {
@@ -1479,7 +1531,7 @@ const REGISTRY: Record<string, CardMounter> = {
       ? (mapType as MapMode)
       : "simple";
     const parsed = parseProcessMap(opts.outputJson, mode);
-    const env = parsed.envelope;
+    let env = parsed.envelope;
     const mgr = elementActions(opts, "processmap", opts.host, () =>
       editor.setModel(env.data)
     );
@@ -1504,6 +1556,12 @@ const REGISTRY: Record<string, CardMounter> = {
     if (mapType !== "") editor.setMode(mode);
     editor.setReadOnly(opts.readOnly);
     editor.setModel(env.data, true);
+    takesIn(opts, s, (raw, actions) => {
+      env = parseProcessMap(raw, mode).envelope;
+      if (mapType !== "") env.data.mode = mode;
+      mgr.take(actions);
+      editor.setModel(env.data);
+    });
     return shutDown(opts, editor);
   },
 
@@ -1750,7 +1808,7 @@ const REGISTRY: Record<string, CardMounter> = {
     const s = saver(opts);
     // the commentary document (heading → rich-text note); "" parses to an
     // empty envelope, so pre-commentary cards need no migration
-    const env = parseEmbedNotes(opts.outputJson).envelope;
+    let env = parseEmbedNotes(opts.outputJson).envelope;
     const view = new EmbedView(opts.host, {
       onNotes: (notes) => {
         env.data.notes = notes;
@@ -1767,6 +1825,16 @@ const REGISTRY: Record<string, CardMounter> = {
     view.setCanRaise(!actionsOff(opts));
     view.setCommentary(parseHeadings(cfgStr(opts, "commentaryHeadings")));
     view.setNotes(env.data.notes);
+    takesIn(
+      opts,
+      s,
+      (raw, actions) => {
+        env = parseEmbedNotes(raw).envelope;
+        view.setNotes(env.data.notes);
+        view.setActions(actions);
+      },
+      () => view.noteWaits()
+    );
     // the settings key is "embedUrl" (see CardSettings/registry.ts); route
     // through buildEmbedUrl so it is normalised and the Power BI pane
     // toggles / page selection are applied

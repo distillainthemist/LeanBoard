@@ -37,6 +37,8 @@ export function saver(opts: {
   let svg = "";
   let latestJson: string | null = null;
   let timer: ReturnType<typeof setTimeout> | null = null;
+  /** The document the screen took in, whose picture is owed (`taken`). */
+  let owed: string | null = null;
   const fire = () => {
     // the picture of this edit, drawn now if it still waits. It hands over
     // through `onSnapshot`, whose own save is the one being made here
@@ -56,12 +58,27 @@ export function saver(opts: {
       if (svgMarkup && svgMarkup !== svg) {
         svg = svgMarkup;
         opts.onTile?.(svg);
+        if (owed !== null) [latestJson, owed] = [owed, null];
         if (latestJson !== null) schedule(); // freshest snapshot always lands
       }
     },
     save: (outputJson: string) => {
       latestJson = outputJson;
+      owed = null;
       schedule();
+    },
+    /** An edit is still on its way out. */
+    waiting: () => pending.has(fire),
+    /** The screen now shows what is STORED (two people on one card): there
+     *  is nothing of this window's to save, and the picture it draws next
+     *  is not an edit. `json`: that picture is owed, because the save that
+     *  brought two people's work together carried only one's. */
+    taken: (json: string | null) => {
+      if (timer) clearTimeout(timer);
+      timer = null;
+      pending.delete(fire);
+      latestJson = null;
+      owed = json;
     },
     /** Write now if a save is waiting. */
     flush: fire,
