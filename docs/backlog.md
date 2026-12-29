@@ -732,6 +732,20 @@ it, and the store was quiet afterwards). Two windows of one account stand for
 two people in the tests; a different person's initials are for
 production.
 
+**The one test round, on dev as v0.115.0-14-g51d628e3** ("App pushed
+successfully", 2026-12-29):
+
+| # | Test | Result |
+|---|---|---|
+| 1 | Who else has the card open (UAT-RIT-079) | put to Ben 2026-12-29 |
+| 2 | Another's change shows on the open card (UAT-RIT-080) | |
+| 3 | Two people change one card, both kept (UAT-RIT-077) | |
+| 4 | The same words changed by two (UAT-RIT-081) | |
+| 5 | A Pareto's presses add up (UAT-RIT-078) | |
+| 6 | Marks, readings, list entries, actions (UAT-RIT-082) | |
+| 7 | Two people change one initiative (UAT-IMP-048) | |
+| 8 | A linked field on the open charter (UAT-IMP-049) | |
+
 **Found while looking, older than this work, not fixed:** on a Canvas, a
 linked field's save redraws the card as it lands. A person who has gone
 on to write in another field by then loses the cursor, and the console
