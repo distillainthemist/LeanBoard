@@ -10,6 +10,7 @@
 // it never touches — and never reloads — the iframe. With no headings the
 // pane stays hidden and actions ride a chip next to refresh instead.
 
+import { onLeaving } from "../../shared/ui/leaving";
 import { applyThemeVars, defaultTheme, Theme } from "../../shared/tokens";
 import { LtkAction, newAction } from "../../shared/schema/actions";
 import { Person } from "../../shared/schema/people";
@@ -532,7 +533,9 @@ export class EmbedView {
       clearInterval(this.presentTicker);
       this.presentTicker = null;
     }
-    if (this.noteTimer !== null) clearTimeout(this.noteTimer);
+    // words typed in the last half second are handed over, not dropped
+    this.stopLeaving();
+    this.sendNote();
     this.root.remove();
   }
 
@@ -585,7 +588,8 @@ export class EmbedView {
       note.innerHTML = sanitizeRichHtml(this.notes[heading] ?? "");
       note.addEventListener("input", () => {
         if (this.noteTimer !== null) clearTimeout(this.noteTimer);
-        this.noteTimer = setTimeout(() => this.flushNote(heading, note), 500);
+        this.noteWaiting = () => this.flushNote(heading, note);
+        this.noteTimer = setTimeout(this.noteWaiting, 500);
       });
       note.addEventListener("blur", () => this.flushNote(heading, note));
       // pasted markup goes through the sanitizer BEFORE it touches the
@@ -610,6 +614,13 @@ export class EmbedView {
       this.noteEls.set(heading, note);
     }
   }
+
+  private noteWaiting: (() => void) | null = null;
+  /** The commentary still on its delay, now; nothing where none waits. */
+  private sendNote(): void {
+    if (this.noteTimer !== null) this.noteWaiting?.();
+  }
+  private readonly stopLeaving = onLeaving(() => this.sendNote());
 
   private flushNote(heading: string, note: HTMLElement): void {
     if (this.noteTimer !== null) {

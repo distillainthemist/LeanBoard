@@ -212,7 +212,32 @@ void (async () => {
       first.ben_meetingkey = null;
       rows.push({ ...first, ben_ltkboardinstanceid: crypto.randomUUID() });
     }
-    mountBoard(host, "m-area", todayIso());
+    // ?stale=N: N meetings of past days left open, which the board closes
+    // behind itself; &slow=ms holds each write that long, &refuse=1 has
+    // Dataverse refuse the closing. `rowsMade()` = cards made, by meeting
+    const past = Number(q.get("stale") ?? "0");
+    const { createInstance } = await import("../src/store/instances");
+    const { dump, getClient } = await import("./dataverseStub");
+    const back = (k: number) => {
+      const d = new Date();
+      const x = new Date(d.getFullYear(), d.getMonth(), d.getDate() - k);
+      return `${x.getFullYear()}-${String(x.getMonth() + 1).padStart(2, "0")}-${String(x.getDate()).padStart(2, "0")}`;
+    };
+    for (let k = past; k > 0; k--) await createInstance("m-area", `${back(k + 1)}T08:00:00Z`, false);
+    const c = getClient({}) as unknown as Record<string, (...a: unknown[]) => Promise<unknown>>;
+    const asked: string[] = [];
+    const hold = Number(q.get("slow") ?? "0");
+    for (const op of ["retrieveMultipleRecordsAsync", "createRecordAsync", "updateRecordAsync"]) {
+      const real = c[op].bind(c);
+      c[op] = async (...a: unknown[]) => {
+        asked.push(`${Math.round(performance.now())} ${op.slice(0, 6)} ${String(a[0])}`);
+        if (hold > 0) await new Promise((r) => setTimeout(r, hold));
+        if (q.get("refuse") === "1" && op.startsWith("update") && String(a[0]).includes("instance")) return { success: false, error: { message: "refused" } };
+        return real(...a);
+      };
+    }
+    Object.assign(window, { asked, dump });
+    mountBoard(host, "m-area", past > 0 ? `${back(2)}` : todayIso());
     return;
   }
   if (q.get("studio") === "1") {

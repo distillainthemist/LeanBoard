@@ -26,7 +26,8 @@ import { statusChip } from "../../../shared/ui/format";
 import { cardMounter, supportedCardTypes } from "../cardRegistry";
 import { MenuEntry, MenuHandle, openMenu } from "../menu";
 import { guardSave } from "../prompts";
-import { flushPendingSaves, lastWins } from "../saver";
+import { lastWins } from "../saver";
+import { appLeaving, onLeaving } from "../../../shared/ui/leaving";
 import { track } from "../store/inflight";
 import { appTheme, editorHost } from "../cardHost";
 import { currentViewer, detectHost } from "../runtime";
@@ -428,10 +429,14 @@ export function mountCardEditor(
     // The DOCUMENT's debounced save too (2026-10-01): every card type
     // saves through the shared saver, and the overview read its rows
     // while that save was still on its timer — a card one edit behind
+    // `appLeaving` is the one list of what waits (2026-12-29), the words
+    // still being typed in the card before the document they go into
     cleanups.push(() => {
-      flushPendingSaves();
+      appLeaving();
       void flushActions();
     });
+    // and the app put away on a phone: the actions are on that list
+    cleanups.push(onLeaving(() => void flushActions()));
     // an action linked elsewhere in the dialog has left this card: save,
     // then re-mount in place so the list it left no longer shows it
     const onMoved = () => {

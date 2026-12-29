@@ -555,3 +555,14 @@ steps:
 3. Settings → Branding. Change the colour of a ritual category. Open a board of that category.
 4. Settings → Site cadence. Read the site's roster patterns and protected times.
 expected: step 2 the new name on both tabs at once; step 3 the new colour on the board's schedule pane; step 4 they are as they were left
+
+### UAT-SET-046 — The load readout on the hub and on a board
+persona: superadmin
+modules: loadTiming.ts loadReadout.ts screens/hub.ts screens/board.ts controls/LeanHub/editor.ts
+preconditions: a super admin
+steps:
+1. Close and reopen the app. On the hub, press the small "n s" figure at the right end of the tabs.
+2. Press Copy, then press outside the list.
+3. Open a ritual's board and press the same figure in its toolbar.
+4. Turn on View as user and open the hub and the board again.
+expected: step 1 a list of what was read, slowest first, with seconds and rows; step 2 "Copied", and the list closes; step 3 the board's own list; step 4 no figure on either

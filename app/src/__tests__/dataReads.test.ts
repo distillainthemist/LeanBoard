@@ -3,7 +3,7 @@
 // year's, one read of the settings, metrics read together, and no write
 // whose refusal goes unseen.
 
-import { beforeEach, describe, expect, it, vi } from "vitest";
+import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
 interface Asked {
   table: string;
@@ -28,6 +28,7 @@ function service(table: string, idKey: string) {
     getAll: async (o: { filter?: string; select?: string[] } = {}) => {
       const f = o.filter ?? "";
       h.asked.push({ table, filter: f, select: o.select });
+      if (h.refuse.has(`${table}.read`)) return no;
       const of = (col: string) => [...f.matchAll(new RegExp(`${col} eq '?([^' )]+)'?`, "g"))].map((m) => m[1]);
       const inst = of("_ben_instance_value");
       const cards = of("ben_cardid");
@@ -77,6 +78,7 @@ vi.mock("../generated/services/Ben_ltkcardseriesesService", () => ({ Ben_ltkcard
 vi.mock("../store/boards", () => ({ getBoard: async () => ({ id: "B", boardId: "mt-1", name: "Daily", manifestRaw: h.manifest, occurrenceSettingsRaw: "" }) }));
 
 import { bumpChange } from "../store/changes";
+import { eachTogether } from "../store/dv";
 import { closeInstance, createInstance, listInstanceHeads, resetInstance, saveInstanceManifest } from "../store/instances";
 import { liveRowsOf, newestDocuments, rowsOfMeeting } from "../store/cards";
 import { companies, improvementSettingsJson, prioritySettingsJson, saveCompanies, siteCompanies, SETTINGS_TOPIC } from "../store/config";
@@ -144,6 +146,75 @@ describe("starting a meeting", () => {
     h.refuse.add("cards.create");
     await expect(createInstance("mt-1", "2026-12-29T07:00:00Z", false)).rejects.toThrow();
     expect(h.rows.instances).toEqual([]);
+  });
+});
+
+describe("a meeting's cards are made and closed together (2026-12-29)", () => {
+  const slot = (cardId: string, cardType: string, policy: string, more: Record<string, string> = {}) => ({ cardId, cardType, title: cardId, pos: 1, settingsJSON: { board: { policy }, config: more } });
+  const many = JSON.stringify({
+    slots: [
+      ...Array.from({ length: 6 }, (_, i) => slot(`c${i}`, "Capture", "carry")),
+      ...Array.from({ length: 3 }, (_, i) => slot(`s${i}`, "Capture", "shared")),
+      slot("link", "LinkCard", "carry", { sourceBoardId: "other", sourceCardId: "x1" }),
+      slot("acts", "ActionBoard", "carry"),
+    ],
+  });
+  const was = h.manifest;
+  beforeEach(() => void (h.manifest = many));
+  afterEach(() => void (h.manifest = was));
+
+  it("two reads for what they start from, whatever the number of cards", async () => {
+    h.rows.instances = [meeting("before", "2026-12-28T07:00:00Z", "closed")];
+    h.rows.cards = [
+      card("p0", "before", "c0", "carried"),
+      card("t0", null, "c0", "standard"),
+      card("t1", null, "c1", "standard one"),
+      card("l0", null, "s0", "living"),
+    ];
+    const made = await createInstance("mt-1", "2026-12-29T07:00:00Z", false);
+    // (and one look for each shared card with no living row yet)
+    expect(asksOf("cards")).toHaveLength(4);
+    const rows = h.rows.cards.filter((r) => r["ben_Instance@odata.bind"] === `/ben_ltkboardinstances(${made.id})`);
+    expect(rows.map((r) => r.ben_cardid).sort()).toEqual(["c0", "c1", "c2", "c3", "c4", "c5", "link", "s0", "s1", "s2"]);
+    const doc = (id: string) => rows.find((r) => r.ben_cardid === id)?.ben_outputjson;
+    expect([doc("c0"), doc("c1"), doc("c2"), doc("s0")]).toEqual(["carried", "standard one", "", ""]);
+  });
+
+  it("a reset that cannot read what it starts from clears nothing", async () => {
+    h.rows.instances = [meeting("i1", "2026-12-20T07:00:00Z")];
+    h.rows.cards = [card("a", "i1", "c0", "kept")];
+    h.refuse.add("cards.read");
+    await expect(resetInstance({ id: "i1", boardId: "mt-1", when: "2026-12-20T07:00:00Z", status: "open", isAdhoc: false })).rejects.toThrow();
+    expect(h.rows.cards).toHaveLength(1);
+  });
+
+  it("closing takes each shared card's picture, and a linked card's from its source", async () => {
+    const pic = (r: Row, svg: string): Row => ({ ...r, ben_tilesvg: svg });
+    h.rows.instances = [meeting("i1", "2026-12-20T07:00:00Z")];
+    h.rows.cards = [
+      ...["s0", "s1", "s2", "link", "c0"].map((id) => pic(card(`i-${id}`, "i1", id, ""), "")),
+      pic(card("l0", null, "s0", ""), "<svg>s0</svg>"),
+      pic(card("l1", null, "s1", ""), "<svg>s1</svg>"),
+      { ...pic(card("x", null, "x1", ""), "<svg>source</svg>"), ben_boardid: "other" },
+    ];
+    await closeInstance({ id: "i1", boardId: "mt-1", when: "", status: "open", isAdhoc: false });
+    const svg = (id: string) => h.rows.cards.find((r) => r.ben_ltkcarddataid === `i-${id}`)?.ben_tilesvg;
+    expect(["s0", "s1", "s2", "link", "c0"].map(svg)).toEqual(["<svg>s0</svg>", "<svg>s1</svg>", "", "<svg>source</svg>", ""]);
+    expect(asksOf("cards")).toHaveLength(3);
+    expect(h.wrote[h.wrote.length - 1].table).toBe("instances"); // closed last
+  });
+});
+
+describe("writes made together", () => {
+  it("end only when every one has, and the first failure is thrown", async () => {
+    const done: number[] = [];
+    const run = eachTogether([1, 2, 3], async (n) => {
+      if (n === 1) throw new Error("one");
+      await new Promise((r) => setTimeout(r, 10));
+      done.push(n);
+    });
+    await expect(run).rejects.toThrow("one");
+    expect(done).toEqual([2, 3]);
   });
 });
 

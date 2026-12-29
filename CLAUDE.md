@@ -286,7 +286,9 @@ workflow (the asset is replaced) and import again.
 - **A screen that reads what the last screen wrote waits for the
   write** (`app/src/store/inflight.ts`: writers `track`, readers
   `whenSettled`). Debounced saves are flushed when their screen is
-  left. Never `whenSettled` inside a function a tracked write calls —
+  left AND when the app is put away (2026-12-29): a new save on a delay
+  registers with `onLeaving` (`shared/ui/leaving.ts`), or a phone locked
+  within half a second loses it. Never `whenSettled` inside a function a tracked write calls —
   it would wait for itself (2026-10-01).
 - **A launched view must survive a second mount.** The landing-route
   hub can front a tab from the last-tab preference and read a launch
@@ -1142,8 +1144,13 @@ workflow (the asset is replaced) and import again.
     every host that wears `.ltk-root` wears one of them, and it is made
     ONCE and kept (`pageHosts.test.ts`). A rule in `style.css` that
     must beat a control's stylesheet cannot rely on order. The warm-up waits for
-    the first screen (`store/reads.ts`), and Priorities shows super
-    admins a load readout (`priorities/loadTiming.ts`). LeanBoard
+    the first screen (`store/reads.ts`), and Priorities, the hub and
+    the boards show super admins a load readout (`loadTiming.ts`,
+    `loadReadout.ts`): a new read in one of their openings is wrapped in
+    `clock.timed`, and never waits for a read it does not need.
+    Many writes of one job go through `eachTogether` (`store/dv.ts`),
+    which ends only when every write has, so a clear-up after a failure
+    misses none. LeanBoard
     Utilities asks for the Outlook connection only.
 - **Lessons the rounds left about HOW to work.** Check a plan, and a
   backlog line, against the code and `git log` BEFORE sizing or

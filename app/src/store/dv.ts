@@ -170,3 +170,25 @@ export async function upsertWhere<TFields extends object, TRow>(
   if (!row) throw new Error(`create returned no row for filter ${filter}`);
   return idOf(row);
 }
+
+/** How many writes of one job travel at once. */
+const WRITES_TOGETHER = 6;
+
+/**
+ * One write an item, a few at a time (2026-12-29: a meeting's cards were
+ * made one after another). It ends only when EVERY write has: a caller
+ * that clears up after a failure must not have some still landing behind
+ * it. The first failure is then thrown.
+ */
+export async function eachTogether<T>(items: T[], write: (item: T) => Promise<unknown>, atOnce = WRITES_TOGETHER): Promise<void> {
+  const waiting = [...items];
+  const failed: unknown[] = [];
+  const lane = async () => {
+    while (waiting.length > 0 && failed.length === 0) {
+      const item = waiting.shift() as T;
+      await write(item).catch((err: unknown) => failed.push(err));
+    }
+  };
+  await Promise.all(Array.from({ length: Math.min(atOnce, items.length) }, lane));
+  if (failed.length > 0) throw failed[0];
+}

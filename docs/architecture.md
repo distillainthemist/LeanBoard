@@ -144,7 +144,13 @@ model section) — the canvas/PCF sections there are historical.
   meeting stamps its pictures, then writes "closed" and the board's
   layout in ONE update, so a refusal leaves it open to be closed at the
   next visit; the layout column holds as much as a board's own
-  (1,048,576 characters since v0.114.0). **One record of a meeting**
+  (1,048,576 characters since v0.114.0). Meetings more than a day past
+  close BEHIND the board (2026-12-29, `closeStale`): the board shows
+  first, with those meetings read-only from the start, and a press that
+  changes one waits for its closing. A meeting's cards are made, cleared
+  and stamped together, six writes at a time (`eachTogether` in
+  `store/dv.ts`), from two reads however many cards there are
+  (`seedSources`, `stampArchive`). **One record of a meeting**
   (2026-12-29): `ben_meetingkey` says which meeting of its board a record
   is (`store/meetingKey.ts`: the day, with its shift where there are two,
   or "adhoc|" and the minute; empty on a gate's snapshot and on records
@@ -1035,10 +1041,13 @@ initiative health check (`healthQuestions`, `__health`) was removed.
   promise — every card save, action save and initiative save — and a
   mounting screen `await whenSettled()` before it reads (the board
   mount, and every card and action reader in the store). A card's
-  document saves through `saver.ts` on a 400 ms debounce, rescheduled
-  when its snapshot lands; leaving the focused view now flushes every
-  waiting save (`flushPendingSaves`) and the action flush, so the
-  last edit is written at once and the next screen waits for it.
+  document saves through `saver.ts` on a 400 ms debounce, its picture
+  drawn just before it, so one edit is ONE save (2026-12-29; it was two);
+  a picture that lands later still reschedules it. Leaving the focused
+  view, and the app being put away (hidden, or its window closed), writes
+  everything that waits: ONE list, `shared/ui/leaving.ts` (`onLeaving`,
+  `appLeaving`), so the last edit is written at once and the next screen
+  waits for it.
   Rule: a reader called from INSIDE a tracked write must not wait
   (it would wait for itself) — `listInitiatives` is deliberately not
   wrapped because `upsertActions` calls it.
@@ -2183,8 +2192,13 @@ conditional access all apply. The important roads:
 - **The first screen, then the warm-up** (2026-12-09): reads are
   counted in and out (`store/reads.ts`, `quietVerdict`); the Documents
   warm-up waits for the first screen and a quiet second and a half.
-  Priorities starts its reads together and shows super admins the
-  load readout (`priorities/loadTiming.ts`).
+  Priorities, the hub and the boards start their reads together and show
+  super admins the load readout (`loadTiming.ts` marks each read,
+  `loadReadout.ts` is the one figure and its list). The hub's round is
+  one `Promise.all` (`fetchHubData`): a read that needs another follows
+  THAT read alone. The card catalogue's upkeep runs once, after the hub
+  has painted; an action saved on the hub reads the person's actions
+  again and nothing else.
 - **Previews**: presigned, cookie-free drive URLs (an iframe to SP is
   a third-party-cookie context that renders a blocked sign-in frame).
 - **Measured platform limits** the code respects: ≤12 lookup-type

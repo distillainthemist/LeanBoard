@@ -374,7 +374,7 @@ expected: step 1 a "Description" switch sits just left of "Objectives", ON; ever
 
 ### UAT-PRI-028 — A super admin reads how long Priorities took to open, and copies it
 persona: superadmin
-modules: priorities/prioritiesScreen.ts priorities/loadTiming.ts store/reads.ts store/dv.ts main.ts
+modules: priorities/prioritiesScreen.ts loadTiming.ts store/reads.ts store/dv.ts main.ts
 preconditions: a site with pillars, priorities, initiatives with metrics and actions; a ritual board with the Priorities card on it
 steps:
 1. Close the app and open it again. Open Priorities and read the end of the toolbar, left of ⋮.
@@ -711,7 +711,7 @@ expected: step 1 the markers show and there is no list; step 2 a small bubble op
 
 ### UAT-PRI-055 — Help costs nothing until "?" is pressed
 persona: superadmin
-modules: help/help.ts help/helpEngine.ts priorities/loadTiming.ts
+modules: help/help.ts help/helpEngine.ts loadTiming.ts
 preconditions: a super admin, who has the load readout in the Priorities toolbar
 steps:
 1. Close and reopen the app. Open the Priorities tab and open the load readout (the small "n s" figure in the toolbar).
@@ -793,7 +793,7 @@ expected: step 1 Help carries a small dot on its top-right corner in the app's o
 
 ### UAT-PRI-062 — The dot costs no read, and comes back only when a screen gains a callout
 persona: superadmin
-modules: help/help.ts help/helpEngine.ts priorities/loadTiming.ts tools/help-parse.mjs
+modules: help/help.ts help/helpEngine.ts loadTiming.ts tools/help-parse.mjs
 preconditions: a super admin with the load readout; UAT-PRI-061 done for the matrix; for step 3, a later build in which the matrix has gained a callout, and another in which a callout was only reworded
 steps:
 1. Close and reopen the app, open Priorities, and open the load readout.
@@ -818,7 +818,7 @@ expected: step 1 the tab that read "Commentary" reads "Updates"; step 2 the prim
 
 ### UAT-PRI-064 — The Updates tab reads nothing until it is opened
 persona: superadmin
-modules: priorities/updatesTab.ts store/initiatives.ts priorities/loadTiming.ts
+modules: priorities/updatesTab.ts store/initiatives.ts loadTiming.ts
 preconditions: a super admin with the load readout; a priority with several initiatives
 steps:
 1. Close and reopen the app, open Priorities and read the load readout.

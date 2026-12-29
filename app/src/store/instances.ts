@@ -7,13 +7,14 @@ import { Ben_ltkboardinstancesService } from "../generated/services/Ben_ltkboard
 import { Ben_ltkcarddatasService } from "../generated/services/Ben_ltkcarddatasService";
 import { getBoard } from "./boards";
 import {
+  CardRow,
   createInstanceRow,
   ensureLiveRow,
-  instanceRow,
-  liveRow,
-  stampArchiveSvg,
+  liveRowsOf,
+  rowsOfMeeting,
+  stampArchive,
 } from "./cards";
-import { allWhere, eq, firstWhere, settle } from "./dv";
+import { allWhere, eachTogether, eq, firstWhere, settle } from "./dv";
 import { isShiftly, meetingKey, sameMeeting } from "./meetingKey";
 import { parseManifest, serializeManifest } from "./mappers";
 import { archiveSlots, isActionSurface, isLinkCard, seedPlan } from "./policies";
@@ -103,6 +104,10 @@ export async function createInstance(
   // neither carry sources nor influenced by being newest
   const previous = heads.find((i) => i.when < whenIso && !i.isAdhoc) ?? null;
 
+  // what its cards start from is read while the record is made
+  const sources = seedSources(boardId, manifest.slots, previous);
+  sources.catch(() => undefined); // said below, where it is waited for
+
   const result = await Ben_ltkboardinstancesService.create({
     ben_name: `${board.name} — ${whenIso.slice(0, 16).replace("T", " ")}`,
     ben_boardid: boardId,
@@ -123,7 +128,7 @@ export async function createInstance(
   const instance = created.data ? fromRow(created.data) : null;
   if (!instance) throw new Error("instance create returned no row");
   try {
-    await seedInstanceRows(boardId, manifest.slots, instance, previous);
+    await seedInstanceRows(boardId, manifest.slots, instance, await sources);
   } catch (err) {
     await dropHalfMade(instance.id);
     throw err;
@@ -160,55 +165,61 @@ async function dropHalfMade(instanceGuid: string): Promise<void> {
 /** Every card row of one meeting, deleted. */
 async function clearRows(instanceGuid: string): Promise<void> {
   const rows = await allWhere(Ben_ltkcarddatasService.getAll, `_ben_instance_value eq ${instanceGuid}`, ["ben_ltkcarddataid"]);
-  for (const row of rows) await Ben_ltkcarddatasService.delete(row.ben_ltkcarddataid);
+  await eachTogether(rows, async (row) => Ben_ltkcarddatasService.delete(row.ben_ltkcarddataid));
 }
 
-/** Seed every slot's Card Data row per its policy (create + reset). */
+/** What a meeting's cards start from: the board's living rows and the
+ *  meeting before it. */
+interface SeedSources {
+  living: CardRow[];
+  before: CardRow[];
+}
+
+/** Two reads, together (2026-12-29: it was up to two a card). */
+async function seedSources(boardId: string, slots: ReturnType<typeof parseManifest>["slots"], previous: { id: string } | null): Promise<SeedSources> {
+  const carries = previous !== null && slots.some((s) => !isActionSurface(s) && !isLinkCard(s) && seedPlan(s).copyFromPrevious);
+  const [living, before] = await Promise.all([liveRowsOf(boardId), carries && previous ? rowsOfMeeting(previous.id) : []]);
+  return { living, before };
+}
+
+/** Seed every slot's Card Data row per its policy (create + reset), the
+ *  cards made together. */
 async function seedInstanceRows(
   boardId: string,
   slots: ReturnType<typeof parseManifest>["slots"],
   instance: { id: string },
-  previous: { id: string } | null
+  from: SeedSources
 ): Promise<void> {
-  for (const slot of slots) {
-    if (isActionSurface(slot)) continue; // live actions table, no document
-    if (isLinkCard(slot)) {
-      // no document of its own — the empty instance row is purely the
-      // close-meeting archive target (the source's svg is stamped onto it)
-      await createInstanceRow(instance.id, boardId, slot.cardId, slot.cardType, "", "");
-      continue;
+  await eachTogether(
+    slots.filter((slot) => !isActionSurface(slot)), // live actions table, no document
+    async (slot) => {
+      if (isLinkCard(slot)) {
+        // no document of its own — the empty instance row is purely the
+        // close-meeting archive target (the source's svg is stamped onto it)
+        await createInstanceRow(instance.id, boardId, slot.cardId, slot.cardType, "", "");
+        return;
+      }
+      const plan = seedPlan(slot);
+      const template = from.living.find((r) => r.cardId === plan.cardId);
+      if (plan.ensureLiveRow) {
+        if (!template) await ensureLiveRow(boardId, plan.cardId, plan.cardType);
+        // the per-instance row exists purely as the SVG archive target
+        await createInstanceRow(instance.id, boardId, plan.cardId, plan.cardType, "", "");
+        return;
+      }
+      const carried = plan.copyFromPrevious ? from.before.find((r) => r.cardId === plan.cardId) : undefined;
+      let outputJson = carried?.outputJson ?? "";
+      let tileSvg = carried?.tileSvg ?? "";
+      // standard content: the card's live (instance-less) row is its
+      // design-time template — the standard agenda etc. It seeds clear
+      // cards every meeting and carry cards that have nothing to carry.
+      if (outputJson === "") {
+        outputJson = template?.outputJson ?? "";
+        if (tileSvg === "") tileSvg = template?.tileSvg ?? "";
+      }
+      await createInstanceRow(instance.id, boardId, plan.cardId, plan.cardType, outputJson, tileSvg);
     }
-    const plan = seedPlan(slot);
-    if (plan.ensureLiveRow) {
-      await ensureLiveRow(boardId, plan.cardId, plan.cardType);
-      // the per-instance row exists purely as the SVG archive target
-      await createInstanceRow(instance.id, boardId, plan.cardId, plan.cardType, "", "");
-      continue;
-    }
-    let outputJson = "";
-    let tileSvg = "";
-    if (plan.copyFromPrevious && previous) {
-      const prevRow = await instanceRow(previous.id, plan.cardId);
-      outputJson = prevRow?.outputJson ?? "";
-      tileSvg = prevRow?.tileSvg ?? "";
-    }
-    // standard content: the card's live (instance-less) row is its
-    // design-time template — the standard agenda etc. It seeds clear
-    // cards every meeting and carry cards that have nothing to carry.
-    if (outputJson === "") {
-      const template = await liveRow(boardId, plan.cardId);
-      outputJson = template?.outputJson ?? "";
-      if (tileSvg === "") tileSvg = template?.tileSvg ?? "";
-    }
-    await createInstanceRow(
-      instance.id,
-      boardId,
-      plan.cardId,
-      plan.cardType,
-      outputJson,
-      tileSvg
-    );
-  }
+  );
 }
 
 /** Save (or clear, with "") the instance's board-override manifest. */
@@ -240,17 +251,14 @@ export async function saveInstanceManifest(
 export async function closeInstance(head: InstanceHead): Promise<void> {
   // as it stands: a colleague's board may have closed it a moment ago,
   // and its pictures are the ones of that moment
-  const instance = await readInstance(head.id);
+  const [instance, board] = await Promise.all([readInstance(head.id), getBoard(head.boardId)]);
   if (!instance || instance.status === "closed") return;
-  const board = await getBoard(instance.boardId);
   if (!board) {
     settle(await Ben_ltkboardinstancesService.update(instance.id, { ben_status: "closed" }), "update");
     return;
   }
   const manifest = parseManifest(board.manifestRaw);
-  for (const stamp of archiveSlots(manifest.slots)) {
-    await stampArchiveSvg(instance.id, instance.boardId, stamp.cardId, stamp.from);
-  }
+  await stampArchive(instance.id, instance.boardId, archiveSlots(manifest.slots));
   settle(
     await Ben_ltkboardinstancesService.update(instance.id, {
       ben_status: "closed",
@@ -271,19 +279,14 @@ export async function reopenInstance(instanceGuid: string): Promise<void> {
  * content, links), exactly as createInstance would.
  */
 export async function resetInstance(instance: InstanceHead): Promise<void> {
-  const board = await getBoard(instance.boardId);
+  const [board, heads] = await Promise.all([getBoard(instance.boardId), listInstanceHeads(instance.boardId)]);
   if (!board) throw new Error(`unknown board ${instance.boardId}`);
+  const previous = heads.find((i) => i.when < instance.when && !i.isAdhoc && i.id !== instance.id) ?? null;
+  const slots = parseManifest(board.manifestRaw).slots;
+  // read BEFORE anything is cleared: a read that fails leaves the meeting
+  const sources = await seedSources(instance.boardId, slots, previous);
   await clearRows(instance.id);
-  const previous =
-    (await listInstanceHeads(instance.boardId)).find(
-      (i) => i.when < instance.when && !i.isAdhoc && i.id !== instance.id
-    ) ?? null;
-  await seedInstanceRows(
-    instance.boardId,
-    parseManifest(board.manifestRaw).slots,
-    instance,
-    previous
-  );
+  await seedInstanceRows(instance.boardId, slots, instance, sources);
   // a per-meeting adjusted layout resets along with the content
   await saveInstanceManifest(instance.id, "");
 }
@@ -351,7 +354,7 @@ export async function createGateSnapshot(
   const instance = created.data ? fromRow(created.data) : null;
   if (!instance) throw new Error("snapshot create returned no row");
   try {
-    for (const r of rows) await createInstanceRow(instance.id, boardId, r.cardId, r.cardType, r.outputJson, r.tileSvg);
+    await eachTogether(rows, (r) => createInstanceRow(instance.id, boardId, r.cardId, r.cardType, r.outputJson, r.tileSvg));
   } catch (err) {
     await dropHalfMade(instance.id);
     throw err;

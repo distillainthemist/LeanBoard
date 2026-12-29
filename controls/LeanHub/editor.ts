@@ -192,6 +192,7 @@ export class LeanHubView {
    *  plain DOM keeps its state across re-appends. onExtraTab fires once
    *  per key, on first activation (lazy mounting). */
   private extraTabs: { key: string; label: string; count?: number }[] = [];
+  private tabsEnd: HTMLElement | null = null;
   /** The main tabs in order; keys absent are hidden. null = built-ins
    *  then extras in registration order (the pre-layout behaviour). */
   private tabLayout: string[] | null = null;
@@ -411,6 +412,16 @@ export class LeanHubView {
     this.render();
   }
 
+  /** One small thing of the host's at the right end of the tab strip (the
+   *  load readout). null = none. */
+  setTabsEnd(end: HTMLElement | null): void {
+    end?.classList.add("ltk-lh-tabsend");
+    this.tabsEnd = end;
+    const tabs = this.root.querySelector(".ltk-lh-tabs");
+    tabs?.querySelector(".ltk-lh-tabsend")?.remove();
+    if (tabs && end) tabs.appendChild(end);
+  }
+
   /** The hub's main-tab layout (per-site enablement + order): keys in
    *  display order, built-in or extra; a key not listed is hidden. If the
    *  current tab disappears, the first visible one fronts. */
@@ -536,6 +547,7 @@ export class LeanHubView {
       });
       tabs.appendChild(btn);
     }
+    if (this.tabsEnd) tabs.appendChild(this.tabsEnd);
     this.root.appendChild(tabs);
     // the strip scrolls on a phone (M1): the open tab is always in view
     const onTab = tabs.querySelector<HTMLElement>(".ltk-lh-tab-on");

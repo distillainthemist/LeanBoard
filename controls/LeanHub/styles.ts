@@ -35,6 +35,7 @@ export const LEANHUB_CSS = `
   -webkit-overflow-scrolling: touch;
 }
 .ltk-lh-tabs::-webkit-scrollbar { display: none; }
+.ltk-lh-tabsend { margin-left: auto; flex: 0 0 auto; }
 .ltk-lh-tab {
   font: inherit;
   font-size: 15.5px;

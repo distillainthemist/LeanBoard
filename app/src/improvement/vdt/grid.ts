@@ -11,6 +11,7 @@
 // between a driver (boardId "vdt" · cardId = driver id · actual key
 // "actual") and an own KPI card (its board/card · point ids as keys).
 
+import { onLeaving } from "../../../../shared/ui/leaving";
 import { el, clear } from "../../../../shared/ui/dom";
 import { helpName } from "../../help/help";
 import { newId, todayIso } from "../../../../shared/schema/id";
@@ -575,19 +576,24 @@ export function renderValueGrid(o: GridOpts): GridHandle {
     }
   };
 
+  /** The cell being typed in and what is queued, sent now. */
+  const sendNow = async () => {
+    const active = document.activeElement as HTMLInputElement | null;
+    if (active && wrap.contains(active) && active.dataset.row) active.dispatchEvent(new Event("change"));
+    if (flushTimer === null) return;
+    window.clearTimeout(flushTimer);
+    await flush();
+  };
+  const stopLeaving = onLeaving(() => void sendNow()); // the app put away
+
   const handle: GridHandle = {
     refresh: async () => {
       await load();
       if (!dead) paint();
     },
     destroy: async () => {
-      // commit the focused cell, then whatever is queued
-      const active = document.activeElement as HTMLInputElement | null;
-      if (active && wrap.contains(active) && active.dataset.row) active.dispatchEvent(new Event("change"));
-      if (flushTimer !== null) {
-        window.clearTimeout(flushTimer);
-        await flush();
-      }
+      stopLeaving();
+      await sendNow();
       await flushing;
       dead = true;
       ro?.disconnect();

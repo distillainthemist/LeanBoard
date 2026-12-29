@@ -2,10 +2,13 @@
 // Editors snapshot AFTER they emit the change, so a fresh svg arriving
 // once the debounced save has fired would otherwise be lost (the tile
 // stayed one edit behind) — it reschedules a save with the latest
-// document instead. Lives in its own module (not cardRegistry) so tests
+// document instead. Since 2026-12-29 a save on its timer draws the waiting
+// picture first, so one edit is ONE save: it had been two, half a second
+// apart, the first with the old picture. Lives in its own module (not cardRegistry) so tests
 // can import it without dragging the Power Apps SDK into node.
 
 import { flushPendingSnapshots } from "../../shared/export/png";
+import { onLeaving } from "../../shared/ui/leaving";
 
 /** Savers with a save waiting on their debounce. The focused card view
  *  flushes them all as it is left, so the last edit is written at once
@@ -22,6 +25,8 @@ export function flushPendingSaves(): void {
   for (const fire of [...pending]) fire();
 }
 
+onLeaving(flushPendingSaves);
+
 export function saver(opts: {
   onSave: (outputJson: string, tileSvg: string) => void;
   /** Every fresh snapshot, even without an edit — the board editor uses
@@ -33,6 +38,9 @@ export function saver(opts: {
   let latestJson: string | null = null;
   let timer: ReturnType<typeof setTimeout> | null = null;
   const fire = () => {
+    // the picture of this edit, drawn now if it still waits. It hands over
+    // through `onSnapshot`, whose own save is the one being made here
+    flushPendingSnapshots();
     if (timer) clearTimeout(timer);
     timer = null;
     pending.delete(fire);

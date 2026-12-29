@@ -183,6 +183,18 @@ export async function actionsForInitiatives(): Promise<LtkAction[]> {
   return visible(actions);
 }
 
+/** The actions WAITING FOR ENDORSEMENT, on every initiative (2026-12-29):
+ *  the hub's queue read all of them, closed ones included, to keep these
+ *  few. The rule of whose they are is the caller's. */
+export async function actionsAwaitingEndorsement(): Promise<LtkAction[]> {
+  await whenSettled();
+  const rows = await allWhere(
+    Ben_ltkactionsService.getAll,
+    "ben_status eq 'verify' and ((ben_initiativeid ne null and ben_initiativeid ne '') or startswith(ben_boardid,'init-') or startswith(ben_instanceid,'init-'))"
+  );
+  return visible(rows.map(actionFromRow));
+}
+
 /** Every action raised directly on a PRIORITY (2026-11-18): one small
  *  read for the Priorities page — its status rule and its Actions tabs.
  *  Each is keyed to the priority and the org it was raised at. */

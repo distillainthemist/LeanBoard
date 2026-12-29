@@ -919,3 +919,35 @@ steps:
 2. On the source board start a new meeting and leave its card empty. Open the linked card again.
 3. Open the roll-up and read the rows of each board, with the window set to the last meetings.
 expected: step 1 the same content, with the source's date; step 2 the linked card still shows the last meeting that has content; step 3 each board's rows are those of its newest meetings
+
+### UAT-RIT-072 — An old meeting left open closes behind the board
+persona: owner
+modules: screens/board.ts store/instances.ts store/cards.ts
+preconditions: a ritual you own whose last meeting is more than a day past and was never closed, with a shared card on its board
+steps:
+1. Open the ritual's board from the hub.
+2. Choose the old meeting in the schedule.
+3. Leave the board and open the same old meeting again.
+4. In the ⋮ of its row press Edit meeting, then change a card.
+expected: step 1 the board shows without waiting for the old meeting to close; step 2 it is shown as closed from the start; step 3 it is still closed and each card has its picture; step 4 it opens for editing and stays open
+
+### UAT-RIT-073 — A meeting's cards all start with the right content
+persona: owner
+modules: store/instances.ts store/cards.ts store/dv.ts
+preconditions: a ritual with at least one card that carries content forward, one that starts clear and one shared card, and a meeting before with content in each
+steps:
+1. Start the next meeting from the schedule.
+2. Open the card that carries forward, then the clear one, then the shared one.
+3. In the ⋮ of the meeting's row press Reset to newly created, then Reset meeting, and open the same three cards.
+expected: step 1 the board opens with every card; step 2 the first holds the last meeting's content, the second its standard content or nothing, the third the shared content; step 3 the same as step 2
+
+### UAT-RIT-074 — An edit is kept when the phone puts the app away
+persona: participant
+modules: saver.ts screens/cardEditor.ts shared/ui/leaving.ts shared/export/png.ts controls/EmbedCard/editor.ts
+preconditions: a phone with the app open on a meeting's board, with a card you can edit and that raises actions
+steps:
+1. Open the card, change something in it and at once go to the phone's home screen.
+2. Swipe the app closed, open it again and open the same card.
+3. Tick an action on the card and at once go to the phone's home screen. Swipe the app closed and open the card again.
+4. On a computer change the card and go back to the board.
+expected: step 2 the change is there; step 3 the action is still complete; step 4 the board's picture of the card shows the change

@@ -5,7 +5,7 @@
 import type { Ben_ltkcarddatas } from "../generated/models/Ben_ltkcarddatasModel";
 import { whenSettled } from "./inflight";
 import { Ben_ltkcarddatasService } from "../generated/services/Ben_ltkcarddatasService";
-import { allWhere, eq, firstWhere, settle } from "./dv";
+import { allWhere, eachTogether, eq, firstWhere, settle } from "./dv";
 import { rowKey } from "./meetingKey";
 import { CardRowLite } from "./tiles";
 
@@ -187,18 +187,33 @@ export async function saveCard(
   }
 }
 
-export async function stampArchiveSvg(
+/**
+ * A meeting being closed takes the picture of each shared card, and of
+ * each linked card's source, as they are now. Two reads for the board's
+ * own and one for each other board's card, then the pictures together
+ * (2026-12-29: it was up to three requests a card, one card at a time).
+ */
+export async function stampArchive(
   instanceGuid: string,
   boardId: string,
-  cardId: string,
-  /** LinkCard: copy the SOURCE card's live svg instead of this board's. */
-  from?: { boardId: string; cardId: string } | null
+  /** `from`: a linked card's SOURCE; null = this board's living row. */
+  stamps: { cardId: string; from: { boardId: string; cardId: string } | null }[]
 ): Promise<void> {
-  const [target, live] = await Promise.all([
-    instanceRow(instanceGuid, cardId),
-    liveRow(from?.boardId ?? boardId, from?.cardId ?? cardId),
+  if (stamps.length === 0) return;
+  await whenSettled();
+  const elsewhere = stamps.filter((x) => x.from !== null && x.from.boardId !== boardId);
+  const [targets, living, sources] = await Promise.all([
+    allWhere(Ben_ltkcarddatasService.getAll, `_ben_instance_value eq ${instanceGuid}`, ["ben_ltkcarddataid", "ben_cardid"]),
+    stamps.length > elsewhere.length
+      ? allWhere(Ben_ltkcarddatasService.getAll, `_ben_instance_value eq null and ${eq("ben_boardid", boardId)}`, ["ben_cardid", "ben_tilesvg"])
+      : [],
+    Promise.all(elsewhere.map((x) => liveRow(x.from!.boardId, x.from!.cardId))),
   ]);
-  if (target && live && live.tileSvg !== "") {
-    settle(await Ben_ltkcarddatasService.update(target.id, { ben_tilesvg: live.tileSvg }), "update");
-  }
+  const pictures = stamps.flatMap((x) => {
+    const target = targets.find((r) => r.ben_cardid === x.cardId);
+    const at = elsewhere.indexOf(x);
+    const svg = at >= 0 ? (sources[at]?.tileSvg ?? "") : (living.find((r) => r.ben_cardid === (x.from?.cardId ?? x.cardId))?.ben_tilesvg ?? "");
+    return target && svg !== "" ? [{ id: target.ben_ltkcarddataid, svg }] : [];
+  });
+  await eachTogether(pictures, async (x) => settle(await Ben_ltkcarddatasService.update(x.id, { ben_tilesvg: x.svg }), "update"));
 }

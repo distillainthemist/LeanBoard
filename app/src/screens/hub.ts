@@ -23,7 +23,9 @@ import { readTaskCount } from "../taskBadge";
 import { onTabFronted, tabFronted } from "../store/changes";
 import { keepFresh } from "../keepFresh";
 import { comeBack } from "../actions/comeBack";
-import { actionsForViewer, actionsRaisedBy, openActions, openActionsInOrg, upsertActions } from "../store/actions";
+import { LoadClock, loadClock } from "../loadTiming";
+import { effectivePerson } from "../viewAs";
+import { actionsAwaitingEndorsement, actionsForViewer, actionsRaisedBy, openActions, openActionsInOrg, upsertActions } from "../store/actions";
 import { track } from "../store/inflight";
 import { guardSave } from "../prompts";
 import { scopeToken } from "../actions/orgStamp";
@@ -86,25 +88,69 @@ window.addEventListener("ltk-profile-changed", () => {
   hubCache = null;
 });
 
-async function fetchHubData(viewer: {
-  objectId: string;
-  name: string;
-  email: string;
-}): Promise<HubData> {
+/** How the hub was last opened, for the load readout; a paint from the
+ *  round kept for the session reads nothing and is not timed. */
+let hubLoad: LoadClock | null = null;
+
+/** What each action's home is called: the board and the card, the
+ *  board's own channel, or the priority it was raised on. */
+async function labelsFor(boards: HubData["visibleBoards"], actions: LtkAction[]): Promise<Record<string, string>> {
+  const sourceLabels: Record<string, string> = {};
+  for (const b of boards) {
+    // the board's own channel (quick add, a relink onto an initiative)
+    sourceLabels[boardChannelKey(b.boardId)] = b.name;
+    for (const slot of parseManifest(b.manifestRaw).slots) {
+      // actions carry instanceId = boardId:cardId (the app's action key)
+      sourceLabels[`${b.boardId}:${slot.cardId}`] = `${b.name} · ${slot.title || cardLabel(slot.cardType)}`;
+    }
+  }
+  return { ...sourceLabels, ...(await priorityLabels(actions)) };
+}
+
+/** Actions raised on a priority: named by its statement, one row each. */
+async function priorityLabels(actions: LtkAction[]): Promise<Record<string, string>> {
+  const out: Record<string, string> = {};
+  const priorityIds = [...new Set(actions.map((a) => priorityOfKey(a.instanceId)).filter((id) => id !== ""))];
+  if (priorityIds.length === 0) return out;
+  const { priorityStatement } = await import("../store/priorities");
+  const named = await Promise.all(priorityIds.map((id) => priorityStatement(id).catch(() => "")));
+  for (const a of actions) {
+    const at = priorityIds.indexOf(priorityOfKey(a.instanceId));
+    if (at >= 0 && named[at] !== "") out[a.instanceId] = `Priority · ${named[at]}`;
+  }
+  return out;
+}
+
+async function fetchHubData(
+  viewer: {
+    objectId: string;
+    name: string;
+    email: string;
+  },
+  clock: LoadClock = loadClock()
+): Promise<HubData> {
   const viewerId = viewer.objectId;
-  // ONE parallel round for every independent read — this chain used
-  // to run serially, and ~ten connector round trips in a row were
-  // the visible seconds before My day painted
-  const [, meFirst, allBoards, roster, myActions, org, prefs, cats, archived] = await Promise.all([
-    selfHealCatalog(),
-    viewerPerson(viewerId),
-    listBoards(),
-    listPeople(),
-    actionsForViewer(viewerId),
-    orgJson(),
-    userPrefsAndHelp(viewerId),
-    meetingCategories(),
+  const { timed } = clock;
+  // ONE parallel round for every read. Until 2026-12-29 the priorities'
+  // names, the processes, the sites' process roots and the protected
+  // times waited for the round and then for each other; what needs
+  // another read now follows THAT read alone.
+  const meP = timed("You", () => viewerPerson(viewerId), { rows: () => null });
+  const actionsP = timed("Your actions", () => actionsForViewer(viewerId));
+  const nodesP = timed("Processes", listProcessNodes).catch(() => []);
+  const [meFirst, allBoards, roster, myActions, org, prefs, cats, archived, processNodes, siteRoots, protectedFirst, named] = await Promise.all([
+    meP,
+    timed("Boards", () => listBoards()),
+    timed("People", () => listPeople()),
+    actionsP,
+    timed("Organisation", () => orgJson(), { rows: () => null }),
+    timed("Your preferences", () => userPrefsAndHelp(viewerId), { rows: () => null }),
+    timed("Ritual categories", meetingCategories),
     archivedSites().catch(() => [] as string[]),
+    nodesP,
+    nodesP.then(() => allSiteProcessRoots()).catch(() => ({}) as Record<string, string>),
+    meP.then((p) => (p && p.site !== "" ? protectedTimesJson(p.site) : "[]")),
+    actionsP.then((list) => (list.some((a) => priorityOfKey(a.instanceId) !== "") ? timed("Names of priorities", () => priorityLabels(list), { rows: (v) => Object.keys(v).length }) : {})),
   ]);
   // self-register the viewer into the roster on first visit
   let me = meFirst;
@@ -131,26 +177,7 @@ async function fetchHubData(viewer: {
   const boards = allBoards.filter(
     (b) => canViewBoard(b.occurrenceSettingsRaw, viewerId) && !(b.site !== "" && archived.includes(b.site))
   );
-  const sourceLabels: Record<string, string> = {};
-  for (const b of boards) {
-    // the board's own channel (quick add, a relink onto an initiative)
-    sourceLabels[boardChannelKey(b.boardId)] = b.name;
-    for (const slot of parseManifest(b.manifestRaw).slots) {
-      // actions carry instanceId = boardId:cardId (the app's action key)
-      sourceLabels[`${b.boardId}:${slot.cardId}`] =
-        `${b.name} · ${slot.title || cardLabel(slot.cardType)}`;
-    }
-  }
-  // actions raised on a priority: named by its statement, one row each
-  const priorityIds = [...new Set(myActions.map((a) => priorityOfKey(a.instanceId)).filter((id) => id !== ""))];
-  if (priorityIds.length > 0) {
-    const { priorityStatement } = await import("../store/priorities");
-    const named = await Promise.all(priorityIds.map((id) => priorityStatement(id).catch(() => "")));
-    for (const a of myActions) {
-      const at = priorityIds.indexOf(priorityOfKey(a.instanceId));
-      if (at >= 0 && named[at] !== "") sourceLabels[a.instanceId] = `Priority · ${named[at]}`;
-    }
-  }
+  const sourceLabels = { ...(await labelsFor(boards, [])), ...named };
   return {
     viewerId,
     site,
@@ -183,10 +210,9 @@ async function fetchHubData(viewer: {
         }))
     ),
     orgRaw: org,
-    processNodes: await listProcessNodes().catch(() => []),
-    siteRoots: await allSiteProcessRoots().catch(() => ({}) as Record<string, string>),
-    // the one read that depends on another (the viewer's site)
-    protectedRaw: site !== "" ? await protectedTimesJson(site) : "[]",
+    processNodes,
+    siteRoots,
+    protectedRaw: protectedFirst,
     prefsRaw: prefs.prefs,
     helpSeen: prefs.helpSeen,
     actions: myActions,
@@ -243,7 +269,8 @@ export function mountHub(parent: HTMLElement): () => void {
         data = hubCache;
         paintedFromCache = true;
       } else {
-        data = await fetchHubData(viewer);
+        hubLoad = loadClock();
+        data = await fetchHubData(viewer, hubLoad);
         hubCache = data;
       }
       ({
@@ -510,7 +537,17 @@ export function mountHub(parent: HTMLElement): () => void {
       if (head !== "") view.selectTab(head);
     }
     booted = true;
+    if (!paintedFromCache) hubLoad?.drawn();
+    // the card catalogue's upkeep, once a sitting and behind the paint:
+    // nothing here shows it, and every round of the hub waited for it
+    if (hosted && !paintedFromCache) void selfHealCatalog().catch((err: unknown) => console.warn("card catalogue", err));
     if (hosted) {
+      const load = hubLoad;
+      if (load !== null && load.total() !== null && me !== null && effectivePerson(me).role === "superadmin") {
+        void import("../loadReadout").then(({ loadReadout }) => {
+          if (!dead) view?.setTabsEnd(loadReadout("Home", load, (close) => cleanups.push(close)));
+        });
+      }
       // categories and boards came in with the boot round — no re-query
       const colorByCategory = Object.fromEntries(
         categories.filter((c) => c.color !== "").map((c) => [c.name, c.color])
@@ -587,8 +624,7 @@ export function mountHub(parent: HTMLElement): () => void {
   // the endorser's queue: actions waiting on THIS viewer, whoever they
   // are assigned to (2026-09-30)
   const endorseQueue = async (): Promise<LtkAction[]> => {
-    const [{ actionsForInitiatives }, { endorsementAtWrite }] = await Promise.all([import("../store/actions"), import("../actions/endorsement")]);
-    const waiting = (await actionsForInitiatives()).filter((a) => a.status === "verify");
+    const [waiting, { endorsementAtWrite }] = await Promise.all([actionsAwaitingEndorsement(), import("../actions/endorsement")]);
     const mine: LtkAction[] = [];
     for (const a of waiting) {
       const ctx = await endorsementAtWrite(a);
@@ -604,17 +640,21 @@ export function mountHub(parent: HTMLElement): () => void {
       /* the queue is a convenience — the board's band and column show it too */
     }
   };
-  void feedEndorseQueue();
+  // (the first queue is read once the hub has painted, in `boot`)
   const onActionsChanged = () => {
     const v = currentViewer();
     if (dead || !v) return;
     void feedEndorseQueue();
-    void fetchHubData(v)
-      .then((fresh) => {
+    // the person's actions and their homes, nothing else of the round:
+    // saving one action asked for everything the hub shows (2026-12-29).
+    // A new board is made elsewhere; `keepFresh` sees to it.
+    void actionsForViewer(v.objectId)
+      .then(async (mine) => {
+        const labels = { ...(hubCache?.sourceLabels ?? {}), ...(await priorityLabels(mine)) };
         if (dead || view === null) return;
-        hubCache = fresh;
-        view.setActions(fresh.actions);
-        view.setSourceLabels(fresh.sourceLabels);
+        if (hubCache !== null) Object.assign(hubCache, { actions: mine, sourceLabels: labels });
+        view.setActions(mine);
+        view.setSourceLabels(labels);
       })
       .catch(() => undefined);
   };

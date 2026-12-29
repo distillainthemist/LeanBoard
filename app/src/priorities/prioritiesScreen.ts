@@ -97,8 +97,8 @@ import { helpName, helpNone, helpSurface } from "../help/help";
 import { helpShapes } from "../help/dot";
 import PRI_SHAPES from "../help/shapes/pri.generated.json";
 import { orgMenuEntries } from "../orgMenu";
-import { copyText } from "../../../shared/ui/clipboard";
-import { LoadMark, loadTimingText, markNote, now as tnow, rowsOf, seconds, slowestFirst } from "./loadTiming";
+import { loadClock, rowsOf, seconds } from "../loadTiming";
+import { loadReadout } from "../loadReadout";
 import {
   canApproveAt,
   canCustomiseAt,
@@ -291,25 +291,13 @@ export function mountPriorities(parent: HTMLElement, opts: PrioritiesMountOpts =
     //
     // Every read marks itself for the load readout (loadTiming.ts): its
     // name, how long it took, its rows, and whether the memory served it.
-    const loadStart = tnow();
+    const clock = loadClock();
     const readSince = Date.now();
     // a priority written from OUTSIDE this screen (a starred metric
     // added to its measures from the initiative's own form)
     let cascadeStamp = changeStamp([PRIORITIES_TOPIC]);
-    const loadMarks: LoadMark[] = [];
-    let loadTotalMs: number | null = null;
-    const timed = <T>(name: string, memoKey: string | null, run: () => Promise<T>, rows: (v: T) => number | null = rowsOf): Promise<T> => {
-      const remembered = memoKey !== null && memoFresh(memoKey);
-      const at = tnow();
-      const read = run();
-      // a handler on BOTH sides: a read that fails is marked, and is
-      // never an unhandled rejection while it waits to be collected
-      read.then(
-        (v) => loadMarks.push({ name, ms: tnow() - at, rows: rows(v), remembered }),
-        () => loadMarks.push({ name, ms: tnow() - at, rows: null, remembered, failed: true })
-      );
-      return read;
-    };
+    const timed = <T>(name: string, memoKey: string | null, run: () => Promise<T>, rows: (v: T) => number | null = rowsOf): Promise<T> =>
+      clock.timed(name, run, { remembered: memoKey !== null && memoFresh(memoKey), rows });
     // started at once — none of these needs another.
     // The viewer's directory manager: a direct report of an org's owner
     // manages that org (issue round 2026-11-06); a failed lookup = ""
@@ -1453,46 +1441,8 @@ export function mountPriorities(parent: HTMLElement, opts: PrioritiesMountOpts =
      *  read, slowest first, and copies it. It reads marks already made —
      *  it never waits on anything, and holds nothing up. */
     const loadChip = (): HTMLElement | null => {
-      if (card || viewer.role !== "superadmin" || loadTotalMs === null) return null;
-      const chip = el("button", "app-link app-cp-loadtime", seconds(loadTotalMs)) as HTMLButtonElement;
-      chip.type = "button";
-      chip.title = "How long Priorities took to open. Super admins only.";
-      chip.addEventListener("click", () => {
-        const total = loadTotalMs ?? 0;
-        const d = new Date();
-        const two = (n: number) => String(n).padStart(2, "0");
-        const when = `${d.getFullYear()}-${two(d.getMonth() + 1)}-${two(d.getDate())} ${two(d.getHours())}:${two(d.getMinutes())}`;
-        const m = openPopover(
-          chip,
-          (box) => {
-            box.appendChild(el("div", "app-cp-loadpop-head", `Opened in ${seconds(total)}`));
-            const grid = el("div", "app-cp-loadpop-grid");
-            for (const h of ["Read", "Seconds", "Rows", ""]) grid.appendChild(el("span", "app-cp-loadpop-th", h));
-            for (const mark of slowestFirst(loadMarks)) {
-              grid.append(
-                el("span", "app-cp-loadpop-name", mark.name),
-                el("span", "app-cp-loadpop-num", (Math.max(0, mark.ms) / 1000).toFixed(1)),
-                el("span", "app-cp-loadpop-num", mark.rows === null ? "" : mark.rows.toLocaleString()),
-                el("span", "app-cp-loadpop-note", markNote(mark))
-              );
-            }
-            box.appendChild(grid);
-            const foot = el("div", "app-cp-loadpop-foot");
-            const copy = el("button", "app-btn", "Copy") as HTMLButtonElement;
-            copy.type = "button";
-            const said = el("span", "app-cp-muted", "");
-            copy.addEventListener("click", () => {
-              const version = typeof __APP_VERSION__ === "string" ? __APP_VERSION__ : "unknown";
-              void copyText(loadTimingText({ version, when, totalMs: total }, loadMarks)).then((ok) => (said.textContent = ok ? "Copied" : "Could not copy"));
-            });
-            foot.append(copy, said);
-            box.appendChild(foot);
-          },
-          { align: "right", cls: "app-cp-loadpop" }
-        );
-        cleanups.push(() => m.close());
-      });
-      return chip;
+      if (card || viewer.role !== "superadmin" || clock.total() === null) return null;
+      return loadReadout("Priorities", clock, (close) => cleanups.push(close));
     };
 
     /** The admin table over this screen (admin/adminTable.ts). It reads
@@ -2378,10 +2328,10 @@ export function mountPriorities(parent: HTMLElement, opts: PrioritiesMountOpts =
     // to first paint: the figure in the toolbar is this, and is set before
     // the screen draws so the first drawing carries it; the drawing's own
     // few milliseconds are added after it
-    loadTotalMs = tnow() - loadStart;
+    clock.drawn();
     render();
-    loadTotalMs = tnow() - loadStart;
-    wrap.querySelectorAll<HTMLElement>(".app-cp-loadtime").forEach((n) => (n.textContent = seconds(loadTotalMs ?? 0)));
+    clock.drawn();
+    wrap.querySelectorAll<HTMLElement>(".app-cp-loadtime").forEach((n) => (n.textContent = seconds(clock.total() ?? 0)));
     // the tab pressed again, or the window returned to (Ben, 2026-12-29):
     // what has moved, by anyone's hand, is read behind the screen as it
     // stands, and the screen is drawn again only if it says something

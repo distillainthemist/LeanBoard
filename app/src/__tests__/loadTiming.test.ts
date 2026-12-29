@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { LoadMark, loadTimingText, markNote, rowsOf, seconds, slowestFirst } from "../priorities/loadTiming";
+import { loadClock, LoadMark, loadTimingText, markNote, rowsOf, seconds, slowestFirst } from "../loadTiming";
 import { QUIET_RULE, quietVerdict } from "../store/reads";
 
 // issue review 2026-12-08, report 16: Priorities took 6 to 12 seconds and
@@ -38,13 +38,30 @@ describe("the Priorities load readout", () => {
   });
 
   it("copies as a head line and one tab-separated line a read", () => {
-    const text = loadTimingText({ version: "v0.104.0", when: "2026-12-09 14:02", totalMs: 6249 }, marks).split("\n");
+    const text = loadTimingText({ screen: "Priorities", version: "v0.104.0", when: "2026-12-09 14:02", totalMs: 6249 }, marks).split("\n");
     expect(text[0]).toBe("LeanBoard v0.104.0 · Priorities load · 2026-12-09 14:02 · 6.2 s to first paint");
     expect(text[1]).toBe("Read\tSeconds\tRows\t");
     expect(text[2]).toBe("Saved cards on initiative boards\t3.9\t2140\t");
     expect(text[4]).toBe("Organisation\t1.2\t\t");
     expect(text[6]).toBe("People\t0.0\t312\tremembered");
     expect(text).toHaveLength(7);
+  });
+});
+
+describe("a screen being timed (the hub and the boards, 2026-12-29)", () => {
+  it("marks each read, one that fails too, and has no total until it is drawn", async () => {
+    const clock = loadClock();
+    expect(await clock.timed("People", async () => [1, 2])).toEqual([1, 2]);
+    await clock.timed("Boards", async () => Promise.reject(new Error("no"))).catch(() => undefined);
+    await clock.timed("Prefs", async () => ({}), { remembered: true });
+    expect(clock.marks.map((m) => [m.name, m.rows, m.remembered, m.failed ?? false])).toEqual([
+      ["People", 2, false, false],
+      ["Boards", null, false, true],
+      ["Prefs", null, true, false],
+    ]);
+    expect(clock.total()).toBeNull();
+    clock.drawn();
+    expect(clock.total()).toBeGreaterThanOrEqual(0);
   });
 });
 

@@ -1,8 +1,9 @@
-// Where the time goes when Priorities opens (issue review 2026-12-08,
-// report 16). The screen marks every read it makes — its name, how long
-// it took, how many rows came back, whether the 60-second memory served
-// it — and a super admin reads the list behind one small figure in the
-// toolbar, and copies it. Production's 6 to 12 seconds could not be
+// Where the time goes when a screen opens (issue review 2026-12-08,
+// report 16; Priorities first, the hub and the boards since 2026-12-29).
+// The screen marks every read it makes — its name, how long it took, how
+// many rows came back, whether the 60-second memory served it — and a
+// super admin reads the list behind one small figure (`loadReadout.ts`),
+// and copies it. Production's 6 to 12 seconds could not be
 // pinned on a read from the browser's tools: every Dataverse read
 // travels as "$batch" and the address never names the table.
 //
@@ -51,8 +52,42 @@ export function markNote(m: LoadMark): string {
  * a read, slowest first. Tab-separated, so it pastes into a sheet as
  * columns and reads as columns in a message.
  */
-export function loadTimingText(meta: { version: string; when: string; totalMs: number }, marks: LoadMark[]): string {
-  const lines = [`LeanBoard ${meta.version} · Priorities load · ${meta.when} · ${seconds(meta.totalMs)} to first paint`, ["Read", "Seconds", "Rows", ""].join("\t")];
+export function loadTimingText(meta: { screen: string; version: string; when: string; totalMs: number }, marks: LoadMark[]): string {
+  const lines = [`LeanBoard ${meta.version} · ${meta.screen} load · ${meta.when} · ${seconds(meta.totalMs)} to first paint`, ["Read", "Seconds", "Rows", ""].join("\t")];
   for (const m of slowestFirst(marks)) lines.push([m.name, (Math.max(0, m.ms) / 1000).toFixed(1), m.rows === null ? "" : String(m.rows), markNote(m)].join("\t"));
   return lines.join("\n");
+}
+
+/** One opening of one screen, being timed. */
+export interface LoadClock {
+  /** Run a read and mark it: its name, its time, its rows. */
+  timed: <T>(name: string, run: () => Promise<T>, o?: { remembered?: boolean; rows?: (v: T) => number | null }) => Promise<T>;
+  marks: LoadMark[];
+  /** The screen is drawn. Said again, the later moment stands. */
+  drawn: () => void;
+  /** null until it is drawn. */
+  total: () => number | null;
+}
+
+export function loadClock(): LoadClock {
+  const start = now();
+  const marks: LoadMark[] = [];
+  let total: number | null = null;
+  return {
+    timed: (name, run, o = {}) => {
+      const at = now();
+      const remembered = o.remembered ?? false;
+      const read = run();
+      // a handler on BOTH sides: a read that fails is marked, and is
+      // never an unhandled rejection while it waits to be collected
+      read.then(
+        (v) => marks.push({ name, ms: now() - at, rows: (o.rows ?? rowsOf)(v), remembered }),
+        () => marks.push({ name, ms: now() - at, rows: null, remembered, failed: true })
+      );
+      return read;
+    },
+    marks,
+    drawn: () => void (total = now() - start),
+    total: () => total,
+  };
 }
