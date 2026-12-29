@@ -16,7 +16,37 @@ What it LEFT:
   meeting (UAT-RIT-065), which nobody has seen hosted. The checks owed
   from v0.113.0 (below) stand unless he says they are done.
 - **Next, at his word ("then start step 2"):** the data review's step 2,
-  S1 to S3 with their backfill.
+  below.
+
+## In walk: the data review's step 2 (Ben, 2026-12-29: "Cut the release, then start step 2")
+
+Planned work, so each item is walked before anything is built. Checked
+against the code and Microsoft's pages first, and the plan changed:
+
+- **A key may not hold a row's own id** (allowed: number, one line of
+  text, date and time, lookup, choice; 16 columns, 900 bytes, ten keys a
+  table). An action has its id as text; a meeting and a card do not.
+- **A key made on a table that already holds doubles FAILS in the
+  background**, and production may hold doubles (that was fault F1). So
+  the key goes on a NEW column, filled on new records. What an empty
+  value does is NOT STATED by Microsoft: tried on dev first.
+- **Two records of one meeting: the schedule shows ONE** (`matchRecord`
+  takes the first, `shared/schema/recurrence.ts`; proved by a probe
+  2026-12-29). What was written in the other cannot be opened by anyone.
+- **What "the same meeting" is must be the schedule's rule**: a planned
+  meeting is its board and DAY (and day or night where it is shiftly), a
+  check-in shares it; an ad-hoc one is its board and minute. v0.114.0
+  compares the minute. Moving a meeting onto a day that has one is not
+  looked at either, and hides one of the two.
+- **Who is on an action is written in ONE place** (`upsertActions`), so a
+  table of action and person can be kept true there. The canvas app
+  changes no one's place on an action.
+
+| # | Item | Decided |
+|---|---|---|
+| 1 | One record of a meeting; what to do with doubles already made | put to Ben 2026-12-29 |
+| 2 | Finding a person's actions (S1) | |
+| 3 | Keys for looking up by board, meeting and initiative (S2) | |
 
 ## Record, released in v0.114.0: work that could be lost, and the data review (Ben, 2026-12-25 and 29)
 

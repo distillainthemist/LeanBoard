@@ -146,6 +146,15 @@ text stood in `CLAUDE.md` until 2026-12-10 and is unchanged from it.
   off (UAT-RIT-062 step 4); the export's INCOMPLETE line; an approval
   noticed by the Documents tab through the library's date; a layout
   longer than 100,000 characters at close.
+  THE WORKFLOW: green, with the check that the managed solution carries
+  the tag's app; three assets, `LeanBoardApp_v0.114.0.zip`,
+  `LeanBoardUtilitiesApp_v0.114.0.zip`, `LeanBoard_v0.114.0_managed.zip`;
+  Dev held the tag's own build ("push-gate: OK — dist is v0.114.0")
+  before the tag was pushed.
+  FOUND THE SAME DAY, AFTER THE TAG, so in this release: the look for a
+  meeting already started compares the MINUTE, and a day's check-in
+  shares the day's record. One person starting the meeting and another,
+  from a board read before that, starting the check-in still make two.
   v0.113.0 (2026-12-24, SOLUTION-CARRYING: three columns,
   `ben_plan` on `ben_ltkuserprefs`, `ben_sitesjson` on
   `ben_ltkinitiativetemplate` and `ben_sitenamesjson` on
