@@ -116,6 +116,35 @@ text stood in `CLAUDE.md` until 2026-12-10 and is unchanged from it.
   review's summary tiles and the task banner heading removed) is
   SOLUTION-CARRYING for the Utilities app only: prod imports the managed
   solution; the LeanBoard app is unchanged. No schema change.
+  v0.117.0 (2026-12-30, SOLUTION-CARRYING: one table, `ben_ltkplace`;
+  `ben_placeid` on fifteen tables and on `ben_ltksitesettings`, with
+  `ben_placessetat` there and `ben_departments` widened to 100 000; one
+  key; Utilities unchanged. Cut at Ben's word ("Pass, cut the
+  release."). NAMES THAT CAN BE REWORDED HAVE IDS, in `docs/backlog.md`.
+  WHAT IT CARRIED. **An organisation is its id:** each company, site,
+  department, area and team is a row of its own, records hold its id
+  beside the name, and a rename is one row and one pass. The
+  organisation tree and the action stamps hold ids too. An organisation
+  with things in it is moved ("Move everything to…") or archived, asked
+  first, and can be restored. A name nobody knows is listed for a person
+  to answer ("It's now…", "Keep as a retired organisation"), never
+  guessed. **Lists a person words have ids:** a metric's options, a
+  roster's places, a rotation's topics; readings and set-ups follow a
+  rewording. A Priorities or Gantt card's organisation and pillar are
+  chosen from a list, shown as a tree. An initiative or a meeting that
+  moves takes its open actions' stamps with it. **The Canvas keeps the
+  cursor** when a field is left or saved.
+  WHAT PRODUCTION DOES. Import the managed solution FIRST, then install
+  the app, then "Lock every older build". Then Settings → Organisation →
+  "Set up organisation ids…", read what it says, Run: it stamps the open
+  actions too. Then "Check for unknown organisations" and answer each.
+  UNTIL THE SETUP HAS RUN no company, site, department, area or team
+  can be renamed, moved or archived. No SharePoint step. Skipping
+  v0.115.0 and v0.116.0 is fine: this holds their tables and keys.
+  WHAT WENT OUT UNSEEN, at Ben's word: UAT-RIT-084 (a card focused by a
+  rotation topic that was reworded or lost). The setup's counts and how
+  long it takes were not noted on dev, and production holds far more
+  rows.
   v0.116.0 (2026-12-29, SOLUTION-CARRYING: one table,
   `ben_ltkcardopen` (who has which card open now, one short-lived row a
   window); Utilities unchanged. Cut at Ben's word ("Pass, cut the

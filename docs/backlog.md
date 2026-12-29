@@ -5,7 +5,20 @@ its decision date and enough context to pick it up cold. The phase plans
 (`leanboard-phase5-plan.md`, `leanboard-standard-documents-plan.md`)
 stay the design detail; this is the queue.
 
-## In hand: the Canvas keeps the cursor (Ben, 2026-12-29: "Yes, fix the Canvas cursor fault")
+## Released in v0.117.0 (2026-12-30)
+
+**What a person can reword has an id.** SOLUTION-CARRYING. What it
+carried is in `release-record.md`; the decisions and the test rounds are
+in the two records below. What it LEFT:
+
+- **Owed by Ben in production:** the managed solution, the app, "Lock
+  every older build", then "Set up organisation ids…" and the unknown
+  organisations. No rename there before that. Then UAT-RIT-084.
+- **Production may go straight to this release.** The checks owed under
+  v0.116.0, v0.115.0 and v0.113.0, below, still stand.
+- **Not decided:** the data review's step 3 (R3, R5, R7, S4, S5).
+
+## Record, released in v0.117.0: the Canvas keeps the cursor (Ben, 2026-12-29: "Yes, fix the Canvas cursor fault")
 
 Reproduced in `app/harness/charter.html?slow=1500` by real presses, and
 two more faults found with the same cause, a card drawn whole when one
@@ -17,9 +30,9 @@ in, and nothing moves while the mouse is down. A picture made while
 somebody types holds the stored words. App-only. Seen in the harness, no
 errors. On dev as v0.116.0-2-g394f4a46 ("App pushed successfully");
 UAT-IMP-050 PASSED 2026-12-29 (Ben: "Pass, start on the site rename
-fault"); he named no step as left out. Waits for the next release.
+fault"); he named no step as left out.
 
-## In hand: what a rename leaves behind (Ben, 2026-12-29)
+## Record, released in v0.117.0: what a rename leaves behind (Ben, 2026-12-29)
 
 "Pass, start on the site rename fault. Can you do a double check review
 to make sure there aren't any other cross linkages with org / process (or
@@ -243,7 +256,8 @@ are a search index worked out from things that have ids.
 
 Production, when it is released: import the managed solution, then the
 app, then "Lock every older build"; then Settings → Organisation → "Set up
-places…", read what it says, Run; then answer the Unplaced items.
+organisation ids…", read what it says, Run; then "Check for unknown
+organisations" and answer each.
 
 ## Released in v0.116.0 (2026-12-29)
 
