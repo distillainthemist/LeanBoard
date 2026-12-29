@@ -144,6 +144,12 @@ text stood in `CLAUDE.md` until 2026-12-10 and is unchanged from it.
   recorded as reached. "Others cannot see you here", said when the store
   refuses this window's row, was added after the round was pushed: it
   has a test in the suite and nobody has seen it on a screen.
+  THE WORKFLOW: green, with the check that the managed solution carries
+  the tag's app; three assets, `LeanBoardApp_v0.116.0.zip`,
+  `LeanBoardUtilitiesApp_v0.116.0.zip`, `LeanBoard_v0.116.0_managed.zip`;
+  the managed solution was opened and holds the new table and the rights
+  to it (create, read, write, delete), and v0.115.0's table and keys.
+  Dev held the tag's own build before the tag was pushed.
   v0.115.0 (2026-12-29, SOLUTION-CARRYING: one table,
   `ben_ltkactionperson` (who is on which action); two columns,
   `ben_meetingkey` on `ben_ltkboardinstance` and `ben_rowkey` on
