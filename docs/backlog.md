@@ -91,9 +91,13 @@ reading for this item: the place is TYPED in the settings of three cards
 `docsOrg`), so with ids it becomes a picker, and `prPillar` with it; a
 Priorities card's rotation focus is kept by the topic's words
 (`prTopicMap`). A metric option's id can ride in the reading's long value
-(`ben_valuejson`) beside the label: no table change | put to Ben
-2026-12-29: all of them | · | 4 | The
-order of build, and production's steps | open |
+(`ben_valuejson`) beside the label: no table change | DECIDED
+(Ben, 2026-12-29): all of them, metric options, roster places, the three
+cards and the rotation focus; an old wording is recovered as a place is,
+and the options' editor says that rewording changes how the past reads | · | 4 | The
+order of build, and production's steps | put to Ben 2026-12-29: two
+releases, the small app-only one first (metric options, roster places,
+rotation focus, with the Canvas fix), then places |
 
 ## Released in v0.116.0 (2026-12-29)
 
