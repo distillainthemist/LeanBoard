@@ -128,8 +128,8 @@ The test round:
 
 | # | Test | Result |
 |---|---|---|
-| 1 | An initiative's metric: an option reworded (UAT-IMP-051) | put to Ben 2026-12-29 |
-| 2 | Readings under a word that is no option (UAT-IMP-052) | |
+| 1 | An initiative's metric: an option reworded, and one removed (UAT-IMP-051) | put to Ben 2026-12-29 |
+| 2 | A value driver's option reworded (UAT-IMP-052) | |
 | 3 | A meeting's trend card, the same two (UAT-RIT-083) | |
 | 4 | A roster's place renamed, and one removed (UAT-SET-047) | |
 | 5 | A rotation's topic reworded (UAT-RIT-084) | |
