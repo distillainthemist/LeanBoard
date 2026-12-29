@@ -69,7 +69,7 @@ column has its use. The use is chosen by hand in Settings.
 | # | Test | Result |
 |---|---|---|
 | 1 | The column's use, and the write test's two number lines | run 2026-12-30: both lines failed, and the TEST was wrong, not the rule. It took the library to keep minor versions; the one Ben ran it on keeps major ones only (1.0, then 2.0 while checked out), where the app's own check-in reads the setting and gives 1.0 and 2.0. Test corrected. It does show the check-out is counted. With minor versions on: still to be measured, in test 2 |
-| 2 | A revision to approval (UAT-DOC-163) | open |
+| 2 | A revision to approval (UAT-DOC-163) | put to Ben 2026-12-30, on v0.117.0-12-ge7e2ab14 |
 | 3 | Properties, rename, Title (UAT-DOC-163, UAT-DOC-164) | open |
 | 4 | The health report (UAT-DOC-165) | open |
 
