@@ -176,10 +176,20 @@ Part B's tests follow Part A's in the one round:
 | # | Test | Result |
 |---|---|---|
 | 7 | Every place is given an id (UAT-SET-048) | PASSED (Ben, 2026-12-30); the counts and the time it took were asked for and not given |
-| 8 | A renamed place takes everything with it (UAT-SET-049) | |
+| 8 | A renamed place takes everything with it (UAT-SET-049) | put to Ben 2026-12-30 |
 | 9 | A place moved, archived and restored (UAT-SET-050) | |
 | 10 | Items under a name nobody knows (UAT-SET-051) | |
 | 11 | A card's organisation and pillar (UAT-RIT-085) | |
+
+**Found while answering Ben's question at test 7 (2026-12-30), not fixed, to be
+put to him after the round:** an action's `ben_raisedorg` stamp is worked
+out from its priority, initiative or board when the ACTION is saved.
+Changing an initiative's or a meeting's own organisation renews nothing,
+so its open actions stay under "raised" at the old organisation on the
+hub until each is next saved or "Re-stamp actions" is pressed. A person's
+move is handled (`queueRestampPerson`), as are a rename, "Move
+everything to…" and "It's now…". The stamps hold names on purpose: they
+are a search index worked out from things that have ids.
 
 Production, when it is released: import the managed solution, then the
 app, then "Lock every older build"; then Settings → Organisation → "Set up
