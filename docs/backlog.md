@@ -43,6 +43,8 @@ place's names (`orgMark` in `priorityKey`), so ANY rename above it hides
 the action from the priority; several steps of a site rename end in
 `.catch(() => undefined)`, so a step that fails is not said; a person's
 saved view per organisation and old view links open on the default.
+A Priorities card on a meeting keeps its place in its own settings
+(`prSite`, `prDepartment`, `prArea`) and follows no rename.
 
 **Not places.** By id or key already, and safe: processes, pillars and
 sub-pillars, value drivers in formulas, roster patterns, problem
