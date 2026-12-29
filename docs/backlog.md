@@ -62,14 +62,14 @@ key. Decided while building:
 - A colleague's meeting whose cards are still being made is waited for,
   up to about six seconds.
 - If the look-up of a person's actions is refused, the old search is used
-  and a report's "actions" line says why. That the PLAYER's connection
-  passes the filter on is not proved until Ben sees "looked up" there.
+  and a report's "actions" line says why. The PLAYER's connection
+  passes the filter on: Ben read "looked up" there (test 1).
 - Not changed: `restampPerson` still searches the long text (a rare act).
 
 | Test | What | Result |
 |---|---|---|
-| 1 | A person's actions, looked up (UAT-ACT-030) | put to Ben 2026-12-29 on v0.114.0-7-gb4979f8f ("App pushed successfully") |
-| 2 | One record of a meeting (UAT-RIT-065, with step 4) | |
+| 1 | A person's actions, looked up (UAT-ACT-030) | put to Ben 2026-12-29 on v0.114.0-7-gb4979f8f ("App pushed successfully"); **PASSED** (2026-12-29: "Pass, it says looked up, next"), so the player passes the filter on. NOT tested: an action the person only supports, and a list seen from a second account |
+| 2 | One record of a meeting (UAT-RIT-065, with step 4) | put to Ben 2026-12-29 |
 | 3 | A move onto a day that has its own (UAT-RIT-070) | |
 | 4 | Two records of one meeting, both in the schedule (UAT-RIT-069) | |
 
