@@ -19,6 +19,7 @@ import {
   AddFieldValue,
   SiteColumn,
   fieldsFromResponse,
+  isStamped,
   SYSTEM_DATE_ROLES,
   newDocumentWrites,
   todayYmd,
@@ -33,7 +34,6 @@ import { loadLibraryFields } from "./libraryFields";
 import { buildFilePicker } from "./filePicker";
 
 import {
-  checkInFile,
   checkOutFile,
   connectorCreateFileBinary,
   connectorPatchItem,
@@ -47,6 +47,7 @@ import {
   recycleFile,
   validateUpdateListItem,
 } from "./sp";
+import { checkInStamped } from "./versionStamp";
 
 /** Required columns SharePoint fills itself on a new file. */
 const ALWAYS_SET = new Set(["FileLeafRef", "LinkFilename", "LinkFilenameNoMenu", "Created", "Modified", "Author", "Editor"]);
@@ -446,7 +447,7 @@ export function openAddDocument(opts: AddDocumentOpts): void {
     const collected = new Set(editors.map((e) => e.field.internal));
     const draftCol = opts.draftStatus?.internal ?? "";
     uncollected = fields
-      .filter((f) => f.required && !collected.has(f.internal) && !SYSTEM_DATE_ROLES.has(opts.dictBy.get(f.internal)?.role ?? "") && !ALWAYS_SET.has(f.internal) && f.internal !== draftCol)
+      .filter((f) => f.required && !collected.has(f.internal) && !SYSTEM_DATE_ROLES.has(opts.dictBy.get(f.internal)?.role ?? "") && !ALWAYS_SET.has(f.internal) && !isStamped(f.internal, opts.dictBy.get(f.internal)?.role ?? "") && f.internal !== draftCol)
       .map((f) =>
         opts.dictBy.get(f.internal)?.role === "status"
           ? `${opts.dictBy.get(f.internal)?.label || f.title} (map the Draft stage under Settings → Documents → Lifecycle so the form can write it)`
@@ -775,7 +776,7 @@ export function openAddDocument(opts: AddDocumentOpts): void {
         : `Added by upload — “${srcName}”`;
     status("Checking in…");
     const cin = await timed<Sp | null>(
-      checkInFile(site, newUrl, landComment, asRecord),
+      checkInStamped({ site, listId: lib.listId, itemId, serverUrl: newUrl, comment: landComment, words: "", major: asRecord }),
       25_000,
       null
     );

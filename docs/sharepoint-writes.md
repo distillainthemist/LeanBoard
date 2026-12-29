@@ -98,6 +98,14 @@ library (content approval ON, require check-out ON, major + minor):
   not failures** — e.g. check-in's "not checked out" on a library
   without the rule means "nothing to release, done".
 
+- **A version's number is written before the version exists** (2026-12-30):
+  `checkInStamped` (`docs/versionStamp.ts`). What a file's
+  `UIVersionLabel` reads under a check-out decides it; TAKEN to count the
+  check-out already (3.1 reads 3.2) and measured by the write probe's two
+  steps "The number under a check-out". After a MINOR check-in the
+  Approve road keeps the number; the forms road (`_ModerationStatus` = 0)
+  makes a new major, one ahead of the stamp.
+
 ## Setting properties
 
 **Forms engine** (`ValidateUpdateListItem`, `bNewDocumentUpdate:false`,

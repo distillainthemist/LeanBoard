@@ -20,6 +20,7 @@ import {
   validateItemErrors,
 } from "./model";
 import type { SpResult } from "./sp";
+import { nextVersion } from "./versionStampModel";
 import { runAddressMeasure } from "./addressProbe";
 import { driveIdFor, renderListPage } from "./data";
 import { buildRenderViewXml } from "./rows";
@@ -39,6 +40,7 @@ import {
   fetchFieldByGuid,
   fetchFieldSchema,
   fetchFileInfo,
+  fetchVersionLabel,
   fetchFileItemId,
   fetchListEntityType,
   fetchListPermissions,
@@ -166,6 +168,9 @@ export async function runWriteProbe(
     const preHeld =
       pre.ok && Number(((pre.data ?? {}) as { CheckOutType?: unknown }).CheckOutType ?? 2) !== 2;
     let held = preHeld;
+    // the number BEFORE the check-out: DMS Version is written under it,
+    // so what the file reads then decides the number it is given
+    const wasLabel = preHeld ? "" : await fetchVersionLabel(site, textUrl);
     if (preHeld) {
       step("Check out", true, "created already checked out — the library requires check-out");
     } else {
@@ -350,12 +355,23 @@ export async function runWriteProbe(
     }
 
     if (held) {
+      const heldLabel = await fetchVersionLabel(site, textUrl);
       const cin = await checkInFile(site, textUrl, "LeanBoard write probe", false);
       step("Check in (comment, minor)", cin.ok, say(cin, "checked in as a minor version"));
+      if (cin.ok) {
+        const now = await fetchVersionLabel(site, textUrl);
+        const said = nextVersion(heldLabel, true, false);
+        step("The number under a check-out", now !== "" && said === now, `${wasLabel !== "" ? `${wasLabel} before, ` : ""}${heldLabel} while checked out, ${now} after the check-in; DMS Version would say ${said}`);
+      }
     }
 
+    const before2 = await fetchVersionLabel(site, textUrl);
     const out2 = await checkOutFile(site, textUrl);
     if (out2.ok) {
+      const held2 = await fetchVersionLabel(site, textUrl);
+      const want2 = before2.replace(/\d+$/, (n: string) => String(Number(n) + 1));
+      const said2 = nextVersion(held2, true, false);
+      step("The number under a second check-out", said2 !== "" && said2 === want2, `${before2} before, ${held2} while checked out; the next minor version is ${want2}, DMS Version would say ${said2}`);
       const undo = await undoCheckOut(site, textUrl);
       step("Discard a check-out", undo.ok, say(undo, "discarded"));
     } else {

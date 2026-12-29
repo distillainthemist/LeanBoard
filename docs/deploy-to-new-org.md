@@ -93,6 +93,14 @@ as the signed-in user):
 | Temporary Document Editors | Entra security | Contribute on the standards library | FALLBACK seat for tenants without the site group. Pool members must be seeded as its Entra OWNERS to execute grants. |
 | General users | (the app access group) | Read on standards, templates and records **with View Versions** (a custom Read level, or the built-in Read which carries it); write on working libraries | Working libraries MUST stay writable — the working-document flows depend on it. Without View Versions the viewer's version history pane reads "needs the View Versions permission" (feedback round 1, 2026-10-06). |
 
+**DMS Version** (optional; the number a Word quick part shows): create a
+site column named `DMSVersion`, single line of text, title it "DMS
+Version", add it to each library's content type, and give it the use "DMS
+Version" under Settings → Documents → Document columns. Leave it
+optional, not required. LeanBoard writes it, and Title, at every
+check-in. Add the quick part to the Word templates ON THIS SITE: one made
+on another site is thought to point at that site's column (not measured).
+
 Name the site editors group in **Settings → Access control → SharePoint
 editors site group**; link the three Entra groups on the same tab. The
 grant COLUMN ("Revision editors", a person-multi column on the standards

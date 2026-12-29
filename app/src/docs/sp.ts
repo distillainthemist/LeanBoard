@@ -326,7 +326,10 @@ export function checkOutFile(site: string, url: string): Promise<SpResult> {
   return spRequest(site, "POST", `${filePath(url)}/CheckOut()`);
 }
 
-/** `major` writes a 1.0-style version; minor keeps it a draft. The
+/** NOT called by a step: `checkInStamped` (versionStamp.ts) is the
+ *  check-in, and stamps the version first.
+ *
+ *  `major` writes a 1.0-style version; minor keeps it a draft. The
  *  comment is required by the UI, not by SharePoint — an entry an
  *  auditor reads is worth more than a keystroke saved (Ben).
  *
@@ -582,6 +585,15 @@ export async function fetchVersionLabel(site: string, url: string): Promise<stri
   const r = await spRequest(site, "GET", `${filePath(url)}?$select=UIVersionLabel`);
   const v = ((r.data ?? {}) as { UIVersionLabel?: unknown }).UIVersionLabel;
   return r.ok && typeof v === "string" ? v : "";
+}
+
+/** The file's number and its name, in one read: what a version stamp is
+ *  made from (versionStamp.ts). */
+export async function fetchFileStamp(site: string, url: string): Promise<{ label: string; name: string; error: string }> {
+  const r = await spRequest(site, "GET", `${filePath(url)}?$select=UIVersionLabel,Name`);
+  const d = (r.data ?? {}) as { UIVersionLabel?: unknown; Name?: unknown };
+  if (!r.ok) return { label: "", name: "", error: r.status };
+  return { label: typeof d.UIVersionLabel === "string" ? d.UIVersionLabel : "", name: typeof d.Name === "string" ? d.Name : "", error: "" };
 }
 
 export function fetchFileInfo(site: string, url: string): Promise<SpResult> {

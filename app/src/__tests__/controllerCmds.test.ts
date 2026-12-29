@@ -1,7 +1,7 @@
 // Rename and the effective-date correction (R4 of the 2026-11-25 round,
 // report 28): what is refused before any write, and the history's words.
 import { describe, expect, it } from "vitest";
-import { dateComment, dateOutcome, dateProblem, dayWords, priorNamesAfter, renameComment, renameProblem, splitName, titleAfter } from "../docs/controllerCmdsModel";
+import { dateComment, dateOutcome, dateProblem, dayWords, priorNamesAfter, renameComment, renameProblem, splitName } from "../docs/controllerCmdsModel";
 
 describe("rename", () => {
   it("keeps the file type out of the person's hands", () => {
@@ -34,12 +34,6 @@ describe("rename", () => {
     expect(long.length).toBeLessThanOrEqual(255);
     expect(long.startsWith("aaaa")).toBe(true);
     expect(long.includes("cccc")).toBe(false);
-  });
-  it("the Title follows only where it held the old name", () => {
-    expect(titleAfter("Crane SOP", "Crane SOP.docx", "Hoist SOP.docx")).toBe("Hoist SOP");
-    expect(titleAfter("crane sop.docx", "Crane SOP.docx", "Hoist SOP.docx")).toBe("Hoist SOP.docx");
-    expect(titleAfter("Safe use of the crane", "Crane SOP.docx", "Hoist SOP.docx")).toBe("");
-    expect(titleAfter("", "Crane SOP.docx", "Hoist SOP.docx")).toBe("");
   });
 });
 

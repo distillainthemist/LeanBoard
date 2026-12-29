@@ -25,8 +25,9 @@ import { requiredMark, stillNeeded } from "./fieldEditors";
 import { formatDateForLocale, spErrorText, todayYmd, validateItemErrors } from "./model";
 import { DocRow } from "./rows";
 import { newBracket, refused } from "./bracket";
-import { checkInFile, checkOutFile, fetchListItem, fetchListModeration, fetchRegionalSettings, moveFileByPath, validateUpdateListItem } from "./sp";
-import { dateComment, dateOutcome, dateProblem, dayWords, priorNamesAfter, renameComment, renameProblem, splitName, titleAfter } from "./controllerCmdsModel";
+import { checkInStamped } from "./versionStamp";
+import { checkOutFile, fetchListItem, fetchListModeration, fetchRegionalSettings, moveFileByPath, validateUpdateListItem } from "./sp";
+import { dateComment, dateOutcome, dateProblem, dayWords, priorNamesAfter, renameComment, renameProblem, splitName } from "./controllerCmdsModel";
 
 type Sp = { ok: boolean; status: string; data: unknown };
 const timed = async (p: Promise<Sp>, what: string): Promise<Sp> => {
@@ -52,6 +53,8 @@ async function recordVersion(o: {
   serverUrl: string;
   formValues: { FieldName: string; FieldValue: string }[];
   comment: string;
+  /** The reason the person typed, for the version's stamp. */
+  words: string;
   readerFacing: boolean;
   say: (text: string) => void;
 }): Promise<{ error: string; pending: boolean; pendingReason?: string }> {
@@ -67,8 +70,9 @@ async function recordVersion(o: {
     if (!res.ok || errs.length > 0) return { error: await refused(b, "The write was refused", errs.map((x) => `${x.field}: ${x.message}`).join("; ") || res.status), pending: false };
   }
   o.say("Checking in…");
-  let cin = await timed(checkInFile(o.site, o.serverUrl, o.comment, false), "Check-in");
-  if (!cin.ok && /minor/i.test(spErrorText(cin.status))) cin = await timed(checkInFile(o.site, o.serverUrl, o.comment, true), "Check-in");
+  const checkIn = (major: boolean) => timed(checkInStamped({ site: o.site, listId: o.listId, itemId: o.itemId, serverUrl: o.serverUrl, comment: o.comment, words: o.words, major }), "Check-in");
+  let cin = await checkIn(false);
+  if (!cin.ok && /minor/i.test(spErrorText(cin.status))) cin = await checkIn(true);
   if (!cin.ok && !/not checked out/i.test(spErrorText(cin.status))) return { error: await refused(b, "Check-in was refused", cin.status), pending: false };
   b.took = false;
   if (o.readerFacing) {
@@ -171,7 +175,8 @@ export function openRename(opts: RenameOpts): void {
     const newName = next();
     const origin = new URL(site).origin;
     const newUrl = `${dirOf(row.serverUrl)}/${newName}`;
-    // what the item holds now: its Title and its Prior names
+    // what the item holds now: its Prior names (its Title is written
+    // from the new name by the check-in, versionStamp.ts)
     say("Reading the document…");
     const item = await timed(fetchListItem(site, row.listId, row.id), "The read");
     const data = (item.data ?? {}) as Record<string, unknown>;
@@ -186,8 +191,6 @@ export function openRename(opts: RenameOpts): void {
       return;
     }
     const formValues: { FieldName: string; FieldValue: string }[] = [];
-    const title = item.ok ? titleAfter(str("Title"), row.name, newName) : "";
-    if (title !== "") formValues.push({ FieldName: "Title", FieldValue: title });
     if (opts.priorNames.internal !== "" && item.ok) {
       formValues.push({ FieldName: opts.priorNames.internal, FieldValue: priorNamesAfter(str(opts.priorNames.internal), row.name, opts.priorNames.singleLine ? 255 : 0) });
     }
@@ -198,6 +201,7 @@ export function openRename(opts: RenameOpts): void {
       serverUrl: newUrl,
       formValues,
       comment: renameComment(row.name, newName, opts.actor, reason.value),
+      words: reason.value,
       readerFacing: opts.readerFacing,
       say,
     });
@@ -304,6 +308,7 @@ export function openCorrectDate(opts: CorrectDateOpts): void {
       serverUrl: row.serverUrl,
       formValues,
       comment: dateComment(opts.label, opts.presentYmd, ymd, review, opts.actor, reason.value),
+      words: reason.value,
       // only offered on approved, superseded and obsolete documents
       readerFacing: true,
       say,

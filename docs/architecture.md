@@ -2173,6 +2173,21 @@ conditional access all apply. The important roads:
   asks SharePoint by name and keeps the rows whose term id it picked
   (`matchesTermFilters`, `docs/filterModel.ts`).
   A refused step aborts before the check-in; nothing half-lands.
+- **The version inside the document** (2026-12-30): a Word quick part cannot
+  show SharePoint's own version number, so every check-in the app makes
+  is `checkInStamped` (`docs/versionStamp.ts`; rules in
+  `versionStampModel.ts`). Under the check-out it reads the file's
+  number and name, writes the column whose role is `dmsVersion`
+  ("3.1 (words a person typed)", 255 characters) and `Title` (the file's
+  name without its extension), then checks in. The number is worked out
+  from what the file reads WHILE CHECKED OUT, which counts the check-out
+  (`nextVersion`; the write probe's "The number under a check-out"). A
+  refused stamp never stops the check-in: the person is told, and the
+  health report lists the document (`stampDiffers`), as it does one
+  checked in outside the app. An ingestion library's files are stamped
+  where they land. Documents made before this get theirs at their next
+  version. Known: Word for the web's edit view shows the old value until
+  a save in desktop Word; its reading view and the PDF are right.
 - **Text in an address** (2026-12-06, issue review 2026-12-06):
   `spAddr` (`shared/sp/address.ts`) is the ONE rule for a name, a path
   or a search word placed between the quotes of a SharePoint address —

@@ -9,6 +9,7 @@
 
 import { FeaturedMap, parseFeatured, TermPick } from "./filterModel";
 import { parseSourceTypes, serializeSourceTypes } from "./sourceDownload";
+import { stampDiffers } from "./versionStampModel";
 
 export type LibraryType = "standard" | "record" | "working" | "revision" | "template" | "ingestion";
 
@@ -64,6 +65,9 @@ export const COLUMN_ROLES: { key: string; label: string }[] = [
   { key: "ackRequired", label: "Acknowledgement required" },
   { key: "reviewCadence", label: "Review cadence (months)" },
   { key: "retainUntil", label: "Retain until" },
+  // written by the app before each check-in, for a Word quick part
+  // (versionStamp.ts); a single line of text
+  { key: "dmsVersion", label: "DMS Version" },
 ];
 
 const ROLE_KEYS = new Set(COLUMN_ROLES.map((r) => r.key));
@@ -1794,6 +1798,7 @@ const ROLE_BY_INTERNAL: Record<string, string> = {
   DMSAcknowledgementRequired: "ackRequired",
   DMSReviewCadenceMonths: "reviewCadence",
   DMSRetainUntil: "retainUntil",
+  DMSVersion: "dmsVersion",
 };
 
 export function suggestRoles(cols: ColumnConfig[]): ColumnConfig[] {
@@ -3346,6 +3351,10 @@ export interface ControlDoc {
    *  (docs/publishState.ts `unpublishedRow`; issue review 2026-12-21,
    *  issue 3). Absent = no sign of it. */
   unpublished?: boolean;
+  /** What DMS Version holds, and the version the document is at (absent =
+   *  the library has no such column). */
+  stamp?: string;
+  version?: string;
   /** The document's uniqueId GUID ("" = the feed did not carry it). */
   uniqueId: string;
   /** Parsed links (L1). Empty for none — and ALSO for a value the
@@ -3444,6 +3453,17 @@ export function controlHealth(
     "Approved here, not published in SharePoint",
     "Readers still see the previous version. Open the document and press Publish now; its owner, its approvers and a document controller can.",
     controlled.filter((d) => d.unpublished === true)
+  );
+
+  // a check-in made in Word or on the SharePoint site does not stamp
+  // (Ben, 2026-12-30). One checked out now is between two versions
+  add(
+    "stampDiffers",
+    "warn",
+    "DMS Version does not match the version",
+    "The number inside these documents is not the version they are at. They were checked in outside LeanBoard. " +
+      "The next step on each one in LeanBoard corrects it.",
+    docs.filter((d) => d.checkedOutTo === "" && stampDiffers(d.stamp ?? "", d.version ?? ""))
   );
 
   if (roles.owner) {
@@ -3956,6 +3976,10 @@ export function isDateField(f: SpField): boolean {
 
 /** The columns the date model owns — never offered as form editors. */
 export const SYSTEM_DATE_ROLES = new Set(["effectiveDate", "nextReviewDate", "reviewCadence"]);
+
+/** The columns the app writes at EVERY check-in (versionStamp.ts), so no
+ *  form offers them and none is "a required column nobody collects". */
+export const isStamped = (internal: string, role: string): boolean => internal === "Title" || role === "dmsVersion";
 
 /** When neither the importance mapping nor the document's own cadence
  *  column answers. */

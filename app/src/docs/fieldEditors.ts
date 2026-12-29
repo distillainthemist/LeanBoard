@@ -11,6 +11,7 @@ import { mountTermCascade } from "../../../shared/ui/termCascade";
 import { clear, el } from "../../../shared/ui/dom";
 import {
   AddFieldValue,
+  isStamped,
   SYSTEM_DATE_ROLES,
   SiteColumn,
   SpField,
@@ -227,6 +228,8 @@ export function buildFieldEditors(opts: FieldEditorOpts): BuiltEditor[] {
     // effective date stamps at approve/review, cadence follows
     // importance, review date is always derived — none is a form field
     if (!opts.includeSystemDates && SYSTEM_DATE_ROLES.has(dictBy.get(internal)?.role ?? "")) continue;
+    // Title and DMS Version are written at every check-in
+    if (isStamped(internal, dictBy.get(internal)?.role ?? "")) continue;
     // linked documents are managed by the links editor (relationships
     // L1) — a raw-JSON textarea would invite corruption
     if (dictBy.get(internal)?.role === "linkedDocuments") continue;

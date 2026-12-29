@@ -62,17 +62,6 @@ export function priorNamesAfter(existing: string, oldName: string, max = 0): str
   return kept.join("; ");
 }
 
-/** Where the Title held the old name (with or without its file type)
- *  it follows the rename; anything else is somebody's own title and is
- *  left. "" = leave the Title alone. */
-export function titleAfter(title: string, oldName: string, newName: string): string {
-  const t = title.trim().toLowerCase();
-  if (t === "") return "";
-  if (t === oldName.toLowerCase()) return newName;
-  if (t === splitName(oldName).stem.toLowerCase()) return splitName(newName).stem;
-  return "";
-}
-
 const real = (ymd: string): boolean => {
   const m = /^(\d{4})-(\d{2})-(\d{2})$/.exec(ymd);
   if (m === null) return false;

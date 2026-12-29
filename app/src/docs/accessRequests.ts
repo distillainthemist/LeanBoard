@@ -25,7 +25,6 @@ import { attachNotifyPanel } from "./notifyPanel";
 import { DocRow } from "./rows";
 import {
   addSiteGroupUser,
-  checkInFile,
   checkOutFile,
   fetchFieldSchema,
   fetchSiteGroupByName,
@@ -33,6 +32,7 @@ import {
   removeSiteGroupUser,
   validateUpdateListItem,
 } from "./sp";
+import { checkInStamped } from "./versionStamp";
 import { appDocsConfig } from "./docsStore";
 
 // one source of truth with the library reads that must SKIP this row
@@ -475,12 +475,16 @@ export function openApproveRequest(opts: ApproveRequestOpts): void {
 
     status.textContent = "Checking in…";
     const cin = await timedSp(
-      checkInFile(
+      checkInStamped({
         site,
-        row.serverUrl,
-        `Edit access granted to ${request.who.name} by ${opts.actorName} — ${request.reason}`,
-        false
-      ),
+        listId: row.listId,
+        itemId: row.id,
+        serverUrl: row.serverUrl,
+        comment: `Edit access granted to ${request.who.name} by ${opts.actorName} — ${request.reason}`,
+        // the reason is about the access, not about this version
+        words: "",
+        major: false,
+      }),
       "Check-in"
     );
     if (!cin.ok && !/not checked out/i.test(spErrorText(cin.status))) {
@@ -614,12 +618,15 @@ export async function endOwnGrant(opts: {
     }) — the owner can Revoke it.`;
   }
   const cin = await timedSp(
-    checkInFile(
+    checkInStamped({
       site,
-      row.serverUrl,
-      opts.comment ?? `Edit access ended — check-out discarded by ${opts.myName}`,
-      false
-    ),
+      listId: row.listId,
+      itemId: row.id,
+      serverUrl: row.serverUrl,
+      comment: opts.comment ?? `Edit access ended — check-out discarded by ${opts.myName}`,
+      words: "",
+      major: false,
+    }),
     "Check-in"
   );
   if (!cin.ok && !/not checked out/i.test(spErrorText(cin.status))) {
@@ -711,7 +718,7 @@ export function openRevokeAccess(opts: RevokeAccessOpts): void {
     }
     status.textContent = "Checking in…";
     const cin = await timedSp(
-      checkInFile(site, row.serverUrl, `Edit access revoked by ${opts.actorName}`, false),
+      checkInStamped({ site, listId: row.listId, itemId: row.id, serverUrl: row.serverUrl, comment: `Edit access revoked by ${opts.actorName}`, words: "", major: false }),
       "Check-in"
     );
     if (!cin.ok && !/not checked out/i.test(spErrorText(cin.status))) {

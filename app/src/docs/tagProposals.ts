@@ -172,7 +172,7 @@ export async function mintTag(site: string, setId: string, label: string): Promi
 async function applyTagToDocument(p: TagProposal, tagsInternal: string, term: { label: string; termId: string }): Promise<string> {
   if (tagsInternal === "" || p.docUid === "" || p.docListId === "") return "";
   const site = p.docSite;
-  const { fetchListItem, connectorPatchItem, checkOutFile, checkInFile, fetchFileItemId } = await import("./sp");
+  const { fetchListItem, connectorPatchItem, checkOutFile, fetchFileItemId } = await import("./sp");
   const { spErrorText } = await import("./model");
   const { spRequest } = await import("./sp");
   // the item by its unique id: id, server-relative url, current tags
@@ -191,7 +191,8 @@ async function applyTagToDocument(p: TagProposal, tagsInternal: string, term: { 
     const out = await checkOutFile(site, fileRef);
     if (!out.ok && !/already checked out/i.test(spErrorText(out.status))) return `check-out refused: ${spErrorText(out.status).slice(0, 120)}`;
     w = await connectorPatchItem(site, p.docListId, itemId, { [tagsInternal]: value });
-    const ci = await checkInFile(site, fileRef, `Tag "${term.label}" added (proposal approved)`, false);
+    const { checkInStamped } = await import("./versionStamp");
+    const ci = await checkInStamped({ site, listId: p.docListId, itemId, serverUrl: fileRef, comment: `Tag "${term.label}" added (proposal approved)`, words: "", major: false });
     if (!ci.ok) return `the tag was written but the check-in was refused: ${spErrorText(ci.status).slice(0, 120)}`;
   }
   void fetchListItem;

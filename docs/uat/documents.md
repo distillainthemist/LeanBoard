@@ -1141,7 +1141,7 @@ steps:
 4. Read the register, the document's history and its properties.
 5. Open the two links made before the rename.
 6. Try "Rename…" on a document in review, and on one checked out.
-expected: step 1 "Rename…" is offered to a controller only; step 2 the name is in a box with the file type beside it, fixed; the button is greyed with its reason — "That is the name it has.", "A name cannot hold :"; a name already in the folder is refused when pressed: "Nothing was changed. “<name>” is already in this folder."; step 3 the dialog closes and the status line reads "Renamed to “<new name>”."; step 4 the register shows the new name; the history has a new version, published, whose comment reads "Renamed from “A” to “B” by <you>. Reason: <reason>"; where the library has Prior names the old name is in it, and the Title follows where it held the old name; step 5 both links still open the document; step 6 neither is offered Rename. Known: a link copied from SharePoint's own address bar before the rename stops working
+expected: step 1 "Rename…" is offered to a controller only; step 2 the name is in a box with the file type beside it, fixed; the button is greyed with its reason — "That is the name it has.", "A name cannot hold :"; a name already in the folder is refused when pressed: "Nothing was changed. “<name>” is already in this folder."; step 3 the dialog closes and the status line reads "Renamed to “<new name>”."; step 4 the register shows the new name; the history has a new version, published, whose comment reads "Renamed from “A” to “B” by <you>. Reason: <reason>"; where the library has Prior names the old name is in it, and the Title is the new name without its file type, whatever it held before; step 5 both links still open the document; step 6 neither is offered Rename. Known: a link copied from SharePoint's own address bar before the rename stops working
 
 ### UAT-DOC-113 — Correct the effective date
 persona: controller
@@ -1769,3 +1769,36 @@ steps:
 1. Press Tab until a row has a ring round it. Press Tab twice more.
 2. Press Enter.
 expected: step 1 the ring goes down the rows one at a time; step 2 the document of that row opens, as a press on it does
+
+### UAT-DOC-163 — Each version writes its number and its words into the document
+persona: owner
+modules: docs/versionStamp.ts docs/versionStampModel.ts docs/lifecycleCmds.ts docs/editProperties.ts
+preconditions: the standards library has a single line of text column whose use is "DMS Version" (Settings → Documents → Document columns); an approved Word document in it that shows the column through a quick part
+steps:
+1. Start a revision. Check it in from the app as a minor version, with the comment "New step 4". Read DMS Version and the version in the document's properties.
+2. Take it through review to Approve, and type "Annual review" as you approve.
+3. Open the document in LeanBoard, without opening it in Word. Read its version line.
+4. Choose "Edit properties…", change one, leave the comment as it opens, and Save.
+5. Do it again with a comment of your own.
+6. Open the version history.
+expected: step 1 DMS Version reads the new number and "(New step 4)", the number the register shows; step 2 it reads the new whole number and "(Annual review)", without "Approved by"; step 3 the document shows the same words; step 4 the number alone; step 5 the number and your comment; step 6 each version keeps its full comment. Known: Word for the web shows the old value while EDITING, until the file is saved in desktop Word; its reading view and the PDF are right
+
+### UAT-DOC-164 — The Title is the file's name
+persona: controller
+modules: docs/versionStamp.ts docs/controllerCmds.ts docs/fieldEditors.ts
+preconditions: a document whose Title in SharePoint is not its file name
+steps:
+1. Open "Edit properties…". Look for Title and for DMS Version.
+2. Change a property and Save. Read the Title in SharePoint.
+3. Choose "Rename…", give a new name and a reason. Read the Title and DMS Version.
+expected: step 1 neither is in the form: the app writes them; step 2 the Title is the file's name without its file type; step 3 the Title is the new name, and DMS Version is the new number with the reason in brackets
+
+### UAT-DOC-165 — A document whose stamp is not its version is listed
+persona: controller
+modules: docs/healthReport.ts docs/model.ts docs/versionStampModel.ts
+preconditions: a document stamped by the app; another never stamped
+steps:
+1. On the SharePoint site, check the first one out and in again.
+2. Run the document health report.
+3. Change a property of it in LeanBoard, then run the report again.
+expected: step 2 "DMS Version does not match the version" names the first document and not the one never stamped; step 3 it is gone

@@ -11,7 +11,9 @@ import { clear, el } from "../../../shared/ui/dom";
 import { openDialog } from "../../../shared/ui/dialog";
 import { poolPeopleSource, reviewerPeopleSource } from "./accessGates";
 import { docPeopleBox, landed } from "./peopleField";
-import { checkInFile, checkOutFile, fetchListModeration, validateUpdateListItem } from "./sp";
+import { publishReaderFacing } from "./publish";
+import { checkOutFile, fetchListModeration, validateUpdateListItem } from "./sp";
+import { checkInStamped, notStampedWords } from "./versionStamp";
 import { spErrorText, validateItemErrors } from "./model";
 
 export interface ReassignDoc {
@@ -189,7 +191,7 @@ export function openReplacePerson(opts: {
       const err = await replaceOn(d, from, dest);
       if (err === "") {
         changed++;
-        row.appendChild(el("span", "app-field-hint", " · ✓ replaced"));
+        row.appendChild(el("span", "app-field-hint", ` · ✓ replaced${stampNote !== "" ? `. ${stampNote}` : ""}`));
       } else {
         failed++;
         row.appendChild(el("span", "app-field-hint app-docs-addstatus-warn", ` · ${err}`));
@@ -201,7 +203,10 @@ export function openReplacePerson(opts: {
     goBtn.style.display = "none";
   };
 
+  /** Said beside the document just replaced on; "" = nothing to say. */
+  let stampNote = "";
   const replaceOn = async (d: ReassignDoc, from: string, dest: { email: string; name: string }): Promise<string> => {
+    stampNote = "";
     const formValues: { FieldName: string; FieldValue: string }[] = [];
     for (const p of d.people) {
       if (!roles.has(p.role) || !p.emails.includes(from)) continue;
@@ -218,13 +223,17 @@ export function openReplacePerson(opts: {
     if (!res.ok || errs.length > 0) {
       return `write refused: ${(errs.map((x) => `${x.field}: ${x.message}`).join("; ") || spErrorText(res.status)).slice(0, 160)} (left checked out)`;
     }
-    const cin = await checkInFile(opts.site, d.serverUrl, `Role reassigned: ${from} → ${dest.email}`, false);
+    const comment = `Role reassigned: ${from} → ${dest.email}`;
+    const cin = await checkInStamped({ site: opts.site, listId: d.listId, itemId: d.itemId, serverUrl: d.serverUrl, comment, words: "", major: false, quiet: true });
     if (!cin.ok && !/not checked out/i.test(spErrorText(cin.status))) return `check-in refused: ${spErrorText(cin.status).slice(0, 120)}`;
     if (d.readerFacing && (await moderated(d.listId))) {
-      const pub = await validateUpdateListItem(opts.site, d.listId, d.itemId, [{ FieldName: "_ModerationStatus", FieldValue: "0" }], false);
-      const perrs = validateItemErrors(pub.data);
-      if (!pub.ok || perrs.length > 0) return "replaced, but the publish was refused — it awaits content approval";
+      // the Approve road every other step takes: the forms engine made a
+      // second, major version with no comment, and the number just
+      // stamped was then one behind (2026-12-30)
+      const pub = await publishReaderFacing(opts.site, d.listId, d.itemId, d.serverUrl, comment);
+      if (!pub.ok) return `replaced, but the publish was refused — it awaits content approval (${pub.status.slice(0, 160)})`;
     }
+    stampNote = cin.stamp !== "" ? notStampedWords(cin.stamp) : "";
     return "";
   };
 }

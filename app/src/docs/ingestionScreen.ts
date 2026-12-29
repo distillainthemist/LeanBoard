@@ -76,6 +76,7 @@ import {
   recycleFolder,
   validateUpdateListItem,
 } from "./sp";
+import { checkInStamped, notStampedWords } from "./versionStamp";
 import { buildFieldEditors, editorKind } from "./fieldEditors";
 import { POOL_ROLES } from "./accessGates";
 import type { ParsedSheet, SheetColumn, SheetFile } from "./sheetRoundTrip";
@@ -234,6 +235,7 @@ async function writeValues(site: string, listId: string, row: DocRow, values: Ad
   if (!out.ok && !/already checked out|checked out to you/i.test(spErrorText(out.status))) return `check-out refused: ${spErrorText(out.status)}`;
   const err = await writeDirect(site, listId, row, formValues, patch);
   if (err !== "") return err;
+  // in the ingestion library itself: a file is stamped where it lands
   const ci = await checkInFile(site, row.serverUrl, comment, true);
   if (!ci.ok && !/not checked out/i.test(spErrorText(ci.status))) return `check-in refused: ${spErrorText(ci.status)}`;
   return "";
@@ -1952,7 +1954,9 @@ export function openIngestionTask(o: IngestionScreenOpts): () => void {
             refuse(`Copied, but ${bracketErr} — the draft is checked out in ${libName(dest)}; finish or discard it there`);
             return;
           }
-          const ci = await sp(() => checkInFile(ctx.site, destUrl, ingestComment(task.name, by), land.publish));
+          const ci = await sp(() =>
+            checkInStamped({ site: ctx.site, listId: dest.listId, itemId, serverUrl: destUrl, comment: ingestComment(task.name, by), words: "", major: land.publish, quiet: true })
+          );
           if (!ci.ok) {
             refuse(`Copied, but the ${land.publish ? "major" : "minor"} check-in was refused: ${spErrorText(ci.status)}`);
             return;
@@ -1966,7 +1970,8 @@ export function openIngestionTask(o: IngestionScreenOpts): () => void {
             }
           }
           const gone = await sp(() => recycleFile(ctx.site, row.serverUrl));
-          log(row.name, "moved", gone.ok ? destUrl : `${destUrl} (the source copy could not be recycled: ${spErrorText(gone.status)})`);
+          const moved = gone.ok ? destUrl : `${destUrl} (the source copy could not be recycled: ${spErrorText(gone.status)})`;
+          log(row.name, "moved", ci.stamp === "" ? moved : `${moved} (${notStampedWords(ci.stamp)})`);
         };
         await pool(ready, IN_FLIGHT, async (row) => {
           try {

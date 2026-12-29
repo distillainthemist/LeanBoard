@@ -11,7 +11,7 @@ Ben: a column, DMS Version, that a Word quick part can show: on every
 minor or major version, "stamped prior to publishing with the new
 (incoming version number), and the version comments from the owner in
 brackets"; and Title = the file's name without its extension. REVIEWED,
-THE FIVE DECISIONS MADE (below), NOTHING BUILT. What the code showed:
+THE FIVE DECISIONS MADE (below), BUILT 2026-12-30, in test. What the code showed:
 
 - The number can be known before the check-in: a minor is X.(Y+1), a
   major (X+1).0, and an approved minor keeps its number (the Approve
@@ -55,6 +55,23 @@ Desktop Word was not reported, nor what the register's Version reads
 before and after a check-out. BUILDING.
 TO CONFIRM: a quick part is probably tied to the SITE its column came
 from, so a template made on dev may show nothing in production.
+
+**As built (2026-12-30).** `checkInStamped` (`docs/versionStamp.ts`) in all
+ten files; the role "DMS Version"; the health finding; the role
+reassignment now publishes by the Approve road, because the forms road
+made a second, major version with no comment. Decided while building, to
+be said to Ben: a refused stamp does not stop the check-in (the person is
+told); the reason for an EDIT-ACCESS grant is not put on the document, it
+is about the access; files are not stamped inside an ingestion library;
+Title is written in every other library, DMS Version only where the
+column has its use. The use is chosen by hand in Settings.
+
+| # | Test | Result |
+|---|---|---|
+| 1 | The column's use, and the write test's two number lines | open |
+| 2 | A revision to approval (UAT-DOC-163) | open |
+| 3 | Properties, rename, Title (UAT-DOC-163, UAT-DOC-164) | open |
+| 4 | The health report (UAT-DOC-165) | open |
 
 ## Released in v0.117.0 (2026-12-30)
 

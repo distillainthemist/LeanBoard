@@ -14,15 +14,16 @@
 import { clear, el } from "../../../shared/ui/dom";
 import { openDialog } from "../../../shared/ui/dialog";
 import { DocLibrary } from "./docsStore";
-import { AddFieldValue, LifecycleStage, SiteColumn, SpField, spErrorText, splitAddWrites, todayYmd, validateItemErrors } from "./model";
+import { AddFieldValue, LifecycleStage, SiteColumn, SpField, spErrorText, splitAddWrites, todayYmd, validateItemErrors, isStamped } from "./model";
 import { DocRow } from "./rows";
 import { BuiltEditor, buildFieldEditors, editorKind } from "./fieldEditors";
 import { loadLibraryFields } from "./libraryFields";
 import { savedTerms } from "./ingestionModel";
 import { retryThrottled } from "./ingestionRun";
 import { newBracket, refused } from "./bracket";
+import { checkInStamped, notStampedWords } from "./versionStamp";
 import { dayWords } from "./controllerCmdsModel";
-import { cachedTermPaths, checkInFile, checkOutFile, connectorPatchItem, fetchListModeration, validateUpdateListItem } from "./sp";
+import { cachedTermPaths, checkOutFile, connectorPatchItem, fetchListModeration, validateUpdateListItem } from "./sp";
 import {
   BulkChange,
   BulkDoc,
@@ -501,7 +502,7 @@ export function openBulkChange(opts: BulkChangeOpts): void {
   /** One document: "" when it landed, else what was refused (the
    *  check-out it took already given back). `warn` = it landed, with
    *  something to know. */
-  const changeOne = async (p: DocPlan, comment: string): Promise<{ error: string; warn: string }> => {
+  const changeOne = async (p: DocPlan, comment: string, words: string): Promise<{ error: string; warn: string }> => {
     const d = p.doc;
     const b = newBracket(site, d.serverUrl);
     const out = await rt(() => checkOutFile(site, d.serverUrl));
@@ -523,18 +524,20 @@ export function openBulkChange(opts: BulkChangeOpts): void {
       const res = await rt(() => connectorPatchItem(site, d.listId, d.id, patch));
       if (!res.ok) return { error: await refused(b, "The term write was refused", res.status), warn: "" };
     }
-    let cin = await rt(() => checkInFile(site, d.serverUrl, comment, false));
+    const checkIn = (major: boolean) => rt(() => checkInStamped({ site, listId: d.listId, itemId: d.id, serverUrl: d.serverUrl, comment, words, major, quiet: true }));
+    let cin = await checkIn(false);
     // a library with major versions only refuses a minor check-in; the
     // same check-in as a major is what it means there
-    if (!cin.ok && /minor/i.test(spErrorText(cin.status))) cin = await rt(() => checkInFile(site, d.serverUrl, comment, true));
+    if (!cin.ok && /minor/i.test(spErrorText(cin.status))) cin = await checkIn(true);
     if (!cin.ok && !/not checked out/i.test(spErrorText(cin.status))) return { error: await refused(b, "Check-in was refused", cin.status), warn: "" };
     b.took = false;
+    const stampWarn = cin.stamp !== "" ? notStampedWords(cin.stamp) : "";
     if (p.readerFacing && (await isModerated(d.listId))) {
       const { publishReaderFacing } = await import("./publish");
       const pub = await publishReaderFacing(site, d.listId, d.id, d.serverUrl, comment);
       if (!pub.ok) return { error: "", warn: "Saved, but content approval is still pending: readers see the old value until a controller approves it in SharePoint." };
     }
-    return { error: "", warn: "" };
+    return { error: "", warn: stampWarn };
   };
 
   const run = async () => {
@@ -557,7 +560,7 @@ export function openBulkChange(opts: BulkChangeOpts): void {
       if (cell) cell.textContent = "Changing…";
       let res: { error: string; warn: string };
       try {
-        res = await changeOne(p, commentFor(p, reason.value, opts.actor));
+        res = await changeOne(p, commentFor(p, reason.value, opts.actor), reason.value);
       } catch (e) {
         res = { error: e instanceof Error ? e.message : String(e), warn: "" };
       }
@@ -610,7 +613,7 @@ export function openBulkChange(opts: BulkChangeOpts): void {
       offered.set(lib.listId, opts.offeredFor(lib));
     }
     for (const [internal, col] of opts.dictBy) {
-      if (NEVER.has(col.role)) continue;
+      if (NEVER.has(col.role) || isStamped(internal, col.role)) continue;
       for (const lib of opts.libs) {
         if (!lib.config.columns.some((c) => c.internal === internal && c.available)) continue;
         // only what the form shows for this library's type

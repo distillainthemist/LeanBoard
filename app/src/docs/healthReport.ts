@@ -29,7 +29,7 @@ import {
 import { DocLibrary } from "./docsStore";
 import { renderListPage } from "./data";
 import { fetchRegionalSettings } from "./sp";
-import { fileKindOf, DocRow, buildRenderViewXml, formatDayMonthYear } from "./rows";
+import { fileKindOf, DocRow, buildRenderViewXml, formatDayMonthYear, VERSION_FIELD } from "./rows";
 import { toCsv } from "./views";
 
 export interface ControlHealthOpts {
@@ -153,6 +153,7 @@ export function openControlHealth(opts: ControlHealthOpts): void {
         links: libRole("linkedDocuments", opts.roles.links),
         regulator: libRole("regulatorApproved", opts.roles.regulator),
       };
+      const stampCol = libRole("dmsVersion", "");
       const approversCol = libRole("approvers", "");
       const reviewersCol = libRole("reviewers", "");
       const wanted = [
@@ -166,6 +167,7 @@ export function openControlHealth(opts: ControlHealthOpts): void {
         roles.regulator,
         approversCol,
         reviewersCol,
+        stampCol,
       ].filter((f) => f !== "" && carried.has(f));
       /** The review date: the ISO twin first, else the display text read
        *  in the site's locale, else nothing — and which it was. */
@@ -184,7 +186,7 @@ export function openControlHealth(opts: ControlHealthOpts): void {
         return names.length === 0 && emails.length === 0 ? null : { role, col, names, emails };
       };
       const viewXml = buildRenderViewXml({
-        fields: [...wanted, "CheckoutUser"],
+        fields: [...wanted, "CheckoutUser", ...(stampCol !== "" ? [VERSION_FIELD] : [])],
         rowLimit: 100,
       });
       let next = "";
@@ -223,6 +225,7 @@ export function openControlHealth(opts: ControlHealthOpts): void {
             ...reviewOf(row, roles.review, localeId),
             checkedOutTo: row.checkoutName ?? "",
             unpublished: unpublishedRow(opts.stageOf(row), row.values["_ModerationStatus"] ?? ""),
+            ...(stampCol !== "" ? { stamp: row.values[stampCol] ?? "", version: row.values[VERSION_FIELD] ?? "" } : {}),
             uniqueId: row.uniqueId ?? "",
             // a feed-clipped JSON parses to null → [] — checks may
             // MISS on huge link lists, never false-positive

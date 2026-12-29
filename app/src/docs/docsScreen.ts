@@ -94,7 +94,6 @@ import { tickTree } from "./tickTree";
 import {
   TermNode,
   TermWalk,
-  checkInFile,
   checkOutFile,
   fetchFileInfo,
   fetchLibraries,
@@ -5673,7 +5672,8 @@ export function mountDocs(
           await staleNotice(row, "Check-in");
           return;
         }
-        const res = await checkInFile(app.siteUrl, row.serverUrl, text, major);
+        const { checkInStamped } = await import("./versionStamp");
+        const res = await checkInStamped({ site: app.siteUrl, listId: row.listId, itemId: row.id, serverUrl: row.serverUrl, comment: text, words: text, major });
         if (!res.ok) {
           commandFailed("Check-in", res.status);
           return;

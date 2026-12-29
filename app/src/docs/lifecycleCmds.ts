@@ -38,7 +38,6 @@ import { newBracket, refused } from "./bracket";
 import { NO_SEATS, SeatOutcome, seatWords, waitingEmails } from "./reviewerSeatsModel";
 import { ApprovalStep, EVIDENCE_KIND, Person, behalfBase, behalfCard, evidenceParentId } from "./onBehalfModel";
 import {
-  checkInFile,
   checkOutFile,
   connectorPatchItem,
   fetchFileVersions,
@@ -49,6 +48,7 @@ import {
   undoCheckOut,
   validateUpdateListItem,
 } from "./sp";
+import { checkInStamped } from "./versionStamp";
 
 export interface LifecycleRunOpts {
   site: string;
@@ -737,7 +737,7 @@ export function openLifecycleCommand(opts: LifecycleRunOpts): void {
 
     status.textContent = "Checking in…";
     const cin = await timed(
-      checkInFile(site, row.serverUrl, comment, command.major),
+      checkInStamped({ site, listId: opts.listId, itemId: row.id, serverUrl: row.serverUrl, comment, words: note, major: command.major }),
       "Check-in"
     );
     if (!cin.ok && !/not checked out/i.test(spErrorText(cin.status))) {
@@ -1050,7 +1050,9 @@ export function openCancelRevision(opts: CancelRevisionOpts): void {
     }
     status.textContent = "Checking in…";
     const cin = await timed(
-      checkInFile(site, row.serverUrl, `Revision cancelled — restored v${majors[0]}`, true),
+      // the restore brought the old number back with the old content:
+      // the version it becomes is a new one, and is stamped as such
+      checkInStamped({ site, listId: opts.listId, itemId: row.id, serverUrl: row.serverUrl, comment: `Revision cancelled — restored v${majors[0]}`, words: "", major: true }),
       "Check-in"
     );
     if (!cin.ok) return fail("Restored, but the check-in was refused", cin.status);
@@ -1232,7 +1234,7 @@ export function openMarkReviewed(opts: MarkReviewedOpts): void {
     status.textContent = "Checking in…";
     const extra = note.value.trim();
     const comment = extra !== "" ? `Periodic review — no changes — ${extra}` : "Periodic review — no changes";
-    const cin = await timed(checkInFile(site, row.serverUrl, comment, false), "Check-in");
+    const cin = await timed(checkInStamped({ site, listId: opts.listId, itemId: row.id, serverUrl: row.serverUrl, comment, words: extra, major: false }), "Check-in");
     if (!cin.ok && !/not checked out/i.test(spErrorText(cin.status))) {
       return failIn("Check-in was refused", cin.status);
     }

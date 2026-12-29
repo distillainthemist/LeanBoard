@@ -812,6 +812,13 @@ workflow (the asset is replaced) and import again.
     button, the others under "Other controllers' tasks (n)".
     `canSeeTask` is NOT changed: every controller still sees every
     task, or a colleague's stalled run could not be ended.
+    THE CHECK-IN IS `checkInStamped` (`docs/versionStamp.ts`; Ben,
+    2026-12-30), never `checkInFile`: it writes DMS Version and Title first,
+    for a Word quick part. `words` is ONLY what a person typed about the
+    version (decision 1), never the app's own text and never an earlier
+    version's words; Title is ALWAYS the file's name without its
+    extension, so no form offers it. A refused stamp never stops a
+    check-in. `versionStamp.test.ts` scans for another road.
   - **The field interface and links.** `app/src/docs/fieldUi/`:
     `model.ts` is pure and a definition is self-contained, so the page
     reads ONE row before its list; `page.ts` runs over a `FieldSource`

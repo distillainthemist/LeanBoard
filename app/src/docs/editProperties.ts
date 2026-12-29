@@ -34,7 +34,6 @@ import { renderListPage } from "./data";
 import { BuiltEditor, EditorInitial, buildFieldEditors, editorKind, missingEditors, stillNeeded } from "./fieldEditors";
 import { loadLibraryFields } from "./libraryFields";
 import {
-  checkInFile,
   checkOutFile,
   connectorPatchItem,
   fetchFields,
@@ -42,6 +41,11 @@ import {
   fetchListModeration,
   validateUpdateListItem,
 } from "./sp";
+import { checkInStamped } from "./versionStamp";
+import { typedWords } from "./versionStampModel";
+
+/** What the check-in comment opens with: words nobody typed. */
+const PREFILLED = "Properties updated";
 
 export interface EditPropertiesOpts {
   site: string;
@@ -137,7 +141,7 @@ export function openEditProperties(opts: EditPropertiesOpts): void {
   if (!heldByMe) {
     comment = el("textarea", "app-input app-docs-cicomment") as HTMLTextAreaElement;
     comment.rows = 2;
-    comment.value = "Properties updated";
+    comment.value = PREFILLED;
     dlg.body.append(el("div", "app-field-label", "Check-in comment"), comment);
     comment.addEventListener("input", () => sync());
   }
@@ -457,14 +461,16 @@ export function openEditProperties(opts: EditPropertiesOpts): void {
 
     if (!heldByMe && comment !== null) {
       status.textContent = "Checking in…";
+      const checkIn = (text: string, major: boolean) =>
+        checkInStamped({ site, listId: row.listId, itemId: row.id, serverUrl: row.serverUrl, comment: text, words: typedWords(text, PREFILLED), major });
       let cin = await timed(
-        checkInFile(site, row.serverUrl, comment.value.trim(), false),
+        checkIn(comment.value.trim(), false),
         "Check-in"
       );
       // a major-only library (the ingestion library) may refuse a minor
       // check-in; the same check-in as a major is what it means there
       if (!cin.ok && opts.ingestion === true && /minor/i.test(spErrorText(cin.status))) {
-        cin = await timed(checkInFile(site, row.serverUrl, comment.value.trim(), true), "Check-in (major)");
+        cin = await timed(checkIn(comment.value.trim(), true), "Check-in (major)");
       }
       if (!cin.ok && !/not checked out/i.test(spErrorText(cin.status))) {
         return failIn("Check-in was refused", cin.status);
