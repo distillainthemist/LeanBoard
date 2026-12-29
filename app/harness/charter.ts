@@ -32,6 +32,9 @@ const log: string[] = [];
 (window as unknown as { values: typeof values; log: string[] }).values = values;
 (window as unknown as { log: string[] }).log = log;
 
+// ?slow=1500: a linked field's save takes that long to land, as the real
+// one does (the value itself is in memory at once)
+const lands = () => new Promise<void>((done) => setTimeout(done, Number(q.get("slow") ?? 0)));
 const binding: CanvasBinding = {
   get: (b) => (b === "title" ? "Reduce changeover on line 2" : b.startsWith("field:") ? plainFieldValue(def(b.slice(6)).kind, values[b.slice(6)]) : ""),
   canEdit: () => true,
@@ -48,6 +51,8 @@ const binding: CanvasBinding = {
     if (b === "title") return void log.push(`title=${String(next)}`);
     values[b.slice(6)] = encodeFieldValue(def(b.slice(6)).kind, next);
     log.push(`${b}=${values[b.slice(6)]}`);
+    await lands();
+    log.push(`${b} landed`);
   },
 };
 
@@ -66,9 +71,12 @@ const config: CanvasConfig = {
     f("w", "Delivery window", "field:window", 1, 1),
     f("co", "Coach", "field:coach", 1, 1),
     { ...f("free", "Notes (free rich text)", "", 1, 2) },
+    { ...f("n1", "First free line", "", 1, 1), type: "text" },
+    { ...f("n2", "Second free line", "", 1, 1), type: "text" },
   ],
 };
-const ed = new CanvasEditor(document.getElementById("c")!, { onChange: () => log.push("doc changed") });
+window.addEventListener("error", (e) => log.push(`ERROR ${e.message}`));
+const ed = new CanvasEditor(document.getElementById("c")!, { onChange: () => log.push("doc changed"), onSnapshot: (svg) => Object.assign(window, { picture: svg }) });
 ed.setConfig(config);
 ed.setPeople([{ whoId: "u1", who: "Jane Smith", initials: "JS" }, { whoId: "u2", who: "Sam Lee", initials: "SL" }]);
 ed.setBinding(binding);

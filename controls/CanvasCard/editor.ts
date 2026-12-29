@@ -44,6 +44,9 @@ import {
 import { CANVAS_CSS, CANVAS_STEP } from "./styles";
 import { fitScale } from "./fit";
 
+/** What ends a press. A right press may never report its own release. */
+const RELEASES = ["mouseup", "dragend", "contextmenu"] as const;
+
 export interface CanvasEditorCallbacks {
   onChange: (env: CanvasEnvelope) => void;
   onSnapshot?: (svgMarkup: string) => void;
@@ -102,6 +105,10 @@ export class CanvasEditor {
   private gridEl: HTMLElement | null = null;
   private readonly snapshots: SnapshotScheduler;
   private resizeObserver: ResizeObserver | null = null;
+  /** Fields whose box no longer shows what is held (see `repaint`). */
+  private readonly stale = new Set<string>();
+  /** The mouse is down: a press is half made. */
+  private pressing = false;
 
   constructor(
     host: HTMLElement,
@@ -122,8 +129,23 @@ export class CanvasEditor {
       this.resizeObserver = new ResizeObserver(() => this.applyNarrow());
       this.resizeObserver.observe(this.root);
     }
+    // the mouse, not the pointer: a finger's blur comes between the mouse
+    // events a browser makes for it, after the finger itself has lifted
+    document.addEventListener("mousedown", this.pressed, true);
+    for (const e of RELEASES) document.addEventListener(e, this.released, true);
+    window.addEventListener("blur", this.released);
     this.render();
   }
+
+  private readonly pressed = (): void => {
+    this.pressing = true;
+  };
+  /** After the click that a release makes. */
+  private readonly released = (): void => {
+    if (!this.pressing) return;
+    this.pressing = false;
+    setTimeout(() => this.repaint(), 0);
+  };
 
   setEnvelope(env: CanvasEnvelope): void {
     this.env = env;
@@ -220,6 +242,9 @@ export class CanvasEditor {
   destroy(): void {
     this.snapshots.cancel();
     if (this.resizeObserver) this.resizeObserver.disconnect();
+    document.removeEventListener("mousedown", this.pressed, true);
+    for (const e of RELEASES) document.removeEventListener(e, this.released, true);
+    window.removeEventListener("blur", this.released);
     this.root.remove();
   }
 
@@ -264,6 +289,51 @@ export class CanvasEditor {
     for (const o of overlays) this.root.appendChild(o);
   }
 
+  /**
+   * Show again only what changed (2026-12-29). A field left, or a linked
+   * one's save landing, used to draw the whole card: whoever had gone on to
+   * the next field lost the cursor, and the press that left a field was
+   * lost with the box it was made on. So a box with somebody typing in it
+   * is never touched, and nothing moves while a press is half made.
+   */
+  private repaint(...ids: string[]): void {
+    for (const id of ids) this.stale.add(id);
+    if (this.pressing || this.stale.size === 0) return;
+    if (this.designing() || !this.gridEl) return this.render();
+    const at = new Map(this.layout.placements.map((p) => [p.id, p]));
+    for (const box of Array.from(this.gridEl.querySelectorAll<HTMLElement>(":scope > [data-field-id]"))) {
+      const field = this.config.fields.find((f) => f.id === box.dataset.fieldId);
+      if (!field || !this.stale.has(field.id) || box.querySelector("[data-editing]") !== null) continue;
+      this.stale.delete(field.id);
+      box.replaceWith(this.renderField(field, at.get(field.id)));
+    }
+    this.paintBanner();
+    this.applyNarrow();
+  }
+
+  /** What is still to be filled in, over the grid. */
+  private paintBanner(): void {
+    const body = this.gridEl?.parentElement;
+    if (!body) return;
+    body.querySelector(":scope > .ltk-cv-banner")?.remove();
+    if (this.designing()) return;
+    const missing = missingRequired(this.config.fields, this.env.data.values);
+    if (missing.length === 0) return;
+    const banner = el("div", "ltk-cv-banner");
+    banner.appendChild(el("b", undefined, `${missing.length} to complete`));
+    banner.appendChild(document.createTextNode(` — ${missing.slice(0, 4).join(", ")}${missing.length > 4 ? "…" : ""}`));
+    body.prepend(banner);
+  }
+
+  /** A linked field was written: shown now, for the value is held at once,
+   *  and again when the save has ended, for a refused one is put back. Two
+   *  fields may show one thing, so every linked field is. */
+  private linkedSave(save: Promise<void>): void {
+    const linked = this.config.fields.filter((f) => f.bound !== "").map((f) => f.id);
+    this.repaint(...linked);
+    void save.then(() => this.repaint(...linked));
+  }
+
   /** Design mode without preview = the layout editor's own rendering. */
   private designing(): boolean {
     return this.designMode && !this.previewing;
@@ -271,6 +341,7 @@ export class CanvasEditor {
 
   private renderBody(): void {
     clear(this.root);
+    this.stale.clear();
     applyThemeVars(this.root, this.theme);
     if (this.readOnly) this.root.classList.add("ltk-readonly");
     else this.root.classList.remove("ltk-readonly");
@@ -288,18 +359,6 @@ export class CanvasEditor {
 
     const body = el("div", "ltk-cv-body");
     this.root.appendChild(body);
-
-    if (!this.designing()) {
-      const missing = missingRequired(this.config.fields, this.env.data.values);
-      if (missing.length > 0) {
-        const banner = el("div", "ltk-cv-banner");
-        banner.appendChild(el("b", undefined, `${missing.length} to complete`));
-        banner.appendChild(
-          document.createTextNode(` — ${missing.slice(0, 4).join(", ")}${missing.length > 4 ? "…" : ""}`)
-        );
-        body.appendChild(banner);
-      }
-    }
 
     const grid = el("div", "ltk-cv-grid");
     grid.style.gridTemplateColumns = `repeat(${this.config.cols}, 1fr)`;
@@ -358,6 +417,7 @@ export class CanvasEditor {
       });
       grid.appendChild(zone);
     }
+    this.paintBanner();
     this.applyNarrow();
   }
 
@@ -544,7 +604,7 @@ export class CanvasEditor {
               get: () => (v === "" ? undefined : v),
               set: (next) => {
                 const text = next === undefined ? "" : typeof next === "string" ? next : typeof next === "number" ? String(next) : typeof next === "object" && next !== null && "start" in next ? `${(next as { start: string }).start}` : String(next);
-                void b.set!(field.bound, text).then(() => this.render());
+                this.linkedSave(b.set!(field.bound, text));
               },
             })
           );
@@ -570,9 +630,7 @@ export class CanvasEditor {
       field: { ...field, type: t.type, options: t.options },
       port: {
         get: () => b.value!(field.bound),
-        set: (next) => {
-          void b.setValue!(field.bound, next).then(() => this.render());
-        },
+        set: (next) => this.linkedSave(b.setValue!(field.bound, next)),
       },
     };
   }
@@ -950,15 +1008,23 @@ export class CanvasEditor {
     area.classList.remove("ltk-cv-editable");
     const value = port.get();
 
+    let done = false;
     const finish = (commit: boolean, next: CanvasValue | undefined) => {
+      // once: Enter saves, and taking the box off the page then blurs it
+      if (done) return;
+      done = true;
       delete area.dataset.editing;
-      if (commit) {
-        port.set(next); // re-renders
-      } else {
-        area.classList.add("ltk-cv-editable");
-        this.paintDisplay(area, field, port.get(), port);
-        this.signpost(area);
-      }
+      if (commit) port.set(next); // shows it again
+      else this.repaint(field.id);
+    };
+    /** A picture made while somebody types shows what is held, not a box. */
+    const place = (editor: HTMLElement) => {
+      editor.setAttribute(SCREEN_ONLY, "");
+      const picture = el("div");
+      picture.setAttribute(PICTURE_ONLY, "");
+      picture.hidden = true;
+      this.paintDisplay(picture, field, value, null);
+      area.append(editor, picture);
     };
 
     const wireKeys = (input: HTMLElement, read: () => CanvasValue | undefined) => {
@@ -994,7 +1060,7 @@ export class CanvasEditor {
         cancelled = true;
         finish(false, undefined);
       });
-      area.appendChild(wrap);
+      place(wrap);
       ed.surface.focus();
       return;
     }
@@ -1007,7 +1073,7 @@ export class CanvasEditor {
         if (!cancelled) finish(true, read());
       });
       wireKeys(ta, read);
-      area.appendChild(ta);
+      place(ta);
       ta.focus();
       return;
     }
@@ -1039,7 +1105,7 @@ export class CanvasEditor {
       wireKeys(start, read);
       wireKeys(end, read);
       row.append(start, end);
-      area.appendChild(row);
+      place(row);
       start.focus();
       return;
     }
@@ -1076,7 +1142,7 @@ export class CanvasEditor {
       if (!cancelled) finish(true, read());
     });
     wireKeys(input, read);
-    area.appendChild(input);
+    place(input);
     input.focus();
   }
 
@@ -1147,12 +1213,8 @@ export class CanvasEditor {
   private commitValue(field: CanvasField, next: CanvasValue | undefined): void {
     if (next === undefined) delete this.env.data.values[field.id];
     else this.env.data.values[field.id] = next;
-    this.commit();
-  }
-
-  private commit(): void {
     this.env.meta.updated = nowIso();
-    this.render();
+    this.repaint(field.id);
     this.cb.onChange(this.env);
     this.snapshots.schedule();
   }

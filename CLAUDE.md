@@ -456,6 +456,13 @@ workflow (the asset is replaced) and import again.
   width). My floor of 2026-10-30 listed any wall with a column under
   288 px, so five or six columns never showed on a laptop. Never bring
   a width-per-column rule back: a small card is pressed to be read.
+- **A card people type in draws again only what changed** (2026-12-29). The
+  Canvas drew itself whole when one field was left or its save landed:
+  the next field lost its cursor, or the press on it. `repaint` in
+  `controls/CanvasCard/editor.ts`: a box being typed in is never touched,
+  and nothing is replaced between the mouse going down and its click.
+  Never call `render()` from a save that lands. A field open for typing
+  is `SCREEN_ONLY` with a `PICTURE_ONLY` twin.
 - **`BoardGrid.setTiles` is a no-op on unchanged input.** A tile
   mounted before its data existed (the charter binding loads after
   the first paint) keeps its first picture until

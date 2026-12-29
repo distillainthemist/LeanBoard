@@ -5,6 +5,18 @@ its decision date and enough context to pick it up cold. The phase plans
 (`leanboard-phase5-plan.md`, `leanboard-standard-documents-plan.md`)
 stay the design detail; this is the queue.
 
+## In hand: the Canvas keeps the cursor (Ben, 2026-12-29: "Yes, fix the Canvas cursor fault")
+
+Reproduced in `app/harness/charter.html?slow=1500` by real presses, and
+two more faults found with the same cause, a card drawn whole when one
+field changed: after a field that is not linked, the press on the next
+field was lost (two presses to go on); Enter in one threw the same
+`removeChild` error. BUILT 2026-12-29: only the field that changed is drawn
+again (`repaint`, `controls/CanvasCard/editor.ts`), never one being typed
+in, and nothing moves while the mouse is down. A picture made while
+somebody types holds the stored words. App-only. Seen in the harness, no
+errors; UAT-IMP-050 is Ben's to run.
+
 ## Released in v0.116.0 (2026-12-29)
 
 **Two people on one card.** SOLUTION-CARRYING: one table,
@@ -20,9 +32,6 @@ decisions and the test round are in the record below. What it LEFT:
 - **Production may go straight to this release:** its managed solution
   holds v0.115.0's table, columns and keys too. The checks owed under
   v0.115.0 and v0.113.0, below, still stand.
-- **Not fixed, recorded in the section below:** the Canvas redraws as a
-  linked field's save lands, and a person writing in another field loses
-  the cursor. Older than this work.
 - **Not decided:** the data review's step 3 (R3, R5, R7, S4, S5).
 
 ## Released in v0.115.0 (2026-12-29)
@@ -773,7 +782,8 @@ now says "others cannot see you here" after two refusals
 (`onUnseen`, `live/watch.ts`). It went out in v0.116.0 with its test
 in the suite, and nobody has seen it on a screen.
 
-**Found while looking, older than this work, not fixed:** on a Canvas, a
+**Found while looking, older than this work; FIXED 2026-12-29, after v0.116.0
+("To do" at the head of this file):** on a Canvas, a
 linked field's save redraws the card as it lands. A person who has gone
 on to write in another field by then loses the cursor, and the console
 shows a `removeChild` error (`controls/CanvasCard/editor.ts`, the two

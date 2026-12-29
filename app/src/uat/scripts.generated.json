@@ -10,6 +10,10 @@
    "date": "2026-12-29"
   },
   {
+   "tag": "v0.116.0",
+   "date": "2026-12-29"
+  },
+  {
    "tag": "v0.113.0",
    "date": "2026-12-24"
   },
@@ -8378,6 +8382,26 @@
        ],
        "expected": "step 1 the new words show in the second within about five seconds; step 2 the second says that both changed the description and gives both wordings; step 3 the first's words are back in both windows; step 4 the title on the charter follows",
        "hash": "e39b6304",
+       "changed": "2026-12-29"
+      },
+      {
+       "id": "UAT-IMP-050",
+       "title": "Going from field to field on a charter, without stopping",
+       "journey": "Journey — issue review 2026-12-21",
+       "persona": "lead",
+       "modules": [
+        "controls/CanvasCard/editor.ts"
+       ],
+       "preconditions": "an active initiative whose charter has at least two linked fields that take typing (the description and one more) and two fields that are not linked",
+       "steps": [
+        "Open the charter. Press into the description, add a word, then press straight into the other linked field and go on typing for five seconds.",
+        "Press out of it. Read both fields.",
+        "Press into an unlinked field, type a word, then press ONCE on the other unlinked field and type.",
+        "Type in an unlinked field and press Enter. Type in it again and press Escape.",
+        "Type in an unlinked field, press into the description and leave the cursor there for three seconds. Go back to the board and look at the charter's tile."
+       ],
+       "expected": "step 1 the cursor stays where you type, all through; step 2 both hold what you typed; step 3 the second field opens at the one press; step 4 Enter keeps the words, Escape puts back the ones before; step 5 the tile shows both fields' words, and no text box",
+       "hash": "0e916c5b",
        "changed": "2026-12-29"
       }
      ]

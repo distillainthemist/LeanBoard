@@ -314,3 +314,14 @@ describe("required", () => {
     ).toEqual([]);
   });
 });
+
+// The card drew itself whole as a linked field's save landed, and whoever
+// was typing in the next field lost the cursor (2026-12-29). The presses
+// themselves are UAT-IMP-050; this only stops the old road coming back.
+describe("a save that lands", () => {
+  it("draws the fields that changed, never the whole card", () => {
+    const [src] = Object.values(import.meta.glob("../../../controls/CanvasCard/editor.ts", { query: "?raw", import: "default", eager: true }) as Record<string, string>);
+    expect(src).not.toMatch(/\.then\(\(\) => this\.render\(\)\)/);
+    expect(src.match(/this\.linkedSave\(/g)?.length).toBe(2);
+  });
+});

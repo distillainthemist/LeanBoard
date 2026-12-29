@@ -576,3 +576,15 @@ steps:
 3. Press "Use theirs" in the second.
 4. Leave the charter open in the first. In the second, go to the initiative's Edit details and change its title there. Wait a minute.
 expected: step 1 the new words show in the second within about five seconds; step 2 the second says that both changed the description and gives both wordings; step 3 the first's words are back in both windows; step 4 the title on the charter follows
+
+### UAT-IMP-050 — Going from field to field on a charter, without stopping
+persona: lead
+modules: controls/CanvasCard/editor.ts
+preconditions: an active initiative whose charter has at least two linked fields that take typing (the description and one more) and two fields that are not linked
+steps:
+1. Open the charter. Press into the description, add a word, then press straight into the other linked field and go on typing for five seconds.
+2. Press out of it. Read both fields.
+3. Press into an unlinked field, type a word, then press ONCE on the other unlinked field and type.
+4. Type in an unlinked field and press Enter. Type in it again and press Escape.
+5. Type in an unlinked field, press into the description and leave the cursor there for three seconds. Go back to the board and look at the charter's tile.
+expected: step 1 the cursor stays where you type, all through; step 2 both hold what you typed; step 3 the second field opens at the one press; step 4 Enter keeps the words, Escape puts back the ones before; step 5 the tile shows both fields' words, and no text box
