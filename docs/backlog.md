@@ -181,7 +181,7 @@ records of 8 cards at 19 kB a card); production's own sizes are not known.
 | 3 | A board's layout, saved and refused (UAT-RIT-066) | Passed 2026-12-29 (Ben: "Pass next"; steps not stated one by one) |
 | 4 | A linked card and a roll-up (UAT-RIT-067) | Passed 2026-12-29 (Ben: "Pass next"; which of the two not stated) |
 | 5 | A setting changed is seen on the other tabs (UAT-SET-045) | Passed 2026-12-29 (Ben: "Pass next"; steps not stated one by one) |
-| 6 | Metrics read as before (UAT-IMP-047) | put to Ben 2026-12-29 |
+| 6 | Metrics read as before (UAT-IMP-047) | Passed 2026-12-29 (Ben: "Pass"; which kinds of metric were on dev not stated). THE WALK IS CLOSED: five passed, test 2 to production unseen |
 
 ## Released in v0.113.0 (2026-12-24)
 
