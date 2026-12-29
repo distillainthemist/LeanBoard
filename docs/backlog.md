@@ -68,7 +68,7 @@ column has its use. The use is chosen by hand in Settings.
 
 | # | Test | Result |
 |---|---|---|
-| 1 | The column's use, and the write test's two number lines | open |
+| 1 | The column's use, and the write test's two number lines | put to Ben 2026-12-30, on v0.117.0-9-g03aa28d6 |
 | 2 | A revision to approval (UAT-DOC-163) | open |
 | 3 | Properties, rename, Title (UAT-DOC-163, UAT-DOC-164) | open |
 | 4 | The health report (UAT-DOC-165) | open |
