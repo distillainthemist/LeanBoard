@@ -63,8 +63,14 @@ gets THEIR documents in Document tasks, the holding library must be
 readable by owners (the spec: controllers only), and a rejection waits for
 the controller to send the round. TAKEN, said to Ben, not confirmed: named
 approvers and reviewers are not asked; the effective and review dates do
-not move, though an owner's Approve moves them; 3 (put to Ben 2026-12-30) who runs the converter, and where the
-documents may be sent; 4 block or warn on Start revision; 5 what DMS
+not move, though an owner's Approve moves them; 3 who runs the converter: DECIDED (Ben, 2026-12-30), "A controller runs it on
+their own computer to start - they manually manage the agentic
+conversion". So nothing runs in the background: opening the task reads the
+folder, a document is ready when its own two files are there (no waiting
+for the whole batch), and the controller checks the results and then sends
+them to the owners. NOT ANSWERED: whether IT has approved the models for
+these documents; owed before a real document goes through; 4 block or warn
+on Start revision (put to Ben 2026-12-30: warn); 5 what DMS
 Version says in the brackets; 6 rework rounds or fix by hand.
 
 ## Released in v0.118.0 (2026-12-30)
