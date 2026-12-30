@@ -2432,7 +2432,7 @@ a.app-docs-mocchip:hover { text-decoration: underline; }
 .app-tpl-main { flex: 1; min-height: 0; display: grid; grid-template-columns: minmax(0, 1fr) 320px; }
 .app-tpl-pages { margin: 0; padding: 12px; min-height: 0; flex-wrap: nowrap; }
 .app-tpl-pages > .app-docs-pairside { flex: 1 1 0; min-height: 0; }
-.app-tpl-pagehead { display: flex; align-items: baseline; justify-content: space-between; gap: 10px; }
+.app-tpl-pagehead { display: flex; align-items: center; justify-content: space-between; gap: 10px; min-height: 50px; padding-bottom: 6px; box-sizing: border-box; }
 .app-tpl-pagebody { flex: 1; min-height: 0; display: flex; flex-direction: column; font-size: 13px; color: #57534a; }
 .app-tpl-pages .app-docs-pairframe { flex: 1; height: auto; min-height: 0; }
 .app-tpl-side { display: flex; flex-direction: column; min-height: 0; border-left: 1px solid #e3e0d9; font-size: 13px; }

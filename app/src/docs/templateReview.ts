@@ -16,8 +16,8 @@ import { spErrorText } from "./model";
 import { behalfBase } from "./onBehalfModel";
 import { wordPdfByUid, wordPdfUrl } from "./templatePreview";
 import { converterWarnings } from "./templateContract";
-import { cannotSend, checkAgain, publishDoc, rejectDoc, removeDoc, sendToOwner } from "./templateRun";
-import { getTemplateDoc, getTemplateTask, saveTemplateDoc } from "./templateStore";
+import { cannotSend, checkAgain, publishDoc, rejectDoc, removeDoc, sendBack, sendToOwner } from "./templateRun";
+import { getTemplateDoc, getTemplateTask, listTaskDocs, saveTemplateDoc } from "./templateStore";
 import { COMMENT_KINDS, DOC_WORDS, Named, TemplateComment, TemplateDoc, TemplateTask, commentProblem, nextCommentId, outputPath } from "./templateTaskModel";
 import { diffWords, saysTheSame } from "./wordingCheck";
 import { fetchFileUid } from "./sp";
@@ -111,7 +111,7 @@ export function openTemplateReview(o: ReviewOpts): void {
       fill: (src, uid, edit, site) => {
         clear(body);
         if (uid !== "") {
-          const a = el("a", "app-link", edit ? "Edit in Word ↗" : "Open in Word ↗") as HTMLAnchorElement;
+          const a = el("a", "app-btn", edit ? "Edit in Word ↗" : "Open in Word ↗") as HTMLAnchorElement;
           a.href = wordLink(uid, site, edit);
           a.target = "_blank";
           a.rel = "noopener";
@@ -308,7 +308,21 @@ export function openTemplateReview(o: ReviewOpts): void {
             await open();
           })
         );
-        foot.append(again, status);
+        // where the document is read is where it is sent back from too:
+        // the task's own button was not found (Ben, 2026-12-30)
+        const convert = btn("Send back to the converter");
+        convert.title = "It goes in a new round of its own, with its comments";
+        convert.addEventListener("click", () =>
+          void run(async () => {
+            say("Writing the round…");
+            const [d] = await sendBack(task, [doc], await listTaskDocs(task.no), me);
+            busy = false;
+            settled(d, "rejected");
+          })
+        );
+        const acts = el("div", "app-tpl-acts");
+        acts.append(again, convert);
+        foot.append(acts, status);
       }
       return;
     }

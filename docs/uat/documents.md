@@ -1830,10 +1830,10 @@ persona: controller
 modules: docs/templateRun.ts docs/wordingCheck.ts docs/docxText.ts docs/templateReview.ts docs/templateContract.ts
 preconditions: UAT-DOC-167's task; in rounds/r1/output, under its key's name (D0001.docx), a good converted file for one document and one with a sentence removed for another, from the converter with its result.json or made by hand
 steps:
-1. Press "Template tasks" and open the task. A file with no result.json beside it: press "Check its file".
+1. Press "Template tasks" and open the task. Files with no result.json beside them: press "Check for results", then "Check all".
 2. Open the good one, then the other.
 3. For the other, press "Edit in Word", put the sentence back, save, close Word. Press "Check again".
-expected: step 1 a file made by hand is said to be there with no result, and is checked at the press; both are under "To check", one "The wording is the same", the other naming a missing paragraph, and any document whose two files are not there is still with the converter; step 2 the document as it is now is on the left and the new one on the right, and the missing sentence is listed; step 3 the wording is the same
+expected: step 1 opening the task checks nothing made by hand and says each such file is there with no result, the press asks once for all of them, and each row has its own "Check its file" as well; both are under "To check", one "The wording is the same", the other naming a missing paragraph, and any document whose two files are not there is still with the converter; step 2 the document as it is now is on the left and the new one on the right, and the missing sentence is listed; step 3 the wording is the same
 
 ### UAT-DOC-169 — The owner accepts, and the document is on the new template
 persona: team
@@ -1855,8 +1855,8 @@ steps:
 1. As the owner, open each and press "Reject…". Give a kind and what is wrong, then "Reject".
 2. As the controller, open the task. Untick one of the two and press "Send 1 back to the converter", then "Send back".
 3. For the other, open it, correct it in Word, close Word, and press "Fixed in Word: check it again".
-4. Send that one to its owner again.
-expected: step 1 "Reject" waits for a kind and a comment, and telling the controller is offered; step 2 rounds/r2 holds a request.json with that one document and its comment; step 3 it is under "To check" again; step 4 the owner has it again
+4. Send that one to its owner again. As the owner, reject it once more; as the controller, open it and press "Send back to the converter".
+expected: step 1 "Reject" waits for a kind and a comment, and telling the controller is offered; step 2 rounds/r2 holds a request.json with that one document and its comment; step 3 it is under "To check" again; step 4 the owner has it again, and sent back from its own screen it is in rounds/r3, by itself; no row in a new round says a Word file is there
 
 ### UAT-DOC-171 — A controller accepts for the owner
 persona: controller

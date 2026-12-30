@@ -294,8 +294,10 @@ export function openTemplateTask(ctx: TemplateCtx, given: TemplateTask, made?: {
   let dead = false;
   /** Rejected ones that go back in the next round; all, to begin with. */
   const keepBack = new Set<string>();
-  /** With the converter, but a Word file lies there with no result. */
+  /** With the converter, but a Word file lies there with no result: of
+   *  one ROUND, so a document sent back starts clean. */
   let alone = new Set<string>();
+  const roundOf = (d: TemplateDoc) => `${d.rowId}/${d.round}`;
 
   const scrim = el("div", "app-docs-scrim app-docs-scrim-right");
   const sheet = el("div", "app-docs-dialog app-docs-viewer app-tpl-task");
@@ -367,15 +369,37 @@ export function openTemplateTask(ctx: TemplateCtx, given: TemplateTask, made?: {
     if (!dead) paint();
   };
 
-  const look = () =>
-    run("Reading the task's folder…", async () => {
+  /** `pressed`: somebody asked. A Word file with no result beside it may
+   *  still be on its way, so it is checked only on their word, all of
+   *  them in one answer (Ben, 2026-12-30). */
+  const look = async (pressed: boolean): Promise<void> => {
+    await run("Reading the task's folder…", async () => {
       const before = docs.filter((d) => d.status === "converting").length;
       const r = await lookForResults(task, docs, (done, of) => say(`Comparing the wording: ${done} of ${of}`));
       docs = r.docs;
-      alone = new Set(r.alone);
+      alone = new Set(docs.filter((d) => r.alone.includes(d.rowId)).map(roundOf));
       if (before === 0) return "";
       return r.arrived > 0 ? `${plural(r.arrived, "document")} back from the converter.` : `Nothing new from the converter. ${plural(before, "document")} still with it.`;
     });
+    if (!pressed || dead) return;
+    const list = docs.filter((d) => d.status === "converting" && alone.has(roundOf(d)));
+    if (list.length === 0) return;
+    const ok = await promptConfirm({
+      title: `Check ${plural(list.length, "file")} with no result?`,
+      note: `${list.length === 1 ? "A Word file is" : `${list.length} Word files are`} in the folder with no result from the converter. Check ${list.length === 1 ? "it" : "them"} if you made ${list.length === 1 ? "it" : "them"} yourself. If the converter is still working, wait for it.`,
+      confirmLabel: list.length === 1 ? "Check it" : `Check all ${list.length}`,
+    });
+    if (!ok || dead) return;
+    await run("Comparing the wording…", async () => {
+      const wrong: string[] = [];
+      for (const [i, d] of list.entries()) {
+        say(`Comparing the wording: ${i} of ${list.length}`);
+        await checkAgain(task, d).catch((e: unknown) => wrong.push(`${d.name}: ${errText(e)}`));
+      }
+      if (wrong.length > 0) throw new Error(`${list.length - wrong.length} checked. Not checked: ${wrong.join(" ")}`);
+      return `${plural(list.length, "document")} checked.`;
+    });
+  };
 
   const offerOwners = (sent: TemplateDoc[]) => {
     if (sent.length === 0) return;
@@ -445,7 +469,7 @@ export function openTemplateTask(ctx: TemplateCtx, given: TemplateTask, made?: {
       case "rejected":
         return [d.decision?.by ?? "", d.comments.filter((c) => c.round === d.round).map((c) => c.text).join(" · ").slice(0, 160)].filter((x) => x !== "").join(": ");
       case "converting":
-        return [d.key, d.round > 1 ? `Round ${d.round}` : "", alone.has(d.rowId) ? "Its Word file is there, with no result from the converter" : ""].filter((x) => x !== "").join(" · ");
+        return [d.key, d.round > 1 ? `Round ${d.round}` : "", alone.has(roundOf(d)) ? "Its Word file is there, with no result from the converter" : ""].filter((x) => x !== "").join(" · ");
       case "published":
         return [`v${d.publishedVersion}`, d.decision !== null ? `accepted by ${d.decision.by}${d.decision.onBehalfOf.length > 0 ? ` on behalf of ${d.decision.onBehalfOf.join(", ")}` : ""}` : "", d.reason].filter((x) => x !== "" && x !== "v").join(" · ");
       default:
@@ -455,7 +479,7 @@ export function openTemplateTask(ctx: TemplateCtx, given: TemplateTask, made?: {
   const actionsOf = (d: TemplateDoc): TaskAction[] => {
     if (task.status !== "open" || busy) return [];
     if (d.status === "rejected") return [{ label: "Fixed in Word: check it again", onClick: () => void run("Comparing the wording…", async () => { await checkAgain(task, d); return `${d.name} is checked again.`; }) }];
-    if (d.status === "converting" && alone.has(d.rowId)) return [{ label: "Check its file", onClick: () => void run("Comparing the wording…", async () => { await checkAgain(task, d); return `${d.name} is checked.`; }) }];
+    if (d.status === "converting" && alone.has(roundOf(d))) return [{ label: "Check its file", onClick: () => void run("Comparing the wording…", async () => { await checkAgain(task, d); return `${d.name} is checked.`; }) }];
     if (d.status === "failed" || publishStalled(d, Date.now()))
       return [{ label: d.status === "failed" ? "Publish again" : "Finish publishing", primary: true, onClick: () => void run("Publishing…", async () => { const r = await settlePublish(d, me()); if (!r.ok) throw new Error(r.words); return `${d.name} is published as version ${r.label}.`; }) }];
     return [];
@@ -488,9 +512,9 @@ export function openTemplateTask(ctx: TemplateCtx, given: TemplateTask, made?: {
             if (ok) void run("Writing the round…", async () => { await sendBack(task, back, docs, me()); return `${plural(back.length, "document")} sent back.`; });
           });
         });
-      if (withIt) add("Check for results", ready.length === 0 && back.length === 0, () => void look());
+      if (withIt) add("Check for results", ready.length === 0 && back.length === 0, () => void look(true));
     }
-    const link = el("a", "app-link", "Open the task's folder ↗") as HTMLAnchorElement;
+    const link = el("a", "app-btn", "Open the task's folder ↗") as HTMLAnchorElement;
     link.href = `${new URL(task.site).origin}${encodeURI(task.folder)}`;
     link.target = "_blank";
     link.rel = "noopener";
@@ -587,7 +611,7 @@ export function openTemplateTask(ctx: TemplateCtx, given: TemplateTask, made?: {
       if (dead) return;
       // opening the task is the look: nothing runs in the background
       if (made !== undefined) say(`${plural(docs.length, "document")} copied to ${task.no}. Give the converter that folder.${made.leftOut}`, made.leftOut !== "");
-      else if (task.status === "open" && docs.some((d) => d.status === "converting")) await look();
+      else if (task.status === "open" && docs.some((d) => d.status === "converting")) await look(false);
     },
     (e: unknown) => {
       meta.textContent = `The task could not be read: ${errText(e)}`;
