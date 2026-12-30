@@ -8,7 +8,7 @@ import { parseOrgTree } from "../../../../shared/schema/meeting";
 import { orgJson } from "../../store/config";
 import { renderListPage } from "../data";
 import { docsConfig } from "../docsStore";
-import { columnOffered, deriveTypeStates, emptySiteDictionary, isDateColumn, siteKey, termsForStage } from "../model";
+import { columnOffered, deriveTypeStates, emptySiteDictionary, isDateColumn, isRegisterLibrary, siteKey, termsForStage } from "../model";
 import { LIBRARY_SLOT, VERSION_FIELD, buildRenderViewXml, isNonCurrentStatus } from "../rows";
 import { cachedTermPaths, fetchTermsInSet } from "../sp";
 import { termFilterFields } from "../viewFeed";
@@ -42,7 +42,7 @@ export async function loadBuilderContext(): Promise<BuilderContext> {
   const { app, libraries } = await docsConfig();
   const dict = deriveTypeStates(app.sites[siteKey(app.siteUrl)] ?? emptySiteDictionary(), libraries);
   const libs = libraries
-    .filter((l) => l.libType !== "ingestion")
+    .filter(isRegisterLibrary)
     .map((l) => ({
       listId: l.listId.toLowerCase(),
       title: l.config.title !== "" ? l.config.title : l.name,

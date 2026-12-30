@@ -681,6 +681,64 @@ export const TABLES = [
     role: { delete: true },
   },
   {
+    // MOVING APPROVED DOCUMENTS TO A NEW TEMPLATE (Ben, 2026-12-30): one
+    // row a task. Its number is its folder's name in the holding library
+    // and its id in the files shared with the converter
+    // (docs/template-change-contract.md). docs/templateTaskModel.ts.
+    schema: "ben_LTKTemplateTask",
+    logical: "ben_ltktemplatetask",
+    display: "LeanBoard Template Task",
+    plural: "LeanBoard Template Tasks",
+    primaryNameMax: 200,
+    columns: {
+      ben_taskno: { ...text(20), display: "Task number", required: true },
+      ben_siteurl: { ...text(500), display: "Site url" },
+      ben_listid: { ...text(40), display: "Holding library list id" },
+      ben_folder: { ...text(600), display: "Task folder (server-relative url)" },
+      ben_status: { ...text(12), display: "Status (preparing|open|closed|cancelled)" },
+      ben_templatejson: { ...memo(4000), display: "Template (JSON {uid, itemId, name, version})" },
+      ben_words: { ...text(200), display: "Words beside the version number" },
+      ben_logjson: { ...memo(1048576), display: "Log (JSON)" },
+      ben_createdbyemail: { ...text(200), display: "Created by (email)" },
+      ben_createdbyname: { ...text(200), display: "Created by (name)" },
+      ben_createdat: { ...text(40), display: "Created at (ISO)" },
+      ben_closedat: { ...text(40), display: "Closed at (ISO)" },
+    },
+    key: ["ben_taskno"],
+    role: { delete: true }, // a task that could not be set up leaves no row
+  },
+  {
+    // …and one row a document in a task: Start revision finds a
+    // document's task by its file id, and an owner finds what waits for
+    // them, without reading a task whole. The primary name is the file's.
+    schema: "ben_LTKTemplateDoc",
+    logical: "ben_ltktemplatedoc",
+    display: "LeanBoard Template Document",
+    plural: "LeanBoard Template Documents",
+    primaryNameMax: 400,
+    columns: {
+      ben_rowkey: { ...text(40), display: "Task number and document key", required: true },
+      ben_taskno: { ...text(20), display: "Task number" },
+      ben_dockey: { ...text(10), display: "Document key in the task's files" },
+      ben_siteurl: { ...text(500), display: "Site url" },
+      ben_listid: { ...text(40), display: "Library list id" },
+      ben_itemid: { ...text(20), display: "List item id" },
+      ben_uid: { ...text(40), display: "File unique id" },
+      ben_status: { ...text(16), display: "Status (converting|toCheck|withOwner|rejected|publishing|failed|published|removed)" },
+      ben_statusat: { ...text(40), display: "Status set at (ISO)" },
+      ben_reason: { ...memo(4000), display: "Reason, in words" },
+      ben_round: { ...text(6), display: "Round last sent to the converter" },
+      ben_sourceversion: { ...text(20), display: "Version copied" },
+      ben_publishedversion: { ...text(20), display: "Version published" },
+      ben_ownersjson: { ...memo(4000), display: "Owners asked (JSON [{email,name}])" },
+      ben_checkjson: { ...memo(1048576), display: "Wording check and converter's result (JSON)" },
+      ben_commentsjson: { ...memo(100000), display: "Comments on the converted file (JSON)" },
+      ben_decisionjson: { ...memo(4000), display: "Decision (JSON)" },
+    },
+    key: ["ben_rowkey"],
+    role: { delete: true },
+  },
+  {
     // PLACES (Ben, 2026-12-29: "We do need to have proper IDs in place"):
     // one row for each company, site, department, area and team. The id is
     // permanent; the name is what people see, wherever a record holds the

@@ -5,12 +5,12 @@ its decision date and enough context to pick it up cold. The phase plans
 (`leanboard-phase5-plan.md`, `leanboard-standard-documents-plan.md`)
 stay the design detail; this is the queue.
 
-## Under review: moving approved documents to new templates (Ben, 2026-12-30)
+## Built, on dev, in test: moving approved documents to new templates (Ben, 2026-12-30)
 
 Ben's concept, `leanboard-template-modernisation-spec.md` (his Downloads,
 not in the repo), "developed with limited knowledge of the actual
 implementation"; a converter is specified separately. REVIEWED AGAINST THE
-CODE 2026-12-30, THE SIX DECISIONS MADE (below), NOTHING BUILT. What does not hold:
+CODE 2026-12-30, THE SIX DECISIONS MADE (below), BUILT the same day. What did not hold:
 
 - "Do all file work in Power Automate": the app runs flow-free by decision
   (`deployment-cookbook.md`), and copy, check-out, replace in place on the
@@ -134,6 +134,42 @@ revision warning). Said to Ben with it: a NEW library for waiting files,
 everyone reads and only controllers edit; two columns on the document
 libraries; the two dates do not move; the changes the converter's
 specification needs are listed for him. One push, one test round.
+
+**As built (2026-12-30), all six parts.** Tables `ben_ltktemplatetask` and
+`ben_ltktemplatedoc` (deployed to dev; SOLUTION-CARRYING);
+`docs/architecture.md`, "Moving documents to a new template"; the
+converter's list is `docs/template-change-contract.md` (1.1). Taken while
+building, to be said to Ben:
+- THREE columns, not the two said to him: the template's ID as well, so a
+  renamed template is still the same one (his rule of 2026-12-29).
+- Standards only, 50 documents a task; another task takes the rest.
+- "Send n to their owners" sends the ones whose wording is the same with
+  nothing to look at; the others are opened one by one.
+- An owner who accepts one with differences ticks that they have looked.
+- The live document's PROPERTIES may change meanwhile: kept as they are
+  on the day. Only its wording stops the publish, and takes it out.
+- The version is read back: "published" is said only when it has moved.
+- "On behalf of" and its evidence are one piece for Approve and for this
+  (`docs/behalfSection.ts`), so Approve is tested again (UAT-DOC-171).
+- Found and fixed on the way: a people or "has linked documents" filter
+  first showed the whole library's count.
+Seen on the test page with a pretend SharePoint and converter, on desktop
+and phone; NOTHING of it seen on the real one yet.
+
+The test round (UAT-DOC-167 to 174), after Ben's two SharePoint steps
+(`docs/deploy-to-new-org.md`):
+
+| # | Test | Result |
+|---|---|---|
+| 0 | The library and the three columns are there | |
+| 1 | A task is made (UAT-DOC-167) | |
+| 2 | What came back is compared (UAT-DOC-168) | |
+| 3 | The owner accepts (UAT-DOC-169) | |
+| 4 | Not accepted: by hand, and another round (UAT-DOC-170) | |
+| 5 | A controller for the owner, and Approve again (UAT-DOC-171) | |
+| 6 | Start revision, and a changed wording (UAT-DOC-172) | |
+| 7 | The filter, and a new document's template (UAT-DOC-173) | |
+| 8 | Ending a task (UAT-DOC-174) | |
 
 ## Released in v0.118.0 (2026-12-30)
 

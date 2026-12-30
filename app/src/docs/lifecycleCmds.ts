@@ -36,7 +36,8 @@ import { publishAgainBlock } from "./publishAgain";
 import { NOT_PUBLISHED_WORDS, READER_FACING_STAGES } from "./publishState";
 import { newBracket, refused } from "./bracket";
 import { NO_SEATS, SeatOutcome, seatWords, waitingEmails } from "./reviewerSeatsModel";
-import { ApprovalStep, EVIDENCE_KIND, Person, behalfBase, behalfCard, evidenceParentId } from "./onBehalfModel";
+import { ApprovalStep, Person, behalfBase, behalfCard } from "./onBehalfModel";
+import { buildBehalf } from "./behalfSection";
 import {
   checkOutFile,
   connectorPatchItem,
@@ -338,72 +339,8 @@ export function openLifecycleCommand(opts: LifecycleRunOpts): void {
   // on behalf of (report 12): a controller who is not named at this
   // step says for whom, and may attach the proof
   const behalf = command.key === "approve" && opts.onBehalf !== undefined && opts.onBehalf.people.length > 0 ? opts.onBehalf : undefined;
-  const forWhom = new Set<Person>();
-  const evidence: File[] = [];
-  if (behalf !== undefined) {
-    const label = el("div", "app-field-label", "On behalf of");
-    label.appendChild(requiredMark());
-    const box = el("div", "app-docs-behalf");
-    for (const p of behalf.people) {
-      const lab = el("label", "app-docs-behalfrow");
-      const tick = el("input", "") as HTMLInputElement;
-      tick.type = "checkbox";
-      // one person to approve for: there is nothing to choose between
-      if (behalf.people.length === 1) {
-        tick.checked = true;
-        forWhom.add(p);
-      }
-      tick.addEventListener("change", () => {
-        if (tick.checked) forWhom.add(p);
-        else forWhom.delete(p);
-        sync();
-      });
-      lab.append(tick, el("span", "", p.name.trim() || p.email));
-      box.appendChild(lab);
-    }
-    const files = el("div", "app-docs-pplchips");
-    const pick = el("input", "") as HTMLInputElement;
-    pick.type = "file";
-    pick.multiple = true;
-    pick.style.display = "none";
-    const attach = el("button", "app-btn", "Attach evidence…") as HTMLButtonElement;
-    attach.type = "button";
-    attach.title = "The email or note that shows the approval was given. Kept with this version in the history.";
-    const fileNote = el("div", "app-docs-addstatus");
-    const paintFiles = () => {
-      clear(files);
-      for (const f of evidence) {
-        const chip = el("span", "app-docs-pplchip");
-        chip.appendChild(el("span", "", `📎 ${f.name}`));
-        const off = el("button", "app-docs-pplchipx", "✕") as HTMLButtonElement;
-        off.type = "button";
-        off.addEventListener("click", () => {
-          evidence.splice(evidence.indexOf(f), 1);
-          paintFiles();
-        });
-        chip.appendChild(off);
-        files.appendChild(chip);
-      }
-      files.style.display = evidence.length > 0 ? "" : "none";
-    };
-    attach.addEventListener("click", () => pick.click());
-    pick.addEventListener("change", () => {
-      void import("../attachments/model").then(({ fileProblem }) => {
-        const refusedFiles: string[] = [];
-        for (const f of Array.from(pick.files ?? [])) {
-          const why = fileProblem(f);
-          if (why !== "") refusedFiles.push(why);
-          else if (!evidence.some((x) => x.name === f.name && x.size === f.size)) evidence.push(f);
-        }
-        pick.value = "";
-        fileNote.textContent = refusedFiles.join(" ");
-        fileNote.classList.toggle("app-docs-addstatus-warn", refusedFiles.length > 0);
-        paintFiles();
-      });
-    });
-    paintFiles();
-    dlg.body.append(label, box, files, attach, pick, fileNote);
-  }
+  const standIn = behalf === undefined ? null : buildBehalf({ people: behalf.people, onChange: () => sync() });
+  if (standIn !== null) dlg.body.append(...standIn.els);
   const reasonLabel = el("div", "app-field-label", "Comment");
   if (command.needsReason) reasonLabel.appendChild(requiredMark());
   dlg.body.append(reasonLabel, reason);
@@ -411,7 +348,7 @@ export function openLifecycleCommand(opts: LifecycleRunOpts): void {
   dlg.body.appendChild(status);
 
   const sync = () => {
-    const still = [...(behalf !== undefined && forWhom.size === 0 ? ["On behalf of"] : []), ...(command.needsReason && reason.value.trim() === "" ? ["Comment"] : []), ...(needSuccessor && picked === null ? ["Superseded by"] : [])];
+    const still = [...(standIn !== null && standIn.chosen().length === 0 ? ["On behalf of"] : []), ...(command.needsReason && reason.value.trim() === "" ? ["Comment"] : []), ...(needSuccessor && picked === null ? ["Superseded by"] : [])];
     goBtn.disabled = running || still.length > 0 || (regConfirm !== null && !regConfirm.checked);
     goBtn.title = stillNeeded(still);
   };
@@ -539,7 +476,7 @@ export function openLifecycleCommand(opts: LifecycleRunOpts): void {
   const run = async () => {
     if (running || (command.needsReason && reason.value.trim() === "")) return;
     if (regConfirm !== null && !regConfirm.checked) return;
-    if (behalf !== undefined && forWhom.size === 0) return;
+    if (standIn !== null && standIn.chosen().length === 0) return;
     running = true;
     sync();
     status.classList.remove("app-docs-addstatus-warn");
@@ -549,7 +486,7 @@ export function openLifecycleCommand(opts: LifecycleRunOpts): void {
     // approve's and review-complete's comments name the person — the
     // version history is the audit trail, and the submit gate reads
     // "Review complete by X" (issue 4)
-    const approvedFor = behalf === undefined ? [] : behalf.people.filter((p) => forWhom.has(p));
+    const approvedFor = standIn === null ? [] : standIn.chosen();
     const base =
       approvedFor.length > 0
         ? behalfBase(command.comment, opts.actorName, approvedFor)
@@ -792,26 +729,17 @@ export function openLifecycleCommand(opts: LifecycleRunOpts): void {
     // it has just made (which did not exist before the check-in), and
     // the person approved for is told (report 12)
     let againBtn: HTMLButtonElement | null = null;
-    if (behalf !== undefined && approvedFor.length > 0) {
+    if (behalf !== undefined && standIn !== null && approvedFor.length > 0) {
       let saved = 0;
-      if (evidence.length > 0) {
+      if (standIn.waiting() > 0) {
         status.textContent = "Saving the evidence…";
-        const [{ fetchVersionLabel }, { addFileAttachment }] = await Promise.all([import("./sp"), import("../store/attachments")]);
+        const { fetchVersionLabel } = await import("./sp");
         const caption = behalfBase(command.comment, opts.actorName, approvedFor);
         const label = await fetchVersionLabel(site, row.serverUrl).catch(() => "");
         const save = async (): Promise<string[]> => {
-          const failed: string[] = [];
-          for (const f of [...evidence]) {
-            try {
-              if (label === "") throw new Error("the new version's number could not be read");
-              await addFileAttachment({ kind: EVIDENCE_KIND, id: evidenceParentId(row.uniqueId, label) }, f, caption, { whoId: behalf.actorId, who: opts.actorName });
-              evidence.splice(evidence.indexOf(f), 1);
-              saved++;
-            } catch (e) {
-              failed.push(`${f.name}: ${spErrorText(e instanceof Error ? e.message : String(e)).slice(0, 160)}`);
-            }
-          }
-          return failed;
+          const r = await standIn.save({ uid: row.uniqueId, label, caption, whoId: behalf.actorId, who: opts.actorName });
+          saved += r.saved;
+          return r.failed;
         };
         const failed = await save();
         if (failed.length > 0) {

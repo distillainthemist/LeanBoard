@@ -617,6 +617,13 @@ export function restoreFileVersion(site: string, url: string, label: string): Pr
   );
 }
 
+/** What was said at the file's latest check-in ("" = nothing, or unread). */
+export async function fetchCheckInComment(site: string, url: string): Promise<string> {
+  const r = await spRequest(site, "GET", `${filePath(url)}?$select=CheckInComment`);
+  const v = ((r.data ?? {}) as { CheckInComment?: unknown }).CheckInComment;
+  return r.ok && typeof v === "string" ? v : "";
+}
+
 /** A file found by its unique id: where it is and what it is called. */
 export async function fetchFileByUid(site: string, uid: string): Promise<{ url: string; name: string; error: string }> {
   const r = await spRequest(site, "GET", `_api/web/GetFileById('${uid}')?$select=ServerRelativeUrl,Name`);

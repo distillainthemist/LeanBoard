@@ -1813,3 +1813,86 @@ steps:
 3. Press "Copy results", then "Remove the test files".
 4. Open the two documents that were picked.
 expected: step 1 the button waits for both documents and says which is missing; step 2 each line says what was tried and what SharePoint answered, "Values the other file carries" lists the second document's own filled columns and warns when it has none, "Checked Out To" is never listed as changed, terms are shown by name and never as a number, "The terms' names" is ticked, and a line names any column the new file changed with its old and new value; the previews stand side by side; step 3 the results are on the clipboard and the test files are in the recycle bin; step 4 neither has a new version
+
+### UAT-DOC-167 — A task to move documents to a new template
+persona: controller
+modules: docs/templateScreen.ts docs/templateRun.ts docs/templateTaskModel.ts docs/templateContract.ts docs/templateStore.ts docs/docsScreen.ts
+preconditions: a "Template changes" library is exposed; the three template columns have their Roles; a Word template with a published version; approved Word standards, one of them in revision
+steps:
+1. Documents. Filter to a few documents. Press ⋮, then "Move to a new template…".
+2. Choose the template. Read the list and open "Cannot be moved now".
+3. Type a word under "Words in DMS Version". Press "Create task with …".
+4. Press "Open the task's folder" and look inside.
+expected: step 1 the list is what the filters match; step 2 documents that can go are ticked, one already on that template's version is not, and the document in revision stands under "Cannot be moved now" with its reason; step 3 the count climbs, then the task opens, says how many were copied and gives its MOD number; step 4 the folder holds manifest.json, template, source with one file a document, and rounds/r1 with request.json and an empty output
+
+### UAT-DOC-168 — What the converter returned is compared
+persona: controller
+modules: docs/templateRun.ts docs/wordingCheck.ts docs/docxText.ts docs/templateReview.ts docs/templateContract.ts
+preconditions: UAT-DOC-167's task; for one document a good converted file, for another one with a sentence removed, each with its result.json, put in rounds/r1/output
+steps:
+1. Press "Template tasks" and open the task.
+2. Open the good one, then the other.
+3. For the other, press "Edit in Word", put the sentence back, save, close Word. Press "Check again".
+expected: step 1 both are under "To check", one "The wording is the same", the other naming a missing paragraph, and any document whose two files are not there is still with the converter; step 2 the document as it is now is on the left and the new one on the right, and the missing sentence is listed; step 3 the wording is the same
+
+### UAT-DOC-169 — The owner accepts, and the document is on the new template
+persona: team
+modules: docs/templateReview.ts docs/templateRun.ts docs/columnSnapshot.ts docs/versionStamp.ts docs/docsScreen.ts
+preconditions: a checked document in a task; its owner, organisation, dates and tags noted
+steps:
+1. As the controller, press "Send … to its owner". Read the offer to tell them.
+2. As the owner, open Document tasks, then the document under "On a new template, for you to accept".
+3. Look at both headers. Press "Accept and publish".
+4. Open the document. Look at its properties, its version history and the page.
+expected: step 1 nothing is sent until an answer is pressed; step 2 it is listed and counted; step 3 the new one's header shows the document's own details and its coming version; step 4 one new major version whose comment names the template, the task and the owner, DMS Version with the task's words, Template and its version filled in, and every other property and both dates as noted
+
+### UAT-DOC-170 — A document not accepted
+persona: team
+modules: docs/templateReview.ts docs/templateRun.ts docs/templateTell.ts docs/templateScreen.ts
+preconditions: two documents that wait for their owner
+steps:
+1. As the owner, open each and press "Reject…". Give a kind and what is wrong, then "Reject".
+2. As the controller, open the task. Untick one of the two and press "Send 1 back to the converter", then "Send back".
+3. For the other, open it, correct it in Word, close Word, and press "Fixed in Word: check it again".
+4. Send that one to its owner again.
+expected: step 1 "Reject" waits for a kind and a comment, and telling the controller is offered; step 2 rounds/r2 holds a request.json with that one document and its comment; step 3 it is under "To check" again; step 4 the owner has it again
+
+### UAT-DOC-171 — A controller accepts for the owner
+persona: controller
+modules: docs/behalfSection.ts docs/templateReview.ts docs/onBehalfModel.ts docs/lifecycleCmds.ts
+preconditions: a document that waits for an owner who is not you
+steps:
+1. Open the task and the document under "With their owners".
+2. Attach a file as evidence. Press "Accept and publish".
+3. Open the document's version history.
+4. On another document awaiting its owner's approval, press Approve.
+expected: step 1 "On behalf of" names the owner; step 2 telling the owner is offered; step 3 the version says who accepted and for whom, with the evidence on it; step 4 the approval's own "On behalf of" and evidence work as before
+
+### UAT-DOC-172 — A document that changed meanwhile
+persona: controller
+modules: docs/templateRun.ts docs/docsScreen.ts docs/templateScreen.ts
+preconditions: two documents that wait for their owners
+steps:
+1. On the first, press Start revision. Read the question. Press "Start revision anyway" and finish it.
+2. Open the task.
+3. Change one word of the second in Word from SharePoint and publish it. Then accept it on the new template.
+expected: step 1 the question names the task and says the document leaves it; step 2 it is under "Taken out", with who started the revision; step 3 nothing is published over it, the message says the wording has changed, and it is taken out
+
+### UAT-DOC-173 — Which documents are on an older template
+persona: controller
+modules: docs/docsScreen.ts docs/rows.ts docs/templateStamp.ts docs/addDocument.ts docs/viewFeed.ts
+preconditions: one document moved to a template, whose template has since had a new version published; one never moved
+steps:
+1. Documents, Filters, Template: press "On an older version", then "None recorded", then "On the current version".
+2. Add a document from a template. Look at its properties.
+expected: step 1 the first document is under "On an older version" only, the second under "None recorded" only, and the chip says the filter; step 2 Template and Template version are filled in
+
+### UAT-DOC-174 — Ending a task
+persona: controller
+modules: docs/templateScreen.ts docs/templateRun.ts docs/templateTaskList.ts
+preconditions: a task with documents not yet published; a task whose documents are all published or taken out
+steps:
+1. Open the first task. Press ⋮, "Cancel the task…", and confirm.
+2. Press ⋮ in Documents, then "Template tasks…". Open the second task under Finished.
+3. Press ⋮, "Remove the task's files…", and confirm.
+expected: step 1 what is not published is taken out and cancelled.json is in the folder; step 2 it closed by itself; step 3 the folder is in SharePoint's recycle bin, and the task and its history can still be read

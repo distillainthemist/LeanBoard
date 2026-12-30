@@ -32,6 +32,7 @@ const MAY_SEND = new Map([
   ["improvement/revertDialog.ts", "reverting a stage: the channel is chosen in its dialog"],
   ["issues/adminTab.ts", "the Issues desk: sent only from the three answers (tellChoice) and the import's chosen channel"],
   ["docs/ingestionScreen.ts", "“Message assignees…”: a dialog whose one button sends"],
+  ["docs/templateTell.ts", "documents sent to their owners: sent only from the three answers (tellChoice)"],
   ["docs/healthReport.ts", "“Teams digest to controllers”: a button that says it sends"],
   ["actions/commentTell.ts", "“Tell the others”: a tick beside the comment"],
 ]);

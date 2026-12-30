@@ -820,6 +820,14 @@ workflow (the asset is replaced) and import again.
     extension, so no form offers it. A refused stamp never stops a
     check-in. A step that then publishes passes `publishes`, or the
     publish makes a second version, one ahead of the stamp. `versionStamp.test.ts` scans for another road.
+    ANOTHER FILE'S CONTENT OVER A DOCUMENT carries that file's own
+    property values onto the record (measured, Ben, 2026-12-30): hold the
+    columns first and put them back in the same check-out
+    (`docs/columnSnapshot.ts`), what was empty too. A single term read
+    from the item has a NUMBER for its name: take names from the rendered
+    row. A document moving to a new template changes state only through
+    `moveTemplateDoc`; the file format shared with the converter changes
+    only with `docs/template-change-contract.md` and its version.
   - **The field interface and links.** `app/src/docs/fieldUi/`:
     `model.ts` is pure and a definition is self-contained, so the page
     reads ONE row before its list; `page.ts` runs over a `FieldSource`

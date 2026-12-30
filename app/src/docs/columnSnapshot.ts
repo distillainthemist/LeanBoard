@@ -5,7 +5,7 @@
 // were, what differs afterwards, and the writes that put them back
 // inside the same check-out. Pure; `readColumns` is the one read.
 
-import { AddFieldValue, SYSTEM_FIELDS, SpField, prefillFromItem, taxonomyTermsOf } from "./model";
+import { AddFieldValue, SYSTEM_FIELDS, SpField, prefillFromItem, spErrorText, splitAddWrites, taxonomyTermsOf, validateItemErrors } from "./model";
 import { savedTerms } from "./ingestionModel";
 import { buildRenderViewXml } from "./rows";
 
@@ -134,6 +134,24 @@ export function putBack(changes: ColumnChange[]): { writes: AddFieldValue[]; can
     else writes.push(w);
   }
   return { writes, cannot };
+}
+
+/** Send the writes: "" or SharePoint's reasons. The caller holds the
+ *  check-out where the library asks for one. */
+export async function applyWrites(site: string, listId: string, itemId: number, writes: AddFieldValue[]): Promise<string> {
+  const { connectorPatchItem, validateUpdateListItem } = await import("./sp");
+  const { formValues, patch } = splitAddWrites(writes);
+  const refusals: string[] = [];
+  if (formValues.length > 0) {
+    const w = await validateUpdateListItem(site, listId, itemId, formValues, false);
+    const errs = validateItemErrors(w.data);
+    if (!w.ok || errs.length > 0) refusals.push(errs.map((e) => `${e.field}: ${e.message}`).join("; ") || spErrorText(w.status).slice(0, 300) || "refused");
+  }
+  if (Object.keys(patch).length > 0) {
+    const w = await connectorPatchItem(site, listId, itemId, patch);
+    if (!w.ok) refusals.push(spErrorText(w.status).slice(0, 300) || "refused");
+  }
+  return refusals.join("; ");
 }
 
 const cut = (s: string): string => (s === "" ? "empty" : `“${s.length > 60 ? `${s.slice(0, 59)}…` : s}”`);

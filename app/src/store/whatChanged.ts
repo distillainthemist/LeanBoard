@@ -28,6 +28,7 @@ import { Ben_ltksitesettingsesService } from "../generated/services/Ben_ltksites
 import { Ben_ltkvaluedriversService } from "../generated/services/Ben_ltkvaluedriversService";
 import { Ben_ltkdocflagsService } from "../generated/services/Ben_ltkdocflagsService";
 import { Ben_ltkingestiontasksService } from "../generated/services/Ben_ltkingestiontasksService";
+import { Ben_ltktemplatedocsService } from "../generated/services/Ben_ltktemplatedocsService";
 import { Ben_ltkuatresultsService } from "../generated/services/Ben_ltkuatresultsService";
 import { Ben_ltkuatrunsService } from "../generated/services/Ben_ltkuatrunsService";
 import { READINGS_TOPIC } from "./changes";
@@ -60,6 +61,7 @@ const TABLES = {
   processes: { look: Ben_ltkprocessnodesService.getAll as Look, topics: ["processes"] },
   docflags: { look: Ben_ltkdocflagsService.getAll as Look, topics: [] },
   ingestion: { look: Ben_ltkingestiontasksService.getAll as Look, topics: [] },
+  templatedocs: { look: Ben_ltktemplatedocsService.getAll as Look, topics: [] },
   uatruns: { look: Ben_ltkuatrunsService.getAll as Look, topics: [] },
   uatresults: { look: Ben_ltkuatresultsService.getAll as Look, topics: [] },
 } satisfies Record<string, { look: Look; topics: string[]; filter?: string }>;

@@ -168,6 +168,10 @@ export interface RenderQueryOpts {
   /** Text columns that must EQUAL a value (ingestion's document-ID
    *  collision check, 2026-10-08). AND together. */
   textEquals?: { col: string; value: string }[];
+  /** Which template a document is on, against the templates there are
+   *  now (templateTaskModel.ts). `id` and `version` are the library's
+   *  own columns for the two. */
+  template?: { state: "current" | "older" | "none"; id: string; version: string; now: { uid: string; version: string }[] };
   /** DMS internals to return beyond the core file fields. */
   fields?: string[];
   rowLimit?: number;
@@ -247,6 +251,16 @@ export function buildRenderViewXml(opts: RenderQueryOpts = {}): string {
   for (const col of opts.presentCols ?? []) {
     if (col.trim() === "") continue;
     clauses.push(`<IsNotNull><FieldRef Name="${xmlEsc(col.trim())}"/></IsNotNull>`);
+  }
+  const tpl = opts.template;
+  if (tpl !== undefined) {
+    const id = `<FieldRef Name="${xmlEsc(tpl.id)}"/>`;
+    const is = (op: "Eq" | "Neq", col: string, v: string) => `<${op}><FieldRef Name="${xmlEsc(col)}"/><Value Type="Text">${xmlEsc(v)}</Value></${op}>`;
+    if (tpl.state === "none") clauses.push(`<IsNull>${id}</IsNull>`);
+    else if (tpl.state === "current")
+      // no templates at all: nothing is on a current one
+      clauses.push(tpl.now.length === 0 ? '<Eq><FieldRef Name="ID"/><Value Type="Counter">0</Value></Eq>' : camlJoin("Or", tpl.now.map((t) => camlJoin("And", [is("Eq", tpl.id, t.uid), is("Eq", tpl.version, t.version)]))));
+    else clauses.push(camlJoin("And", [`<IsNotNull>${id}</IsNotNull>`, ...tpl.now.map((t) => camlJoin("Or", [is("Neq", tpl.id, t.uid), is("Neq", tpl.version, t.version)]))]));
   }
   for (const tf of opts.termFilters ?? []) {
     const eqs = tf.cols.flatMap((col) =>

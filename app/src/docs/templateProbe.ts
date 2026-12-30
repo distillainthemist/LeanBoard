@@ -11,29 +11,24 @@
 
 import { clear, el } from "../../../shared/ui/dom";
 import { browserInflate } from "../../../shared/export/xlsx";
-import { changeLine, changedColumns, columnsToHold, putBack, readColumns, renamedTerms } from "./columnSnapshot";
-import { bytesFromConnector, describeAnswer } from "./connectorBytes";
-import { driveIdFor, presignedUrls } from "./data";
+import { applyWrites, changeLine, changedColumns, columnsToHold, putBack, readColumns, renamedTerms } from "./columnSnapshot";
 import { buildDocSearch, DocHit } from "./docSearch";
 import type { DocLibrary } from "./docsStore";
+import { readWordBytes } from "./docxFile";
 import { readDocx, valuesInside } from "./docxText";
 import { sizeLanded, sizeMismatchWords } from "./landedCheck";
 import { loadLibraryFields } from "./libraryFields";
-import { libRoleInternal, spErrorText, splitAddWrites, validateItemErrors } from "./model";
+import { isRegisterLibrary, libRoleInternal, spErrorText, validateItemErrors } from "./model";
 import { publishReaderFacing } from "./publish";
-import { DocRow, transformPdfUrl } from "./rows";
 import {
   checkOutFile,
   connectorCreateFileBinary,
   connectorFileIdFor,
-  connectorGetFileContent,
-  connectorPatchItem,
   connectorUpdateFile,
   copyFileTo,
   fetchFileByUid,
   fetchFileInfo,
   fetchFileItemId,
-  fetchFileUid,
   fetchFileVersions,
   fetchListItem,
   fetchListRoot,
@@ -43,9 +38,9 @@ import {
   siteRelativePath,
   SpResult,
   undoCheckOut,
-  validateUpdateListItem,
 } from "./sp";
 import { checkInStamped } from "./versionStamp";
+import { wordPdfUrl } from "./templatePreview";
 import type { ProbeStep } from "./writeProbe";
 
 export interface TemplateProbeInput {
@@ -90,19 +85,8 @@ export async function runTemplateProbe(input: TemplateProbeInput, onStep: (s: Pr
       return left.join(", ");
     },
   };
-  const read = async (url: string): Promise<Uint8Array> => {
-    const r = await connectorGetFileContent(site, connectorFileIdFor(site, url));
-    if (!r.ok) throw new Error(spErrorText(r.status));
-    const bytes = bytesFromConnector(r.data, "PK");
-    if (bytes === null) throw new Error(`the answer was ${describeAnswer(r.data)}, not a Word file`);
-    return bytes;
-  };
-  const pdfOf = async (listId: string, url: string): Promise<string> => {
-    const [drive, uid] = await Promise.all([driveIdFor(site, listId), fetchFileUid(site, url)]);
-    if (drive === "" || uid === "") return "";
-    const p = await presignedUrls(site, drive, { uniqueId: uid } as DocRow);
-    return transformPdfUrl(p.thumbUrl, "docx");
-  };
+  const read = (url: string): Promise<Uint8Array> => readWordBytes(site, url);
+  const pdfOf = (listId: string, url: string): Promise<string> => wordPdfUrl(site, listId, url);
 
   try {
     // ---- the two files ----------------------------------------------------
@@ -182,16 +166,9 @@ export async function runTemplateProbe(input: TemplateProbeInput, onStep: (s: Pr
     // ---- put back, in the same check-out --------------------------------------
     if (changes.length > 0) {
       const { writes, cannot } = putBack(changes);
-      const { formValues, patch } = splitAddWrites(writes);
       const refusals: string[] = cannot.map((t) => `${t}: this type of column cannot be written`);
-      if (formValues.length > 0) {
-        const w = await validateUpdateListItem(site, listId, itemId, formValues, false);
-        if (!w.ok || validateItemErrors(w.data).length > 0) refusals.push(why(w));
-      }
-      if (Object.keys(patch).length > 0) {
-        const w = await connectorPatchItem(site, listId, itemId, patch);
-        if (!w.ok) refusals.push(why(w));
-      }
+      const refusedWhy = await applyWrites(site, listId, itemId, writes);
+      if (refusedWhy !== "") refusals.push(refusedWhy);
       const still = changedColumns(held, await readColumns(site, listId, itemId, fields));
       step("Put them back", still.length === 0 && refusals.length === 0, still.length === 0 && refusals.length === 0 ? "every column holds what it held" : [...refusals, ...still.map((c) => `still wrong: ${changeLine(c)}`)].join("; "));
     }
@@ -282,7 +259,7 @@ export function mountTemplateProbe(box: HTMLElement, o: TemplateProbeUi): void {
   const row = el("div", "app-docs-siterow");
   row.appendChild(go);
   const fields = el("div", "app-docs-pair");
-  fields.append(field("Document to copy", "doc", controlled), field("Word file on the new template", "other", o.libraries.filter((l) => l.libType !== "ingestion")));
+  fields.append(field("Document to copy", "doc", controlled), field("Word file on the new template", "other", o.libraries.filter(isRegisterLibrary)));
   box.append(fields, row, results);
   sync();
 

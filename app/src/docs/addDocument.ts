@@ -26,7 +26,8 @@ import {
   sanitizeFileName,
   spErrorText,
   validateItemErrors, friendlySpError, isAccessRefusal, isThresholdRefusal } from "./model";
-import { DocRow, buildRenderViewXml, extOf } from "./rows";
+import { DocRow, VERSION_FIELD, buildRenderViewXml, extOf } from "./rows";
+import { templateColumns, templateWrites } from "./templateStamp";
 import { renderListPage } from "./data";
 import { BuiltEditor, buildFieldEditors, missingEditors, stillNeeded } from "./fieldEditors";
 import { sizeLanded, sizeMismatchWords } from "./landedCheck";
@@ -495,7 +496,7 @@ export function openAddDocument(opts: AddDocumentOpts): void {
       const page = await renderListPage(
         site,
         lib.listId,
-        buildRenderViewXml({ sortName: true, asc: true, rowLimit: 100 })
+        buildRenderViewXml({ sortName: true, asc: true, fields: [VERSION_FIELD], rowLimit: 100 })
       );
       const group = el("optgroup", "") as HTMLOptGroupElement;
       group.label = lib.config.title !== "" ? lib.config.title : lib.name;
@@ -733,6 +734,11 @@ export function openAddDocument(opts: AddDocumentOpts): void {
       if (months !== undefined && months > 0) {
         writes.formValues.push({ FieldName: dm.cadenceInternal, FieldValue: String(months) });
       }
+    }
+    // which template it came from, by the template's id (2026-12-30)
+    if (mode === "template" && src !== undefined) {
+      const made = templateWrites(templateColumns(lib.config.columns), { uid: src.uniqueId, itemId: src.id, name: src.name.replace(/\.[^.]+$/, ""), version: (src.values[VERSION_FIELD] ?? "").trim() });
+      for (const w of made) if (!writes.formValues.some((f) => f.FieldName === w.internal)) writes.formValues.push({ FieldName: w.internal, FieldValue: w.text ?? "" });
     }
     const vuliValues = writes.formValues.filter(
       (f) => !writes.taxInternals.includes(f.FieldName)

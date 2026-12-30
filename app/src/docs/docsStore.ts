@@ -35,7 +35,7 @@ export interface DocLibrary {
   config: LibraryConfig;
 }
 
-const TYPES: LibraryType[] = ["standard", "record", "working", "revision", "template", "ingestion"];
+const TYPES: LibraryType[] = ["standard", "record", "working", "revision", "template", "ingestion", "holding"];
 
 // Session cache — library config changes only through the settings tab
 // (which invalidates), so repeat #/docs navigation costs no Dataverse

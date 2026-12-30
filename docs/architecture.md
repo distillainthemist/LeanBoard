@@ -1817,6 +1817,33 @@ Key concepts (details: [leanboard-standard-documents-plan.md](leanboard-standard
   come off, nothing is deleted; a "Process area" column role
   tags documents and the register's taxonomy filter includes a pick's
   subtree. Solution-carrying.
+- **Moving documents to a new template** (Ben, 2026-12-30;
+  [template-change-contract.md](template-change-contract.md)). A
+  controller picks approved Word documents (the register's filters) and a
+  template; a converter LeanBoard never runs makes the new files; the
+  document's OWNER accepts each, which publishes it. Two tables:
+  `ben_ltktemplatetask` (key `ben_taskno`, "MOD-000012", also the folder's
+  name) and `ben_ltktemplatedoc` (one a document, key task/docKey, found by
+  the file's id). The files wait in a library of type "holding", never in
+  the register: everyone reads, controllers edit. NOTHING RUNS IN THE
+  BACKGROUND: opening a task reads its folder. States and what may follow
+  what: `docs/templateTaskModel.ts` (`canMove`; every move goes through
+  `moveTemplateDoc`, which asks the row as it stands). The work:
+  `docs/templateRun.ts`. LeanBoard compares the wording ITSELF
+  (`docs/wordingCheck.ts` over `docxText.ts`): when a file comes back, when
+  a controller has fixed it in Word, and before publishing, where the live
+  document must still say what was copied and the new file what was
+  checked. Publishing writes the new content over the SAME record: every
+  column is held (`docs/columnSnapshot.ts`), put back in the same
+  check-out, one new version, the dates unmoved; a refusal before the
+  check-in gives the check-out back and the document is as it was. Screens:
+  `templateScreen.ts` (new task, task), `templateReview.ts` (side by side,
+  for the controller and the owner), `templateTaskList.ts`. Which template
+  a document is on: the roles `template`, `templateVersion` and
+  `templateId` (the template file's own id, so a renamed one is the same),
+  written here and by Add document (`templateStamp.ts`); the register's
+  Template filter reads them. Start revision warns when a document is in
+  a task, and takes it out. Solution-carrying.
 - **Document ingestion** (2026-10-08, [document-ingestion-proposal-2026-10.md](document-ingestion-proposal-2026-10.md)).
   A site's bulk-drop library (type "ingestion", never in the register)
   holds one folder per task (`ben_ltkingestiontask`: destination,

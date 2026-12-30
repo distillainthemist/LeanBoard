@@ -9,6 +9,7 @@
 // build their query here. Pure.
 
 import type { RenderQueryOpts } from "./rows";
+import { templateAskOf, templateAskWords } from "./templateTaskModel";
 import type { DocView } from "./views";
 
 /** One column's term filter: the names the feed is asked by, and the
@@ -123,11 +124,12 @@ export const CARD_VIEW_PARTS: Record<keyof DocView, "applied" | "said" | "no mea
 };
 
 /** The lines a card shows for what its view asks and it cannot do. */
-export function cardViewLimits(view: Pick<DocView, "contents" | "query">): string[] {
+export function cardViewLimits(view: Pick<DocView, "contents" | "query"> & { present?: string[] }): string[] {
   const out: string[] = [];
   // searching inside documents is a search-index round per repaint —
   // too heavy for a card that paints on every board open
   if (view.contents && view.query.trim() !== "") out.push("This view searches inside documents. A card matches the words in names only.");
+  if (templateAskOf(view.present ?? []) !== null) out.push("This view filters by template version. A card does not.");
   return out;
 }
 
@@ -139,6 +141,6 @@ export function viewFilterWords(view: Pick<DocView, "query" | "modifiedDays" | "
   else if (view.modifiedDays > 0) out.push(`modified ${view.modifiedDays}d`);
   for (const d of view.dates) out.push(`${labelOf(d.col)} ${d.from !== "" ? d.from : "…"} to ${d.to !== "" ? d.to : "…"}`);
   for (const p of view.people) out.push(`${labelOf(p.col)}: ${p.text}`);
-  for (const c of view.present) out.push(`has ${labelOf(c).toLowerCase()}`);
+  for (const c of view.present) out.push(templateAskWords(c) || `has ${labelOf(c).toLowerCase()}`);
   return out;
 }

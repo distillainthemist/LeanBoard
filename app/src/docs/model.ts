@@ -11,7 +11,7 @@ import { FeaturedMap, parseFeatured, TermPick } from "./filterModel";
 import { parseSourceTypes, serializeSourceTypes } from "./sourceDownload";
 import { stampDiffers } from "./versionStampModel";
 
-export type LibraryType = "standard" | "record" | "working" | "revision" | "template" | "ingestion";
+export type LibraryType = "standard" | "record" | "working" | "revision" | "template" | "ingestion" | "holding";
 
 export const LIBRARY_TYPES: { key: LibraryType; label: string }[] = [
   { key: "standard", label: "Controlled standards" },
@@ -22,14 +22,20 @@ export const LIBRARY_TYPES: { key: LibraryType; label: string }[] = [
   // document ingestion (2026-10-08): the bulk drop library — open to
   // every user, no check-out, no content approval; never in the register
   { key: "ingestion", label: "Ingestion (bulk drop, hidden from the register)" },
+  // where converted documents wait for their owners (Ben, 2026-12-30):
+  // everyone reads, only controllers edit; templateRun.ts
+  { key: "holding", label: "Template changes (waiting files, hidden from the register)" },
 ];
 
 /** Libraries the register, its filters, views, exports and the phone
  *  selects may show. Templates are controllers-only (the caller adds
  *  that); the ingestion library is never a register library — its
  *  folders are ingestion tasks, reached through the Document-tasks
- *  panel (document-ingestion-proposal-2026-10.md). */
-export const isRegisterLibrary = (l: { libType: string }): boolean => l.libType !== "ingestion";
+ *  panel (document-ingestion-proposal-2026-10.md); nor is the library
+ *  where converted documents wait. */
+export const isRegisterLibrary = (l: { libType: string }): boolean => l.libType !== "ingestion" && l.libType !== "holding";
+/** …and of those, the ones that hold documents, not stationery. */
+export const holdsDocuments = (l: { libType: string }): boolean => isRegisterLibrary(l) && l.libType !== "template";
 
 /** The document-management purposes a column can serve (from the DMS
  *  requirements' column table). "" = no special role. */
@@ -68,6 +74,12 @@ export const COLUMN_ROLES: { key: string; label: string }[] = [
   // written by the app before each check-in, for a Word quick part
   // (versionStamp.ts); a single line of text
   { key: "dmsVersion", label: "DMS Version" },
+  // the template a document is on, written when it is created from one
+  // and when it is moved to one: the ID is the template file's, so a
+  // renamed template is still the same one (templateTaskModel.ts)
+  { key: "template", label: "Template" },
+  { key: "templateVersion", label: "Template version" },
+  { key: "templateId", label: "Template ID" },
 ];
 
 const ROLE_KEYS = new Set(COLUMN_ROLES.map((r) => r.key));
@@ -1812,6 +1824,9 @@ const ROLE_BY_INTERNAL: Record<string, string> = {
   DMSReviewCadenceMonths: "reviewCadence",
   DMSRetainUntil: "retainUntil",
   DMSVersion: "dmsVersion",
+  DMSTemplate: "template",
+  DMSTemplateVersion: "templateVersion",
+  DMSTemplateID: "templateId",
 };
 
 export function suggestRoles(cols: ColumnConfig[]): ColumnConfig[] {

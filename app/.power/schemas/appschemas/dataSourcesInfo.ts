@@ -187,6 +187,20 @@ export const dataSourcesInfo = {
     "dataSourceType": "Dataverse",
     "apis": {}
   },
+  "ben_ltktemplatedocs": {
+    "tableId": "",
+    "version": "",
+    "primaryKey": "ben_ltktemplatedocid",
+    "dataSourceType": "Dataverse",
+    "apis": {}
+  },
+  "ben_ltktemplatetasks": {
+    "tableId": "",
+    "version": "",
+    "primaryKey": "ben_ltktemplatetaskid",
+    "dataSourceType": "Dataverse",
+    "apis": {}
+  },
   "ben_ltkuatresults": {
     "tableId": "",
     "version": "",

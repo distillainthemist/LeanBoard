@@ -58,6 +58,7 @@ import {
   pathKey,
   siteKey,
   syncSiteDictionary,
+  holdsDocuments,
 } from "./model";
 import { executeOrgSync } from "./orgSync";
 import { SetAdapter, alignSet, orgAdapter, partialWalk, processAdapter, renderOrphanDecisions } from "./termAlign";
@@ -806,7 +807,7 @@ export async function renderDocsSettings(body: HTMLElement, ctx: Ctx): Promise<v
       setName,
       structureLocked: setId !== "" && (setId === app.orgSetId || setId === app.processSetId),
       columnsUsingSet: dictionary().columns.filter((c) => c.termSetId === setId).map((c) => c.internal),
-      listIds: exposed.filter((l) => l.libType !== "template" && l.libType !== "ingestion").map((l) => l.listId),
+      listIds: exposed.filter(holdsDocuments).map((l) => l.listId),
       onChanged: () => {
         termsBySet.delete(setId);
       },
@@ -2441,7 +2442,7 @@ export async function renderDocsSettings(body: HTMLElement, ctx: Ctx): Promise<v
           const counts = new Map<string, number>();
           let scanned = 0;
           let capped = false;
-          for (const lib of exposed.filter((l) => l.libType !== "template" && l.libType !== "ingestion")) {
+          for (const lib of exposed.filter(holdsDocuments)) {
             const xml = buildRenderViewXml({ fields: [tagCol.internal], rowLimit: 200 });
             let next = "";
             for (;;) {
@@ -2772,7 +2773,7 @@ export async function renderDocsSettings(body: HTMLElement, ctx: Ctx): Promise<v
   body.appendChild(moveBox);
   fillMoveSels = () => {
     const sources = exposed.filter((l) => l.libType === "working" || l.libType === "revision");
-    const targets = exposed.filter((l) => l.libType !== "template" && l.libType !== "ingestion");
+    const targets = exposed.filter(holdsDocuments);
     const fill = (sel: HTMLSelectElement, libs: typeof exposed, empty: string) => {
       clear(sel);
       for (const l of libs) {

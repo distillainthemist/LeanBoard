@@ -237,6 +237,14 @@
         "leanboardplaces": {
           "entitySetName": "ben_ltkplaces",
           "logicalName": "ben_ltkplace"
+        },
+        "leanboardtemplatetasks": {
+          "entitySetName": "ben_ltktemplatetasks",
+          "logicalName": "ben_ltktemplatetask"
+        },
+        "leanboardtemplatedocuments": {
+          "entitySetName": "ben_ltktemplatedocs",
+          "logicalName": "ben_ltktemplatedoc"
         }
       },
       "environmentVariableName": ""

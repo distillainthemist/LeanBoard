@@ -121,6 +121,8 @@ import {
 } from "../links";
 import { rememberTaskCount } from "../taskBadge";
 import { TaskAction, taskGroupHeader, taskRowEl } from "./taskRows";
+import { TEMPLATE_ASKS, TemplateDoc, templateAskOf, templateAskWords, waitsForController, waitsForMe } from "./templateTaskModel";
+import type { RenderQueryOpts } from "./rows";
 import { CLOSED_SHOWN, closedTasksForPanel, savedTerm, splitOwnTasks, tasksForPanel, IngestionTask } from "./ingestionModel";
 import { isUatHidden } from "./uatLibraries";
 import { SiteBranch, SiteVerdict, docSiteVerdict, scopedSite, siteBranchOf, taskInSite } from "./siteScope";
@@ -295,6 +297,8 @@ export function mountDocs(
     const libraries = sortLibrariesForDisplay(cfg.libraries.filter(isRegisterLibrary));
     /** The site's bulk-drop library — ingestion tasks live in its folders. */
     const ingestionLib = cfg.libraries.find((l) => l.libType === "ingestion") ?? null;
+    /** Where documents on a new template wait for their owners. */
+    const holdingLib = cfg.libraries.find((l) => l.libType === "holding") ?? null;
     if (app.siteUrl === "" || libraries.length === 0) {
       if (!opts.embedded) wrap.appendChild(el("h2", "app-docs-title", "Documents"));
       wrap.appendChild(
@@ -865,6 +869,21 @@ export function mountDocs(
         };
       }
       void import("./lifecycleCmds").then(async ({ openLifecycleCommand }) => {
+        // a document on its way to a new template: a revision may start,
+        // and takes it out of that task (Ben, 2026-12-30)
+        let leaves: TemplateDoc | null = null;
+        if (cmd.key === "revise" && holdingLib !== null) {
+          const { activeDocByUid } = await import("./templateStore");
+          leaves = await activeDocByUid(row.uniqueId).catch(() => null);
+          if (leaves !== null) {
+            const go = await promptConfirm({
+              title: "This document is moving to a new template",
+              note: `It is in ${leaves.taskNo}. Starting a revision now takes it out of that task, and it stays on its present template until it goes in another.`,
+              confirmLabel: "Start revision anyway",
+            });
+            if (!go) return;
+          }
+        }
         // a review already recorded this round is not recorded twice:
         // asked of SharePoint now, before anything is written (report
         // 13 — four presses had made four versions)
@@ -991,6 +1010,8 @@ export function mountDocs(
               ? { open: () => onRowOpen(row, { details: true }), wordUrl: ["docx", "doc", "docm"].includes(row.ext) ? viewerPageUrl(app.siteUrl, row) : "" }
               : undefined,
           onDone: () => {
+            const moving = leaves;
+            if (moving !== null) void import("./templateScreen").then(({ leaveForRevision }) => leaveForRevision(moving)).then(() => refreshTasksBadge(), () => undefined);
             void refreshRow(row);
             fromTasks?.onDone();
           },
@@ -1815,6 +1836,31 @@ export function mountDocs(
       ingestBtn.style.display = tasks.length > 0 || closed.length > 0 ? "" : "none";
       ingestBtn.classList.toggle("app-docs-actionneeded-hot", own > 0);
     };
+    // documents moving to a new template (2026-12-30): a controller's own
+    // button, on show while any is under way, counting what waits for them
+    const templateBtn = el("button", "app-btn app-docs-actionneeded app-docs-ingestbtn", "Template tasks") as HTMLButtonElement;
+    templateBtn.title = "Documents being moved to a new template";
+    templateBtn.style.display = "none";
+    const paintTemplateBtn = (docs: TemplateDoc[]) => {
+      const n = docs.filter(waitsForController).length;
+      templateBtn.textContent = n > 0 ? `Template tasks · ${n}` : "Template tasks";
+      templateBtn.style.display = docs.length > 0 ? "" : "none";
+      templateBtn.classList.toggle("app-docs-actionneeded-hot", n > 0);
+    };
+    const templateCtx = (holding: DocLibrary) => ({
+      site: app.siteUrl,
+      libraries,
+      holding,
+      ownerInternal,
+      docTypeInternal: internalForRole("docType"),
+      isController: docAdmin(),
+      onChanged: () => refreshTasksBadge(),
+    });
+    const openTemplateTasks = () => {
+      if (holdingLib === null) return;
+      void import("./templateTaskList").then(({ openTemplateTaskList }) => openTemplateTaskList(templateCtx(holdingLib)));
+    };
+    templateBtn.addEventListener("click", openTemplateTasks);
     ingestBtn.addEventListener("click", () => {
       const scrim = el("div", "app-docs-tasksscrim");
       const panel = el("div", "app-docs-taskspanel");
@@ -1950,6 +1996,10 @@ export function mountDocs(
        *  the flags on documents they own for anyone else — the row
        *  fetched live so a click opens the overlay armed. */
       flagged: { flag: DocFlag; row: DocRow | null; libName: string }[];
+      /** The viewer's documents that wait on a new template to be
+       *  accepted, and, for a controller, every one under way. */
+      newTemplate: TemplateDoc[];
+      moving: TemplateDoc[];
     }
     /** "Near" for a review date: due within this many days counts. */
     const REVIEW_HORIZON_DAYS = 30;
@@ -1966,6 +2016,8 @@ export function mountDocs(
         ingestion: [],
         ingestionClosed: [],
         flagged: [],
+        newTemplate: [],
+        moving: [],
       };
       const nameOf = (l: DocLibrary) => l.config.title || l.name;
       /** every column the opened overlay's gates and chips lean on — a
@@ -2050,6 +2102,22 @@ export function mountDocs(
               out.ingestionClosed = closedTasksForPanel(all, myEmail, docAdmin());
             } catch {
               /* the table unreadable = no ingestion rows, never a broken panel */
+            }
+          })()
+        );
+      }
+
+      if (holdingLib !== null) {
+        jobs.push(
+          (async () => {
+            try {
+              const { listActiveDocs } = await import("./templateStore");
+              const all = (await listActiveDocs(app.siteUrl)).filter((d) => !isUatHidden(d.listId));
+              await adminReady;
+              out.newTemplate = asUser() ? [] : waitsForMe(all, myEmail);
+              out.moving = docAdmin() ? all : [];
+            } catch {
+              /* the table unreadable = no rows, never a broken panel */
             }
           })()
         );
@@ -2274,7 +2342,8 @@ export function mountDocs(
       t.requests.length +
       t.outgoing.length +
       t.grantedByMe.length +
-      t.flagged.length;
+      t.flagged.length +
+      t.newTemplate.length;
     const taskVisible = (t: MyTasks) => taskCount(t) > 0;
 
     let tasksBadgeGen = 0;
@@ -2309,6 +2378,7 @@ export function mountDocs(
         tasksHeld = t;
         paintTasksBadge(taskCount(t));
         paintIngestBtn(t.ingestion, t.ingestionClosed);
+        paintTemplateBtn(t.moving);
       });
     };
     // (the first count is fired from the mount tail, once the status
@@ -2489,6 +2559,24 @@ export function mountDocs(
         // most actionable first: sign-off, then review work, then
         // your own held documents, then the review cadence
         group("Awaiting your approval", t.toApprove, () => tonePill("◐ Approve", "amber"), (tr) => stepActions(tr, [{ key: "approve", primary: true }, { key: "requestRevision" }]));
+        if (t.newTemplate.length > 0 && holdingLib !== null) {
+          bodyEl.appendChild(taskGroupHeader("On a new template, for you to accept", t.newTemplate.length));
+          for (const d of t.newTemplate) {
+            bodyEl.appendChild(
+              taskRowEl({
+                pill: tonePill("◐ Accept", "amber"),
+                name: d.name,
+                meta: "Compare the old and the new side by side",
+                onOpen: () => {
+                  closePanel();
+                  void import("./templateReview").then(({ openTemplateReview }) =>
+                    openTemplateReview({ ...templateCtx(holdingLib), docs: t.newTemplate, at: t.newTemplate.indexOf(d), onChanged: (x) => { if (x.status === "published") void load(true); }, onClosed: () => refreshTasksBadge() })
+                  );
+                },
+              })
+            );
+          }
+        }
         group("Awaiting your review", t.toReview, () => tonePill("◐ Review", "amber"), (tr) => stepActions(tr, [{ key: "reviewComplete", primary: true }]));
         group("Checked out to you", t.held, () => tonePill("🔒 Checked out", "neutral"), (tr) => [
           { label: "Check in…", primary: true, onClick: () => openCheckIn(tr.row) },
@@ -2753,7 +2841,7 @@ export function mountDocs(
       searchContents = depthBox.checked;
       void load(true);
     });
-    top.append(searchWrap, depthToggle, ingestBtn, actionNeeded);
+    top.append(searchWrap, depthToggle, templateBtn, ingestBtn, actionNeeded);
     if (favMode) {
       actionNeeded.style.display = "none";
     }
@@ -3074,6 +3162,28 @@ export function mountDocs(
       presentCols = presentCols.includes(col) ? presentCols.filter((c) => c !== col) : [...presentCols, col];
       paintChips();
       void load(true);
+    };
+    /** The templates there are now, read when somebody filters by them;
+     *  null = not read, or not readable. */
+    let templatesNow: { uid: string; version: string }[] | null = null;
+    const readTemplatesNow = async (): Promise<void> => {
+      if (templatesNow !== null) return;
+      const { readTemplates } = await import("./templateScreen");
+      templatesNow = await readTemplates(app.siteUrl, libraries).then((l) => l.map((t) => ({ uid: t.ref.uid, version: t.ref.version })), () => null);
+    };
+    const pickTemplateState = (key: string) => {
+      const on = presentCols.includes(key);
+      presentCols = presentCols.filter((c) => templateAskWords(c) === "");
+      if (!on) presentCols.push(key);
+      paintChips();
+      void (on ? Promise.resolve() : readTemplatesNow()).then(() => load(true));
+    };
+    /** The template filter as a library takes it. */
+    const templateQuery = (carried: ReadonlySet<string>): RenderQueryOpts["template"] => {
+      const state = templateAskOf(presentCols);
+      const id = internalForRole("templateId");
+      const version = internalForRole("templateVersion");
+      return state === null || !carried.has(id) || !carried.has(version) ? undefined : { state, id, version, now: templatesNow ?? [] };
     };
     // B4: the saved view this register was opened as ("" = none)
     let activeViewName = bootView?.name ?? "";
@@ -4095,10 +4205,11 @@ export function mountDocs(
       }
       for (const col of presentCols) {
         const chip = el("span", "app-docs-orgchip");
-        chip.appendChild(document.createTextNode(`Has ${(dictBy.get(col)?.label || colLabel(col)).toLowerCase()}`));
+        const asked = templateAskWords(col);
+        chip.appendChild(document.createTextNode(asked !== "" ? asked : `Has ${(dictBy.get(col)?.label || colLabel(col)).toLowerCase()}`));
         const x = el("button", "app-docs-orgchip-x", "×") as HTMLButtonElement;
         x.title = "Clear this filter";
-        x.addEventListener("click", () => togglePresent(col));
+        x.addEventListener("click", () => (asked !== "" ? pickTemplateState(col) : togglePresent(col)));
         chip.appendChild(x);
         filterBar.appendChild(chip);
       }
@@ -4459,6 +4570,23 @@ export function mountDocs(
               paintPop();
             });
             hp.appendChild(pb);
+          }
+        }
+
+        // which template a document is on: for the people who move them
+        if (docAdmin() && internalForRole("templateId") !== "" && internalForRole("templateVersion") !== "") {
+          const tp = el("div", "app-docs-fpills");
+          group("Template").appendChild(tp);
+          for (const a of TEMPLATE_ASKS) {
+            const on = presentCols.includes(a.key);
+            const pb = el("button", `app-docs-fpill${on ? " app-docs-fpill-on" : ""}`, a.label) as HTMLButtonElement;
+            pb.type = "button";
+            pb.setAttribute("aria-pressed", String(on));
+            pb.addEventListener("click", () => {
+              pickTemplateState(a.key);
+              paintPop();
+            });
+            tp.appendChild(pb);
           }
         }
 
@@ -5976,13 +6104,16 @@ export function mountDocs(
      *  match (a filtered column it lacks — SharePoint would refuse a
      *  query naming it, and the honest answer is no rows; issue 13). */
     const termFiltersFor = (carried: Set<string>): { cols: string[]; labels: string[] }[] | null =>
-      termFiltersCarried(
-        [
-          ...filters.map((f) => ({ cols: f.col === "" ? [...orgCols] : [f.col], labels: [...f.labels] })),
-          ...approvedFilterFor(),
-        ],
-        carried
-      );
+      // nor can one that does not say which template a document is on
+      templateAskOf(presentCols) !== null && templateQuery(carried) === undefined
+        ? null
+        : termFiltersCarried(
+            [
+              ...filters.map((f) => ({ cols: f.col === "" ? [...orgCols] : [f.col], labels: [...f.labels] })),
+              ...approvedFilterFor(),
+            ],
+            carried
+          );
     // suspended while the task scope holds: task documents are
     // mid-workflow by nature
     const approvedFilterFor = (): { cols: string[]; labels: string[] }[] =>
@@ -6120,6 +6251,7 @@ export function mountDocs(
               dateRanges: dateFilters.filter((d) => carried.has(d.col)),
               personFilters: personFilters.filter((p) => carried.has(p.col)),
               presentCols: presentCols.filter((c) => carried.has(c)),
+              template: templateQuery(carried),
               // the status column only, and only to feed applyNonCurrent's
               // fallback — everything else the count needs is core
               // …and the version, which the same rule reads
@@ -6251,6 +6383,7 @@ export function mountDocs(
           dateRanges: dateFilters.filter((d) => carried.has(d.col)),
           personFilters: personFilters.filter((p) => carried.has(p.col)),
           presentCols: presentCols.filter((c) => carried.has(c)),
+              template: templateQuery(carried),
           fields: fieldsFor(),
           rowLimit: PAGE,
         });
@@ -6440,6 +6573,8 @@ export function mountDocs(
           modifiedDays === 0 &&
           filters.length === 0 &&
           dateFilters.length === 0 &&
+          personFilters.length === 0 &&
+          presentCols.length === 0 &&
           taskFilter === null &&
           (!onlyApproved || statusInternal === "")
         ) {
@@ -6822,6 +6957,7 @@ export function mountDocs(
           dateRanges: dateFilters.filter((d) => carried.has(d.col)),
           personFilters: personFilters.filter((p) => carried.has(p.col)),
           presentCols: presentCols.filter((c) => carried.has(c)),
+              template: templateQuery(carried),
           fields: [
             ...new Set([
               ...fields.filter((i) => carried.has(i) || KEPT_SYSTEM_FIELDS.has(i) || i === "CheckoutUser"),
@@ -6927,6 +7063,7 @@ export function mountDocs(
             dateRanges: dateFilters.filter((d) => carried.has(d.col)),
             personFilters: personFilters.filter((p) => carried.has(p.col)),
             presentCols: presentCols.filter((c) => carried.has(c)),
+              template: templateQuery(carried),
             fields: [
               ...new Set([
                 ...cols.map((c) => c.internal).filter((i) => carried.has(i) || KEPT_SYSTEM_FIELDS.has(i)),
@@ -7232,6 +7369,25 @@ export function mountDocs(
           }
         );
       }
+      if (docAdmin() && holdingLib !== null) {
+        item("Move to a new template…", "Put approved Word documents the current filters match on a new template, their wording unchanged.", () => {
+          void Promise.all([import("./templateScreen"), controllerScope()]).then(([{ openNewTemplateTask }, scope]) => {
+            const libs = viewLibs().filter((l) => l.libType === "standard");
+            if (libs.length === 0) {
+              status.textContent = "Moving to a new template works on Controlled standards. None is in view.";
+              return;
+            }
+            openNewTemplateTask({
+              ...templateCtx(holdingLib),
+              host: dialogHost,
+              gather: (fields, cap, onCount) => gatherFiltered(libs, fields, cap, onCount),
+              stageOf: stageOfRow,
+              otherSite: (row) => scope.branch !== null && rowSite(row, scope.branch) === "other",
+            });
+          });
+        });
+        item("Template tasks…", "Every task that moves documents to a new template, finished ones too.", openTemplateTasks);
+      }
       // the documents health CHECK (health-checks-proposal-2026-10.md):
       // a maturity assessment of an organisational level — distinct from
       // Document control health, which is a scan
@@ -7392,7 +7548,7 @@ export function mountDocs(
       keepFresh({
         tabs: ["documents"],
         root: wrap,
-        tables: ["docflags", "ingestion"],
+        tables: ["docflags", "ingestion", "templatedocs"],
         also: { keys: allListIds.map(libKey), look: async () => Object.fromEntries([...(await libraryMarks(app.siteUrl))].map(([id, mark]) => [libKey(id), mark])) },
         since: Date.now(),
         busy: () => dead || inFlight,
@@ -7410,7 +7566,7 @@ export function mountDocs(
     // arrive unfiltered and blink — and the work link waits for it too,
     // so the overlay's lifecycle commands see the mapped terms
     const workDoc = takePendingWorkDoc();
-    void Promise.all([readStatusTerms(), reloadFlags()]).finally(() => {
+    void Promise.all([readStatusTerms(), reloadFlags(), templateAskOf(presentCols) !== null ? readTemplatesNow() : null]).finally(() => {
       // …and the task count waits for it too. The queues ask their
       // questions IN that vocabulary — which labels mean approved, in
       // review, awaiting approval — so counting before it lands asks a

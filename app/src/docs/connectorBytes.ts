@@ -54,6 +54,20 @@ export function bytesFromConnector(data: unknown, magic: string): Uint8Array | n
   return null;
 }
 
+/** The same answer for a TEXT file (UTF-8): bytes, one character a byte,
+ *  base64, or, for JSON, an object the SDK has already read. */
+export function textFromConnector(data: unknown): string {
+  const utf8 = (b: Uint8Array): string => new TextDecoder().decode(b);
+  if (data instanceof Uint8Array) return utf8(data);
+  if (data instanceof ArrayBuffer) return utf8(new Uint8Array(data));
+  if (typeof data === "string") {
+    const b64 = /^\s*[[{]/.test(data) ? null : fromBase64(data);
+    const bytes = b64 ?? fromBinaryString(data);
+    return bytes === null ? data : utf8(bytes);
+  }
+  return data === null || data === undefined ? "" : JSON.stringify(data);
+}
+
 /** How an answer that was NOT usable bytes is described in the readout. */
 export function describeAnswer(data: unknown): string {
   if (data instanceof Uint8Array) return `${data.length} bytes`;

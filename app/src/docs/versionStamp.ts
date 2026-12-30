@@ -10,7 +10,7 @@
 // app takes on it puts it right.
 
 import { docsConfig } from "./docsStore";
-import { libRoleInternal, spErrorText, validateItemErrors } from "./model";
+import { isRegisterLibrary, libRoleInternal, spErrorText, validateItemErrors } from "./model";
 import { checkInFile, fetchFileStamp, fetchListRules, SpResult, validateUpdateListItem } from "./sp";
 import { nextVersion, stampText, titleOf } from "./versionStampModel";
 
@@ -62,7 +62,7 @@ async function stampColumn(listId: string): Promise<string | null> {
   const id = listId.toLowerCase();
   const lib = (await docsConfig()).libraries.find((l) => l.listId.toLowerCase() === id);
   if (lib === undefined) return "";
-  return lib.libType === "ingestion" ? null : libRoleInternal(lib.config.columns, "dmsVersion");
+  return !isRegisterLibrary(lib) ? null : libRoleInternal(lib.config.columns, "dmsVersion");
 }
 
 interface StampTarget {
