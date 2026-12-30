@@ -1477,7 +1477,8 @@ order and the test rounds.
 |---|---|---|
 | 1 | How deep the cards go | DECIDED (Ben, 2026-12-31): "Choice 1, including card settings when in setup mode": full help on each card's own screen, AND on each kind's settings in the board's setup. The board keeps one callout for "a card" |
 | 2 | Phones | DECIDED (Ben, 2026-12-31): "Choice 1": help wherever a phone shows the same screen as a computer (Home, cards, popups), greyed where the phone has a layout of its own (Priorities, Improvement, the register, Settings; boards and the plan in part) |
-| 3 | Settings | put to Ben 2026-12-31 |
+| 3 | Settings | DECIDED (Ben, 2026-12-31): "Choice 1": My profile, Rituals, Request admin, Users, Organisation, Process, Site cadence, Health checks, Document interfaces. The nine super admin tabs get none |
+| 4 | The order, and the test rounds | put to Ben 2026-12-31 |
 
 `help-callouts-plan-2026-12-17.md` — callouts on the live screen.
 Plan approved 2026-12-17; STAGES 0, 1 AND 2 (all of Priorities and
