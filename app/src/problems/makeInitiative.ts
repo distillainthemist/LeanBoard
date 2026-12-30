@@ -29,6 +29,12 @@ import { activeRoles, InitiativeTemplate, mayPromoteDrivers, parseImprovementSet
 import { parsePrioritySettings, periodFor, periodsOnOffer } from "../priorities/model";
 import { buildProcessTree } from "../processes/model";
 import { problemNo } from "./model";
+import { modalHelp } from "../priorities/dialogs";
+import CARD_SHAPES from "../help/shapes/card.generated.json";
+import { helpShapes } from "../help/dot";
+import { helpButton, helpName } from "../help/help";
+
+helpShapes(CARD_SHAPES);
 
 type Who = { whoId: string; who: string };
 
@@ -53,6 +59,8 @@ export function openMakeInitiative(o: MakeInitiativeOpts): void {
   scrim.appendChild(box);
   document.body.appendChild(scrim);
   const close = () => scrim.remove();
+  // the popup's own "?": each step repaints the box, so each places it
+  const help = () => modalHelp({ box }, helpButton("card.problems.initiative", box));
   box.appendChild(el("div", "app-modal-title", `Make ${no} an initiative`));
   box.appendChild(el("div", "app-cp-muted app-pb-empty", "Loading…"));
 
@@ -84,12 +92,13 @@ export function openMakeInitiative(o: MakeInitiativeOpts): void {
       box.classList.remove("app-modal-form");
       box.classList.add("app-modal-wide");
       box.appendChild(el("div", "app-modal-title", `Make ${no} an initiative: pick how you’ll run it`));
+      help();
       const grid = el("div", "app-im-tplgrid");
       // every template that has a board: a single action is what a
       // problem has already outgrown (walk item 7)
       const usable = templates.filter((t) => !t.singleAction && templateOffered(t, { company, site: p.org.site }));
       for (const t of usable) {
-        const card = templatePickCard(t, null);
+        const card = helpName("card.problems.initiative.template", templatePickCard(t, null));
         card.addEventListener("click", () => {
           chosen = t;
           paintForm();
@@ -101,7 +110,7 @@ export function openMakeInitiative(o: MakeInitiativeOpts): void {
       body.appendChild(grid);
       box.appendChild(body);
       const foot = el("div", "app-modal-footer");
-      foot.appendChild(el("span", "app-pb-note", "It cannot be made a problem again."));
+      foot.appendChild(helpName("card.problems.initiative.final", el("span", "app-pb-note", "It cannot be made a problem again.")));
       const cancel = btn("Cancel", "app-link");
       cancel.addEventListener("click", close);
       foot.appendChild(cancel);
@@ -114,6 +123,7 @@ export function openMakeInitiative(o: MakeInitiativeOpts): void {
       box.classList.remove("app-modal-wide");
       box.classList.add("app-modal-form");
       box.appendChild(el("div", "app-modal-title", `${no} as a new ${t.name}`));
+      help();
       const body = el("div", "app-cp-modal-body");
       box.appendChild(body);
       const roles = activeRoles(t);
@@ -157,7 +167,7 @@ export function openMakeInitiative(o: MakeInitiativeOpts): void {
       back.addEventListener("click", paintPicker);
       const cancel = btn("Cancel", "app-link");
       cancel.addEventListener("click", close);
-      const create = btn("Make it an initiative", "app-btn app-btn-primary");
+      const create = helpName("card.problems.initiative.make", btn("Make it an initiative", "app-btn app-btn-primary"));
       create.addEventListener("click", () => {
         void (async () => {
           if (form.validate().length > 0) return;

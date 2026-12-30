@@ -2468,9 +2468,10 @@ a.app-docs-mocchip:hover { text-decoration: underline; }
 }
 /* the phone: the name and the close on one line, the steps under them */
 @media (max-width: 700px) {
-  .app-tpl-review > .app-docs-viewhead .app-docs-viewtitle { order: 0; flex: 1 1 calc(100% - 60px); }
+  .app-tpl-review > .app-docs-viewhead .app-docs-viewtitle { order: 0; flex: 1 1 calc(100% - 120px); }
   .app-tpl-review > .app-docs-viewhead .app-docs-viewclose { order: 1; align-self: flex-start; }
-  .app-tpl-review > .app-docs-viewhead > .app-btn:not(.app-docs-viewclose) { order: 2; flex: 1 1 0; }
+  .app-tpl-review > .app-docs-viewhead > .app-help-btn { order: 1; align-self: flex-start; }
+  .app-tpl-review > .app-docs-viewhead > .app-btn:not(.app-docs-viewclose):not(.app-help-btn) { order: 2; flex: 1 1 0; }
   .app-tpl-review .app-ing-titlerow { flex-wrap: wrap; gap: 4px 10px; }
   .app-tpl-review .app-docs-viewdocname { white-space: normal; overflow-wrap: anywhere; }
 }
@@ -4211,6 +4212,8 @@ button.app-cp-card-held { opacity: 0.72; }
 .app-modal-titlerow { display: flex; align-items: center; gap: 8px; }
 .app-modal-titlerow > .app-modal-title { flex: 1; min-width: 0; }
 .app-modal-titlerow > .app-help-btn { width: 36px; min-width: 36px; min-height: 36px; }
+/* a card with no walk (one card on its board): its "?" ends the line */
+.app-board-toolbar > .app-help-btn { margin-left: auto; }
 .app-link-help .app-mode-icon { font-weight: 600; font-size: 16px; }
 /* the dot (stage 4): help here that this person has not opened, in the
    app's own colour — the top bar's, not a status colour */

@@ -18,6 +18,9 @@ import { policyOnPick } from "../../../controls/CardSettings/registry";
 import { paletteMap, titleStripColor } from "../../../shared/palette";
 import { el } from "../../../shared/ui/dom";
 import { appTheme } from "../cardHost";
+import { helpName, helpNone, helpSurface } from "../help/help";
+import { helpShapes } from "../help/dot";
+import DESIGN_SHAPES from "../help/shapes/design.generated.json";
 import { bootFail } from "../loading";
 import { detectHost } from "../runtime";
 import { getBoard, listBoards, saveManifest } from "../store/boards";
@@ -37,6 +40,9 @@ import {
   parseManifest,
   serializeManifest,
 } from "../store/mappers";
+
+// help callouts: the dot on Help needs to know this screen and its popups
+helpShapes(DESIGN_SHAPES);
 
 /** What the composer edits and where its changes go. */
 interface ComposerTarget {
@@ -267,17 +273,20 @@ async function renderComposer(
 
   // ---- chrome (embedded mode: no title, no Done — the wizard hosts) ----
   const bar = el("div", "app-board-toolbar");
-  const status = el("span", "app-board-status", "");
-  const colsSelect = el("select", "app-input") as HTMLSelectElement;
+  const status = helpName("design.board.saved", el("span", "app-board-status", ""));
+  const colsSelect = helpName("design.board.columns", el("select", "app-input")) as HTMLSelectElement;
   for (let n = 1; n <= 6; n++) {
     const opt = el("option", "", `${n} column${n === 1 ? "" : "s"}`) as HTMLOptionElement;
     opt.value = String(n);
     colsSelect.appendChild(opt);
   }
-  if (target.title !== "") bar.appendChild(el("span", "app-board-title", target.title));
+  if (target.title !== "") {
+    const titleEl = el("span", "app-board-title", target.title);
+    bar.appendChild(instanceMode ? helpName("design.board.meeting", titleEl) : helpName("design.board.usual", titleEl));
+  }
   // archived cards are only reachable through ＋ Add card, so the count is
   // what tells a maker they are there at all
-  const archivedCount = el("span", "app-board-archcount", "");
+  const archivedCount = helpName("design.board.archived", el("span", "app-board-archcount", ""));
   const paintArchivedCount = () => {
     const n = instanceMode ? 0 : manifest.archivedSlots.length;
     archivedCount.textContent = n === 0 ? "" : `${n} archived`;
@@ -286,12 +295,12 @@ async function renderComposer(
   };
   bar.append(status, archivedCount, el("span", "app-bar-gap"), colsSelect);
   if (target.onReset) {
-    const resetBtn = el("button", "app-btn", "Reset to usual layout");
+    const resetBtn = helpName("design.board.reset", el("button", "app-btn", "Reset to usual layout"));
     resetBtn.addEventListener("click", () => void target.onReset!());
     bar.appendChild(resetBtn);
   }
   if (target.doneHref !== "") {
-    const doneBtn = el("a", "app-btn", "Done") as HTMLAnchorElement;
+    const doneBtn = helpName("design.board.done", el("a", "app-btn", "Done")) as HTMLAnchorElement;
     doneBtn.href = target.doneHref;
     bar.appendChild(doneBtn);
   }
@@ -603,4 +612,11 @@ async function renderComposer(
 
   renderGrid();
   paintArchivedCount();
+  // help callouts, opened from Help in the top bar. Inside a wizard's
+  // board step the screen is the wizard's, which says so itself. `parent`
+  // outlives this screen, so leaving says it has none.
+  if (target.doneHref !== "") {
+    helpSurface("design.board", parent);
+    cleanups.push(() => helpNone(parent));
+  }
 }

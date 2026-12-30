@@ -22,8 +22,9 @@ import {
 import { parseMeetingInfo } from "../../../shared/schema/meeting";
 import { openDialog } from "../../../shared/ui/dialog";
 import { clear, el } from "../../../shared/ui/dom";
-import { helpNone, helpSurface } from "../help/help";
+import { helpName, helpNone, helpSurface } from "../help/help";
 import { helpShapes } from "../help/dot";
+import BOARD_SHAPES from "../help/shapes/board.generated.json";
 import IMP_SHAPES from "../help/shapes/imp.generated.json";
 import { statusChip } from "../../../shared/ui/format";
 import { boardUrl, LATEST, latestInstanceIso } from "../links";
@@ -74,6 +75,7 @@ import { MenuEntry, MenuHandle, menuItem, openMenu } from "../menu";
 
 // help callouts: the dot on Help needs to know this tab's screens
 helpShapes(IMP_SHAPES);
+helpShapes(BOARD_SHAPES);
 
 /** Remembers the live-tiles comparison toggle per browser. */
 const LIVE_TILES_KEY = "ltk.liveTiles";
@@ -237,8 +239,8 @@ async function renderBoard(
   // layout: title line + (tile grid | details & schedule pane)
   const bar = el("div", "app-board-toolbar");
   const title = el("span", "app-board-title", board.name);
-  const status = el("span", "app-board-status", "");
-  const scheduleBtn = el("button", "app-btn app-board-schedbtn", "Hide details & schedule") as HTMLButtonElement;
+  const status = helpName("board.meeting.when", el("span", "app-board-status", ""));
+  const scheduleBtn = helpName("board.meeting.pane", el("button", "app-btn app-board-schedbtn", "Hide details & schedule") as HTMLButtonElement);
   // the phone (M2): the pane is a bottom sheet opened from one short
   // button; the desktop's long toggle and the initiative handle hide
   const sheetBtn = el("button", "app-btn app-phone-only app-board-sheetbtn", "Details") as HTMLButtonElement;
@@ -249,7 +251,7 @@ async function renderBoard(
   // Live vs stored tiles. Live is the default; the toggle stays so a stored
   // wall is one click away if a card ever misbehaves, and so a closed
   // meeting can show that it is rendering its archive.
-  const liveBtn = el("button", "app-btn app-btn-mode", "") as HTMLButtonElement;
+  const liveBtn = helpName("board.meeting.live", el("button", "app-btn app-btn-mode", "") as HTMLButtonElement);
   const liveDot = el("span", "app-mode-dot");
   const liveLabel = el("span", "app-mode-label");
   liveBtn.append(liveDot, liveLabel);
@@ -315,6 +317,8 @@ async function renderBoard(
           isAdmin,
           actionBoardId: board.boardId,
         });
+        const check = bar.querySelector(".app-hc-btn");
+        if (check) helpName("board.meeting.health", check);
       }
     })();
   }
@@ -1139,7 +1143,7 @@ async function renderBoard(
   // is the ritual's: it opens the meeting at its latest occurrence.
   if (board.kind === "meeting" && !board.isTemplate) {
     schedulerView.setHostMenu(true);
-    const more = el("button", "app-btn app-cp-more", "⋮") as HTMLButtonElement;
+    const more = helpName("board.meeting.more", el("button", "app-btn app-cp-more", "⋮") as HTMLButtonElement);
     more.type = "button";
     more.title = "More for this meeting";
     more.setAttribute("aria-label", "More for this meeting");
@@ -1222,11 +1226,15 @@ async function renderBoard(
   schedulerView.setChrome("Details & schedule", "");
   if (catColor !== "") {
     rightHost.style.borderTop = `4px solid ${catColor}`;
-    const catRow = el("div", "app-pane-cat");
+    const catRow = helpName("board.meeting.category", el("div", "app-pane-cat"));
     const dot = el("span", "app-pane-catdot");
     dot.style.background = catColor;
     catRow.append(dot, el("span", "app-pane-catname", board.category));
     rightHost.prepend(catRow);
+  }
+  if (!initBoard) {
+    helpSurface("board.meeting", parent);
+    cleanups.push(() => helpNone(parent));
   }
   if (standalone) {
     // no occurrences: the board IS the record. Hide the schedule pane and
@@ -1250,8 +1258,7 @@ async function renderBoard(
       split.classList.add("app-board-hashandle");
       scheduleBtn.style.display = "none";
       setScheduleHidden(true); // always collapsed on open (Ben)
-      // help callouts: an INITIATIVE's board has them (meeting boards do
-      // not, yet), opened from Help in the top bar. `parent` outlives
+      // help callouts, opened from Help in the top bar. `parent` outlives
       // this screen, so leaving the board says it has none.
       helpSurface("imp.board", parent);
       cleanups.push(() => helpNone(parent));

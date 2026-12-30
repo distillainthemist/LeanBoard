@@ -18,6 +18,7 @@ import { applyThemeVars, textOn, Theme } from "../../shared/tokens";
 import { el, ensureStylesheet } from "../../shared/ui/dom";
 import { LTK_BASE_CSS } from "../../shared/ui/baseCss";
 import { parsePrompts, renderTitleBar } from "../../shared/ui/chrome";
+import { helpName } from "../../shared/ui/helpName";
 import { frameKey, setFrameContentWidth } from "./embedFrames";
 import { embedReload } from "./embedReload";
 import { cardLabel } from "../../controls/CardSettings/registry";
@@ -1808,7 +1809,7 @@ const REGISTRY: Record<string, CardMounter> = {
 
     const note = (text: string) => {
       opts.host.replaceChildren();
-      const box = el("div", "app-linkcard-note");
+      const box = helpName("card.linked.missing", el("div", "app-linkcard-note"));
       box.append(
         el("div", "app-linkcard-note-title", opts.title || "Linked card"),
         el("div", "app-linkcard-note-text", text)
@@ -1841,7 +1842,7 @@ const REGISTRY: Record<string, CardMounter> = {
         opts.host.replaceChildren();
         const wrap = el("div", "app-linkcard");
         opts.host.appendChild(wrap);
-        const innerHost = el("div", "app-linkcard-body");
+        const innerHost = helpName("card.linked.view", el("div", "app-linkcard-body"));
         wrap.appendChild(innerHost);
         // The source used to sit in a grey band above the card, which cost a
         // strip of height on every board and read as chrome. It belongs in
@@ -1880,7 +1881,7 @@ const REGISTRY: Record<string, CardMounter> = {
         // Not in the studio — following a link out of board setup would
         // leave the overlay stranded over another screen.
         if (showSource && opts.designTime !== true) {
-          const jump = el("a", "app-linkcard-jump", "Open ↗") as HTMLAnchorElement;
+          const jump = helpName("card.linked.open", el("a", "app-linkcard-jump", "Open ↗") as HTMLAnchorElement);
           jump.href = boardHash(srcBoardId, target.instanceWhen);
           jump.title = `Open ${target.boardName}${
             target.instanceWhen !== "" ? ` — ${whenLabel(target.instanceWhen)}` : ""

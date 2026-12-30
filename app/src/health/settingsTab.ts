@@ -6,6 +6,7 @@
 // admin's site; a super admin every site through a picker).
 
 import { clear, el } from "../../../shared/ui/dom";
+import { helpName } from "../help/help";
 import { settingsSection } from "../settingsSection";
 import { statusChip } from "../../../shared/ui/format";
 import { promptConfirm } from "../prompts";
@@ -117,7 +118,7 @@ export async function renderHealthSettings(body: HTMLElement, me: RosterPerson, 
 
   /** One criterion's editor (or its read-only view). */
   const criterionCard = (c: HealthCriterion, list: HealthCriterion[], editableHere: boolean, touch: () => void, repaint: () => void): HTMLElement => {
-    const card = el("div", "app-hc-def");
+    const card = helpName("set.health.criterion", el("div", "app-hc-def"));
     const head = el("div", "app-hc-defhead");
     if (editableHere) {
       // drag by the handle to reorder (the column chooser's road), or ▲▼
@@ -187,7 +188,7 @@ export async function renderHealthSettings(body: HTMLElement, me: RosterPerson, 
       const addRow = el("div", "app-org-row app-hc-addq");
       const input = el("input", "app-input") as HTMLInputElement;
       input.placeholder = "New question or statement, e.g. Did the ritual start on time?";
-      const kind = el("select", "app-input app-hc-presetsel") as HTMLSelectElement;
+      const kind = helpName("set.health.kind", el("select", "app-input app-hc-presetsel") as HTMLSelectElement);
       kind.title = "How it is answered";
       for (const k of QUESTION_KINDS) kind.appendChild(new Option(k.label, k.key));
       const commit = () => {
@@ -232,7 +233,7 @@ export async function renderHealthSettings(body: HTMLElement, me: RosterPerson, 
         touch();
       });
       top.appendChild(text);
-      const kind = el("select", "app-input app-hc-presetsel") as HTMLSelectElement;
+      const kind = helpName("set.health.kind", el("select", "app-input app-hc-presetsel") as HTMLSelectElement);
       kind.title = "How it is answered";
       for (const k of QUESTION_KINDS) kind.appendChild(new Option(k.label, k.key));
       kind.value = q.kind;
@@ -287,7 +288,7 @@ export async function renderHealthSettings(body: HTMLElement, me: RosterPerson, 
         return na;
       };
       if (q.kind !== "list") {
-        const line = el("div", "app-hc-fixedweights");
+        const line = helpName("set.health.weight", el("div", "app-hc-fixedweights"));
         line.appendChild(el("span", "app-hc-qsettinglabel", "Weights"));
         for (const o of q.options) {
           const w = el("label", "app-hc-fixedweight");
@@ -307,7 +308,7 @@ export async function renderHealthSettings(body: HTMLElement, me: RosterPerson, 
         answers.appendChild(line);
       } else {
         const head = el("div", "app-hc-defopt app-hc-defopthead");
-        head.append(el("span", "app-hc-optlabel", "Choice"), el("span", "app-hc-optguide", "Guidance shown beside it"), el("span", "app-hc-optweight", "Weight"), el("span", undefined, ""));
+        head.append(el("span", "app-hc-optlabel", "Choice"), el("span", "app-hc-optguide", "Guidance shown beside it"), helpName("set.health.weight", el("span", "app-hc-optweight", "Weight")), el("span", undefined, ""));
         answers.appendChild(head);
         for (const o of q.options) {
           const line = el("div", "app-hc-defopt");
@@ -380,7 +381,7 @@ export async function renderHealthSettings(body: HTMLElement, me: RosterPerson, 
     const t = HEALTH_TYPES.find((x) => x.key === type)!;
     host.appendChild(settingsSection(`${t.label} health check`));
     // the site switch
-    const sw = el("label", "app-hc-switch");
+    const sw = helpName("set.health.on", el("label", "app-hc-switch"));
     const box = el("input", "app-docs-libcheck") as HTMLInputElement;
     box.type = "checkbox";
     box.checked = siteCfg.enabled[type];
@@ -429,7 +430,7 @@ export async function renderHealthSettings(body: HTMLElement, me: RosterPerson, 
     host.appendChild(siteBox);
     // recent checks
     host.appendChild(el("div", "app-field-label", "Recent checks"));
-    const recent = el("div", "app-hc-recent");
+    const recent = helpName("set.health.recent", el("div", "app-hc-recent"));
     const stopRecent = showLoading(recent, false, true);
     host.appendChild(recent);
     void listChecks({ site, type }).then(

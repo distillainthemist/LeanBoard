@@ -14,6 +14,7 @@
 
 import { el } from "../../../shared/ui/dom";
 import { lostWordsList } from "../../../shared/ui/lostWords";
+import { helpName } from "../help/help";
 import { openMenu } from "../menu";
 import { TeamDef } from "../../../shared/schema/teams";
 import {
@@ -171,7 +172,7 @@ export function buildRosterGrid(d: RosterGridDeps): HTMLElement {
       table.appendChild(tr);
     }
     // a pattern of many places on a narrow screen scrolls here, never the page
-    const scroller = el("div", "app-roster-scroll");
+    const scroller = helpName("set.cadence.grid", el("div", "app-roster-scroll"));
     scroller.appendChild(table);
     box.appendChild(scroller);
     // a team whose place was taken out of the pattern, and what to do
@@ -203,7 +204,7 @@ export function buildNoRoster(teams: TeamDef[], patternIds: string[], areas: Are
     const i = areas.findIndex((a) => a.department === t.department && a.area === t.area);
     return i === -1 ? areas.length : i;
   };
-  const box = el("div", "app-roster-nolist");
+  const box = helpName("set.cadence.noroster", el("div", "app-roster-nolist"));
   box.appendChild(el("span", "app-roster-nohead", "No roster"));
   for (const t of [...none].sort((a, b) => order(a) - order(b))) {
     box.appendChild(el("span", "app-roster-team app-roster-team-plain", `${t.area} · ${t.team}`));
@@ -217,7 +218,7 @@ export function buildNoRoster(teams: TeamDef[], patternIds: string[], areas: Are
  *  none. */
 export function buildOwnRosters(meetings: { name: string; pattern: string; open: () => void }[]): HTMLElement | null {
   if (meetings.length === 0) return null;
-  const box = el("div", "app-roster-nolist");
+  const box = helpName("set.cadence.own", el("div", "app-roster-nolist"));
   const head = el("span", "app-roster-nohead", "On a roster of their own");
   head.title = "These meetings follow none of this site's patterns. Open one and pick a roster for it to follow.";
   box.appendChild(head);

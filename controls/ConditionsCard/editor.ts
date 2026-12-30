@@ -27,6 +27,7 @@ import {
   SCHEMA_ID,
 } from "./types";
 import { CONDITIONS_CSS } from "./styles";
+import { helpName } from "../../shared/ui/helpName";
 
 export interface ConditionsOptions {
   granularity: Granularity;
@@ -200,8 +201,8 @@ export class ConditionsEditor {
     // header row: an empty corner, then a two-line label per period
     grid.appendChild(el("div"));
     for (const p of periods) {
-      const head = el("div", "ltk-cn-daylabel");
-      if (p.isToday) head.classList.add("ltk-cn-today");
+      const head = helpName("card.conditions.period", el("div", "ltk-cn-daylabel"));
+      if (p.isToday) helpName("card.conditions.now", head).classList.add("ltk-cn-today");
       head.appendChild(el("div", "ltk-cn-dl-top", p.top));
       head.appendChild(el("div", "ltk-cn-dl-date", p.bottom));
       grid.appendChild(head);
@@ -209,7 +210,7 @@ export class ConditionsEditor {
 
     // one row per condition: the label (with its prompt), then a cell per period
     for (const cond of this.conditions) {
-      const label = el("div", "ltk-cn-cond");
+      const label = helpName("card.conditions.condition", el("div", "ltk-cn-cond"));
       label.appendChild(el("div", "ltk-cn-cond-name", cond.name));
       if (cond.prompt) {
         label.appendChild(el("div", "ltk-cn-cond-prompt", cond.prompt));
@@ -217,12 +218,12 @@ export class ConditionsEditor {
       grid.appendChild(label);
 
       for (const p of periods) {
-        grid.appendChild(this.renderCell(cond.name, p));
+        grid.appendChild(helpName("card.conditions.cell", this.renderCell(cond.name, p)));
       }
     }
     body.appendChild(grid);
 
-    const legend = el("div", "ltk-cn-legend");
+    const legend = helpName("card.conditions.key", el("div", "ltk-cn-legend"));
     legend.appendChild(this.swatchItem(this.goodColor(), "Good"));
     legend.appendChild(this.swatchItem(this.issueColor(), "Issue"));
     if (!this.readOnly) {
@@ -276,7 +277,7 @@ export class ConditionsEditor {
   private renderShiftCell(cond: string, period: Period): HTMLElement {
     const keyD = `${cond}|${period.key}|D`;
     const keyN = `${cond}|${period.key}|N`;
-    const cell = el("div", "ltk-cn-cell ltk-cn-shift");
+    const cell = helpName("card.conditions.shift", el("div", "ltk-cn-cell ltk-cn-shift"));
     if (this.readOnly) cell.classList.add("ltk-readonly");
     if (period.isToday) cell.classList.add("ltk-cn-todaycol");
     const cD = this.colorOf(this.env.data.ratings[keyD]) ?? this.unratedTint();

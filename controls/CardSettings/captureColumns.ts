@@ -8,6 +8,7 @@
 
 import { el } from "../../shared/ui/dom";
 import { checkItem } from "../../shared/ui/dialog";
+import { helpName } from "../../shared/ui/helpName";
 import { FieldSpec } from "./registry";
 import { FieldHost, labelRow } from "./fields";
 
@@ -202,7 +203,7 @@ export function captureColumnsEditor(
     table.appendChild(head);
 
     col.options.forEach((op, i) => {
-      const tr = el("div", "ltk-cs-tr");
+      const tr = helpName("design.card.option", el("div", "ltk-cs-tr"));
 
       const lIn = el("input", "ltk-input ltk-cs-cell") as HTMLInputElement;
       lIn.type = "text";
@@ -246,7 +247,7 @@ export function captureColumnsEditor(
         paintPrev();
         push();
       });
-      const iTd = el("span", "ltk-cs-td ltk-cs-td-icon");
+      const iTd = helpName("design.card.option.icon", el("span", "ltk-cs-td ltk-cs-td-icon"));
       iTd.appendChild(iIn);
       tr.appendChild(iTd);
       paintPrev();
@@ -278,7 +279,7 @@ export function captureColumnsEditor(
           op.when = wSel.value;
           push();
         });
-        const wTd = el("span", "ltk-cs-td");
+        const wTd = helpName("design.card.option.when", el("span", "ltk-cs-td"));
         wTd.appendChild(wSel);
         tr.appendChild(wTd);
       }
@@ -318,7 +319,7 @@ export function captureColumnsEditor(
   };
 
   const columnBlock = (col: ColDraft, i: number): HTMLElement => {
-    const block = el("div", "ltk-cs-col");
+    const block = helpName("design.card.column", el("div", "ltk-cs-col"));
 
     const headRow = el("div", "ltk-cs-col-head");
     const lIn = el("input", "ltk-input ltk-cs-cell ltk-cs-col-label") as HTMLInputElement;
@@ -330,6 +331,7 @@ export function captureColumnsEditor(
     kIn.type = "text";
     kIn.value = col.key;
     kIn.placeholder = "key";
+    helpName("design.card.column.key", kIn);
     kIn.title =
       "The data key rows store their cells under. Auto-generated from the label; change it only before data exists.";
     kIn.disabled = host.readOnly;
@@ -350,7 +352,7 @@ export function captureColumnsEditor(
       push();
     });
 
-    const tSel = el("select", "ltk-input ltk-select ltk-cs-col-type") as HTMLSelectElement;
+    const tSel = helpName("design.card.column.type", el("select", "ltk-input ltk-select ltk-cs-col-type")) as HTMLSelectElement;
     for (const t of COLUMN_TYPES) {
       const o = el("option", undefined, t.label) as HTMLOptionElement;
       o.value = t.value;
@@ -367,7 +369,7 @@ export function captureColumnsEditor(
       push();
     });
 
-    const wIn = el("input", "ltk-input ltk-cs-cell ltk-cs-col-width") as HTMLInputElement;
+    const wIn = helpName("design.card.column.width", el("input", "ltk-input ltk-cs-cell ltk-cs-col-width")) as HTMLInputElement;
     wIn.type = "number";
     wIn.min = "20";
     wIn.value = col.width;
@@ -406,7 +408,7 @@ export function captureColumnsEditor(
         several.wrap.classList.toggle("ltk-check-on", col.multi);
         push();
       });
-      foot.appendChild(several.wrap);
+      foot.appendChild(helpName("design.card.column.several", several.wrap));
       block.appendChild(foot);
     }
 
@@ -423,10 +425,10 @@ export function captureColumnsEditor(
         multi.wrap.classList.toggle("ltk-check-on", col.multi);
         push();
       });
-      foot.appendChild(multi.wrap);
+      foot.appendChild(helpName("design.card.column.multi", multi.wrap));
 
       const parents = cols.filter((c) => c !== col && c.type === "list" && c.key !== "");
-      const dep = el("span", "ltk-cs-col-dep");
+      const dep = helpName("design.card.column.depends", el("span", "ltk-cs-col-dep"));
       dep.appendChild(el("span", undefined, "Depends on"));
       const pSel = el("select", "ltk-input ltk-select") as HTMLSelectElement;
       const pOpts = [

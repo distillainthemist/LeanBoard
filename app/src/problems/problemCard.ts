@@ -23,6 +23,7 @@ import { saver } from "../saver";
 import type { ActionState } from "./model";
 import { partTally } from "./model";
 import { categoriesOf, categoryLabel, filtersSet, isProblem, parseFilters, passesFilters, placeMark, ProblemCategory, problemLate, problemNo, problemOpen, problemsOf, ProblemView, teamMark } from "./model";
+import { helpName } from "../help/help";
 import { flagWords } from "./flag";
 import { openInitiativeBoard } from "./openBoard";
 import { arrange, beforeFor, moveProblem, OrgProblemOrder, withHeld } from "./order";
@@ -204,9 +205,9 @@ export function mountProblemCard(opts: CardMount): () => void {
     const out: HTMLElement[] = [];
     // "with <whom>" already names the team that has it
     const team = v.why === "raised" ? "" : teamMark(v.i, org);
-    if (team !== "") out.push(el("span", "app-pb-mark", team));
+    if (team !== "") out.push(helpName("card.problems.row.place", el("span", "app-pb-mark", team)));
     const place = placeMark(v, org);
-    if (place) out.push(el("span", "app-pb-mark", `${place.kind} ${orgName(place.org)}`));
+    if (place) out.push(helpName("card.problems.row.place", el("span", "app-pb-mark", `${place.kind} ${orgName(place.org)}`)));
     if (!isProblem(v.i)) out.push(el("span", "app-pb-mark", "initiative"));
     return out;
   };
@@ -225,7 +226,7 @@ export function mountProblemCard(opts: CardMount): () => void {
     return st;
   };
   const moreMenu = (v: ProblemView, list: "working" | "backlog"): HTMLButtonElement => {
-    const b = el("button", "app-link app-pb-more", "⋮") as HTMLButtonElement;
+    const b = helpName("card.problems.row.menu", el("button", "app-link app-pb-more", "⋮") as HTMLButtonElement);
     b.type = "button";
     b.title = "Move this problem";
     b.setAttribute("aria-label", `Move ${problemNo(v.i.problem?.no ?? 0)}`);
@@ -335,11 +336,11 @@ export function mountProblemCard(opts: CardMount): () => void {
     if (!org) return [];
     const f = flagWords(v.i, org);
     if (!f) return [];
-    const mark = el("div", "app-pb-flag", `⚑ ${f.text}`);
+    const mark = helpName("card.problems.row.flag", el("div", "app-pb-flag", `⚑ ${f.text}`));
     mark.title = f.title;
     const out: HTMLElement[] = [mark];
     if (f.canAck && canEdit) {
-      const b = el("button", "app-btn app-pb-ackbtn", "Acknowledge") as HTMLButtonElement;
+      const b = helpName("card.problems.row.ack", el("button", "app-btn app-pb-ackbtn", "Acknowledge") as HTMLButtonElement);
       b.type = "button";
       b.title = `Say ${orgName(org)} has seen it`;
       b.addEventListener("click", (e) => {
@@ -374,7 +375,7 @@ export function mountProblemCard(opts: CardMount): () => void {
   const row = (v: ProblemView, list: "working" | "backlog", today: string): HTMLElement => {
     const i = v.i;
     const p = i.problem;
-    const tr = el("tr", "app-pb-row");
+    const tr = helpName("card.problems.row", el("tr", "app-pb-row"));
     if (!p) return tr;
     const td = (cls: string | undefined, ...kids: (HTMLElement | string)[]): HTMLElement => {
       const c = el("td", cls);
@@ -387,11 +388,11 @@ export function mountProblemCard(opts: CardMount): () => void {
     td("app-pb-catcell", categoryLabel(categories, p.category));
     const issue = td("app-pb-issue", el("span", undefined, i.title));
     issue.append(...marks(v));
-    td("app-pb-plan", ...plan(v, "containment"));
-    td("app-pb-plan", ...plan(v, "countermeasure"));
+    helpName("card.problems.row.contain", td("app-pb-plan", ...plan(v, "containment")));
+    helpName("card.problems.row.counter", td("app-pb-plan", ...plan(v, "countermeasure")));
     td("app-pb-who", whoCell(v));
-    td("app-pb-due" + (lateOf(i, today) ? " app-pb-late" : ""), dueOf(i) !== "" ? shortDay(dueOf(i)) : "—");
-    td("app-pb-status", statusCell(v, "app-pb-statusin"));
+    helpName("card.problems.row.due", td("app-pb-due" + (lateOf(i, today) ? " app-pb-late" : ""), dueOf(i) !== "" ? shortDay(dueOf(i)) : "—"));
+    helpName("card.problems.row.status", td("app-pb-status", statusCell(v, "app-pb-statusin")));
     td("app-pb-updcell", updatesCell(v));
     td("app-pb-flagcell", ...flagCell(v));
     const tools = td("app-pb-tools");
@@ -403,7 +404,7 @@ export function mountProblemCard(opts: CardMount): () => void {
   const block = (v: ProblemView, list: "working" | "backlog", today: string): HTMLElement => {
     const i = v.i;
     const p = i.problem;
-    const b = el("div", "app-pb-block");
+    const b = helpName("card.problems.row", el("div", "app-pb-block"));
     if (!p) return b;
     const top = el("div", "app-pb-blocktop");
     const title = el("div", "app-pb-blocktitle");
@@ -413,9 +414,9 @@ export function mountProblemCard(opts: CardMount): () => void {
     const meta = el("div", "app-pb-blockmeta");
     meta.append(el("span", undefined, categoryLabel(categories, p.category)), el("span", undefined, (i.roles.owner ?? [])[0]?.who ?? "No owner"));
     const fw = org ? flagWords(i, org) : null;
-    if (fw) meta.appendChild(el("span", "app-pb-flag", `⚑ ${fw.text}${fw.ack !== "" ? `, ${fw.ack}` : ""}`));
-    if (dueOf(i) !== "") meta.appendChild(el("span", lateOf(i, today) ? "app-pb-late" : undefined, `due ${shortDay(dueOf(i))}`));
-    meta.appendChild(statusCell(v, "app-pb-statusin"));
+    if (fw) meta.appendChild(helpName("card.problems.row.flag", el("span", "app-pb-flag", `⚑ ${fw.text}${fw.ack !== "" ? `, ${fw.ack}` : ""}`)));
+    if (dueOf(i) !== "") meta.appendChild(helpName("card.problems.row.due", el("span", lateOf(i, today) ? "app-pb-late" : undefined, `due ${shortDay(dueOf(i))}`)));
+    meta.appendChild(helpName("card.problems.row.status", statusCell(v, "app-pb-statusin")));
     // every action under it, in one count
     const tc = partTally(p.actions, "containment", actionsById);
     const tm = partTally(p.actions, "countermeasure", actionsById);
@@ -433,7 +434,7 @@ export function mountProblemCard(opts: CardMount): () => void {
   };
   const HEADS = ["#", "Date", "Category", "Issue", "Containment", "Countermeasure", "Who", "Due", "Status", "Updates", "⚑", ""];
   const foldButton = (count: number): HTMLButtonElement => {
-    const fold = el("button", "app-link app-pb-fold", `${backlogOpen ? "▾" : "▸"} Backlog · ${count}`) as HTMLButtonElement;
+    const fold = helpName("card.problems.backlog", el("button", "app-link app-pb-fold", `${backlogOpen ? "▾" : "▸"} Backlog · ${count}`) as HTMLButtonElement);
     fold.type = "button";
     fold.title = "Open problems that are not being worked this week";
     fold.setAttribute("aria-expanded", backlogOpen ? "true" : "false");
@@ -532,13 +533,13 @@ export function mountProblemCard(opts: CardMount): () => void {
     const flagged = [...working, ...backlog].filter((v) => v.i.problem?.flag).length;
     if (flagged > 0) count.appendChild(el("span", "app-pb-flagcount", ` · ⚑ ${flagged}`));
     if (filtersSet(filters)) {
-      const f = el("span", "app-pb-mark", "filtered");
+      const f = helpName("card.problems.count.filtered", el("span", "app-pb-mark", "filtered"));
       f.title = "This card is set to show some of the organisation’s problems. Its filters are in the card’s settings.";
       count.appendChild(f);
     }
     bar.appendChild(count);
     const tools = el("div", "app-pb-bartools");
-    const past = el("button", "app-link", "Past problems") as HTMLButtonElement;
+    const past = helpName("card.problems.closed", el("button", "app-link", "Past problems") as HTMLButtonElement);
     past.type = "button";
     past.addEventListener("click", () => {
       if (!org) return;
@@ -547,7 +548,7 @@ export function mountProblemCard(opts: CardMount): () => void {
     });
     tools.appendChild(past);
     if (canEdit) {
-      const add = el("button", "app-btn app-btn-primary", "＋ Problem") as HTMLButtonElement;
+      const add = helpName("card.problems.add", el("button", "app-btn app-btn-primary", "＋ Problem") as HTMLButtonElement);
       add.type = "button";
       if (raisedAt) add.title = `Raised on ${raisedAt.team}’s shift`;
       add.addEventListener("click", () => open());

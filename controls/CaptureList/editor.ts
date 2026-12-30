@@ -21,6 +21,7 @@ import { buildInlineCell, hasContent, InlineCell } from "../CaptureCard/addRow";
 import { buildCaptureField, FieldEditor, readFields, renderCaptureCellInto, wireDependentFields } from "../CaptureCard/fields";
 import { CAPTURE_CSS } from "../CaptureCard/styles";
 import { CAPTURE_LIST_CSS } from "./styles";
+import { helpName } from "../../shared/ui/helpName";
 import { addedWords, dayOf, ENTRY_MAX, ListEntry, newEntryId, overLength, shownEntries } from "./types";
 
 export interface CaptureListCallbacks {
@@ -178,7 +179,7 @@ export class CaptureListEditor {
     const tbody = el("tbody");
     this.tbody = tbody;
     table.appendChild(tbody);
-    const wrap = el("div", "ltk-cc-tablewrap");
+    const wrap = helpName("card.list.table", el("div", "ltk-cc-tablewrap"));
     wrap.appendChild(table);
     body.appendChild(wrap);
     this.paintRows();
@@ -206,7 +207,7 @@ export class CaptureListEditor {
     if (!this.readOnly) tbody.appendChild(this.addRowEl());
     const shown = shownEntries(this.entries, this.columns, this.limit, this.all, this.typed);
     for (const e of shown) {
-      const tr = el("tr", "ltk-cc-row");
+      const tr = helpName("card.list.row", el("tr", "ltk-cc-row"));
       if (this.readOnly) tr.classList.add("ltk-readonly");
       for (const col of this.columns) {
         const td = el("td");
@@ -236,7 +237,7 @@ export class CaptureListEditor {
     foot.setAttribute(SCREEN_ONLY, "");
     if (this.addNote !== "") foot.appendChild(el("span", "ltk-cl-warn", this.addNote));
     if (this.all) {
-      const search = el("input", "ltk-input ltk-cl-search") as HTMLInputElement;
+      const search = helpName("card.list.search", el("input", "ltk-input ltk-cl-search") as HTMLInputElement);
       search.type = "search";
       search.placeholder = "Search entries";
       search.value = this.typed;
@@ -247,7 +248,7 @@ export class CaptureListEditor {
       });
       const count = el("span", "ltk-cl-count");
       this.countEl = count;
-      const back = el("button", "ltk-btn", "Newest only") as HTMLButtonElement;
+      const back = helpName("card.list.newest", el("button", "ltk-btn", "Newest only") as HTMLButtonElement);
       back.type = "button";
       back.addEventListener("click", () => {
         this.all = false;
@@ -258,7 +259,7 @@ export class CaptureListEditor {
       foot.append(search, count, back);
       this.paintRows();
     } else if (more) {
-      const allBtn = el("button", "ltk-btn", this.complete ? `All entries (${this.entries.length})` : "All entries") as HTMLButtonElement;
+      const allBtn = helpName("card.list.all", el("button", "ltk-btn", this.complete ? `All entries (${this.entries.length})` : "All entries") as HTMLButtonElement);
       allBtn.type = "button";
       allBtn.addEventListener("click", () => {
         this.all = true;
@@ -280,7 +281,7 @@ export class CaptureListEditor {
   private addRowEl(): HTMLTableRowElement {
     const sig = JSON.stringify([this.columns, this.people.length, this.lastPromptsRaw]);
     if (this.addRow !== null && this.addRow.sig === sig) return this.addRow.tr;
-    const tr = el("tr", "ltk-cc-addrow ltk-cl-addrow") as HTMLTableRowElement;
+    const tr = helpName("card.list.add", el("tr", "ltk-cc-addrow ltk-cl-addrow") as HTMLTableRowElement);
     tr.setAttribute(SCREEN_ONLY, "");
     const cells = this.columns.map((col) => buildInlineCell(col, this.people, hintFor(this.prompts, col.key, "")));
     wireDependentFields(cells);

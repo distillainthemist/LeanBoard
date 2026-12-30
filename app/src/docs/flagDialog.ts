@@ -4,6 +4,9 @@
 // Teams card. No check-out, no SharePoint write: reading is enough.
 
 import { el } from "../../../shared/ui/dom";
+// help callouts (docs/help-callouts-plan-2026-12-17.md): the words are in docs/help/documents.md
+import { helpName } from "../help/help";
+import { helpPopup } from "../../../shared/ui/helpName";
 import { openDialog } from "../../../shared/ui/dialog";
 import { shrinkImage, fileToDataUrl } from "../../../shared/ui/imageIngest";
 import { FlagDoc, raiseFlag } from "./docFlags";
@@ -28,6 +31,7 @@ export function openFlagDialog(o: FlagDialogOpts): void {
   const dlg = openDialog({
     host: o.host,
     title: `Flag “${o.doc.name}” for review`,
+    help: helpPopup("doc.flag"),
     maxWidth: 520,
     buttons: [
       { label: "Cancel", kind: "secondary", onClick: () => dlg.close() },
@@ -96,7 +100,7 @@ export function openFlagDialog(o: FlagDialogOpts): void {
   });
   const st = el("div", "app-field-hint", o.recipients.length > 0 ? `${o.recipientsLabel} hear about it on Teams.` : "No owner is named on this document — the flag still shows for the controllers.");
   const lab = (t: string) => el("div", "app-field-label", t);
-  dlg.body.append(lab("Review level"), level, lab("Comment"), comment, lab("Screenshot (optional)"), zone, shotWhy, shotBox, pick, st);
+  dlg.body.append(lab("Review level"), helpName("doc.flag.level", level), lab("Comment"), helpName("doc.flag.comment", comment), lab("Screenshot (optional)"), zone, shotWhy, shotBox, pick, st);
   comment.focus();
 
   let running = false;

@@ -22,6 +22,12 @@ import { orgsBeneath } from "./flag";
 import { problemNo, problemOrg } from "./model";
 
 import { matchesWho } from "../../../shared/schema/personMatch";
+import CARD_SHAPES from "../help/shapes/card.generated.json";
+import { helpShapes } from "../help/dot";
+import { helpButton, helpName } from "../help/help";
+
+helpShapes(CARD_SHAPES);
+
 type Who = { whoId: string; who: string };
 
 export interface AssignDialogOpts {
@@ -39,6 +45,9 @@ export function openAssignDialog(o: AssignDialogOpts): void {
   const close = () => scrim.remove();
   const head = el("div", "app-pb-head");
   head.append(el("div", "app-modal-title", `Assign ${problemNo(i.problem?.no ?? 0) || "this problem"}`), el("div", "app-pb-sub", i.title));
+  const helpAt = el("div", "app-pb-headtools");
+  helpAt.appendChild(helpButton("card.problems.assign", dlg));
+  head.appendChild(helpAt);
   const body = el("div", "app-pb-cols");
   body.appendChild(el("div", "app-cp-muted", "Loading…"));
   const foot = el("div", "app-modal-footer");
@@ -49,7 +58,7 @@ export function openAssignDialog(o: AssignDialogOpts): void {
   const go = el("button", "app-btn app-btn-primary", "Assign") as HTMLButtonElement;
   go.type = "button";
   go.disabled = true;
-  foot.append(note, cancel, go);
+  foot.append(note, cancel, helpName("card.problems.assign.save", go));
   dlg.append(head, body, foot);
   scrim.appendChild(dlg);
   document.body.appendChild(scrim);
@@ -132,9 +141,9 @@ export function openAssignDialog(o: AssignDialogOpts): void {
     onTarget();
 
     const left = el("div", "app-pb-col");
-    left.append(field("Assign to", sel), field("Note", why));
+    left.append(helpName("card.problems.assign.to", field("Assign to", sel)), helpName("card.problems.assign.note", field("Note", why)));
     const right = el("div", "app-pb-col");
-    right.append(field("Who", whoPick.el));
+    right.append(helpName("card.problems.assign.who", field("Who", whoPick.el)));
     body.append(left, right);
 
     go.addEventListener("click", () => {

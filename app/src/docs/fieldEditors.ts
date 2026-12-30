@@ -23,6 +23,8 @@ import { POOL_ROLES, PeopleSource, controllerLookupFailed, directoryPeopleSource
 import { docPeopleBox } from "./peopleField";
 import { currentViewer } from "../runtime";
 import { fetchTermPaths } from "./sp";
+// help callouts (docs/help-callouts-plan-2026-12-17.md): the words are in docs/help/documents.md
+import { helpId, helpPut } from "../../../shared/ui/helpName";
 import { buildMocEditor } from "./mocEditor";
 
 /** Field types the form can edit — VERBATIM from the verified 4C form:
@@ -154,6 +156,19 @@ export function revealMissing(
   return missing.map(labelOf);
 }
 
+/** Help: a field's callouts by its role, one name for each popup that
+ *  draws these fields (docs/help/documents.md). */
+const FIELD_HELP: Record<string, string[]> = {
+  documentId: [helpId("doc.add.id"), helpId("doc.properties.id")],
+  orgUnit: [helpId("doc.add.org"), helpId("doc.properties.org")],
+  importance: [helpId("doc.add.importance"), helpId("doc.properties.importance")],
+  owner: [helpId("doc.add.owner"), helpId("doc.properties.owner")],
+  approvers: [helpId("doc.add.approvers"), helpId("doc.properties.approvers")],
+  reviewers: [helpId("doc.add.reviewers"), helpId("doc.properties.reviewers")],
+  tags: [helpId("doc.add.tags"), helpId("doc.properties.tags")],
+  managementOfChange: [helpId("doc.add.changes"), helpId("doc.properties.changes")],
+};
+
 export function buildFieldEditors(opts: FieldEditorOpts): BuiltEditor[] {
   const { box, dictBy, onChange: sync } = opts;
   const editors: BuiltEditor[] = [];
@@ -184,6 +199,7 @@ export function buildFieldEditors(opts: FieldEditorOpts): BuiltEditor[] {
     const wrap = el("div", "app-docs-addfield");
     // the row is addressable by its column (revealMissing scrolls to it)
     if (f !== undefined) wrap.dataset.internal = f.internal;
+    for (const id of FIELD_HELP[f !== undefined ? (dictBy.get(f.internal)?.role ?? "") : ""] ?? []) helpPut(id, wrap);
     const lab = el("div", "app-field-label", label);
     // the red asterisk (Ben, 2026-11-22), and the form's button waits
     // for the field — it was a word tag and a button that scrolled to

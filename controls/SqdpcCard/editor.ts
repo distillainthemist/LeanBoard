@@ -31,6 +31,7 @@ import {
   WEEKDAY_INITIALS,
 } from "./types";
 import { SQDPC_CSS } from "./styles";
+import { helpName } from "../../shared/ui/helpName";
 
 export interface SqdpcOptions {
   granularity: Granularity;
@@ -216,7 +217,7 @@ export class SqdpcEditor {
     // counts — the legend answers "how has the month gone" at a glance
     // (design review Phase 3.4)
     const counts = this.monthCounts();
-    const legend = el("div", "ltk-sq-legend");
+    const legend = helpName("card.sqdpc.key", el("div", "ltk-sq-legend"));
     // a rating's definition, when written, sits under its entry — always
     // shown, so the board reads what each colour means (issue round
     // 2026-11-06, #4: the HSE cross)
@@ -261,7 +262,7 @@ export class SqdpcEditor {
 
   /** One dimension's month as its letter shape, with an optional subtitle. */
   private renderLetter(dim: string, subtitle: string): HTMLElement {
-    const panel = el("div", "ltk-sq-panel");
+    const panel = helpName("card.sqdpc.letter", el("div", "ltk-sq-panel"));
     const template = templateFor(dim);
     const cols = template[0].length;
     const days = monthDays(this.env.data.month, this.granularity === "weekday");
@@ -294,7 +295,7 @@ export class SqdpcEditor {
           grid.appendChild(this.renderTile(dim, days[slot]));
         } else {
           // filler completes the letter shape past the month's last day
-          grid.appendChild(el("div", "ltk-sq-tile ltk-sq-filler"));
+          grid.appendChild(helpName("card.sqdpc.letter.spare", el("div", "ltk-sq-tile ltk-sq-filler")));
         }
         slot++;
       }
@@ -403,7 +404,9 @@ export class SqdpcEditor {
     const weekday = WEEKDAY_INITIALS[new Date(day + "T00:00:00Z").getUTCDay()];
     // today wears a ring in live AND snapshot render — the class styles it
     // from the stylesheet, which snapshots inline (review Phase 3.4)
-    if (day === this.localToday()) tile.classList.add("ltk-sq-todaytile");
+    if (day === this.localToday()) helpName("card.sqdpc.letter.today", tile).classList.add("ltk-sq-todaytile");
+    if (this.granularity === "shift2") helpName("card.sqdpc.letter.shift", tile);
+    else helpName("card.sqdpc.letter.day", tile);
 
     if (this.granularity === "shift2") {
       return this.renderShiftTile(tile, dim, day, dayNum, weekday);

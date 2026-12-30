@@ -1,0 +1,319 @@
+{
+ "surfaces": [
+  {
+   "id": "board.meeting",
+   "title": "A meeting's board",
+   "rev": "490d18af",
+   "callouts": [
+    {
+     "id": "board.meeting.when",
+     "title": "The meeting on show",
+     "text": "This is the day and time of the meeting whose cards you see. A lock beside it marks a closed meeting."
+    },
+    {
+     "id": "board.meeting.health",
+     "title": "The health check",
+     "text": "The health check scores how well the meeting works. A number on the button is the latest score, out of 5."
+    },
+    {
+     "id": "board.meeting.live",
+     "title": "{label}",
+     "text": "Press this to switch between live cards and their stored pictures. A closed meeting always shows its stored pictures."
+    },
+    {
+     "id": "board.meeting.pane",
+     "title": "{label}",
+     "text": "Press this to open or close the side pane. The pane holds the meeting's details and its list of meetings."
+    },
+    {
+     "id": "board.meeting.more",
+     "title": "The board's ⋮",
+     "text": "This menu copies a link to the meeting and adds an ad-hoc meeting. The owner and the site's admins also find Edit meeting here."
+    },
+    {
+     "id": "board.meeting.category",
+     "title": "The category",
+     "text": "The colour and the name show what kind of meeting this is."
+    },
+    {
+     "id": "shared.board.card",
+     "title": "A card",
+     "text": "Each card holds one part of the work. Press it to open it.",
+     "at": "top"
+    },
+    {
+     "id": "board.meeting.about",
+     "title": "Owner and place",
+     "text": "This line names the owner and the part of the organisation the meeting belongs to. About opens its purpose and its people."
+    },
+    {
+     "id": "board.meeting.people",
+     "title": "Who attends",
+     "text": "These people attend the meeting. A badge shows a person's place on the shift roster."
+    },
+    {
+     "id": "board.meeting.adhoc",
+     "title": "An ad-hoc meeting",
+     "text": "Use this for one extra meeting outside the usual cadence. Choose its day and time first."
+    },
+    {
+     "id": "board.meeting.shifts",
+     "title": "Whose shifts",
+     "text": "The list can show your own shift's meetings or those of every shift. Press the link to switch."
+    },
+    {
+     "id": "board.meeting.row",
+     "title": "A meeting",
+     "text": "Each row is one meeting, the latest at the top. Press a row to put that meeting on the board."
+    },
+    {
+     "id": "board.meeting.row.crew",
+     "title": "Who is on shift",
+     "text": "This badge is the place on the roster that works this shift.",
+     "at": "top"
+    },
+    {
+     "id": "board.meeting.row.topic",
+     "title": "Its topic",
+     "text": "This is the topic the rotation gives this meeting.",
+     "at": "bottom"
+    },
+    {
+     "id": "board.meeting.row.status",
+     "title": "Its status",
+     "text": "Recorded means someone has started the meeting. Planned means nobody has started it yet.",
+     "at": "bottom"
+    },
+    {
+     "id": "board.meeting.row.lock",
+     "title": "Locked",
+     "text": "You can read a locked meeting but not change it. A meeting locks one day after its start.",
+     "at": "top"
+    },
+    {
+     "id": "board.meeting.row.start",
+     "title": "{label}",
+     "text": "Press this to start the meeting. The app then makes its record and its cards.",
+     "at": "right"
+    },
+    {
+     "id": "board.meeting.row.menu",
+     "title": "The meeting's ⋮",
+     "text": "This menu resets a meeting or moves it to another time. On a locked meeting it lets you change the cards again.",
+     "at": "right"
+    }
+   ]
+  },
+  {
+   "id": "board.setup",
+   "title": "Setting up a meeting",
+   "rev": "96aed750",
+   "callouts": [
+    {
+     "id": "board.setup.steps",
+     "title": "The steps",
+     "text": "Press a step to go to it. The later steps open once the meeting has a title."
+    },
+    {
+     "id": "board.setup.leave",
+     "title": "Leave the setup",
+     "text": "This goes back to the list of meetings in Settings. The app keeps a new meeting only once you reach the Meeting board step."
+    },
+    {
+     "id": "board.setup.title",
+     "title": "{label}",
+     "text": "This is the name people see on the board and in the cadence."
+    },
+    {
+     "id": "board.setup.category",
+     "title": "{label}",
+     "text": "The category gives the meeting its colour on the calendar and on its board."
+    },
+    {
+     "id": "board.setup.purpose",
+     "title": "{label}",
+     "text": "The purpose shows on the board, under About in the side pane."
+    },
+    {
+     "id": "board.setup.owner",
+     "title": "{label}",
+     "text": "The owner can change this setup later, as an admin of the site can. Search for a person to choose one."
+    },
+    {
+     "id": "board.setup.confidential",
+     "title": "Confidential",
+     "text": "A confidential meeting opens only for its owner and its participants. An admin who is neither cannot open its board."
+    },
+    {
+     "id": "board.setup.site",
+     "title": "{label}",
+     "text": "The site decides which teams and which shift rosters the other steps offer."
+    },
+    {
+     "id": "board.setup.team",
+     "title": "{label}",
+     "text": "Choose a team to make this its own board. A daily or shiftly meeting then follows that team's shift roster."
+    },
+    {
+     "id": "board.setup.process",
+     "title": "{label}",
+     "text": "This names the process the meeting looks after. The Cadence tab can show the meetings of one process."
+    },
+    {
+     "id": "board.setup.also",
+     "title": "{label}",
+     "text": "The meeting also shows in the cadence of each place you add. A site admin there cannot change this setup."
+    },
+    {
+     "id": "board.setup.cadence",
+     "title": "{label}",
+     "text": "This sets how often the meeting runs. The fields below it change to suit."
+    },
+    {
+     "id": "board.setup.roster",
+     "title": "{label}",
+     "text": "The roster says who is on shift for each meeting. The meeting list on the board shows it too."
+    },
+    {
+     "id": "board.setup.covers",
+     "title": "{label}",
+     "text": "Each chip is one place on the roster, with the teams that hold it. A dashed chip has no team."
+    },
+    {
+     "id": "board.setup.days",
+     "title": "The days",
+     "text": "Press each day the meeting runs on. Where a meeting has only one day, a new press replaces it."
+    },
+    {
+     "id": "board.setup.first",
+     "title": "{label}",
+     "text": "The meeting repeats from this date. A monthly, quarterly or yearly meeting keeps its weekday and its week of the month."
+    },
+    {
+     "id": "board.setup.checkins",
+     "title": "{label}",
+     "text": "A check-in is another session on the same day. It uses the same record and the same cards."
+    },
+    {
+     "id": "board.setup.ahead",
+     "title": "{label}",
+     "text": "Type a number here so people can start a meeting before its day. With none, the planned meetings stop at today."
+    },
+    {
+     "id": "board.setup.byday",
+     "title": "{label}",
+     "text": "A day can have a time and a topic of its own. An empty time takes the default time."
+    },
+    {
+     "id": "board.setup.byweek",
+     "title": "{label}",
+     "text": "Each week of the month can have a time and a topic of its own. A day's own time comes before a week's."
+    },
+    {
+     "id": "board.setup.teams",
+     "title": "{label}",
+     "text": "Tick this to bring in everyone in the teams on the roster. The list follows the teams as people join or leave."
+    },
+    {
+     "id": "board.setup.people",
+     "title": "{label}",
+     "text": "These people attend the meeting. The board names them under About."
+    },
+    {
+     "id": "board.setup.people.place",
+     "title": "Their place",
+     "text": "This is the place their team holds on the roster. They attend when that place is on shift.",
+     "at": "top"
+    },
+    {
+     "id": "board.setup.people.always",
+     "title": "Every occurrence",
+     "text": "Tick this for a person who comes to every meeting, whatever their team's shifts."
+    },
+    {
+     "id": "board.setup.add",
+     "title": "{label}",
+     "text": "Type a name to search the app and the directory. A person who is new to the app gets access when you add them."
+    },
+    {
+     "id": "board.setup.byname",
+     "title": "{label}",
+     "text": "This adds a name alone, with no account behind it. That person cannot open a confidential meeting."
+    },
+    {
+     "id": "board.setup.adjust",
+     "title": "Adjusting one meeting",
+     "text": "With this on, an open meeting's ⋮ offers Adjust board layout. It changes the cards of that meeting alone."
+    },
+    {
+     "id": "board.setup.review",
+     "title": "Your choices",
+     "text": "Read your choices through here. A field you left empty has no line."
+    },
+    {
+     "id": "board.setup.cards",
+     "title": "The meeting's cards",
+     "text": "This step saves a new meeting, then opens its board to design. A new board starts with an Agenda and an Actions card."
+    },
+    {
+     "id": "board.setup.done",
+     "title": "{label}",
+     "text": "Press this to save the setup and go back to Settings."
+    }
+   ]
+  },
+  {
+   "id": "board.health",
+   "title": "A health check",
+   "rev": "d1eece9f",
+   "callouts": [
+    {
+     "id": "board.health.date",
+     "title": "The day",
+     "text": "This is the day of the check. You can choose an earlier day but not a later one."
+    },
+    {
+     "id": "board.health.trend",
+     "title": "{label}",
+     "text": "These are the latest checks, each with its score. Press one to read its answers."
+    },
+    {
+     "id": "board.health.card",
+     "title": "A part",
+     "text": "Each card is one part of the check, with its own score. Tick one answer for each question."
+    },
+    {
+     "id": "board.health.card.na",
+     "title": "{label}",
+     "text": "Tick this where a question does not apply. The score then leaves the question out.",
+     "at": "top"
+    },
+    {
+     "id": "board.health.actions",
+     "title": "{label}",
+     "text": "These are the actions that came out of this check."
+    },
+    {
+     "id": "board.health.score",
+     "title": "The score",
+     "text": "This is the score of the whole check, out of 5. A question with no answer adds nothing to it."
+    },
+    {
+     "id": "board.health.reset",
+     "title": "{label}",
+     "text": "Press this to clear every answer. The comments and the actions stay."
+    },
+    {
+     "id": "board.health.void",
+     "title": "{label}",
+     "text": "An admin can void a check and give a reason. The check stays on record but leaves the trend."
+    },
+    {
+     "id": "board.health.submit",
+     "title": "{label}",
+     "text": "Press this once every question has an answer. You can still change the check for seven days."
+    }
+   ]
+  }
+ ]
+}

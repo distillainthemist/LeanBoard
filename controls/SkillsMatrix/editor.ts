@@ -8,6 +8,7 @@
 import { applyThemeVars, defaultTheme, Theme, tint } from "../../shared/tokens";
 import { LTK_BASE_CSS } from "../../shared/ui/baseCss";
 import { clear, el, ensureStylesheet } from "../../shared/ui/dom";
+import { helpName, helpPopup } from "../../shared/ui/helpName";
 import { fieldRow, openDialog, selectInput, textInput } from "../../shared/ui/dialog";
 import { openActionManager } from "../../shared/ui/actionUi";
 import { parsePrompts, Prompts, renderGhost, renderTitleBar } from "../../shared/ui/chrome";
@@ -237,7 +238,7 @@ export class SkillsMatrixEditor {
         ? this.prompts.general
         : ["No skills yet", "Add a category and skills to build the matrix."];
       const ghost = renderGhost(body, this.readOnly ? lines.slice(0, 1) : lines);
-      if (!this.readOnly) ghost.addEventListener("click", () => this.editCategory(null));
+      if (!this.readOnly) helpName("tool.skills.start", ghost).addEventListener("click", () => this.editCategory(null));
       if (this.people.filter((p) => p.secondary !== true).length === 0 && !this.readOnly) {
         body.appendChild(
           el("div", "ltk-sk-hint", "Tip: feed the columns from the People (JSON) input.")
@@ -257,7 +258,7 @@ export class SkillsMatrixEditor {
     // header row: corner + person names, closed by a continuous rule
     grid.appendChild(el("div", "ltk-sk-corner"));
     for (const p of people) {
-      grid.appendChild(el("div", "ltk-sk-personhead", p.who));
+      grid.appendChild(helpName("tool.skills.person", el("div", "ltk-sk-personhead", p.who)));
     }
     grid.appendChild(el("div", "ltk-sk-rule"));
 
@@ -286,7 +287,7 @@ export class SkillsMatrixEditor {
     // footer: add buttons left, level legend right (in line)
     const footer = el("div", "ltk-sk-footer");
     if (!this.readOnly) {
-      const buttons = el("div", "ltk-sk-addrow");
+      const buttons = helpName("tool.skills.add", el("div", "ltk-sk-addrow"));
       const addCat = el("button", "ltk-sk-add", "＋ Add category");
       addCat.type = "button";
       addCat.addEventListener("click", () => this.editCategory(null));
@@ -311,7 +312,7 @@ export class SkillsMatrixEditor {
   }
 
   private renderCategoryHead(cat: SkillCategory, span: number): HTMLElement {
-    const head = el("div", "ltk-sk-cathead");
+    const head = helpName("tool.skills.category", el("div", "ltk-sk-cathead"));
     head.style.gridColumn = `1 / ${span + 2}`;
     head.dataset.catId = cat.id;
     head.appendChild(el("span", "ltk-sk-catname", cat.name));
@@ -329,13 +330,13 @@ export class SkillsMatrixEditor {
   }
 
   private renderSkillLabel(cat: SkillCategory, skill: Skill): HTMLElement {
-    const cell = el("div", "ltk-sk-skilllabel");
+    const cell = helpName("tool.skills.skill", el("div", "ltk-sk-skilllabel"));
     cell.dataset.catId = cat.id;
     cell.dataset.skillId = skill.id;
     const name = el("div", "ltk-sk-skillname", skill.name);
     cell.appendChild(name);
     if (skill.target > 0) {
-      const meta = el("div", "ltk-sk-skillmeta");
+      const meta = helpName("tool.skills.skill.target", el("div", "ltk-sk-skillmeta"));
       meta.appendChild(this.disc(skill.target, 6, false));
       const cov = coverage(this.env.data, skill, this.personIds());
       const covEl = el("span", "ltk-sk-cov", `${cov.met}/${cov.of}`);
@@ -358,11 +359,12 @@ export class SkillsMatrixEditor {
   }
 
   private renderCell(skill: Skill, personId: string): HTMLElement {
-    const cell = el("div", "ltk-sk-cell");
+    const cell = helpName("tool.skills.cell", el("div", "ltk-sk-cell"));
     if (this.readOnly) cell.classList.add("ltk-readonly");
     const level = levelOf(this.env.data, skill.id, personId);
     const gap = skill.target > 0 && level < skill.target;
-    cell.appendChild(this.disc(level, 13, gap));
+    const disc = this.disc(level, 13, gap);
+    cell.appendChild(gap ? helpName("tool.skills.cell.ring", disc) : disc);
     const who = this.people.find((p) => p.whoId === personId)?.who ?? "";
     cell.title =
       `${skill.name} · ${who} — ` +
@@ -378,7 +380,7 @@ export class SkillsMatrixEditor {
     const cell = el("div", "ltk-sk-actcell");
     if (this.readOnly) return cell;
     const open = this.openActionCount(person.whoId);
-    const btn = el("button", "ltk-sk-actbtn", open > 0 ? `● ${open}` : "＋");
+    const btn = helpName("tool.skills.action", el("button", "ltk-sk-actbtn", open > 0 ? `● ${open}` : "＋"));
     btn.type = "button";
     btn.title = open > 0 ? `Actions (${open})` : `Add an action for ${person.who}`;
     if (open > 0) btn.classList.add("ltk-sk-actbtn-on");
@@ -388,7 +390,7 @@ export class SkillsMatrixEditor {
   }
 
   private renderLegend(): HTMLElement {
-    const legend = el("div", "ltk-sk-legend");
+    const legend = helpName("tool.skills.legend", el("div", "ltk-sk-legend"));
     for (let lvl = 1; lvl <= MAX_LEVEL; lvl++) {
       const item = el("span", "ltk-sk-legend-item");
       item.appendChild(this.disc(lvl, 8, false));
@@ -638,13 +640,14 @@ export class SkillsMatrixEditor {
     const dlg = openDialog({
       host: this.root,
       title: skill ? "Edit skill" : "Add skill",
+      help: helpPopup("tool.skills.edit"),
       buttons,
     });
-    dlg.body.appendChild(fieldRow("Skill", nameInput));
-    dlg.body.appendChild(fieldRow("Category", catSel));
+    dlg.body.appendChild(helpName("tool.skills.edit.name", fieldRow("Skill", nameInput)));
+    dlg.body.appendChild(helpName("tool.skills.edit.category", fieldRow("Category", catSel)));
     const targetRow = fieldRow("Target", targetSel);
     targetRow.classList.add("ltk-field-half");
-    dlg.body.appendChild(targetRow);
+    dlg.body.appendChild(helpName("tool.skills.edit.target", targetRow));
     nameInput.focus();
   }
 

@@ -16,6 +16,10 @@
 
 import { el, clear } from "../../../shared/ui/dom";
 import { openDialog } from "../../../shared/ui/dialog";
+import { helpPopup } from "../../../shared/ui/helpName";
+import { helpShapes } from "../help/dot";
+import { helpName } from "../help/help";
+import issueShapes from "../help/shapes/issue.generated.json";
 import { currentViewer } from "../runtime";
 import { Ben_ltkissuesService } from "../generated/services/Ben_ltkissuesService";
 import { Ben_ltkissuefilesService } from "../generated/services/Ben_ltkissuefilesService";
@@ -26,6 +30,10 @@ import { shrinkImage } from "../../../shared/ui/imageIngest";
 import { IMAGE_ACCEPT, imageVerdict, typedImage } from "../imagePick";
 import { STATUS_WORDS, knownFilter } from "./status";
 import { startViewProbe, stopViewProbe, viewContext } from "./viewProbe";
+
+// help callouts (docs/help/issues.md): opened from the shell, which may
+// not carry the dot, so the shapes are told here
+helpShapes(issueShapes);
 
 export type IssueArea = "boards" | "cards" | "priorities" | "improvement" | "documents" | "settings" | "other";
 
@@ -101,6 +109,7 @@ export function openReportDialog(opts: { host: HTMLElement; prefill?: ReportPref
     host: dlgHost,
     title: "Report a problem or idea",
     maxWidth: 520,
+    help: helpPopup("issue.report"),
     onClose: () => {
       stopViewProbe();
       dlgHost.remove();
@@ -116,7 +125,7 @@ export function openReportDialog(opts: { host: HTMLElement; prefill?: ReportPref
   // ---- My reports (I3, option 1): the reporter's own thread view -------
   // Stacked over this dialog in its own host, so a half-typed report
   // survives the detour. The link rides the TITLE row (Ben, 2026-08-12).
-  const mine = el("button", "app-issue-minelink", "My reports →") as HTMLButtonElement;
+  const mine = helpName("issue.report.mine", el("button", "app-issue-minelink", "My reports →") as HTMLButtonElement);
   mine.addEventListener("click", () => openMyReports(opts.host));
   const titleRow = dlg.root.querySelector(".ltk-dialog-title") as HTMLElement;
   titleRow.classList.add("app-issue-titlebar");
@@ -144,7 +153,7 @@ export function openReportDialog(opts: { host: HTMLElement; prefill?: ReportPref
     kindBtns[1].classList.add("app-issue-kind-on");
   } else kindBtns[0].classList.add("app-issue-kind-on");
 
-  const area = el("select", "app-input") as HTMLSelectElement;
+  const area = helpName("issue.report.area", el("select", "app-input") as HTMLSelectElement);
   for (const a of AREAS) {
     const o = el("option", "", a.label) as HTMLOptionElement;
     o.value = a.key;
@@ -154,7 +163,7 @@ export function openReportDialog(opts: { host: HTMLElement; prefill?: ReportPref
   dlg.body.append(kindRow, el("div", "app-field-label", "Part of the app"), area);
 
   // ---- dedupe at the source: open issues in this area --------------------
-  const knownBox = el("div", "app-issue-known");
+  const knownBox = helpName("issue.report.known", el("div", "app-issue-known"));
   dlg.body.appendChild(knownBox);
   const paintKnown = async () => {
     clear(knownBox);
@@ -231,11 +240,11 @@ export function openReportDialog(opts: { host: HTMLElement; prefill?: ReportPref
   // ---- screenshots: paste, drop, pick ------------------------------------
   const shots: { file: File; url: string }[] = [];
   const shotBox = el("div", "app-issue-shots");
-  const zone = el(
+  const zone = helpName("issue.report.shots", el(
     "div",
     "app-issue-paste",
     "Paste a screenshot here (Ctrl/Cmd+V), drop an image, or"
-  );
+  ));
   const pick = el("input", "") as HTMLInputElement;
   pick.type = "file";
   pick.accept = IMAGE_ACCEPT;

@@ -1,0 +1,799 @@
+{
+ "surfaces": [
+  {
+   "id": "design.board",
+   "title": "Designing a board",
+   "rev": "e3e46c92",
+   "callouts": [
+    {
+     "id": "design.board.usual",
+     "title": "The usual layout",
+     "text": "This is the board's usual layout. A meeting that someone adjusted by itself keeps its own."
+    },
+    {
+     "id": "design.board.meeting",
+     "title": "This meeting only",
+     "text": "You are changing this meeting alone. The usual layout and every other meeting stay as they are."
+    },
+    {
+     "id": "design.board.saved",
+     "title": "The last save",
+     "text": "The board saves each move as you make it. This shows the time of the last save."
+    },
+    {
+     "id": "design.board.archived",
+     "title": "Archived cards",
+     "text": "This counts the cards someone took off the board and kept. They wait under Add card, with their content."
+    },
+    {
+     "id": "design.board.columns",
+     "title": "The columns",
+     "text": "Choose how many columns the board has. The cards move to fit, in the same order."
+    },
+    {
+     "id": "design.board.reset",
+     "title": "{label}",
+     "text": "Press this to give the meeting the board's usual layout again. It happens at once and drops this meeting's own layout."
+    },
+    {
+     "id": "design.board.done",
+     "title": "{label}",
+     "text": "Press this to go back to the board. The layout is already safe."
+    },
+    {
+     "id": "design.board.heading",
+     "title": "A column's heading",
+     "text": "Type a heading to show above the column. An empty one shows nothing."
+    },
+    {
+     "id": "design.board.card",
+     "title": "A card",
+     "text": "Press a card to open its settings. Drag it to move it, and it changes places with a card already there."
+    },
+    {
+     "id": "design.board.card.order",
+     "title": "Its running order",
+     "text": "This number is the card's turn when you run the meeting. Cards with no number come last, in board order.",
+     "at": "top"
+    },
+    {
+     "id": "design.board.card.size",
+     "title": "Its size",
+     "text": "Drag this corner to make the card wider or taller. The cards around it move to make room.",
+     "at": "right"
+    },
+    {
+     "id": "design.board.add",
+     "title": "{label}",
+     "text": "Press an empty place to add a card there. It can be new, a copy or one from the archive."
+    }
+   ]
+  },
+  {
+   "id": "design.picker",
+   "title": "Adding a card",
+   "rev": "9cb0e053",
+   "callouts": [
+    {
+     "id": "design.picker.new",
+     "title": "{label}",
+     "text": "This lists every kind of card, in groups by the work each one helps with."
+    },
+    {
+     "id": "design.picker.archived",
+     "title": "{label}",
+     "text": "These are the cards someone took off this board. One you put back has its settings, content and history."
+    },
+    {
+     "id": "design.picker.copy",
+     "title": "{label}",
+     "text": "This copies a card from any board you can see. The copy then goes its own way."
+    },
+    {
+     "id": "design.picker.search",
+     "title": "Search",
+     "text": "Type a word to narrow the cards. It also searches what each card is for."
+    },
+    {
+     "id": "design.picker.card",
+     "title": "A kind of card",
+     "text": "Each tile is one kind of card, with a picture and what it is for. Press one to add it, with its settings open."
+    },
+    {
+     "id": "design.picker.kept",
+     "title": "An archived card",
+     "text": "Press a card to put it back on the board, in the place you pressed."
+    },
+    {
+     "id": "design.picker.delete",
+     "title": "{label}",
+     "text": "Press this to remove the card from the archive for good. The app asks you first."
+    },
+    {
+     "id": "design.picker.from",
+     "title": "The board",
+     "text": "Choose the board to copy from. This board is in the list too."
+    },
+    {
+     "id": "design.picker.content",
+     "title": "{label}",
+     "text": "Turn this on to copy the starting content as well. Without it, the copy takes the settings alone."
+    },
+    {
+     "id": "design.picker.source",
+     "title": "A card to copy",
+     "text": "Press a card to copy it. The settings of the copy open, so you can name it."
+    }
+   ]
+  },
+  {
+   "id": "design.card",
+   "title": "A card's settings",
+   "rev": "f51b1618",
+   "callouts": [
+    {
+     "id": "design.card.undo",
+     "title": "Undo and Redo",
+     "text": "Undo takes back your last change to the layout on the card. Redo makes it again."
+    },
+    {
+     "id": "design.card.duplicate",
+     "title": "{label}",
+     "text": "Press this to add another card with the same settings and starting content. The copy opens, ready for a new name."
+    },
+    {
+     "id": "design.card.archive",
+     "title": "{label}",
+     "text": "Press this to take the card off the board without losing it. Its settings, content and history wait under Add card."
+    },
+    {
+     "id": "design.card.standard",
+     "title": "Standard content",
+     "text": "Fill the card in here to say what a meeting starts from. On a Shared card, this is the live content itself."
+    },
+    {
+     "id": "design.card.preview",
+     "title": "The preview",
+     "text": "This shows the card with your settings as you change them. You cannot fill it in from here."
+    },
+    {
+     "id": "design.card.tabs",
+     "title": "The settings",
+     "text": "Common holds what every card has. Card specific holds what only this kind has, and a card that shows other cards has a tab for them."
+    },
+    {
+     "id": "design.card.title",
+     "title": "{label}",
+     "text": "The title heads the card, and names its tab when the meeting runs."
+    },
+    {
+     "id": "design.card.subtitle",
+     "title": "{label}",
+     "text": "This is one smaller line under the title, such as a shift or a source. It shows only when the card has a title."
+    },
+    {
+     "id": "design.card.strip",
+     "title": "{label}",
+     "text": "This colours the bar behind the title. Give related cards one colour, so people see that they belong together."
+    },
+    {
+     "id": "design.card.prompts",
+     "title": "{label}",
+     "text": "Write one piece of guidance on each line. People read them from the ⓘ on the card, and some cards show them while empty."
+    },
+    {
+     "id": "design.card.start",
+     "title": "{label}",
+     "text": "Clear starts each meeting from the standard content. Carry starts it from a copy of the last meeting, and Shared keeps one content for all."
+    },
+    {
+     "id": "design.card.from",
+     "title": "{label}",
+     "text": "The card shows the actions of the board you choose. It shows this board's own actions until you change it."
+    },
+    {
+     "id": "design.card.causestatus",
+     "title": "{label}",
+     "text": "Each cause then shows whether it is a hypothesis, confirmed or rejected. Turn it on when the team checks its causes."
+    },
+    {
+     "id": "design.card.bones",
+     "title": "{label}",
+     "text": "A new fishbone starts with these categories. A diagram that already has categories keeps its own."
+    },
+    {
+     "id": "design.card.actions.view",
+     "title": "{label}",
+     "text": "The card opens in this view. Each person can switch it for themselves on the card."
+    },
+    {
+     "id": "design.card.actions.group",
+     "title": "{label}",
+     "text": "This is what each kanban column stands for when the card opens. The Gantt groups its rows the same way."
+    },
+    {
+     "id": "design.card.actions.endorse",
+     "title": "Endorse column",
+     "text": "This adds an Endorse column before Done when the kanban groups by status. Finished work can wait there until someone endorses it."
+    },
+    {
+     "id": "design.card.actions.columns",
+     "title": "{label}",
+     "text": "These columns always show, in this order, when the kanban groups by issue. An action dragged into one takes that name as its issue."
+    },
+    {
+     "id": "design.card.actions.done",
+     "title": "{label}",
+     "text": "A finished action stays in view for this many days. Empty means 7, and 0 hides each one at once."
+    },
+    {
+     "id": "design.card.states",
+     "title": "{label}",
+     "text": "Each press on the card moves to the next state in this list. The card remembers a state by its place, so add new ones at the end."
+    },
+    {
+     "id": "design.card.pareto.window",
+     "title": "{label}",
+     "text": "The bars add up this many days, ending on the meeting's day. The card keeps older counts, so you can widen this later."
+    },
+    {
+     "id": "design.card.pareto.unit",
+     "title": "{label}",
+     "text": "People see this after a count when they point at a bar, such as defects or stops."
+    },
+    {
+     "id": "design.card.trend.target",
+     "title": "{label}",
+     "text": "The chart draws its plan line at this number. A plan typed in the values grid takes over from its own period on."
+    },
+    {
+     "id": "design.card.trend.planrow",
+     "title": "{label}",
+     "text": "The values grid has a row for the plan. A plan typed there holds until the next one."
+    },
+    {
+     "id": "design.card.trend.forecastrow",
+     "title": "{label}",
+     "text": "This adds a row for forecasts to the values grid, where people enter readings."
+    },
+    {
+     "id": "design.card.trend.lowrow",
+     "title": "{label}",
+     "text": "The values grid has a row for this limit. A limit typed there holds until the next one."
+    },
+    {
+     "id": "design.card.trend.highrow",
+     "title": "{label}",
+     "text": "The values grid has a row for this limit. A limit typed there holds until the next one."
+    },
+    {
+     "id": "design.card.trend.unit",
+     "title": "{label}",
+     "text": "The values grid shows this unit, and so does an action that someone raises from a reading."
+    },
+    {
+     "id": "design.card.trend.high",
+     "title": "{label}",
+     "text": "A reading above this number shows red. The chart draws the limit as a line and shades what lies above it."
+    },
+    {
+     "id": "design.card.trend.low",
+     "title": "{label}",
+     "text": "A reading below this number shows red. The chart draws the limit as a line and shades what lies below it."
+    },
+    {
+     "id": "design.card.trend.tracking",
+     "title": "{label}",
+     "text": "Value against target draws a chart of numbers. The other two record a state for each period, and the card shows the states."
+    },
+    {
+     "id": "design.card.trend.options",
+     "title": "{label}",
+     "text": "People choose one of these for each period, when Tracking is a status picklist. What an option counts as gives its colour."
+    },
+    {
+     "id": "design.card.trend.window",
+     "title": "{label}",
+     "text": "The chart shows this many days of readings, ending on the meeting's day. Empty means 91 days, which is 13 weeks."
+    },
+    {
+     "id": "design.card.trend.cadence",
+     "title": "{label}",
+     "text": "The values grid has one column for each of these periods. A card linked to a value driver uses the driver's cadence instead."
+    },
+    {
+     "id": "shared.metrics.row",
+     "title": "A metric",
+     "text": "Each row is one metric."
+    },
+    {
+     "id": "shared.metrics.row.star",
+     "title": "Its star",
+     "text": "The star makes it a key metric. Key metrics show on the initiative's row."
+    },
+    {
+     "id": "shared.metrics.row.objective",
+     "title": "Its objective",
+     "text": "The objective says in words what the metric should reach.",
+     "at": "top"
+    },
+    {
+     "id": "shared.metrics.row.plan",
+     "title": "Its plan and limits",
+     "text": "These numbers are the plan and the limits. A reading beyond a limit shows red.",
+     "at": "bottom"
+    },
+    {
+     "id": "shared.metrics.row.edit",
+     "title": "{label}",
+     "text": "Press this to change the metric's name, unit, plan, limits or cadence."
+    },
+    {
+     "id": "shared.metrics.row.link",
+     "title": "{label}",
+     "text": "Press this to link the metric to a value driver. Both then share one set of readings."
+    },
+    {
+     "id": "shared.metrics.row.promote",
+     "title": "{label}",
+     "text": "Press this to make the metric a value driver of its own."
+    },
+    {
+     "id": "shared.metrics.row.remove",
+     "title": "Remove",
+     "text": "Press this to remove the metric.",
+     "at": "right"
+    },
+    {
+     "id": "shared.metrics.fromtree",
+     "title": "{label}",
+     "text": "Press this to add a metric that a value driver already holds."
+    },
+    {
+     "id": "shared.metrics.own",
+     "title": "{label}",
+     "text": "Press this to define a new metric here."
+    },
+    {
+     "id": "design.card.problems.all",
+     "title": "{label}",
+     "text": "Press this to clear every choice below. The card then lists all of the organisation's problems."
+    },
+    {
+     "id": "design.card.problems.category",
+     "title": "The categories",
+     "text": "The card shows the categories you tick, or every one when you tick none. People can then raise only these kinds here."
+    },
+    {
+     "id": "design.card.problems.owner",
+     "title": "The owners",
+     "text": "The card shows the problems these people own. With no name here, it shows everyone's."
+    },
+    {
+     "id": "design.card.problems.here",
+     "title": "{label}",
+     "text": "This leaves out problems that started outside this organisation and the ones below it."
+    },
+    {
+     "id": "design.card.problems.flagged",
+     "title": "{label}",
+     "text": "The card then shows only problems that someone flagged to a level above."
+    },
+    {
+     "id": "design.card.problems.team",
+     "title": "The team",
+     "text": "On a board that several teams share, the card can show one team's problems."
+    },
+    {
+     "id": "design.card.quadrants",
+     "title": "The quadrant names",
+     "text": "Type your own name for each corner of the chart. An empty one keeps the name in grey."
+    },
+    {
+     "id": "design.card.sqdpc.days",
+     "title": "{label}",
+     "text": "This says what the squares stand for: every day, weekdays, or each day split into a day and a night shift."
+    },
+    {
+     "id": "design.card.sqdpc.letters",
+     "title": "{label}",
+     "text": "Each letter is one calendar on the card, in this order. S, Q, D, P and C take the shape of the letter, and + is the safety cross."
+    },
+    {
+     "id": "design.card.sqdpc.captions",
+     "title": "{label}",
+     "text": "These words show above a letter. Type the letter in Key, with its words in Value."
+    },
+    {
+     "id": "design.card.codes",
+     "title": "{label}",
+     "text": "Each press on a mark moves to the next of these, up to four. Old marks follow the Code, so keep it when you change a label."
+    },
+    {
+     "id": "design.card.conditions.days",
+     "title": "{label}",
+     "text": "This says what each column stands for. The card always shows the last seven."
+    },
+    {
+     "id": "design.card.conditions.rows",
+     "title": "{label}",
+     "text": "Each row is one condition that people mark good or issue. Old marks belong to the name, so a new name starts empty."
+    },
+    {
+     "id": "design.card.conditions.asof",
+     "title": "{label}",
+     "text": "The card normally ends on the meeting's own day. A date here holds every meeting on that period, for a look back."
+    },
+    {
+     "id": "design.card.adv.choose",
+     "title": "{label}",
+     "text": "Press this to choose the departments and areas on the card. Each becomes a heading with rows of its own."
+    },
+    {
+     "id": "design.card.adv.site",
+     "title": "Another site's areas",
+     "text": "This card took its areas from another site. The button changes them to this site's, and leaves the conditions and fields alone."
+    },
+    {
+     "id": "design.card.adv.area",
+     "title": "An area",
+     "text": "Each block is one heading on the card. Drag it by its grip to change the order."
+    },
+    {
+     "id": "design.card.adv.area.row",
+     "title": "A roster or team",
+     "text": "Tick a roster or a team to give it a row of its own. With none, the area has one row with one mark a day."
+    },
+    {
+     "id": "design.card.adv.area.marks",
+     "title": "Its marks",
+     "text": "This row takes one mark a day, or one for the day and one for the night."
+    },
+    {
+     "id": "design.card.adv.area.hand",
+     "title": "{label}",
+     "text": "Press this to add a row for something that is not a roster or a team."
+    },
+    {
+     "id": "design.card.adv.conditions",
+     "title": "Same or specific",
+     "text": "Every row can use one list of conditions, or each row its own. The card keeps the list you leave, in case you change back."
+    },
+    {
+     "id": "design.card.adv.fields",
+     "title": "Same or specific",
+     "text": "Every row can use one list of fields, or each row its own. The card keeps the list you leave, in case you change back."
+    },
+    {
+     "id": "design.card.adv.type",
+     "title": "The field's type",
+     "text": "The type decides what people enter for a day or shift, such as text, a choice or numbered lines."
+    },
+    {
+     "id": "design.card.adv.carry",
+     "title": "{label}",
+     "text": "With this on, an entry stays until someone changes it. With it off, each day or shift starts blank."
+    },
+    {
+     "id": "design.card.embed.url",
+     "title": "{label}",
+     "text": "Paste the page's link, or the whole embed code its site gives you. Some sites refuse to show inside another app."
+    },
+    {
+     "id": "design.card.embed.panes",
+     "title": "The report's panes",
+     "text": "These two settings hide Power BI's filter pane and its list of pages. They give the report more room."
+    },
+    {
+     "id": "design.card.embed.present",
+     "title": "Present in a window",
+     "text": "The card then shows a button that opens the page in its own window. It suits a report that will not sign in inside the card."
+    },
+    {
+     "id": "design.card.embed.page",
+     "title": "{label}",
+     "text": "This opens a Power BI report at one page. The name is in the report's address, and begins with ReportSection."
+    },
+    {
+     "id": "design.card.embed.width",
+     "title": "{label}",
+     "text": "The card draws the page this wide, then shrinks it to fit. Empty suits most pages, and Power BI then uses 1280."
+    },
+    {
+     "id": "design.card.embed.defer",
+     "title": "{label}",
+     "text": "The board then loads the page only when someone opens the card. Turn it on for a slow report."
+    },
+    {
+     "id": "design.card.embed.notes",
+     "title": "{label}",
+     "text": "Each line becomes a heading beside the page, with room for notes under it. Empty gives the page the whole card."
+    },
+    {
+     "id": "design.card.columns",
+     "title": "{label}",
+     "text": "These are the columns people fill in, from left to right."
+    },
+    {
+     "id": "design.card.column",
+     "title": "A column",
+     "text": "Each block is one column. Its heading comes first, then its key, its type and its width."
+    },
+    {
+     "id": "design.card.column.key",
+     "title": "Its key",
+     "text": "The card files each entry under this key. Change it only before the column has entries, or they stop showing.",
+     "at": "bottom"
+    },
+    {
+     "id": "design.card.column.type",
+     "title": "Its type",
+     "text": "The type decides what people can enter. A Flag marks a row, so that a Capture rollup can collect it.",
+     "at": "top"
+    },
+    {
+     "id": "design.card.column.width",
+     "title": "Its width",
+     "text": "This is the width in pixels. Leave it empty to fit the content.",
+     "at": "right"
+    },
+    {
+     "id": "design.card.option",
+     "title": "An option",
+     "text": "Each row is one option that people can choose."
+    },
+    {
+     "id": "design.card.option.icon",
+     "title": "Its icon",
+     "text": "Type an emoji or the web address of a picture. It shows beside the option's name.",
+     "at": "top"
+    },
+    {
+     "id": "design.card.option.when",
+     "title": "When it shows",
+     "text": "The option shows only when the other picklist has this value.",
+     "at": "right"
+    },
+    {
+     "id": "design.card.column.several",
+     "title": "{label}",
+     "text": "Turn this on to let one entry name more than one person."
+    },
+    {
+     "id": "design.card.column.multi",
+     "title": "{label}",
+     "text": "Turn this on to let one entry hold more than one option."
+    },
+    {
+     "id": "design.card.column.depends",
+     "title": "Depends on",
+     "text": "Choose another picklist that decides which options show here. Each option then gets a value to wait for."
+    },
+    {
+     "id": "design.card.rows",
+     "title": "The rows",
+     "text": "Free rows let people add their own, and the other two fix the rows. A row belongs to its title, so a new title starts empty."
+    },
+    {
+     "id": "design.card.list.shown",
+     "title": "{label}",
+     "text": "The card shows this many entries, the newest first. All entries on the card opens the rest, with a search."
+    },
+    {
+     "id": "design.card.rollup.flagged",
+     "title": "Only flagged items",
+     "text": "The card then shows only the rows that someone flagged. A source with no Flag column shows nothing here."
+    },
+    {
+     "id": "design.card.rollup.window",
+     "title": "{label}",
+     "text": "Current content shows what each source holds now. Last N adds rows from earlier meetings, for a source that starts empty each time."
+    },
+    {
+     "id": "design.card.rollup.count",
+     "title": "{label}",
+     "text": "This is how many meetings Last N looks back over, for each source. Empty means 3."
+    },
+    {
+     "id": "design.card.rollup.edit",
+     "title": "{label}",
+     "text": "This sets what people can do when they open a row. A change goes straight to the card the row came from."
+    },
+    {
+     "id": "design.card.portfolio.edit",
+     "title": "{label}",
+     "text": "Full editing lets people change a field from this table, and the change goes to the source card. They change a small table only there."
+    },
+    {
+     "id": "design.card.rollup.source",
+     "title": "A source",
+     "text": "Each row names a board and one card on it to collect from."
+    },
+    {
+     "id": "design.card.rollup.column",
+     "title": "A column",
+     "text": "Tick the columns to show, in the order you want them. Sources that use the same name share one column."
+    },
+    {
+     "id": "design.card.canvas",
+     "title": "{label}",
+     "text": "A canvas is a page of fields that people fill in. A field keeps its content when you move it or change its size."
+    },
+    {
+     "id": "design.card.canvascols",
+     "title": "The canvas's columns",
+     "text": "Choose how many columns the canvas has. A field too wide for fewer columns shrinks to fit."
+    },
+    {
+     "id": "design.card.canvaspreview",
+     "title": "{label}",
+     "text": "Press this to change between designing the card and seeing it as people will."
+    },
+    {
+     "id": "design.card.canvasbox",
+     "title": "A field's place",
+     "text": "Press a field to choose it. Its settings then open on the right."
+    },
+    {
+     "id": "design.card.canvasbox.move",
+     "title": "Its grip",
+     "text": "Drag this to move the field. A line shows where it will land.",
+     "at": "top"
+    },
+    {
+     "id": "design.card.canvasbox.size",
+     "title": "Its corner",
+     "text": "Drag a corner or an edge to make the field wider or taller.",
+     "at": "right"
+    },
+    {
+     "id": "design.card.canvasadd",
+     "title": "The last place",
+     "text": "Press this to add a field at the end. A field you drop here moves to the end."
+    },
+    {
+     "id": "design.card.field",
+     "title": "A field's settings",
+     "text": "Each row is one field, in the order of the canvas. Press one to see its settings."
+    },
+    {
+     "id": "design.card.field.type",
+     "title": "Its type",
+     "text": "The type decides what people put here, such as text, a date, a person or a small table.",
+     "at": "top"
+    },
+    {
+     "id": "design.card.field.id",
+     "title": "Its id",
+     "text": "The card files the field's content under this id. Change it only before anyone fills the field in.",
+     "at": "left"
+    },
+    {
+     "id": "design.card.field.height",
+     "title": "Its height",
+     "text": "This is the height in steps. Long text, tables and pictures need three or more."
+    },
+    {
+     "id": "design.card.field.required",
+     "title": "{label}",
+     "text": "An empty required field shows a mark and counts as still to complete. It never stops anyone saving."
+    },
+    {
+     "id": "design.card.field.bound",
+     "title": "Its link",
+     "text": "This can tie the field to one of the initiative's own, such as its owner. A change in either place then shows in both."
+    },
+    {
+     "id": "design.card.field.hint",
+     "title": "Its prompt",
+     "text": "The field shows these words while it is empty."
+    },
+    {
+     "id": "design.card.heatmap.image",
+     "title": "{label}",
+     "text": "People put pins on this picture. Paste the web address of a floor plan or a photo."
+    },
+    {
+     "id": "design.card.map.type",
+     "title": "{label}",
+     "text": "This sets the shapes and lanes that people draw with. Nobody can change it on the card."
+    },
+    {
+     "id": "design.card.link.caption",
+     "title": "{label}",
+     "text": "The card's title normally names the source card and its board, with a link to it. Turn this on to show this card's own title."
+    },
+    {
+     "id": "design.card.link.board",
+     "title": "{label}",
+     "text": "This is the board that holds the card to show. Choose it first."
+    },
+    {
+     "id": "design.card.link.card",
+     "title": "{label}",
+     "text": "The board shows that card as it stands, and nobody can change it from here. Some kinds, such as action cards, cannot be a source."
+    },
+    {
+     "id": "design.card.docs.view",
+     "title": "{label}",
+     "text": "This link says which documents the card covers. Set up the list in Documents, then take its link from the ⋮ menu there."
+    },
+    {
+     "id": "design.card.docs.libraries",
+     "title": "{label}",
+     "text": "Library names here narrow the card further, with commas between them. Empty means every library the app shows."
+    },
+    {
+     "id": "design.card.docs.rows",
+     "title": "{label}",
+     "text": "The card lists this many documents, up to 20. Empty means 8."
+    },
+    {
+     "id": "design.card.docs.due",
+     "title": "{label}",
+     "text": "A review within this many days counts as due soon. Overdue reviews always show."
+    },
+    {
+     "id": "design.card.priorities.org",
+     "title": "{label}",
+     "text": "The card shows this organisation's priorities. Empty means the site and department of the board."
+    },
+    {
+     "id": "design.card.priorities.topics",
+     "title": "{label}",
+     "text": "Each topic in the meeting's rotation can show its own pillars. A topic with none uses the pillar filter below."
+    },
+    {
+     "id": "design.card.priorities.pillar",
+     "title": "{label}",
+     "text": "The card shows this one pillar when the meeting has no topic, or its topic has no pillars."
+    },
+    {
+     "id": "design.card.priorities.objectives",
+     "title": "{label}",
+     "text": "This says whether each priority shows its objectives as charts when someone opens the card."
+    },
+    {
+     "id": "design.card.gantt.which",
+     "title": "{label}",
+     "text": "The card shows the organisation's active initiatives, and never confidential ones. The second choice leaves out those that serve no priority."
+    },
+    {
+     "id": "design.card.gantt.group",
+     "title": "{label}",
+     "text": "Priority puts each initiative under the priority it serves, in the order of the Priorities tab."
+    },
+    {
+     "id": "design.card.gantt.rows",
+     "title": "{label}",
+     "text": "The first choice shows each initiative with its actions below it. The second draws one bar for each, across its stages."
+    },
+    {
+     "id": "design.card.gantt.org",
+     "title": "{label}",
+     "text": "The card shows this organisation's initiatives. Empty means the site and department of the board."
+    },
+    {
+     "id": "design.card.gantt.weeks",
+     "title": "{label}",
+     "text": "The card opens on this many weeks, with the meeting's week in the middle. Without a choice it opens on 4 weeks."
+    },
+    {
+     "id": "design.card.escalation.names",
+     "title": "{label}",
+     "text": "Each row gives a group of actions a name people know. With no rows, each group takes the name of its card."
+    },
+    {
+     "id": "design.card.noactions",
+     "title": "{label}",
+     "text": "Turn this on to stop people raising new actions from this card. They can still finish and change the ones already there."
+    },
+    {
+     "id": "design.card.save",
+     "title": "{label}",
+     "text": "The board keeps your changes only when you press this. Until then, Cancel leaves the card as it was."
+    }
+   ]
+  }
+ ]
+}

@@ -5,6 +5,8 @@
 // overlay's decision zone, never in divergent inline buttons. R6: due
 // labels are PILLS (glyph + word), never bare red text.
 
+// help callouts (docs/help-callouts-plan-2026-12-17.md): the words are in docs/help/documents.md
+import { helpName } from "../help/help";
 import { el } from "../../../shared/ui/dom";
 
 /** Group header: "Title (n)". */
@@ -30,7 +32,7 @@ export function taskRowEl(opts: {
   /** Buttons on the row; a row with any also gets its own "Open". */
   actions?: TaskAction[];
 }): HTMLElement {
-  const rowEl = el("div", "app-docs-taskrow");
+  const rowEl = helpName("doc.tasks.row", el("div", "app-docs-taskrow"));
   rowEl.setAttribute("role", "button");
   rowEl.tabIndex = 0;
   rowEl.addEventListener("click", opts.onOpen);

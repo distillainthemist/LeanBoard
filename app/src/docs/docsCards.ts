@@ -64,6 +64,7 @@ import {
 } from "./registerCells";
 import { mountDocList } from "./listView";
 import { openDocViewer } from "./viewer";
+import { helpName } from "../help/help";
 
 type Kind = "docs" | "health";
 
@@ -590,7 +591,7 @@ async function paintDocs(
   const w = body.clientWidth;
   const bucket: WidthBucket = w > 0 && w < 380 ? "narrow" : w < 560 ? "mid" : "full";
   const byListId = new Map(scope.libs.map((l) => [l.listId.toLowerCase(), l]));
-  const listHost = el("div", "app-docscard-list");
+  const listHost = helpName("card.docs.list", el("div", "app-docscard-list"));
   body.appendChild(listHost);
   const list = mountDocList<DocRow>(listHost, {
     columns: buildRegisterColumns(cellCtx, {
@@ -622,6 +623,17 @@ async function paintDocs(
     density: "compact",
   });
   list.setRows(rows);
+  // the rows are the register's own cells, painted once here: the help
+  // callouts of this card go on what they drew
+  for (const r of listHost.querySelectorAll<HTMLElement>(".app-doclist-row")) {
+    helpName("card.docs.row", r);
+    const status = r.querySelector(".app-docs-chip");
+    if (status) helpName("card.docs.row.status", status);
+    const revises = r.querySelector(".app-docs-revof");
+    if (revises) helpName("card.docs.row.revises", revises);
+    const lock = r.querySelector(".app-docs-lock");
+    if (lock) helpName("card.docs.row.lock", lock);
+  }
   if (rows.length === 0) return [{ text: "No documents in scope" }];
   // B4: the tile wears the chips' own palette — a coloured dot per row
   // where the status resolves, the status word where it does not
@@ -737,11 +749,14 @@ async function paintHealth(
   };
   const statRow = el("div", "app-docscard-stats");
   statRow.append(
-    stat("overdue", overdue.length, overdue.length > 0 ? "app-docscard-bad" : "app-docscard-good"),
-    stat(
-      `due in ${dueSoonDays}d`,
-      dueSoon.length,
-      dueSoon.length > 0 ? "app-docscard-warn" : "app-docscard-good"
+    helpName("card.dochealth.overdue", stat("overdue", overdue.length, overdue.length > 0 ? "app-docscard-bad" : "app-docscard-good")),
+    helpName(
+      "card.dochealth.soon",
+      stat(
+        `due in ${dueSoonDays}d`,
+        dueSoon.length,
+        dueSoon.length > 0 ? "app-docscard-warn" : "app-docscard-good"
+      )
     )
   );
   body.appendChild(statRow);
@@ -776,12 +791,15 @@ async function paintHealth(
     const shown = list.slice(0, Math.max(0, room));
     for (const d of shown) {
       body.appendChild(
-        taskRowEl({
-          pill: pill(),
-          name: d.row.name,
-          meta: d.owner !== "" ? `${d.owner} · Due ${d.label}` : `Due ${d.label}`,
-          onOpen: () => openRow(d),
-        })
+        helpName(
+          "card.dochealth.row",
+          taskRowEl({
+            pill: helpName("card.dochealth.row.state", pill()),
+            name: d.row.name,
+            meta: d.owner !== "" ? `${d.owner} · Due ${d.label}` : `Due ${d.label}`,
+            onOpen: () => openRow(d),
+          })
+        )
       );
     }
     return shown.length;
@@ -791,7 +809,7 @@ async function paintHealth(
   const hidden = overdue.length + dueSoon.length - Math.min(overdue.length + dueSoon.length, ROWS_SHOWN);
   if (hidden > 0) {
     body.appendChild(
-      el("div", "app-field-hint", `${hidden} more in the register's Document tasks.`)
+      helpName("card.dochealth.more", el("div", "app-field-hint", `${hidden} more in the register's Document tasks.`))
     );
   }
   if (capped) {

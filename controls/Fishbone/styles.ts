@@ -249,6 +249,9 @@ export const FISHBONE_CSS = `
   margin-bottom: 12px;
   color: #1b1b1b;
 }
+.fb-dialog-titlerow { display: flex; align-items: center; gap: 8px; margin-bottom: 12px; }
+.fb-dialog-titlerow > .fb-dialog-title { flex: 1; min-width: 0; margin-bottom: 0; }
+.fb-dialog-titlerow > .app-help-btn { width: 36px; min-width: 36px; min-height: 36px; }
 .fb-field-label {
   font-size: 11px;
   font-weight: 600;

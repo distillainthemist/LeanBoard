@@ -147,12 +147,17 @@ const put = (node: HTMLElement, x: number, y: number): void => {
   node.style.left = px(x);
   node.style.top = px(y);
 };
+/** A drawing may be a line with no height (a straight arrow): it is on
+ *  show, and is given a little room so it can be marked and pointed at. */
+const FLAT = 10;
+const flat = (node: Element, r: DOMRect): boolean => node instanceof SVGElement && (r.width > 0) !== (r.height > 0);
 const shown = (node: Element): boolean => {
   const r = node.getBoundingClientRect();
-  return r.width > 0 && r.height > 0;
+  return (r.width > 0 && r.height > 0) || flat(node, r);
 };
 const boxOf = (node: Element): Box => {
   const r = node.getBoundingClientRect();
+  if (flat(node, r)) return r.width > 0 ? { x: r.left, y: r.top - FLAT / 2, w: r.width, h: FLAT } : { x: r.left - FLAT / 2, y: r.top, w: FLAT, h: r.height };
   return { x: r.left, y: r.top, w: r.width, h: r.height };
 };
 const named = (id: string): string => `[data-help~="${id}"]`;
@@ -161,12 +166,12 @@ const named = (id: string): string => `[data-help~="${id}"]`;
  *  (its first text, without the required star or a counter); else what
  *  it says to a screen reader, else its text. */
 function labelOf(target: HTMLElement): string {
-  const lab = target.querySelector<HTMLElement>(":scope > .app-field-label");
+  const lab = target.querySelector<HTMLElement>(":scope > .app-field-label, :scope > .ltk-field-label, :scope > .ltk-mw-label, :scope > .ltk-cs-field-label");
   if (lab !== null) {
     const first = Array.from(lab.childNodes).find((n) => n.nodeType === Node.TEXT_NODE && (n.textContent ?? "").trim() !== "");
     return cleanLabel(first?.textContent ?? lab.textContent ?? "");
   }
-  return cleanLabel(target.textContent ?? "") || cleanLabel(target.getAttribute("aria-label") ?? "") || cleanLabel(target.title);
+  return cleanLabel(target.textContent ?? "") || cleanLabel(target.getAttribute("aria-label") ?? "") || cleanLabel(typeof target.title === "string" ? target.title : "");
 }
 
 /** The part of an element that can be seen: inside the window and
@@ -241,6 +246,9 @@ function mount(surface: HelpSurface, at: HelpAt, link: string): { close: () => v
   if (moreNarrow !== null) narrowFoot.appendChild(moreNarrow);
   narrowFoot.appendChild(done);
   layer.append(veil, ring, marks, list, bubble, again, narrowFoot);
+  // a press on help stays in help: a menu or a pane under it closes on a
+  // press outside itself (the register's Filters did)
+  for (const t of ["pointerdown", "mousedown", "touchstart"]) layer.addEventListener(t, (e) => e.stopPropagation(), { passive: true });
   document.body.appendChild(layer);
 
   let items: Item[] = [];

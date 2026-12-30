@@ -36,6 +36,11 @@
 //
 //   ### use shared.initrow          that callout and every part of it
 //
+// A file whose screens NAME a thing with a word the standard avoids
+// ("Document tasks") says so under its prefix, and may then use it:
+//
+//   allow: task tasks
+//
 // A line that begins ">" is a note to whoever edits the file: it is not
 // part of any callout. And a callout that says what another already
 // says takes its words:
@@ -53,6 +58,7 @@ export function parseHelpMarkdown(text, file = "") {
   const errors = [];
   const surfaces = [];
   let prefix = "";
+  let allow = [];
   let surface = null;
   let callout = null;
   const seen = new Set();
@@ -116,6 +122,11 @@ export function parseHelpMarkdown(text, file = "") {
       prefix = kv[2].trim();
       return;
     }
+    if (kv && !callout && !surface && kv[1] === "allow") {
+      allow = kv[2].toLowerCase().split(/\s+/).filter((s) => s !== "");
+      for (const w of allow) if (!Object.prototype.hasOwnProperty.call(AVOID_WORDS, w)) errors.push(`${where(n)}  “allow” names “${w}”, which is not a word the standard avoids`);
+      return;
+    }
     if (kv && surface && !callout && kv[1] === "covers") {
       surface.covers = kv[2].split(/\s+/).filter((s) => s !== "");
       return;
@@ -135,7 +146,8 @@ export function parseHelpMarkdown(text, file = "") {
   closeCallout(lines.length);
   if (prefix === "") errors.push(`${file !== "" ? file + "  " : ""}the file names no prefix (a “prefix: xxx” line under its heading)`);
   for (const s of surfaces) if (s.callouts.length === 0) errors.push(`${file !== "" ? file + "  " : ""}${s.id} has no callouts`);
-  return { prefix, surfaces, errors };
+  for (const s of surfaces) s.allow = allow;
+  return { prefix, allow, surfaces, errors };
 }
 
 /** Every file's surfaces with nothing left to look up: each "use" line
@@ -185,7 +197,7 @@ export function resolveHelp(files) {
       for (const c of callouts) if (c.in !== "" && !had.has(c.in)) errors.push(`${c.id}  is “in” ${c.in}, which is not on ${s.id}`);
       return { id: s.id, title: s.title, covers: s.covers, callouts };
     });
-    out.push({ prefix: f.prefix, surfaces });
+    out.push({ prefix: f.prefix, allow: f.allow ?? [], surfaces });
   }
   for (const c of shared) if (!used.has(c.id)) errors.push(`${c.id}  is written in the shared file and used by no surface`);
   return { files: out, errors };
@@ -262,13 +274,14 @@ export const wordsOf = (s) => s.split(/\s+/).filter((w) => /[A-Za-z0-9{]/.test(w
 const firstWord = (s) => (wordsOf(s)[0] ?? "").toLowerCase().replace(/[^a-z]/g, "");
 export const isInstruction = (sentence) => COMMAND_WORDS.includes(firstWord(sentence));
 
-/** What a callout breaks. `firm` faults fail the build by themselves. */
-export function styleFaults(callout) {
+/** What a callout breaks. `firm` faults fail the build by themselves.
+ *  `allow`: avoided words that are the app's own names on its screens. */
+export function styleFaults(callout, allow = []) {
   const faults = [];
   const sentences = sentencesOf(callout.text);
   if (sentences.length > LIMITS.sentences) faults.push({ rule: "two sentences at most", firm: true, detail: `${sentences.length} sentences` });
   for (const w of `${callout.title} ${callout.text}`.toLowerCase().match(/[a-z]+/g) ?? []) {
-    if (Object.prototype.hasOwnProperty.call(AVOID_WORDS, w)) faults.push({ rule: "one word for one thing", firm: true, detail: `“${w}” — the app's word is “${AVOID_WORDS[w]}”` });
+    if (!allow.includes(w) && Object.prototype.hasOwnProperty.call(AVOID_WORDS, w)) faults.push({ rule: "one word for one thing", firm: true, detail: `“${w}” — the app's word is “${AVOID_WORDS[w]}”` });
   }
   const titleWords = wordsOf(callout.title).length;
   if (titleWords > LIMITS.titleWords) faults.push({ rule: "a title of four words at most", firm: false, detail: `${titleWords} words` });
@@ -295,7 +308,7 @@ export function styleReport(surfaces) {
       // a "use" line and a callout that takes another's words write none
       if (c.use || (c.same ?? "") !== "") continue;
       total++;
-      const f = styleFaults(c);
+      const f = styleFaults(c, s.allow ?? []);
       if (f.length === 0) passing++;
       for (const x of f) faults.push({ id: c.id, ...x });
     }

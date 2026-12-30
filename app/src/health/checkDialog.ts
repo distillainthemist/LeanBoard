@@ -7,6 +7,9 @@
 import { peopleOn } from "../actions/onAction";
 import { clear, el } from "../../../shared/ui/dom";
 import { openDialog } from "../../../shared/ui/dialog";
+import { helpName, helpPopup } from "../../../shared/ui/helpName";
+import { helpShapes } from "../help/dot";
+import BOARD_SHAPES from "../help/shapes/board.generated.json";
 import { promptConfirm, promptText } from "../prompts";
 import { showLoading } from "../loading";
 import { currentViewer } from "../runtime";
@@ -14,6 +17,9 @@ import { nowIso, todayIso } from "../../../shared/schema/id";
 import { boardChannelKey, LtkAction, newAction } from "../../../shared/schema/actions";
 import { HEALTH_TYPES, HealthAnswers, HealthCheck, HealthScope, answer, criteriaFor, editable, scoreFor, scoreText, todaysCheck, trendFor } from "./model";
 import { createDraft, discardDraft, getCheck, listChecks, loadDefinitions, saveCheck, unvoidCheck, voidCheck } from "./store";
+
+// help callouts: the dot on this popup's "?"
+helpShapes(BOARD_SHAPES);
 
 export interface HealthCheckOpts {
   host: HTMLElement;
@@ -86,6 +92,7 @@ export function openHealthCheck(o: HealthCheckOpts): void {
     // the type and the scope, so the header strip does not repeat them
     title: `${titleWord} health check — ${o.scope.label}`,
     maxWidth: 1080,
+    help: helpPopup("board.health"),
     buttons: [{ label: "Close", kind: "secondary", onClick: () => void close() }],
   });
   dlg.root.querySelector(".ltk-dialog")?.classList.add("app-hc-dialog");
@@ -192,7 +199,7 @@ export function openHealthCheck(o: HealthCheckOpts): void {
     const shown = viewing ?? check;
     if (shown !== null) {
       const s = viewing !== null ? viewing.score : scoreFor(shown.criteria, answers);
-      left.appendChild(scoreBar(s.value, true));
+      left.appendChild(helpName("board.health.score", scoreBar(s.value, true)));
       if (viewing === null && canEdit()) {
         left.appendChild(el("span", "app-field-hint", s.remaining === 0 ? "Every question answered" : `${s.remaining} question${s.remaining === 1 ? "" : "s"} to answer`));
       }
@@ -214,7 +221,7 @@ export function openHealthCheck(o: HealthCheckOpts): void {
       });
       addBtn(back);
       if (o.isAdmin && viewing.status === "submitted") {
-        const v = btn("Void…");
+        const v = helpName("board.health.void", btn("Void…"));
         v.addEventListener("click", () => void doVoid(viewing!));
         addBtn(v);
       }
@@ -244,7 +251,7 @@ export function openHealthCheck(o: HealthCheckOpts): void {
         });
         addBtn(discard);
       }
-      const reset = btn("Reset");
+      const reset = helpName("board.health.reset", btn("Reset"));
       reset.addEventListener("click", () => {
         void promptConfirm({ title: "Clear every answer?", note: "The comments and actions stay.", confirmLabel: "Clear" }).then((ok) => {
           if (!ok) return;
@@ -255,7 +262,7 @@ export function openHealthCheck(o: HealthCheckOpts): void {
       });
       addBtn(reset);
       const s = scoreFor(check.criteria, answers);
-      const submit = btn(check.status === "draft" ? "Submit" : "Save changes", "app-btn app-btn-primary");
+      const submit = helpName("board.health.submit", btn(check.status === "draft" ? "Submit" : "Save changes", "app-btn app-btn-primary"));
       submit.disabled = s.remaining > 0 || (check.status === "submitted" && !dirty);
       submit.title = s.remaining > 0 ? `${s.remaining} question${s.remaining === 1 ? "" : "s"} still to answer` : "";
       submit.addEventListener("click", () => {
@@ -269,7 +276,7 @@ export function openHealthCheck(o: HealthCheckOpts): void {
       });
       addBtn(submit);
     } else if (o.isAdmin && check.status === "submitted") {
-      const v = btn("Void…");
+      const v = helpName("board.health.void", btn("Void…"));
       v.addEventListener("click", () => void doVoid(check!));
       addBtn(v);
     }
@@ -292,7 +299,7 @@ export function openHealthCheck(o: HealthCheckOpts): void {
     const head = el("div", "app-hc-head");
     if (shown !== null) {
       if (!ro && shown.status === "draft") {
-        const d = el("input", "app-input app-hc-date") as HTMLInputElement;
+        const d = helpName("board.health.date", el("input", "app-input app-hc-date") as HTMLInputElement);
         d.type = "date";
         d.value = date;
         d.max = todayIso();
@@ -323,7 +330,7 @@ export function openHealthCheck(o: HealthCheckOpts): void {
     const liveScore = viewing !== null ? viewing.score : scoreFor(shown.criteria, answers);
     const a = viewing !== null ? viewing.answers : answers;
     for (const c of shown.criteria) {
-      const card = el("div", "app-hc-card");
+      const card = helpName("board.health.card", el("div", "app-hc-card"));
       const ch = el("div", "app-hc-cardhead");
       ch.appendChild(el("span", "app-hc-cardtitle", c.title));
       const cs = liveScore.perCriterion.find((p) => p.key === c.key);
@@ -361,7 +368,7 @@ export function openHealthCheck(o: HealthCheckOpts): void {
             const head = el("div", "app-hc-fixedhead");
             head.appendChild(el("span", "app-hc-fixedq", ""));
             for (const opt of qn.options) head.appendChild(el("span", "app-hc-fixedcol", opt.label));
-            if (anyNa) head.appendChild(el("span", "app-hc-fixedcol app-hc-nacol", "N/A"));
+            if (anyNa) head.appendChild(helpName("board.health.card.na", el("span", "app-hc-fixedcol app-hc-nacol", "N/A")));
             group.appendChild(head);
             card.appendChild(group);
           }
@@ -385,7 +392,7 @@ export function openHealthCheck(o: HealthCheckOpts): void {
         const row = el("div", "app-hc-q");
         const qt = el("div", "app-hc-qtext", qn.text);
         if (qn.allowNa) {
-          const naWrap = el("label", "app-hc-nalabel");
+          const naWrap = helpName("board.health.card.na", el("label", "app-hc-nalabel"));
           naWrap.append(check(chosen === "na", () => pick("na"), `${qn.text} — not applicable`), el("span", undefined, "N/A"));
           qt.appendChild(naWrap);
         }
@@ -431,7 +438,7 @@ export function openHealthCheck(o: HealthCheckOpts): void {
   const paintTrend = () => {
     const key = check?.scopeKey ?? viewing?.scopeKey ?? "";
     const trend = trendFor(all, key, 6);
-    const strip = el("div", "app-hc-trend");
+    const strip = helpName("board.health.trend", el("div", "app-hc-trend"));
     strip.appendChild(el("span", "app-field-label", "Trend"));
     if (trend.length === 0) strip.appendChild(el("span", "app-field-hint", "First check on this scope"));
     for (const t of trend) {
@@ -468,7 +475,7 @@ export function openHealthCheck(o: HealthCheckOpts): void {
   };
 
   const paintActions = (shown: HealthCheck, ro: boolean) => {
-    const box = el("div", "app-hc-actions");
+    const box = helpName("board.health.actions", el("div", "app-hc-actions"));
     box.appendChild(el("div", "app-field-label", "Actions"));
     const list = el("div", "app-hc-actionlist");
     box.appendChild(list);

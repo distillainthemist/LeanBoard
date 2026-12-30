@@ -106,6 +106,11 @@ import {
   undoCheckOut,
 } from "./sp";
 import { openDialog } from "../../../shared/ui/dialog";
+// help callouts (docs/help-callouts-plan-2026-12-17.md): the words are in docs/help/documents.md
+import { helpButton, helpName, helpNone, helpSurface } from "../help/help";
+import { helpShapes } from "../help/dot";
+import DOC_SHAPES from "../help/shapes/doc.generated.json";
+import { helpId, helpPopup, helpPut } from "../../../shared/ui/helpName";
 import { currentViewer } from "../runtime";
 import { viewerPerson } from "../store/people";
 import { places } from "../store/places";
@@ -175,6 +180,9 @@ let pendingSort: { key: string; asc: boolean } | null = null;
 let pendingDefaultCols = false;
 let viewBeforeFav: DocView | null = null;
 import { openDocViewer } from "./viewer";
+
+// help callouts: the dot on Help needs to know these screens
+helpShapes(DOC_SHAPES);
 
 const PAGE = 50;
 /** The very first batch on a reset (slow-wifi work, Ben 2026-08-14):
@@ -1790,7 +1798,7 @@ export function mountDocs(
     if (bootView) search.value = bootView.query;
     // (the Cmd/K shortcut and keycap badge were cut — Ben, 2026-08-01)
     const searchWrap = el("div", "app-docs-searchwrap");
-    searchWrap.appendChild(search);
+    searchWrap.appendChild(helpName("doc.register.search", search));
 
     // ---- scope + depth: one dropdown (Vault V2, finding 4) -------------
     // Scope picks the corpus — the ticked set or every exposed library,
@@ -2422,7 +2430,7 @@ export function mountDocs(
       const closeBtn = el("button", "app-docs-tasksrefresh", "Close") as HTMLButtonElement;
       closeBtn.addEventListener("click", () => closePanel());
       const headBtns = el("span", "app-docs-tasksheadbtns");
-      headBtns.append(refreshBtn, closeBtn);
+      headBtns.append(refreshBtn, helpButton("doc.tasks", panel), closeBtn);
       head.appendChild(headBtns);
       panel.append(head, bodyEl);
       scrim.appendChild(panel);
@@ -2460,10 +2468,11 @@ export function mountDocs(
           title: string,
           rows: TaskRow[],
           pill: (tr: TaskRow) => HTMLElement,
-          actions: (tr: TaskRow) => TaskAction[] = () => []
+          actions: (tr: TaskRow) => TaskAction[] = () => [],
+          help = ""
         ) => {
           if (rows.length === 0) return;
-          bodyEl.appendChild(taskGroupHeader(title, rows.length));
+          bodyEl.appendChild(helpPut(help, taskGroupHeader(title, rows.length)));
           for (const tr of rows) {
             bodyEl.appendChild(
               taskRowEl({
@@ -2497,7 +2506,7 @@ export function mountDocs(
           // the reason was only readable inside the Approve dialog)
           panel.classList.add("app-docs-taskspanel-wide");
           bodyEl.appendChild(
-            el("div", "app-docs-tasksgroup", `Access requests (${t.requests.length})`)
+            helpName("doc.tasks.requests", el("div", "app-docs-tasksgroup", `Access requests (${t.requests.length})`))
           );
           for (const rt of t.requests) {
             // a request is a small CARD, not a one-line row: the
@@ -2566,7 +2575,7 @@ export function mountDocs(
         // your own held documents, then the review cadence
         group("Awaiting your approval", t.toApprove, () => tonePill("◐ Approve", "amber"), (tr) => stepActions(tr, [{ key: "approve", primary: true }, { key: "requestRevision" }]));
         if (t.newTemplate.length > 0 && holdingLib !== null) {
-          bodyEl.appendChild(taskGroupHeader("On a new template, for you to accept", t.newTemplate.length));
+          bodyEl.appendChild(helpName("doc.tasks.accept", taskGroupHeader("On a new template, for you to accept", t.newTemplate.length)));
           for (const d of t.newTemplate) {
             bodyEl.appendChild(
               taskRowEl({
@@ -2592,12 +2601,13 @@ export function mountDocs(
           "Review due",
           t.review,
           (tr) => (tr.overdue ? tonePill("⚑ Overdue", "red") : tonePill("● Due soon", "amber")),
-          (tr) => (canMarkReviewedRow(tr.row, byListId.get(tr.row.listId)) ? [{ label: "Mark reviewed…", primary: true, onClick: () => openMarkReviewedRow(tr.row) }] : [])
+          (tr) => (canMarkReviewedRow(tr.row, byListId.get(tr.row.listId)) ? [{ label: "Mark reviewed…", primary: true, onClick: () => openMarkReviewedRow(tr.row) }] : []),
+          helpId("doc.tasks.due")
         );
         // flagged for review (issue 23): someone asked; the owner (or
         // a controller) answers from the overlay's flag chip
         if (t.flagged.length > 0) {
-          bodyEl.appendChild(taskGroupHeader("Flagged for review", t.flagged.length));
+          bodyEl.appendChild(helpName("doc.tasks.flagged", taskGroupHeader("Flagged for review", t.flagged.length)));
           for (const ft of t.flagged) {
             const liveRow = ft.row;
             bodyEl.appendChild(
@@ -2618,7 +2628,7 @@ export function mountDocs(
         // here, not only buried in the document overlay
         if (t.outgoing.length > 0) {
           bodyEl.appendChild(
-            el("div", "app-docs-tasksgroup", `Your access requests (${t.outgoing.length})`)
+            helpName("doc.tasks.mine", el("div", "app-docs-tasksgroup", `Your access requests (${t.outgoing.length})`))
           );
           for (const rt of t.outgoing) {
             const req = rt.req;
@@ -2700,7 +2710,7 @@ export function mountDocs(
         // revoke, and the answer to "who can edit what right now"
         if (t.grantedByMe.length > 0) {
           bodyEl.appendChild(
-            el("div", "app-docs-tasksgroup", `Edit access you granted (${t.grantedByMe.length})`)
+            helpName("doc.tasks.granted", el("div", "app-docs-tasksgroup", `Edit access you granted (${t.grantedByMe.length})`))
           );
           for (const rt of t.grantedByMe) {
             const req = rt.req;
@@ -2779,7 +2789,7 @@ export function mountDocs(
             paintTreeSelection();
             void load(true);
           });
-          bodyEl.appendChild(foot);
+          bodyEl.appendChild(helpName("doc.tasks.show", foot));
         }
         bodyEl.scrollTop = at;
       };
@@ -2847,7 +2857,13 @@ export function mountDocs(
       searchContents = depthBox.checked;
       void load(true);
     });
-    top.append(searchWrap, depthToggle, templateBtn, ingestBtn, actionNeeded);
+    top.append(
+      searchWrap,
+      helpName("doc.register.depth", depthToggle),
+      helpName("doc.register.template", templateBtn),
+      helpName("doc.register.ingest", ingestBtn),
+      helpName("doc.register.tasks", actionNeeded)
+    );
     if (favMode) {
       actionNeeded.style.display = "none";
     }
@@ -2970,7 +2986,7 @@ export function mountDocs(
       favCarry(!favMode);
       remount();
     });
-    if (whoId !== "") nav.appendChild(favNav);
+    if (whoId !== "") nav.appendChild(helpName("doc.register.favourites", favNav));
 
     // ---- LIBRARIES card (Vault V1) -------------------------------------
     // Checkbox = include toggle (minimum one stays ticked); the name and
@@ -2991,6 +3007,7 @@ export function mountDocs(
       remount();
     };
     const libCard = navCard("Libraries");
+    helpName("doc.register.libraries", libCard.card);
     // the card folds to one line, remembered for the person (report 9,
     // 2026-11-27): on a laptop it took room from the browse tree
     let libsFolded = uiState.libsFolded;
@@ -3398,7 +3415,7 @@ export function mountDocs(
     // In favourites mode it is HIDDEN rather than inert: favourites are
     // local rows carrying no field values, so a folder click would look
     // like a filter and do nothing.
-    const treeCard = el("section", "app-docs-navcard app-docs-navcard-fill");
+    const treeCard = helpName("doc.register.folders", el("section", "app-docs-navcard app-docs-navcard-fill"));
     if (favMode) treeCard.style.display = "none";
     const treeHead = el("div", "app-docs-navhead");
     treeHead.appendChild(el("span", "app-docs-navheadlabel", "Folders"));
@@ -3714,7 +3731,7 @@ export function mountDocs(
     // title row (Vault V3): what you are looking at + the register's own
     // controls — Filters (badged), List/Tiles, the kebab
     const titleRow = el("div", "app-docs-titlerow");
-    const titleBlock = el("div", "app-docs-titleblock");
+    const titleBlock = helpName("doc.register.title", el("div", "app-docs-titleblock"));
     const h1 = el("h2", "app-docs-h1", "");
     const crumb = el("div", "app-docs-crumb", "");
     // B4 (feedback round 1): which saved view this is — a chip after the
@@ -3825,7 +3842,14 @@ export function mountDocs(
     });
     // favourites: the way back, where eyes land (issue 21, 2026-10-18
     // round — the nav row's second click was the only exit)
-    titleRow.append(titleBlock, el("div", "app-docs-titlegap"), addBtn, filtersBtn, seg, topKebab);
+    titleRow.append(
+      titleBlock,
+      el("div", "app-docs-titlegap"),
+      helpName("doc.register.add", addBtn),
+      helpName("doc.register.filters", filtersBtn),
+      helpName("doc.register.views", seg),
+      helpName("doc.register.more", topKebab)
+    );
     if (favMode) {
       // at the far right, where the toolbar sits (Ben, 2026-10-19)
       const back = el("button", "app-btn app-docs-favback", "← Back to libraries") as HTMLButtonElement;
@@ -4113,7 +4137,7 @@ export function mountDocs(
 
     const filterBar = el("div", "app-docs-filterbar");
     main.appendChild(filterBar);
-    const status = el("div", "app-docs-status");
+    const status = helpName("doc.register.count", el("div", "app-docs-status"));
     main.appendChild(status);
     if (opts.bootNote !== undefined && opts.bootNote !== "") status.textContent = opts.bootNote;
 
@@ -4121,7 +4145,7 @@ export function mountDocs(
       paintTitle();
       clear(filterBar);
       if (taskFilter !== null) {
-        const chip = el("span", "app-docs-orgchip");
+        const chip = helpName("doc.register.chip", el("span", "app-docs-orgchip"));
         chip.appendChild(document.createTextNode(scopeLabel !== "" ? scopeLabel : `Document tasks · ${taskFilterN}`));
         const x = el("button", "app-docs-orgchip-x", "×") as HTMLButtonElement;
         x.title = "Show the whole register again";
@@ -4136,7 +4160,7 @@ export function mountDocs(
         filterBar.appendChild(chip);
       }
       if (modifiedFrom !== "" || modifiedTo !== "") {
-        const chip = el("span", "app-docs-orgchip");
+        const chip = helpName("doc.register.chip", el("span", "app-docs-orgchip"));
         chip.appendChild(document.createTextNode(`Modified: ${modifiedFrom !== "" ? formatDayMonthYear(modifiedFrom) : "…"} – ${modifiedTo !== "" ? formatDayMonthYear(modifiedTo) : "…"}`));
         const x = el("button", "app-docs-orgchip-x", "×") as HTMLButtonElement;
         x.title = "Any time";
@@ -4150,7 +4174,7 @@ export function mountDocs(
         filterBar.appendChild(chip);
       }
       if (modifiedDays > 0) {
-        const chip = el("span", "app-docs-orgchip");
+        const chip = helpName("doc.register.chip", el("span", "app-docs-orgchip"));
         chip.appendChild(document.createTextNode(`Modified: last ${modifiedDays} days`));
         const x = el("button", "app-docs-orgchip-x", "×") as HTMLButtonElement;
         x.title = "Clear the modified filter";
@@ -4172,7 +4196,7 @@ export function mountDocs(
         // highlight Casthouse, it cannot say "Casthouse only" (Ben,
         // 2026-12-06 — a narrow exception to the rule above)
         if (f.col === "" && f.only.size === 0) continue;
-        const chip = el("span", "app-docs-orgchip");
+        const chip = helpName("doc.register.chip", el("span", "app-docs-orgchip"));
         // three names, then "+ n more"; the whole list on hover
         const words = pickWords(f.nodes.map((n) => ({ labels: n.labels, only: f.only.has(n.id) })));
         chip.appendChild(document.createTextNode(`${colLabel(f.col)}: ${words.text}`));
@@ -4192,7 +4216,7 @@ export function mountDocs(
             : d.from !== ""
               ? `from ${d.from}`
               : `up to ${d.to}`;
-        const chip = el("span", "app-docs-orgchip");
+        const chip = helpName("doc.register.chip", el("span", "app-docs-orgchip"));
         chip.appendChild(document.createTextNode(`${label}: ${when}`));
         const x = el("button", "app-docs-orgchip-x", "×") as HTMLButtonElement;
         x.title = `Clear the ${label} filter`;
@@ -4201,7 +4225,7 @@ export function mountDocs(
         filterBar.appendChild(chip);
       }
       for (const pf of personFilters) {
-        const chip = el("span", "app-docs-orgchip");
+        const chip = helpName("doc.register.chip", el("span", "app-docs-orgchip"));
         chip.appendChild(document.createTextNode(`${colLabel(pf.col)}: ${pf.text}`));
         const x = el("button", "app-docs-orgchip-x", "×") as HTMLButtonElement;
         x.title = `Clear the ${colLabel(pf.col)} filter`;
@@ -4210,7 +4234,7 @@ export function mountDocs(
         filterBar.appendChild(chip);
       }
       for (const col of presentCols) {
-        const chip = el("span", "app-docs-orgchip");
+        const chip = helpName("doc.register.chip", el("span", "app-docs-orgchip"));
         const asked = templateAskWords(col);
         chip.appendChild(document.createTextNode(asked !== "" ? asked : `Has ${(dictBy.get(col)?.label || colLabel(col)).toLowerCase()}`));
         const x = el("button", "app-docs-orgchip-x", "×") as HTMLButtonElement;
@@ -4269,13 +4293,13 @@ export function mountDocs(
             void load(true);
             paintPop();
           });
-          g.appendChild(all);
+          g.appendChild(helpName("doc.filters.every", all));
         }
         // the columns the site lets the register filter by — the one
         // list the phone's selects read too (Tranche D)
         const cols = filterColumns();
         for (const col of cols) {
-          const g = group(colLabel(col));
+          const g = helpName("doc.filters.terms", group(colLabel(col)));
           const pills = el("div", "app-docs-fpills");
           g.appendChild(pills);
           pills.appendChild(el("span", "app-field-hint", "Loading…"));
@@ -4305,7 +4329,7 @@ export function mountDocs(
                   if (dead || !menu || !menu.contains(pills)) return;
                   const ptree = buildProcessTree(pnodes);
                   if (!ptree.types.some((t) => !t.archived)) return;
-                  const box = el("div", "app-docs-fcentral");
+                  const box = helpName("doc.filters.central", el("div", "app-docs-fcentral"));
                   box.appendChild(el("div", "app-field-hint", "Compare across sites — a central process matches every site's own process linked to it:"));
                   mountCentralPicker(box, {
                     tree: ptree,
@@ -4346,7 +4370,7 @@ export function mountDocs(
             // then only the quick picks: what is picked and what is
             // featured.
             const asTree = !isTags && nodes.length > CAP && vocabularyDepth(nodes) >= TREE_FILTER_MIN_DEPTH;
-            const treeBox = el("div", "app-docs-ftree");
+            const treeBox = helpName("doc.filters.tree", el("div", "app-docs-ftree"));
             const open = asTree ? openBranches(nodes, myProfile, (filterFor(col)?.nodes ?? []).map((n) => n.id)) : new Set<string>();
             // a term picked as itself alone opens, so its "only" row is in sight
             for (const id of filterFor(col)?.only ?? []) open.add(id);
@@ -4472,7 +4496,7 @@ export function mountDocs(
         // date inputs, so the platform's own picker and keyboard entry
         // come for free — and blank means unbounded at that end.
         for (const dc of dateCols()) {
-          const g = group(dc.label);
+          const g = helpName("doc.filters.dates", group(dc.label));
           const row = el("div", "app-docs-fdates");
           const cur = dateFor(dc.internal);
           const from = el("input", "app-input app-docs-fdate") as HTMLInputElement;
@@ -4524,7 +4548,7 @@ export function mountDocs(
           (c) => PEOPLE_ROLES.has(c.role) && columnOffered(c) && c.filterable
         );
         for (const pc of peopleCols) {
-          const g = group(pc.label !== "" ? pc.label : pc.internal);
+          const g = helpName("doc.filters.person", group(pc.label !== "" ? pc.label : pc.internal));
           const cur = personFilters.find((p) => p.col === pc.internal)?.text ?? "";
           if (cur !== "") {
             // the picked person as a pill; × clears
@@ -4660,7 +4684,7 @@ export function mountDocs(
         });
         const doneB = el("button", "app-btn app-btn-primary", "Done") as HTMLButtonElement;
         doneB.addEventListener("click", () => closeMenu());
-        foot.append(clearAll, doneB);
+        foot.append(helpName("doc.filters.clear", clearAll), helpButton("doc.filters", menu ?? body), doneB);
         body.appendChild(foot);
         // placed by the one rule (issue review 2026-12-02): under the
         // button to the bottom of the window (reports 8 and 6,
@@ -4777,7 +4801,7 @@ export function mountDocs(
       label: "",
       width: "34px",
       render: (row) => {
-        const b = el("button", "app-kebab app-docs-kebab", "⋮") as HTMLButtonElement;
+        const b = helpName("doc.register.row.menu", el("button", "app-kebab app-docs-kebab", "⋮") as HTMLButtonElement);
         b.setAttribute("aria-label", "Document actions");
         b.addEventListener("click", (e) => {
           e.stopPropagation();
@@ -4795,7 +4819,7 @@ export function mountDocs(
       width: "30px",
       render: (row) => {
         const isFav = () => favs.some((f) => f.uniqueId === row.uniqueId);
-        const b = el("button", "app-link app-docs-rowstar", isFav() ? "★" : "☆") as HTMLButtonElement;
+        const b = helpName("doc.register.row.star", el("button", "app-link app-docs-rowstar", isFav() ? "★" : "☆") as HTMLButtonElement);
         b.type = "button";
         const paint = () => {
           b.textContent = isFav() ? "★" : "☆";
@@ -5521,6 +5545,9 @@ export function mountDocs(
       if (prev.length > 0) list.setRows(prev);
     };
     buildRegister();
+    /** The register has callouts; its phone layout has none. */
+    const sayHelp = (): void => (phone ? helpNone(wrap) : helpSurface("doc.register", wrap));
+    sayHelp();
     const loadedRows = (): DocRow[] => list.rows();
 
     const paintSeg = () => {
@@ -5561,6 +5588,7 @@ export function mountDocs(
       if (p !== phone) {
         phone = p;
         wrap.classList.toggle("app-docs-phone", phone);
+        sayHelp();
         paintPhoneFilters();
       }
       const b: WidthBucket = phone ? "phone" : bucketFor(mw);
@@ -5818,6 +5846,7 @@ export function mountDocs(
       const dlg = openDialog({
         host: dialogHost,
         title: `Check in ${row.name}`,
+        help: helpPopup("doc.checkin"),
         buttons: [
           { label: "Cancel", kind: "secondary", onClick: () => dlg.close() },
           ...(submitReviewCmd !== null
@@ -5842,7 +5871,9 @@ export function mountDocs(
       };
       comment.addEventListener("input", sync);
       sync();
-      const kinds = el("div", "app-docs-cikinds");
+      helpName("doc.checkin.comment", comment);
+      if (submitReviewCmd !== null && waits.length > 1) helpName("doc.checkin.submit", waits[0]);
+      const kinds = helpName("doc.checkin.kind", el("div", "app-docs-cikinds"));
       for (const opt of [
         { label: "Minor version — still a draft", value: false },
         { label: "Major version", value: true },

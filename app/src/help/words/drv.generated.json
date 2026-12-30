@@ -1,0 +1,150 @@
+{
+ "surfaces": [
+  {
+   "id": "drv.values",
+   "title": "The value drivers",
+   "rev": "18f6ca62",
+   "callouts": [
+    {
+     "id": "drv.values.site",
+     "title": "The site",
+     "text": "Each site has its own tree. Choose another site to see its tree."
+    },
+    {
+     "id": "drv.values.period",
+     "title": "The period",
+     "text": "Every figure on the tree is for this period. Press an arrow to move to another one."
+    },
+    {
+     "id": "drv.values.show",
+     "title": "Which figures",
+     "text": "Choose whether the tree shows the plan, the forecast or the actual figures."
+    },
+    {
+     "id": "drv.values.compare",
+     "title": "A comparison",
+     "text": "Choose a second set of figures to compare with. Each driver then shows the gap between the two."
+    },
+    {
+     "id": "drv.values.process",
+     "title": "The process",
+     "text": "Choose a process to pick out its drivers. The others turn pale and stay in the tree."
+    },
+    {
+     "id": "drv.values.import",
+     "title": "{label}",
+     "text": "Press this to paste plan and forecast figures for many drivers. The app matches each line by the driver's name."
+    },
+    {
+     "id": "drv.values.node",
+     "title": "A driver",
+     "text": "Each box is one driver, and the boxes to its right feed it. Press a box to open its values."
+    },
+    {
+     "id": "drv.values.node.computed",
+     "title": "The ⨍ sign",
+     "text": "The app works this figure out from the drivers to its right. The formula is in the box.",
+     "at": "left"
+    },
+    {
+     "id": "drv.values.node.leading",
+     "title": "Leading",
+     "text": "A leading driver influences the one it joins, but is not part of its formula. A dashed line joins them.",
+     "at": "top"
+    },
+    {
+     "id": "drv.values.node.value",
+     "title": "Its figure",
+     "text": "This is the driver's figure for the period. A dash means that there is none.",
+     "at": "left"
+    },
+    {
+     "id": "drv.values.node.state",
+     "title": "Its state",
+     "text": "This driver has a state, not a number. The box shows the latest one in the period.",
+     "at": "left"
+    },
+    {
+     "id": "drv.values.node.gap",
+     "title": "The gap",
+     "text": "This is the gap to the figures you compare with. Green means higher and red means lower, whichever is better.",
+     "at": "right"
+    },
+    {
+     "id": "drv.values.node.source",
+     "title": "Its source",
+     "text": "This names where the figures come from. Press it to open the source, where it is a link.",
+     "at": "bottom"
+    },
+    {
+     "id": "drv.values.node.fold",
+     "title": "The arrow",
+     "text": "Press this to fold the drivers that feed this one. Press it again to show them.",
+     "at": "right"
+    }
+   ]
+  },
+  {
+   "id": "drv.driver",
+   "title": "A driver's values",
+   "rev": "e8a8fae1",
+   "callouts": [
+    {
+     "id": "drv.driver.about",
+     "title": "How it is measured",
+     "text": "This line gives how often the driver takes a reading, and its unit. “Folds by” says how readings combine into one figure."
+    },
+    {
+     "id": "drv.driver.formula",
+     "title": "The formula",
+     "text": "The app works this driver out, so you enter no readings here. Open one of the drivers it uses."
+    },
+    {
+     "id": "drv.driver.page",
+     "title": "The periods",
+     "text": "Press an arrow to move earlier or later. Press Today to come back."
+    },
+    {
+     "id": "drv.driver.plan",
+     "title": "The Plan row",
+     "text": "Type a plan under any period. It carries forward until you type another."
+    },
+    {
+     "id": "drv.driver.limits",
+     "title": "Forecast and limits",
+     "text": "These rows work as Plan does. A grey value comes from an earlier period."
+    },
+    {
+     "id": "drv.driver.actual",
+     "title": "The Actual row",
+     "text": "Type each period's reading here. The dot shows how it stands against the plan."
+    },
+    {
+     "id": "drv.driver.state",
+     "title": "The state",
+     "text": "Choose each period's state from its list."
+    },
+    {
+     "id": "drv.driver.paste",
+     "title": "Paste from Excel",
+     "text": "Copy a row of cells in Excel. Then press a cell here and paste."
+    },
+    {
+     "id": "drv.driver.csv",
+     "title": "{label}",
+     "text": "Press this to download the values as a file."
+    },
+    {
+     "id": "drv.driver.dated",
+     "title": "{label}",
+     "text": "Press this to record a reading on an exact day. Use it for several readings in one period."
+    },
+    {
+     "id": "drv.driver.done",
+     "title": "{label}",
+     "text": "Press this to close the grid. The grid saves each value as you enter it."
+    }
+   ]
+  }
+ ]
+}

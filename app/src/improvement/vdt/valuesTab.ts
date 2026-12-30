@@ -8,6 +8,9 @@
 
 import { keepFresh, sameData } from "../../keepFresh";
 import { el, clear } from "../../../../shared/ui/dom";
+import { helpShapes } from "../../help/dot";
+import { helpButton, helpName, helpNone, helpSurface } from "../../help/help";
+import DRV_SHAPES from "../../help/shapes/drv.generated.json";
 import { showLoading } from "../../loading";
 import { currentViewer } from "../../runtime";
 import { promptConfirm } from "../../prompts";
@@ -38,6 +41,9 @@ const btn = (label: string, cls = "app-btn"): HTMLButtonElement => {
 };
 
 type Mode = "read" | "simulate";
+
+// help callouts (docs/help/drivers.md): the tree, and a driver's popup
+helpShapes(DRV_SHAPES);
 
 export function mountValueDrivers(parent: HTMLElement): () => void {
   const wrap = el("div", "app-vd-wrap");
@@ -143,10 +149,10 @@ export function mountValueDrivers(parent: HTMLElement): () => void {
         site = siteSel.value;
         void load();
       });
-      title.appendChild(siteSel);
+      title.appendChild(helpName("drv.values.site", siteSel));
       head.appendChild(title);
       // period pager
-      const pager = el("div", "app-vd-pager");
+      const pager = helpName("drv.values.period", el("div", "app-vd-pager"));
       const prev = btn("‹", "app-btn app-cp-tvbtn");
       const p0 = prevPeriod(periodSettings, period);
       prev.disabled = p0 === "";
@@ -186,7 +192,7 @@ export function mountValueDrivers(parent: HTMLElement): () => void {
     const renderRead = (): HTMLElement => {
       const box = el("div", "app-vd-readwrap");
       const bar = el("div", "app-vd-readbar");
-      const showSel = el("select", "app-input app-vd-sel") as HTMLSelectElement;
+      const showSel = helpName("drv.values.show", el("select", "app-input app-vd-sel") as HTMLSelectElement);
       for (const s of ["plan", "forecast", "actual"] as Series[]) {
         const o = el("option", "", SERIES_LABELS[s]) as HTMLOptionElement;
         o.value = s;
@@ -197,7 +203,7 @@ export function mountValueDrivers(parent: HTMLElement): () => void {
         series = showSel.value as Series;
         render();
       });
-      const cmpSel = el("select", "app-input app-vd-sel") as HTMLSelectElement;
+      const cmpSel = helpName("drv.values.compare", el("select", "app-input app-vd-sel") as HTMLSelectElement);
       const noneO = el("option", "", "No comparison") as HTMLOptionElement;
       noneO.value = "";
       cmpSel.appendChild(noneO);
@@ -214,7 +220,7 @@ export function mountValueDrivers(parent: HTMLElement): () => void {
       bar.append(el("span", "app-field-label", "Show"), showSel, cmpSel);
       // the cascading picker (Ben, 2026-10-12), dimming the drivers outside
       // the pick — the site's own tree, or a central process across sites
-      const procHost = el("span", "app-vd-procpick-filter");
+      const procHost = helpName("drv.values.process", el("span", "app-vd-procpick-filter"));
       const procBar = mountProcessFilterBar(procHost, {
         tree: processTree,
         siteRoots,
@@ -233,7 +239,7 @@ export function mountValueDrivers(parent: HTMLElement): () => void {
         const imp = btn("Import from finance pack…", "app-btn app-vd-importbtn");
         imp.title = "Paste rows of  driver name, baseline, plan, forecast";
         imp.addEventListener("click", () => openImport());
-        bar.appendChild(imp);
+        bar.appendChild(helpName("drv.values.import", imp));
       }
       box.appendChild(bar);
       const host = el("div");
@@ -266,8 +272,10 @@ export function mountValueDrivers(parent: HTMLElement): () => void {
       const scrim = el("div", "app-modal-overlay");
       const box = el("div", "app-modal app-modal-wide app-vg-modal app-vd-dialog");
       const path = pathOf(nodes, n.id);
-      box.appendChild(el("div", "app-modal-title", n.name));
-      const meta = el("div", "app-modal-note");
+      const titleRow = el("div", "app-modal-titlerow");
+      titleRow.append(el("div", "app-modal-title", n.name), helpButton("drv.driver", box));
+      box.appendChild(titleRow);
+      const meta = helpName("drv.driver.about", el("div", "app-modal-note"));
       meta.append(
         el("span", undefined, [path.length > 1 ? path.slice(0, -1).join(" › ") : "Top level", CADENCE_LABELS[n.cadence], !numeric ? (n.tracking.kind === "goodbad" ? "good / bad" : "picklist") : n.unit || "no unit", !numeric ? "" : leaf ? `folds by ${n.aggregate}` : "computed", n.kind === "leading" ? "leading" : ""].filter((x) => x !== "").join(" · "))
       );
@@ -282,7 +290,7 @@ export function mountValueDrivers(parent: HTMLElement): () => void {
         } else meta.appendChild(el("span", undefined, n.source));
       }
       box.appendChild(meta);
-      if (!leaf) box.appendChild(el("div", "app-cp-muted", `⨍ ${formulaInWords(n.formula, nodes)}`));
+      if (!leaf) box.appendChild(helpName("drv.driver.formula", el("div", "app-cp-muted", `⨍ ${formulaInWords(n.formula, nodes)}`)));
       // a good / bad or picklist driver: its latest state (numeric drivers
       // show nothing above the grid — the period's plan / forecast / actual
       // are folds of the buckets, seen on the tree; Ben, 2026-09-09)
@@ -323,7 +331,7 @@ export function mountValueDrivers(parent: HTMLElement): () => void {
             const dated = btn("＋ Dated reading", "app-link");
             dated.title = "A reading on any date or shift — several in one period fold at the driver's aggregate";
             dated.addEventListener("click", () => openEnterActual(n, () => void api.refresh()));
-            return [dated];
+            return [helpName("drv.driver.dated", dated)];
           },
         });
       } else {
@@ -331,7 +339,7 @@ export function mountValueDrivers(parent: HTMLElement): () => void {
         if (kids.length > 0) box.appendChild(el("div", "app-cp-muted", `Values come from ${kids.map((k) => k.name).join(", ")} — open one of them to enter numbers.`));
       }
       const foot = el("div", "app-modal-footer");
-      const close = btn("Done", "app-btn app-btn-primary");
+      const close = helpName("drv.driver.done", btn("Done", "app-btn app-btn-primary"));
       close.addEventListener("click", () => {
         close.disabled = true;
         const g = gridHandle;
@@ -484,6 +492,8 @@ export function mountValueDrivers(parent: HTMLElement): () => void {
       simTeardown?.();
       simTeardown = null;
       clear(wrap);
+      if (mode === "read") helpSurface("drv.values", wrap);
+      else helpNone(wrap);
       wrap.appendChild(renderHeader());
       wrap.appendChild(mode === "read" ? renderRead() : renderSimulateMode());
     };

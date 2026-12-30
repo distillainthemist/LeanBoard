@@ -10,6 +10,7 @@
 
 import { el } from "../../../shared/ui/dom";
 import { addTeam, removeTeam, renameTeam, TeamDef, TeamOwner, teamNameProblem, teamsAfterAreaRemoved, teamsAfterAreaRename, teamsAfterDepartmentRemoved, teamsAfterDepartmentRename, teamsOf, updateTeam } from "../../../shared/schema/teams";
+import { helpName } from "../help/help";
 import { promptConfirm, promptText } from "../prompts";
 
 export interface TeamListDeps {
@@ -103,7 +104,7 @@ export function buildTeamList(d: TeamListDeps): HTMLElement {
   const box = el("div", "app-team-list");
   const refuse = (problem: string) => void promptConfirm({ title: problem, confirmLabel: "Close", hideCancel: true });
   for (const t of teamsOf(d.teams(), d.department, d.area)) {
-    const row = el("div", "app-team-row");
+    const row = helpName("set.org.team", el("div", "app-team-row"));
     const isNew = d.isNew(t.team);
     const held = (b: HTMLButtonElement): HTMLButtonElement => {
       if (d.why !== "" && !isNew) {

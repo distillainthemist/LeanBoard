@@ -25,6 +25,7 @@ import { applyThemeVars, textOn, Theme } from "../../shared/tokens";
 import { fieldRow, openDialog, selectInput, textInput } from "../../shared/ui/dialog";
 import { parsePrompts, Prompts, renderTitleBar } from "../../shared/ui/chrome";
 import { ensureStylesheet } from "../../shared/ui/dom";
+import { helpId, helpName, helpPopup, helpPut } from "../../shared/ui/helpName";
 import { SnapshotScheduler } from "../../shared/export/png";
 import { LTK_BASE_CSS } from "../../shared/ui/baseCss";
 import { PROCESS_MAP_CSS } from "./styles";
@@ -66,6 +67,14 @@ export interface EditorOptions {
   /** Host for edit dialogs — the wrapper's card root, so overlays cover the whole card. */
   dialogHost?: HTMLElement;
 }
+
+/** The shapes whose meaning a person asks about, for help. */
+const PALETTE_HELP: Partial<Record<NodeKind, string>> = {
+  decision: helpId("tool.process.palette.decision"),
+  vsmProcess: helpId("tool.process.palette.databox"),
+  inventory: helpId("tool.process.palette.inventory"),
+  kaizen: helpId("tool.process.palette.kaizen"),
+};
 
 const MIN_SCALE = 0.3;
 const MAX_SCALE = 2.5;
@@ -286,7 +295,7 @@ export class ProcessMapEditor {
   // ---------- DOM construction ----------
 
   private buildChrome(): void {
-    this.palette = document.createElement("div");
+    this.palette = helpName("tool.process.palette", document.createElement("div"));
     this.palette.className = "pm-palette";
     this.renderPalette();
 
@@ -294,7 +303,7 @@ export class ProcessMapEditor {
     this.stage = document.createElement("div");
     this.stage.className = "pm-stage";
 
-    this.svg = document.createElementNS(SVG_NS, "svg") as SVGSVGElement;
+    this.svg = helpName("tool.process.map", document.createElementNS(SVG_NS, "svg") as SVGSVGElement);
     this.svg.setAttribute("class", "pm-svg");
     this.svg.addEventListener("pointerdown", (e) => this.startPanOrDeselect(e));
     this.svg.addEventListener("wheel", (e) => this.handleWheel(e), { passive: false });
@@ -347,7 +356,7 @@ export class ProcessMapEditor {
     zoom.appendChild(this.makeZoomBtn("＋", "Zoom in", () => this.zoomBy(1.2)));
     zoom.appendChild(this.makeZoomBtn("−", "Zoom out", () => this.zoomBy(1 / 1.2)));
     zoom.appendChild(this.makeZoomBtn("⤢", "Fit / reset view", () => this.fitView()));
-    this.stage.appendChild(zoom);
+    this.stage.appendChild(helpName("tool.process.zoom", zoom));
 
     const main = document.createElement("div");
     main.className = "pm-main";
@@ -372,7 +381,7 @@ export class ProcessMapEditor {
       cap.textContent = item.title;
       btn.appendChild(cap);
       btn.addEventListener("pointerdown", (e) => this.startSpawn(e, item.kind, item.defaultLabel));
-      this.palette.appendChild(btn);
+      this.palette.appendChild(helpPut(PALETTE_HELP[item.kind], btn));
     }
   }
 
@@ -661,7 +670,7 @@ export class ProcessMapEditor {
       band.setAttribute("height", String(LANE_HEAD_H));
       // inline theme colours so the band survives SVG/PNG export (Safari rule)
       band.style.fill = this.style.accentColor;
-      this.laneLayer.appendChild(band);
+      this.laneLayer.appendChild(helpName("tool.process.column", band));
 
       const head = document.createElementNS(SVG_NS, "text");
       head.setAttribute("class", "pm-lane-head");
@@ -694,7 +703,7 @@ export class ProcessMapEditor {
       band.setAttribute("width", String(SWIM_HEAD_W));
       band.setAttribute("height", String(SWIM_LANE_H));
       band.style.fill = this.style.accentColor;
-      this.laneLayer.appendChild(band);
+      this.laneLayer.appendChild(helpName("tool.process.lane", band));
 
       const head = document.createElementNS(SVG_NS, "text");
       head.setAttribute("class", "pm-lane-head pm-swim-head");
@@ -734,7 +743,7 @@ export class ProcessMapEditor {
       strip.setAttribute("rx", "6");
       strip.addEventListener("pointerdown", (ev) => ev.stopPropagation());
       strip.addEventListener("click", () => this.addLane());
-      this.laneLayer.appendChild(strip);
+      this.laneLayer.appendChild(helpName("tool.process.addlane", strip));
       const cap = document.createElementNS(SVG_NS, "text");
       cap.setAttribute("class", "pm-lane-add-cap");
       cap.setAttribute("x", String((w - SWIM_HEAD_W) / 2));
@@ -769,7 +778,7 @@ export class ProcessMapEditor {
         t.setAttribute("x", String(geo.mx));
         t.setAttribute("y", String(geo.my - 6));
         t.textContent = e.label;
-        this.edgeLayer.appendChild(t);
+        this.edgeLayer.appendChild(helpName("tool.process.link", t));
       }
 
       const hit = document.createElementNS(SVG_NS, "path");
@@ -790,7 +799,7 @@ export class ProcessMapEditor {
         };
         window.addEventListener("pointerup", up);
       });
-      this.edgeLayer.appendChild(hit);
+      this.edgeLayer.appendChild(helpName("tool.process.link", hit));
     }
   }
 
@@ -852,7 +861,7 @@ export class ProcessMapEditor {
   private renderNode(n: PmNode): SVGGElement {
     const box = nodeBox(n.kind);
     const selected = this.selected?.type === "node" && this.selected.id === n.id;
-    const g = document.createElementNS(SVG_NS, "g") as SVGGElement;
+    const g = helpName("tool.process.step", document.createElementNS(SVG_NS, "g") as SVGGElement);
     g.setAttribute("class", "pm-node" + (selected ? " pm-selected" : ""));
     g.setAttribute("transform", `translate(${n.x} ${n.y})`);
     (g as unknown as { dataset: DOMStringMap }).dataset.id = n.id;
@@ -900,7 +909,7 @@ export class ProcessMapEditor {
         bc.style.fill = this.style.accentColor;
         bc.style.stroke = "#ffffff";
         bc.style.strokeWidth = "1.4";
-        g.appendChild(bc);
+        g.appendChild(helpName("tool.process.step.actions", bc));
         const bt = document.createElementNS(SVG_NS, "text");
         bt.setAttribute("class", "pm-abadge-text");
         bt.setAttribute("x", String(box.hw - 6));
@@ -925,7 +934,7 @@ export class ProcessMapEditor {
         handle.setAttribute("cy", String(cy));
         handle.setAttribute("r", "6");
         handle.addEventListener("pointerdown", (e) => this.startConnect(e, n.id));
-        g.appendChild(handle);
+        g.appendChild(helpName("tool.process.step.join", handle));
       }
     }
 
@@ -1315,21 +1324,22 @@ export class ProcessMapEditor {
     const n = this.node(id);
     if (!n) return;
 
-    const metricDefs: { key: keyof PmMetrics; cap: string; ph: string }[] =
+    const metricDefs: { key: keyof PmMetrics; cap: string; ph: string; help?: string }[] =
       n.kind === "vsmProcess"
         ? [
-            { key: "ct", cap: "C/T", ph: "e.g. 45 s" },
-            { key: "co", cap: "C/O", ph: "e.g. 10 min" },
+            { key: "ct", cap: "C/T", ph: "e.g. 45 s", help: helpId("tool.process.edit.cycle") },
+            { key: "co", cap: "C/O", ph: "e.g. 10 min", help: helpId("tool.process.edit.changeover") },
             { key: "uptime", cap: "Uptime", ph: "e.g. 95%" },
             { key: "operators", cap: "Ops", ph: "e.g. 2" },
           ]
         : n.kind === "inventory"
-          ? [{ key: "wait", cap: "Wait / qty", ph: "e.g. 2 days" }]
+          ? [{ key: "wait", cap: "Wait / qty", ph: "e.g. 2 days", help: helpId("tool.process.edit.wait") }]
           : [];
 
     const dlg = openDialog({
       host: this.host(),
       title: kindTitle(n.kind),
+      help: helpPopup("tool.process.edit"),
       buttons: [
         {
           label: "Delete",
@@ -1370,16 +1380,16 @@ export class ProcessMapEditor {
     const label = textInput(n.label, { placeholder: "Label" });
     dlg.body.appendChild(fieldRow("Label", label));
     const detail = textInput(n.detail ?? "", { placeholder: "Owner, system, note…" });
-    dlg.body.appendChild(fieldRow("Detail", detail));
+    dlg.body.appendChild(helpName("tool.process.edit.detail", fieldRow("Detail", detail)));
     const color = this.colorField(n.color ?? "");
-    dlg.body.appendChild(color.row);
+    dlg.body.appendChild(helpName("tool.process.edit.colour", color.row));
 
     const metrics: { key: keyof PmMetrics; input: HTMLInputElement }[] = [];
     for (const def of metricDefs) {
       const input = textInput((n.metrics && n.metrics[def.key]) ?? "", {
         placeholder: def.ph,
       });
-      dlg.body.appendChild(fieldRow(def.cap, input));
+      dlg.body.appendChild(helpPut(def.help, fieldRow(def.cap, input)));
       metrics.push({ key: def.key, input });
     }
 
@@ -1393,7 +1403,7 @@ export class ProcessMapEditor {
         dlg.close();
         this.onManageActions!(id);
       });
-      dlg.body.appendChild(btn);
+      dlg.body.appendChild(helpName("tool.process.edit.action", btn));
     }
 
     label.focus();
@@ -1407,6 +1417,7 @@ export class ProcessMapEditor {
     const dlg = openDialog({
       host: this.host(),
       title: "Connector",
+      help: helpPopup("tool.process.arrow"),
       buttons: [
         {
           label: "Delete",
@@ -1434,12 +1445,12 @@ export class ProcessMapEditor {
       ],
     });
     const label = textInput(e.label ?? "", { placeholder: "e.g. Yes / No" });
-    dlg.body.appendChild(fieldRow("Label", label));
+    dlg.body.appendChild(helpName("tool.process.arrow.label", fieldRow("Label", label)));
     const type = selectInput(
       e.kind,
       EDGE_KINDS.map((k) => ({ value: k.kind, label: k.title }))
     );
-    dlg.body.appendChild(fieldRow("Type", type));
+    dlg.body.appendChild(helpName("tool.process.arrow.type", fieldRow("Type", type)));
     label.focus();
   }
 

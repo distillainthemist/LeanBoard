@@ -679,7 +679,7 @@ export class ActionBoardEditor {
       ]);
     }
 
-    const body = el("div", "ltk-ab-body");
+    const body = helpName("card.actions.board", el("div", "ltk-ab-body"));
     this.root.appendChild(body);
 
     const visible = this.visible();
@@ -723,11 +723,11 @@ export class ActionBoardEditor {
     if (this.narrow) {
       // no switch: the kanban and the Gantt need a desktop's width, and
       // the card says so rather than offering views that cannot fit
-      body.appendChild(el("div", "ltk-ab-narrownote", "Board and Gantt views open on a desktop"));
+      body.appendChild(helpName("card.actions.narrow", el("div", "ltk-ab-narrownote", "Board and Gantt views open on a desktop")));
     } else if (this.tight && (this.userView ?? this.view) === "gantt") {
       // the Gantt was asked for but the card is too tight for its plot:
       // the list stands in and the card says why (R4)
-      body.appendChild(el("div", "ltk-ab-narrownote", "The Gantt opens when the card is wider — showing the list"));
+      body.appendChild(helpName("card.actions.narrow", el("div", "ltk-ab-narrownote", "The Gantt opens when the card is wider — showing the list")));
     }
     const views = el("div", "ltk-ab-views");
     views.setAttribute("role", "group");

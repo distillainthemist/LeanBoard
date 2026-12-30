@@ -6,6 +6,7 @@
 import { applyThemeVars, defaultTheme, textOn, Theme, tint, readableShade } from "../../shared/tokens";
 import { LTK_BASE_CSS } from "../../shared/ui/baseCss";
 import { clear, el, ensureStylesheet } from "../../shared/ui/dom";
+import { helpName, helpPopup } from "../../shared/ui/helpName";
 import { charCounter, checkItem, fieldRow, openDialog, selectInput, textArea } from "../../shared/ui/dialog";
 import { ActionForm, addActionSection, holdEntryDialog, actionList } from "../../shared/ui/actionUi";
 import { parsePrompts, Prompts, renderGhost, renderTitleBar, hintFor } from "../../shared/ui/chrome";
@@ -33,6 +34,9 @@ const DEFAULT_STATUS_COLORS: Record<CauseStatus, string> = {
   Confirmed: "#107c10",
   Rejected: "#d13438",
 };
+
+/** One help for the cause popup, whether it adds a cause or changes one. */
+const CAUSE_HELP = helpPopup("tool.fault.cause");
 
 const DEFAULT_GHOST = [
   "Start your fault tree",
@@ -191,10 +195,10 @@ export class FaultTreeEditor {
       const lines = this.prompts.general.length
         ? this.prompts.general
         : DEFAULT_GHOST;
-      const ghost = renderGhost(
+      const ghost = helpName("tool.fault.start", renderGhost(
         body,
         this.readOnly ? lines : [...lines, "Tap to begin"]
-      );
+      ));
       if (!this.readOnly) {
         ghost.addEventListener("click", () => this.editProblem());
       }
@@ -229,7 +233,7 @@ export class FaultTreeEditor {
     tree.appendChild(root);
     world.appendChild(tree);
     body.appendChild(world);
-    body.appendChild(this.panzoom.cluster());
+    body.appendChild(helpName("tool.fault.zoom", this.panzoom.cluster()));
     this.panzoom.mount(body, world);
   }
 
@@ -241,7 +245,7 @@ export class FaultTreeEditor {
     const wrap = el("div", "ltk-ft-gatewrap");
     wrap.appendChild(el("div", "ltk-ft-vline"));
     const value = (parent ? parent.gate : this.env.data.rootGate) ?? "or";
-    const pill = el("button", "ltk-ft-gate", value.toUpperCase());
+    const pill = helpName("tool.fault.gate", el("button", "ltk-ft-gate", value.toUpperCase()));
     pill.type = "button";
     if (this.readOnly) {
       pill.classList.add("ltk-readonly");
@@ -261,7 +265,7 @@ export class FaultTreeEditor {
   }
 
   private renderProblem(): HTMLElement {
-    const card = el("div", "ltk-ft-problem");
+    const card = helpName("tool.fault.top", el("div", "ltk-ft-problem"));
     if (this.readOnly) card.classList.add("ltk-readonly");
     card.style.background = this.theme.accent;
     card.style.color = textOn(this.theme.accent);
@@ -277,7 +281,7 @@ export class FaultTreeEditor {
     );
     if (!this.readOnly) {
       card.addEventListener("click", () => this.editProblem());
-      const add = el("button", "ltk-ft-mini ltk-ft-mini-invert", "＋");
+      const add = helpName("tool.fault.top.add", el("button", "ltk-ft-mini ltk-ft-mini-invert", "＋"));
       add.type = "button";
       add.title = "Add a cause beneath the top event";
       add.addEventListener("click", (e) => {
@@ -312,7 +316,7 @@ export class FaultTreeEditor {
   }
 
   private renderCard(cause: CauseNode, path: string, childCount: number): HTMLElement {
-    const card = el("div", "ltk-ft-card");
+    const card = helpName("tool.fault.card", el("div", "ltk-ft-card"));
     card.dataset.causeId = cause.id;
     if (this.readOnly) card.classList.add("ltk-readonly");
 
@@ -328,20 +332,20 @@ export class FaultTreeEditor {
 
     const tag = el("div", "ltk-ft-card-tag");
     if (cause.isRoot) tag.style.color = readableShade(rootColour);
-    tag.appendChild(el("span", undefined, path));
+    tag.appendChild(helpName("tool.fault.card.place", el("span", undefined, path)));
     if (cause.isRoot) {
-      const pill = el("span", "ltk-ft-root-pill", "Root cause");
+      const pill = helpName("tool.fault.card.root", el("span", "ltk-ft-root-pill", "Root cause"));
       pill.style.background = rootColour;
       pill.style.color = textOn(rootColour);
       tag.appendChild(pill);
     }
     tag.appendChild(el("span", "ltk-ft-spacer"));
     if (childCount > 0) {
-      const chevron = el(
+      const chevron = helpName("tool.fault.card.fold", el(
         "button",
         "ltk-ft-mini",
         this.collapsed.has(cause.id) ? `▸ ${childCount}` : "▾"
-      );
+      ));
       chevron.type = "button";
       chevron.title = this.collapsed.has(cause.id) ? "Expand branch" : "Collapse branch";
       chevron.addEventListener("click", (e) => {
@@ -364,9 +368,9 @@ export class FaultTreeEditor {
     );
 
     const foot = el("div", "ltk-ft-card-foot");
-    foot.appendChild(
-      el("span", undefined, this.showStatus ? cause.status : "")
-    );
+    const statusEl = el("span", undefined, this.showStatus ? cause.status : "");
+    if (this.showStatus) helpName("tool.fault.card.status", statusEl);
+    foot.appendChild(statusEl);
     const right = el("div");
     right.style.display = "flex";
     right.style.alignItems = "center";
@@ -377,21 +381,21 @@ export class FaultTreeEditor {
     const openCount = related.filter((a) => a.status !== "done").length;
     if (openCount > 0) {
       right.appendChild(
-        el(
+        helpName("tool.fault.card.actions", el(
           "span",
           "ltk-ft-badge ltk-ft-badge-action",
           `${openCount} Action${openCount > 1 ? "s" : ""}`
-        )
+        ))
       );
     } else if (related.length > 0) {
-      const doneBadge = el("span", "ltk-ft-badge", "✓ Done");
+      const doneBadge = helpName("tool.fault.card.actions", el("span", "ltk-ft-badge", "✓ Done"));
       const dc = this.doneColor();
       doneBadge.style.background = dc;
       doneBadge.style.color = textOn(dc);
       right.appendChild(doneBadge);
     }
     if (!this.readOnly) {
-      const add = el("button", "ltk-ft-mini", "＋");
+      const add = helpName("tool.fault.card.add", el("button", "ltk-ft-mini", "＋"));
       add.type = "button";
       add.title = "Add a cause beneath this";
       add.addEventListener("click", (e) => {
@@ -544,6 +548,7 @@ export class FaultTreeEditor {
     const dlg = openDialog({
       host: this.root,
       title: "Add cause",
+      help: CAUSE_HELP,
       buttons: [
         { label: "Cancel", kind: "secondary", onClick: () => dlg.close() },
         {
@@ -572,8 +577,8 @@ export class FaultTreeEditor {
     const causeRow = fieldRow("Cause", ta);
     dlg.body.appendChild(causeRow);
     dlg.body.appendChild(charCounter(ta, MAX_CAUSE_CHARS));
-    dlg.body.appendChild(rootChk.wrap);
-    if (inline) dlg.body.appendChild(inline.el);
+    dlg.body.appendChild(helpName("tool.fault.cause.root", rootChk.wrap));
+    if (inline) dlg.body.appendChild(helpName("tool.fault.cause.action", inline.el));
     holdEntryDialog(dlg, { label: "Cause", rows: [causeRow], filled: () => ta.value.trim() !== "", inputs: [ta] }, inline?.form ?? null);
     ta.focus();
   }
@@ -591,6 +596,7 @@ export class FaultTreeEditor {
     const dlg = openDialog({
       host: this.root,
       title: "Edit cause",
+      help: CAUSE_HELP,
       buttons: [
         {
           label: "Delete",
@@ -618,13 +624,13 @@ export class FaultTreeEditor {
     const causeRow = fieldRow("Cause", ta);
     dlg.body.appendChild(causeRow);
     dlg.body.appendChild(charCounter(ta, MAX_CAUSE_CHARS));
-    if (this.showStatus) dlg.body.appendChild(fieldRow("Status", statusSel));
-    dlg.body.appendChild(rootChk.wrap);
+    if (this.showStatus) dlg.body.appendChild(helpName("tool.fault.cause.status", fieldRow("Status", statusSel)));
+    dlg.body.appendChild(helpName("tool.fault.cause.root", rootChk.wrap));
     // an edited cause keeps some words: Save waits for them
     holdEntryDialog(dlg, { label: "Cause", rows: [causeRow], filled: () => ta.value.trim() !== "", inputs: [ta] }, null);
 
     dlg.body.appendChild(
-      actionList({
+      helpName("tool.fault.cause.action", actionList({
         dialog: dlg,
         host: this.root,
         actions: () => this.actions.filter((a) => a.context.sourceId === cause.id && a.status !== "cancelled"),
@@ -638,7 +644,7 @@ export class FaultTreeEditor {
             },
         raiseButton: true,
         onChanged: () => this.commitActions(),
-      }).el
+      }).el)
     );
     ta.focus();
   }

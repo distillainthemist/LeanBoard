@@ -1,0 +1,208 @@
+{
+ "surfaces": [
+  {
+   "id": "act.edit",
+   "title": "An action",
+   "rev": "91bf0c41",
+   "callouts": [
+    {
+     "id": "act.edit.problem",
+     "title": "Its problem",
+     "text": "This is the number of the problem the action belongs to. Press it to open the problem."
+    },
+    {
+     "id": "act.edit.flag",
+     "title": "{label}",
+     "text": "Turn this on when the action needs support. Lists then show a flag on it, and the board above sees it too."
+    },
+    {
+     "id": "act.edit.more",
+     "title": "The ⋮ menu",
+     "text": "This menu sends a message about the action, or cancels it. A cancelled action leaves the open lists."
+    },
+    {
+     "id": "act.edit.issue",
+     "title": "{label}",
+     "text": "The issue is the reason for the action. A new action does not need one."
+    },
+    {
+     "id": "shared.actionform.action",
+     "title": "{label}",
+     "text": "This says what someone will do. Lists and cards show the action by these words."
+    },
+    {
+     "id": "shared.actionform.who",
+     "title": "{label}",
+     "text": "These people must do the action. When there are several, each has a part, and the action closes when every part is complete."
+    },
+    {
+     "id": "shared.actionform.who.search",
+     "title": "The search",
+     "text": "Type a name here to find anyone in the app. An admin can also add people from the company directory.",
+     "at": "left"
+    },
+    {
+     "id": "shared.actionform.who.part",
+     "title": "A person's part",
+     "text": "Each circle is one person's part. Press it when that person has finished.",
+     "at": "left"
+    },
+    {
+     "id": "shared.actionform.cascade",
+     "title": "{label}",
+     "text": "Press this to add everyone who reports to a leader. Each person then has a part to complete."
+    },
+    {
+     "id": "shared.actionform.support",
+     "title": "Support",
+     "text": "These people help with the action. It shows in their own list under Supporting, and they have no part to complete."
+    },
+    {
+     "id": "shared.actionform.start",
+     "title": "{label}",
+     "text": "This is the day the work begins. On a Gantt, the action's bar starts here."
+    },
+    {
+     "id": "shared.actionform.due",
+     "title": "{label}",
+     "text": "After this day the action counts as late. A move to a later day can ask you for a reason."
+    },
+    {
+     "id": "shared.actionform.quick",
+     "title": "Quick due dates",
+     "text": "Press a day here to fill in Due. Next meeting shows only on the board of a meeting."
+    },
+    {
+     "id": "act.edit.confidential",
+     "title": "{label}",
+     "text": "This hides the action from all but its people, the leaders of those assigned and super admins. A flag for support also shows it to the owner of the board above."
+    },
+    {
+     "id": "act.edit.pdca",
+     "title": "{label}",
+     "text": "The state shows how far the action has got. Closed completes it, and an action On hold never counts as late."
+    },
+    {
+     "id": "act.edit.endorse",
+     "title": "Awaiting endorsement",
+     "text": "The work is complete and waits for approval. An endorser closes the action, or sends it back with a reason."
+    },
+    {
+     "id": "act.edit.side",
+     "title": "Folding this side",
+     "text": "Press the arrow to fold these fields away or bring them back. The app remembers your choice in this browser."
+    },
+    {
+     "id": "act.edit.linked",
+     "title": "{label}",
+     "text": "This names the ritual, initiative or priority the action belongs to. With no link, it is a personal action."
+    },
+    {
+     "id": "act.edit.card",
+     "title": "{label}",
+     "text": "This shows where the action sits. Choose another from the list to move it there."
+    },
+    {
+     "id": "act.edit.comments",
+     "title": "Comments",
+     "text": "A comment saves when you save the action. You can change or delete your own for 24 hours.",
+     "at": "top"
+    },
+    {
+     "id": "act.edit.comments.tell",
+     "title": "{label}",
+     "text": "Turn this on to send the comment by Teams when you save. It goes to the people assigned and whoever raised the action.",
+     "at": "left"
+    },
+    {
+     "id": "act.edit.moves",
+     "title": "Its due date moves",
+     "text": "This counts how often the due date has moved. Press it to read each move and its reason."
+    },
+    {
+     "id": "act.edit.attach",
+     "title": "Attachments and links",
+     "text": "Files and links that belong to the action sit here. The app keeps each one as you add it, before you save."
+    },
+    {
+     "id": "act.edit.another",
+     "title": "{label}",
+     "text": "Press this to raise the action and start a new one. The new one keeps the due date and the link."
+    },
+    {
+     "id": "act.edit.save",
+     "title": "{label}",
+     "text": "This stays grey until the action has all it needs. Point at it to read what is missing."
+    }
+   ]
+  },
+  {
+   "id": "act.list",
+   "title": "A card's actions",
+   "rev": "fdf4c808",
+   "callouts": [
+    {
+     "id": "shared.actionrow",
+     "title": "An action",
+     "text": "Each row is one action."
+    },
+    {
+     "id": "shared.actionrow.done",
+     "title": "The circle",
+     "text": "Press the circle when you finish the action. Press Undo, which shows for a moment, to put the action back as it was.",
+     "at": "left"
+    },
+    {
+     "id": "shared.actionrow.what",
+     "title": "What it is",
+     "text": "This says what the action is. The small disc shows its PDCA state.",
+     "at": "top"
+    },
+    {
+     "id": "shared.actionrow.who",
+     "title": "Who",
+     "text": "This names the people the action is for."
+    },
+    {
+     "id": "shared.actionrow.due",
+     "title": "Due",
+     "text": "This is the day the action is due.",
+     "at": "bottom"
+    },
+    {
+     "id": "shared.actionrow.edit",
+     "title": "The pencil",
+     "text": "Press this to open the action and change it.",
+     "at": "right"
+    },
+    {
+     "id": "act.list.raise",
+     "title": "{label}",
+     "text": "Press this to raise another action here. This list comes back when you finish."
+    }
+   ]
+  },
+  {
+   "id": "act.message",
+   "title": "A message",
+   "rev": "7c1a53be",
+   "callouts": [
+    {
+     "id": "act.message.to",
+     "title": "{label}",
+     "text": "These people get the message. Type a name to add anyone from the app or the company directory."
+    },
+    {
+     "id": "act.message.text",
+     "title": "{label}",
+     "text": "The app writes a first version, and you can change it. A link goes with the message."
+    },
+    {
+     "id": "act.message.send",
+     "title": "Sending it",
+     "text": "Nothing goes out until you press one of these two buttons. This popup then says whether the message went."
+    }
+   ]
+  }
+ ]
+}

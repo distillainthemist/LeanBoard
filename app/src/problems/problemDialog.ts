@@ -18,6 +18,12 @@ import type { Initiative } from "../improvement/initiativeModel";
 import { categoriesOnOffer, isProblem, ProblemCategory, problemErrors, problemNo, problemOrg, startingCategory } from "./model";
 
 import { matchesWho } from "../../../shared/schema/personMatch";
+import CARD_SHAPES from "../help/shapes/card.generated.json";
+import { helpShapes } from "../help/dot";
+import { helpButton, helpName } from "../help/help";
+
+helpShapes(CARD_SHAPES);
+
 export interface ProblemDialogOpts {
   /** The problem to open; absent = raise a new one at `org`. */
   problem?: Initiative;
@@ -92,7 +98,7 @@ export function openProblemDialog(o: ProblemDialogOpts): void {
   // that exists; the flag's own line stands under the title
   const tools = el("div", "app-pb-headtools");
   const flagStrip = el("div", "app-pb-flagstrip");
-  head.append(title, sub, tools);
+  head.append(title, sub, tools, helpButton("card.problems.edit", dlg));
   dlg.append(head, flagStrip, body);
   if (i && i.rowId) {
     void import("./problemHead").then((m) => {
@@ -201,7 +207,13 @@ export function openProblemDialog(o: ProblemDialogOpts): void {
   // problem exists: an action needs a problem to be under
   const containmentActs = el("div", "app-pb-actshost");
   const countermeasureActs = el("div", "app-pb-actshost");
-  left.append(field("Issue", issue, true), field("Containment", containment), containmentActs, field("Countermeasure", countermeasure), countermeasureActs);
+  left.append(
+    field("Issue", issue, true),
+    helpName("card.problems.edit.contain", field("Containment", containment)),
+    helpName("card.problems.edit.actions", containmentActs),
+    helpName("card.problems.edit.counter", field("Countermeasure", countermeasure)),
+    helpName("card.problems.edit.actions", countermeasureActs)
+  );
   if (i && i.rowId) {
     void import("./problemActions").then((m) => {
       if (!scrim.isConnected || !i) return;
@@ -229,8 +241,8 @@ export function openProblemDialog(o: ProblemDialogOpts): void {
   const pair = el("div", "app-pb-pair");
   pair.append(field("Category", category, true), field("Who", whoPick.el));
   const dates = el("div", "app-pb-pair");
-  dates.append(field("Raised", raised), field("Due", due));
-  right.append(pair, dates, field("Status", states));
+  dates.append(helpName("card.problems.edit.raised", field("Raised", raised)), field("Due", due));
+  right.append(pair, dates, helpName("card.problems.edit.status", field("Status", states)));
   cols.append(left, right);
   body.appendChild(cols);
 
@@ -242,7 +254,7 @@ export function openProblemDialog(o: ProblemDialogOpts): void {
     teardown = () => undefined;
     const cur = i;
     if (!cur || !cur.rowId) return;
-    const ub = el("div", "app-pb-col");
+    const ub = helpName("card.problems.edit.updates", el("div", "app-pb-col"));
     ub.appendChild(el("span", "app-pb-label", "Updates"));
     const list = el("div", "app-pb-updates");
     const add = el("div", "app-pb-addupdate");

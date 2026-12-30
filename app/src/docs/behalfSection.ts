@@ -4,6 +4,8 @@
 // templateReview.ts). The rules are onBehalfModel.ts.
 
 import { clear, el } from "../../../shared/ui/dom";
+// help callouts (docs/help-callouts-plan-2026-12-17.md): the words are in docs/help/documents.md
+import { helpName } from "../help/help";
 import { requiredMark } from "./fieldEditors";
 import { spErrorText } from "./model";
 import { EVIDENCE_KIND, Person, evidenceParentId } from "./onBehalfModel";
@@ -24,7 +26,7 @@ export function buildBehalf(o: { people: Person[]; onChange: () => void }): Beha
   const evidence: File[] = [];
   const label = el("div", "app-field-label", "On behalf of");
   label.appendChild(requiredMark());
-  const box = el("div", "app-docs-behalf");
+  const box = helpName("doc.review.behalf", helpName("doc.step.behalf", el("div", "app-docs-behalf")));
   for (const p of o.people) {
     const lab = el("label", "app-docs-behalfrow");
     const tick = el("input", "") as HTMLInputElement;
@@ -47,7 +49,7 @@ export function buildBehalf(o: { people: Person[]; onChange: () => void }): Beha
   pick.type = "file";
   pick.multiple = true;
   pick.style.display = "none";
-  const attach = el("button", "app-btn", "Attach evidence…") as HTMLButtonElement;
+  const attach = helpName("doc.review.evidence", helpName("doc.step.evidence", el("button", "app-btn", "Attach evidence…") as HTMLButtonElement));
   attach.type = "button";
   attach.title = "The email or note that shows the approval was given. Kept with this version in the history.";
   const fileNote = el("div", "app-docs-addstatus");

@@ -1,0 +1,360 @@
+{
+ "surfaces": [
+  {
+   "id": "set.profile",
+   "title": "My profile",
+   "rev": "596707e2",
+   "callouts": [
+    {
+     "id": "set.profile.viewas",
+     "title": "View as",
+     "text": "A super admin can see the app here as a site admin or a user sees it. Their own role does not change."
+    },
+    {
+     "id": "set.profile.role",
+     "title": "Your role",
+     "text": "Your role sets what you can do in the app. A super admin sets it on the Users tab."
+    },
+    {
+     "id": "set.profile.site",
+     "title": "{label}",
+     "text": "Your site sets the tabs you see on Home and the colour of the app. Home opens when you save a new site."
+    },
+    {
+     "id": "set.profile.team",
+     "title": "{label}",
+     "text": "This lists the teams of the area you chose. Your team decides which shift meetings are yours."
+    }
+   ]
+  },
+  {
+   "id": "set.rituals",
+   "title": "Rituals",
+   "rev": "fbcf1e2d",
+   "callouts": [
+    {
+     "id": "set.rituals.archived",
+     "title": "{label}",
+     "text": "Turn this on to list the archived rituals too."
+    },
+    {
+     "id": "set.rituals.card",
+     "title": "A ritual",
+     "text": "Each card is one ritual, with its site, its timing and its owner. The colour shows its category."
+    },
+    {
+     "id": "set.rituals.card.copy",
+     "title": "{label}",
+     "text": "Press this to copy a link that opens the latest meeting. It works in a message or a calendar invite.",
+     "at": "bottom"
+    },
+    {
+     "id": "set.rituals.card.replicate",
+     "title": "{label}",
+     "text": "Press this to start a new ritual from this one. You name the copy, and it opens for you to change.",
+     "at": "bottom"
+    },
+    {
+     "id": "set.rituals.card.archive",
+     "title": "{label}",
+     "text": "Archive takes the ritual out of every list and keeps its record. Restore brings it back.",
+     "at": "bottom"
+    }
+   ]
+  },
+  {
+   "id": "set.request",
+   "title": "Request admin",
+   "rev": "15dd0f0e",
+   "callouts": [
+    {
+     "id": "set.request.admins",
+     "title": "Who to ask",
+     "text": "These people can give you a role. Press an address to write to that person."
+    }
+   ]
+  },
+  {
+   "id": "set.users",
+   "title": "Users",
+   "rev": "108b6395",
+   "callouts": [
+    {
+     "id": "set.users.add",
+     "title": "{label}",
+     "text": "Press this to look in the company directory for the name you typed. You choose where the person sits as you add them."
+    },
+    {
+     "id": "set.users.import",
+     "title": "{label}",
+     "text": "Press this to add many people at once, from the site owner's reporting lines. You check the list before the app adds anyone."
+    },
+    {
+     "id": "set.users.row",
+     "title": "A person",
+     "text": "Each row is one person. A change on a row saves at once."
+    },
+    {
+     "id": "set.users.row.directory",
+     "title": "The directory line",
+     "text": "This is the person's job title in the company directory. It warns when that account no longer works.",
+     "at": "left"
+    },
+    {
+     "id": "set.users.row.place",
+     "title": "Where they sit",
+     "text": "These boxes place the person in the organisation. A new site clears the department, the area and the team.",
+     "at": "top"
+    },
+    {
+     "id": "set.users.row.role",
+     "title": "Their role",
+     "text": "The role sets what the person can do. “What the roles mean”, under the list, explains each one.",
+     "at": "top"
+    },
+    {
+     "id": "set.users.row.access",
+     "title": "Access",
+     "text": "Revoke takes the person off meeting rosters and people lists. The row stays here, so you can restore them.",
+     "at": "bottom"
+    },
+    {
+     "id": "set.users.row.docs",
+     "title": "Document roles",
+     "text": "Owner/approver lets others name this person as a document's owner or approver. A controller always has both.",
+     "at": "right"
+    }
+   ]
+  },
+  {
+   "id": "set.org",
+   "title": "Organisation",
+   "rev": "20f49a69",
+   "callouts": [
+    {
+     "id": "set.org.setup",
+     "title": "Organisation ids",
+     "text": "An id keeps an organisation's records with it when its name changes. A super admin gives every organisation one here, once."
+    },
+    {
+     "id": "set.org.handle",
+     "title": "The handle",
+     "text": "Drag this to change the order. A site also moves to another company this way."
+    },
+    {
+     "id": "set.org.rename",
+     "title": "The pencil",
+     "text": "Press this to give a new name. Everything the app holds there follows the new name."
+    },
+    {
+     "id": "set.org.owner",
+     "title": "An owner",
+     "text": "The owner answers for this part of the organisation. A team can have more than one."
+    },
+    {
+     "id": "set.org.tabs",
+     "title": "Hub tabs",
+     "text": "These are the Home tabs that this site's people see. Press one to show it or hide it."
+    },
+    {
+     "id": "set.org.cascade",
+     "title": "Cascade customisation",
+     "text": "This is the lowest level that can reword a priority from above. Levels under it take the priority as written."
+    },
+    {
+     "id": "set.org.remove",
+     "title": "The ×",
+     "text": "Press this to remove a department, an area or a team. The app asks whether to move what it holds or to archive it."
+    },
+    {
+     "id": "set.org.team",
+     "title": "A team",
+     "text": "A team belongs to an area. Its row shows the roster it follows, which you set in Site cadence."
+    },
+    {
+     "id": "set.org.stamps",
+     "title": "Organisation stamps",
+     "text": "Each open action carries a stamp of its organisations, which Home filters by. Press the button when this line counts actions without one."
+    },
+    {
+     "id": "set.org.unknown",
+     "title": "Unknown organisations",
+     "text": "A record can name an organisation that the app does not know. This check finds those records."
+    },
+    {
+     "id": "set.org.lost",
+     "title": "An unknown name",
+     "text": "“It’s now…” links these records to the organisation you choose. The other button keeps the old name as an archived organisation."
+    },
+    {
+     "id": "set.org.archived",
+     "title": "Archived",
+     "text": "Open this to see what someone archived. Press Restore to bring one back."
+    }
+   ]
+  },
+  {
+   "id": "set.process",
+   "title": "Process",
+   "rev": "198aedf2",
+   "callouts": [
+    {
+     "id": "set.process.starter",
+     "title": "Starting a hierarchy",
+     "text": "Start empty and add areas yourself, or clone a central type. A clone arrives with its links to the central hierarchy already made."
+    },
+    {
+     "id": "set.process.area",
+     "title": "An area",
+     "text": "Press the arrow to see its processes, and their sub-processes. A change here saves at once."
+    },
+    {
+     "id": "set.process.link",
+     "title": "The central link",
+     "text": "This names the central process that this one compares as across sites. “Inherited” means the link comes from the level above."
+    },
+    {
+     "id": "set.process.remove",
+     "title": "The ×",
+     "text": "Press this to archive a process and everything under it. Records that name it keep it."
+    },
+    {
+     "id": "set.process.terms",
+     "title": "The document tags",
+     "text": "Documents pick their processes from a list in SharePoint. This line says whether that list took your change."
+    }
+   ]
+  },
+  {
+   "id": "set.cadence",
+   "title": "Site cadence",
+   "rev": "55ada33a",
+   "callouts": [
+    {
+     "id": "set.cadence.preview",
+     "title": "{label}",
+     "text": "Press this to see who works on each of the next 28 days. It uses the boxes as they stand, before you save."
+    },
+    {
+     "id": "set.cadence.pattern",
+     "title": "{label}",
+     "text": "D is a day shift, N is a night shift and O is off. So 2D-2N-4O is two days, two nights and four days off."
+    },
+    {
+     "id": "set.cadence.places",
+     "title": "{label}",
+     "text": "A place is a position in the rotation, such as A or B. Each one starts the pattern at a different point."
+    },
+    {
+     "id": "set.cadence.grid",
+     "title": "Teams on places",
+     "text": "Each row is an area and each column is a place. A team in a cell follows this roster from that place."
+    },
+    {
+     "id": "set.cadence.noroster",
+     "title": "No roster",
+     "text": "These teams follow no pattern. That is normal for a team that works Monday to Friday."
+    },
+    {
+     "id": "set.cadence.own",
+     "title": "Rosters of their own",
+     "text": "These meetings do not follow a pattern of this site, so a change here does not reach them. Press one to choose its roster."
+    },
+    {
+     "id": "set.cadence.protected",
+     "title": "Protected times",
+     "text": "The Cadence calendar on Home shades these hours for the site's people. It does not stop anyone from planning a meeting then."
+    }
+   ]
+  },
+  {
+   "id": "set.health",
+   "title": "Health checks",
+   "rev": "8ff645b5",
+   "callouts": [
+    {
+     "id": "set.health.on",
+     "title": "{label}",
+     "text": "Turn this on to show the Health check button to this site's people. While it is off, nobody can run the check."
+    },
+    {
+     "id": "set.health.criterion",
+     "title": "A criterion",
+     "text": "A criterion is one topic of the check, with its questions. It gets a score of its own, beside the score of the whole check."
+    },
+    {
+     "id": "set.health.kind",
+     "title": "How they answer",
+     "text": "This sets the answers to a question: yes or no, all, some or no, or a list that you write."
+    },
+    {
+     "id": "set.health.weight",
+     "title": "Weights",
+     "text": "A weight is what an answer scores. The answer with the highest weight gives the question its full score."
+    },
+    {
+     "id": "set.health.recent",
+     "title": "Recent checks",
+     "text": "Each line is one check, with its status, its score and the person who did it."
+    }
+   ]
+  },
+  {
+   "id": "set.docui",
+   "title": "Document interfaces",
+   "rev": "193da3c5",
+   "callouts": [
+    {
+     "id": "set.docui.row",
+     "title": "A field interface",
+     "text": "A field interface is a page of large tiles that leads a person to a document. People open it from a link or a QR code."
+    },
+    {
+     "id": "set.docui.fresh",
+     "title": "Its last check",
+     "text": "This shows when someone last checked the interface against the documents. It also says when the interface has changed since."
+    },
+    {
+     "id": "set.docui.check",
+     "title": "{label}",
+     "text": "Press this to test the interface against the approved documents. The result lists empty tiles and documents that no tile reaches."
+    },
+    {
+     "id": "set.docui.link",
+     "title": "{label}",
+     "text": "Press this for a link to copy and a QR code to print. Both can open the interface part way through its steps."
+    },
+    {
+     "id": "set.docui.prefilter",
+     "title": "Pre-filters",
+     "text": "A pre-filter limits the whole interface, for example to one site. The interface only ever shows approved documents."
+    },
+    {
+     "id": "set.docui.step",
+     "title": "A step",
+     "text": "Each step is one page of tiles. After the last step, the person sees the list of documents."
+    },
+    {
+     "id": "set.docui.level",
+     "title": "{label}",
+     "text": "Terms sit inside other terms, as an area sits in a department. The level sets which of them become the tiles."
+    },
+    {
+     "id": "set.docui.short",
+     "title": "Short name",
+     "text": "The tile shows this name instead of the full one."
+    },
+    {
+     "id": "set.docui.others",
+     "title": "All and Other",
+     "text": "“All” goes on without choosing a tile. “Other” finds the documents that none of these tiles cover."
+    },
+    {
+     "id": "set.docui.preview",
+     "title": "The preview",
+     "text": "This is the real page, with your changes in it. Press its tiles to try them."
+    }
+   ]
+  }
+ ]
+}

@@ -77,6 +77,11 @@ import {
   validateUpdateListItem,
 } from "./sp";
 import { checkInStamped, notStampedWords } from "./versionStamp";
+// help callouts (docs/help-callouts-plan-2026-12-17.md): the words are in docs/help/documents.md
+import { helpButton, helpName } from "../help/help";
+import { helpShapes } from "../help/dot";
+import DOC_SHAPES from "../help/shapes/doc.generated.json";
+import { helpId, helpPopup, helpPut } from "../../../shared/ui/helpName";
 import { buildFieldEditors, editorKind } from "./fieldEditors";
 import { POOL_ROLES } from "./accessGates";
 import type { ParsedSheet, SheetColumn, SheetFile } from "./sheetRoundTrip";
@@ -375,6 +380,8 @@ export interface IngestionScreenOpts {
   notice?: string;
 }
 
+helpShapes(DOC_SHAPES);
+
 export function openIngestionTask(o: IngestionScreenOpts): () => void {
   const scrim = el("div", "app-docs-scrim app-docs-scrim-right");
   const sheet = el("div", "app-docs-dialog app-docs-viewer app-ing-sheet");
@@ -431,7 +438,8 @@ export function openIngestionTask(o: IngestionScreenOpts): () => void {
   const closeBtn = btn("✕", "app-btn app-docs-viewclose");
   closeBtn.title = "Close this window — the task stays open";
   closeBtn.addEventListener("click", close);
-  head.appendChild(closeBtn);
+  const helpBtn = helpButton("doc.ingest", sheet);
+  head.append(helpBtn, closeBtn);
   sheet.appendChild(head);
   const body = el("div", "app-ing-body");
   sheet.appendChild(body);
@@ -550,11 +558,15 @@ export function openIngestionTask(o: IngestionScreenOpts): () => void {
     discardBtn.style.display = "none";
     // Refresh, Save and Discard at the far right (Ben, 2026-10-09)
     const farRight = el("span", "app-ing-actions-right");
-    farRight.append(discardBtn, refresh, saveBtn);
+    farRight.append(discardBtn, refresh, helpName("doc.ingest.save", saveBtn));
+    helpName("doc.ingest.set", setSel);
+    helpName("doc.ingest.fill", fillBtn);
+    helpName("doc.ingest.export", exportBtn);
+    helpName("doc.ingest.upload", uploadBtn);
     actions.append(setSel, fillBtn, exportBtn, uploadBtn, search, fitBtn, selectedCount, farRight);
     // the task-level buttons live in the title row, before ✕ (Ben, 2026-10-09)
     const right = el("span", "app-ing-headactions");
-    right.appendChild(openFolder); // (Ben, 2026-10-09: with the task buttons)
+    right.appendChild(helpName("doc.ingest.folder", openFolder)); // (Ben, 2026-10-09: with the task buttons)
     if (o.isController && task.status !== "closed" && task.assignees.length > 0) {
       const msg = btn("Message assignees…");
       msg.title = "Send the task's Teams card to every assignee, with a note";
@@ -638,7 +650,7 @@ export function openIngestionTask(o: IngestionScreenOpts): () => void {
       closeTask.title = "The batch is complete: the folder goes, the task keeps its log and leaves Ingestion tasks";
       endBtn = closeTask;
       closeTask.addEventListener("click", () => void closeOut());
-      right.append(edit, closeTask, runBtn);
+      right.append(edit, helpName("doc.ingest.end", closeTask), helpName("doc.ingest.run", runBtn));
       runBtn.addEventListener("click", () => {
         // nothing a run does may fail silently
         void startRun().catch((e) => {
@@ -646,7 +658,7 @@ export function openIngestionTask(o: IngestionScreenOpts): () => void {
         });
       });
     }
-    head.insertBefore(right, closeBtn);
+    head.insertBefore(right, helpBtn);
     body.appendChild(actions);
     body.appendChild(
       el("div", "app-field-hint", task.status === "closed" ? "This task is closed — its log is below." : "Add files to the folder, then set each file's details in the grid (✱ = required; Tab moves across, Enter down) — or select rows and set one column for all. Save changes writes them. A document controller then runs the ingestion; files that are refused stay here with the reason.")
@@ -656,7 +668,7 @@ export function openIngestionTask(o: IngestionScreenOpts): () => void {
     // A task that reads Running is only running while its row keeps
     // being written (the run's heartbeat). Someone else's live run makes
     // this sheet read-only; an interrupted one is said and Run offered.
-    const runNote = el("div", "app-ing-runnote");
+    const runNote = helpName("doc.ingest.note", el("div", "app-ing-runnote"));
     body.appendChild(runNote);
     let runView: RunState = "idle";
     let runner = "";
@@ -734,7 +746,7 @@ export function openIngestionTask(o: IngestionScreenOpts): () => void {
       if (dupes.has(row.uniqueId)) missing.push("a unique name — another file in this task has the same name; rename one with Name on ingestion");
       const last = lastLog.get(row.name);
       const refused = last && last.outcome === "refused" ? `\nLast run: ${last.detail}` : "";
-      const mark = el("span", "app-ing-readymark " + (missing.length === 0 ? "app-ing-readymark-ok" : "app-ing-readymark-warn"), missing.length === 0 ? "✓" : "⚠");
+      const mark = helpName("doc.ingest.row.ready", el("span", "app-ing-readymark " + (missing.length === 0 ? "app-ing-readymark-ok" : "app-ing-readymark-warn"), missing.length === 0 ? "✓" : "⚠"));
       const text = (missing.length === 0 ? "Ready to ingest" : `Missing: ${missing.join(", ")}`) + refused;
       mark.setAttribute("aria-label", text);
       attachTip(mark, text);
@@ -760,7 +772,7 @@ export function openIngestionTask(o: IngestionScreenOpts): () => void {
     };
     const flagCell = (row: DocRow): HTMLElement => {
       const open = fileFlags.get(flagKey(src.listId, row.id)) ?? [];
-      const c = el("div", "app-ing-cell app-ing-cell-flag");
+      const c = helpName("doc.ingest.row.flag", el("div", "app-ing-cell app-ing-cell-flag"));
       for (const f of open) {
         const pill = statusChip(`⚑ ${f.level}`, "amber");
         pill.title = `${f.flaggerName || f.flaggerEmail}${f.comment !== "" ? ` — ${f.comment}` : ""}`;
@@ -1076,7 +1088,7 @@ export function openIngestionTask(o: IngestionScreenOpts): () => void {
         cellEl.appendChild(b);
       }
       if (f !== NAME) {
-        const handle = el("span", "app-ing-fillhandle");
+        const handle = helpName("doc.ingest.row.copy", el("span", "app-ing-fillhandle"));
         handle.title = "Drag down to fill";
         handle.addEventListener("pointerdown", (e) => startFill(e, row, f));
         cellEl.appendChild(handle);
@@ -1202,7 +1214,7 @@ export function openIngestionTask(o: IngestionScreenOpts): () => void {
         return;
       }
       const paintRow = (row: DocRow) => {
-        const rowEl = el("div", "app-ing-gridrow" + (draft.has(row.uniqueId) ? " app-ing-row-dirty" : ""));
+        const rowEl = helpName("doc.ingest.row", el("div", "app-ing-gridrow" + (draft.has(row.uniqueId) ? " app-ing-row-dirty" : "")));
         rowEl.dataset.row = row.uniqueId;
         rowEl.style.gridTemplateColumns = template();
         const doc = el("div", "app-ing-cell app-ing-cell-doc");
@@ -1228,6 +1240,7 @@ export function openIngestionTask(o: IngestionScreenOpts): () => void {
         for (const f of gridCols) {
           const c = el("div", "app-ing-cell app-ing-cell-edit" + (draft.get(row.uniqueId)?.has(f.internal) ? " app-ing-cell-dirty" : ""));
           c.dataset.col = f.internal;
+          if (f === NAME) helpName("doc.ingest.row.name", c);
           paintCell(c, row, f);
           rowEl.appendChild(c);
           if (f === NAME) rowEl.appendChild(flagCell(row));
@@ -1247,7 +1260,7 @@ export function openIngestionTask(o: IngestionScreenOpts): () => void {
         // tint runs edge to edge); its content sits sticky at the left
         const gr = el("div", "app-ing-gridrow app-ing-group");
         gr.style.gridTemplateColumns = template();
-        const inner = el("div", "app-ing-group-inner");
+        const inner = helpName("doc.ingest.group", el("div", "app-ing-group-inner"));
         gr.appendChild(inner);
         const gbox = el("input", "app-docs-libcheck") as HTMLInputElement;
         gbox.type = "checkbox";
@@ -2118,6 +2131,7 @@ export function openIngestionTaskEditor(o: IngestionEditorOpts): void {
     host: document.body,
     title: isNew ? "New ingestion task" : "Edit ingestion task",
     maxWidth: 640,
+    help: helpPopup("doc.ingesttask"),
     buttons: [
       // a controller may cancel a task (Ben, 2026-10-09): the row goes;
       // files already in the folder stay in the ingestion library
@@ -2168,6 +2182,8 @@ export function openIngestionTaskEditor(o: IngestionEditorOpts): void {
       err.textContent = e instanceof Error ? e.message : String(e);
     }
   };
+  const cancelBtn = dlg.root.querySelector<HTMLButtonElement>(".ltk-btn-danger");
+  if (cancelBtn !== null) helpName("doc.ingesttask.cancel", cancelBtn);
   const body = dlg.body;
   body.classList.add("app-ing-editor"); // fields take the dialog's width
   body.appendChild(el("div", "app-settings-note", "Loading…"));
@@ -2185,8 +2201,8 @@ export function openIngestionTaskEditor(o: IngestionEditorOpts): void {
       body.appendChild(el("div", "app-cp-err", "No ingestion library is exposed for this site. Settings → Documents → Libraries: expose the bulk-drop library with the type \"Ingestion\"."));
       return;
     }
-    const field = (label: string, control: HTMLElement, hint?: string) => {
-      const f = el("div", "app-field");
+    const field = (label: string, control: HTMLElement, hint?: string, help = "") => {
+      const f = helpPut(help, el("div", "app-field"));
       f.append(el("span", "app-field-label", label), control);
       if (hint) f.appendChild(el("span", "app-field-hint", hint));
       body.appendChild(f);
@@ -2204,7 +2220,7 @@ export function openIngestionTaskEditor(o: IngestionEditorOpts): void {
       destSel.appendChild(opt);
     }
     destSel.disabled = !isNew;
-    field("Destination library", destSel, isNew ? "Where the files land as approved version 1." : undefined);
+    field("Destination library", destSel, isNew ? "Where the files land as approved version 1." : undefined, helpId("doc.ingesttask.library"));
 
     // the site (Ben, 2026-10-29): optional, the creator's own site by
     // default on a new task; narrows the organisation and process
@@ -2232,7 +2248,7 @@ export function openIngestionTaskEditor(o: IngestionEditorOpts): void {
       opt.selected = true;
       siteSel.appendChild(opt);
     }
-    field("Site", siteSel, "Optional. With a site, the Organisation unit and Process area pickers offer that site's branches only, and the run refuses a file tagged outside them.");
+    field("Site", siteSel, "Optional. With a site, the Organisation unit and Process area pickers offer that site's branches only, and the run refuses a file tagged outside them.", helpId("doc.ingesttask.site"));
 
     // assignees: chips + a directory search
     const peopleBox = el("div", "app-im-links");
@@ -2284,7 +2300,7 @@ export function openIngestionTaskEditor(o: IngestionEditorOpts): void {
     });
     const assigneesWrap = el("div", "app-ing-people");
     assigneesWrap.append(peopleBox, search.el);
-    field("Assignees", assigneesWrap, "They see the task in Document tasks and get a Teams message. The folder is open to everyone; assignment is who is asked.");
+    field("Assignees", assigneesWrap, "They see the task in Document tasks and get a Teams message. The folder is open to everyone; assignment is who is asked.", helpId("doc.ingesttask.people"));
 
     // task defaults: the destination's columns as editors
     const defaultsBox = el("div", "app-ing-defaults");
@@ -2328,7 +2344,7 @@ export function openIngestionTaskEditor(o: IngestionEditorOpts): void {
       void paintDefaults();
     });
     await paintDefaults();
-    field("Task defaults", defaultsBox, "Values every file in this task shares — \"Fill blanks from defaults\" writes them into the files that lack them. Leave a column empty to set it per file.");
+    field("Task defaults", defaultsBox, "Values every file in this task shares — \"Fill blanks from defaults\" writes them into the files that lack them. Leave a column empty to set it per file.", helpId("doc.ingesttask.defaults"));
     body.appendChild(err);
   })().catch((e) => {
     clear(body);

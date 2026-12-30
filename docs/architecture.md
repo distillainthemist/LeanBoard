@@ -1520,6 +1520,22 @@ day) added Improvement: the list, a new initiative, Edit details, the
 Add metric popup and an initiative's board. Ten surfaces in all, 267
 callouts placed, 206 written. Stage 4 (the dot) was built the same day.
 
+- **The whole app (2026-12-31).** A words file an area (`docs/help/`):
+  `home` and `act` (the action popup, wherever it opens), `board`
+  (a meeting's board, its setup, the health check), `card` and `tool`
+  (every kind of card on its own screen), `doc`, `drv`, `design` (the
+  board's layout, the card picker, every kind's settings), `set` (nine
+  Settings tabs: those only super admins see have none), `uat`,
+  `issue`, beside `pri` and `imp`. **A card's own screen** hides the top
+  bar, so it carries its own "?": `app/src/cardHelp.ts` has one line a
+  kind, and the frame round every card is the shared piece
+  `shared.cardframe`. **A popup opened by a control**, which may not
+  import the app, asks for its "?" through `shared/ui/helpName.ts`
+  (`helpPopup`, handed `helpButton` by the shell); **a table of fields**
+  names each row with `helpId`, put on by `helpPut` in the loop that
+  draws them. On a phone the same names work wherever the same elements
+  are drawn; a screen with a phone layout of its own has none there.
+
 - **The app's own words, and each screen's link (stage 3, built
   2026-12-18).** ONE JSON value on the app's own settings row,
   `ben_ltksitesettings.ben_helpwords` (no table of its own): `words`,

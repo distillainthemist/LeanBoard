@@ -3,6 +3,8 @@
 // issue 2). Its own file so the harness can show them without a
 // document behind.
 
+// help callouts (docs/help-callouts-plan-2026-12-17.md): the words are in docs/help/documents.md
+import { helpName } from "../help/help";
 import { el, clear } from "../../../shared/ui/dom";
 
 export interface RequestCard {
@@ -28,7 +30,7 @@ export function paintRequestCards(box: HTMLElement, waiting: RequestCard[]): voi
   box.style.display = waiting.length > 0 ? "" : "none";
   let solidGiven = false;
   for (const rq of waiting) {
-    const card = el("div", "app-docs-decision app-docs-reqdecision");
+    const card = helpName("doc.viewer.request", el("div", "app-docs-decision app-docs-reqdecision"));
     card.append(
       el("div", "app-docs-decision-head", rq.heading),
       el("div", "app-field-hint", rq.meta),

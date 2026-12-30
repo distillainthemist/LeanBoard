@@ -26,6 +26,7 @@ import {
 } from "../../shared/tokens";
 import { LTK_BASE_CSS } from "../../shared/ui/baseCss";
 import { ensureStylesheet } from "../../shared/ui/dom";
+import { helpName, helpPopup } from "../../shared/ui/helpName";
 import { SnapshotScheduler } from "../../shared/export/png";
 import { parsePrompts, Prompts, renderTitleBar } from "../../shared/ui/chrome";
 import { FISHBONE_CSS } from "./styles";
@@ -770,7 +771,7 @@ export class FishboneEditor {
   private drawHead(layout: Layout): void {
     const { x, y, w, h } = layout.head;
     const dc = this.style.diagramColor;
-    const g = svgEl("g", { class: "fb-head" });
+    const g = helpName("tool.fishbone.head", svgEl("g", { class: "fb-head" }));
 
     const mouth = svgEl("path", {
       d: `M ${x} ${layout.spineY} l -18 -14 l 0 28 Z`,
@@ -865,12 +866,12 @@ export class FishboneEditor {
 
     // Category label — large uppercase text, no box.
     const labelDy = bone.side === "top" ? -24 : 40;
-    const label = svgEl("text", {
+    const label = helpName("tool.fishbone.bone", svgEl("text", {
       x: bone.ex,
       y: bone.ey + labelDy,
       class: "fb-cat-label",
       "text-anchor": "middle",
-    });
+    }));
     label.style.fill = dc;
     label.textContent = bone.category;
     g.appendChild(label);
@@ -879,9 +880,9 @@ export class FishboneEditor {
     // in the diagram colour that fills on hover (colours via CSS variables).
     const bcx = bone.ex;
     const bcy = bone.ey;
-    const btn = svgEl("g", {
+    const btn = helpName("tool.fishbone.add", svgEl("g", {
       class: "fb-add" + (this.readOnly ? " fb-add-hidden" : " fb-clickable"),
-    });
+    }));
     const circle = svgEl("circle", {
       cx: bcx,
       cy: bcy,
@@ -920,9 +921,9 @@ export class FishboneEditor {
     });
     parent.appendChild(leader);
 
-    const g = svgEl("g", {
+    const g = helpName("tool.fishbone.cause", svgEl("g", {
       class: "fb-chip" + (this.readOnly ? "" : " fb-clickable"),
-    });
+    }));
 
     const rect = svgEl("rect", {
       x: cl.chipX,
@@ -937,12 +938,12 @@ export class FishboneEditor {
     rect.style.stroke = style.border;
     g.appendChild(rect);
 
-    const glyph = svgEl("text", {
+    const glyph = helpName("tool.fishbone.cause.status", svgEl("text", {
       x: cl.chipX + 11,
       y: cl.chipY + cl.chipH / 2 + 4,
       class: "fb-status-glyph",
       "text-anchor": "middle",
-    });
+    }));
     glyph.style.fill = style.border;
     glyph.textContent = STATUS_GLYPH[cause.status];
     g.appendChild(glyph);
@@ -978,7 +979,7 @@ export class FishboneEditor {
         class: "fb-vote-badge",
       });
       badge.style.fill = style.border;
-      g.appendChild(badge);
+      g.appendChild(helpName("tool.fishbone.cause.votes", badge));
       const btext = svgEl("text", {
         x: cl.chipX + cl.chipW - 15,
         y: cl.chipY + cl.chipH / 2 + 4,
@@ -999,7 +1000,7 @@ export class FishboneEditor {
         r: 9,
       });
       dot.style.fill = acc;
-      g.appendChild(dot);
+      g.appendChild(helpName("tool.fishbone.cause.actions", dot));
       const dotText = svgEl("text", {
         x: cl.chipX + cl.chipW - 2,
         y: cl.chipY + 5,
@@ -1245,7 +1246,8 @@ export class FishboneEditor {
   private openCauseDialog(existing: Cause | null, category: string): void {
     const editing = existing !== null;
     const { overlay, card } = this.buildDialog(
-      editing ? "Edit Root Cause" : `Add Root Cause · ${category}`
+      editing ? "Edit Root Cause" : `Add Root Cause · ${category}`,
+      helpPopup("tool.fishbone.edit")
     );
 
     card.appendChild(this.fieldLabel("Description"));
@@ -1288,7 +1290,7 @@ export class FishboneEditor {
     voteRow.appendChild(dec);
     voteRow.appendChild(voteInput);
     voteRow.appendChild(inc);
-    card.appendChild(voteRow);
+    card.appendChild(helpName("tool.fishbone.edit.votes", voteRow));
 
     card.appendChild(this.fieldLabel("Status"));
     const segG = document.createElement("div");
@@ -1316,7 +1318,7 @@ export class FishboneEditor {
     }
     // activate the initial one
     segButtons[selectedStatus].click();
-    card.appendChild(segG);
+    card.appendChild(helpName("tool.fishbone.edit.status", segG));
 
     // LeanToolKit: manage/raise actions on this cause (closes this dialog,
     // the wrapper opens the shared action UI)
@@ -1334,7 +1336,7 @@ export class FishboneEditor {
           }
         );
         act.style.marginTop = "10px";
-        card.appendChild(act);
+        card.appendChild(helpName("tool.fishbone.edit.action", act));
       }
     }
 
@@ -1382,7 +1384,7 @@ export class FishboneEditor {
 
   // ---------- dialog primitives ----------
 
-  private buildDialog(titleText: string): {
+  private buildDialog(titleText: string, help?: (root: HTMLElement) => HTMLElement | null): {
     overlay: HTMLDivElement;
     card: HTMLDivElement;
   } {
@@ -1398,7 +1400,14 @@ export class FishboneEditor {
     const title = document.createElement("div");
     title.className = "fb-dialog-title";
     title.textContent = titleText;
-    card.appendChild(title);
+    const q = help?.(card) ?? null;
+    if (q !== null) {
+      // a popup with help: its title, then the "?"
+      const row = document.createElement("div");
+      row.className = "fb-dialog-titlerow";
+      row.append(title, q);
+      card.appendChild(row);
+    } else card.appendChild(title);
 
     overlay.appendChild(card);
     return { overlay, card };

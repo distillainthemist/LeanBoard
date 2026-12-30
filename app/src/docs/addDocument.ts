@@ -29,6 +29,9 @@ import {
 import { DocRow, VERSION_FIELD, buildRenderViewXml, extOf } from "./rows";
 import { templateColumns, templateWrites } from "./templateStamp";
 import { renderListPage } from "./data";
+// help callouts (docs/help-callouts-plan-2026-12-17.md): the words are in docs/help/documents.md
+import { helpName } from "../help/help";
+import { helpPopup } from "../../../shared/ui/helpName";
 import { BuiltEditor, buildFieldEditors, missingEditors, stillNeeded } from "./fieldEditors";
 import { sizeLanded, sizeMismatchWords } from "./landedCheck";
 import { loadLibraryFields } from "./libraryFields";
@@ -177,6 +180,7 @@ export function openAddDocument(opts: AddDocumentOpts): void {
   const dlg = openDialog({
     host,
     title: "Add a document",
+    help: helpPopup("doc.add"),
     buttons: [
       { label: "Cancel", kind: "secondary", onClick: () => { if (!creating) dlg.close(); } },
       {
@@ -246,7 +250,7 @@ export function openAddDocument(opts: AddDocumentOpts): void {
   // always shown, even with one option — WHERE a document lands is
   // information the person adding it should see, not infer (Ben,
   // 2026-08-04)
-  body.appendChild(fieldRow("Into library", targetSel));
+  body.appendChild(helpName("doc.add.library", fieldRow("Into library", targetSel)));
 
   // ---- content source (H2): a template copy, or a STAGED upload --------
   let mode: "template" | "upload" | "device" = "template";
@@ -268,7 +272,7 @@ export function openAddDocument(opts: AddDocumentOpts): void {
     segTpl.type = "button";
     segUp.type = "button";
     seg.append(segTpl, segUp);
-    body.insertBefore(fieldRow("Content source", seg), tplRow);
+    body.insertBefore(helpName("doc.add.source", fieldRow("Content source", seg)), tplRow);
 
     // the native road (2026-10-27): a file from the device goes straight
     // into the library through the connector's Create file, the body
@@ -294,7 +298,7 @@ export function openAddDocument(opts: AddDocumentOpts): void {
         paintMode();
       },
     });
-    const deviceRow = fieldRow("File from your device", picker.root);
+    const deviceRow = helpName("doc.add.file", fieldRow("File from your device", picker.root));
     deviceRow.style.display = "none";
     body.appendChild(deviceRow);
 
@@ -311,7 +315,7 @@ export function openAddDocument(opts: AddDocumentOpts): void {
       placeholder(stagingSel, "Refresh to list uploaded files…");
       const upBox = el("div", "app-docs-upbox");
       upBox.append(openLink, refreshBtn, stagingSel);
-      uploadRow = fieldRow("Or a file already in the upload folder", upBox);
+      uploadRow = helpName("doc.add.folder", fieldRow("Or a file already in the upload folder", upBox));
       uploadRow.style.display = "none";
       body.appendChild(uploadRow);
       const loadStaging = () => {

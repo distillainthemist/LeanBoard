@@ -5,6 +5,7 @@
 // leading node's edge is dashed.
 
 import { el, clear } from "../../../../shared/ui/dom";
+import { helpName } from "../../help/help";
 import { DriverNode, childrenOf, formatValue, isLeaf, Series } from "./model";
 import { formulaInWords } from "./formula";
 
@@ -54,33 +55,33 @@ export function renderTree(nodes0: DriverNode[], opts0: TreeOpts): TreeHandle {
     const kids = childrenOf(nodes, n.id);
     const leaf = isLeaf(nodes, n);
     const root = n.parentId === "";
-    const c = el("div", "app-vd-card" + (root ? " app-vd-root" : "") + (n.kind === "leading" ? " app-vd-leading" : "") + (!root && !leaf ? " app-vd-computed" : ""));
+    const c = helpName("drv.values.node", el("div", "app-vd-card" + (root ? " app-vd-root" : "") + (n.kind === "leading" ? " app-vd-leading" : "") + (!root && !leaf ? " app-vd-computed" : "")));
     if (opts.selectedId === n.id) c.classList.add("app-vd-sel");
     if (opts.moved?.has(n.id)) c.classList.add("app-vd-moved");
     if (opts.assumed?.has(n.id)) c.classList.add("app-vd-assumed");
     if (opts.dim?.has(n.id)) c.classList.add("app-vd-dim");
     const head = el("div", "app-vd-head");
-    if (!root && !leaf) head.appendChild(el("span", "app-vd-fn", "⨍"));
+    if (!root && !leaf) head.appendChild(helpName("drv.values.node.computed", el("span", "app-vd-fn", "⨍")));
     head.appendChild(el("span", "app-vd-name", n.name || "(unnamed)"));
-    if (n.kind === "leading") head.appendChild(el("span", "app-vd-tag", "leading"));
+    if (n.kind === "leading") head.appendChild(helpName("drv.values.node.leading", el("span", "app-vd-tag", "leading")));
     c.appendChild(head);
     // the value line (values / simulate) or the structure line (settings)
     if (opts.mode !== "structure" && opts.values && opts.states?.has(n.id)) {
       const st = opts.states.get(n.id) as { label: string; color: string };
-      const chip = el("span", "app-vd-statechip", st.label || "no reading");
+      const chip = helpName("drv.values.node.state", el("span", "app-vd-statechip", st.label || "no reading"));
       if (st.label !== "") chip.style.background = st.color;
       else chip.classList.add("app-vd-statechip-none");
       c.appendChild(chip);
     } else if (opts.mode !== "structure" && opts.values) {
       const v = opts.values.get(n.id) ?? null;
-      const line = el("div", "app-vd-value", formatValue(v, n.unit, n.format));
+      const line = helpName("drv.values.node.value", el("div", "app-vd-value", formatValue(v, n.unit, n.format)));
       c.appendChild(line);
       if (opts.compare) {
         const cv = opts.compare.get(n.id) ?? null;
         if (v !== null && cv !== null && Math.abs(v - cv) > 1e-9) {
           const d = v - cv;
           const chip = el("span", "app-vd-delta" + (d > 0 ? " app-vd-delta-up" : " app-vd-delta-down"), `${d > 0 ? "+" : "−"}${formatValue(Math.abs(d), n.unit, n.format)}${opts.compareLabel ? " vs " + opts.compareLabel : ""}`);
-          c.appendChild(chip);
+          c.appendChild(helpName("drv.values.node.gap", chip));
         }
       }
     } else {
@@ -96,8 +97,8 @@ export function renderTree(nodes0: DriverNode[], opts0: TreeOpts): TreeHandle {
         a.rel = "noopener";
         a.title = n.sourceUrl;
         a.addEventListener("click", (e) => e.stopPropagation());
-        c.appendChild(a);
-      } else c.appendChild(el("div", "app-vd-source", n.source));
+        c.appendChild(helpName("drv.values.node.source", a));
+      } else c.appendChild(helpName("drv.values.node.source", el("div", "app-vd-source", n.source)));
     }
     const count = opts.initiativeCounts?.get(n.id) ?? 0;
     if (count > 0) c.appendChild(el("span", "app-vd-count", `${count} initiative${count === 1 ? "" : "s"}`));
@@ -111,7 +112,7 @@ export function renderTree(nodes0: DriverNode[], opts0: TreeOpts): TreeHandle {
         else collapsed.add(n.id);
         paint();
       });
-      c.appendChild(caret);
+      c.appendChild(helpName("drv.values.node.fold", caret));
     }
     if (opts.onSelect) {
       c.classList.add("app-vd-clickable");

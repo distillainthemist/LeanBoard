@@ -16,8 +16,14 @@ import { newComment } from "../../../shared/schema/actions";
 import { actionUrl } from "../links";
 import { currentViewer } from "../runtime";
 import { defaultRecipients, messageDraft, MessageRecipient, sentLine } from "./messageModel";
+import { helpButton, helpName } from "../help/help";
+import { helpShapes } from "../help/dot";
+import actShapes from "../help/shapes/act.generated.json";
 
 import { findWho } from "../../../shared/schema/personMatch";
+
+helpShapes(actShapes);
+
 const btn = (label: string, cls = "app-btn"): HTMLButtonElement => {
   const b = el("button", cls, label) as HTMLButtonElement;
   b.type = "button";
@@ -60,7 +66,9 @@ export async function openMessagePanel(o: MessagePanelOpts): Promise<void> {
 
   // marked modal: the action dialog's focus trap leaves Tab to this panel
   markDialog(box, o.title);
-  box.appendChild(el("div", "app-modal-title", o.title));
+  const titleRow = el("div", "app-modal-titlerow");
+  titleRow.append(el("div", "app-modal-title", o.title), helpButton("act.message", box));
+  box.appendChild(titleRow);
   if (o.note !== "") box.appendChild(el("div", "app-modal-note", o.note));
 
   let recips: MessageRecipient[] = o.recipients(emailOf);
@@ -204,7 +212,7 @@ export async function openMessagePanel(o: MessagePanelOpts): Promise<void> {
     closePop();
     return true;
   });
-  const toField = el("div", "app-field");
+  const toField = helpName("act.message.to", el("div", "app-field"));
   toField.append(el("span", "app-field-label", "To"), chips, addBox);
   box.appendChild(toField);
 
@@ -212,7 +220,7 @@ export async function openMessagePanel(o: MessagePanelOpts): Promise<void> {
   const msg = el("textarea", "app-input") as HTMLTextAreaElement;
   msg.rows = 5;
   msg.value = draft.body;
-  const msgField = el("div", "app-field");
+  const msgField = helpName("act.message.text", el("div", "app-field"));
   msgField.append(el("span", "app-field-label", "Message"), msg);
   box.appendChild(msgField);
 
@@ -223,8 +231,8 @@ export async function openMessagePanel(o: MessagePanelOpts): Promise<void> {
   const cancel = btn(o.cancelLabel ?? "Cancel", "app-link");
   cancel.addEventListener("click", close);
   // the same two labels as a document step's panel (issue 17: one way)
-  const mailBtn = btn("Send by email");
-  const teamsBtn = btn("Send on Teams", "app-btn app-btn-primary");
+  const mailBtn = helpName("act.message.send", btn("Send by email"));
+  const teamsBtn = helpName("act.message.send", btn("Send on Teams", "app-btn app-btn-primary"));
   const link = o.link;
   const run = (kind: "teams" | "email") => {
     void (async () => {

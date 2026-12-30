@@ -33,6 +33,7 @@ import { allSignedAt, cellOf, columnsFor, forWhoOf, MessageMark, owedAt, owedIn,
 import { saver } from "../saver";
 import { messagesSnapshotSvg, pictureMark, SNAPSHOT_MESSAGES } from "./messageSnapshot";
 import { isOverdue, TeamRoster } from "./overdue";
+import { helpName } from "../help/help";
 import { threadCounts, threadOf } from "./thread";
 import { fromMark, hasStarted, isPastDue, isRunning, Message, orderMessages } from "./model";
 
@@ -252,7 +253,7 @@ export function mountMessageCard(opts: CardMount): () => void {
     if (state === "none") return cellBody(c, state);
     // "All" is a count, never the button: the organisation's own cell is
     if (tap && owed.length === 1 && c.signed === 0 && oneTap(orgFromKey(owed[0])) && maySign(r)) {
-      const go = el("button", "app-btn app-msg-signbtn" + (state === "late" ? " app-msg-signbtn-late" : ""), "Sign off") as HTMLButtonElement;
+      const go = helpName("card.messages.row.sign", el("button", "app-btn app-msg-signbtn" + (state === "late" ? " app-msg-signbtn-late" : ""), "Sign off") as HTMLButtonElement);
       go.type = "button";
       go.title = `${label}: delivered to our people${state === "late" ? " — overdue" : ""}`;
       go.addEventListener("click", (e) => {
@@ -264,7 +265,7 @@ export function mountMessageCard(opts: CardMount): () => void {
       });
       return go;
     }
-    const b = el("button", "app-link app-msg-cellbtn") as HTMLButtonElement;
+    const b = helpName("card.messages.row.cell", el("button", "app-link app-msg-cellbtn") as HTMLButtonElement);
     b.type = "button";
     b.title = `${label}: ${c.signed} of ${c.owed.length} signed off`;
     b.appendChild(cellBody(c, state));
@@ -280,7 +281,7 @@ export function mountMessageCard(opts: CardMount): () => void {
     const wrapEl = el("span", "app-msg-lineq");
     wrapEl.appendChild(line);
     if (!hasStarted(r.m, today)) {
-      const mark = el("span", "app-pb-mark", `starts ${shortDay(r.m.starts)}`);
+      const mark = helpName("card.messages.row.starts", el("span", "app-pb-mark", `starts ${shortDay(r.m.starts)}`));
       mark.title = "It is on this card only until then. Nothing is owed on it yet.";
       wrapEl.appendChild(mark);
     }
@@ -289,7 +290,7 @@ export function mountMessageCard(opts: CardMount): () => void {
     // its thread, in this branch: what is waiting for an answer, and
     // what is being heard ("What feedback are we hearing?")
     if (r.open > 0) {
-      const q = el("span", "app-pb-mark app-msg-qmark", `${r.open} open ${r.open === 1 ? "question" : "questions"}`);
+      const q = helpName("card.messages.row.questions", el("span", "app-pb-mark app-msg-qmark", `${r.open} open ${r.open === 1 ? "question" : "questions"}`));
       q.title = "Asked and not yet answered. Open the message to answer.";
       wrapEl.appendChild(q);
     }
@@ -316,12 +317,12 @@ export function mountMessageCard(opts: CardMount): () => void {
     if (overdue > 0) count.appendChild(el("span", "app-pb-late", ` · ${overdue} overdue`));
     bar.appendChild(count);
     const tools = el("div", "app-pb-bartools");
-    const past = el("button", "app-link", "Past messages") as HTMLButtonElement;
+    const past = helpName("card.messages.old", el("button", "app-link", "Past messages") as HTMLButtonElement);
     past.type = "button";
     past.addEventListener("click", () => void import("./pastMessages").then((p) => p.openPastMessages({ org: here, actor: opts.viewer, canEdit, onChanged: changed })));
     tools.appendChild(past);
     if (canEdit) {
-      const add = el("button", "app-btn app-btn-primary", "＋ Message") as HTMLButtonElement;
+      const add = helpName("card.messages.add", el("button", "app-btn app-btn-primary", "＋ Message") as HTMLButtonElement);
       add.type = "button";
       add.addEventListener("click", () => open());
       tools.appendChild(add);
@@ -350,10 +351,10 @@ export function mountMessageCard(opts: CardMount): () => void {
       // a block a message: its due date and line, then its cells wrapped
       for (const r of rows) {
         const live = hasStarted(r.m, today);
-        const block = el("div", "app-msg-block" + (live ? "" : " app-msg-waiting"));
+        const block = helpName("card.messages.row", el("div", "app-msg-block" + (live ? "" : " app-msg-waiting")));
         block.tabIndex = 0;
         const top = el("div", "app-msg-blocktop");
-        const due = el("span", "app-msg-due", shortDay(r.m.due));
+        const due = helpName("card.messages.row.due", el("span", "app-msg-due", shortDay(r.m.due)));
         if (live && isPastDue(r.m, today)) due.classList.add("app-pb-late");
         top.append(due, lineOf(r, here, today));
         block.appendChild(top);
@@ -380,21 +381,21 @@ export function mountMessageCard(opts: CardMount): () => void {
     const table = el("table", "app-pb-table app-msg-table");
     const hr = el("tr");
     hr.append(el("th", undefined, "Due"), el("th", undefined, "Message"));
-    const own = el("th", "app-msg-owncol", orgName(here));
+    const own = helpName("card.messages.own", el("th", "app-msg-owncol", orgName(here)));
     own.title = "This organisation’s own sign-off";
     hr.appendChild(own);
-    for (const c of cols) hr.appendChild(el("th", "app-msg-col", orgName(c)));
+    for (const c of cols) hr.appendChild(helpName("card.messages.branch", el("th", "app-msg-col", orgName(c))));
     if (showAll) hr.appendChild(el("th", "app-msg-col", "All"));
     const thead = el("thead");
     thead.appendChild(hr);
     table.appendChild(thead);
     const tb = el("tbody");
     for (const r of rows) {
-      const tr = el("tr", "app-pb-row");
+      const tr = helpName("card.messages.row", el("tr", "app-pb-row"));
       tr.tabIndex = 0;
       const live = hasStarted(r.m, today);
       if (!live) tr.classList.add("app-msg-waiting");
-      const due = el("td", "app-pb-date app-msg-due", shortDay(r.m.due));
+      const due = helpName("card.messages.row.due", el("td", "app-pb-date app-msg-due", shortDay(r.m.due)));
       if (live && isPastDue(r.m, today)) due.classList.add("app-pb-late");
       const line = el("td", "app-msg-line");
       line.appendChild(lineOf(r, here, today));

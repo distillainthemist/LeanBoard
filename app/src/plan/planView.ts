@@ -18,6 +18,7 @@ import { actionCard } from "../../../shared/ui/actionCard";
 import { actionRow, completeCircle } from "../../../shared/ui/actionUi";
 import { draggableRow } from "../../../shared/ui/dragList";
 import { openDialog } from "../../../shared/ui/dialog";
+import { helpId, helpName, helpPopup, helpPut } from "../../../shared/ui/helpName";
 import { assigneesLabel, isOverdue, type LtkAction } from "../../../shared/schema/actions";
 import { isoLocal } from "../../../shared/schema/recurrence";
 import { ACTIONBOARD_CSS } from "../../../controls/ActionBoard/styles";
@@ -75,6 +76,14 @@ export interface PlanSource {
 /** Five columns need this much of the view's own width; under it, the
  *  page of groups. */
 export const COLUMNS_MIN_WIDTH = 1000;
+/** Each list's help callout, on its heading in both layouts. */
+const LIST_HELP: Record<PlanColumn, string> = {
+  inbox: helpId("home.actions.plan.inbox"),
+  next: helpId("home.actions.plan.next"),
+  waiting: helpId("home.actions.plan.waiting"),
+  notBefore: helpId("home.actions.plan.notbefore"),
+  someday: helpId("home.actions.plan.someday"),
+};
 /** Under this the page's place button drops below its row. */
 const NARROW_WIDTH = 560;
 
@@ -259,6 +268,7 @@ export function mountPlan(host: HTMLElement, first: PlanHostContext, source: Pla
     const m = openDialog({
       host: (root.closest(".ltk-root") as HTMLElement | null) ?? document.body,
       title: "Your contexts",
+      help: helpPopup("home.contexts"),
       maxWidth: 460,
       buttons: [
         { label: "Cancel", kind: "secondary", onClick: () => m.close() },
@@ -276,7 +286,7 @@ export function mountPlan(host: HTMLElement, first: PlanHostContext, source: Pla
     const list = el("div");
     const refusal = el("div", "app-plan-refusal");
     refusal.setAttribute("role", "alert");
-    const addRow = el("div", "app-plan-ctxadd");
+    const addRow = helpName("home.contexts.add", el("div", "app-plan-ctxadd"));
     const name = el("input", "app-input") as HTMLInputElement;
     name.placeholder = "A place or a tool you work with";
     name.maxLength = CONTEXT_NAME_MAX;
@@ -292,7 +302,7 @@ export function mountPlan(host: HTMLElement, first: PlanHostContext, source: Pla
       const rows = [...contextsOf(draft)];
       if (rows.length === 0) list.appendChild(el("div", "app-plan-empty", "No contexts. Next is then one list."));
       rows.forEach((c, k) => {
-        const row = el("div", "app-plan-ctxrow");
+        const row = helpName("home.contexts.row", el("div", "app-plan-ctxrow"));
         const grip = el("span", "app-plan-grip", "⠿");
         grip.title = "Drag to put in order";
         const box = el("input", "app-input") as HTMLInputElement;
@@ -311,7 +321,7 @@ export function mountPlan(host: HTMLElement, first: PlanHostContext, source: Pla
         });
         const n = use[c.id] ?? 0;
         const used = el("span", "app-plan-use", n === 0 ? "" : n === 1 ? "1 action" : `${n} actions`);
-        const del = el("button", "app-link", "✕") as HTMLButtonElement;
+        const del = helpName("home.contexts.row.remove", el("button", "app-link", "✕") as HTMLButtonElement);
         del.type = "button";
         del.title = n === 0 ? "Remove this context" : "Remove this context. Its actions go to No context.";
         del.setAttribute("aria-label", `Remove ${c.name}`);
@@ -452,7 +462,7 @@ export function mountPlan(host: HTMLElement, first: PlanHostContext, source: Pla
   // ---- the pieces ----
 
   const moreButton = (a: LtkAction): HTMLButtonElement => {
-    const b = el("button", "app-link app-plan-more", "⋮") as HTMLButtonElement;
+    const b = helpName("home.actions.plan.card.more", el("button", "app-link app-plan-more", "⋮") as HTMLButtonElement);
     b.type = "button";
     b.title = "Move, context, not before";
     b.setAttribute("aria-label", "Move, context, not before");
@@ -465,14 +475,14 @@ export function mountPlan(host: HTMLElement, first: PlanHostContext, source: Pla
 
   /** The board's own card, with what the plan adds under it. */
   const detailedCard = (a: LtkAction, underContext = false): HTMLElement => {
-    const card = actionCard(a, {
+    const card = helpName("home.actions.plan.card", actionCard(a, {
       doneColor: ctx.colors.done,
       overdueColor: ctx.colors.overdue,
       openColor: ctx.colors.open,
       readOnly: ctx.readOnly,
       showIssue: true,
       onChanged: () => ctx.onChanged(a),
-    });
+    }));
     const foot = el("div", "app-plan-foot");
     const c = contextOf(plan, a.id);
     // under its context's own heading the chip would only repeat it
@@ -491,7 +501,7 @@ export function mountPlan(host: HTMLElement, first: PlanHostContext, source: Pla
 
   /** One line and its date: the three narrow columns. */
   const simpleCard = (a: LtkAction, col: PlanColumn): HTMLElement => {
-    const card = el("div", "app-plan-simple" + (ctx.readOnly ? " app-plan-ro" : ""));
+    const card = helpName("home.actions.plan.card", el("div", "app-plan-simple" + (ctx.readOnly ? " app-plan-ro" : "")));
     const late = isOverdue(a);
     card.style.borderLeftColor = late ? ctx.colors.overdue : ctx.colors.open;
     card.appendChild(completeCircle(a, ctx.colors.done, () => ctx.onChanged(a), ctx.readOnly));
@@ -542,7 +552,7 @@ export function mountPlan(host: HTMLElement, first: PlanHostContext, source: Pla
     const wrap = el("div", "app-plan-cards");
     const openNow = raisedState === "open" || raisedState === "loading" || raisedState === "failed";
     const held = raised === null ? [] : heldByOthers(raised, ctx.viewerId);
-    const line = el("button", "app-link app-plan-disc", `${openNow ? "▾" : "▸"} Raised by you, held by others${raisedState === "open" ? ` · ${held.length}` : ""}`) as HTMLButtonElement;
+    const line = helpName("home.actions.plan.held", el("button", "app-link app-plan-disc", `${openNow ? "▾" : "▸"} Raised by you, held by others${raisedState === "open" ? ` · ${held.length}` : ""}`) as HTMLButtonElement);
     line.type = "button";
     line.setAttribute("aria-expanded", String(openNow));
     line.addEventListener("click", () => {
@@ -583,13 +593,13 @@ export function mountPlan(host: HTMLElement, first: PlanHostContext, source: Pla
     const words = el("span", "app-plan-review" + (line.due ? " app-plan-review-due" : ""), line.due && plan.reviewed !== "" ? `${line.words}. A weekly review is due` : line.due ? "A weekly review is due" : line.words);
     row.appendChild(words);
     if (!ctx.readOnly) {
-      const done = el("button", "app-btn app-plan-btn", "Reviewed") as HTMLButtonElement;
+      const done = helpName("home.actions.plan.reviewed", el("button", "app-btn app-plan-btn", "Reviewed") as HTMLButtonElement);
       done.type = "button";
       done.disabled = plan.reviewed === today();
       done.title = "I have been through every list";
       done.addEventListener("click", () => mutate((p) => markReviewed(p, today())));
       row.appendChild(done);
-      const contexts = el("button", "app-btn app-plan-btn", "Contexts…") as HTMLButtonElement;
+      const contexts = helpName("home.actions.plan.contexts", el("button", "app-btn app-plan-btn", "Contexts…") as HTMLButtonElement);
       contexts.type = "button";
       contexts.addEventListener("click", editContexts);
       row.appendChild(contexts);
@@ -607,7 +617,7 @@ export function mountPlan(host: HTMLElement, first: PlanHostContext, source: Pla
     for (const def of PLAN_COLUMNS) {
       const col = el("div", "app-plan-col");
       col.dataset.col = def.key;
-      const head = el("div", "app-plan-col-h");
+      const head = helpPut(LIST_HELP[def.key], el("div", "app-plan-col-h"));
       head.append(el("span", undefined, def.label), el("span", "app-plan-count", String(cols[def.key].length)));
       col.appendChild(head);
       const cards = el("div", "app-plan-cards");
@@ -617,7 +627,7 @@ export function mountPlan(host: HTMLElement, first: PlanHostContext, source: Pla
           // "No context" shows only when something is in it or there
           // are no contexts at all: it is then the whole of Next
           if (g.id === "" && g.actions.length === 0 && contextsOf(plan).length > 0) continue;
-          const box = el("div", "app-plan-ctx" + (g.id === "" ? " app-plan-ctx-none" : ""));
+          const box = helpName("home.actions.plan.context", el("div", "app-plan-ctx" + (g.id === "" ? " app-plan-ctx-none" : "")));
           box.appendChild(el("div", "app-plan-ctx-h", g.name));
           for (const a of g.actions) box.appendChild(detailedCard(a, g.id !== ""));
           cards.appendChild(box);
@@ -672,7 +682,7 @@ export function mountPlan(host: HTMLElement, first: PlanHostContext, source: Pla
       })
     );
     if (!ctx.readOnly) {
-      const b = el("button", "app-btn app-plan-place", placeLabel(a)) as HTMLButtonElement;
+      const b = helpName("home.actions.plan.place", el("button", "app-btn app-plan-place", placeLabel(a)) as HTMLButtonElement);
       b.type = "button";
       b.title = "Move, context, not before";
       b.addEventListener("click", () => openMenu(b, menuFor(a, b), { align: "right" }));
@@ -685,16 +695,16 @@ export function mountPlan(host: HTMLElement, first: PlanHostContext, source: Pla
     const day = today();
     const cols = columnsOf(mine(), plan, day);
     const page = el("div", "app-plan-page" + (narrow ? " app-plan-narrow" : ""));
-    const heading = (label: string, n: number): HTMLElement => {
-      const h = el("div", "app-plan-group");
+    const heading = (key: PlanColumn, label: string, n: number): HTMLElement => {
+      const h = helpPut(LIST_HELP[key], el("div", "app-plan-group"));
       h.append(el("span", undefined, label), el("span", "app-plan-count", String(n)));
       return h;
     };
-    page.appendChild(heading("Inbox", cols.inbox.length));
+    page.appendChild(heading("inbox", "Inbox", cols.inbox.length));
     if (cols.inbox.length === 0) page.appendChild(el("div", "app-plan-empty", "Nothing to place."));
     for (const a of cols.inbox) page.appendChild(pageRow(a));
 
-    page.appendChild(heading("Next", cols.next.length));
+    page.appendChild(heading("next", "Next", cols.next.length));
     if (cols.next.length === 0) page.appendChild(el("div", "app-plan-empty", "Nothing is next."));
     for (const g of nextGroups(cols.next, plan)) {
       if (g.actions.length === 0) continue;
@@ -702,13 +712,13 @@ export function mountPlan(host: HTMLElement, first: PlanHostContext, source: Pla
       for (const a of g.actions) page.appendChild(pageRow(a));
     }
 
-    page.appendChild(heading("Waiting for", cols.waiting.length));
+    page.appendChild(heading("waiting", "Waiting for", cols.waiting.length));
     for (const a of cols.waiting) page.appendChild(pageRow(a));
     page.appendChild(raisedBlock());
 
     for (const key of ["notBefore", "someday"] as const) {
       const label = key === "notBefore" ? "Not before" : "Someday / Maybe";
-      const line = el("button", "app-link app-plan-disc", `${opened[key] ? "▾" : "▸"} ${label} · ${cols[key].length}`) as HTMLButtonElement;
+      const line = helpPut(LIST_HELP[key], el("button", "app-link app-plan-disc", `${opened[key] ? "▾" : "▸"} ${label} · ${cols[key].length}`) as HTMLButtonElement);
       line.type = "button";
       line.setAttribute("aria-expanded", String(opened[key]));
       line.addEventListener("click", () => {

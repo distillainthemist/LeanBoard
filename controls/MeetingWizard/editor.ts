@@ -17,6 +17,7 @@ import { LTK_BASE_CSS } from "../../shared/ui/baseCss";
 import { newId } from "../../shared/schema/id";
 import { named, NamedThing, nameKey } from "../../shared/schema/namedIds";
 import { clear, el, ensureStylesheet } from "../../shared/ui/dom";
+import { helpName } from "../../shared/ui/helpName";
 import { lostWordsList } from "../../shared/ui/lostWords";
 import { TypeAheadRemote, buildTypeAhead } from "../../shared/ui/typeAhead";
 import { parsePrompts, Prompts, renderTitleBar } from "../../shared/ui/chrome";
@@ -322,7 +323,7 @@ export class MeetingWizardView {
    * designer there. Keeps this control free of any board dependencies.
    */
   private renderBoardStep(body: HTMLElement): void {
-    const host = el("div", "ltk-mw-boardhost");
+    const host = helpName("board.setup.cards", el("div", "ltk-mw-boardhost"));
     body.appendChild(host);
     this.boardStepMount?.(host);
   }
@@ -380,7 +381,7 @@ export class MeetingWizardView {
     // stepper header — visited steps are tappable; forward steps open once
     // the basics gate passes (kept live by refreshGates, not the render)
     const gated: HTMLButtonElement[] = [];
-    const head = el("div", "ltk-mw-steps");
+    const head = helpName("board.setup.steps", el("div", "ltk-mw-steps"));
     steps.forEach((s, i) => {
       const dot = el("button", "ltk-mw-step") as HTMLButtonElement;
       dot.type = "button";
@@ -442,7 +443,7 @@ export class MeetingWizardView {
       });
       foot.appendChild(next);
     } else {
-      const create = el("button", "ltk-mw-btn ltk-mw-btn-primary", this.submitLabel) as HTMLButtonElement;
+      const create = helpName("board.setup.done", el("button", "ltk-mw-btn ltk-mw-btn-primary", this.submitLabel) as HTMLButtonElement);
       create.type = "button";
       create.disabled = this.readOnly || !this.canLeaveBasics() || this.submitHostDisabled;
       create.addEventListener("click", () => this.cb.onSubmit());
@@ -601,7 +602,7 @@ export class MeetingWizardView {
       this.draft.title = title.value.trim();
       this.refreshGates();
     });
-    body.appendChild(this.row("Meeting title", title, "Becomes the card title on the board."));
+    body.appendChild(helpName("board.setup.title", this.row("Meeting title", title, "Becomes the card title on the board.")));
 
     if (this.meetingCategories.length > 0) {
       const cat = this.selectInput(
@@ -615,7 +616,7 @@ export class MeetingWizardView {
           this.commit();
         }
       );
-      body.appendChild(this.row("Category", cat, "How this meeting is classified."));
+      body.appendChild(helpName("board.setup.category", this.row("Category", cat, "How this meeting is classified.")));
     }
 
     const purpose = el("textarea", "ltk-mw-input ltk-mw-textarea") as HTMLTextAreaElement;
@@ -626,7 +627,7 @@ export class MeetingWizardView {
       this.draft.purpose = purpose.value.trim();
       this.commit();
     });
-    body.appendChild(this.row("Purpose", purpose));
+    body.appendChild(helpName("board.setup.purpose", this.row("Purpose", purpose)));
 
     // owner: a real identity picked from the roster or the org directory
     // (never free text — confidentiality and person scoping must be able
@@ -679,11 +680,11 @@ export class MeetingWizardView {
     };
     paintOwner();
     body.appendChild(
-      this.row("Owner", ownerWrap)
+      helpName("board.setup.owner", this.row("Owner", ownerWrap))
     );
 
     body.appendChild(
-      this.checkRow(
+      helpName("board.setup.confidential", this.checkRow(
         "Confidential",
         "Only the owner and participants can see this meeting anywhere in the app.",
         this.draft.confidential,
@@ -691,7 +692,7 @@ export class MeetingWizardView {
           this.draft.confidential = v;
           this.commit();
         }
-      )
+      ))
     );
   }
 
@@ -712,7 +713,7 @@ export class MeetingWizardView {
 
     const site = this.orgTree.find((s) => s.site === d.org.site);
     body.appendChild(
-      this.row(
+      helpName("board.setup.site", this.row(
         "Site",
         this.selectInput(
           d.org.site,
@@ -725,7 +726,7 @@ export class MeetingWizardView {
             this.render();
           }
         )
-      )
+      ))
     );
 
     const departments = site?.departments ?? [];
@@ -781,7 +782,7 @@ export class MeetingWizardView {
     const areaTeams = d.org.area === "" ? [] : (this.teams[d.org.site] ?? []).filter((t) => t.department === d.org.department && t.area === d.org.area);
     if (areaTeams.length > 0) {
       body.appendChild(
-        this.row(
+        helpName("board.setup.team", this.row(
           "Team",
           this.selectInput(
             d.org.team ?? "",
@@ -793,7 +794,7 @@ export class MeetingWizardView {
             }
           ),
           "Optional — one team's own board. Leave as whole area for a board its teams share."
-        )
+        ))
       );
     } else if ((d.org.team ?? "") !== "" && Object.keys(this.teams).length > 0) {
       // a team since removed, or an area changed under it
@@ -815,7 +816,7 @@ export class MeetingWizardView {
           this.commit();
         },
       });
-      body.appendChild(this.row("Process", host, "Optional — the process this ritual governs; a parent level is a valid choice."));
+      body.appendChild(helpName("board.setup.process", this.row("Process", host, "Optional — the process this ritual governs; a parent level is a valid choice.")));
     } else if (d.processNodeId !== "") {
       d.processNodeId = "";
       this.commit();
@@ -889,13 +890,13 @@ export class MeetingWizardView {
     });
     addRow.appendChild(add);
     box.appendChild(addRow);
-    body.appendChild(this.row("Also shown in", box, "Other organisations whose cadence lists this ritual. The organisation above stays its owner."));
+    body.appendChild(helpName("board.setup.also", this.row("Also shown in", box, "Other organisations whose cadence lists this ritual. The organisation above stays its owner.")));
   }
 
   private renderCadence(body: HTMLElement): void {
     const d = this.draft;
     body.appendChild(
-      this.row(
+      helpName("board.setup.cadence", this.row(
         "Cadence",
         this.selectInput(cadenceChoice(d.category, d.intervalWeeks), CADENCE_CHOICES, (v) => {
           if (v === NWEEKS) {
@@ -907,7 +908,7 @@ export class MeetingWizardView {
           }
           this.render(); // weekday / roster visibility follows
         })
-      )
+      ))
     );
     if (cadenceChoice(d.category, d.intervalWeeks) === NWEEKS) {
       const n = this.textInput(
@@ -950,7 +951,7 @@ export class MeetingWizardView {
         days.appendChild(btn);
       }
       body.appendChild(
-        single
+        helpName("board.setup.days", single
           ? this.row("Day of week", days, "The one day this meeting runs on.")
           : this.row(
               "Days of week",
@@ -958,12 +959,12 @@ export class MeetingWizardView {
               d.category === "weekly"
                 ? "One or more days — a kickoff and a closeout, say. Each day can carry its own time and topic below."
                 : "None selected = every day."
-            )
+            ))
       );
     }
     if (isAnchored(d.category)) {
       body.appendChild(
-        this.row(
+        helpName("board.setup.first", this.row(
           "First occurrence",
           this.textInput(d.baseStartDate, (v) => (d.baseStartDate = v), "", "date"),
           d.category === "fortnightly"
@@ -972,7 +973,7 @@ export class MeetingWizardView {
               : "Anchors which alternating week — occurrences fall in the same week as this date, every second week."
             : "The recurrence projects forward from this date — e.g. its 2nd Tuesday repeats every " +
                 (d.category === "monthly" ? "month." : d.category === "quarterly" ? "quarter." : "year.")
-        )
+        ))
       );
     }
     body.appendChild(
@@ -1052,11 +1053,11 @@ export class MeetingWizardView {
       };
       paintExtra();
       body.appendChild(
-        this.row(
+        helpName("board.setup.checkins", this.row(
           "Check-ins",
           list,
           "Further sessions on the same day, each with its own label — the team meets at the default time and checks in with the same board later. Every check-in works on that day's one record; close the meeting after the last check-in."
-        )
+        ))
       );
     }
     body.appendChild(
@@ -1067,11 +1068,11 @@ export class MeetingWizardView {
       )
     );
     body.appendChild(
-      this.row(
+      helpName("board.setup.ahead", this.row(
         "Future days shown",
         this.textInput(d.daysAhead, (v) => (d.daysAhead = v), "0", "number"),
         "How many upcoming days the scheduler also lists. Empty = none."
-      )
+      ))
     );
 
     // rotation tables (Ben, 2026-08-19): each day — and for weekly each
@@ -1119,11 +1120,11 @@ export class MeetingWizardView {
         box.appendChild(row);
       }
       body.appendChild(
-        this.row(
+        helpName("board.setup.byday", this.row(
           "By day — time · topic",
           box,
           "Optional — a time and a topic for each day it runs; a blank time uses the default. Shown on every scheduler row."
-        )
+        ))
       );
     }
     this.topicNotes = el("div");
@@ -1154,11 +1155,11 @@ export class MeetingWizardView {
         box.appendChild(row);
       });
       body.appendChild(
-        this.row(
+        helpName("board.setup.byweek", this.row(
           "By week of month — time · topic",
           box,
           "Optional — the 1st to 5th occurrence each month; a day's own time (above) wins over a week's. Shown on every scheduler row."
-        )
+        ))
       );
     }
     if (hasDayRows(d.category)) {
@@ -1188,11 +1189,11 @@ export class MeetingWizardView {
         this.commit();
       }
       body.appendChild(
-        this.row(
+        helpName("board.setup.roster", this.row(
           "Shift roster",
           el("div", "ltk-mw-fixed", `${ownPattern.name} \u00b7 ${own.place}`),
           `${own.team}\u2019s own board: it runs on the team\u2019s shifts, and follows the team if its roster changes.`
-        )
+        ))
       );
       return;
     }
@@ -1242,11 +1243,11 @@ export class MeetingWizardView {
       this.render();
     });
     body.appendChild(
-      this.row(
+      helpName("board.setup.roster", this.row(
         "Shift roster",
         pick,
         "The meeting follows this roster: a change to it in Settings reaches the meeting."
-      )
+      ))
     );
     this.renderCovers(body);
   }
@@ -1265,7 +1266,7 @@ export class MeetingWizardView {
       cell.append(el("b", "", c.place), document.createTextNode(c.teams.length === 0 ? " no team" : ` ${c.teams.join(", ")}`));
       line.appendChild(cell);
     }
-    body.appendChild(this.row("Covers", line));
+    body.appendChild(helpName("board.setup.covers", this.row("Covers", line)));
   }
 
   /** The directory as a type-ahead's slow source, null when the host
@@ -1318,11 +1319,11 @@ export class MeetingWizardView {
           // thing a meeting says for itself: this person comes to every
           // occurrence, whatever their team's roster.
           if (p.crew !== "" && p.always !== true) {
-            const place = el("span", "ltk-mw-person-place", p.crew);
+            const place = helpName("board.setup.people.place", el("span", "ltk-mw-person-place", p.crew));
             place.title = "Their team's place on this roster: they attend when it is on shift";
             row.appendChild(place);
           }
-          const tick = el("label", "ltk-mw-person-always");
+          const tick = helpName("board.setup.people.always", el("label", "ltk-mw-person-always"));
           const box = el("input") as HTMLInputElement;
           box.type = "checkbox";
           box.checked = p.always === true;
@@ -1372,9 +1373,9 @@ export class MeetingWizardView {
       });
       tick.append(box, el("span", "", `Everyone in ${whose} attends`));
       tick.title = covered.length > 0 ? covered.map((t) => `${t.team} (${t.place})`).join(", ") : "No team is on this roster here yet";
-      body.appendChild(this.row("Teams", tick));
+      body.appendChild(helpName("board.setup.teams", this.row("Teams", tick)));
     }
-    body.appendChild(this.row(covered.length > 0 || d.teamsAttend ? "Other participants" : "Participants", selectedBox));
+    body.appendChild(helpName("board.setup.people", this.row(covered.length > 0 || d.teamsAttend ? "Other participants" : "Participants", selectedBox)));
 
     // ONE box for the roster and the directory (tranche 5, F3): the
     // roster matches at once, the directory follows under its own
@@ -1402,7 +1403,7 @@ export class MeetingWizardView {
             .map((p) => ({ label: p.who, sub: p.team ?? "", run: () => add(p, false) })),
         remote: this.directoryRemote(taken, (p) => add(p, true)),
       });
-      body.appendChild(this.row("Add a person", search.el));
+      body.appendChild(helpName("board.setup.add", this.row("Add a person", search.el)));
     }
 
     if (!this.readOnly) {
@@ -1420,7 +1421,7 @@ export class MeetingWizardView {
         }
         adder.value = "";
       });
-      body.appendChild(this.row("Add by name", adder));
+      body.appendChild(helpName("board.setup.byname", this.row("Add by name", adder)));
     }
     if (crews.length > 0) {
       body.appendChild(
@@ -1450,7 +1451,7 @@ export class MeetingWizardView {
     );
 
     body.appendChild(
-      this.checkRow(
+      helpName("board.setup.adjust", this.checkRow(
         "Participants can adjust single meetings",
         "Lets a meeting add ad-hoc cards to its own board without changing the ritual.",
         this.draft.instancesAdjustable,
@@ -1458,13 +1459,13 @@ export class MeetingWizardView {
           this.draft.instancesAdjustable = v;
           this.commit();
         }
-      )
+      ))
     );
   }
 
   private renderReview(body: HTMLElement): void {
     const d = this.draft;
-    const dl = el("div", "ltk-mw-review");
+    const dl = helpName("board.setup.review", el("div", "ltk-mw-review"));
     const add = (label: string, value: string) => {
       if (value === "") return;
       const line = el("div", "ltk-mw-review-line");

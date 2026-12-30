@@ -23,7 +23,7 @@ import { textOn } from "../tokens";
 import { el, onEscape } from "./dom";
 // help callouts (docs/help-callouts-plan-2026-12-17.md): a piece drawn on
 // many screens names its own parts under "shared." — docs/help/shared.md
-import { helpName } from "./helpName";
+import { helpName, helpPopup } from "./helpName";
 import { personTypeAhead } from "./personTypeAhead";
 import {
   checkItem,
@@ -336,7 +336,7 @@ export function buildActionForm(
    *  first): empty = still to do, ticked = done. Shown only on a shared
    *  action that exists and is open (`paintPart`). */
   const partButton = (person: { whoId: string; who: string }): HTMLButtonElement => {
-    const b = el("button", "ltk-part") as HTMLButtonElement;
+    const b = helpName("shared.actionform.who.part", el("button", "ltk-part") as HTMLButtonElement);
     b.type = "button";
     b.style.display = "none";
     b.addEventListener("click", (e) => {
@@ -480,7 +480,7 @@ export function buildActionForm(
   let supporters: Supporter[] = (initial?.supporters ?? []).map((x) => ({ ...x }));
   const supWrap = el("div", "ltk-sup");
   const supChips = el("div", "ltk-sup-chips");
-  const supSearch = el("div", "ltk-who-search");
+  const supSearch = helpName("shared.actionform.support", el("div", "ltk-who-search"));
   const sameWho = (a: { whoId: string; who: string }, b: { whoId: string; who: string }) =>
     a.whoId !== "" && b.whoId !== "" ? a.whoId === b.whoId : a.who.toLowerCase() === b.who.toLowerCase();
   const paintSupport = () => {
@@ -559,7 +559,7 @@ export function buildActionForm(
   }
   // one line until it is used (2026-11-16 layout): "＋ Add support" opens
   // the search; with supporters, their chips and a "＋ Add" beside them
-  const supOpen = el("button", "ltk-sup-open", "＋ Add support") as HTMLButtonElement;
+  const supOpen = helpName("shared.actionform.support", el("button", "ltk-sup-open", "＋ Add support") as HTMLButtonElement);
   supOpen.type = "button";
   supOpen.title = "People helping with the action. It shows among their actions under Supporting; completing it stays with whoever it is assigned to.";
   let supSearching = false;
@@ -609,16 +609,16 @@ export function buildActionForm(
     }
     return star;
   };
-  const actionRow = fieldRow("Action", desc);
+  const actionRow = helpName("shared.actionform.action", fieldRow("Action", desc));
   if (raising && !optional) actionRow.querySelector(".ltk-field-label")?.appendChild(requiredTag());
   wrap.appendChild(actionRow);
   // Who: a label like any other field's, then the grid — the search box
   // its first cell, the people of the meeting or initiative after it
-  const whoBlock = el("div", "ltk-who");
+  const whoBlock = helpName("shared.actionform.who", el("div", "ltk-who"));
   const whoLabel = el("div", "ltk-field-label", "Who");
   if (raising) whoLabel.appendChild(lateStar());
   whoBlock.appendChild(whoLabel);
-  if (whoBox) whoWrap.insertBefore(whoBox, whoWrap.firstChild);
+  if (whoBox) whoWrap.insertBefore(helpName("shared.actionform.who.search", whoBox), whoWrap.firstChild);
   whoBlock.appendChild(whoWrap);
   wrap.appendChild(whoBlock);
 
@@ -733,7 +733,7 @@ export function buildActionForm(
   // reporting line, not a team): a leader's direct reports, or
   // those and their own reports, read from the directory. People already in the app are
   // added; the rest are named — adding them stays an admin's act.
-  const teamOpen = el("button", "ltk-sup-open", "＋ Cascade to reports…") as HTMLButtonElement;
+  const teamOpen = helpName("shared.actionform.cascade", el("button", "ltk-sup-open", "＋ Cascade to reports…") as HTMLButtonElement);
   teamOpen.type = "button";
   teamOpen.title = "Cascade the action to everyone who reports to a leader — one shared action, a part each";
   teamOpen.style.display = "none";
@@ -837,9 +837,9 @@ export function buildActionForm(
   refreshShared();
   wrap.appendChild(supWrap);
   const dates = el("div", "ltk-act-when");
-  const startRow = fieldRow("Start (optional)", start);
+  const startRow = helpName("shared.actionform.start", fieldRow("Start (optional)", start));
   startRow.classList.add("ltk-act-date");
-  const dueRow = fieldRow("Due", due);
+  const dueRow = helpName("shared.actionform.due", fieldRow("Due", due));
   dueRow.classList.add("ltk-act-date");
   if (raising) dueRow.querySelector(".ltk-field-label")?.appendChild(lateStar());
   dates.append(startRow, dueRow);
@@ -852,7 +852,7 @@ export function buildActionForm(
     due.dispatchEvent(new Event("change", { bubbles: true }));
   };
   if (raising) {
-    const quick = el("div", "ltk-act-quick");
+    const quick = helpName("shared.actionform.quick", el("div", "ltk-act-quick"));
     quick.setAttribute("role", "group");
     quick.setAttribute("aria-label", "Quick due dates");
     // they stand under Start as much as under Due: say which they set
@@ -1569,7 +1569,7 @@ function dueMoveList(a: Pick<LtkAction, "history">): HTMLElement {
  *  latest move — opening to the full list (2026-11-16 layout: the list
  *  sat open above the comments and pushed them down). */
 function dueMoveSummary(a: Pick<LtkAction, "history">): HTMLElement {
-  const wrap = el("div", "ltk-resched-sum");
+  const wrap = helpName("act.edit.moves", el("div", "ltk-resched-sum"));
   const moves = dueMoves(a);
   const last = moves[moves.length - 1];
   const later = slipCount(a);
@@ -1752,7 +1752,7 @@ function buildCommentField(o: ActionDialogOptions): CommentField {
     let tell: HTMLInputElement | null = null;
     let tellLabel: HTMLElement | null = null;
     if (teller !== null && commentAudience(o.action, viewer.whoId).length > 0) {
-      tellLabel = el("label", "ltk-cmt-tell");
+      tellLabel = helpName("act.edit.comments.tell", el("label", "ltk-cmt-tell"));
       tell = el("input") as HTMLInputElement;
       tell.type = "checkbox";
       tellLabel.append(tell, el("span", undefined, "Tell the others"));
@@ -2082,7 +2082,7 @@ export function openActionDialog(o: ActionDialogOptions, carry?: Carry): void {
   // colour once the action is flagged. The same field and the same road
   // to the escalation viewer of the board above; saved with the dialog.
   let flagged = action.escalated;
-  const flagBtn = el("button", "ltk-btn ltk-flagbtn", "⚑ Flag for support") as HTMLButtonElement;
+  const flagBtn = helpName("act.edit.flag", el("button", "ltk-btn ltk-flagbtn", "⚑ Flag for support") as HTMLButtonElement);
   flagBtn.type = "button";
   const paintFlag = () => {
     flagBtn.classList.toggle("ltk-flagbtn-on", flagged);
@@ -2099,6 +2099,7 @@ export function openActionDialog(o: ActionDialogOptions, carry?: Carry): void {
   // confidential (2026-09-16): creator, assignees, their leaders and super
   // admins only — the row helps say who
   const confChk = checkItem("Confidential");
+  helpName("act.edit.confidential", confChk.wrap);
   confChk.box.checked = action.confidential === true;
   confChk.wrap.classList.toggle("ltk-check-on", action.confidential === true);
   confChk.wrap.title = "Seen only by whoever raised it, the people assigned, their leaders and super admins.";
@@ -2335,6 +2336,7 @@ export function openActionDialog(o: ActionDialogOptions, carry?: Carry): void {
   const dlg = openDialog({
     host: o.host,
     title: o.isNew ? `Raise action${carry ? ` \u00b7 ${carry.raised} raised` : ""}` : "Edit action",
+    help: helpPopup("act.edit"),
     buttons,
     // wide enough for Start, Due and the two flags to share a row
     maxWidth: 940,
@@ -2345,6 +2347,8 @@ export function openActionDialog(o: ActionDialogOptions, carry?: Carry): void {
   // what is still to do when the pointer rests on it
   const footBtns = Array.from(dlg.root.querySelectorAll<HTMLButtonElement>(".ltk-dialog-footer button"));
   const saveBtns = footBtns.slice(another !== null ? -2 : -1);
+  if (another !== null && saveBtns.length === 2) helpName("act.edit.another", saveBtns[0]);
+  if (saveBtns.length > 0) helpName("act.edit.save", saveBtns[saveBtns.length - 1]);
   const syncSave = () => {
     const missing = form.missing({ issue: issue.value });
     for (const b of saveBtns) {
@@ -2379,7 +2383,7 @@ export function openActionDialog(o: ActionDialogOptions, carry?: Carry): void {
     if (!o.isNew) items.push({ label: "Cancel this action…", danger: true, run: cancelAction });
     if (items.length > 0) {
       const wrap = el("span", "ltk-kebab ltk-kebab-inbar ltk-act-kebab");
-      const kebab = el("button", "ltk-kebab-btn", "⋮") as HTMLButtonElement;
+      const kebab = helpName("act.edit.more", el("button", "ltk-kebab-btn", "⋮") as HTMLButtonElement);
       kebab.type = "button";
       kebab.title = "Message · Duplicate · Cancel this action";
       kebab.setAttribute("aria-label", "More about this action");
@@ -2420,7 +2424,7 @@ export function openActionDialog(o: ActionDialogOptions, carry?: Carry): void {
       const road = o.isNew ? null : actionProblemRoad();
       if (road !== null) {
         const showMark = (m: ActionProblemMark) => {
-          const mark = el("button", "ltk-act-problemmark", m.label) as HTMLButtonElement;
+          const mark = helpName("act.edit.problem", el("button", "ltk-act-problemmark", m.label) as HTMLButtonElement);
           mark.type = "button";
           mark.title = `Under problem ${m.label}: ${m.title}. Open it.`;
           mark.addEventListener("click", m.open);
@@ -2461,11 +2465,11 @@ export function openActionDialog(o: ActionDialogOptions, carry?: Carry): void {
   // the person's, kept in this browser.
   const sideWrap = el("div", "ltk-act-side");
   const side = el("div", "ltk-act-sidebody");
-  const hideSide = el("button", "ltk-act-sidehide", "›") as HTMLButtonElement;
+  const hideSide = helpName("act.edit.side", el("button", "ltk-act-sidehide", "›") as HTMLButtonElement);
   hideSide.type = "button";
   hideSide.title = "Hide the link, comments and attachments";
   hideSide.setAttribute("aria-label", hideSide.title);
-  const rail = el("button", "ltk-act-rail") as HTMLButtonElement;
+  const rail = helpName("act.edit.side", el("button", "ltk-act-rail") as HTMLButtonElement);
   rail.type = "button";
   rail.title = "Show the link, comments and attachments";
   rail.setAttribute("aria-label", rail.title);
@@ -2506,7 +2510,7 @@ export function openActionDialog(o: ActionDialogOptions, carry?: Carry): void {
   hideSide.addEventListener("click", () => setSide(true));
   rail.addEventListener("click", () => setSide(false));
   // LEFT — the action itself: what, who, when, its state
-  main.appendChild(fieldRow("Issue", issue));
+  main.appendChild(helpName("act.edit.issue", fieldRow("Issue", issue)));
   main.appendChild(form.el);
   // Confidential shares the dates' row (Ben, 2026-11-17: with the
   // support flag gone to the title row it fits beside Start and Due)
@@ -2517,17 +2521,17 @@ export function openActionDialog(o: ActionDialogOptions, carry?: Carry): void {
   // "Linked to" beside Issue threw the top row out of line; it is
   // optional and sits here). One column: it follows the action.
   if (linkField !== null) {
-    const linked = fieldRow("Linked to (optional)", linkField.el);
+    const linked = helpName("act.edit.linked", fieldRow("Linked to (optional)", linkField.el));
     linked.classList.add("ltk-act-linked");
     side.appendChild(linked);
   }
   if (linkSel !== null) {
-    linkRow = fieldRow(o.linkLabel ?? "Linked card", linkSel);
+    linkRow = helpName("act.edit.card", fieldRow(o.linkLabel ?? "Linked card", linkSel));
     side.appendChild(linkRow);
     // a link carried over was chosen by hand, and hid this as it does
     if (carry && carry.link !== undefined) linkRow.style.display = "none";
   }
-  const state = el("div", "ltk-field");
+  const state = helpName("act.edit.pdca", el("div", "ltk-field"));
   state.append(el("div", "ltk-field-label", "PDCA state"), pdcaWrap);
   pdcaWrap.classList.add("ltk-act-pdca");
   main.appendChild(state);
@@ -2538,7 +2542,7 @@ export function openActionDialog(o: ActionDialogOptions, carry?: Carry): void {
     const ctx = endorsementFor(action);
     const who = o.viewer ?? actionViewer();
     const may = who !== null && (ctx === null || !ctx.on || ctx.mine);
-    const wait = el("div", "ltk-endorse");
+    const wait = helpName("act.edit.endorse", el("div", "ltk-endorse"));
     wait.appendChild(el("div", "ltk-endorse-msg", "◐ Awaiting endorsement — the work is done."));
     if (may) {
       const row = el("div", "ltk-confirm-btns");
@@ -2576,13 +2580,13 @@ export function openActionDialog(o: ActionDialogOptions, carry?: Carry): void {
   // the side: the conversation, then the record of its due date
   const count = action.comments.length;
   side.appendChild(el("div", "ltk-field-label", count > 0 ? `Comments · ${count}` : "Comments"));
-  side.appendChild(comments.el);
+  side.appendChild(helpName("act.edit.comments", comments.el));
   if (!o.isNew && dueMoves(action).length > 0) side.appendChild(dueMoveSummary(action));
   // attachments & links (issue 5, 2026-11-17): evidence on the action —
   // the host's list, on an action that exists (it hangs off its id)
   const attach = o.isNew ? null : actionAttachments();
   if (attach !== null) {
-    const slot = el("div", "ltk-act-attach");
+    const slot = helpName("act.edit.attach", el("div", "ltk-act-attach"));
     side.appendChild(slot);
     const stop = attach(slot, action, (n) => {
       attachmentCount = n;
@@ -2739,6 +2743,7 @@ export function openActionManager(o: ActionManagerOptions): void {
   const dlg = openDialog({
     host: o.host,
     title: o.title ?? "Actions",
+    help: helpPopup("act.list"),
     buttons: [
       { label: "Close", kind: "secondary" as const, onClick: () => dlg.close() },
       ...(canRaise ? [{ label: "＋ Raise action", kind: "primary" as const, onClick: () => list.raise() }] : []),
@@ -2756,5 +2761,7 @@ export function openActionManager(o: ActionManagerOptions): void {
     raise: canRaise ? { fresh, add: (a) => all().push(a) } : undefined,
     onChanged: o.onChanged,
   });
+  const add = canRaise ? dlg.root.querySelector<HTMLElement>(".ltk-dialog-footer .ltk-btn-primary") : null;
+  if (add !== null) helpName("act.list.raise", add);
   dlg.body.appendChild(list.el);
 }

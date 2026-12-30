@@ -17,6 +17,7 @@ import { applyThemeVars, defaultTheme, Theme } from "../../shared/tokens";
 import { LTK_BASE_CSS } from "../../shared/ui/baseCss";
 import { copyText } from "../../shared/ui/clipboard";
 import { clear, el, ensureStylesheet } from "../../shared/ui/dom";
+import { helpName } from "../../shared/ui/helpName";
 import { buildTypeAhead } from "../../shared/ui/typeAhead";
 import { parsePrompts, Prompts, renderGhost, renderTitleBar } from "../../shared/ui/chrome";
 import { isOnHold, isOverdue, LtkAction, newAction, isSupporter } from "../../shared/schema/actions";
@@ -515,7 +516,7 @@ export class LeanHubView {
     applyThemeVars(this.root, this.theme);
     renderTitleBar(this.root, this.cardTitle, this.prompts);
 
-    const tabs = el("div", "ltk-lh-tabs");
+    const tabs = helpName("home.myday.tabs", el("div", "ltk-lh-tabs"));
     const defs: { key: Tab | string; label: string; count?: number }[] = this.visibleTabs();
     // the Actions tab wears its overdue count (design review Phase 1.3)
     const overdueCount = this.actions.filter(
@@ -528,14 +529,14 @@ export class LeanHubView {
       const btn = el("button", "ltk-lh-tab", t.label) as HTMLButtonElement;
       btn.type = "button";
       if (t.key === "actions" && overdueCount > 0) {
-        const chip = el("span", "ltk-lh-tabcount", String(overdueCount));
+        const chip = helpName("home.myday.tabs.late", el("span", "ltk-lh-tabcount", String(overdueCount)));
         chip.title = `${overdueCount} overdue action${overdueCount === 1 ? "" : "s"}`;
         btn.appendChild(chip);
       }
       // a host-supplied tab's own count (the Documents tasks badge):
       // the same chip, quietly toned — waiting is not late
       if (typeof t.count === "number" && t.count > 0) {
-        const chip = el("span", "ltk-lh-tabcount ltk-lh-tabcount-quiet", String(t.count));
+        const chip = helpName("home.myday.tabs.waiting", el("span", "ltk-lh-tabcount ltk-lh-tabcount-quiet", String(t.count)));
         chip.title = `${t.count} item${t.count === 1 ? "" : "s"} waiting in ${t.label}`;
         btn.appendChild(chip);
       }
@@ -595,7 +596,7 @@ export class LeanHubView {
       return;
     }
     for (const b of boards) {
-      const row = el("div", "ltk-lh-boardrow");
+      const row = helpName("home.cadence.ritual", el("div", "ltk-lh-boardrow"));
       const open = el("button", "ltk-lh-boardopen") as HTMLButtonElement;
       open.type = "button";
       const color = this.boardColors[b.boardId] ?? "";
@@ -617,7 +618,7 @@ export class LeanHubView {
   /** Copy this ritual's link — falls back to showing it when the host
    *  refuses the clipboard, so the URL is always obtainable. */
   private copyLinkButton(link: string, row: HTMLElement): HTMLElement {
-    const btn = el("button", "ltk-lh-boardlink", "Copy link") as HTMLButtonElement;
+    const btn = helpName("home.cadence.ritual.link", el("button", "ltk-lh-boardlink", "Copy link") as HTMLButtonElement);
     btn.type = "button";
     btn.title = "Copy a link that opens the latest meeting";
     btn.addEventListener("click", () => {
@@ -659,11 +660,11 @@ export class LeanHubView {
       { value: "day", label: "Day view" },
     ];
     if (this.boards !== null) opts.push({ value: "boards", label: this.boardsLabel });
-    return this.select(this.view, opts, (v) => {
+    return helpName("home.cadence.view", this.select(this.view, opts, (v) => {
       this.view = v as "day" | "week" | "boards";
       this.viewTouched = true;
       this.render();
-    });
+    }));
   }
 
   /** The phone frame's window test (mobile review M5): a week of seven
@@ -686,7 +687,7 @@ export class LeanHubView {
     // toolbar: scope + view + navigation
     const bar = el("div", "ltk-lh-bar");
     bar.appendChild(
-      this.select(
+      helpName("home.cadence.scope", this.select(
         this.scopeKind,
         [
           { value: "person", label: "Person" },
@@ -703,11 +704,11 @@ export class LeanHubView {
           }
           this.render();
         }
-      )
+      ))
     );
 
     if (this.scopeKind === "person") {
-      bar.appendChild(this.personPicker());
+      bar.appendChild(helpName("home.cadence.person", this.personPicker()));
     } else {
       for (const sel of this.orgCascade(this.scopeOrg, () => {
         this.scopeTouched = true;
@@ -815,7 +816,7 @@ export class LeanHubView {
         const startMin = Math.max(timeToMinutes(zone.start), dayStart * 60);
         const endMin = Math.min(timeToMinutes(zone.end), dayEnd * 60);
         if (endMin <= startMin) continue;
-        const band = el("div", "ltk-lh-band");
+        const band = helpName("home.cadence.protected", el("div", "ltk-lh-band"));
         band.style.top = `${((startMin - dayStart * 60) / 60) * HOUR_PX}px`;
         band.style.height = `${((endMin - startMin) / 60) * HOUR_PX}px`;
         band.style.background = zone.color;
@@ -840,7 +841,7 @@ export class LeanHubView {
         const min = timeToMinutes(time);
         if (min < dayStart * 60 || min >= dayEnd * 60) continue;
         group.forEach((inst, lane) => {
-          const chip = el("button", "ltk-lh-chip") as HTMLButtonElement;
+          const chip = helpName("home.cadence.meeting", el("button", "ltk-lh-chip") as HTMLButtonElement);
           chip.type = "button";
           chip.style.top = `${((min - dayStart * 60) / 60) * HOUR_PX}px`;
           chip.style.height = `${CHIP_H}px`;
@@ -900,7 +901,7 @@ export class LeanHubView {
       agenda.appendChild(el("div", "ltk-lh-agenda-empty", "Nothing else scheduled today."));
     }
     for (const inst of ordered) {
-      const row = el("div", "ltk-lh-agendarow");
+      const row = helpName("home.myday.meeting", el("div", "ltk-lh-agendarow"));
       const accent =
         inst.barColor !== "" ? inst.barColor : (this.boardColors[inst.boardId] ?? "");
       if (accent !== "") row.style.borderLeftColor = accent;
@@ -925,7 +926,7 @@ export class LeanHubView {
     // right: my open actions bucketed late / due today / due this week
     const right = el("div", "ltk-lh-myday-col");
     wrap.appendChild(right);
-    right.appendChild(el("div", "ltk-lh-myday-head", "My actions"));
+    right.appendChild(helpName("home.myday.actions", el("div", "ltk-lh-myday-head", "My actions")));
     const list = el("div", "ltk-lh-actions ltk-lh-myday-list");
     right.appendChild(list);
 
@@ -984,11 +985,11 @@ export class LeanHubView {
     }
     const shown = buckets.reduce((n, b) => n + b.items.length, 0);
     if (mine.length > shown) {
-      const more = el(
+      const more = helpName("home.myday.more", el(
         "div",
         "ltk-lh-bucket-none",
         `${mine.length - shown} more due later or without a due date — `
-      );
+      ));
       // a real destination, not a hint (design review Phase 1.7)
       const link = el("button", "ltk-lh-linklike", "see Actions") as HTMLButtonElement;
       link.type = "button";
@@ -1014,12 +1015,12 @@ export class LeanHubView {
     // control, defaulting to me / my placement — remembered on its own
     const bar = el("div", "ltk-lh-bar ltk-lh-actbar");
     bar.appendChild(
-      this.select(this.actScope.kind, [{ value: "person", label: "Person" }, { value: "org", label: "Organisation" }], (v) => {
+      helpName("home.actions.scope", this.select(this.actScope.kind, [{ value: "person", label: "Person" }, { value: "org", label: "Organisation" }], (v) => {
         this.changeActScope(v === "org" ? { kind: "org", person: "", org: { ...(this.prefs.actions?.org ?? this.prefs.org) } } : { kind: "person", person: "", org: this.actScope.org });
-      })
+      }))
     );
     if (this.actScope.kind === "person") {
-      bar.appendChild(this.personPickerFor(this.focusWho(), (whoId) => this.changeActScope({ ...this.actScope, person: whoId === this.viewerId ? "" : whoId }), "My actions"));
+      bar.appendChild(helpName("home.actions.person", this.personPickerFor(this.focusWho(), (whoId) => this.changeActScope({ ...this.actScope, person: whoId === this.viewerId ? "" : whoId }), "My actions")));
     } else {
       const org = { ...this.actScope.org };
       for (const sel of this.orgCascade(org, () => this.changeActScope({ ...this.actScope, org }))) bar.appendChild(sel);
@@ -1037,13 +1038,14 @@ export class LeanHubView {
     const chosen = this.actGroupBy !== "" ? this.actGroupBy : mineHere ? (this.prefs.actionsGroup ?? "") : "";
     const fallback: "source" | "person" = this.actScope.kind === "org" ? "person" : "source";
     const groupBy: "source" | "person" | "plan" = chosen === "" || (chosen === "plan" && !planOffered) ? fallback : chosen;
-    const gb = el("span", "ltk-lh-fchips ltk-lh-groupby");
+    const gb = helpName("home.actions.group", el("span", "ltk-lh-fchips ltk-lh-groupby"));
     const groupings: ["source" | "person" | "plan", string][] = [["source", "By source"], ["person", "By person"]];
     if (planOffered) groupings.push(["plan", "My plan"]);
     for (const [k, l] of groupings) {
       const b = el("button", "ltk-lh-fchip" + (groupBy === k ? " ltk-lh-fchip-on" : ""), l) as HTMLButtonElement;
       b.type = "button";
       b.setAttribute("aria-pressed", String(groupBy === k));
+      if (k === "plan") helpName("home.actions.group.plan", b);
       b.addEventListener("click", () => {
         this.actGroupBy = k;
         if (mineHere && this.prefs.actionsGroup !== k) {
@@ -1064,7 +1066,7 @@ export class LeanHubView {
     const waiting = isMe ? this.endorseQueue.filter((a) => a.status === "verify") : [];
     if (waiting.length > 0) {
       const box = el("div", "ltk-lh-endorse");
-      box.appendChild(el("div", "ltk-lh-group ltk-lh-endorse-h", `Awaiting your endorsement · ${waiting.length}`));
+      box.appendChild(helpName("home.actions.endorse", el("div", "ltk-lh-group ltk-lh-endorse-h", `Awaiting your endorsement · ${waiting.length}`)));
       for (const a of waiting) box.appendChild(this.renderActionRow(a, true));
       wrap.appendChild(box);
     }
@@ -1119,7 +1121,7 @@ export class LeanHubView {
       { key: "today", label: "Due today" },
       { key: "done", label: "Done" },
     ];
-    const chipRow = el("div", "ltk-lh-fchips ltk-lh-fchips-row");
+    const chipRow = helpName("home.actions.filter", el("div", "ltk-lh-fchips ltk-lh-fchips-row"));
     for (const c of chips) {
       const b = el("button", "ltk-lh-fchip", c.label) as HTMLButtonElement;
       b.type = "button";
@@ -1204,7 +1206,7 @@ export class LeanHubView {
     }
 
     if (supportingShown.length > 0) {
-      const head = el("div", "ltk-lh-group ltk-lh-group-support", `Supporting · ${supportingShown.length}`);
+      const head = helpName("home.actions.supporting", el("div", "ltk-lh-group ltk-lh-group-support", `Supporting · ${supportingShown.length}`));
       head.title = "Actions you are named on in support. Completing them stays with whoever they are assigned to.";
       wrap.appendChild(head);
       supportingShown.sort((a, b) => ((a.due || "9999") < (b.due || "9999") ? -1 : 1));
@@ -1212,7 +1214,7 @@ export class LeanHubView {
     }
 
     if (raisedShown.length > 0) {
-      const head = el("div", "ltk-lh-group ltk-lh-group-support", `Raised here, assigned elsewhere · ${raisedShown.length}`);
+      const head = helpName("home.actions.raised", el("div", "ltk-lh-group ltk-lh-group-support", `Raised here, assigned elsewhere · ${raisedShown.length}`));
       head.title = "Actions raised on this org's boards, initiatives and priorities, and assigned to people who sit outside it.";
       wrap.appendChild(head);
       raisedShown.sort((a, b) => {
@@ -1226,11 +1228,11 @@ export class LeanHubView {
 
     // ticked-off work waits behind one calm row (Phase 1.6)
     if (this.actionFilter === "all" && doneMine.length > 0) {
-      const toggle = el(
+      const toggle = helpName("home.actions.done", el(
         "button",
         "ltk-lh-donetoggle",
         `${this.showDone ? "▾" : "▸"} Done · ${doneMine.length}`
-      ) as HTMLButtonElement;
+      ) as HTMLButtonElement);
       toggle.type = "button";
       toggle.setAttribute("aria-expanded", String(this.showDone));
       toggle.addEventListener("click", () => {
@@ -1252,7 +1254,7 @@ export class LeanHubView {
    * the words went to Issue, with no Action and no date asked for.
    */
   private renderActionComposer(): HTMLElement {
-    const row = el("div", "ltk-lh-compose");
+    const row = helpName("home.actions.add", el("div", "ltk-lh-compose"));
     const who = this.focusWho();
     const focus = this.people.find((p) => p.whoId === who);
     const forOther = who !== "" && who !== this.viewerId;

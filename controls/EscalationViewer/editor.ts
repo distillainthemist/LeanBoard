@@ -18,6 +18,7 @@ import { nowIso, todayIso } from "../../shared/schema/id";
 import { Person } from "../../shared/schema/people";
 import { EscalationGroup, groupEscalations, SourceLabel } from "./types";
 import { ESCALATION_CSS } from "./styles";
+import { helpName } from "../../shared/ui/helpName";
 
 export interface EscalationEditorCallbacks {
   onChange: (actions: LtkAction[]) => void;
@@ -151,7 +152,7 @@ export class EscalationViewerEditor {
 
   private renderGroup(group: EscalationGroup): HTMLElement {
     const wrap = el("div", "ltk-ev-group");
-    const head = el("div", "ltk-ev-grouphead");
+    const head = helpName("card.escalation.group", el("div", "ltk-ev-grouphead"));
     const chevron = el(
       "span",
       "ltk-ev-chevron",
@@ -160,7 +161,7 @@ export class EscalationViewerEditor {
     head.appendChild(chevron);
     head.appendChild(el("span", "ltk-ev-grouplabel", group.label));
     if (group.openCount > 0) {
-      const badge = el("span", "ltk-ev-groupbadge", String(group.openCount));
+      const badge = helpName("card.escalation.group.count", el("span", "ltk-ev-groupbadge", String(group.openCount)));
       badge.style.background = this.theme.accent;
       badge.style.color = "#ffffff";
       head.appendChild(badge);
@@ -181,7 +182,7 @@ export class EscalationViewerEditor {
   }
 
   private renderEscalation(a: LtkAction): HTMLElement {
-    const item = el("div", "ltk-ev-item");
+    const item = helpName("card.escalation.item", el("div", "ltk-ev-item"));
     item.appendChild(
       actionRow(a, {
         doneColor: this.theme.legend[1] ?? "#107c10",
@@ -209,6 +210,7 @@ export class EscalationViewerEditor {
         "ltk-ev-ack ltk-ev-ack-on",
         `✓ Acknowledged · ${a.acknowledged.who || "someone"} · ${a.acknowledged.when.slice(0, 10)}`
       );
+      helpName("card.escalation.seen", ack);
       ack.type = "button";
       ack.title = this.readOnly ? "" : "Tap to remove the acknowledgement";
       if (!this.readOnly) {
@@ -219,7 +221,7 @@ export class EscalationViewerEditor {
       }
       strip.appendChild(ack);
     } else if (!this.readOnly) {
-      const ack = el("button", "ltk-ev-ack", "Acknowledge");
+      const ack = helpName("card.escalation.ack", el("button", "ltk-ev-ack", "Acknowledge"));
       ack.type = "button";
       ack.title = "Sign this escalation off as seen by this board";
       ack.addEventListener("click", () => {
@@ -240,6 +242,7 @@ export class EscalationViewerEditor {
         "ltk-ev-comment",
         a.comments.length > 0 ? `💬 ${a.comments.length} · comment` : "💬 Comment"
       );
+      helpName("card.escalation.comment", comment);
       comment.type = "button";
       comment.addEventListener("click", () => this.openComment(a));
       strip.appendChild(comment);

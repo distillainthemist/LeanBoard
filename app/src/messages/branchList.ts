@@ -23,6 +23,11 @@ import { textOn } from "../../../shared/tokens";
 import type { SignOff } from "./marks";
 import type { Message } from "./model";
 import { nextShift, TeamRoster } from "./overdue";
+import CARD_SHAPES from "../help/shapes/card.generated.json";
+import { helpShapes } from "../help/dot";
+import { helpButton, helpName } from "../help/help";
+
+helpShapes(CARD_SHAPES);
 
 export interface BranchListOpts {
   message: Message;
@@ -63,7 +68,9 @@ export function openBranchList(o: BranchListOpts): void {
   const close = () => scrim.remove();
   const head = el("div", "app-pb-head");
   const sub = el("div", "app-pb-sub");
-  head.append(el("div", "app-modal-title", o.message.line), sub);
+  const helpAt = el("div", "app-pb-headtools");
+  helpAt.appendChild(helpButton("card.messages.signed", dlg));
+  head.append(el("div", "app-modal-title", o.message.line), sub, helpAt);
   const body = el("div", "app-cp-modal-body app-msg-branchlist");
   const foot = el("div", "app-modal-footer");
   const note = el("span", "app-pb-note");
@@ -96,8 +103,8 @@ export function openBranchList(o: BranchListOpts): void {
       const org = orgFromKey(key);
       const s = now.signed.get(key);
       const late = now.late.has(key);
-      const row = el("div", "app-msg-branchrow" + (s ? " app-msg-branchrow-done" : late ? " app-msg-branchrow-late" : ""));
-      const tick = el("button", "app-link app-msg-tick", s ? "✓" : "") as HTMLButtonElement;
+      const row = helpName("card.messages.signed.row", el("div", "app-msg-branchrow" + (s ? " app-msg-branchrow-done" : late ? " app-msg-branchrow-late" : "")));
+      const tick = helpName("card.messages.signed.row.tick", el("button", "app-link app-msg-tick", s ? "✓" : "") as HTMLButtonElement);
       tick.type = "button";
       // the action card's circle: filled with the good colour when done
       if (s) {
@@ -134,12 +141,12 @@ export function openBranchList(o: BranchListOpts): void {
       const roster = o.rosters.get(key);
       const back = !s && !late && roster && o.message.due < today ? nextShift(roster, today) : "";
       const words = s ? signedWords(s) : late ? "Overdue" : back !== "" ? (back === today ? "On shift today" : `Back on shift ${shortIso(back)}`) : "Not signed off";
-      row.append(tick, name, el("span", "app-msg-branchwords", words));
+      row.append(tick, name, helpName("card.messages.signed.row.words", el("span", "app-msg-branchwords", words)));
       const said = now.notes.get(key) ?? "";
       if (s && said !== "") row.appendChild(el("span", "app-msg-branchnote", said));
       else if (s && o.canSign) {
         // a note with the sign-off: what the crew said when it was told
-        const add = el("button", "app-link app-msg-addnote", "Add a note") as HTMLButtonElement;
+        const add = helpName("card.messages.signed.row.note", el("button", "app-link app-msg-addnote", "Add a note") as HTMLButtonElement);
         add.type = "button";
         add.disabled = busy !== "";
         add.title = `What ${orgName(org)} said. It joins the message’s feedback.`;

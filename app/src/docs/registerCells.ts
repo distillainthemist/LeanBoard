@@ -20,6 +20,8 @@ import { el } from "../../../shared/ui/dom";
 import { fileTypeChip, withStatusGlyph } from "../../../shared/ui/format";
 import { resolvePaletteColor } from "../../../shared/palette";
 import { textOn } from "../../../shared/tokens";
+// help callouts (docs/help-callouts-plan-2026-12-17.md): the words are in docs/help/documents.md
+import { helpName } from "../help/help";
 import type { ListColumn } from "./listView";
 import { DocRow, formatWhen, linkCount, splitNameForEllipsis, FLAGS_FIELD, LIBRARY_SLOT, NAME_SLOT, VERSION_FIELD, versionLabel } from "./rows";
 import {
@@ -176,11 +178,11 @@ export function makeNameCell(ctx: RegisterCellCtx): (row: DocRow) => HTMLElement
     // and MINE is the only actionable case — so it reads differently
     if ((row.checkoutName ?? "") !== "") {
       const mine = isMine(ctx, row);
-      const lock = el(
+      const lock = helpName("doc.register.row.lock", el(
         "span",
         `app-docs-lock${mine ? " app-docs-lock-mine" : ""}`,
         mine ? "✎ you" : `🔒 ${row.checkoutName}`
-      );
+      ));
       lock.title = mine
         ? "You have this checked out"
         : `Checked out by ${row.checkoutName}`;
@@ -270,7 +272,7 @@ export function buildRegisterColumns(
     render: (row) => {
       const v = versionLabel(row.values[VERSION_FIELD] ?? "");
       if (v === null) return "";
-      return el("span", `app-docs-version${v.minor ? " app-docs-version-minor" : ""}`, v.text);
+      return helpName("doc.register.row.version", el("span", `app-docs-version${v.minor ? " app-docs-version-minor" : ""}`, v.text));
     },
   };
 
@@ -331,7 +333,7 @@ export function buildRegisterColumns(
         sortKey: FLAGS_FIELD,
         render: (row) => {
           const t = ctx.flagsOf?.(row) ?? "";
-          return t === "" ? "" : el("span", "app-docs-flagcell", t);
+          return t === "" ? "" : helpName("doc.register.row.flags", el("span", "app-docs-flagcell", t));
         },
       });
       continue;
@@ -349,7 +351,7 @@ export function buildRegisterColumns(
       render: (row) => {
         const v = row.values[internal] ?? "";
         if (v === "") return "";
-        if (role === "status") return statusCellFor(ctx, statusChip, row, v);
+        if (role === "status") return helpName("doc.register.row.status", statusCellFor(ctx, statusChip, row, v));
         if (role === "owner") return ownerCell(v);
         // change records read as ref chips (issue 10)
         if (role === "managementOfChange") {

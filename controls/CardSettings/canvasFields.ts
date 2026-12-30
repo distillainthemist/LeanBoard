@@ -9,6 +9,7 @@
 
 import { draggableRow } from "../../shared/ui/dragList";
 import { checkItem } from "../../shared/ui/dialog";
+import { helpName } from "../../shared/ui/helpName";
 import { el } from "../../shared/ui/dom";
 import {
   CANVAS_TYPE_GLYPH,
@@ -71,7 +72,7 @@ export function canvasFieldsEditor(
     table.appendChild(head);
 
     f.options.forEach((op, i) => {
-      const tr = el("div", "ltk-cs-tr");
+      const tr = helpName("design.card.option", el("div", "ltk-cs-tr"));
       const lIn = el("input", "ltk-input ltk-cs-cell") as HTMLInputElement;
       lIn.type = "text";
       lIn.value = op.label;
@@ -111,7 +112,7 @@ export function canvasFieldsEditor(
         paintPrev();
         push();
       });
-      const iTd = el("span", "ltk-cs-td ltk-cs-td-icon");
+      const iTd = helpName("design.card.option.icon", el("span", "ltk-cs-td ltk-cs-td-icon"));
       iTd.appendChild(iIn);
       tr.appendChild(iTd);
       paintPrev();
@@ -248,7 +249,7 @@ export function canvasFieldsEditor(
   };
 
   const fieldBlock = (f: FieldDraft, i: number): HTMLElement => {
-    const block = el("div", "ltk-cs-col");
+    const block = helpName("design.card.field", el("div", "ltk-cs-col"));
     const id = effectiveIdOf(f);
     block.dataset.fieldId = id;
     const isSelected = !compactMode || selected === id;
@@ -287,7 +288,7 @@ export function canvasFieldsEditor(
       push();
     });
 
-    const tSel = el("select", "ltk-input ltk-select ltk-cs-col-type") as HTMLSelectElement;
+    const tSel = helpName("design.card.field.type", el("select", "ltk-input ltk-select ltk-cs-col-type")) as HTMLSelectElement;
     for (const t of CANVAS_TYPE_LABELS) {
       const o = el("option", undefined, t.label) as HTMLOptionElement;
       o.value = t.value;
@@ -340,7 +341,7 @@ export function canvasFieldsEditor(
     };
 
     // ---- the meta row: id · width · height · required · hint ----
-    const idIn = el("input", "ltk-input ltk-cs-cell ltk-cs-col-key") as HTMLInputElement;
+    const idIn = helpName("design.card.field.id", el("input", "ltk-input ltk-cs-cell ltk-cs-col-key")) as HTMLInputElement;
     idIn.type = "text";
     idIn.value = f.id;
     idIn.placeholder = "id";
@@ -384,7 +385,7 @@ export function canvasFieldsEditor(
     });
     meta.appendChild(wSel);
 
-    const hSel = el("select", "ltk-input ltk-select") as HTMLSelectElement;
+    const hSel = helpName("design.card.field.height", el("select", "ltk-input ltk-select")) as HTMLSelectElement;
     for (let h = 1; h <= 8; h++) {
       const o = el("option", undefined, `Height ${h}`) as HTMLOptionElement;
       o.value = String(h);
@@ -413,11 +414,11 @@ export function canvasFieldsEditor(
         req.wrap.classList.toggle("ltk-check-on", f.required);
         push();
       });
-      meta.appendChild(req.wrap);
+      meta.appendChild(helpName("design.card.field.required", req.wrap));
       // ⛓ binding (design 2.5): the field shows initiative-header data —
       // rendered as a sunken dashed tile; edit in either place
       if (f.type !== "minitable" && f.type !== "image") {
-        const bindWrap = el("span", "ltk-cs-bind");
+        const bindWrap = helpName("design.card.field.bound", el("span", "ltk-cs-bind"));
         bindWrap.appendChild(el("span", "ltk-cs-bind-glyph" + (f.bound !== "" ? " ltk-cs-bind-on" : ""), "⛓"));
         const bind = el("select", "ltk-input ltk-cs-bind-sel") as HTMLSelectElement;
         const addOpt = (into: HTMLElement, value: string, label: string) => {
@@ -496,7 +497,7 @@ export function canvasFieldsEditor(
       }
     }
 
-    const hintIn = el("input", "ltk-input ltk-cs-cell ltk-cs-canvas-hint") as HTMLInputElement;
+    const hintIn = helpName("design.card.field.hint", el("input", "ltk-input ltk-cs-cell ltk-cs-canvas-hint")) as HTMLInputElement;
     hintIn.type = "text";
     hintIn.value = f.hint;
     hintIn.placeholder = "Prompt shown while empty";
@@ -534,7 +535,7 @@ export function canvasFieldsEditor(
   const sync = () => {
     while (box.firstChild) box.removeChild(box.firstChild);
 
-    const colsRow = el("div", "ltk-cs-canvas-cols");
+    const colsRow = helpName("design.card.canvascols", el("div", "ltk-cs-canvas-cols"));
     colsRow.appendChild(el("span", "ltk-cs-sublabel", "Layout columns"));
     const cSel = el("select", "ltk-input ltk-select") as HTMLSelectElement;
     for (let c = 1; c <= 3; c++) {

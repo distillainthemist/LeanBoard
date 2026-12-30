@@ -14,6 +14,7 @@ import { rosterWords } from "../../../shared/schema/teamRosters";
 import { orgRef } from "../../../shared/schema/orgAddress";
 import { clear, el } from "../../../shared/ui/dom";
 import { draggableRow } from "../../../shared/ui/dragList";
+import { helpName } from "../help/help";
 import { CustomiseLevel, parseSiteCascadeSettings, serializeSiteCascadeSettings } from "../priorities/model";
 import { promptConfirm, promptText, promptUnsaved } from "../prompts";
 import { APP_ROW, PersonRef, allSiteHubTabs, allSiteOwners, allSitePrioritySettings, allSiteTeams, archivedSites, companies, companyOwners, orgJson, rosterPatternLibrary, saveCompanies, saveCompanyOwners, saveSiteCompany, saveSiteDepartments, saveSiteHubTabs, saveSiteOrder, saveSiteOwners, saveSitePrioritySettingsJson, saveSiteTeams, setSiteArchived, siteCompanies } from "../store/config";
@@ -22,6 +23,10 @@ import { listPeople } from "../store/people";
 import type { OrgDepartment } from "../../../shared/schema/meeting";
 import { orgPlaces } from "./orgPlaces";
 import { DirtyCtx, adder, editBtn, removeBtn } from "./settings";
+
+// help callouts (docs/help/settings.md): the same pencil and × at every level
+const pencil: typeof editBtn = (title, onClick) => helpName("set.org.rename", editBtn(title, onClick));
+const cross: typeof removeBtn = (onClick) => helpName("set.org.remove", removeBtn(onClick));
 
 interface OrgSiteNode {
   site: string;
@@ -142,11 +147,11 @@ export async function renderOrg(
     at: { site: string; department: string },
     apply: (p: PersonRef | null) => void
   ): HTMLElement => {
-    const chip = el(
+    const chip = helpName("set.org.owner", el(
       "button",
       "app-owner" + (current ? "" : " app-owner-none"),
       current ? `Owner \u00b7 ${current.who}` : "\uFF0B Owner"
-    ) as HTMLButtonElement;
+    ) as HTMLButtonElement);
     chip.type = "button";
     chip.disabled = !canEdit;
     chip.title = canEdit
@@ -353,8 +358,8 @@ export async function renderOrg(
     isNew: (site, department, area, team) => places.isNew(orgRef("", site, department, area, team)),
     why: places.why,
     removePlace: (site, department, area, team) => void places.remove(orgRef("", site, department, area, team)),
-    editBtn,
-    removeBtn,
+    editBtn: pencil,
+    removeBtn: cross,
     adder,
   });
 
@@ -380,7 +385,7 @@ export async function renderOrg(
         draggingSite = null;
         card.classList.remove("app-dragging");
       });
-      const handle = el("span", "app-drag-handle", "⠿");
+      const handle = helpName("set.org.handle", el("span", "app-drag-handle", "⠿"));
       handle.title = "Drag to reorder, or onto another company to move";
       head.appendChild(handle);
       // reorder within the company: drop onto another site card of the
@@ -434,7 +439,7 @@ export async function renderOrg(
       const na = node.departments.reduce((n, d) => n + d.areas.length, 0);
       head.appendChild(el("span", "app-org-summary", `${nd} department${nd === 1 ? "" : "s"} · ${na} area${na === 1 ? "" : "s"}`));
     }
-    if (isSuper) head.appendChild(held(editBtn("Rename site", () => renameSite(site))));
+    if (isSuper) head.appendChild(held(pencil("Rename site", () => renameSite(site))));
     head.appendChild(
       ownerChip(owners.site, canEdit, { site, department: "" }, (p) => {
         owners.site = p ?? undefined;
@@ -468,7 +473,7 @@ export async function renderOrg(
     if (!siteOpen) return card;
 
     // which main hub tabs this site's people see (Ben, 2026-08-19)
-    const tabsRow = el("div", "app-site-tabs");
+    const tabsRow = helpName("set.org.tabs", el("div", "app-site-tabs"));
     tabsRow.appendChild(el("span", "app-site-tabs-label", "Hub tabs"));
     const enabled = new Set(effectiveTabs(hubTabsBySite[site] ?? null));
     for (const t of HUB_TABS) {
@@ -493,7 +498,7 @@ export async function renderOrg(
     // cascade customisation: the deepest level that may accept a cascaded
     // priority with its own wording (Accept & customise); below it,
     // cascades are adopted as-is — saved on change, like the hub tabs
-    const cascRow = el("div", "app-site-tabs app-site-cascade");
+    const cascRow = helpName("set.org.cascade", el("div", "app-site-tabs app-site-cascade"));
     cascRow.appendChild(el("span", "app-site-tabs-label", "Cascade customisation"));
     const cascSel = el("select", "app-input app-site-cascade-sel") as HTMLSelectElement;
     const cascCur = parseSiteCascadeSettings(cascadeBySite[site] ?? "").customiseLevel;
@@ -532,7 +537,7 @@ export async function renderOrg(
       const deptKey = `${site}|${d.department}`;
       const deptOpen = !collapsedDepts.has(deptKey);
       if (canEdit) {
-        const handle = el("span", "app-drag-handle", "⠿");
+        const handle = helpName("set.org.handle", el("span", "app-drag-handle", "⠿"));
         handle.title = "Drag to reorder";
         dh.appendChild(handle);
         draggableRow(dc, handle, `dept-${site}`, di, node.departments, redraw);
@@ -546,7 +551,7 @@ export async function renderOrg(
       );
       dh.appendChild(el("span", "app-dept-name", d.department));
       if (!deptOpen) dh.appendChild(el("span", "app-org-summary", `${d.areas.length} area${d.areas.length === 1 ? "" : "s"}`));
-      if (canEdit) dh.appendChild(held(editBtn("Rename department", () => renameDept(site, node, d, redraw)), places.isNew(orgRef("", site, d.department))));
+      if (canEdit) dh.appendChild(held(pencil("Rename department", () => renameDept(site, node, d, redraw)), places.isNew(orgRef("", site, d.department))));
       dh.appendChild(
         ownerChip(owners.departments[d.department], canEdit, { site, department: d.department }, (p) => {
           if (p) owners.departments[d.department] = p;
@@ -556,7 +561,7 @@ export async function renderOrg(
       );
       if (canEdit) {
         dh.appendChild(
-          held(removeBtn(() => {
+          held(cross(() => {
             // one that exists: what is there is counted, then moved or
             // archived. One added on this page and not saved just goes.
             if (!places.isNew(orgRef("", site, d.department))) return void places.remove(orgRef("", site, d.department));
@@ -580,13 +585,13 @@ export async function renderOrg(
       d.areas.forEach((a, ai) => {
         const ar = el("div", "app-area-row");
         if (canEdit) {
-          const handle = el("span", "app-drag-handle", "⠿");
+          const handle = helpName("set.org.handle", el("span", "app-drag-handle", "⠿"));
           handle.title = "Drag to reorder";
           ar.appendChild(handle);
           draggableRow(ar, handle, `area-${site}-${di}`, ai, d.areas, redraw);
         }
         ar.appendChild(el("span", "app-area-name", a));
-        if (canEdit) ar.appendChild(held(editBtn("Rename area", () => renameArea(site, d, ai, redraw)), places.isNew(orgRef("", site, d.department, a))));
+        if (canEdit) ar.appendChild(held(pencil("Rename area", () => renameArea(site, d, ai, redraw)), places.isNew(orgRef("", site, d.department, a))));
         ar.appendChild(
           ownerChip(owners.areas[`${d.department}/${a}`], canEdit, { site, department: d.department }, (p) => {
             const key = `${d.department}/${a}`;
@@ -597,7 +602,7 @@ export async function renderOrg(
         );
         if (canEdit) {
           ar.appendChild(
-            held(removeBtn(() => {
+            held(cross(() => {
               if (!places.isNew(orgRef("", site, d.department, a))) return void places.remove(orgRef("", site, d.department, a));
               d.areas = d.areas.filter((x) => x !== a);
               delete owners.areas[`${d.department}/${a}`];
@@ -658,7 +663,7 @@ export async function renderOrg(
         )
       );
       if (g.company !== "") {
-        if (isSuper) coHead.appendChild(held(editBtn("Rename company", () => renameCompanyFlow(g.company))));
+        if (isSuper) coHead.appendChild(held(pencil("Rename company", () => renameCompanyFlow(g.company))));
         coHead.appendChild(
           ownerChip(coOwners[g.company], isSuper, { site: "", department: "" }, (p) => {
             if (p) coOwners[g.company] = p;
@@ -716,7 +721,7 @@ export async function renderOrg(
     // stamp are found the old way until they are stamped here; the same
     // button repairs a stamp that has drifted.
     if (isSuper) {
-      const row = el("div", "app-org-stamps");
+      const row = helpName("set.org.stamps", el("div", "app-org-stamps"));
       const line = el("span", "app-settings-note", "Checking the organisation stamps on open actions…");
       const go = el("button", "app-btn", "Re-stamp actions") as HTMLButtonElement;
       go.type = "button";
@@ -750,7 +755,7 @@ export async function renderOrg(
       count();
     }
     if (isSuper && archived.length > 0) {
-      const box = el("details", "app-org-archived") as HTMLDetailsElement;
+      const box = helpName("set.org.archived", el("details", "app-org-archived") as HTMLDetailsElement);
       box.appendChild(el("summary", undefined, `Archived sites (${archived.length})`));
       for (const site of archived) {
         const row = el("div", "app-org-archived-row");

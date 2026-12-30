@@ -14,6 +14,7 @@ import { openMenu } from "../menu";
 import { nextFlagTarget } from "./flag";
 import { openInitiativeBoard } from "./openBoard";
 import { isProblem, problemOrg } from "./model";
+import { helpName } from "../help/help";
 
 type Who = { whoId: string; who: string };
 
@@ -81,7 +82,7 @@ export function mountProblemTools(o: ProblemToolsMount): () => void {
     const flag = p.flag;
     const next = nextFlagTarget(i);
     if (o.canEdit) {
-      if (!flag && next) o.tools.appendChild(link("⚑ Flag for support", "app-btn app-pb-flagbtn", () => void flagUp(false), `Ask ${orgName(next)} for support. It sees this problem on its own list.`));
+      if (!flag && next) o.tools.appendChild(helpName("card.problems.edit.flag", link("⚑ Flag for support", "app-btn app-pb-flagbtn", () => void flagUp(false), `Ask ${orgName(next)} for support. It sees this problem on its own list.`)));
       // secondary actions behind ⋮: assigning down (a team's problem has
       // nowhere lower to go), and the top rung of the ladder
       const more = link("⋮", "app-link app-pb-more", () =>
@@ -128,12 +129,12 @@ export function mountProblemTools(o: ProblemToolsMount): () => void {
       );
       more.title = "More about this problem";
       more.setAttribute("aria-label", "More about this problem");
-      o.tools.appendChild(more);
+      o.tools.appendChild(helpName("card.problems.edit.more", more));
     }
     if (!flag) return;
     // ---- the flag line ------------------------------------------------------
     const last = flag.steps[flag.steps.length - 1];
-    const line = el("div", "app-pb-flagline");
+    const line = helpName("card.problems.edit.flagged", el("div", "app-pb-flagline"));
     line.append(el("span", "app-pb-flagmark", "⚑"), el("span", "app-pb-flagto", `Flagged to ${flag.steps.map((s) => orgName(orgFromKey(s.org))).join(" › ")}`), el("span", "app-pb-flagnote", flag.note));
     const acks = el("span", "app-pb-flagack", flag.steps.map((s) => `${flag.steps.length > 1 ? `${orgName(orgFromKey(s.org))}: ` : ""}${s.ack ? `acknowledged by ${s.ack.who || "someone"}${day(s.ack.at) !== "" ? `, ${day(s.ack.at)}` : ""}` : "not yet acknowledged"}`).join(" · "));
     line.appendChild(acks);
@@ -143,8 +144,8 @@ export function mountProblemTools(o: ProblemToolsMount): () => void {
     const btns = el("div", "app-pb-flagbtns");
     if (here && here.ack === null) btns.appendChild(link("Acknowledge", "app-btn", () => act((m, now) => m.acknowledgeFlag(now, here.org, o.actor)), "Say this level has seen it"));
     // the level it has reached decides whether it needs the one above
-    if (next && here && here.org === last.org) btns.appendChild(link(`Flag onward to ${orgName(next)}`, "app-link", () => void flagUp(true)));
-    btns.appendChild(link("Clear flag", "app-link", () => act((m, now) => m.clearProblemFlag(now, o.actor)), "The support is no longer needed, or has been given"));
+    if (next && here && here.org === last.org) btns.appendChild(helpName("card.problems.edit.onward", link(`Flag onward to ${orgName(next)}`, "app-link", () => void flagUp(true))));
+    btns.appendChild(helpName("card.problems.edit.clear", link("Clear flag", "app-link", () => act((m, now) => m.clearProblemFlag(now, o.actor)), "The support is no longer needed, or has been given")));
     o.strip.appendChild(btns);
   };
   paint();

@@ -8,6 +8,8 @@
 import { el, clear } from "../../../shared/ui/dom";
 import { DocLibrary } from "./docsStore";
 import { DOC_LINK_GROUP, DOC_LINK_RELS, DocLink, parseDocLinks, serializeDocLinks } from "./model";
+// help callouts (docs/help-callouts-plan-2026-12-17.md): the words are in docs/help/documents.md
+import { helpName } from "../help/help";
 import { DocSearchOpts, buildDocSearch } from "./docSearch";
 import { visibleLinks, withHiddenLinks } from "./uatLibraries";
 
@@ -59,7 +61,7 @@ export function buildLinksEditor(opts: LinksEditorOpts): LinksEditor {
   const stored: DocLink[] = parsed ?? [];
   const links: DocLink[] = visibleLinks(stored);
   let changed = false;
-  const listBox = el("div", "app-docs-linksbox");
+  const listBox = helpName("doc.properties.links", el("div", "app-docs-linksbox"));
   root.appendChild(listBox);
 
   const paint = () => {
@@ -101,7 +103,7 @@ export function buildLinksEditor(opts: LinksEditorOpts): LinksEditor {
   addBtn.type = "button";
   const addArea = el("div", "app-docs-linkaddarea");
   addArea.style.display = "none";
-  root.append(addBtn, addArea);
+  root.append(helpName("doc.properties.link", addBtn), addArea);
   let rel: DocLink["rel"] = "peer";
 
   const relLabel = el("div", "app-field-label", "Relationship");

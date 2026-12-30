@@ -25,6 +25,11 @@ import { todayIso } from "../../../shared/schema/id";
 import { OrgRef, orgName, orgPath } from "../../../shared/schema/orgAddress";
 import { allBeneath, everSent, keyWithin, reachOf, signedCount, SiteTree } from "./marks";
 import { dueFollowingStarts, hasStarted, isEnded, isRunning, Message, messageErrors, newMessage, Who, wordsChanged, writtenAt } from "./model";
+import CARD_SHAPES from "../help/shapes/card.generated.json";
+import { helpShapes } from "../help/dot";
+import { helpButton, helpName } from "../help/help";
+
+helpShapes(CARD_SHAPES);
 
 export interface MessageDialogOpts {
   /** The message to open (a list's copy is enough); absent = a new one. */
@@ -129,7 +134,7 @@ export function openMessageDialog(o: MessageDialogOpts): void {
     else if (!isNew && !running) sub.textContent += " · past";
     else if (!isNew && !hasStarted(m, today)) sub.textContent += ` · starts ${niceDay(m.starts)}`;
     const tools = el("div", "app-pb-headtools");
-    head.append(title, sub, tools);
+    head.append(title, sub, tools, helpButton("card.messages.edit", dlg));
     dlg.appendChild(head);
     const body = el("div", "app-cp-modal-body app-pb-body");
     dlg.appendChild(body);
@@ -175,12 +180,12 @@ export function openMessageDialog(o: MessageDialogOpts): void {
     const dates = el("div", "app-pb-pair");
     if (editable) {
       left.append(field("Message", line, true), field("Details", details));
-      dates.append(field("Starts", starts, true), field("Due", due, true));
+      dates.append(helpName("card.messages.edit.starts", field("Starts", starts, true)), helpName("card.messages.edit.due", field("Due", due, true)));
     } else {
       // read, not edited: the words as words
       const words = el("div", "app-msg-words" + (m.details === "" ? " app-cp-muted" : ""), m.details === "" ? "No details." : m.details);
       left.appendChild(field("Details", words));
-      dates.append(field("Starts", el("div", "app-msg-read", niceDay(m.starts))), field("Due", el("div", "app-msg-read", niceDay(m.due))));
+      dates.append(helpName("card.messages.edit.starts", field("Starts", el("div", "app-msg-read", niceDay(m.starts)))), helpName("card.messages.edit.due", field("Due", el("div", "app-msg-read", niceDay(m.due)))));
     }
     right.appendChild(dates);
     const attach = el("div", "app-msg-attach");
@@ -310,6 +315,7 @@ export function openMessageDialog(o: MessageDialogOpts): void {
     // plain one beside Save where the message can be changed
     for (const who of o.signAs ?? []) {
       const b = el("button", editable ? "app-btn" : "app-btn app-btn-primary", `Sign off for ${who.label}`) as HTMLButtonElement;
+      helpName("card.messages.edit.sign", b);
       b.type = "button";
       b.title = "Delivered to our people";
       b.addEventListener("click", () => {
@@ -346,7 +352,7 @@ export function openMessageDialog(o: MessageDialogOpts): void {
           const here = home || [...reach.keys()].some((key) => keyWithin(key, o.org));
           if (!beneath || !here) return;
           if (isNew) {
-            const both = el("button", "app-btn", "Add and send down…") as HTMLButtonElement;
+            const both = helpName("card.messages.edit.both", el("button", "app-btn", "Add and send down…") as HTMLButtonElement);
             both.type = "button";
             both.disabled = save.disabled;
             const follow = () => (both.disabled = save.disabled);
@@ -359,7 +365,7 @@ export function openMessageDialog(o: MessageDialogOpts): void {
             foot.insertBefore(both, save);
             return;
           }
-          const send = el("button", "app-btn app-msg-sendbtn", "Send down…") as HTMLButtonElement;
+          const send = helpName("card.messages.edit.send", el("button", "app-btn app-msg-sendbtn", "Send down…") as HTMLButtonElement);
           send.type = "button";
           send.title = `Send it to organisations beneath ${orgName(o.org)}`;
           send.addEventListener("click", () => {
@@ -384,7 +390,7 @@ export function openMessageDialog(o: MessageDialogOpts): void {
 
     // ---- behind ⋮: ending it, bringing it back, deleting it --------------------
     if (!isNew && o.canEdit && home) {
-      const more = el("button", "app-link app-pb-more", "⋮") as HTMLButtonElement;
+      const more = helpName("card.messages.edit.more", el("button", "app-link app-pb-more", "⋮") as HTMLButtonElement);
       more.type = "button";
       more.title = "More";
       more.setAttribute("aria-label", "More about this message");

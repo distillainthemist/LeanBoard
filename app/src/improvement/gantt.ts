@@ -400,7 +400,7 @@ export function mountGantt(opts: GanttOpts): () => void {
     // toolbar
     const bar = el("div", "app-gx-bar");
     if (!opts.hideViewSwitch) {
-      const viewSeg = el("div", "app-docs-seg");
+      const viewSeg = helpName("card.gantt.views", el("div", "app-docs-seg"));
       for (const [v, l] of [["list", "List"], ["gantt", "Gantt"]] as const) {
         const b = el("button", "app-docs-segbtn" + (view === v ? " app-docs-segbtn-on" : ""), l) as HTMLButtonElement;
         b.type = "button";
@@ -429,7 +429,7 @@ export function mountGantt(opts: GanttOpts): () => void {
       const people = new Map<string, string>();
       for (const a of opts.actions) for (const x of a.assignees) if (x.whoId !== "") people.set(x.whoId, x.who);
       if (people.size > 0) {
-        const sel = el("select", "app-input app-gx-sel") as HTMLSelectElement;
+        const sel = helpName("card.gantt.who", el("select", "app-input app-gx-sel") as HTMLSelectElement);
         const all = el("option", "", "All assignees") as HTMLOptionElement;
         all.value = "";
         sel.appendChild(all);
@@ -448,7 +448,7 @@ export function mountGantt(opts: GanttOpts): () => void {
     }
     // show completed: a standing toggle on the bar (was a hidden ⋮ item);
     // absent when the host's own switch governs
-    const tog = el("label", "app-gx-toggle");
+    const tog = helpName("card.gantt.completed", el("label", "app-gx-toggle"));
     if (controlled) tog.style.display = "none";
     const sw = el("button", "app-tw-toggle" + (showCompleted ? " app-tw-toggle-on" : "")) as HTMLButtonElement;
     sw.type = "button";
@@ -748,7 +748,7 @@ export function mountGantt(opts: GanttOpts): () => void {
         // §2.2: no start date → a diamond on the due date
         const x = xOf(a.due);
         if (x !== null && x >= -dayW && x <= width) {
-          const dia = el("div", "app-gx-diamond");
+          const dia = helpName("card.gantt.diamond", el("div", "app-gx-diamond"));
           dia.style.left = `${x + dayW / 2}px`;
           dia.style.background = col;
           dia.title = `${titleOf(a)} — no start date. Set one to show this as a bar.`;
@@ -764,7 +764,7 @@ export function mountGantt(opts: GanttOpts): () => void {
       const x2 = xOf(a.due);
       if (x1 === null || x2 === null) return r;
       if (x2 < 0 || x1 > width) return r;
-      const barEl = el("div", "app-gx-actionbar" + (selected === a.id ? " app-gx-bar-sel" : ""));
+      const barEl = helpName("card.gantt.bar", helpName("card.actions.bar", el("div", "app-gx-actionbar" + (selected === a.id ? " app-gx-bar-sel" : ""))));
       const left = Math.max(-4, x1);
       barEl.style.left = `${left}px`;
       barEl.style.width = `${Math.max(minBar, Math.min(width + 4, x2 + dayW) - left)}px`;
@@ -865,7 +865,7 @@ export function mountGantt(opts: GanttOpts): () => void {
       const x1 = xOf(starts.reduce((m, d) => (d < m ? d : m)));
       const x2 = xOf(dues.reduce((m, d) => (d > m ? d : m)));
       if (x1 === null || x2 === null || x2 < 0 || x1 > width) return;
-      const sum = el("div", "app-gx-summary");
+      const sum = helpName("card.gantt.summary", el("div", "app-gx-summary"));
       const left = Math.max(-4, x1);
       sum.style.left = `${left}px`;
       sum.style.width = `${Math.max(minBar, Math.min(width + 4, x2 + dayW) - left)}px`;
@@ -939,7 +939,7 @@ export function mountGantt(opts: GanttOpts): () => void {
       const drawOrgGroup = (g: OrgGroup) => {
         const open = expanded.has(g.id);
         const gr = el("div", "app-gx-row app-gx-grouprow");
-        const label = el("div", "app-gx-label app-gx-grouplabel");
+        const label = helpName("card.gantt.initiative", el("div", "app-gx-label app-gx-grouplabel"));
         label.style.borderLeft = `3px solid ${(g.i ? opts.edgeColour?.(g.i) : undefined) ?? opts.palette.neutral ?? "#9a948a"}`;
         const caret = el("span", "app-gx-caret", open ? "▾" : "▸");
         label.append(caret, el("span", "app-gx-group-name", g.title));
@@ -1006,7 +1006,7 @@ export function mountGantt(opts: GanttOpts): () => void {
           const key = `pri:${pg.id}`;
           const open = !collapsed.has(key);
           const hr = el("div", "app-gx-row app-gx-grouprow app-gx-prirow");
-          const label = el("div", "app-gx-label app-gx-grouplabel app-gx-prilabel");
+          const label = helpName("card.gantt.priority", el("div", "app-gx-label app-gx-grouplabel app-gx-prilabel"));
           label.append(el("span", "app-gx-caret", open ? "▾" : "▸"), el("span", "app-gx-group-name", pg.title), el("span", "app-gx-group-count", `· ${mine.length}`));
           label.title = pg.title;
           label.style.cursor = "pointer";
@@ -1024,7 +1024,7 @@ export function mountGantt(opts: GanttOpts): () => void {
     }
 
     // legend (§2.2)
-    const legend = el("div", "app-gx-legend");
+    const legend = helpName("card.gantt.key", el("div", "app-gx-legend"));
     const key = (label: string, paint: (sw: HTMLElement) => void) => {
       const k = el("span", "app-gx-key");
       const sw = el("span", "app-gx-swatch");

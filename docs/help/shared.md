@@ -222,3 +222,71 @@ covers: screens/board.ts
 ### shared.board.card — A card
 at: top
 Each card holds one part of the work. Press it to open it.
+
+## shared.cardscreen — A card's own screen
+covers: screens/cardEditor.ts
+
+> The frame round every card, whatever its kind: each card's surface
+> ends with "### use shared.cardframe".
+
+### shared.cardframe.tabs — The board's cards
+These tabs are the cards of this board, in their running order. Press one to go to it.
+
+### shared.cardframe.hidden — {label}
+This menu holds the cards that do not fit in the row of tabs.
+
+### shared.cardframe.step — Previous and next
+The bars at the sides go to the card before and the card after.
+
+### shared.cardframe.here — Who else is here
+These initials are the people who have this card open now. They turn grey after a minute with no activity.
+
+### shared.cardframe.present — {label}
+Press this to fill the whole screen in a meeting. Press it again to go back.
+
+### shared.cardframe.back — {label}
+Press this to go back to the whole board.
+
+### shared.cardframe.action — {label}
+Press this to raise an action from this card. It also lists the actions the card already has.
+
+### shared.cardframe.prompts — The ⓘ
+Press this to read the guidance that whoever set up the card wrote for it.
+
+### shared.cardframe.more — The card's ⋮
+This menu holds the card's other commands.
+
+## shared.actionforms — The fields of an action
+covers: shared/ui/actionUi.ts
+
+> `buildActionForm`: the action popup, and the popups of cards that
+> raise an action with what they add (a cause, a risk, a pin).
+
+### shared.actionform.action — {label}
+This says what someone will do. Lists and cards show the action by these words.
+
+### shared.actionform.who — {label}
+These people must do the action. When there are several, each has a part, and the action closes when every part is complete.
+
+### shared.actionform.who.search — The search
+at: left
+Type a name here to find anyone in the app. An admin can also add people from the company directory.
+
+### shared.actionform.who.part — A person's part
+at: left
+Each circle is one person's part. Press it when that person has finished.
+
+### shared.actionform.cascade — {label}
+Press this to add everyone who reports to a leader. Each person then has a part to complete.
+
+### shared.actionform.support — Support
+These people help with the action. It shows in their own list under Supporting, and they have no part to complete.
+
+### shared.actionform.start — {label}
+This is the day the work begins. On a Gantt, the action's bar starts here.
+
+### shared.actionform.due — {label}
+After this day the action counts as late. A move to a later day can ask you for a reason.
+
+### shared.actionform.quick — Quick due dates
+Press a day here to fill in Due. Next meeting shows only on the board of a meeting.

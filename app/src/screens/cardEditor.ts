@@ -7,6 +7,8 @@
 // no document row — the actions table IS their data.
 
 import { cardLabel } from "../../../controls/CardSettings/registry";
+import { cardHelp } from "../cardHelp";
+import { helpName } from "../help/help";
 import { paletteMap, titleStripColor } from "../../../shared/palette";
 import { assigneePeople } from "../../../shared/schema/people";
 import { parseMeetingInfo } from "../../../shared/schema/meeting";
@@ -275,6 +277,10 @@ export function mountCardEditor(
         ? `#/board/${boardId}/${encodeURIComponent(meetingAt(instance))}`
         : `#/board/${boardId}`;
 
+    // the top bar is not on show here, so the card carries its own "?"
+    const helpMark = cardHelp(slot.cardType, wrap);
+    const helpOwn = helpMark !== null ? [helpMark] : [];
+
     // non-walk flavours (standard content, overlay, single-card board)
     // keep the classic toolbar; the walk view has no redundant top bar
     if (!walk) {
@@ -306,6 +312,7 @@ export function mountCardEditor(
           });
         });
       }
+      bar.append(...helpOwn);
       wrap.appendChild(bar);
     }
 
@@ -478,6 +485,7 @@ export function mountCardEditor(
       const rail = (slot: (typeof sequence)[number] | null, dir: "prev" | "next") => {
         // glyph + caption + aria — never a bare chevron (review Phase 3.5)
         const arrow = el("a", `app-card-arrow`) as HTMLAnchorElement;
+        if (slot) helpName("shared.cardframe.step", arrow);
         arrow.appendChild(el("span", "app-card-arrow-glyph", dir === "prev" ? "‹" : "›"));
         arrow.appendChild(el("span", "app-card-arrow-cap", dir === "prev" ? "PREV" : "NEXT"));
         if (slot) {
@@ -499,7 +507,7 @@ export function mountCardEditor(
         return arrow;
       };
       const head = el("div", "app-card-head");
-      const strip = el("div", "app-card-tabs");
+      const strip = helpName("shared.cardframe.tabs", el("div", "app-card-tabs"));
       // windowed, never scrolling: on big boards the cards around the
       // current one (± 3) show their titles; the rest compress to their
       // order number (still clickable, full title on hover)
@@ -544,6 +552,7 @@ export function mountCardEditor(
           `＋ ${hiddenSlots.length} more ▾`
         ) as HTMLButtonElement;
         more.type = "button";
+        helpName("shared.cardframe.hidden", more);
         more.setAttribute("aria-haspopup", "menu");
         more.setAttribute("aria-expanded", "false");
         // the shared menu (issue review 2026-12-02, issue 2): placed by
@@ -572,6 +581,7 @@ export function mountCardEditor(
       }
       const backBtn = el("a", "app-btn app-card-back", "‹ Back to board") as HTMLAnchorElement;
       backBtn.href = backHref;
+      helpName("shared.cardframe.back", backBtn);
       backBtn.title = "Back to the board";
 
       // title line above the tabs: meeting name + occurrence details on
@@ -615,6 +625,7 @@ export function mountCardEditor(
         document.fullscreenElement !== null ? "✕ Exit present" : "▶ Present"
       ) as HTMLButtonElement;
       present.type = "button";
+      helpName("shared.cardframe.present", present);
       present.title = "Full screen for the meeting";
       const paintPresent = () => {
         present.textContent = document.fullscreenElement !== null ? "✕ Exit present" : "▶ Present";
@@ -625,7 +636,7 @@ export function mountCardEditor(
       });
       document.addEventListener("fullscreenchange", paintPresent);
       cleanups.push(() => document.removeEventListener("fullscreenchange", paintPresent));
-      titleRow.append(el("span", "app-bar-gap"), present, saved, backBtn);
+      titleRow.append(el("span", "app-bar-gap"), ...helpOwn, present, saved, backBtn);
       wrap.insertBefore(titleRow, walkRow);
 
       head.appendChild(strip);
@@ -665,7 +676,7 @@ export function mountCardEditor(
       liveSaved = live.saved;
       // marks and readings, and actions, wherever this window wrote them
       cleanups.push(whenWritten([READINGS_TOPIC, "actions"], live.saved));
-      saved.before(live.box);
+      saved.before(helpName("shared.cardframe.here", live.box));
       cleanups.push(live.stop);
     }
     // one save of the document at a time, the newest always the last, and
@@ -714,6 +725,7 @@ export function mountCardEditor(
         const btn = el("button", "ltk-titlebar-btn", "＋ Action") as HTMLButtonElement;
         btn.type = "button";
         btn.title = "Raise or manage an action linked to this card";
+        helpName("shared.cardframe.action", btn);
         btn.addEventListener("click", (e) => {
           e.stopPropagation();
           openActionManager({

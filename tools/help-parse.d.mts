@@ -17,11 +17,14 @@ export interface ParsedHelpUse {
 export interface ParsedHelpSurface {
   id: string;
   title: string;
+  allow?: string[];
   covers: string[];
   callouts: (ParsedHelpCallout | ParsedHelpUse)[];
 }
 export interface ParsedHelp {
   prefix: string;
+  /** Avoided words this file may use: names on its own screens. */
+  allow?: string[];
   surfaces: ParsedHelpSurface[];
   errors: string[];
 }
@@ -54,5 +57,5 @@ export const LIMITS: { sentences: number; titleWords: number; instructionWords: 
 export function sentencesOf(text: string): string[];
 export function wordsOf(sentence: string): string[];
 export function isInstruction(sentence: string): boolean;
-export function styleFaults(callout: { title: string; text: string }): StyleFault[];
+export function styleFaults(callout: { title: string; text: string }, allow?: string[]): StyleFault[];
 export function styleReport(surfaces: ParsedHelpSurface[]): { total: number; passing: number; share: number; faults: (StyleFault & { id: string })[] };

@@ -8,6 +8,7 @@ import { applyThemeVars, defaultTheme, textOn, Theme } from "../../shared/tokens
 import { LTK_BASE_CSS } from "../../shared/ui/baseCss";
 import { copyText } from "../../shared/ui/clipboard";
 import { clear, el, ensureStylesheet } from "../../shared/ui/dom";
+import { helpName } from "../../shared/ui/helpName";
 import { parsePrompts, Prompts, renderGhost, renderTitleBar } from "../../shared/ui/chrome";
 import { todayIso } from "../../shared/schema/id";
 import { MeetingInfo } from "../../shared/schema/meeting";
@@ -234,7 +235,7 @@ export class MeetingSchedulerView {
 
   /** The ad-hoc date/time strip, opened from the pane menu. */
   private renderAdhocAdder(body: HTMLElement): void {
-    const wrap = el("div", "ltk-ms-adhocadd");
+    const wrap = helpName("board.meeting.adhoc", el("div", "ltk-ms-adhocadd"));
     body.appendChild(wrap);
     wrap.appendChild(el("span", "ltk-ms-adhoclabel", "Ad-hoc meeting"));
     const date = el("input", "ltk-ms-adhocfield") as HTMLInputElement;
@@ -421,7 +422,7 @@ export class MeetingSchedulerView {
 
     // crew filter strip — the viewer's crew by default, one tap for all
     if (this.crewFilterAvailable()) {
-      const strip = el("div", "ltk-ms-crewfilter");
+      const strip = helpName("board.meeting.shifts", el("div", "ltk-ms-crewfilter"));
       strip.appendChild(
         el(
           "span",
@@ -471,7 +472,7 @@ export class MeetingSchedulerView {
     const info = this.meetingInfo;
     if (!info) return;
 
-    const strip = el("div", "ltk-ms-meta");
+    const strip = helpName("board.meeting.about", el("div", "ltk-ms-meta"));
     const bits: string[] = [];
     if (info.owner) bits.push(`Owner ${info.owner.who}`);
     const org = [info.org.site, info.org.department, info.org.area]
@@ -499,7 +500,7 @@ export class MeetingSchedulerView {
       about.appendChild(el("div", "ltk-ms-about-purpose", info.purpose));
     }
     if (info.participants.length > 0) {
-      const people = el("div", "ltk-ms-about-people");
+      const people = helpName("board.meeting.people", el("div", "ltk-ms-about-people"));
       for (const p of info.participants) {
         const chip = el("span", "ltk-ms-person", p.who);
         if (p.crew !== "") {
@@ -533,7 +534,7 @@ export class MeetingSchedulerView {
   }
 
   private renderRow(inst: MeetingInstance, today: string): HTMLElement {
-    const row = el("div", "ltk-ms-row");
+    const row = helpName("board.meeting.row", el("div", "ltk-ms-row"));
     if (inst.date === today) row.classList.add("ltk-ms-today");
     if (this.isSelected(inst)) row.classList.add("ltk-ms-selected");
     // content column on the left; the row control rides the right edge
@@ -568,7 +569,7 @@ export class MeetingSchedulerView {
     }
 
     if (inst.crew !== "") {
-      const badge = el("span", "ltk-ms-crew", inst.crew);
+      const badge = helpName("board.meeting.row.crew", el("span", "ltk-ms-crew", inst.crew));
       const c = this.crewColor(inst.crew);
       badge.style.background = c;
       badge.style.color = textOn(c);
@@ -576,7 +577,7 @@ export class MeetingSchedulerView {
     }
 
     if (inst.topic !== "") {
-      const topic = el("span", "ltk-ms-topic", inst.topic);
+      const topic = helpName("board.meeting.row.topic", el("span", "ltk-ms-topic", inst.topic));
       topic.title = "This occurrence's rotation topic";
       main.appendChild(topic);
     }
@@ -587,7 +588,7 @@ export class MeetingSchedulerView {
       main.appendChild(move);
     }
 
-    const status = el("span", "ltk-ms-status");
+    const status = helpName("board.meeting.row.status", el("span", "ltk-ms-status"));
     if (inst.status === "existing") {
       status.classList.add("ltk-ms-status-existing");
       status.textContent = "● Recorded";
@@ -602,7 +603,7 @@ export class MeetingSchedulerView {
     main.appendChild(status);
     if (inst.closed) {
       // the word travels with the glyph — never colour or icon alone
-      const lock = el("span", "ltk-ms-lock", "🔒 Locked");
+      const lock = helpName("board.meeting.row.lock", el("span", "ltk-ms-lock", "🔒 Locked"));
       lock.title = "Closed — read only (⋮ → Edit meeting to change it)";
       main.appendChild(lock);
     }
@@ -646,7 +647,7 @@ export class MeetingSchedulerView {
     if (!this.readOnly) {
       if (inst.recordId === "" && inst.status === "planned" && this.cb.onCreate) {
         // a labelled Start button, not a bare glyph (Phase 2.5)
-        const add = el("button", "ltk-ms-lead ltk-ms-start", "Start") as HTMLButtonElement;
+        const add = helpName("board.meeting.row.start", el("button", "ltk-ms-lead ltk-ms-start", "Start") as HTMLButtonElement);
         add.type = "button";
         add.title = "Create this meeting's record";
         add.addEventListener("click", (e) => {
@@ -655,7 +656,7 @@ export class MeetingSchedulerView {
         });
         row.appendChild(add);
       } else if (inst.recordId !== "" && this.cb.onMenu) {
-        const kebab = el("button", "ltk-ms-lead", "⋮") as HTMLButtonElement;
+        const kebab = helpName("board.meeting.row.menu", el("button", "ltk-ms-lead", "⋮") as HTMLButtonElement);
         kebab.type = "button";
         kebab.title = "Meeting record options";
         kebab.addEventListener("click", (e) => {

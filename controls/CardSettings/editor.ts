@@ -16,12 +16,14 @@ import { LTK_BASE_CSS } from "../../shared/ui/baseCss";
 import { clear, el, ensureStylesheet } from "../../shared/ui/dom";
 import { parsePrompts, Prompts, renderTitleBar } from "../../shared/ui/chrome";
 import { checkItem, sectionLabel, selectInput } from "../../shared/ui/dialog";
+import { helpId, helpName, helpPut } from "../../shared/ui/helpName";
 import {
   CARD_GROUPS,
   CARDS,
   cardSpec,
   COMMON_FIELDS,
   DataPolicy,
+  FieldSpec,
   LINK_SOURCE_EXCLUDED,
   policyOnPick,
   THEME_FIELDS,
@@ -351,6 +353,9 @@ export class CardSettingsEditor {
       },
     };
 
+    /** A setting's row, under its name for the help callouts. */
+    const row = (f: FieldSpec, get: () => unknown, set: (v: unknown) => void): HTMLElement => helpPut(f.callout, renderField(f, get, set, host));
+
     // ---- the tabs' contents ----
 
     /** Common: identity and presentation, plus what each new meeting starts
@@ -359,57 +364,56 @@ export class CardSettingsEditor {
       const [titleSpec, subtitleSpec, promptsSpec, roSpec] = COMMON_FIELDS;
       const grid = el("div", "ltk-cs-grid");
       grid.appendChild(
-        renderField(
+        row(
           titleSpec,
           () => this.draft.title,
           (v) => {
             this.draft.title = typeof v === "string" ? v : "";
-          },
-          host
+          }
         )
       );
       grid.appendChild(
-        renderField(
+        row(
           subtitleSpec,
           () => this.draft.subtitle,
           (v) => {
             this.draft.subtitle = typeof v === "string" ? v : "";
-          },
-          host
+          }
         )
       );
       // the title strip sits beside the title it colours
       for (const f of THEME_FIELDS) {
         const key = f.key as keyof ThemeDraft;
         grid.appendChild(
-          renderField(
+          row(
             f,
             () => this.draft.theme[key],
             (v) => {
               this.draft.theme[key] = typeof v === "string" ? v : "";
-            },
-            host
+            }
           )
         );
       }
       grid.appendChild(
-        renderPromptsField(
-          promptsSpec,
-          () => this.draft.prompts,
-          (v) => {
-            this.draft.prompts = v;
-          },
-          host
+        helpPut(
+          promptsSpec.callout,
+          renderPromptsField(
+            promptsSpec,
+            () => this.draft.prompts,
+            (v) => {
+              this.draft.prompts = v;
+            },
+            host
+          )
         )
       );
       grid.appendChild(
-        renderField(
+        row(
           roSpec,
           () => this.draft.readOnly,
           (v) => {
             this.draft.readOnly = v === true;
-          },
-          host
+          }
         )
       );
       sec.appendChild(grid);
@@ -436,14 +440,13 @@ export class CardSettingsEditor {
       const cfgGrid = el("div", "ltk-cs-grid");
       for (const f of spec.config) {
         cfgGrid.appendChild(
-          renderField(
+          row(
             f,
             () => this.draft.config[f.key],
             (v) => {
               if (v === undefined) delete this.draft.config[f.key];
               else this.draft.config[f.key] = v;
-            },
-            host
+            }
           )
         );
       }
@@ -475,7 +478,7 @@ export class CardSettingsEditor {
     }
     if (!tabs.some((t) => t.name === this.tab)) this.tab = tabs[0].name;
 
-    const bar = el("div", "ltk-cs-tabs");
+    const bar = helpName("design.card.tabs", el("div", "ltk-cs-tabs"));
     const pane = el("div", "ltk-cs-tabbody");
     for (const t of tabs) {
       const btn = el(
@@ -518,8 +521,8 @@ export class CardSettingsEditor {
   }
 
   /** One labelled control in the pane's own field styling, explanation on ⓘ. */
-  private field(label: string, control: HTMLElement, help?: string): HTMLElement {
-    const field = el("div", "ltk-cs-field");
+  private field(callout: string, label: string, control: HTMLElement, help?: string): HTMLElement {
+    const field = helpPut(callout, el("div", "ltk-cs-field"));
     field.append(labelRow(label, help), control);
     return field;
   }
@@ -551,6 +554,7 @@ export class CardSettingsEditor {
       });
       grid.appendChild(
         this.field(
+          helpId("design.card.from"),
           "Actions from board",
           src,
           "Rolls up every action on the chosen board. Leave it on This board to show only this board's own actions."
@@ -587,6 +591,7 @@ export class CardSettingsEditor {
     });
     grid.appendChild(
       this.field(
+        helpId("design.card.start"),
         "Each new meeting",
         policy,
         "What this card starts from when a meeting is created. Carry keeps a " +
@@ -623,7 +628,7 @@ export class CardSettingsEditor {
       this.render(); // repopulate the card picker
     });
     grid.appendChild(
-      this.field("Source board", srcBoard, "The board holding the card to show.")
+      this.field(helpId("design.card.link.board"), "Source board", srcBoard, "The board holding the card to show.")
     );
 
     const chosen = boards.find((ref) => ref.boardId === curBoard);
@@ -644,6 +649,7 @@ export class CardSettingsEditor {
     });
     grid.appendChild(
       this.field(
+        helpId("design.card.link.card"),
         "Source card",
         srcCard,
         "Shown live and read-only, with the source card's own settings. " +
@@ -705,7 +711,7 @@ export class CardSettingsEditor {
       sourceCardsOf(src.boardId).find((c) => c.cardId === src.cardId);
 
     sources.forEach((src, i) => {
-      const row = el("div", "ltk-cs-rollup-source");
+      const row = helpName("design.card.rollup.source", el("div", "ltk-cs-rollup-source"));
       const brd = selectInput(src.boardId, [
         { value: "", label: "Choose a board…" },
         ...boards.map((ref) => ({ value: ref.boardId, label: ref.name })),
@@ -809,7 +815,7 @@ export class CardSettingsEditor {
       chk.wrap.classList.toggle("ltk-check-on", on);
       chk.box.disabled = this.readOnly;
       chk.box.addEventListener("change", () => toggle(name, chk.box.checked));
-      const line = el("div", "ltk-cs-rollup-col");
+      const line = helpName("design.card.rollup.column", el("div", "ltk-cs-rollup-col"));
       line.appendChild(chk.wrap);
       if (isStale) {
         line.appendChild(el("span", "ltk-cs-rollup-warn", "⚠ no linked card has this column"));

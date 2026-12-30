@@ -8,6 +8,7 @@
 // the right is what a frontline person will get.
 
 import { clear, el } from "../../../../shared/ui/dom";
+import { helpId, helpName, helpPut } from "../../../../shared/ui/helpName";
 import { showLoading } from "../../loading";
 import { confirmRemoval, progressNote, promptConfirm, promptUnsaved } from "../../prompts";
 import { settingsSection } from "../../settingsSection";
@@ -212,14 +213,14 @@ export function mountInterfaces(body: HTMLElement, host: BuilderHost, ctx: Dirty
       if (groups.length > 1 || g.title === "Whole company") listBox.appendChild(el("div", "app-section", g.title));
       g.rows.forEach((d, i) => {
         const may = mayEditInterface(me, d);
-        const row = el("div", "app-fb-row");
+        const row = helpName("set.docui.row", el("div", "app-fb-row"));
         const words = el("div", "app-fb-rowwords");
         words.appendChild(el("div", "app-fb-rowname", d.name));
         const by = d.savedAt !== "" ? `Saved by ${d.savedBy !== "" ? d.savedBy : "someone"}, ${formatDayMonthYear(d.savedAt)}` : "";
         words.appendChild(el("div", "app-fb-rowsub", [stepsInWords(d), by].filter((x) => x !== "").join(" · ")));
         row.appendChild(words);
         const f = freshness(d);
-        row.appendChild(el("span", `app-fb-fresh app-fb-fresh-${f.kind}`, f.words));
+        row.appendChild(helpName("set.docui.fresh", el("span", `app-fb-fresh app-fb-fresh-${f.kind}`, f.words)));
         if (may) {
           const up = btn("↑", "app-btn app-fb-arrow");
           up.setAttribute("aria-label", `Move ${d.name} up`);
@@ -418,7 +419,7 @@ export function mountInterfaces(body: HTMLElement, host: BuilderHost, ctx: Dirty
     const top = el("div", "app-fb-top");
     const cols = el("div", "app-fb-cols");
     const form = el("div", "app-fb-form");
-    const prev = el("div", "app-fb-prev");
+    const prev = helpName("set.docui.preview", el("div", "app-fb-prev"));
     const frame = el("div", "app-fb-frame");
     cols.append(form, prev);
     root.append(top, cols);
@@ -684,11 +685,11 @@ export function mountInterfaces(body: HTMLElement, host: BuilderHost, ctx: Dirty
       back.addEventListener("click", () => void leave());
       const title = el("span", "app-fb-title", draft.name.trim() !== "" ? draft.name : "New interface");
       const f = saved !== null && !dirtyNow() ? freshness(saved) : { kind: "never" as const, words: saved === null ? "Not saved yet" : "Unsaved changes" };
-      const state = el("span", `app-fb-fresh app-fb-fresh-${f.kind}`, f.words);
-      const check = btn("Check", "app-btn");
+      const state = helpName("set.docui.fresh", el("span", `app-fb-fresh app-fb-fresh-${f.kind}`, f.words));
+      const check = helpName("set.docui.check", btn("Check", "app-btn"));
       check.disabled = draft.steps.length === 0 || draft.libraries.length === 0;
       check.addEventListener("click", () => void runCheck());
-      const link = btn("Link and QR code", "app-btn");
+      const link = helpName("set.docui.link", btn("Link and QR code", "app-btn"));
       link.addEventListener("click", () => openLinkDialog({ d: draft, picks: parseFieldHash(previewHash)?.picks ?? [], linkTo: host.linkTo, codeTo: host.codeTo, unsaved: saved === null }));
       // Save and Discard are the Settings bar's, as on every tab
       top.append(back, title, state, el("span", "app-bar-gap"), check, link);
@@ -696,7 +697,7 @@ export function mountInterfaces(body: HTMLElement, host: BuilderHost, ctx: Dirty
 
     // ---- the form ----------------------------------------------------------------
 
-    const section = (key: string, title: string, summary: string, build: (box: HTMLElement) => void) => {
+    const section = (key: string, title: string, summary: string, build: (box: HTMLElement) => void, help?: string) => {
       const wrap = el("div", `app-fb-sec${open === key ? " app-fb-sec-open" : ""}`);
       const head = btn("", "app-fb-sechead");
       head.setAttribute("aria-expanded", String(open === key));
@@ -706,7 +707,7 @@ export function mountInterfaces(body: HTMLElement, host: BuilderHost, ctx: Dirty
         editingPrefilter = "";
         paintForm();
       });
-      wrap.appendChild(head);
+      wrap.appendChild(helpPut(help, head));
       if (open === key) {
         const box = el("div", "app-fb-secbody");
         build(box);
@@ -864,7 +865,7 @@ export function mountInterfaces(body: HTMLElement, host: BuilderHost, ctx: Dirty
       if (!levels.some((l) => l.level === step.level)) lvlSel.appendChild(new Option(`Level ${step.level}`, String(step.level)));
       lvlSel.value = String(step.level);
       lvlSel.addEventListener("change", () => col && change(setStepColumn(draft, n, col, Number(lvlSel.value))));
-      pair.appendChild(field("Level", lvlSel));
+      pair.appendChild(helpName("set.docui.level", field("Level", lvlSel)));
       box.appendChild(pair);
       const heading = el("input", "app-input") as HTMLInputElement;
       heading.value = step.heading;
@@ -916,7 +917,7 @@ export function mountInterfaces(body: HTMLElement, host: BuilderHost, ctx: Dirty
           c.checked = true;
           c.addEventListener("change", () => term && change(tick(draft, n, term, false, all)));
           lab.append(c, document.createTextNode(` ${t.label}`));
-          const short = el("input", "app-input app-fb-short") as HTMLInputElement;
+          const short = helpName("set.docui.short", el("input", "app-input app-fb-short") as HTMLInputElement);
           short.value = t.short;
           short.maxLength = 40;
           short.placeholder = "Short name";
@@ -938,7 +939,7 @@ export function mountInterfaces(body: HTMLElement, host: BuilderHost, ctx: Dirty
       }
       box.appendChild(list);
 
-      const switches = el("div", "app-fb-switches");
+      const switches = helpName("set.docui.others", el("div", "app-fb-switches"));
       for (const [key, label] of [["all", "“All” tile"], ["other", "“Other” tile"]] as const) {
         const lab = el("label", "app-fb-val");
         const c = el("input", "") as HTMLInputElement;
@@ -1012,8 +1013,8 @@ export function mountInterfaces(body: HTMLElement, host: BuilderHost, ctx: Dirty
       paintCheck(form);
       section("details", "Details", draft.site !== "" ? draft.site : "Whole company", buildDetails);
       section("libraries", "Libraries", many(draft.libraries.length, "library", "libraries"), buildLibraries);
-      section("prefilters", "Pre-filters", draft.prefilters.length === 0 ? "None" : draft.prefilters.map((p) => p.picks.map((x) => x.label).join(", ")).join("; "), buildPrefilters);
-      draft.steps.forEach((s, n) => section(`step${n}`, `Step ${n + 1}: ${stepsInWords({ ...draft, steps: [s] })}`, `${many(s.tiles.length, "tile", "tiles")}${s.other ? ", Other" : ""}${s.all ? ", All" : ""}`, buildStep(n)));
+      section("prefilters", "Pre-filters", draft.prefilters.length === 0 ? "None" : draft.prefilters.map((p) => p.picks.map((x) => x.label).join(", ")).join("; "), buildPrefilters, helpId("set.docui.prefilter"));
+      draft.steps.forEach((s, n) => section(`step${n}`, `Step ${n + 1}: ${stepsInWords({ ...draft, steps: [s] })}`, `${many(s.tiles.length, "tile", "tiles")}${s.other ? ", Other" : ""}${s.all ? ", All" : ""}`, buildStep(n), helpId("set.docui.step")));
       if (draft.steps.length < MAX_STEPS && may) {
         const add = btn("Add a step", "app-btn app-fb-addstep");
         add.disabled = bctx.termColumns.length === 0;

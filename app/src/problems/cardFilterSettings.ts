@@ -19,6 +19,7 @@ import { parseImprovementSettings } from "../improvement/templateModel";
 import { categoriesOf, filtersSet, ProblemCategory, ProblemFilters, problemOrg } from "./model";
 
 import { matchesWho } from "../../../shared/schema/personMatch";
+import { helpName } from "../help/help";
 export interface ProblemFiltersMount {
   host: HTMLElement;
   boardId: string;
@@ -56,7 +57,7 @@ export function mountProblemFilters(o: ProblemFiltersMount): void {
     const head = el("div", "app-pb-filterhead");
     head.appendChild(el("div", "app-studio-section", "Problems shown"));
     if (filtersSet(f)) {
-      const all = el("button", "app-link", "Show everything") as HTMLButtonElement;
+      const all = helpName("design.card.problems.all", el("button", "app-link", "Show everything")) as HTMLButtonElement;
       all.type = "button";
       all.addEventListener("click", () => {
         f.categories = [];
@@ -73,7 +74,7 @@ export function mountProblemFilters(o: ProblemFiltersMount): void {
 
     // categories: none ticked = every category
     box.appendChild(label("Category"));
-    const cats = el("div", "app-pb-ticks");
+    const cats = helpName("design.card.problems.category", el("div", "app-pb-ticks"));
     for (const c of categories) {
       cats.appendChild(
         tick(c.retired ? `${c.label} (retired)` : c.label, f.categories.includes(c.key), (on) => {
@@ -85,7 +86,7 @@ export function mountProblemFilters(o: ProblemFiltersMount): void {
 
     // owners: chips, added by the app's one type-ahead
     box.appendChild(label("Owner"));
-    const owners = el("div", "app-pb-owners");
+    const owners = helpName("design.card.problems.owner", el("div", "app-pb-owners"));
     for (const id of f.owners) {
       const chip = el("span", "app-pb-chip", people.find((p) => p.whoId === id)?.who ?? "Someone");
       const x = el("button", "app-im-link-x", "\u00d7") as HTMLButtonElement;
@@ -122,21 +123,27 @@ export function mountProblemFilters(o: ProblemFiltersMount): void {
 
     const rest = el("div", "app-pb-ticks");
     rest.appendChild(
-      tick("Only problems raised here", f.raisedHere, (on) => {
-        f.raisedHere = on;
-      })
+      helpName(
+        "design.card.problems.here",
+        tick("Only problems raised here", f.raisedHere, (on) => {
+          f.raisedHere = on;
+        })
+      )
     );
     rest.appendChild(
-      tick("Only flagged problems", f.flagged, (on) => {
-        f.flagged = on;
-      })
+      helpName(
+        "design.card.problems.flagged",
+        tick("Only flagged problems", f.flagged, (on) => {
+          f.flagged = on;
+        })
+      )
     );
     box.appendChild(rest);
 
     // one team's, on a board several teams share
     if (teams.length > 0 || f.team !== "") {
       box.appendChild(label("Team"));
-      const sel = el("select", "app-input") as HTMLSelectElement;
+      const sel = helpName("design.card.problems.team", el("select", "app-input")) as HTMLSelectElement;
       const names = f.team !== "" && !teams.some((t) => t.toLowerCase() === f.team.toLowerCase()) ? [...teams, f.team] : teams;
       for (const t of ["", ...names]) {
         const opt = el("option", undefined, t === "" ? "Every team" : t) as HTMLOptionElement;

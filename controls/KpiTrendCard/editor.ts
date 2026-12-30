@@ -21,6 +21,7 @@ import { BucketCadence, bucketSpan, ChartSpan, defaultReadingDate, parseDay, spa
 import { selectInput } from "../../shared/ui/dialog";
 import { KPITREND_CSS } from "./styles";
 import { axisLabelLines } from "./tracking";
+import { helpName } from "../../shared/ui/helpName";
 
 /** The viewBox is MEASURED from the chart's box (card-responsiveness-
  *  review-2026-10-30, R2): one unit is one pixel, so tick and label text
@@ -325,6 +326,16 @@ export class KpiTrendEditor {
     return (usl !== null && value > usl) || (lsl !== null && value < lsl);
   }
 
+  // ---- help callouts: this chart is drawn on its own card and, many at
+  // once, in the Metrics card, so each part carries a name for each ----
+
+  private updateNamed<T extends Element>(b: T): T {
+    return helpName("card.trend.update", helpName("card.metrics.chart.update", b));
+  }
+  private dotNamed<T extends Element>(dot: T): T {
+    return helpName("card.trend.dot", helpName("card.metrics.chart.dot", dot));
+  }
+
   // ---- rendering ----
 
   private render(): void {
@@ -345,7 +356,7 @@ export class KpiTrendEditor {
     if (bar && !this.readOnly && this.cb.onGrid) {
       const slot = bar.querySelector(".ltk-titlebar-actions");
       if (slot) {
-        const g = el("button", "ltk-titlebar-btn", "Update values");
+        const g = this.updateNamed(el("button", "ltk-titlebar-btn", "Update values"));
         g.type = "button";
         g.title = "Enter plan, limits and actuals period by period";
         g.addEventListener("click", (e) => {
@@ -403,7 +414,7 @@ export class KpiTrendEditor {
     }
     const gridBtn = (): HTMLElement | null => {
       if (this.readOnly || !this.cb.onGrid || headBtn) return null;
-      const g = el("button", "ltk-kt-add ltk-kt-grid", "Update values…");
+      const g = this.updateNamed(el("button", "ltk-kt-add ltk-kt-grid", "Update values…"));
       g.type = "button";
       g.title = "Enter plan, limits and actuals period by period — the one place values are entered";
       g.addEventListener("click", () => this.cb.onGrid?.());
@@ -421,7 +432,7 @@ export class KpiTrendEditor {
 
     // no readout (Ben, 2026-09-15): the readings are labelled on the chart
     // and the plan line carries its own label like the limits
-    body.appendChild(this.renderChart());
+    body.appendChild(helpName("card.trend.chart", this.renderChart()));
 
     if (!this.readOnly) {
       const acts = el("div", "ltk-kt-acts");
@@ -449,10 +460,10 @@ export class KpiTrendEditor {
     if (points.length === 0) {
       const lines = this.prompts.general.length ? this.prompts.general : ["No state recorded yet", `Enter ${t.kind === "goodbad" ? "good or bad" : "a state"} each period with Update values.`];
       renderGhost(body, lines);
-    } else body.appendChild(this.renderStateChart());
+    } else body.appendChild(helpName("card.trend.chart", this.renderStateChart()));
     if (!this.readOnly && this.cb.onGrid && !headBtn) {
       const acts = el("div", "ltk-kt-acts");
-      const g = el("button", "ltk-kt-add ltk-kt-grid", "Update values…");
+      const g = this.updateNamed(el("button", "ltk-kt-add ltk-kt-grid", "Update values…"));
       g.type = "button";
       g.title = "Enter the state period by period — the one place values are entered";
       g.addEventListener("click", () => this.cb.onGrid?.());
@@ -480,7 +491,7 @@ export class KpiTrendEditor {
     // bands (top row = the first option — lists start with the good state)
     opts.forEach((op, k) => {
       const yTop = M.top + k * rowH;
-      const band = svgEl("rect", { x: left, y: yTop, width: plotW, height: rowH });
+      const band = helpName("card.trend.state", svgEl("rect", { x: left, y: yTop, width: plotW, height: rowH }));
       const st = (band as SVGElement & { style: CSSStyleDeclaration }).style;
       st.fill = t.color(op.state);
       st.opacity = "0.14";
@@ -525,6 +536,7 @@ export class KpiTrendEditor {
       const tip = svgEl("title", {});
       tip.textContent = `${pt.date}${pt.shift ? " · " + pt.shift : ""}: ${s.label || "—"}${nAct > 0 ? ` — ${nAct} open action${nAct === 1 ? "" : "s"}` : ""}`;
       dot.appendChild(tip);
+      this.dotNamed(dot);
       if (!this.readOnly && (this.canRaise || nAct > 0)) dot.addEventListener("click", () => this.manage(pt.id, `${pt.date}: ${s.label}`));
       svg.appendChild(dot);
     });
@@ -613,6 +625,7 @@ export class KpiTrendEditor {
         const s = (rect as SVGElement & { style: CSSStyleDeclaration }).style;
         s.fill = colour;
         s.opacity = String(opacity);
+        helpName("card.trend.zone", rect);
         svg.appendChild(rect);
       };
       const bandTop = usl !== null ? clampY(y(usl)) : topY;
@@ -678,6 +691,7 @@ export class KpiTrendEditor {
         const t = svgEl("text", { x: M.left + plotW, y: clampY(y(target)) - 3, class: "ltk-kt-limit", "text-anchor": "end" });
         (t as SVGElement & { style: CSSStyleDeclaration }).style.fill = this.theme.accent;
         t.textContent = `Plan ${target}`;
+        helpName("card.trend.plan", helpName("card.metrics.chart.plan", t));
         svg.appendChild(t);
       }
     }
@@ -699,6 +713,7 @@ export class KpiTrendEditor {
         (t as SVGElement & { style: CSSStyleDeclaration }).style.fill = this.theme.accent;
         (t as SVGElement & { style: CSSStyleDeclaration }).style.opacity = "0.7";
         t.textContent = `Forecast ${lastF}`;
+        helpName("card.trend.forecast", t);
         svg.appendChild(t);
       }
     }
@@ -719,6 +734,7 @@ export class KpiTrendEditor {
         x: M.left + plotW, y: clampY(y(latest)) - 3, class: "ltk-kt-limit", "text-anchor": "end",
       });
       t.textContent = `${label} ${latest}`;
+      helpName("card.trend.limit", helpName("card.metrics.chart.limit", t));
       svg.appendChild(t);
     };
     if (usl !== null) limitLine((i) => specs[i].usl, usl, "USL");
@@ -763,6 +779,7 @@ export class KpiTrendEditor {
         (oos ? " — out of spec" : "") +
         (nAct > 0 ? ` — ${nAct} open action${nAct === 1 ? "" : "s"}` : "");
       dot.appendChild(tip);
+      this.dotNamed(dot);
       // a reading with open actions gets an accent ring
       if (nAct > 0) {
         const ring = svgEl("circle", {
@@ -772,7 +789,7 @@ export class KpiTrendEditor {
         (ring as SVGElement & { style: CSSStyleDeclaration }).style.stroke =
           this.theme.accent;
         (ring as SVGElement & { style: CSSStyleDeclaration }).style.pointerEvents = "none";
-        svg.appendChild(ring);
+        svg.appendChild(helpName("card.trend.ring", helpName("card.metrics.chart.ring", ring)));
       }
       // a reading's actions (the grid is the one place values change)
       if (!this.readOnly && (this.canRaise || nAct > 0)) {

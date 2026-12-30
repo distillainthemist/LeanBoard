@@ -12,6 +12,7 @@
 
 import { clear, el } from "../../../shared/ui/dom";
 import { openDialog } from "../../../shared/ui/dialog";
+import { helpName } from "../help/help";
 import { settingsSection } from "../settingsSection";
 import { confirmRemoval, promptText } from "../prompts";
 import { listProcessNodes, saveProcessNode, saveProcessNodes } from "../store/processes";
@@ -75,7 +76,7 @@ export async function renderProcessesSettings(body: HTMLElement, o: ProcessesSet
     paintView();
   };
 
-  const pushNote = el("div", "app-field-hint app-proc-termpush", "");
+  const pushNote = helpName("set.process.terms", el("div", "app-field-hint app-proc-termpush", ""));
   body.appendChild(pushNote);
   /** Write-through (term-store-proposal §8): the Process area term set
    *  follows every save at once; `archived` names the nodes whose
@@ -185,7 +186,7 @@ export async function renderProcessesSettings(body: HTMLElement, o: ProcessesSet
       link.title = isSuper ? (central ? `Compares as ${central.name} across sites — click to change` : "Not linked to the central hierarchy — cross-site reports leave it out; click to link") : central ? `Compares as ${central.name} across sites (a super admin sets this)` : "Not linked to the central hierarchy yet (a super admin sets this)";
       link.disabled = !isSuper;
       link.addEventListener("click", () => openLink(n));
-      host.appendChild(link);
+      host.appendChild(helpName("set.process.link", link));
     } else {
       const c = counts.get(n.nodeId) ?? 0;
       if (c > 0) {
@@ -198,7 +199,7 @@ export async function renderProcessesSettings(body: HTMLElement, o: ProcessesSet
       const x = btn("×", "app-org-x");
       x.title = `Archive ${n.name}`;
       x.addEventListener("click", () => void archiveNode(n));
-      host.appendChild(x);
+      host.appendChild(helpName("set.process.remove", x));
     }
   };
   const paintTreeUnder = (root: ProcessNode) => {
@@ -208,7 +209,7 @@ export async function renderProcessesSettings(body: HTMLElement, o: ProcessesSet
     const areaList = el("div", "app-dept-list");
     areas.forEach((area, ai) => {
       // an AREA is a card (the department card)
-      const card = el("div", "app-dept-card");
+      const card = helpName("set.process.area", el("div", "app-dept-card"));
       const ch = el("div", "app-dept-head");
       if (editable) {
         const handle = el("span", "app-drag-handle", "⠿");
@@ -325,7 +326,7 @@ export async function renderProcessesSettings(body: HTMLElement, o: ProcessesSet
   /** A site with no tree: start empty, or clone a central type — the
    *  migration road for a site that carried a retired type. */
   const paintStarter = (site: string) => {
-    const box = el("div", "app-settings-note app-proc-starter");
+    const box = helpName("set.process.starter", el("div", "app-settings-note app-proc-starter"));
     box.appendChild(el("div", "", `Start ${site}'s hierarchy:`));
     const row = el("div", "app-proc-starterrow");
     const empty = btn("Start empty");

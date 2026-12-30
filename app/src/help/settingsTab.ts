@@ -28,7 +28,7 @@ interface Ctx {
 
 const WORDS = import.meta.glob<{ default: HelpWords }>("./words/*.generated.json");
 /** The words files' prefixes, in the order the tabs stand in the app. */
-const TAB_ORDER = ["pri", "imp"];
+const TAB_ORDER = ["home", "board", "card", "tool", "doc", "pri", "imp", "drv", "uat", "issue", "design", "set"];
 
 const CSS = `
 .app-hs-find { max-width: 420px; margin-bottom: 10px; }
@@ -77,6 +77,7 @@ export async function renderHelpSettings(pane: HTMLElement, ctx: Ctx): Promise<v
   const paths = Object.keys(WORDS).sort((a, b) => place(a) - place(b) || a.localeCompare(b));
   const files = await Promise.all(paths.map((p) => WORDS[p]!()));
   const surfaces: HelpSurface[] = files.flatMap((f) => f.default.surfaces);
+  const allowOn = new Map(files.flatMap((f) => f.default.surfaces.map((s) => [s.id, f.default.allow ?? []] as const)));
   /** A callout drawn on several screens is written once: where else it is. */
   const screensOf = new Map<string, HelpSurface[]>();
   for (const s of surfaces) for (const c of s.callouts) screensOf.set(c.id, [...(screensOf.get(c.id) ?? []), s]);
@@ -225,7 +226,7 @@ export async function renderHelpSettings(pane: HTMLElement, ctx: Ctx): Promise<v
         }
         // the writing standard, as a quiet note: it never stops a save
         const seen = new Set<string>();
-        for (const f of styleFaults({ title: ownLabel ? "" : (o.title ?? c.title), text: o.text ?? c.text })) {
+        for (const f of styleFaults({ title: ownLabel ? "" : (o.title ?? c.title), text: o.text ?? c.text }, allowOn.get(chosen) ?? [])) {
           const line = `${f.rule[0]!.toUpperCase()}${f.rule.slice(1)}: ${f.detail}`;
           if (seen.has(line)) continue;
           seen.add(line);

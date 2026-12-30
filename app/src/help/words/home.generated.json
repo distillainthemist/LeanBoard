@@ -1,0 +1,301 @@
+{
+ "surfaces": [
+  {
+   "id": "home.myday",
+   "title": "My day",
+   "rev": "dcdf33d9",
+   "callouts": [
+    {
+     "id": "home.myday.tabs",
+     "title": "The tabs",
+     "text": "Each tab is one part of the app. A site chooses which tabs its people see."
+    },
+    {
+     "id": "home.myday.tabs.late",
+     "title": "The red count",
+     "text": "This counts your late actions.",
+     "at": "right"
+    },
+    {
+     "id": "home.myday.tabs.waiting",
+     "title": "The grey count",
+     "text": "This counts the items that wait for you on that tab.",
+     "at": "right"
+    },
+    {
+     "id": "home.myday.meeting",
+     "title": "A meeting",
+     "text": "Each row is one meeting that you own or take part in today. Its button opens the board."
+    },
+    {
+     "id": "home.myday.actions",
+     "title": "{label}",
+     "text": "These are your actions that are late, due today or due this week. An action on hold does not show here."
+    },
+    {
+     "id": "shared.actionrow",
+     "title": "An action",
+     "text": "Each row is one action."
+    },
+    {
+     "id": "shared.actionrow.done",
+     "title": "The circle",
+     "text": "Press the circle when you finish the action. Press Undo, which shows for a moment, to put the action back as it was.",
+     "at": "left"
+    },
+    {
+     "id": "shared.actionrow.what",
+     "title": "What it is",
+     "text": "This says what the action is. The small disc shows its PDCA state.",
+     "at": "top"
+    },
+    {
+     "id": "shared.actionrow.who",
+     "title": "Who",
+     "text": "This names the people the action is for."
+    },
+    {
+     "id": "shared.actionrow.due",
+     "title": "Due",
+     "text": "This is the day the action is due.",
+     "at": "bottom"
+    },
+    {
+     "id": "shared.actionrow.edit",
+     "title": "The pencil",
+     "text": "Press this to open the action and change it.",
+     "at": "right"
+    },
+    {
+     "id": "home.myday.more",
+     "title": "The rest",
+     "text": "This counts your other open actions. Press the link at its end to go to them."
+    }
+   ]
+  },
+  {
+   "id": "home.cadence",
+   "title": "Cadence",
+   "rev": "ea803cad",
+   "callouts": [
+    {
+     "id": "home.cadence.scope",
+     "title": "Person or Organisation",
+     "text": "Choose whether the calendar shows one person's meetings or an organisation's. The boxes beside it say which one."
+    },
+    {
+     "id": "home.cadence.person",
+     "title": "Whose meetings",
+     "text": "Type a name to see that person's meetings. Empty the box to see everyone's."
+    },
+    {
+     "id": "home.cadence.view",
+     "title": "The view",
+     "text": "Choose a week, a day or Rituals. Rituals lists the boards in place of the calendar."
+    },
+    {
+     "id": "home.cadence.meeting",
+     "title": "A meeting",
+     "text": "Each block is one meeting, at the time it starts. Press it to open its board.",
+     "at": "top"
+    },
+    {
+     "id": "home.cadence.protected",
+     "title": "Protected time",
+     "text": "A coloured band marks protected time. The site sets these bands in Settings.",
+     "at": "left"
+    },
+    {
+     "id": "home.cadence.ritual",
+     "title": "A ritual",
+     "text": "Each row is one ritual. Press its name to open its board."
+    },
+    {
+     "id": "home.cadence.ritual.link",
+     "title": "{label}",
+     "text": "Press this to copy a link to the ritual's latest meeting. You can then send it to someone.",
+     "at": "right"
+    }
+   ]
+  },
+  {
+   "id": "home.actions",
+   "title": "Actions",
+   "rev": "b5fcf3ac",
+   "callouts": [
+    {
+     "id": "home.actions.scope",
+     "title": "Person or Organisation",
+     "text": "Choose whether the list shows one person's actions or an organisation's. The boxes beside it say which one."
+    },
+    {
+     "id": "home.actions.person",
+     "title": "Whose actions",
+     "text": "Type a name to see that person's actions. Empty the box to come back to your own."
+    },
+    {
+     "id": "home.actions.group",
+     "title": "The grouping",
+     "text": "Choose how the list groups the actions: by where they came from, or by who holds them."
+    },
+    {
+     "id": "home.actions.group.plan",
+     "title": "{label}",
+     "text": "My plan sorts your own actions into lists such as Next and Waiting for. Nobody else sees your plan.",
+     "at": "bottom"
+    },
+    {
+     "id": "home.actions.add",
+     "title": "A new action",
+     "text": "This adds a personal action for the person on screen. It needs some words and a due date."
+    },
+    {
+     "id": "home.actions.endorse",
+     "title": "Awaiting your endorsement",
+     "text": "Other people finished these actions, and each one waits for your approval. Open one to endorse it or send it back."
+    },
+    {
+     "id": "home.actions.filter",
+     "title": "The filter",
+     "text": "Choose which actions to show. Done shows finished parts of actions that are still open."
+    },
+    {
+     "id": "shared.actionrow",
+     "title": "An action",
+     "text": "Each row is one action."
+    },
+    {
+     "id": "shared.actionrow.done",
+     "title": "The circle",
+     "text": "Press the circle when you finish the action. Press Undo, which shows for a moment, to put the action back as it was.",
+     "at": "left"
+    },
+    {
+     "id": "shared.actionrow.what",
+     "title": "What it is",
+     "text": "This says what the action is. The small disc shows its PDCA state.",
+     "at": "top"
+    },
+    {
+     "id": "shared.actionrow.who",
+     "title": "Who",
+     "text": "This names the people the action is for."
+    },
+    {
+     "id": "shared.actionrow.due",
+     "title": "Due",
+     "text": "This is the day the action is due.",
+     "at": "bottom"
+    },
+    {
+     "id": "shared.actionrow.edit",
+     "title": "The pencil",
+     "text": "Press this to open the action and change it.",
+     "at": "right"
+    },
+    {
+     "id": "home.actions.supporting",
+     "title": "Supporting",
+     "text": "Here the person helps with an action that others must complete."
+    },
+    {
+     "id": "home.actions.raised",
+     "title": "Raised here, assigned elsewhere",
+     "text": "This organisation raised these actions, and people outside it hold them."
+    },
+    {
+     "id": "home.actions.done",
+     "title": "Finished parts",
+     "text": "Finished parts of open actions sit behind this line. Press it to show them."
+    },
+    {
+     "id": "home.actions.plan.reviewed",
+     "title": "{label}",
+     "text": "Press this when you have been through every list. The line beside it asks for a review once a week."
+    },
+    {
+     "id": "home.actions.plan.contexts",
+     "title": "{label}",
+     "text": "A context is a place or a tool you work with, such as At desk. Press this to change yours."
+    },
+    {
+     "id": "home.actions.plan.inbox",
+     "title": "Inbox",
+     "text": "A new action arrives here by itself. Move each one to the list where it belongs."
+    },
+    {
+     "id": "home.actions.plan.next",
+     "title": "Next",
+     "text": "These are the actions you plan to do next, under the context each one needs."
+    },
+    {
+     "id": "home.actions.plan.waiting",
+     "title": "Waiting for",
+     "text": "Keep an action here while it waits for someone or something else."
+    },
+    {
+     "id": "home.actions.plan.held",
+     "title": "Held by others",
+     "text": "These are actions you raised that other people hold. Press the line to read them."
+    },
+    {
+     "id": "home.actions.plan.notbefore",
+     "title": "Not before",
+     "text": "An action here goes back to its list on the day you choose. One that is late or due today always stays on show."
+    },
+    {
+     "id": "home.actions.plan.someday",
+     "title": "Someday / Maybe",
+     "text": "Keep an action here when you may do it one day, but not now."
+    },
+    {
+     "id": "home.actions.plan.context",
+     "title": "A context",
+     "text": "Each box is one context. Drag a card onto it to plan the action there.",
+     "at": "left"
+    },
+    {
+     "id": "home.actions.plan.card",
+     "title": "A card",
+     "text": "Each card is one action. Drag it to another list to move it.",
+     "at": "top"
+    },
+    {
+     "id": "home.actions.plan.card.more",
+     "title": "A card's ⋮",
+     "text": "This menu moves the action to a list, gives it a context or puts it away until a day.",
+     "at": "right"
+    },
+    {
+     "id": "home.actions.plan.place",
+     "title": "Its place",
+     "text": "This shows where the action sits in your plan. Press it to choose another place or a context.",
+     "at": "left"
+    }
+   ]
+  },
+  {
+   "id": "home.contexts",
+   "title": "Your contexts",
+   "rev": "9146248e",
+   "callouts": [
+    {
+     "id": "home.contexts.row",
+     "title": "A context",
+     "text": "Each row is one context, and Next groups your actions by them. Type over a name to change it."
+    },
+    {
+     "id": "home.contexts.row.remove",
+     "title": "Remove",
+     "text": "Press this to remove the context. Its actions stay in their list, with no context.",
+     "at": "right"
+    },
+    {
+     "id": "home.contexts.add",
+     "title": "A new context",
+     "text": "Type a place or a tool you work with. You can have up to 12 contexts."
+    }
+   ]
+  }
+ ]
+}

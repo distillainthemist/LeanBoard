@@ -5,6 +5,7 @@
 import { applyThemeVars, defaultTheme, textOn, Theme } from "../../shared/tokens";
 import { LTK_BASE_CSS } from "../../shared/ui/baseCss";
 import { clear, el, ensureStylesheet } from "../../shared/ui/dom";
+import { helpName } from "../../shared/ui/helpName";
 import { fieldRow, openDialog, textArea } from "../../shared/ui/dialog";
 import { parsePrompts, Prompts, renderTitleBar, hintFor } from "../../shared/ui/chrome";
 import { htmlToSvg, SnapshotScheduler } from "../../shared/export/png";
@@ -112,7 +113,7 @@ export class StatusTileEditor {
 
     const idx = Math.min(this.env.data.stateIndex, this.states.length - 1);
     const colour = this.stateColour(idx);
-    const tile = el("div", "ltk-st-tile");
+    const tile = helpName("tool.status.tile", el("div", "ltk-st-tile"));
     tile.style.background = colour;
     tile.style.color = textOn(colour);
     if (this.readOnly) tile.classList.add("ltk-readonly");
@@ -122,15 +123,15 @@ export class StatusTileEditor {
     const hint = hintFor(this.prompts, "reason", "Tap ✎ to add the reason");
     const hasReason = this.env.data.reason.trim() !== "";
     tile.appendChild(
-      el(
+      helpName("tool.status.reason", el(
         "div",
         "ltk-st-reason" + (hasReason ? "" : " ltk-st-placeholder"),
         hasReason ? this.env.data.reason : this.readOnly ? "" : hint
-      )
+      ))
     );
 
     // one dot per state, current filled — shows where you are in the cycle
-    const dots = el("div", "ltk-st-dots");
+    const dots = helpName("tool.status.dots", el("div", "ltk-st-dots"));
     this.states.forEach((_, i) => {
       dots.appendChild(
         el("div", "ltk-st-dot" + (i === idx ? " ltk-st-dot-on" : ""))
@@ -140,7 +141,7 @@ export class StatusTileEditor {
 
     if (this.env.meta.updated !== "") {
       tile.appendChild(
-        el("div", "ltk-st-updated", `Updated ${this.env.meta.updated.slice(0, 10)}`)
+        helpName("tool.status.updated", el("div", "ltk-st-updated", `Updated ${this.env.meta.updated.slice(0, 10)}`))
       );
     }
 
@@ -149,7 +150,7 @@ export class StatusTileEditor {
         this.env.data.stateIndex = (idx + 1) % this.states.length;
         this.commit();
       });
-      const edit = el("button", "ltk-st-edit", "✎");
+      const edit = helpName("tool.status.edit", el("button", "ltk-st-edit", "✎"));
       edit.type = "button";
       edit.title = "Edit reason";
       edit.addEventListener("click", (e) => {

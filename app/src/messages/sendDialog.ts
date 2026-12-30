@@ -30,6 +30,11 @@ import { stepRecipients } from "../priorities/stepMessageModel";
 import { allBeneath, lockedBeneath, sendPlan, SiteTree, ticksBeneath, toTell } from "./marks";
 import { hasStarted, Message, Who } from "./model";
 import { todayIso } from "../../../shared/schema/id";
+import CARD_SHAPES from "../help/shapes/card.generated.json";
+import { helpShapes } from "../help/dot";
+import { helpButton, helpName } from "../help/help";
+
+helpShapes(CARD_SHAPES);
 
 export interface SendDialogOpts {
   message: Message;
@@ -49,25 +54,26 @@ export function openSendDialog(o: SendDialogOpts): void {
   const close = () => scrim.remove();
   const head = el("div", "app-pb-head");
   head.append(el("div", "app-modal-title", "Send down"), el("div", "app-pb-sub", `${o.message.line} · from ${orgName(o.here)}`));
+  const helpAt = el("div", "app-pb-headtools");
   const search = el("input", "app-input app-pb-search") as HTMLInputElement;
   search.type = "search";
   search.placeholder = "Find an organisation";
   search.setAttribute("aria-label", "Find an organisation");
-  const everyone = el("label", "app-docs-ftree-item app-msg-everyone");
+  const everyone = helpName("card.messages.send.everyone", el("label", "app-docs-ftree-item app-msg-everyone"));
   const everyBox = el("input") as HTMLInputElement;
   everyBox.type = "checkbox";
   everyone.append(everyBox, el("span", undefined, `Everyone beneath ${orgName(o.here)}`));
-  const body = el("div", "app-cp-modal-body app-msg-sendtree");
+  const body = helpName("card.messages.send.tree", el("div", "app-cp-modal-body app-msg-sendtree"));
   body.appendChild(el("div", "app-cp-muted", "Loading…"));
   const foot = el("div", "app-modal-footer");
-  const note = el("span", "app-pb-note");
+  const note = helpName("card.messages.send.count", el("span", "app-pb-note"));
   const cancel = el("button", "app-link", "Cancel") as HTMLButtonElement;
   cancel.type = "button";
   cancel.addEventListener("click", close);
   const go = el("button", "app-btn app-btn-primary", "Send") as HTMLButtonElement;
   go.type = "button";
   go.disabled = true;
-  foot.append(note, cancel, go);
+  foot.append(note, cancel, helpName("card.messages.send.go", go));
   dlg.append(head, everyone, body, foot);
   scrim.appendChild(dlg);
   document.body.appendChild(scrim);
@@ -96,7 +102,12 @@ export function openSendDialog(o: SendDialogOpts): void {
   let ticks = stands.size === 0 ? new Set(nodes.map((n) => n.id)) : stands;
   const open = new Set(nodes.map((n) => n.id));
   // a long tree gets a search; a short one is read at a glance
-  if (nodes.length > 12) head.appendChild(search);
+  if (nodes.length > 12) {
+    head.appendChild(search);
+    helpAt.style.marginLeft = "0";
+  }
+  helpAt.appendChild(helpButton("card.messages.send", dlg));
+  head.appendChild(helpAt);
 
   void Promise.all([import("../docs/tickTree"), import("../docs/filterModel")]).then(([{ tickTree }, { picksOf, toggleTick }]) => {
     if (!scrim.isConnected) return;

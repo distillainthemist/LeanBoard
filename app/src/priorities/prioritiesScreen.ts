@@ -981,6 +981,7 @@ export function mountPriorities(parent: HTMLElement, opts: PrioritiesMountOpts =
       if (card) {
         title.appendChild(el("span", "app-cp-tvorg-chain", orgPath(state.org).map(orgName).join(" › ")));
         if (card.topic) title.appendChild(el("span", "app-cp-tvorg-topic", ` · ${card.topic}`));
+        helpName("card.priorities.whose", title);
       } else {
         const crumbs = el("span", "app-cp-crumbs app-cp-tvorg-chain");
         const path = orgPath(state.org);
@@ -1002,7 +1003,7 @@ export function mountPriorities(parent: HTMLElement, opts: PrioritiesMountOpts =
       if (card) {
         if (card.mode !== "tile" && card.focus && card.focus.length > 0) {
           const focused = state.focus !== null;
-          const toggle = el("button", "app-btn app-cp-tvbtn", focused ? "⊞ All pillars" : "◎ Focus pillars") as HTMLButtonElement;
+          const toggle = helpName("card.priorities.focus", el("button", "app-btn app-cp-tvbtn", focused ? "⊞ All pillars" : "◎ Focus pillars") as HTMLButtonElement);
           toggle.type = "button";
           toggle.title = focused ? "Show every pillar" : card.topic ? `Back to the ${card.topic} focus` : "Back to the focused pillars";
           toggle.addEventListener("click", () => {
@@ -1769,7 +1770,7 @@ export function mountPriorities(parent: HTMLElement, opts: PrioritiesMountOpts =
             b.style.color = ink;
           }
           b.addEventListener("click", filter);
-          helpName("pri.matrix.pillar", b);
+          helpName("pri.matrix.pillar", helpName("card.priorities.pillar", b));
         } else {
           box.textContent = "—";
           box.title = "Sub-pillars whose pillar is retired";
@@ -1840,7 +1841,7 @@ export function mountPriorities(parent: HTMLElement, opts: PrioritiesMountOpts =
       prLabel.appendChild(el("div", undefined, "Priorities"));
       const key = statusLegend(stateHex, { stack: true });
       key.title = "Each priority's initiatives: on track, support needed, off track";
-      prLabel.appendChild(helpName("pri.matrix.key", key));
+      prLabel.appendChild(helpName("pri.matrix.key", helpName("card.priorities.key", key)));
       grid.appendChild(prLabel);
       for (const col of columns) {
         const cell = el("div", "app-cp-cell");
@@ -2104,6 +2105,7 @@ export function mountPriorities(parent: HTMLElement, opts: PrioritiesMountOpts =
       // a tile and its parts carry the help callouts' names: where tiles
       // repeat, the engine marks ONE (help/helpEngine.ts)
       const card = helpName("pri.matrix.tile.edge", helpName("pri.matrix.tile", el("div", "app-cp-card")));
+      helpName("card.priorities.tile.edge", helpName("card.priorities.tile", card)); // …and on a board's card
       card.style.borderLeftColor = stateHex(ps.state);
       card.appendChild(helpName("pri.matrix.tile.statement", el("div", "app-cp-statement", p.statement)));
       // its short description, WHOLE, in plain weight under the title
@@ -2114,7 +2116,7 @@ export function mountPriorities(parent: HTMLElement, opts: PrioritiesMountOpts =
       const meta = el("div", "app-cp-tallies");
       // …and they ARE the count: no "· n" beside them (Ben, 2026-11-17 —
       // the total only repeated their sum)
-      meta.appendChild(helpName("pri.matrix.tile.circles", priorityCounts(ps, stateHex, density === "compact" ? "xs" : "s", false)));
+      meta.appendChild(helpName("pri.matrix.tile.circles", helpName("card.priorities.tile.circles", priorityCounts(ps, stateHex, density === "compact" ? "xs" : "s", false))));
       // its own actions are NOT counted on the tile (Ben, 2026-11-19: the
       // "1 action" beside the circles was distracting) — a late one still
       // turns the edge and is named in the circles' tooltip
@@ -2139,7 +2141,7 @@ export function mountPriorities(parent: HTMLElement, opts: PrioritiesMountOpts =
           e.stopPropagation();
           openCardMenu(kebab, p);
         });
-        card.appendChild(helpName("pri.matrix.tile.menu", kebab));
+        card.appendChild(helpName("pri.matrix.tile.menu", helpName("card.priorities.tile.menu", kebab)));
       }
       card.addEventListener("click", () => {
         state.lastColumn = p.pillarId;

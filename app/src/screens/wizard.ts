@@ -13,6 +13,9 @@ import {
 import { parseOrgTree } from "../../../shared/schema/meeting";
 import { parsePeople } from "../../../shared/schema/people";
 import { el } from "../../../shared/ui/dom";
+import { helpShapes } from "../help/dot";
+import { helpName, helpNone, helpSurface } from "../help/help";
+import BOARD_SHAPES from "../help/shapes/board.generated.json";
 import { bootFail, showLoading } from "../loading";
 import { appTheme, editorHost } from "../cardHost";
 import { detectHost } from "../runtime";
@@ -26,6 +29,9 @@ import { effectivePerson } from "../viewAs";
 import { getBoard } from "../store/boards";
 import { ritualStanding } from "./ritualScope";
 
+// help callouts: the dot on Help needs to know this screen
+helpShapes(BOARD_SHAPES);
+
 function mintBoardId(title: string): string {
   const slug = title.toLowerCase().replace(/[^a-z0-9]+/g, "-").replace(/^-+|-+$/g, "");
   return `board-${slug || "meeting"}-${Math.random().toString(36).slice(2, 6)}`;
@@ -36,7 +42,7 @@ export function mountWizard(parent: HTMLElement, editBoardId = ""): () => void {
   // cancel (top-right of the wizard's title bar) → back to Rituals;
   // the leave guard still prompts if there are unsaved changes
   host.style.position = "relative";
-  const cancel = el("a", "app-wizard-cancel", "✕") as HTMLAnchorElement;
+  const cancel = helpName("board.setup.leave", el("a", "app-wizard-cancel", "✕") as HTMLAnchorElement);
   cancel.href = "#/settings/boards";
   cancel.title = "Cancel and return to Rituals";
   host.appendChild(cancel);
@@ -241,6 +247,9 @@ export function mountWizard(parent: HTMLElement, editBoardId = ""): () => void {
     view.setPeople(parsePeople(peopleRaw));
     view.setDraft(parseWizardDraft(editRaw));
     view.setSubmitLabel("Done");
+    // help callouts, opened from Help in the top bar: one surface for
+    // every step — what is on the screen shows
+    helpSurface("board.setup", host);
 
     // ---- the embedded Meeting board step ----
     // The designer DOM is built once and re-attached on every wizard
@@ -305,6 +314,7 @@ export function mountWizard(parent: HTMLElement, editBoardId = ""): () => void {
   return () => {
     setLeaveGuard(null);
     designerCleanup?.();
+    helpNone(host);
     view?.destroy();
   };
 }

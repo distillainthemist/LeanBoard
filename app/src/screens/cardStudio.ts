@@ -32,6 +32,9 @@ import { clear, el } from "../../../shared/ui/dom";
 import { cardMounter } from "../cardRegistry";
 import { appTheme } from "../cardHost";
 import { markDialog, trapFocus } from "../focusTrap";
+import { helpButton, helpName } from "../help/help";
+import { helpShapes } from "../help/dot";
+import DESIGN_SHAPES from "../help/shapes/design.generated.json";
 import { promptConfirm, promptUnsaved } from "../prompts";
 import { ensureLiveRow, liveRow } from "../store/cards";
 import { openStored } from "../store/openCard";
@@ -40,6 +43,8 @@ import { ManifestSlot } from "../store/mappers";
 import { listPeople } from "../store/people";
 import { getBoard } from "../store/boards";
 import { parseMeetingInfo } from "../../../shared/schema/meeting";
+
+helpShapes(DESIGN_SHAPES);
 
 export type StudioResult = "saved" | "cancelled" | "archived" | "duplicated";
 
@@ -149,7 +154,7 @@ export function openCardStudio(opts: StudioOptions): Promise<StudioResult> {
 
     const headActions = el("div", "app-studio-headactions");
     if (mode === "board" && opts.canDuplicate) {
-      const dup = el("button", "app-btn", "Duplicate") as HTMLButtonElement;
+      const dup = helpName("design.card.duplicate", el("button", "app-btn", "Duplicate")) as HTMLButtonElement;
       dup.title = "Add another card set up like this one, with its standard content";
       dup.addEventListener("click", () => {
         void (async () => {
@@ -165,7 +170,7 @@ export function openCardStudio(opts: StudioOptions): Promise<StudioResult> {
       headActions.appendChild(dup);
     }
     if (mode === "board" && opts.onArchive) {
-      const archive = el("button", "app-btn", "Archive card") as HTMLButtonElement;
+      const archive = helpName("design.card.archive", el("button", "app-btn", "Archive card")) as HTMLButtonElement;
       archive.title = "Take this card off the board, keeping it (and its data) to restore later";
       archive.addEventListener("click", () => {
         void (async () => {
@@ -184,13 +189,15 @@ export function openCardStudio(opts: StudioOptions): Promise<StudioResult> {
     }
     // undo/redo for on-canvas layout edits (designable cards only); wired
     // once the reverse channel below exists
-    const undoBtn = el("button", "app-btn app-studio-undo", "↶ Undo") as HTMLButtonElement;
+    const undoBtn = helpName("design.card.undo", el("button", "app-btn app-studio-undo", "↶ Undo")) as HTMLButtonElement;
     const redoBtn = el("button", "app-btn app-studio-undo", "↷ Redo") as HTMLButtonElement;
     undoBtn.title = "Undo the last layout change";
     redoBtn.title = "Redo";
     if (mode === "board" && spec?.designable === true) {
       headActions.prepend(undoBtn, redoBtn);
     }
+    // the studio lies over the top bar, so its help is its own "?"
+    headActions.appendChild(helpButton("design.card", panel));
     head.appendChild(headActions);
     panel.appendChild(head);
 
@@ -210,6 +217,8 @@ export function openCardStudio(opts: StudioOptions): Promise<StudioResult> {
     };
     paintLeftLabel();
     leftLabel.append(leftTitle, leftSub);
+    if (authorable) helpName("design.card.standard", leftLabel);
+    else helpName("design.card.preview", leftLabel);
     const cardHost = el("div", "app-studio-card");
     leftWrap.append(leftLabel, cardHost);
 
@@ -225,7 +234,7 @@ export function openCardStudio(opts: StudioOptions): Promise<StudioResult> {
     const foot = el("div", "app-studio-foot");
     const status = el("span", "app-studio-status", "");
     const cancelBtn = el("button", "app-btn", "Cancel") as HTMLButtonElement;
-    const saveBtn = el("button", "app-btn app-btn-primary", "Save") as HTMLButtonElement;
+    const saveBtn = helpName("design.card.save", el("button", "app-btn app-btn-primary", "Save")) as HTMLButtonElement;
     foot.append(status, el("span", "app-bar-gap"), cancelBtn, saveBtn);
     panel.appendChild(foot);
 

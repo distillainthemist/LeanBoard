@@ -43,6 +43,7 @@ import {
   totalMinutes,
 } from "./types";
 import { AGENDA_CSS } from "./styles";
+import { helpName, helpPopup } from "../../shared/ui/helpName";
 
 import { findWho } from "../../shared/schema/personMatch";
 export interface AgendaEditorCallbacks {
@@ -265,16 +266,16 @@ export class AgendaEditor {
     const section = el("div", "ltk-ag-section");
     if (this.open[key]) section.classList.add("ltk-ag-open");
 
-    const head = el("button", "ltk-ag-head");
+    const head = helpName("card.agenda.section", el("button", "ltk-ag-head"));
     head.type = "button";
     head.appendChild(el("span", "ltk-ag-chevron", "▶"));
     head.appendChild(el("span", "ltk-ag-head-label", label));
     if (summary !== "") {
-      head.appendChild(el("span", "ltk-ag-head-summary", summary));
+      head.appendChild(helpName("card.agenda.section.count", el("span", "ltk-ag-head-summary", summary)));
     }
     head.appendChild(el("span", "ltk-ag-head-spacer"));
     if (!this.readOnly) {
-      const add = el("span", "ltk-ag-add", opts.addLabel);
+      const add = helpName("card.agenda.section.add", el("span", "ltk-ag-add", opts.addLabel));
       add.addEventListener("click", (e) => {
         e.stopPropagation();
         if (!this.open[key]) {
@@ -301,7 +302,7 @@ export class AgendaEditor {
 
   /** The shared check circle (colours inline — Safari rule). */
   private checkCircle(done: boolean, onToggle: () => void): HTMLButtonElement {
-    const circle = el("button", "ltk-ag-circle") as HTMLButtonElement;
+    const circle = helpName("card.agenda.tick", el("button", "ltk-ag-circle") as HTMLButtonElement);
     circle.type = "button";
     circle.textContent = done ? "✓" : "";
     circle.title = done ? "Mark not done" : "Mark done";
@@ -426,7 +427,7 @@ export class AgendaEditor {
   // ---- agenda ----
 
   private agendaRow(item: AgendaItem, index: number): HTMLElement {
-    const row = el("div", "ltk-ag-row");
+    const row = helpName("card.agenda.item", el("div", "ltk-ag-row"));
     row.dataset.itemId = item.id;
     if (this.readOnly) row.classList.add("ltk-readonly");
 
@@ -435,7 +436,7 @@ export class AgendaEditor {
       // (opens the editor) and scrolls (touch), so dragging never fights the
       // list's own vertical scroll
       row.classList.add("ltk-ag-drag");
-      const grip = el("div", "ltk-ag-grip", "⠿");
+      const grip = helpName("card.agenda.item.grip", el("div", "ltk-ag-grip", "⠿"));
       grip.title = "Drag to reorder";
       this.setupRowDrag(row, grip);
       row.appendChild(grip);
@@ -458,7 +459,7 @@ export class AgendaEditor {
     const right = el("div", "ltk-ag-right");
     if (item.people.length > 0) right.appendChild(el("div", "ltk-ag-who", item.people.map((p) => p.who).join(", ")));
     if (item.minutes > 0) {
-      right.appendChild(el("div", "ltk-ag-mins", `${item.minutes} min`));
+      right.appendChild(helpName("card.agenda.item.mins", el("div", "ltk-ag-mins", `${item.minutes} min`)));
     }
     row.appendChild(right);
 
@@ -470,7 +471,7 @@ export class AgendaEditor {
     const canAdd = !this.readOnly && !this.disableActions;
     if (acts.length > 0 || canAdd) {
       const actionsCol = el("div", "ltk-ag-actions");
-      const chip = el("button", "ltk-ag-actionchip") as HTMLButtonElement;
+      const chip = helpName("card.agenda.item.actions", el("button", "ltk-ag-actionchip") as HTMLButtonElement);
       chip.type = "button";
       if (acts.length > 0) {
         chip.textContent = `⚑ ${acts.length}`;
@@ -645,22 +646,23 @@ export class AgendaEditor {
       host: this.root,
       title: isNew ? "Add agenda item" : "Edit agenda item",
       buttons,
+      help: helpPopup("card.agenda.edit"),
     });
     dlg.body.appendChild(fieldRow("Title", title));
-    dlg.body.appendChild(fieldRow("Prompt", prompt));
+    dlg.body.appendChild(helpName("card.agenda.edit.prompt", fieldRow("Prompt", prompt)));
     dlg.body.appendChild(sectionLabel("Who"));
-    dlg.body.appendChild(who.el);
+    dlg.body.appendChild(helpName("card.agenda.edit.who", who.el));
     const minsRow = fieldRow("Timing (minutes)", minutes);
     minsRow.classList.add("ltk-field-half");
     dlg.body.appendChild(minsRow);
     dlg.body.appendChild(sectionLabel("Links"));
     dlg.body.appendChild(linksWrap);
-    dlg.body.appendChild(addLink);
+    dlg.body.appendChild(helpName("card.agenda.edit.links", addLink));
 
     // existing actions on this item + raise a new one (existing items only —
     // a brand-new item has no id in the document yet for actions to hang off)
     if (!isNew) {
-      dlg.body.appendChild(this.actionsIn(dlg, item));
+      dlg.body.appendChild(helpName("card.agenda.edit.actions", this.actionsIn(dlg, item)));
     }
     title.focus();
   }

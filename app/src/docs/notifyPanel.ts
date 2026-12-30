@@ -8,6 +8,8 @@ import { clear, el } from "../../../shared/ui/dom";
 import { buildTypeAhead } from "../../../shared/ui/typeAhead";
 import { spErrorText } from "./model";
 import { NotifyContext, NotifyRecipient, withoutSelf } from "./notifyModel";
+// help callouts (docs/help-callouts-plan-2026-12-17.md): the words are in docs/help/documents.md
+import { helpName } from "../help/help";
 import { currentViewer } from "../runtime";
 
 /**
@@ -52,7 +54,7 @@ export function attachNotifyPanel(opts: {
   let recips: NotifyRecipient[] = withoutSelf([...n.recipients, ...(opts.extra ?? [])], me).filter((p) => !out.has(p.email.trim().toLowerCase()));
   if (recips.length === 0) return false;
 
-  const box = el("div", "app-docs-notifybox");
+  const box = helpName("doc.flag.tell", helpName("doc.step.tell", el("div", "app-docs-notifybox")));
   opts.body.appendChild(box);
   box.appendChild(el("div", "app-field-label", opts.heading ?? "Let the next step know"));
   // the words below are a DRAFT (UAT DOC-042, 2026-10-26: "reads as if

@@ -210,6 +210,15 @@ describe("the writing standard", () => {
     expect(goal.every((f) => f.firm)).toBe(true);
     expect(goal.map((f) => f.detail)).toEqual(["“goal” — the app's word is “priority”", "“click” — the app's word is “press”"]);
   });
+  it("lets a file use an avoided word that its screens have as a name, and no other", () => {
+    const file = parseHelpMarkdown(`# H\nprefix: doc\nallow: task tasks\n\n## doc.a — A\n\n### doc.a.x — Document tasks\nThis counts your tasks. It is not a goal.\n`);
+    expect(file.errors).toEqual([]);
+    expect(file.allow).toEqual(["task", "tasks"]);
+    expect(styleReport(file.surfaces).faults.map((f) => f.detail)).toEqual(["“goal” — the app's word is “priority”"]);
+    // Settings → Help tells a super admin the same
+    expect(styleFaults(c("This counts your tasks."), ["tasks"])).toEqual([]);
+    expect(parseHelpMarkdown(`# H\nprefix: doc\nallow: widget\n\n## doc.a — A\n\n### doc.a.x — X\nWords.\n`).errors.some((e) => /not a word the standard avoids/.test(e))).toBe(true);
+  });
   it("gives the figure: the share of callouts that break nothing", () => {
     const surfaces = [
       {

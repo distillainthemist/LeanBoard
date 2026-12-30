@@ -7,6 +7,7 @@
 import { applyThemeVars, defaultTheme, textOn, Theme, tint } from "../../shared/tokens";
 import { LTK_BASE_CSS } from "../../shared/ui/baseCss";
 import { clear, el, ensureStylesheet } from "../../shared/ui/dom";
+import { helpId, helpName, helpPut } from "../../shared/ui/helpName";
 import { fieldRow, openDialog, textInput } from "../../shared/ui/dialog";
 import { openActionManager } from "../../shared/ui/actionUi";
 import { parsePrompts, Prompts, renderTitleBar } from "../../shared/ui/chrome";
@@ -32,6 +33,14 @@ export interface RaciEditorCallbacks {
   onChange: (env: RaciEnvelope, actions: LtkAction[]) => void;
   onSnapshot?: (svgMarkup: string) => void;
 }
+
+/** What each letter means, for help: on its entry in the legend. */
+const LETTER_HELP: Record<RaciLetter, string> = {
+  R: helpId("tool.raci.responsible"),
+  A: helpId("tool.raci.accountable"),
+  C: helpId("tool.raci.consulted"),
+  I: helpId("tool.raci.informed"),
+};
 
 const LABEL_COL = 200;
 const ACTION_COL = 62;
@@ -201,7 +210,7 @@ export class RaciEditor {
     // header row: corner (labels the deliverable column) + role names + actions
     if (!narrow) grid.appendChild(el("div", "ltk-ra-corner", "Deliverable"));
     roles.forEach((role, i) => {
-      const head = el("div", "ltk-ra-rolehead", narrow ? roleInitials(role) : role);
+      const head = helpName("tool.raci.role", el("div", "ltk-ra-rolehead", narrow ? roleInitials(role) : role));
       if (narrow) head.title = role;
       if (!this.readOnly) {
         head.classList.add("ltk-ra-rolehead-edit");
@@ -225,7 +234,7 @@ export class RaciEditor {
     // footer: add buttons on the left, RACI legend on the right, in line
     const footer = el("div", "ltk-ra-footer");
     if (!this.readOnly) {
-      const buttons = el("div", "ltk-ra-addrow");
+      const buttons = helpName("tool.raci.add", el("div", "ltk-ra-addrow"));
       const addTask = el("button", "ltk-ra-add", "＋ Add deliverable");
       addTask.type = "button";
       addTask.addEventListener("click", () => this.editTask(null));
@@ -246,7 +255,7 @@ export class RaciEditor {
   }
 
   private renderTaskLabel(task: RaciTask): HTMLElement {
-    const cell = el("div", "ltk-ra-task");
+    const cell = helpName("tool.raci.row", el("div", "ltk-ra-task"));
     const aCount = accountableCount(this.env.data, task.id);
     if (aCount !== 1) cell.classList.add("ltk-ra-warn");
 
@@ -254,11 +263,11 @@ export class RaciEditor {
     cell.appendChild(name);
 
     if (aCount !== 1) {
-      const warn = el(
+      const warn = helpName("tool.raci.row.warn", el(
         "span",
         "ltk-ra-warnflag",
         aCount === 0 ? "No Accountable" : `${aCount} Accountable`
-      );
+      ));
       warn.title =
         aCount === 0
           ? "Every deliverable needs exactly one Accountable (A)."
@@ -279,7 +288,7 @@ export class RaciEditor {
     const cell = el("div", "ltk-ra-actcell");
     if (this.readOnly) return cell;
     const open = this.openActionCount(task.id);
-    const btn = el("button", "ltk-ra-actbtn", open > 0 ? `● ${open}` : "＋");
+    const btn = helpName("tool.raci.action", el("button", "ltk-ra-actbtn", open > 0 ? `● ${open}` : "＋"));
     btn.type = "button";
     btn.title = open > 0 ? `Actions (${open})` : "Add an action for this deliverable";
     if (open > 0) btn.classList.add("ltk-ra-actbtn-on");
@@ -289,7 +298,7 @@ export class RaciEditor {
   }
 
   private renderCell(task: RaciTask, role: string): HTMLElement {
-    const cell = el("div", "ltk-ra-cell");
+    const cell = helpName("tool.raci.cell", el("div", "ltk-ra-cell"));
     if (this.readOnly) cell.classList.add("ltk-readonly");
     const letter = this.env.data.assign[task.id]?.[role];
     const def = this.defFor(letter);
@@ -312,7 +321,7 @@ export class RaciEditor {
   private renderLegend(): HTMLElement {
     const legend = el("div", "ltk-ra-legend");
     for (const d of this.defs()) {
-      const item = el("span", "ltk-ra-legend-item");
+      const item = helpPut(LETTER_HELP[d.letter], el("span", "ltk-ra-legend-item"));
       const sw = el("span", "ltk-ra-swatch", d.letter);
       sw.style.background = d.color;
       sw.style.color = textOn(d.color);

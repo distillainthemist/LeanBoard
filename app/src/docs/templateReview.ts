@@ -23,6 +23,10 @@ import { diffWords, saysTheSame } from "./wordingCheck";
 import { fetchFileUid } from "./sp";
 import { tellRejected, tellStoodInFor } from "./templateTell";
 
+// help callouts (docs/help-callouts-plan-2026-12-17.md): the words are in docs/help/documents.md
+import { helpButton, helpName } from "../help/help";
+import { helpShapes } from "../help/dot";
+import DOC_SHAPES from "../help/shapes/doc.generated.json";
 export interface ReviewOpts {
   /** The documents to step through, and where to begin. */
   docs: TemplateDoc[];
@@ -42,6 +46,8 @@ const btn = (text: string, cls = "app-btn"): HTMLButtonElement => {
   return b;
 };
 const errText = (e: unknown): string => spErrorText(e instanceof Error ? e.message : String(e)).slice(0, 500);
+
+helpShapes(DOC_SHAPES);
 
 export function openTemplateReview(o: ReviewOpts): void {
   const me: Named = { name: currentViewer()?.name ?? "", email: (currentViewer()?.email ?? "").toLowerCase() };
@@ -84,7 +90,7 @@ export function openTemplateReview(o: ReviewOpts): void {
   const closeBtn = btn("✕", "app-btn app-docs-viewclose");
   closeBtn.title = "Close";
   closeBtn.setAttribute("aria-label", "Close");
-  head.append(titles, prev, next, closeBtn);
+  head.append(titles, prev, next, helpButton("doc.review", sheet), closeBtn);
   const main = el("div", "app-tpl-main");
   const pages = el("div", "app-docs-pair app-tpl-pages");
   const side = el("div", "app-tpl-side");
@@ -164,7 +170,7 @@ export function openTemplateReview(o: ReviewOpts): void {
     meta.textContent = [docs.length > 1 ? `${at + 1} of ${docs.length}` : "", `to ${task.template.name} v${task.template.version}`, task.no, doc.round > 1 ? `round ${doc.round}` : ""].filter((x) => x !== "").join(" · ");
     const left = pageOf(`Now · v${doc.sourceVersion}`);
     const right = pageOf("On the new template");
-    pages.append(left.side, right.side);
+    pages.append(helpName("doc.review.now", left.side), helpName("doc.review.new", right.side));
     const { site, folder, listId } = task;
     const output = `${folder}/${outputPath(doc.round, doc.key)}`;
     const mayEdit = o.isController && (doc.status === "toCheck" || doc.status === "rejected");
@@ -205,7 +211,7 @@ export function openTemplateReview(o: ReviewOpts): void {
 
     // ---- the wording ----
     const c = doc.check;
-    const wording = group("Wording");
+    const wording = helpName("doc.review.wording", group("Wording"));
     const diff = c?.diff ?? null;
     if (c !== null && c.problem !== "") wording.appendChild(el("div", "app-docs-unseen", c.problem));
     if (diff !== null) {
@@ -235,7 +241,7 @@ export function openTemplateReview(o: ReviewOpts): void {
 
     const warnings = c?.byHand === true ? converterWarnings(c.converter).filter((w) => !w.blocking) : converterWarnings(c?.converter ?? null);
     if (warnings.length > 0) {
-      const g = group("The converter asks you to look at");
+      const g = helpName("doc.review.warnings", group("The converter asks you to look at"));
       for (const w of warnings) g.appendChild(el("div", "app-tpl-warn", `${w.message}${w.where !== "" ? ` (${w.where})` : ""}`));
     }
 
@@ -321,7 +327,7 @@ export function openTemplateReview(o: ReviewOpts): void {
           })
         );
         const acts = el("div", "app-tpl-acts");
-        acts.append(again, convert);
+        acts.append(helpName("doc.review.fixed", again), helpName("doc.review.convert", convert));
         foot.append(acts, status);
       }
       return;
@@ -401,7 +407,7 @@ export function openTemplateReview(o: ReviewOpts): void {
         })
       );
       const two = el("div", "app-tpl-two");
-      two.append(kind, where);
+      helpName("doc.review.problem", two).append(kind, where);
       const acts = el("div", "app-tpl-acts");
       acts.append(send, add, back);
       foot.append(list, two, text, acts, status);
@@ -453,14 +459,14 @@ export function openTemplateReview(o: ReviewOpts): void {
             });
         });
       });
-      acts.append(send, reject, again, out);
+      acts.append(helpName("doc.review.send", send), helpName("doc.review.reject", reject), helpName("doc.review.again", again), out);
       foot.append(acts, status);
       return;
     }
 
     // ---- the owner, or a controller for them ----
     const standIn: BehalfSection | null = isOwner ? null : buildBehalf({ people: doc.owners, onChange: () => sync() });
-    const seen = el("label", "app-docs-behalfrow");
+    const seen = helpName("doc.review.seen", el("label", "app-docs-behalfrow"));
     const tick = el("input", "") as HTMLInputElement;
     tick.type = "checkbox";
     const differs = (doc.check?.diff != null && !saysTheSame(doc.check.diff)) || converterWarnings(doc.check?.converter ?? null).length > 0;
@@ -496,7 +502,7 @@ export function openTemplateReview(o: ReviewOpts): void {
     );
     if (standIn !== null) foot.append(...standIn.els);
     if (differs) foot.appendChild(seen);
-    acts.append(accept, reject);
+    acts.append(helpName("doc.review.accept", accept), helpName("doc.review.reject", reject));
     foot.append(note, acts, status);
     sync();
   };

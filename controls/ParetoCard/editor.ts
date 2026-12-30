@@ -4,6 +4,7 @@
 import { applyThemeVars, defaultTheme, Theme } from "../../shared/tokens";
 import { LTK_BASE_CSS } from "../../shared/ui/baseCss";
 import { clear, el, ensureStylesheet, svgEl } from "../../shared/ui/dom";
+import { helpName, helpPopup } from "../../shared/ui/helpName";
 import { fieldRow, openDialog, textInput } from "../../shared/ui/dialog";
 import { parsePrompts, Prompts, renderGhost, renderTitleBar, hintFor } from "../../shared/ui/chrome";
 import { renderKebab } from "../../shared/ui/menu";
@@ -231,10 +232,10 @@ export class ParetoEditor {
       const lines = this.prompts.general.length
         ? this.prompts.general
         : DEFAULT_GHOST;
-      const ghost = renderGhost(
+      const ghost = helpName("tool.pareto.start", renderGhost(
         body,
         this.readOnly ? lines : [...lines, "Tap to add the first item"]
-      );
+      ));
       if (!this.readOnly) {
         ghost.addEventListener("click", () => this.editItem(null));
       }
@@ -244,7 +245,7 @@ export class ParetoEditor {
     body.appendChild(this.renderChart());
 
     if (!this.readOnly) {
-      const add = el("button", "ltk-pa-add", "＋ Add item");
+      const add = helpName("tool.pareto.add", el("button", "ltk-pa-add", "＋ Add item"));
       add.type = "button";
       add.addEventListener("click", () => this.editItem(null));
       body.appendChild(add);
@@ -355,7 +356,8 @@ export class ParetoEditor {
         class: "ltk-pa-bar" + (this.readOnly ? " ltk-readonly" : ""),
       });
       (bar as SVGElement & { style: CSSStyleDeclaration }).style.fill = barColour;
-      if (item.other) bar.style.opacity = "0.55";
+      if (item.other) helpName("tool.pareto.other", bar).style.opacity = "0.55";
+      else helpName("tool.pareto.bar", bar);
       if (!this.readOnly && !item.other) {
         bar.addEventListener("click", () => this.editItem(item));
       }
@@ -368,7 +370,7 @@ export class ParetoEditor {
         "text-anchor": "middle",
       });
       value.textContent = String(item.count);
-      svg.appendChild(value);
+      svg.appendChild(helpName("tool.pareto.count", value));
 
       // open-action badge on the bar's top-right corner
       const nAct = this.openFor(item.id);
@@ -379,7 +381,7 @@ export class ParetoEditor {
         });
         (badge as SVGElement & { style: CSSStyleDeclaration }).style.fill =
           this.theme.accent;
-        svg.appendChild(badge);
+        svg.appendChild(helpName("tool.pareto.actions", badge));
         const bt = svgEl("text", {
           x: bx, y: y + 3.5, "text-anchor": "middle", class: "ltk-pa-actbadge-t",
         });
@@ -420,7 +422,7 @@ export class ParetoEditor {
       // count live from the chart (a Pareto often builds up during a huddle)
       if (!this.readOnly && !item.other) {
         const by = M.top + plotH + LABEL_BAND + 20;
-        const inc = svgEl("g", { class: "ltk-pa-inc" });
+        const inc = helpName("tool.pareto.tally", svgEl("g", { class: "ltk-pa-inc" }));
         inc.appendChild(svgEl("circle", { cx, cy: by, r: 11, class: "ltk-pa-inc-circle" }));
         inc.appendChild(
           svgEl("path", {
@@ -457,7 +459,7 @@ export class ParetoEditor {
       });
       (line as SVGElement & { style: CSSStyleDeclaration }).style.stroke =
         lineColour;
-      svg.appendChild(line);
+      svg.appendChild(helpName("tool.pareto.line", line));
       linePoints.forEach((pt) => {
         const [x, y] = pt.split(",").map(Number);
         const dot = svgEl("circle", { cx: x, cy: y, r: 3 });
@@ -529,13 +531,14 @@ export class ParetoEditor {
     const dlg = openDialog({
       host: this.root,
       title: item ? "Edit item" : "Add item",
+      help: helpPopup("tool.pareto.edit"),
       buttons,
     });
     dlg.body.appendChild(fieldRow("Category", label));
     const dlgUnit = this.effectiveUnit();
     const countRow = fieldRow(dlgUnit !== "" ? `Count (${dlgUnit})` : "Count", count);
     countRow.classList.add("ltk-field-half");
-    dlg.body.appendChild(countRow);
+    dlg.body.appendChild(helpName("tool.pareto.edit.count", countRow));
     if (this.countNote !== "") {
       const note = el("div", "ltk-pa-countnote", this.countNote);
       dlg.body.appendChild(note);
@@ -553,7 +556,7 @@ export class ParetoEditor {
         dlg.close();
         this.manage(item.id, item.label);
       });
-      dlg.body.appendChild(actBtn);
+      dlg.body.appendChild(helpName("tool.pareto.edit.action", actBtn));
     }
     label.focus();
   }

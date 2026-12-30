@@ -36,6 +36,7 @@ import { canvasFieldDialog } from "../CanvasCard/fieldDialog";
 import type { CanvasField, CanvasFieldType, CanvasValue } from "../CanvasCard/types";
 import type { StatusCode } from "../SqdpcCard/types";
 import { ADV_CONDITIONS_CSS } from "./styles";
+import { helpName } from "../../shared/ui/helpName";
 import {
   actionWords,
   addDaysIso,
@@ -442,32 +443,38 @@ export class AdvancedConditionsEditor {
       : `${dayTitle(this.chosen.date)}${byShift ? (this.chosen.shift === "N" ? " · Night" : " · Day") : ""}`;
     if (!tile) {
       const back = this.button("◀", long ? "A week earlier" : byShift ? "The shift before" : "The day before", () => this.step(-1), "ltk-ac-step");
-      bar.appendChild(back);
+      bar.appendChild(helpName("card.advanced.step", back));
     }
     bar.appendChild(el("span", "ltk-ac-when", words));
     if (tile) return bar;
     const on = this.button("▶", long ? "A week later" : byShift ? "The next shift" : "The next day", () => this.step(1), "ltk-ac-step");
     const last = lastSlot(this.anchor, byShift);
     on.disabled = long ? this.runEnd >= this.anchor : sameSlot(this.chosen, last);
-    bar.appendChild(on);
+    bar.appendChild(helpName("card.advanced.step", on));
     if (!long && (!sameSlot(this.chosen, this.opening) || this.runEnd !== this.anchor)) {
-      bar.appendChild(this.button("This meeting", "Back to this meeting's day and shift", () => this.toOpening()));
+      bar.appendChild(helpName("card.advanced.back", this.button("This meeting", "Back to this meeting's day and shift", () => this.toOpening())));
     }
     if (!long && !this.readOnly && !dayEditable(this.chosen.date, this.anchor)) {
-      bar.appendChild(el("span", "ltk-ac-note", "Older than 7 days: read only"));
+      bar.appendChild(helpName("card.advanced.old", el("span", "ltk-ac-note", "Older than 7 days: read only")));
     }
     bar.appendChild(el("span", "ltk-ac-spacer"));
     if (this.blocks) {
       bar.appendChild(
-        this.button(this.historyShown ? "Show fields" : "Show history", this.historyShown ? "Show this shift's fields" : "Show the last 7 days", () => {
-          this.historyShown = !this.historyShown;
-          this.afterMove();
-        })
+        helpName(
+          "card.advanced.history",
+          this.button(this.historyShown ? "Show fields" : "Show history", this.historyShown ? "Show this shift's fields" : "Show the last 7 days", () => {
+            this.historyShown = !this.historyShown;
+            this.afterMove();
+          })
+        )
       );
     } else if (this.hasFields() || this.fieldsHidden) {
       bar.appendChild(
-        this.button(this.fieldsHidden ? "Show fields" : "Hide fields", this.fieldsHidden ? "Show the fields of one day or shift" : "Hide the fields and show a longer run of days", () =>
-          this.setFieldsHidden(!this.fieldsHidden)
+        helpName(
+          "card.advanced.fields",
+          this.button(this.fieldsHidden ? "Show fields" : "Hide fields", this.fieldsHidden ? "Show the fields of one day or shift" : "Hide the fields and show a longer run of days", () =>
+            this.setFieldsHidden(!this.fieldsHidden)
+          )
         )
       );
     }
@@ -571,7 +578,7 @@ export class AdvancedConditionsEditor {
   }
 
   private dayHead(d: DayCol, tile: boolean, first = false): HTMLElement {
-    const head = el("div", "ltk-ac-hd ltk-ac-dayhead");
+    const head = helpName("card.advanced.day", el("div", "ltk-ac-hd ltk-ac-dayhead"));
     // in the long run a month's first day, and the run's first, say the
     // month: a run of five weeks crosses one
     const month = this.longRun() && (d.day === "1" || first) ? d.title.split(" ")[2] ?? "" : "";
@@ -594,7 +601,7 @@ export class AdvancedConditionsEditor {
     }
     if (!this.longRun()) {
       const marking = this.markingOf(row);
-      if (marking !== "") head.appendChild(el("div", "ltk-ac-crew", marking));
+      if (marking !== "") head.appendChild(helpName("card.advanced.crew", el("div", "ltk-ac-crew", marking)));
     }
     return head;
   }
@@ -618,9 +625,10 @@ export class AdvancedConditionsEditor {
   /** A cell of history. Pressing it chooses its day or shift; holding it
    *  raises an action. */
   private narrowCell(g: AdvGroup, row: AdvRow, cond: AdvCondition, d: DayCol, tile: boolean): HTMLElement {
-    const cell = el("div", "ltk-ac-cell");
+    const cell = helpName("card.advanced.cell", el("div", "ltk-ac-cell"));
     const chosenDay = !this.longRun() && d.date === this.chosen.date;
     if (row.grain === "shift") {
+      helpName("card.advanced.split", cell);
       const sd = this.stateOf(row, cond, d.date, "D");
       const sn = this.stateOf(row, cond, d.date, "N");
       const cD = sd?.color ?? this.unratedTint();
@@ -657,7 +665,7 @@ export class AdvancedConditionsEditor {
   private wideCell(g: AdvGroup, row: AdvRow, cond: AdvCondition, tile: boolean): HTMLElement {
     const shift = cellShift(row.grain, this.chosen);
     const s = this.stateOf(row, cond, this.chosen.date, shift);
-    const cell = el("div", "ltk-ac-cell ltk-ac-wide");
+    const cell = helpName("card.advanced.mark", el("div", "ltk-ac-cell ltk-ac-wide"));
     cell.style.background = s?.color ?? this.unratedTint();
     if (s) {
       cell.style.color = textOn(s.color);
@@ -693,7 +701,7 @@ export class AdvancedConditionsEditor {
     const shift = cellShift(row.grain, this.chosen);
     const got = readField(this.book, row.id, f, this.chosen.date, shift);
     const can = this.editable();
-    const box = el("div", "ltk-ac-field");
+    const box = helpName("card.advanced.field", el("div", "ltk-ac-field"));
     if (!can) box.classList.add("ltk-ac-still");
     if (got.since) box.classList.add("ltk-ac-carried");
     if (labelled) box.appendChild(el("div", "ltk-ac-flabel", f.label));
@@ -714,7 +722,7 @@ export class AdvancedConditionsEditor {
       if (typeof got.value === "string") val.title = got.value;
       box.appendChild(val);
     }
-    if (got.since) box.appendChild(el("div", "ltk-ac-since", `since ${slotWords(got.since.date, got.since.shift)}`));
+    if (got.since) box.appendChild(helpName("card.advanced.field.since", el("div", "ltk-ac-since", `since ${slotWords(got.since.date, got.since.shift)}`)));
     if (can && !tile) {
       box.addEventListener("click", () => this.editField(g, row, f, got.value));
     } else if (!tile && !this.readOnly) {
@@ -838,7 +846,7 @@ export class AdvancedConditionsEditor {
   // ---- the legend ----
 
   private renderLegend(tile: boolean): HTMLElement {
-    const legend = el("div", "ltk-ac-legend");
+    const legend = helpName("card.advanced.key", el("div", "ltk-ac-legend"));
     for (const c of this.codes) {
       const item = el("span", "ltk-ac-legend-item");
       const sw = el("span", "ltk-ac-swatch", c.icon);
@@ -869,7 +877,7 @@ export class AdvancedConditionsEditor {
         const name = this.rowName(row);
         head.appendChild(el("div", "ltk-ac-rowname", name !== "" ? `${groupTitle(g)} · ${name}` : groupTitle(g)));
         const marking = this.markingOf(row);
-        if (marking !== "") head.appendChild(el("div", "ltk-ac-crew", marking));
+        if (marking !== "") head.appendChild(helpName("card.advanced.crew", el("div", "ltk-ac-crew", marking)));
         block.appendChild(head);
         const conds = conditionsOf(this.cfg, row);
         if (conds.length === 0) block.appendChild(el("div", "ltk-ac-nocond", "No conditions"));

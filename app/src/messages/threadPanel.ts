@@ -19,6 +19,7 @@ import { OrgRef, orgName, sameOrg } from "../../../shared/schema/orgAddress";
 import type { MessageMark } from "./marks";
 import type { Who } from "./model";
 import { branchOf, changesOf, changeWords, cleanEntry, isOpenQuestion, MAX_ENTRY, mayDeleteEntry, mayEditEntry, ThreadEntry, threadOf, WordsChange } from "./thread";
+import { helpName } from "../help/help";
 
 export interface ThreadOpts {
   host: HTMLElement;
@@ -59,9 +60,9 @@ export function mountThread(o: ThreadOpts): () => void {
 
   const head = el("div", "app-msg-threadhead");
   const title = el("span", "app-pb-label", "Questions and feedback");
-  const scopes = el("div", "app-msg-scopes");
+  const scopes = helpName("card.messages.edit.scope", el("div", "app-msg-scopes"));
   head.append(title, scopes);
-  const compose = el("div", "app-msg-compose");
+  const compose = helpName("card.messages.edit.ask", el("div", "app-msg-compose"));
   const kind = el("select", "app-input app-msg-kindpick") as HTMLSelectElement;
   kind.setAttribute("aria-label", "What this is");
   for (const [v, label] of [
@@ -272,7 +273,7 @@ export function mountThread(o: ThreadOpts): () => void {
     for (const e of shown) {
       while (pending.length > 0 && pending[0].at >= e.at) changeLine(pending.shift() as WordsChange);
       const open = isOpenQuestion(e);
-      const row = el("div", "app-msg-entry" + (open ? " app-msg-entry-open" : ""));
+      const row = helpName("card.messages.edit.entry", el("div", "app-msg-entry" + (open ? " app-msg-entry-open" : "")));
       const top = el("div", "app-msg-entryby");
       top.appendChild(el("span", "app-msg-kind app-msg-kind-" + (e.kind === "feedback" ? "feedback" : open ? "open" : "answered"), e.kind === "feedback" ? (e.signoff ? "Feedback, with its sign-off" : "Feedback") : open ? "Open question" : "Answered"));
       top.appendChild(el("span", undefined, byLine(e.by, e.org, e.at, e.edited)));
@@ -325,7 +326,7 @@ export function mountThread(o: ThreadOpts): () => void {
           row.appendChild(line);
           queueMicrotask(() => input.focus());
         } else {
-          const reply = el("button", "app-link app-msg-reply", e.answers.length === 0 ? "Answer" : "Add an answer") as HTMLButtonElement;
+          const reply = helpName("card.messages.edit.entry.answer", el("button", "app-link app-msg-reply", e.answers.length === 0 ? "Answer" : "Add an answer") as HTMLButtonElement);
           reply.type = "button";
           reply.addEventListener("click", () => {
             answering = e.id;

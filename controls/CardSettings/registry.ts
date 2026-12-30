@@ -10,6 +10,8 @@
 // maintainers — the properties pane does not show them, since a maker cannot
 // act on them.
 
+import { helpId } from "../../shared/ui/helpName";
+
 export type FieldKind =
   | "text" // single-line text
   | "multiline" // textarea
@@ -60,6 +62,9 @@ export interface FieldSpec {
    *  the checkbox, so without this they render under a blank heading. */
   heading?: string;
   help?: string;
+  /** The setting's name for the help callouts (docs/help/design.md), put
+   *  on the row that is drawn for it. `help` is the words behind its ⓘ. */
+  callout?: string;
   placeholder?: string;
   options?: { value: string; label: string }[]; // enum
   /** place: the key each level's name is stored under. A level without
@@ -189,6 +194,7 @@ export function cardLabel(type: string): string {
 export const COMMON_FIELDS: FieldSpec[] = [
   {
     key: "title",
+    callout: helpId("design.card.title"),
     label: "Card title",
     kind: "text",
     help: "Shown as the card's title bar. Empty = no chrome.",
@@ -196,6 +202,7 @@ export const COMMON_FIELDS: FieldSpec[] = [
   },
   {
     key: "subtitle",
+    callout: helpId("design.card.subtitle"),
     label: "Subtitle",
     kind: "text",
     help: "Optional line under the card title — context the title shouldn't carry (a scope, a cadence, a source).",
@@ -203,6 +210,7 @@ export const COMMON_FIELDS: FieldSpec[] = [
   },
   {
     key: "prompts",
+    callout: helpId("design.card.prompts"),
     label: "Prompts",
     kind: "multiline",
     help:
@@ -229,6 +237,7 @@ export const COMMON_FIELDS: FieldSpec[] = [
 export const THEME_FIELDS: FieldSpec[] = [
   {
     key: "titlebar",
+    callout: helpId("design.card.strip"),
     label: "Title strip",
     kind: "titleColor",
     help:
@@ -243,6 +252,7 @@ export const THEME_FIELDS: FieldSpec[] = [
  *  the same way (2026-12-21). */
 const STATUS_CODES_FIELD: FieldSpec = {
   key: "statusCodes",
+  callout: helpId("design.card.codes"),
   label: "Status codes",
   kind: "objectList",
   help:
@@ -273,6 +283,7 @@ export const CARDS: CardSpec[] = [
     config: [
       {
         key: "showStatus",
+        callout: helpId("design.card.causestatus"),
         label: "Show cause status",
         kind: "boolean",
         help: "Show each cause's open/closed status on the chain.",
@@ -290,6 +301,7 @@ export const CARDS: CardSpec[] = [
     config: [
       {
         key: "categories",
+        callout: helpId("design.card.bones"),
         label: "Cause categories",
         kind: "csvChips",
         help:
@@ -309,6 +321,7 @@ export const CARDS: CardSpec[] = [
     config: [
       {
         key: "showStatus",
+        callout: helpId("design.card.causestatus"),
         label: "Show cause status",
         kind: "boolean",
         help: "Show each cause's open/closed status on the tree.",
@@ -329,6 +342,7 @@ export const CARDS: CardSpec[] = [
     config: [
       {
         key: "view",
+        callout: helpId("design.card.actions.view"),
         label: "View",
         kind: "enum",
         options: [
@@ -340,6 +354,7 @@ export const CARDS: CardSpec[] = [
       },
       {
         key: "kanbanGroupBy",
+        callout: helpId("design.card.actions.group"),
         label: "Kanban grouping",
         kind: "enum",
         options: [
@@ -352,6 +367,7 @@ export const CARDS: CardSpec[] = [
       },
       {
         key: "verifyColumn",
+        callout: helpId("design.card.actions.endorse"),
         label: "Endorse column",
         kind: "boolean",
         heading: "Endorsement",
@@ -359,6 +375,7 @@ export const CARDS: CardSpec[] = [
       },
       {
         key: "kanbanColumns",
+        callout: helpId("design.card.actions.columns"),
         label: "Fixed columns",
         kind: "csvChips",
         help:
@@ -367,6 +384,7 @@ export const CARDS: CardSpec[] = [
       },
       {
         key: "recentDoneDays",
+        callout: helpId("design.card.actions.done"),
         label: "Show completed for (days)",
         kind: "number",
         heading: "Completed actions",
@@ -397,6 +415,7 @@ export const CARDS: CardSpec[] = [
     config: [
       {
         key: "states",
+        callout: helpId("design.card.states"),
         label: "States",
         kind: "objectList",
         help:
@@ -424,6 +443,7 @@ export const CARDS: CardSpec[] = [
     config: [
       {
         key: "paretoWindowDays",
+        callout: helpId("design.card.pareto.window"),
         label: "Window (days)",
         kind: "text",
         help:
@@ -432,6 +452,7 @@ export const CARDS: CardSpec[] = [
       },
       {
         key: "unit",
+        callout: helpId("design.card.pareto.unit"),
         label: "Unit",
         kind: "text",
         help: "What the counts are — shown in bar tooltips and the edit dialog.",
@@ -492,36 +513,42 @@ export const CARDS: CardSpec[] = [
     config: [
       {
         key: "target",
+        callout: helpId("design.card.trend.target"),
         label: "Plan (target)",
         kind: "number",
         help: "The plan line drawn across the chart — plan and target are one thing. Per-period plans are entered in the grid; this is the level used where none is set.",
       },
       {
         key: "showPlan",
+        callout: helpId("design.card.trend.planrow"),
         label: "Plan row",
         kind: "boolean",
         help: "The grid carries a Plan row (default on).",
       },
       {
         key: "showForecast",
+        callout: helpId("design.card.trend.forecastrow"),
         label: "Forecast row",
         kind: "boolean",
         help: "The grid carries a Forecast row (default off).",
       },
       {
         key: "showLsl",
+        callout: helpId("design.card.trend.lowrow"),
         label: "Lower limit row",
         kind: "boolean",
         help: "The grid carries a Lower limit row (default on).",
       },
       {
         key: "showUsl",
+        callout: helpId("design.card.trend.highrow"),
         label: "Upper limit row",
         kind: "boolean",
         help: "The grid carries an Upper limit row (default on).",
       },
       {
         key: "unit",
+        callout: helpId("design.card.trend.unit"),
         label: "Unit",
         kind: "text",
         help: "Shown after the latest value and the target.",
@@ -529,18 +556,21 @@ export const CARDS: CardSpec[] = [
       },
       {
         key: "usl",
+        callout: helpId("design.card.trend.high"),
         label: "Upper spec limit",
         kind: "number",
         help: "A reading above this is flagged out of spec (red). Empty = none.",
       },
       {
         key: "lsl",
+        callout: helpId("design.card.trend.low"),
         label: "Lower spec limit",
         kind: "number",
         help: "A reading below this is flagged out of spec (red). Empty = none.",
       },
       {
         key: "tracking",
+        callout: helpId("design.card.trend.tracking"),
         label: "Tracking",
         kind: "enum",
         options: [
@@ -552,6 +582,7 @@ export const CARDS: CardSpec[] = [
       },
       {
         key: "trackingOptions",
+        callout: helpId("design.card.trend.options"),
         label: "Picklist options",
         kind: "objectList",
         help: "For a status picklist: each option and what it counts as.",
@@ -581,6 +612,7 @@ export const CARDS: CardSpec[] = [
       },
       {
         key: "kpiWindowDays",
+        callout: helpId("design.card.trend.window"),
         label: "Window (days)",
         kind: "text",
         help:
@@ -589,6 +621,7 @@ export const CARDS: CardSpec[] = [
       },
       {
         key: "cadence",
+        callout: helpId("design.card.trend.cadence"),
         label: "Cadence",
         kind: "enum",
         options: [
@@ -612,6 +645,7 @@ export const CARDS: CardSpec[] = [
     config: [
       {
         key: "quadTL",
+        callout: helpId("design.card.quadrants"),
         label: "Top-left quadrant",
         kind: "text",
         help: "High benefit, low effort.",
@@ -619,6 +653,7 @@ export const CARDS: CardSpec[] = [
       },
       {
         key: "quadTR",
+        callout: helpId("design.card.quadrants"),
         label: "Top-right quadrant",
         kind: "text",
         help: "High benefit, high effort.",
@@ -626,6 +661,7 @@ export const CARDS: CardSpec[] = [
       },
       {
         key: "quadBL",
+        callout: helpId("design.card.quadrants"),
         label: "Bottom-left quadrant",
         kind: "text",
         help: "Low benefit, low effort.",
@@ -633,6 +669,7 @@ export const CARDS: CardSpec[] = [
       },
       {
         key: "quadBR",
+        callout: helpId("design.card.quadrants"),
         label: "Bottom-right quadrant",
         kind: "text",
         help: "Low benefit, high effort.",
@@ -665,6 +702,7 @@ export const CARDS: CardSpec[] = [
     config: [
       {
         key: "granularity",
+        callout: helpId("design.card.sqdpc.days"),
         label: "Granularity",
         kind: "enum",
         options: [
@@ -675,6 +713,7 @@ export const CARDS: CardSpec[] = [
       },
       {
         key: "dimensions",
+        callout: helpId("design.card.sqdpc.letters"),
         label: "Dimensions",
         kind: "csvChips",
         help: "One letter per panel, drawn in the order shown. S, Q, D, P and C draw as their letter and + draws the safety cross; any other letter is a plain block with its subtitle as caption.",
@@ -692,6 +731,7 @@ export const CARDS: CardSpec[] = [
       },
       {
         key: "subtitles",
+        callout: helpId("design.card.sqdpc.captions"),
         label: "Subtitles",
         kind: "kvList",
         help: "A caption under each dimension letter, keyed by the letter.",
@@ -713,6 +753,7 @@ export const CARDS: CardSpec[] = [
     config: [
       {
         key: "granularity",
+        callout: helpId("design.card.conditions.days"),
         label: "Granularity",
         kind: "enum",
         options: [
@@ -724,6 +765,7 @@ export const CARDS: CardSpec[] = [
       },
       {
         key: "conditions",
+        callout: helpId("design.card.conditions.rows"),
         label: "Conditions",
         kind: "objectList",
         help: "The rows: each condition with an optional prompt shown beneath.",
@@ -744,6 +786,7 @@ export const CARDS: CardSpec[] = [
       },
       {
         key: "asOfDate",
+        callout: helpId("design.card.conditions.asof"),
         label: "As-of date",
         kind: "date",
         help:
@@ -798,6 +841,7 @@ export const CARDS: CardSpec[] = [
     config: [
       {
         key: "embedUrl",
+        callout: helpId("design.card.embed.url"),
         label: "Embed URL",
         kind: "text",
         help:
@@ -809,18 +853,21 @@ export const CARDS: CardSpec[] = [
       },
       {
         key: "hideFilterPane",
+        callout: helpId("design.card.embed.panes"),
         label: "Hide filter pane",
         kind: "boolean",
         help: "Power BI links only: hides the report filter pane.",
       },
       {
         key: "hidePageNav",
+        callout: helpId("design.card.embed.panes"),
         label: "Hide page navigation",
         kind: "boolean",
         help: "Power BI links only: hides the page-navigation pane.",
       },
       {
         key: "presentInWindow",
+        callout: helpId("design.card.embed.present"),
         label: "Present in a window",
         kind: "boolean",
         heading: "Display",
@@ -829,6 +876,7 @@ export const CARDS: CardSpec[] = [
       },
       {
         key: "pageName",
+        callout: helpId("design.card.embed.page"),
         label: "Page name",
         kind: "text",
         help:
@@ -837,6 +885,7 @@ export const CARDS: CardSpec[] = [
       },
       {
         key: "contentWidth",
+        callout: helpId("design.card.embed.width"),
         label: "Content width (px)",
         kind: "number",
         help:
@@ -844,6 +893,7 @@ export const CARDS: CardSpec[] = [
       },
       {
         key: "deferLoad",
+        callout: helpId("design.card.embed.defer"),
         label: "Load only when opened",
         kind: "boolean",
         help:
@@ -853,6 +903,7 @@ export const CARDS: CardSpec[] = [
       },
       {
         key: "commentaryHeadings",
+        callout: helpId("design.card.embed.notes"),
         label: "Commentary headings",
         kind: "multiline",
         help:
@@ -873,6 +924,7 @@ export const CARDS: CardSpec[] = [
     config: [
       {
         key: "columnsJSON",
+        callout: helpId("design.card.columns"),
         label: "Columns",
         kind: "captureColumns",
         help:
@@ -880,6 +932,7 @@ export const CARDS: CardSpec[] = [
       },
       {
         key: "rowsJSON",
+        callout: helpId("design.card.rows"),
         label: "Rows",
         kind: "captureRows",
         help: "Free rows (people add as they capture), a fixed count of untitled rows, or one fixed row per title.",
@@ -900,12 +953,14 @@ export const CARDS: CardSpec[] = [
     config: [
       {
         key: "columnsJSON",
+        callout: helpId("design.card.columns"),
         label: "Columns",
         kind: "captureColumns",
         help: "The list's typed columns, as on a Capture card. The day an entry was added shows in a column of its own.",
       },
       {
         key: "shown",
+        callout: helpId("design.card.list.shown"),
         label: "Show the newest (entries)",
         kind: "number",
         help: "How many of the newest entries the card and its tile show. “All entries” on the card opens the rest, with a search. Empty shows every entry.",
@@ -927,6 +982,7 @@ export const CARDS: CardSpec[] = [
     config: [
       {
         key: "flaggedOnly",
+        callout: helpId("design.card.rollup.flagged"),
         label: "Only show flagged items",
         kind: "boolean",
         heading: "Filter",
@@ -935,6 +991,7 @@ export const CARDS: CardSpec[] = [
       },
       {
         key: "window",
+        callout: helpId("design.card.rollup.window"),
         label: "Occurrences",
         kind: "enum",
         options: [
@@ -946,6 +1003,7 @@ export const CARDS: CardSpec[] = [
       },
       {
         key: "windowN",
+        callout: helpId("design.card.rollup.count"),
         label: "N (occurrences)",
         kind: "number",
         help: "How many recent occurrences Last N sweeps per source (1–50; 3 when blank).",
@@ -953,6 +1011,7 @@ export const CARDS: CardSpec[] = [
       },
       {
         key: "writeMode",
+        callout: helpId("design.card.rollup.edit"),
         label: "Editing from this card",
         kind: "enum",
         options: [
@@ -979,6 +1038,7 @@ export const CARDS: CardSpec[] = [
     config: [
       {
         key: "canvasJSON",
+        callout: helpId("design.card.canvas"),
         label: "Layout",
         kind: "canvasFields",
         help:
@@ -1003,6 +1063,7 @@ export const CARDS: CardSpec[] = [
     config: [
       {
         key: "writeMode",
+        callout: helpId("design.card.portfolio.edit"),
         label: "Editing from this card",
         kind: "enum",
         options: [
@@ -1027,6 +1088,7 @@ export const CARDS: CardSpec[] = [
     config: [
       {
         key: "image",
+        callout: helpId("design.card.heatmap.image"),
         label: "Image",
         kind: "text",
         help: "The background image: a URL or data URI.",
@@ -1045,6 +1107,7 @@ export const CARDS: CardSpec[] = [
     config: [
       {
         key: "mapType",
+        callout: helpId("design.card.map.type"),
         label: "Map type",
         kind: "enum",
         options: [
@@ -1192,6 +1255,7 @@ export const CARDS: CardSpec[] = [
     config: [
       {
         key: "hideCaption",
+        callout: helpId("design.card.link.caption"),
         label: "Hide source caption",
         kind: "boolean",
         help:
@@ -1221,6 +1285,7 @@ export const CARDS: CardSpec[] = [
         // term id, search, date windows, columns) — pasting it here is
         // the card's filter UI, and the one source of filter truth.
         key: "docsView",
+        callout: helpId("design.card.docs.view"),
         label: "View (paste a Documents link)",
         kind: "text",
         help:
@@ -1229,6 +1294,7 @@ export const CARDS: CardSpec[] = [
       },
       {
         key: "docsLibrary",
+        callout: helpId("design.card.docs.libraries"),
         label: "Libraries",
         kind: "text",
         help:
@@ -1237,6 +1303,7 @@ export const CARDS: CardSpec[] = [
       },
       {
         key: "docsCount",
+        callout: helpId("design.card.docs.rows"),
         label: "Rows",
         kind: "number",
         help: "How many documents to show (default 8).",
@@ -1262,6 +1329,7 @@ export const CARDS: CardSpec[] = [
     config: [
       {
         key: "prPlace",
+        callout: helpId("design.card.priorities.org"),
         label: "Organisation",
         kind: "place",
         at: { site: "prSite", department: "prDepartment", area: "prArea" },
@@ -1270,6 +1338,7 @@ export const CARDS: CardSpec[] = [
         // rotation focus (Ben, 2026-08-19): the meeting's rotation topics
         // (from the wizard) each mapped to one or more pillars / sub-pillars
         key: "prTopicMap",
+        callout: helpId("design.card.priorities.topics"),
         label: "Rotation focus",
         kind: "topicPillars",
         help:
@@ -1277,6 +1346,7 @@ export const CARDS: CardSpec[] = [
       },
       {
         key: "prPillar",
+        callout: helpId("design.card.priorities.pillar"),
         label: "Pillar filter (no rotation)",
         kind: "pillar",
         idKey: "prPillarId",
@@ -1284,6 +1354,7 @@ export const CARDS: CardSpec[] = [
       },
       {
         key: "prView",
+        callout: helpId("design.card.priorities.objectives"),
         label: "Objectives",
         kind: "enum",
         // the stored values are the retired views' names (2026-11-18):
@@ -1316,6 +1387,7 @@ export const CARDS: CardSpec[] = [
     config: [
       {
         key: "gxInitiatives",
+        callout: helpId("design.card.gantt.which"),
         label: "Initiatives",
         kind: "enum",
         options: [
@@ -1325,6 +1397,7 @@ export const CARDS: CardSpec[] = [
       },
       {
         key: "gxGroup",
+        callout: helpId("design.card.gantt.group"),
         label: "Group by",
         kind: "enum",
         options: [
@@ -1334,6 +1407,7 @@ export const CARDS: CardSpec[] = [
       },
       {
         key: "gxRows",
+        callout: helpId("design.card.gantt.rows"),
         label: "Rows",
         kind: "enum",
         options: [
@@ -1343,12 +1417,14 @@ export const CARDS: CardSpec[] = [
       },
       {
         key: "gxPlace",
+        callout: helpId("design.card.gantt.org"),
         label: "Organisation",
         kind: "place",
         at: { site: "gxSite", department: "gxDepartment" },
       },
       {
         key: "gxWeeks",
+        callout: helpId("design.card.gantt.weeks"),
         label: "Window",
         kind: "enum",
         options: [
@@ -1380,6 +1456,7 @@ export const CARDS: CardSpec[] = [
     config: [
       {
         key: "docsView",
+        callout: helpId("design.card.docs.view"),
         label: "View (paste a Documents link)",
         kind: "text",
         help:
@@ -1388,6 +1465,7 @@ export const CARDS: CardSpec[] = [
       },
       {
         key: "docsLibrary",
+        callout: helpId("design.card.docs.libraries"),
         label: "Libraries",
         kind: "text",
         help:
@@ -1396,6 +1474,7 @@ export const CARDS: CardSpec[] = [
       },
       {
         key: "dueSoonDays",
+        callout: helpId("design.card.docs.due"),
         label: "Due-soon window (days)",
         kind: "number",
         help: "Reviews inside this window count as due soon (default 30).",
@@ -1416,6 +1495,7 @@ export const CARDS: CardSpec[] = [
     config: [
       {
         key: "sourcesJSON",
+        callout: helpId("design.card.escalation.names"),
         label: "Source boards",
         kind: "objectList",
         help:
@@ -1445,6 +1525,7 @@ export const CARDS: CardSpec[] = [
 // last in its Configuration section.
 const DISABLE_ACTIONS_FIELD: FieldSpec = {
   key: "disableActions",
+  callout: helpId("design.card.noactions"),
   label: "Disable actions",
   kind: "boolean",
   help:

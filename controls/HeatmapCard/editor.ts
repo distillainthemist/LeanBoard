@@ -5,6 +5,7 @@
 import { applyThemeVars, defaultTheme, Theme } from "../../shared/tokens";
 import { LTK_BASE_CSS } from "../../shared/ui/baseCss";
 import { clear, el, ensureStylesheet } from "../../shared/ui/dom";
+import { helpName, helpPopup } from "../../shared/ui/helpName";
 import { fieldRow, openDialog, selectInput, textArea } from "../../shared/ui/dialog";
 import { addActionSection, holdEntryDialog, actionList } from "../../shared/ui/actionUi";
 import { parsePrompts, Prompts, renderTitleBar, hintFor } from "../../shared/ui/chrome";
@@ -153,11 +154,11 @@ export class HeatmapEditor {
 
     if (this.image.trim() === "") {
       body.appendChild(
-        el(
+        helpName("tool.heatmap.noimage", el(
           "div",
           "ltk-hm-noimg",
           "Set the Image property (a data URI or URL) to pin issues onto it."
-        )
+        ))
       );
       return;
     }
@@ -165,7 +166,7 @@ export class HeatmapEditor {
     // image stage on the left, the issues listing on the right
     const main = el("div", "ltk-hm-main");
     const stage = el("div", "ltk-hm-stage");
-    const wrap = el("div", "ltk-hm-imgwrap");
+    const wrap = helpName("tool.heatmap.image", el("div", "ltk-hm-imgwrap"));
     const img = el("img", "ltk-hm-img") as HTMLImageElement;
     if (this.readOnly) img.classList.add("ltk-readonly");
     img.src = this.image;
@@ -187,7 +188,7 @@ export class HeatmapEditor {
     wrap.appendChild(img);
 
     this.env.data.pins.forEach((pin, idx) => {
-      const dot = el("div", "ltk-hm-pin", String(idx + 1));
+      const dot = helpName("tool.heatmap.pin", el("div", "ltk-hm-pin", String(idx + 1)));
       dot.dataset.pid = pin.id;
       if (this.readOnly) dot.classList.add("ltk-readonly");
       dot.style.left = `${pin.x * 100}%`;
@@ -300,9 +301,9 @@ export class HeatmapEditor {
       return list;
     }
     pins.forEach((pin, idx) => {
-      const item = el("div", "ltk-hm-listitem");
+      const item = helpName("tool.heatmap.item", el("div", "ltk-hm-listitem"));
       item.dataset.pid = pin.id;
-      const num = el("span", "ltk-hm-listnum", String(idx + 1));
+      const num = helpName("tool.heatmap.item.colour", el("span", "ltk-hm-listnum", String(idx + 1)));
       num.style.background = this.severityColour(pin.severity);
       const note = el("span", "ltk-hm-listnote", pin.note || `Pin ${idx + 1}`);
       item.append(num, note);
@@ -439,20 +440,21 @@ export class HeatmapEditor {
     const dlg = openDialog({
       host: this.root,
       title: pin ? "Edit pin" : "Pin issue",
+      help: helpPopup("tool.heatmap.edit"),
       buttons,
     });
     const issueRow = fieldRow("Issue", ta);
     dlg.body.appendChild(issueRow);
     const sevRow = fieldRow("Severity", sevSel);
     sevRow.classList.add("ltk-field-half");
-    dlg.body.appendChild(sevRow);
+    dlg.body.appendChild(helpName("tool.heatmap.edit.severity", sevRow));
     holdEntryDialog(dlg, { label: "Issue", rows: [issueRow], filled: () => ta.value.trim() !== "", inputs: [ta] }, inline?.form ?? null);
 
     if (inline) {
-      dlg.body.appendChild(inline.el);
+      dlg.body.appendChild(helpName("tool.heatmap.edit.action", inline.el));
     } else if (pin) {
       dlg.body.appendChild(
-        actionList({
+        helpName("tool.heatmap.edit.action", actionList({
           dialog: dlg,
           host: this.root,
           actions: () => this.actions.filter((a) => a.context.sourceId === pin.id && a.status !== "cancelled"),
@@ -466,7 +468,7 @@ export class HeatmapEditor {
               },
           raiseButton: true,
           onChanged: () => this.commitActions(),
-        }).el
+        }).el)
       );
     }
     ta.focus();

@@ -54,6 +54,11 @@ import {
   spErrorText,
 } from "./model";
 import { visibleLinks } from "./uatLibraries";
+// help callouts (docs/help-callouts-plan-2026-12-17.md): the words are in docs/help/documents.md
+import { helpButton, helpName } from "../help/help";
+import { helpShapes } from "../help/dot";
+import DOC_SHAPES from "../help/shapes/doc.generated.json";
+import { helpId, helpPut } from "../../../shared/ui/helpName";
 import { EVIDENCE_KIND, evidenceLabel, evidencePrefix } from "./onBehalfModel";
 import type { Attachment } from "../attachments/model";
 
@@ -298,6 +303,17 @@ export function splitLinkedValues(value: string): string[] {
     .filter((s) => s !== "");
 }
 
+helpShapes(DOC_SHAPES);
+/** The callout each step of the decision card has, by its command. */
+const STEP_HELP: Record<string, string> = {
+  submitReview: helpId("doc.viewer.submit"),
+  reviewComplete: helpId("doc.viewer.done"),
+  submitApproval: helpId("doc.viewer.approval"),
+  approve: helpId("doc.viewer.approve"),
+  markReviewed: helpId("doc.viewer.reviewed"),
+  requestRevision: helpId("doc.viewer.sendback"),
+};
+
 /** Keys FieldValuesAsText returns that read as noise, not properties. */
 const PROP_SKIP = new Set([
   "MetaInfo",
@@ -418,11 +434,11 @@ export function openDocViewer(opts: ViewerOpts): () => void {
       paintDl();
       onSourceVerdict.push(paintDl);
       dlBtn.addEventListener("click", () => void (sourceVerdict.offer ? downloadSource() : downloadNamed("pdf")));
-      head.appendChild(dlBtn);
+      head.appendChild(helpName("doc.viewer.download", dlBtn));
     }
     const openLink = linkBtn(viewOnly ? "Open in viewer ↗" : "Open in new tab ↗", openUrl, false);
     openLink.title = viewOnly ? "SharePoint's own viewer, in a new tab" : "The PDF rendition in a new tab — print from there with Ctrl+P";
-    head.appendChild(openLink);
+    head.appendChild(helpName("doc.viewer.open", openLink));
     // no Print button (issue 18, tried 2026-10-19): inside the player the
     // Office rendition's bytes cannot be fetched, and a PDF loaded into a
     // hidden frame downloads instead of printing — the new tab is the
@@ -432,13 +448,13 @@ export function openDocViewer(opts: ViewerOpts): () => void {
     const x = el("button", "app-btn app-docs-viewclose", "✕") as HTMLButtonElement;
     x.setAttribute("aria-label", "Close");
     x.addEventListener("click", close);
-    head.appendChild(x);
+    head.append(helpButton("doc.viewer", panel), x);
   }
   panel.appendChild(head);
 
   const body = el("div", "app-docs-viewbody");
   panel.appendChild(body);
-  const stage = el("div", "app-docs-viewstage");
+  const stage = helpName("doc.viewer.preview", el("div", "app-docs-viewstage"));
   body.appendChild(stage);
 
   // ---- details pane ----------------------------------------------------
@@ -522,14 +538,14 @@ export function openDocViewer(opts: ViewerOpts): () => void {
   // home (the D4 action-parity rule still holds).
   const ctl = opts.control ?? null;
   const lc = opts.lifecycle ?? null;
-  const decision = el("div", "app-docs-decision");
+  const decision = helpName("doc.viewer.decision", el("div", "app-docs-decision"));
   // shown the draft of a revision: which version is in force, and — for
   // the people version links are for — one press to it
-  const revNote = el("div", "app-docs-revnote");
+  const revNote = helpName("doc.viewer.revision", el("div", "app-docs-revnote"));
   revNote.style.display = "none";
   // approved here, not published in SharePoint: said on the document,
   // with a way to publish it (issue 3, 2026-12-21). Asked once an open.
-  const pubNote = el("div", "app-docs-pubnote");
+  const pubNote = helpName("doc.viewer.unpublished", el("div", "app-docs-pubnote"));
   pubNote.style.display = "none";
   let pubAsked = false;
   const paintPubNote = () => {
@@ -667,7 +683,7 @@ export function openDocViewer(opts: ViewerOpts): () => void {
         canEdit &&
         s?.checkedOut !== true
       ) {
-        const outBtn = el("button", "app-btn", "Check out & edit") as HTMLButtonElement;
+        const outBtn = helpName("doc.viewer.checkout", el("button", "app-btn", "Check out & edit") as HTMLButtonElement);
         outBtn.addEventListener("click", () => {
           outBtn.disabled = true;
           void ctl.checkOut().finally(() => paintActions());
@@ -692,13 +708,13 @@ export function openDocViewer(opts: ViewerOpts): () => void {
           act.key === "approve" ? `✓ ${act.label}` : act.label
         ) as HTMLButtonElement;
         go.addEventListener("click", () => lc?.run(act.key));
-        decision.appendChild(go);
+        decision.appendChild(helpPut(STEP_HELP[act.key], go));
         inCard.add(act.key);
       }
       for (const act of cardActs) {
         const go = el("button", "app-btn", act.label) as HTMLButtonElement;
         go.addEventListener("click", () => lc?.run(act.key));
-        decision.appendChild(go);
+        decision.appendChild(helpPut(STEP_HELP[act.key], go));
         inCard.add(act.key);
       }
       if (heldMine && ctl !== null) {
@@ -708,12 +724,12 @@ export function openDocViewer(opts: ViewerOpts): () => void {
           "Check in…"
         ) as HTMLButtonElement;
         inBtn.addEventListener("click", () => ctl.checkIn());
-        decision.appendChild(inBtn);
+        decision.appendChild(helpName("doc.viewer.checkin", inBtn));
       }
       if (revisionAct !== undefined) {
         const rev = el("button", "app-btn", revisionAct.label) as HTMLButtonElement;
         rev.addEventListener("click", () => lc?.run(revisionAct.key));
-        decision.appendChild(rev);
+        decision.appendChild(helpPut(STEP_HELP[revisionAct.key], rev));
         inCard.add(revisionAct.key);
       }
       if (heldMine && ctl !== null) {
@@ -727,13 +743,13 @@ export function openDocViewer(opts: ViewerOpts): () => void {
           lc !== null ? "Cancel revision…" : "Discard check-out"
         ) as HTMLButtonElement;
         drop.addEventListener("click", () => ctl.discard());
-        decision.appendChild(drop);
+        decision.appendChild(helpName("doc.viewer.drop", drop));
       }
     } else {
       // no decision pending: nothing solid — Open in new tab lives in
       // the header (O1), the accent stays reserved for decisions
       if (ctl !== null && canEdit && s?.checkedOut !== true) {
-        const outBtn = el("button", "app-btn", "Check out") as HTMLButtonElement;
+        const outBtn = helpName("doc.viewer.checkout", el("button", "app-btn", "Check out") as HTMLButtonElement);
         outBtn.addEventListener("click", () => {
           outBtn.disabled = true;
           void ctl.checkOut().finally(() => {
@@ -764,7 +780,7 @@ export function openDocViewer(opts: ViewerOpts): () => void {
   if (opts.share !== undefined) {
     const shareBtn = el("button", "app-btn", "Share…") as HTMLButtonElement;
     shareBtn.addEventListener("click", () => opts.share?.());
-    util.appendChild(shareBtn);
+    util.appendChild(helpName("doc.viewer.share", shareBtn));
   }
   if (opts.favorite) {
     const fav = opts.favorite;
@@ -822,7 +838,7 @@ export function openDocViewer(opts: ViewerOpts): () => void {
     }
     openMenu(moreBtn, entries.length > 0 ? entries : [{ heading: "No further actions" }], { align: "right" });
   });
-  util.appendChild(moreBtn);
+  util.appendChild(helpName("doc.viewer.more", moreBtn));
 
   // the reader's own row (Ben, 2026-10-19): flags for review and tag
   // proposals as a discrete section under the buttons, above the
@@ -839,12 +855,12 @@ export function openDocViewer(opts: ViewerOpts): () => void {
         chip.setAttribute("role", "button");
         chip.tabIndex = 0;
         chip.addEventListener("click", () => opts.flags?.show());
-        reader.appendChild(chip);
+        reader.appendChild(helpName("doc.viewer.flags", chip));
       }
       const fl = el("button", "app-btn app-docs-readerbtn", "⚑ Flag for review…") as HTMLButtonElement;
       fl.title = "Flag it for review — a level, a comment, a screenshot; the owners hear on Teams";
       fl.addEventListener("click", () => opts.flags?.raise());
-      reader.appendChild(fl);
+      reader.appendChild(helpName("doc.viewer.flag", fl));
     }
     reader.hidden = reader.children.length === 0;
   };
@@ -970,7 +986,7 @@ export function openDocViewer(opts: ViewerOpts): () => void {
     const apprK = internalForRole("approvers");
     const tagsK = internalForRole("tags");
     const suggestTagLink = (): HTMLElement => {
-      const sug = el("button", "app-link app-docs-suggesttag", "Suggest a tag…") as HTMLButtonElement;
+      const sug = helpName("doc.viewer.tag", el("button", "app-link app-docs-suggesttag", "Suggest a tag…") as HTMLButtonElement);
       sug.title = "Propose a tag for this document — a document controller decides; an approved document is tagged at its next revision";
       sug.addEventListener("click", () => opts.suggestTag?.());
       return sug;
@@ -992,7 +1008,7 @@ export function openDocViewer(opts: ViewerOpts): () => void {
         )
       );
     } else {
-      const grid = el("div", "app-docs-propgrid");
+      const grid = helpName("doc.viewer.details", el("div", "app-docs-propgrid"));
       // Part II S2: group sub-headings section the pane exactly as they
       // section the add and edit dialogs. A heading renders only when
       // one of its columns actually has a value to show; once any group
@@ -1104,7 +1120,7 @@ export function openDocViewer(opts: ViewerOpts): () => void {
     // nothing, loud (amber) only when they demand something. The
     // acknowledgement COUNT waits for the 5E ledger.
     const isYes = (v: string) => /^(yes|true|1)$/i.test(v.trim());
-    const flags = el("div", "app-docs-flagchips");
+    const flags = helpName("doc.viewer.statements", el("div", "app-docs-flagchips"));
     const ackK = internalForRole("ackRequired");
     const ackV = ackK !== undefined ? (details.values[ackK] ?? "").trim() : "";
     if (ackV !== "") {
@@ -1151,7 +1167,7 @@ export function openDocViewer(opts: ViewerOpts): () => void {
         propsBox.appendChild(showBtn);
       };
       if (parsedLinks.length > 0) {
-        const box = el("div", "app-docs-linksbox");
+        const box = helpName("doc.viewer.links", el("div", "app-docs-linksbox"));
         box.appendChild(el("div", "app-docs-linkshead", "Linked documents"));
         for (const rel of DOC_LINK_RELS) {
           const group = parsedLinks.filter((l) => l.rel === rel);
@@ -1179,7 +1195,7 @@ export function openDocViewer(opts: ViewerOpts): () => void {
       // apart from what this document declared itself
       const derived = opts.links?.derived;
       if (derived !== undefined) {
-        const dBox = el("div", "app-docs-linksbox");
+        const dBox = helpName("doc.viewer.links", el("div", "app-docs-linksbox"));
         propsBox.appendChild(dBox);
         void derived().then(({ links: inbound, lagging }) => {
           if (!dBox.isConnected) return;
@@ -1239,7 +1255,7 @@ export function openDocViewer(opts: ViewerOpts): () => void {
         auditOn = !auditOn;
         void loadDetails();
       });
-      verHeadRow.appendChild(tog);
+      verHeadRow.appendChild(helpName("doc.viewer.audit", tog));
     }
     propsBox.appendChild(verHeadRow);
     // C5 (feedback round 1): "why are three drafts listed?" — say it once
@@ -1354,7 +1370,7 @@ export function openDocViewer(opts: ViewerOpts): () => void {
       if (opts.versionLinks?.() !== true) return null;
       const url = versionUrl(v);
       if (url === "") return null;
-      const a = el("a", "app-docs-verlink", "Open ↗") as HTMLAnchorElement;
+      const a = helpName("doc.viewer.version.open", el("a", "app-docs-verlink", "Open ↗") as HTMLAnchorElement);
       a.href = url;
       a.target = "_blank";
       a.rel = "noopener";
@@ -1383,7 +1399,7 @@ export function openDocViewer(opts: ViewerOpts): () => void {
     const evidenceEl = (label: string): HTMLElement | null => {
       const files = evidence.get(label) ?? [];
       if (files.length === 0) return null;
-      const box = el("div", "app-docs-verevidence");
+      const box = helpName("doc.viewer.version.evidence", el("div", "app-docs-verevidence"));
       box.appendChild(el("span", "app-docs-verevidencehead", "📎 Evidence"));
       for (const a of files) {
         const b = el("button", "app-link", a.fileName !== "" ? a.fileName : "file") as HTMLButtonElement;
@@ -1402,7 +1418,7 @@ export function openDocViewer(opts: ViewerOpts): () => void {
       return box;
     };
     for (const g of groups) {
-      const card = el("div", "app-docs-vercard");
+      const card = helpName("doc.viewer.version", el("div", "app-docs-vercard"));
       let open = g.current;
       let showAll = false;
       // the card's words, and which drafts a cancel threw away (report 5)

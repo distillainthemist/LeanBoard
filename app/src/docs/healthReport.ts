@@ -13,6 +13,9 @@
 
 import { unpublishedRow } from "./publishState";
 import { clear, el } from "../../../shared/ui/dom";
+// help callouts (docs/help-callouts-plan-2026-12-17.md): the words are in docs/help/documents.md
+import { helpName } from "../help/help";
+import { helpPopup } from "../../../shared/ui/helpName";
 import { openDialog } from "../../../shared/ui/dialog";
 import {
   ControlIssue,
@@ -88,6 +91,7 @@ export function openControlHealth(opts: ControlHealthOpts): void {
   const dlg = openDialog({
     host: opts.host,
     title: "Document control health",
+    help: helpPopup("doc.health"),
     maxWidth: 620,
     buttons: [
       { label: "Export CSV", kind: "secondary", onClick: () => exportCsv() },
@@ -95,7 +99,7 @@ export function openControlHealth(opts: ControlHealthOpts): void {
     ],
   });
   const exportBtn = dlg.root.querySelector(".ltk-btn-secondary") as HTMLButtonElement | null;
-  if (exportBtn) exportBtn.disabled = true;
+  if (exportBtn) helpName("doc.health.export", exportBtn).disabled = true;
   const body = dlg.body;
   body.appendChild(el("div", "app-loading-line", "Reading the controlled corpus…"));
 
@@ -458,7 +462,7 @@ export function openControlHealth(opts: ControlHealthOpts): void {
       const rep = el("button", "app-btn", "Replace a person…") as HTMLButtonElement;
       rep.title = "Swap one named owner, approver or reviewer for another across the scanned documents";
       rep.addEventListener("click", () => openReplace());
-      tools.appendChild(rep);
+      tools.appendChild(helpName("doc.health.replace", rep));
       // the leavers digest (issue 11): the people findings, as one Teams
       // card to every document controller, sent on demand — the app has
       // no scheduler, so "periodic" is a controller's click
@@ -490,7 +494,7 @@ export function openControlHealth(opts: ControlHealthOpts): void {
           digest.textContent = out.error === "" ? `Sent to ${recipients.length} controller${recipients.length === 1 ? "" : "s"} ✓` : `Not sent: ${out.error.slice(0, 80)}`;
         })();
       });
-      tools.appendChild(digest);
+      tools.appendChild(helpName("doc.health.digest", digest));
       body.appendChild(tools);
     }
 
@@ -516,7 +520,7 @@ export function openControlHealth(opts: ControlHealthOpts): void {
     );
 
     for (const issue of r.issues) {
-      const box = el("div", `app-docs-hrissue app-docs-health-${issue.level}`);
+      const box = helpName("doc.health.finding", el("div", `app-docs-hrissue app-docs-health-${issue.level}`));
       const bar = el("button", "app-docs-hrhead") as HTMLButtonElement;
       bar.setAttribute("aria-expanded", "false");
       bar.append(
@@ -569,7 +573,7 @@ export function openControlHealth(opts: ControlHealthOpts): void {
         // replace the person — one click from the finding itself
         const persons = flaggedPersons.get(`${issue.key}|${docKey(d)}`) ?? [];
         if (opts.canReassign === true && persons.length > 0) {
-          const fixes = el("div", "app-docs-hrfixes");
+          const fixes = helpName("doc.health.finding.fix", el("div", "app-docs-hrfixes"));
           for (const p of persons) {
             if (issue.key === "notInPool") {
               const add = el("button", "app-link", `Add ${p.name} to the group`) as HTMLButtonElement;

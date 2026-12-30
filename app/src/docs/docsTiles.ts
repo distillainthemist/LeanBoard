@@ -12,6 +12,8 @@
 // lazy (a tile asks only once it nears the viewport) and the placeholder
 // stays put for anything SharePoint cannot render.
 
+// help callouts (docs/help-callouts-plan-2026-12-17.md): the words are in docs/help/documents.md
+import { helpName } from "../help/help";
 import { el, clear } from "../../../shared/ui/dom";
 import { fileTypeChip } from "../../../shared/ui/format";
 import { FILE_TYPE_HUES, fileTypeFamily, readableShade, tint } from "../../../shared/tokens";
@@ -87,7 +89,7 @@ export function mountDocTiles(host: HTMLElement, opts: DocTilesOptions): DocList
   );
 
   const tile = (row: DocRow): HTMLElement => {
-    const card = el("button", "app-doctile") as HTMLButtonElement;
+    const card = helpName("doc.register.tile", el("button", "app-doctile") as HTMLButtonElement);
     const base = FILE_TYPE_HUES[fileTypeFamily(row.ext)];
     const band = el("div", "app-doctile-band");
     band.style.background = tint(base, 0.92);

@@ -47,6 +47,7 @@ import { GridCell, pageColumns, pageOriginAround } from "./vdt/gridModel";
 import { Initiative, metricRag } from "./initiativeModel";
 import { asAtDay, metricsSnapshotSvg, pictureMark, snapshotNumber } from "./metricsSnapshot";
 import { saver } from "../saver";
+import { helpName } from "../help/help";
 
 const btn = (label: string, cls = "app-btn"): HTMLButtonElement => {
   const b = el("button", cls, label) as HTMLButtonElement;
@@ -443,7 +444,7 @@ export function mountMetricsCard(opts: CardMount & { source?: MetricsCardSource 
     // its own CSS so every chart keeps a readable height (issue 32)
     if (!wrap.closest(".app-cp-ov-chartercard-scroll")) grid.style.gridTemplateRows = `repeat(${Math.ceil(rows.length / cols)}, minmax(0, 1fr))`;
     for (const r of rows) {
-      const cell = el("div", "app-mc-chart" + (r.m.primary ? " app-mc-chart-primary" : ""));
+      const cell = helpName("card.metrics.chart", el("div", "app-mc-chart" + (r.m.primary ? " app-mc-chart-primary" : "")));
       grid.appendChild(cell);
       // a chart's name lives in its title strip, and a board overview
       // tile hides every strip: there the name is a caption on its own
@@ -455,7 +456,7 @@ export function mountMetricsCard(opts: CardMount & { source?: MetricsCardSource 
       cell.appendChild(cap);
       mountChart(cell, r);
       // a stale metric says so on its chart (a mark only — no status)
-      if (r.stale !== "") cell.appendChild(staleTag(r.stale, "app-mc-stale"));
+      if (r.stale !== "") cell.appendChild(helpName("card.metrics.chart.stale", staleTag(r.stale, "app-mc-stale")));
       cell.addEventListener("click", (e) => {
         const t = e.target as HTMLElement;
         if (t.closest("button, .ltk-dialog-overlay, .ltk-kebab, .ltk-menu, circle")) return;

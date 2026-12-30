@@ -1,0 +1,44 @@
+{
+ "surfaces": [
+  {
+   "id": "uat.run",
+   "title": "Your UAT run",
+   "rev": "30aa1a5f",
+   "callouts": [
+    {
+     "id": "uat.run.progress",
+     "title": "Your progress",
+     "text": "The bar fills as you record results: passed, failed, blocked and skipped. It counts your own results only."
+    },
+    {
+     "id": "uat.run.next",
+     "title": "{label}",
+     "text": "Press this to open the first case that has no result from you."
+    },
+    {
+     "id": "uat.run.case",
+     "title": "A test case",
+     "text": "Each card is one case for you to test. Press its title to see the steps and what you should find."
+    },
+    {
+     "id": "uat.run.case.fail",
+     "title": "{label}",
+     "text": "Press this when you do not get the expected result. A report opens, and the fail counts once you send it.",
+     "at": "bottom"
+    },
+    {
+     "id": "uat.run.case.blocked",
+     "title": "{label}",
+     "text": "Press this when something stops you from testing the case. You say what it was.",
+     "at": "bottom"
+    },
+    {
+     "id": "uat.run.case.undo",
+     "title": "{label}",
+     "text": "Press this to remove your result, so the case is open again. A report you sent stays.",
+     "at": "bottom"
+    }
+   ]
+  }
+ ]
+}

@@ -44,6 +44,8 @@ import {
   rowTitle,
 } from "../../../controls/AdvancedConditions/types";
 import { openMenu } from "../menu";
+import { helpName } from "../help/help";
+import { helpId, helpPut } from "../../../shared/ui/helpName";
 
 export interface AdvSettingsMount {
   host: HTMLElement;
@@ -168,7 +170,7 @@ export function mountAdvancedSettings(o: AdvSettingsMount): void {
       draw: (f, patch) => {
         const body = el("div", "app-ac-fieldedit");
         const top = el("div", "app-ac-cols");
-        const type = el("select", "app-input app-ac-in") as HTMLSelectElement;
+        const type = helpName("design.card.adv.type", el("select", "app-input app-ac-in")) as HTMLSelectElement;
         type.setAttribute("aria-label", "Type");
         for (const t of ADV_FIELD_TYPES) {
           const op = el("option", undefined, ADV_TYPE_LABEL[t]) as HTMLOptionElement;
@@ -183,7 +185,7 @@ export function mountAdvancedSettings(o: AdvSettingsMount): void {
           type
         );
         const more = el("div", "app-ac-more");
-        const carry = el("label", "app-pb-tick");
+        const carry = helpName("design.card.adv.carry", el("label", "app-pb-tick"));
         const tick = el("input") as HTMLInputElement;
         tick.type = "checkbox";
         tick.checked = f.carry;
@@ -230,8 +232,8 @@ export function mountAdvancedSettings(o: AdvSettingsMount): void {
     });
 
   /** "The same for every row" or "Specific to each row". */
-  const modeSwitch = (name: string, specific: boolean, set: (specific: boolean) => void): HTMLElement => {
-    const line = el("div", "app-pb-ticks app-ac-mode");
+  const modeSwitch = (callout: string, name: string, specific: boolean, set: (specific: boolean) => void): HTMLElement => {
+    const line = helpPut(callout, el("div", "app-pb-ticks app-ac-mode"));
     const one = (label: string, on: boolean, value: boolean) => {
       const l = el("label", "app-pb-tick");
       const r = el("input") as HTMLInputElement;
@@ -265,7 +267,7 @@ export function mountAdvancedSettings(o: AdvSettingsMount): void {
 
   // ---- the places and their rows ----
   const groupCard = (g: AdvGroup, index: number, order: AdvGroup[]): HTMLElement => {
-    const card = el("div", "app-ac-group");
+    const card = helpName("design.card.adv.area", el("div", "app-ac-group"));
     const head = el("div", "app-ac-grouphead");
     const handle = el("span", "app-drag-handle", "⠿");
     handle.title = "Drag to reorder";
@@ -283,7 +285,7 @@ export function mountAdvancedSettings(o: AdvSettingsMount): void {
     const rows = el("div", "app-ac-rows");
     for (const c of choices) {
       const on = hasChoice(g, c);
-      const line = el("div", "app-ac-choice");
+      const line = helpName("design.card.adv.area.row", el("div", "app-ac-choice"));
       const l = el("label", "app-pb-tick");
       const tick = el("input") as HTMLInputElement;
       tick.type = "checkbox";
@@ -301,7 +303,7 @@ export function mountAdvancedSettings(o: AdvSettingsMount): void {
     for (const row of g.rows) {
       if (row.kind === "hand") {
         const line = el("div", "app-ac-choice");
-        const grain = el("select", "app-input app-ac-in") as HTMLSelectElement;
+        const grain = helpName("design.card.adv.area.marks", el("select", "app-input app-ac-in")) as HTMLSelectElement;
         grain.setAttribute("aria-label", "Marks");
         for (const [value, label] of [
           ["day", "One mark a day"],
@@ -333,7 +335,7 @@ export function mountAdvancedSettings(o: AdvSettingsMount): void {
     if (g.rows.length === 1 && g.rows[0].kind === "whole") rows.appendChild(el("div", "app-cp-muted app-ac-plain", "One row, one mark a day"));
     card.appendChild(rows);
     if (g.rows.length < MAX_ROWS || g.rows.some((r) => r.kind === "whole")) {
-      card.appendChild(button("app-link app-ac-add", "＋ Row by hand", () => commit(addHandRow(cfg, g.id, "", "day"))));
+      card.appendChild(helpName("design.card.adv.area.hand", button("app-link app-ac-add", "＋ Row by hand", () => commit(addHandRow(cfg, g.id, "", "day")))));
     }
     return card;
   };
@@ -356,7 +358,7 @@ export function mountAdvancedSettings(o: AdvSettingsMount): void {
     const head = el("div", "app-pb-filterhead");
     head.appendChild(el("div", "app-studio-section", "Areas and rows"));
     const tools = el("div", "app-ac-tools");
-    if (tree && tree.departments.length > 0) tools.appendChild(button("app-btn", "Choose areas…", () => openAreaPicker()));
+    if (tree && tree.departments.length > 0) tools.appendChild(helpName("design.card.adv.choose", button("app-btn", "Choose areas…", () => openAreaPicker())));
     tools.appendChild(
       button(
         "app-link app-ac-kebab",
@@ -379,7 +381,7 @@ export function mountAdvancedSettings(o: AdvSettingsMount): void {
     // made by "Replicate" and then moved to its own site (issue review
     // 2026-12-24, issue 7). Said, with one button; never done unasked.
     if (tree && siteDiffers(cfg, boardSite)) {
-      const line = el("div", "app-ac-othersite");
+      const line = helpName("design.card.adv.site", el("div", "app-ac-othersite"));
       line.appendChild(el("span", "", `These areas are from ${cfg.site}. This board is at ${boardSite}.`));
       const to = boardSite;
       line.appendChild(
@@ -405,7 +407,7 @@ export function mountAdvancedSettings(o: AdvSettingsMount): void {
 
     // ---- conditions ----
     box.appendChild(el("div", "app-studio-section app-ac-section", "Conditions"));
-    box.appendChild(modeSwitch("cond", cfg.condMode === "specific", (specific) => commit(specific ? conditionsToSpecific(cfg) : conditionsToStandard(cfg))));
+    box.appendChild(modeSwitch(helpId("design.card.adv.conditions"), "cond", cfg.condMode === "specific", (specific) => commit(specific ? conditionsToSpecific(cfg) : conditionsToStandard(cfg))));
     box.appendChild(
       cfg.condMode === "standard"
         ? conditionList(
@@ -424,7 +426,7 @@ export function mountAdvancedSettings(o: AdvSettingsMount): void {
 
     // ---- capture fields ----
     box.appendChild(el("div", "app-studio-section app-ac-section", "Capture fields"));
-    box.appendChild(modeSwitch("field", cfg.fieldMode === "specific", (specific) => commit(specific ? fieldsToSpecific(cfg) : fieldsToStandard(cfg))));
+    box.appendChild(modeSwitch(helpId("design.card.adv.fields"), "field", cfg.fieldMode === "specific", (specific) => commit(specific ? fieldsToSpecific(cfg) : fieldsToStandard(cfg))));
     box.appendChild(
       cfg.fieldMode === "standard"
         ? fieldList(

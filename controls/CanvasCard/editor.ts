@@ -11,6 +11,7 @@ import { clear, el, ensureStylesheet } from "../../shared/ui/dom";
 import { hintFor, parsePrompts, Prompts, renderTitleBar } from "../../shared/ui/chrome";
 import { renderKebab } from "../../shared/ui/menu";
 import { openDialog } from "../../shared/ui/dialog";
+import { helpName } from "../../shared/ui/helpName";
 import { htmlToPng, htmlToSvg, PICTURE_ONLY, saveSvg, SCREEN_ONLY, SnapshotScheduler } from "../../shared/export/png";
 import { newId, nowIso } from "../../shared/schema/id";
 import { Person } from "../../shared/schema/people";
@@ -319,7 +320,7 @@ export class CanvasEditor {
     if (this.designing()) return;
     const missing = missingRequired(this.config.fields, this.env.data.values);
     if (missing.length === 0) return;
-    const banner = el("div", "ltk-cv-banner");
+    const banner = helpName("card.canvas.missing", el("div", "ltk-cv-banner"));
     banner.appendChild(el("b", undefined, `${missing.length} to complete`));
     banner.appendChild(document.createTextNode(` — ${missing.slice(0, 4).join(", ")}${missing.length > 4 ? "…" : ""}`));
     body.prepend(banner);
@@ -400,7 +401,7 @@ export class CanvasEditor {
         }
       }
       // the permanent last row: the drop target + Add field
-      const zone = el("div", "ltk-cv-dropzone");
+      const zone = helpName("design.card.canvasadd", el("div", "ltk-cv-dropzone"));
       zone.style.gridRow = `${layout.rows + 1} / span 1`;
       zone.appendChild(el("span", undefined, "Drop a field here"));
       zone.appendChild(el("span", "ltk-cv-toolbar-label", "·"));
@@ -427,7 +428,7 @@ export class CanvasEditor {
   private renderToolbar(): void {
     const bar = el("div", "ltk-cv-toolbar");
     bar.appendChild(el("span", "ltk-cv-toolbar-label", "Columns"));
-    const seg = el("div", "ltk-cv-seg");
+    const seg = helpName("design.card.canvascols", el("div", "ltk-cv-seg"));
     for (const n of [1, 2, 3] as const) {
       const b = el(
         "button",
@@ -460,6 +461,7 @@ export class CanvasEditor {
     bar.appendChild(el("span", "ltk-cv-toolbar-spacer"));
     const preview = el("button", "ltk-cv-toolbtn" + (this.previewing ? " ltk-cv-toolbtn-on" : ""), this.previewing ? "✎ Design" : "▷ Preview") as HTMLButtonElement;
     preview.type = "button";
+    helpName("design.card.canvaspreview", preview);
     preview.title = this.previewing ? "Back to designing the layout" : "See the card as people will fill it in";
     preview.addEventListener("click", () => {
       this.previewing = !this.previewing;
@@ -493,7 +495,7 @@ export class CanvasEditor {
   }
 
   private renderField(field: CanvasField, place: Placement | undefined): HTMLElement {
-    const box = el("div", "ltk-cv-field");
+    const box = helpName("card.canvas.field", el("div", "ltk-cv-field"));
     const w = Math.min(field.w, this.config.cols);
     if (place) {
       box.style.gridColumn = `${place.c + 1} / span ${w}`;
@@ -511,19 +513,21 @@ export class CanvasEditor {
     // design mode: the field is a selectable layout object (D2 adds the
     // drag/resize handles on top of this)
     if (designing) {
+      helpName("design.card.canvasbox", box);
       box.classList.add("ltk-cv-designable");
       if (field.id === this.selectedField) {
         box.classList.add("ltk-cv-selected");
         const readout = el("span", "ltk-cv-readout", `${w} × ${field.h}`);
         box.appendChild(readout);
         // direct manipulation (D2): ⋮⋮ moves, edges/corner resize
-        const drag = el("span", "ltk-cv-drag", "⋮⋮");
+        const drag = helpName("design.card.canvasbox.move", el("span", "ltk-cv-drag", "⋮⋮"));
         drag.title = "Drag to move";
         box.appendChild(drag);
         this.attachMove(drag, box, field);
         if (place) {
           for (const dir of ["e", "s", "se"] as const) {
             const hnd = el("span", `ltk-cv-rs ltk-cv-rs-${dir}`);
+            if (dir === "se") helpName("design.card.canvasbox.size", hnd);
             hnd.title = dir === "e" ? "Drag to change width" : dir === "s" ? "Drag to change height" : "Drag to resize";
             box.appendChild(hnd);
             this.attachResize(hnd, box, field, place, dir, readout);
@@ -559,7 +563,7 @@ export class CanvasEditor {
       el("span", undefined, field.label !== "" ? field.label : designing ? "Untitled field" : "")
     );
     // required renders at BOTH times — the one property with real consequence
-    if (field.required) label.appendChild(el("span", "ltk-cv-req", "✱"));
+    if (field.required) label.appendChild(helpName("card.canvas.field.required", el("span", "ltk-cv-req", "✱")));
     if (!designing && field.required && isEmptyValue(typed ? typed.field.type : field.type, value)) {
       label.appendChild(el("span", "ltk-cv-needed", "· needed"));
     }
@@ -567,7 +571,7 @@ export class CanvasEditor {
     // data — the glyph rides the label, edit writes the header
     if (field.bound !== "") {
       box.classList.add("ltk-cv-boundfield");
-      const glyph = el("span", "ltk-cv-boundglyph" + (this.binding ? " ltk-cv-boundglyph-live" : ""), "⛓");
+      const glyph = helpName("card.canvas.field.linked", el("span", "ltk-cv-boundglyph" + (this.binding ? " ltk-cv-boundglyph-live" : ""), "⛓"));
       glyph.title = this.binding ? "Shown in the header — edit here or there, same data." : "Binds to the initiative header when this card runs on an initiative.";
       label.appendChild(glyph);
     }
@@ -638,7 +642,11 @@ export class CanvasEditor {
   /** The tap that starts an edit — the same for a free field and a bound
    *  one: typing types edit in place, the rest open their picker. */
   private wireEditing(area: HTMLElement, field: CanvasField, port: ValuePort): void {
+    if (field.type === "rating") helpName("card.canvas.stars", area);
+    else if (field.type === "checklist") helpName("card.canvas.ticks", area);
+    else if (field.type === "minitable") helpName("card.canvas.rows", area);
     if (INLINE_TYPES.has(field.type)) {
+      helpName("card.canvas.field.type", area);
       area.classList.add("ltk-cv-editable");
       area.addEventListener("click", () => this.beginInlineEdit(field, area, port));
     } else if (field.type === "yesno") {

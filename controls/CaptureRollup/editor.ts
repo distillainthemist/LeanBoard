@@ -22,6 +22,7 @@ import {
 import { CAPTURE_CSS } from "../CaptureCard/styles";
 import { ResolvedRollupSource, RollupRow, WriteMode } from "./types";
 import { ROLLUP_CSS } from "./styles";
+import { helpName } from "../../shared/ui/helpName";
 
 /** What the mounter computed for one render. */
 export interface RollupViewState {
@@ -180,15 +181,15 @@ export class RollupEditor {
     const table = el("table", "ltk-cc-table");
     const thead = el("thead");
     const headRow = el("tr");
-    if (s.anyFlag) headRow.appendChild(el("th", "ltk-cr-flagcell", "⚑"));
+    if (s.anyFlag) headRow.appendChild(helpName("card.rollup.flag", el("th", "ltk-cr-flagcell", "⚑")));
     headRow.appendChild(el("th", undefined, "Source"));
-    for (const name of s.names) headRow.appendChild(el("th", undefined, name));
+    for (const name of s.names) headRow.appendChild(helpName("card.rollup.col", el("th", undefined, name)));
     thead.appendChild(headRow);
     table.appendChild(thead);
 
     const tbody = el("tbody");
     for (const row of s.rows) {
-      const tr = el("tr", "ltk-cc-row");
+      const tr = helpName("card.rollup.row", el("tr", "ltk-cc-row"));
       if (this.effectiveMode() === "readonly") tr.classList.add("ltk-readonly");
       if (s.anyFlag) {
         const td = el("td", "ltk-cr-flagcell");
@@ -199,7 +200,7 @@ export class RollupEditor {
         );
         tr.appendChild(td);
       }
-      const src = el("td", "ltk-cr-source", row.source.boardName);
+      const src = helpName("card.rollup.row.source", el("td", "ltk-cr-source", row.source.boardName));
       src.title = row.source.boardName;
       if (s.showWhen && row.source.when !== "") {
         src.appendChild(el("span", "ltk-cr-when", row.source.when.slice(0, 10)));
@@ -215,7 +216,7 @@ export class RollupEditor {
       tbody.appendChild(tr);
     }
     table.appendChild(tbody);
-    const wrap = el("div", "ltk-cr-tablewrap");
+    const wrap = helpName("card.rollup.table", el("div", "ltk-cr-tablewrap"));
     wrap.appendChild(table);
     body.appendChild(wrap);
     this.renderErrors(body);
@@ -224,7 +225,7 @@ export class RollupEditor {
   private renderErrors(body: HTMLElement): void {
     const failed = this.state.sources.filter((s) => s.error);
     if (failed.length === 0) return;
-    const box = el("div", "ltk-cr-errors");
+    const box = helpName("card.rollup.errors", el("div", "ltk-cr-errors"));
     for (const s of failed) {
       box.appendChild(
         el("div", "ltk-cr-error", `${s.boardName || s.boardId}: ${s.error ?? ""}`)

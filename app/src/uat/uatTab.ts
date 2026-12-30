@@ -8,6 +8,9 @@ import { keepFresh, sameData } from "../keepFresh";
 import { isSelf } from "../identity";
 import { clear, el } from "../../../shared/ui/dom";
 import { statusChip } from "../../../shared/ui/format";
+import { helpShapes } from "../help/dot";
+import { helpName, helpSurface } from "../help/help";
+import uatShapes from "../help/shapes/uat.generated.json";
 import { currentViewer } from "../runtime";
 import { promptConfirm, promptText } from "../prompts";
 import { UAT_COMPONENTS, UAT_CONTEXT_KEYS, UatCase, UatResult, UatRun, UatRunCase, UatScripts, casesForTester, failIssueDescription, failIssueTitle, latestByCase, progressFor } from "./model";
@@ -18,6 +21,9 @@ const btn = (label: string, cls = "app-btn"): HTMLButtonElement => {
   b.type = "button";
   return b;
 };
+
+// help callouts (docs/help/uat.md)
+helpShapes(uatShapes);
 
 export function mountUat(host: HTMLElement): () => void {
   const wrap = el("div", "app-uat");
@@ -53,6 +59,7 @@ export function mountUat(host: HTMLElement): () => void {
     let results: UatResult[] = [];
     let openCase = "";
 
+    helpSurface("uat.run", wrap);
     const head = el("div", "app-uat-head");
     wrap.appendChild(head);
     const bodyEl = el("div", "app-uat-body");
@@ -87,7 +94,7 @@ export function mountUat(host: HTMLElement): () => void {
       // the run's instructions (Ben, 2026-10-19) — what the testers
       // need before the first case
       if (run.description.trim() !== "") head.appendChild(el("div", "app-uat-desc", run.description));
-      const bar = el("div", "app-uat-barbar app-uat-barbar-wide");
+      const bar = helpName("uat.run.progress", el("div", "app-uat-barbar app-uat-barbar-wide"));
       const seg = (n: number, cls: string) => {
         if (n === 0) return;
         const s = el("span", `app-uat-seg app-uat-seg-${cls}`);
@@ -108,7 +115,7 @@ export function mountUat(host: HTMLElement): () => void {
         paint();
         bodyEl.querySelector<HTMLElement>(`[data-case="${first.id}"]`)?.scrollIntoView({ behavior: "smooth", block: "start" });
       });
-      head.appendChild(next);
+      head.appendChild(helpName("uat.run.next", next));
       if (mine.length === 0) {
         bodyEl.appendChild(el("div", "app-settings-note", "No cases for your personas on this run."));
         return;
@@ -124,7 +131,7 @@ export function mountUat(host: HTMLElement): () => void {
     };
 
     const caseCard = (c: UatRunCase, full: (UatCase & { component: string }) | null, r: UatResult | null): HTMLElement => {
-      const card = el("div", "app-uat-case" + (r !== null ? ` app-uat-case-${r.outcome}` : ""));
+      const card = helpName("uat.run.case", el("div", "app-uat-case" + (r !== null ? ` app-uat-case-${r.outcome}` : "")));
       card.dataset.case = c.id;
       const top = el("div", "app-uat-casetop");
       top.appendChild(el("span", "app-uat-caseid", c.id));
@@ -192,7 +199,7 @@ export function mountUat(host: HTMLElement): () => void {
       });
       const skip = btn("Skip");
       skip.addEventListener("click", () => void record("skipped", ""));
-      acts.append(pass, failB, blocked, skip);
+      acts.append(pass, helpName("uat.run.case.fail", failB), helpName("uat.run.case.blocked", blocked), skip);
       if (r !== null) {
         const undo = btn("Take it back", "app-link");
         undo.addEventListener("click", () => {
@@ -203,7 +210,7 @@ export function mountUat(host: HTMLElement): () => void {
             paint();
           });
         });
-        acts.appendChild(undo);
+        acts.appendChild(helpName("uat.run.case.undo", undo));
       }
       detail.append(acts, st);
       card.appendChild(detail);

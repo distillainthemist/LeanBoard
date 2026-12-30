@@ -12,6 +12,7 @@ import { TeamDef } from "../../../shared/schema/teams";
 import { clear, el } from "../../../shared/ui/dom";
 import { buildTypeAhead } from "../../../shared/ui/typeAhead";
 import { byPath, orgOptions, orgPath } from "../../../shared/ui/orgOptions";
+import { helpName } from "../help/help";
 import { modal } from "../priorities/dialogs";
 import { progressNote, promptChoice, promptConfirm } from "../prompts";
 import { SiteOwners, allSiteOwners, allSiteTeams, companies, orgJson, saveCompanies, saveSiteCompany, saveSiteDepartments, saveSiteOwners, saveSiteTeams } from "../store/config";
@@ -316,7 +317,7 @@ export async function orgPlaces(d: OrgPlacesDeps): Promise<OrgPlaces> {
       return top && !inTree(p) && (d.isSuper || d.sites.includes(b.address(p).site));
     });
     if (out.length === 0) return null;
-    const box = el("details", "app-org-archived") as HTMLDetailsElement;
+    const box = helpName("set.org.archived", el("details", "app-org-archived") as HTMLDetailsElement);
     box.appendChild(el("summary", undefined, `Archived organisations (${out.length})`));
     for (const x of out.map((p) => ({ p, path: pathOf(b.address(p)) })).sort((a, c) => a.path.localeCompare(c.path))) {
       const row = el("div", "app-org-archived-row");
@@ -356,7 +357,7 @@ export async function orgPlaces(d: OrgPlacesDeps): Promise<OrgPlaces> {
 
   const setupBox = ((): HTMLElement | null => {
     if (ready) return null;
-    const row = el("div", "app-org-stamps app-org-setup");
+    const row = helpName("set.org.setup", el("div", "app-org-stamps app-org-setup"));
     row.appendChild(el("span", "app-settings-note", book === null || !d.isSuper ? `Renaming, moving and archiving are off. ${why}` : "Renaming, moving and archiving are off until every organisation has an id."));
     if (book !== null && d.isSuper) {
       const go = el("button", "app-btn app-btn-primary", "Set up organisation ids…") as HTMLButtonElement;
@@ -374,7 +375,7 @@ export async function orgPlaces(d: OrgPlacesDeps): Promise<OrgPlaces> {
   const drawLost = (behind = 0): void => {
     clear(lostBox);
     if (!ready || !d.isSuper) return;
-    const head = el("div", "app-org-stamps");
+    const head = helpName("set.org.unknown", el("div", "app-org-stamps"));
     const line = el("span", "app-settings-note", found === null ? "Items can name an organisation nobody knows." : behind > 0 ? `${items(behind)} are behind the names of today.` : found.length === 0 ? "Every item has an organisation that is known." : `Unknown organisations: ${found.length === 1 ? "one name" : `${found.length} names`} that nobody knows.`);
     const go = el("button", "app-btn", behind > 0 ? "Bring them level" : "Check for unknown organisations") as HTMLButtonElement;
     go.type = "button";
@@ -396,7 +397,7 @@ export async function orgPlaces(d: OrgPlacesDeps): Promise<OrgPlaces> {
     head.append(line, go);
     lostBox.appendChild(head);
     if (!found || found.length === 0) return;
-    const list = el("div", "ltk-lost app-org-unplaced");
+    const list = helpName("set.org.lost", el("div", "ltk-lost app-org-unplaced"));
     for (const u of found) {
       const row = el("div", "ltk-lost-row");
       row.appendChild(el("span", "ltk-lost-says", `“${pathOf(u.at)}”: ${countWords(u.counts)}`));

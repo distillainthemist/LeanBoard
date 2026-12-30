@@ -34,6 +34,9 @@ export interface DialogOptions {
   /** Widest the dialog may grow, px. Default 420 — raise it for content
    *  that is a table or a report rather than a form. */
   maxWidth?: number;
+  /** The popup's own help: `helpPopup("…")` (shared/ui/helpName.ts). Its
+   *  "?" ends the title row. A popup that asks ONE thing has none. */
+  help?: (root: HTMLElement) => HTMLElement | null;
 }
 
 /** How to take an overlay's listeners off, for one that is replaced: its
@@ -104,7 +107,12 @@ export function openDialog(opts: DialogOptions): DialogHandle {
   // buttons (a stray click must never discard a half-filled form)
   document.addEventListener("keydown", onKey, true);
 
-  box.append(heading, body, footer);
+  const help = opts.help?.(box) ?? null;
+  if (help !== null) {
+    const row = el("div", "ltk-dialog-helprow");
+    row.append(heading, help);
+    box.append(row, body, footer);
+  } else box.append(heading, body, footer);
   overlay.appendChild(box);
   opts.host.appendChild(overlay);
   markDialog(box, opts.title);

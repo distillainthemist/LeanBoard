@@ -20,6 +20,7 @@ import { emptyLinks, folderTarget, FolderItem, groupLinks, hostKind, isHttps, is
  *  connector, the viewer's own permissions). Rejects with a message. */
 export type FolderLister = (url: string) => Promise<FolderItem[]>;
 import { LINKS_CSS } from "./styles";
+import { helpName } from "../../shared/ui/helpName";
 
 export interface LinksEditorCallbacks {
   onChange: (env: LinksEnvelope) => void;
@@ -134,7 +135,7 @@ export class LinksEditor {
 
     // the pinned working folder
     if (this.pinned) {
-      const band = el("div", "ltk-lk-pinned");
+      const band = helpName("card.links.folder", el("div", "ltk-lk-pinned"));
       band.appendChild(el("span", "ltk-lk-pinned-glyph", "📁"));
       const main = el("div", "ltk-lk-pinned-main");
       main.appendChild(el("span", "ltk-lk-pinned-cap", "Working folder"));
@@ -188,7 +189,7 @@ export class LinksEditor {
       if (links.length > 6) body.appendChild(el("div", "ltk-lk-more", `+${links.length - 6} more`));
     }
     if (editable && this.draft === null) {
-      const add = el("button", "ltk-lk-add", "＋ Add link") as HTMLButtonElement;
+      const add = helpName("card.links.add", el("button", "ltk-lk-add", "＋ Add link") as HTMLButtonElement);
       add.type = "button";
       add.addEventListener("click", () => {
         this.draft = { id: newLinkId(), title: "", url: "", note: "", group: "" };
@@ -201,7 +202,7 @@ export class LinksEditor {
   }
 
   private renderRow(l: LinkItem, editable: boolean): HTMLElement {
-    const row = el("div", "ltk-lk-row");
+    const row = helpName("card.links.link", el("div", "ltk-lk-row"));
     const kind = hostKind(l.url);
     if (editable) {
       const links = this.env.data.links;
@@ -228,7 +229,7 @@ export class LinksEditor {
     row.appendChild(main);
     this.appendContentsToggle(row, l.url, l.id);
     if (editable) {
-      const edit = el("button", "ltk-lk-set ltk-lk-editbtn", "Edit") as HTMLButtonElement;
+      const edit = helpName("card.links.link.edit", el("button", "ltk-lk-set ltk-lk-editbtn", "Edit") as HTMLButtonElement);
       edit.type = "button";
       edit.addEventListener("click", () => {
         this.editingId = l.id;
@@ -248,7 +249,7 @@ export class LinksEditor {
     const target = folderTarget(url);
     if (target === null) {
       if (isTokenShare(url)) {
-        const hint = el("span", "ltk-lk-hint", "ⓘ");
+        const hint = helpName("card.links.sharing", el("span", "ltk-lk-hint", "ⓘ"));
         hint.title = "A sharing link opens the folder but cannot be listed here. To show its contents, open it and paste the folder's address from the address bar (…id=…) instead.";
         row.appendChild(hint);
       }
@@ -257,7 +258,7 @@ export class LinksEditor {
     // a file path (an extension on the last segment) is not a folder
     if (/\.[a-z0-9]{2,5}$/i.test(target.path)) return;
     const on = this.open.has(key);
-    const t = el("button", "ltk-lk-set ltk-lk-toggle", on ? "Hide contents ▴" : "Show contents ▾") as HTMLButtonElement;
+    const t = helpName("card.links.contents", el("button", "ltk-lk-set ltk-lk-toggle", on ? "Hide contents ▴" : "Show contents ▾") as HTMLButtonElement);
     t.type = "button";
     t.addEventListener("click", () => {
       if (on) this.open.delete(key);
@@ -344,10 +345,10 @@ export class LinksEditor {
     url.classList.toggle("ltk-lk-in-bad", l.url !== "" && !isHttps(l.url));
     url.classList.add("ltk-lk-form-wide");
     title.classList.add("ltk-lk-form-wide");
-    form.appendChild(url);
+    form.appendChild(helpName("card.links.address", url));
     form.appendChild(title);
     form.appendChild(this.input(l.note, "Note (optional)", (v) => (l.note = v)));
-    form.appendChild(this.input(l.group, "Group (optional)", (v) => (l.group = v)));
+    form.appendChild(helpName("card.links.grouping", this.input(l.group, "Group (optional)", (v) => (l.group = v))));
     const bar = el("div", "ltk-lk-form-bar");
     const ok = el("button", "ltk-lk-btn ltk-lk-btn-primary", isNew ? "Add" : "Save") as HTMLButtonElement;
     ok.type = "button";

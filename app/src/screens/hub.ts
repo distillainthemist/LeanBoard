@@ -54,7 +54,10 @@ import {
   VIEWER_ID,
 } from "../demoData";
 import { el } from "../../../shared/ui/dom";
-import { helpSeen } from "../help/dot";
+import { helpSeen, helpShapes } from "../help/dot";
+import { helpNone, helpSurface } from "../help/help";
+import actShapes from "../help/shapes/act.generated.json";
+import homeShapes from "../help/shapes/home.generated.json";
 import { bootFail, showLoading } from "../loading";
 
 /** Everything one hub paint needs — the result of one boot round. */
@@ -224,6 +227,17 @@ async function fetchHubData(
   };
 }
 
+// help callouts: Home's own three tabs. A tab that brings its own screen
+// (Documents, Priorities…) says which help it has itself
+helpShapes(actShapes);
+helpShapes(homeShapes);
+function homeHelp(tab: string, root: HTMLElement): void {
+  if (tab === "myday") helpSurface("home.myday", root);
+  else if (tab === "calendar") helpSurface("home.cadence", root);
+  else if (tab === "actions") helpSurface("home.actions", root);
+  else helpNone(root);
+}
+
 export function mountHub(parent: HTMLElement): () => void {
   const host = editorHost(parent);
   // an action link launched the app (2026-12-22): the opener reads
@@ -313,6 +327,7 @@ export function mountHub(parent: HTMLElement): () => void {
       onTabChange: (key) => {
         // a mounted tab hears it was fronted again (report 2, 2026-12-08)
         tabFronted(key);
+        homeHelp(key, host);
         const hash = key === "myday" ? "#/" : `#/${key}`;
         try {
           window.history.replaceState(null, "", `${window.location.pathname}${window.location.search}${hash}`);
@@ -422,6 +437,7 @@ export function mountHub(parent: HTMLElement): () => void {
     // with the preferences just read — the dot on Help costs no read of
     // its own
     helpSeen(helpRecord);
+    homeHelp(view.openTab(), host);
     // Standard Documents rides as a hub tab. DYNAMIC import only — the
     // import gate fails the build if the hub (a board-path entry) ever
     // reaches src/docs/ statically; the area loads on first tab open.

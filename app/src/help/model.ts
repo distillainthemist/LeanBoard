@@ -21,6 +21,8 @@ export interface HelpSurface {
   callouts: HelpCallout[];
 }
 export interface HelpWords {
+  /** Words the standard avoids that these screens use as names. */
+  allow?: string[];
   surfaces: HelpSurface[];
 }
 
@@ -58,7 +60,7 @@ export function partOf(c: { id: string; in?: string }, ids: string[]): string {
 
 /** An element's own words, tidied: one line, no menu arrow, not long. */
 export function cleanLabel(raw: string): string {
-  const s = raw.replace(/\s+/g, " ").replace(/\s*[▾▸]\s*$/, "").trim();
+  const s = raw.replace(/\s+/g, " ").replace(/\s*[▾▸ⓘ]\s*$/, "").trim();
   return s.length > 48 ? `${s.slice(0, 47).trimEnd()}…` : s;
 }
 

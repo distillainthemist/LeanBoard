@@ -4,6 +4,7 @@
 // ghost text, an ⓘ popover once the card has content, and per-field hints.
 
 import { el } from "./dom";
+import { helpName } from "./helpName";
 
 export interface Prompts {
   /** General coaching text (empty state + ⓘ popover). */
@@ -94,7 +95,7 @@ export function renderTitleBar(
   if (extras) for (const e of extras()) slot.appendChild(e);
   bar.appendChild(slot);
   if (prompts.general.length > 0) {
-    const info = el("button", "ltk-info-btn", "ⓘ");
+    const info = helpName("shared.cardframe.prompts", el("button", "ltk-info-btn", "ⓘ"));
     info.type = "button";
     info.setAttribute("aria-label", "Prompts");
     const pop = el("div", "ltk-info-pop");

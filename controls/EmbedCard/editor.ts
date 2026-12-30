@@ -24,6 +24,7 @@ import {
 } from "../../shared/ui/actionUi";
 import { isPowerBiUrl, sanitizeRichHtml } from "./types";
 import { EMBED_CSS } from "./styles";
+import { helpName } from "../../shared/ui/helpName";
 import { closePresentation, isPresenting, present } from "./presentWindow";
 
 export interface EmbedViewCallbacks {
@@ -92,7 +93,7 @@ export class EmbedView {
     this.root.appendChild(this.titlebar);
 
     const main = el("div", "ltk-em-main");
-    this.body = el("div", "ltk-em-body");
+    this.body = helpName("card.embed.page", el("div", "ltk-em-body"));
     this.ghost = el("div", "ltk-ghost");
     this.frame = el("iframe", "ltk-em-frame");
     this.frame.setAttribute("allow", "fullscreen");
@@ -111,7 +112,7 @@ export class EmbedView {
     this.aside = el("aside", "ltk-em-aside");
     this.aside.style.display = "none";
     this.toolbar = this.buildToolbar();
-    this.notesHost = el("div", "ltk-em-notes");
+    this.notesHost = helpName("card.embed.notes", el("div", "ltk-em-notes"));
     this.actsHost = el("div", "ltk-em-acts");
     this.aside.append(this.toolbar, this.notesHost, this.actsHost);
 
@@ -119,14 +120,14 @@ export class EmbedView {
     // A SIBLING below the frame slot, not an overlay: the host's persistent
     // frame is a document-level fixed layer that would cover anything
     // absolutely positioned inside the body.
-    this.hint = el("div", "ltk-em-hint");
+    this.hint = helpName("card.embed.blocked", el("div", "ltk-em-hint"));
     this.hint.style.display = "none";
     const column = el("div", "ltk-em-col");
     column.append(this.body, this.hint);
     main.append(column, this.aside);
     this.root.appendChild(main);
 
-    this.refreshBtn = el("button", "ltk-em-refresh", "⟳") as HTMLButtonElement;
+    this.refreshBtn = helpName("card.embed.refresh", el("button", "ltk-em-refresh", "⟳") as HTMLButtonElement);
     this.refreshBtn.type = "button";
     this.refreshBtn.title = "Refresh";
     this.refreshBtn.addEventListener("click", () => this.refresh());
@@ -134,7 +135,7 @@ export class EmbedView {
     // many pages forbid framing (X-Frame-Options / frame-ancestors) — the
     // frame then shows the browser's refusal. This always-there escape
     // hatch opens the page in a real tab, so the card is useful regardless.
-    this.openBtn = el("a", "ltk-em-open", "↗") as HTMLAnchorElement;
+    this.openBtn = helpName("card.embed.open", el("a", "ltk-em-open", "↗") as HTMLAnchorElement);
     this.openBtn.target = "_blank";
     this.openBtn.rel = "noopener noreferrer";
     this.openBtn.title = "Open in a new tab";
@@ -143,7 +144,7 @@ export class EmbedView {
     // present-in-window: a chip left of open-in-tab pops the report into
     // its own top-level window on demand (the fallback where the embedded
     // sign-in is blocked by the frame chain — see presentWindow.ts)
-    this.popBtn = el("button", "ltk-em-pop", "⧉") as HTMLButtonElement;
+    this.popBtn = helpName("card.embed.pop", el("button", "ltk-em-pop", "⧉") as HTMLButtonElement);
     this.popBtn.type = "button";
     this.popBtn.title = "Present in its own window";
     this.popBtn.style.display = "none";
@@ -156,7 +157,7 @@ export class EmbedView {
 
     // actions with no commentary pane: a chip beside refresh opens the
     // shared manager (hidden whenever the pane carries the actions list)
-    this.actionsChip = el("button", "ltk-em-actchip", "Actions") as HTMLButtonElement;
+    this.actionsChip = helpName("card.embed.actions", el("button", "ltk-em-actchip", "Actions") as HTMLButtonElement);
     this.actionsChip.type = "button";
     this.actionsChip.title = "Actions on this card";
     this.actionsChip.style.display = "none";
@@ -472,7 +473,7 @@ export class EmbedView {
       )
     );
     const row = el("div", "ltk-em-present-row");
-    const go = el("button", "ltk-em-present-btn", open ? "Bring to front" : "▶ Present in window") as HTMLButtonElement;
+    const go = helpName("card.embed.window", el("button", "ltk-em-present-btn", open ? "Bring to front" : "▶ Present in window") as HTMLButtonElement);
     go.type = "button";
     go.addEventListener("click", () => this.presentNow());
     row.appendChild(go);

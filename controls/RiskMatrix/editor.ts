@@ -7,6 +7,7 @@
 import { applyThemeVars, defaultTheme, textOn, Theme, tint } from "../../shared/tokens";
 import { LTK_BASE_CSS } from "../../shared/ui/baseCss";
 import { clear, el, ensureStylesheet } from "../../shared/ui/dom";
+import { helpName, helpPopup } from "../../shared/ui/helpName";
 import { fieldRow, openDialog, sectionLabel, selectInput, textArea } from "../../shared/ui/dialog";
 import { addActionSection, holdEntryDialog, actionList } from "../../shared/ui/actionUi";
 import { parsePrompts, Prompts, renderTitleBar, hintFor } from "../../shared/ui/chrome";
@@ -209,7 +210,7 @@ export class RiskMatrixEditor {
         el("div", "ltk-rm-axis-cell ltk-rm-axis-lik", LIKELIHOOD_LABELS[l - 1])
       );
       for (let c = 1; c <= 5; c++) {
-        const cell = el("div", "ltk-rm-cell");
+        const cell = helpName("tool.risk.cell", el("div", "ltk-rm-cell"));
         if (this.readOnly) cell.classList.add("ltk-readonly");
         cell.style.background = tint(this.bandColour(l, c), 0.62);
         if (!this.readOnly) {
@@ -218,7 +219,7 @@ export class RiskMatrixEditor {
         }
 
         // faint class watermark behind any chips
-        const wm = el("div", "ltk-rm-classwm", CLASS_ROMAN[riskClass(l, c)]);
+        const wm = helpName("tool.risk.cell.class", el("div", "ltk-rm-classwm", CLASS_ROMAN[riskClass(l, c)]));
         wm.style.color = this.bandColour(l, c);
         cell.appendChild(wm);
 
@@ -240,10 +241,12 @@ export class RiskMatrixEditor {
           const chip = el("div", "ltk-rm-chip", String(idx + 1));
           if (ghosted) {
             chip.classList.add("ltk-rm-pre-ghost");
+            helpName("tool.risk.cell.before", chip);
             chip.style.borderColor = this.theme.foreground;
             chip.style.color = this.theme.foreground;
             chip.title = `${riskLabel(risk)} (before controls)`;
           } else {
+            helpName("tool.risk.cell.mark", chip);
             chip.style.background = this.theme.foreground;
             chip.style.color = textOn(this.theme.foreground);
             chip.title = riskLabel(risk);
@@ -257,7 +260,7 @@ export class RiskMatrixEditor {
           cell.appendChild(chip);
         }
         if (more > 0) {
-          const rest = el("div", "ltk-rm-chip ltk-rm-chip-more", `+${more}`);
+          const rest = helpName("tool.risk.cell.more", el("div", "ltk-rm-chip ltk-rm-chip-more", `+${more}`));
           rest.style.borderColor = this.theme.foreground;
           rest.style.color = this.theme.foreground;
           rest.title = here
@@ -303,7 +306,7 @@ export class RiskMatrixEditor {
       );
     }
     this.env.data.risks.forEach((risk, idx) => {
-      const row = el("div", "ltk-rm-row");
+      const row = helpName("tool.risk.row", el("div", "ltk-rm-row"));
       if (this.readOnly) row.classList.add("ltk-readonly");
       const num = el("div", "ltk-rm-row-num", String(idx + 1));
       num.style.background = this.theme.foreground;
@@ -328,11 +331,11 @@ export class RiskMatrixEditor {
       const curClass = CLASS_ROMAN[riskClass(cur.l, cur.c)];
       const hasPost =
         risk.postLikelihood !== null && risk.postConsequence !== null;
-      const badge = el(
+      const badge = helpName("tool.risk.row.class", el(
         "div",
         "ltk-rm-class",
         hasPost ? `${preClass} → ${curClass}` : curClass
-      );
+      ));
       badge.style.background = this.bandColour(cur.l, cur.c);
       badge.style.color = textOn(this.bandColour(cur.l, cur.c));
       badge.title = `Risk class ${curClass}`;
@@ -345,7 +348,7 @@ export class RiskMatrixEditor {
           a.status !== "done"
       ).length;
       if (open > 0) {
-        row.appendChild(el("div", "ltk-rm-badge", `${open} ▸`));
+        row.appendChild(helpName("tool.risk.row.actions", el("div", "ltk-rm-badge", `${open} ▸`)));
       }
       if (!this.readOnly) {
         row.addEventListener("click", () => this.editRisk(risk, null, null));
@@ -354,7 +357,7 @@ export class RiskMatrixEditor {
     });
 
     if (!this.readOnly) {
-      const add = el("button", "ltk-rm-add", "＋ Add risk");
+      const add = helpName("tool.risk.add", el("button", "ltk-rm-add", "＋ Add risk"));
       add.type = "button";
       add.addEventListener("click", () => this.editRisk(null, 3, 3));
       list.appendChild(add);
@@ -498,13 +501,14 @@ export class RiskMatrixEditor {
     const dlg = openDialog({
       host: this.root,
       title: risk ? "Edit risk" : "Add risk",
+      help: helpPopup("tool.risk.edit"),
       buttons,
     });
     // assessment flow: hazard → risk → impact → rate the inherent risk →
     // record controls → rate the residual risk after those controls
     const hazardRow = fieldRow("Hazard", hazard);
     const riskRow = fieldRow("Risk", riskField);
-    dlg.body.appendChild(hazardRow);
+    dlg.body.appendChild(helpName("tool.risk.edit.hazard", hazardRow));
     dlg.body.appendChild(riskRow);
     dlg.body.appendChild(fieldRow("Impact", impact));
 
@@ -517,7 +521,7 @@ export class RiskMatrixEditor {
     const cRow = fieldRow("Consequence", cSel);
     cRow.classList.add("ltk-field-half");
     pre.append(lRow, cRow);
-    dlg.body.appendChild(pre);
+    dlg.body.appendChild(helpName("tool.risk.edit.before", pre));
     dlg.body.appendChild(preClassEl);
 
     dlg.body.appendChild(fieldRow("Controls", controls));
@@ -531,7 +535,7 @@ export class RiskMatrixEditor {
     const pcRow = fieldRow("Consequence", pcSel);
     pcRow.classList.add("ltk-field-half");
     post.append(plRow, pcRow);
-    dlg.body.appendChild(post);
+    dlg.body.appendChild(helpName("tool.risk.edit.after", post));
     dlg.body.appendChild(postClassEl);
     refreshClasses();
     // a risk needs its hazard or its risk; an action typed with it needs
@@ -543,10 +547,10 @@ export class RiskMatrixEditor {
     );
 
     if (inline) {
-      dlg.body.appendChild(inline.el);
+      dlg.body.appendChild(helpName("tool.risk.edit.action", inline.el));
     } else if (risk) {
       dlg.body.appendChild(
-        actionList({
+        helpName("tool.risk.edit.action", actionList({
           dialog: dlg,
           host: this.root,
           heading: "Treatments",
@@ -561,7 +565,7 @@ export class RiskMatrixEditor {
               },
           raiseButton: true,
           onChanged: () => this.commitActions(),
-        }).el
+        }).el)
       );
     }
     (risk ? riskField : hazard).focus();

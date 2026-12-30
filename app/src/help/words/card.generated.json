@@ -1,0 +1,2512 @@
+{
+ "surfaces": [
+  {
+   "id": "card.agenda",
+   "title": "Agenda",
+   "rev": "5c709d98",
+   "callouts": [
+    {
+     "id": "card.agenda.section",
+     "title": "A part",
+     "text": "The card runs a meeting in three parts: what to prepare, the agenda and what comes out. Press a heading to fold it."
+    },
+    {
+     "id": "card.agenda.section.count",
+     "title": "The count",
+     "text": "This counts what is ready. On the agenda it adds up the minutes."
+    },
+    {
+     "id": "card.agenda.section.add",
+     "title": "{label}",
+     "text": "Press this to add a line to this part.",
+     "at": "right"
+    },
+    {
+     "id": "card.agenda.tick",
+     "title": "The circle",
+     "text": "Press the circle when the line is complete. Press it again to undo that."
+    },
+    {
+     "id": "card.agenda.item",
+     "title": "An agenda item",
+     "text": "Each row is one item to talk about. Press it to change it."
+    },
+    {
+     "id": "card.agenda.item.grip",
+     "title": "The handle",
+     "text": "Drag this to change the order of the agenda.",
+     "at": "left"
+    },
+    {
+     "id": "card.agenda.item.mins",
+     "title": "Its time",
+     "text": "This is the time the item should take.",
+     "at": "top"
+    },
+    {
+     "id": "card.agenda.item.actions",
+     "title": "Its actions",
+     "text": "The number counts the actions on this item. Press it to see them, or to raise the first one.",
+     "at": "right"
+    },
+    {
+     "id": "shared.cardframe.tabs",
+     "title": "The board's cards",
+     "text": "These tabs are the cards of this board, in their running order. Press one to go to it."
+    },
+    {
+     "id": "shared.cardframe.hidden",
+     "title": "{label}",
+     "text": "This menu holds the cards that do not fit in the row of tabs."
+    },
+    {
+     "id": "shared.cardframe.step",
+     "title": "Previous and next",
+     "text": "The bars at the sides go to the card before and the card after."
+    },
+    {
+     "id": "shared.cardframe.here",
+     "title": "Who else is here",
+     "text": "These initials are the people who have this card open now. They turn grey after a minute with no activity."
+    },
+    {
+     "id": "shared.cardframe.present",
+     "title": "{label}",
+     "text": "Press this to fill the whole screen in a meeting. Press it again to go back."
+    },
+    {
+     "id": "shared.cardframe.back",
+     "title": "{label}",
+     "text": "Press this to go back to the whole board."
+    },
+    {
+     "id": "shared.cardframe.action",
+     "title": "{label}",
+     "text": "Press this to raise an action from this card. It also lists the actions the card already has."
+    },
+    {
+     "id": "shared.cardframe.prompts",
+     "title": "The ⓘ",
+     "text": "Press this to read the guidance that whoever set up the card wrote for it."
+    },
+    {
+     "id": "shared.cardframe.more",
+     "title": "The card's ⋮",
+     "text": "This menu holds the card's other commands."
+    }
+   ]
+  },
+  {
+   "id": "card.agenda.edit",
+   "title": "An agenda item",
+   "rev": "c372f7a7",
+   "callouts": [
+    {
+     "id": "card.agenda.edit.prompt",
+     "title": "{label}",
+     "text": "The prompt shows under the item, to guide the talk in the meeting."
+    },
+    {
+     "id": "card.agenda.edit.who",
+     "title": "Who",
+     "text": "Choose everyone who leads this item. You can also type the name of a person who is not on the list."
+    },
+    {
+     "id": "card.agenda.edit.links",
+     "title": "{label}",
+     "text": "Press this to add a page or a file that the item needs."
+    },
+    {
+     "id": "card.agenda.edit.actions",
+     "title": "Its actions",
+     "text": "These are the actions raised on this item. A new one starts with the people of the item."
+    }
+   ]
+  },
+  {
+   "id": "card.trend",
+   "title": "KPI trend",
+   "rev": "c1aec222",
+   "callouts": [
+    {
+     "id": "card.trend.chart",
+     "title": "The chart",
+     "text": "The chart shows one metric over time. Each reading sits at its date, so a missed period leaves a space."
+    },
+    {
+     "id": "card.trend.update",
+     "title": "{label}",
+     "text": "Press this to type readings, the plan and the limits, period by period."
+    },
+    {
+     "id": "card.trend.plan",
+     "title": "The plan",
+     "text": "The long dashes show the plan. The number is the plan of the latest reading."
+    },
+    {
+     "id": "card.trend.forecast",
+     "title": "The forecast",
+     "text": "The dotted line shows what you expect to happen."
+    },
+    {
+     "id": "card.trend.limit",
+     "title": "The limits",
+     "text": "USL and LSL are the upper and lower limits. A reading beyond one shows as a larger red dot."
+    },
+    {
+     "id": "card.trend.zone",
+     "title": "The colour behind",
+     "text": "The colour behind the chart shows where a reading is inside the limits, and where it is beyond them."
+    },
+    {
+     "id": "card.trend.state",
+     "title": "A choice",
+     "text": "Each band is one choice, in the colour of its state. The line shows which choice each period had."
+    },
+    {
+     "id": "card.trend.dot",
+     "title": "A reading",
+     "text": "Each dot is one reading. Press it to see its actions, or to raise one."
+    },
+    {
+     "id": "card.trend.ring",
+     "title": "A ring",
+     "text": "A ring marks a reading that has open actions.",
+     "at": "bottom"
+    },
+    {
+     "id": "shared.cardframe.tabs",
+     "title": "The board's cards",
+     "text": "These tabs are the cards of this board, in their running order. Press one to go to it."
+    },
+    {
+     "id": "shared.cardframe.hidden",
+     "title": "{label}",
+     "text": "This menu holds the cards that do not fit in the row of tabs."
+    },
+    {
+     "id": "shared.cardframe.step",
+     "title": "Previous and next",
+     "text": "The bars at the sides go to the card before and the card after."
+    },
+    {
+     "id": "shared.cardframe.here",
+     "title": "Who else is here",
+     "text": "These initials are the people who have this card open now. They turn grey after a minute with no activity."
+    },
+    {
+     "id": "shared.cardframe.present",
+     "title": "{label}",
+     "text": "Press this to fill the whole screen in a meeting. Press it again to go back."
+    },
+    {
+     "id": "shared.cardframe.back",
+     "title": "{label}",
+     "text": "Press this to go back to the whole board."
+    },
+    {
+     "id": "shared.cardframe.action",
+     "title": "{label}",
+     "text": "Press this to raise an action from this card. It also lists the actions the card already has."
+    },
+    {
+     "id": "shared.cardframe.prompts",
+     "title": "The ⓘ",
+     "text": "Press this to read the guidance that whoever set up the card wrote for it."
+    },
+    {
+     "id": "shared.cardframe.more",
+     "title": "The card's ⋮",
+     "text": "This menu holds the card's other commands."
+    }
+   ]
+  },
+  {
+   "id": "card.metrics",
+   "title": "Metrics",
+   "rev": "b3dc6f50",
+   "callouts": [
+    {
+     "id": "card.metrics.chart",
+     "title": "A metric",
+     "text": "Each chart is one metric over time. Press the chart to open it large."
+    },
+    {
+     "id": "card.metrics.chart.update",
+     "title": "{label}",
+     "text": "Press this to type readings, the plan and the limits, period by period.",
+     "at": "right"
+    },
+    {
+     "id": "card.metrics.chart.plan",
+     "title": "The plan",
+     "text": "The long dashes show the plan. The number is the plan of the latest reading."
+    },
+    {
+     "id": "card.metrics.chart.limit",
+     "title": "The limits",
+     "text": "USL and LSL are the upper and lower limits. A reading beyond one shows as a larger red dot."
+    },
+    {
+     "id": "card.metrics.chart.dot",
+     "title": "A reading",
+     "text": "Each dot is one reading. Press it to see its actions, or to raise one."
+    },
+    {
+     "id": "card.metrics.chart.ring",
+     "title": "A ring",
+     "text": "A ring marks a reading that has open actions.",
+     "at": "bottom"
+    },
+    {
+     "id": "card.metrics.chart.stale",
+     "title": "No recent reading",
+     "text": "This metric has had no reading for the time shown here."
+    },
+    {
+     "id": "shared.cardframe.tabs",
+     "title": "The board's cards",
+     "text": "These tabs are the cards of this board, in their running order. Press one to go to it."
+    },
+    {
+     "id": "shared.cardframe.hidden",
+     "title": "{label}",
+     "text": "This menu holds the cards that do not fit in the row of tabs."
+    },
+    {
+     "id": "shared.cardframe.step",
+     "title": "Previous and next",
+     "text": "The bars at the sides go to the card before and the card after."
+    },
+    {
+     "id": "shared.cardframe.here",
+     "title": "Who else is here",
+     "text": "These initials are the people who have this card open now. They turn grey after a minute with no activity."
+    },
+    {
+     "id": "shared.cardframe.present",
+     "title": "{label}",
+     "text": "Press this to fill the whole screen in a meeting. Press it again to go back."
+    },
+    {
+     "id": "shared.cardframe.back",
+     "title": "{label}",
+     "text": "Press this to go back to the whole board."
+    },
+    {
+     "id": "shared.cardframe.action",
+     "title": "{label}",
+     "text": "Press this to raise an action from this card. It also lists the actions the card already has."
+    },
+    {
+     "id": "shared.cardframe.prompts",
+     "title": "The ⓘ",
+     "text": "Press this to read the guidance that whoever set up the card wrote for it."
+    },
+    {
+     "id": "shared.cardframe.more",
+     "title": "The card's ⋮",
+     "text": "This menu holds the card's other commands."
+    }
+   ]
+  },
+  {
+   "id": "card.sqdpc",
+   "title": "SQDPC",
+   "rev": "8867fcb7",
+   "callouts": [
+    {
+     "id": "card.sqdpc.letter",
+     "title": "A letter",
+     "text": "Each letter is one topic, and its squares are the days of the month. The month is the month of the meeting."
+    },
+    {
+     "id": "card.sqdpc.letter.day",
+     "title": "A day",
+     "text": "Press a day to give it the next rating. The press after the last rating clears it, and a long press raises an action."
+    },
+    {
+     "id": "card.sqdpc.letter.shift",
+     "title": "Day and night",
+     "text": "The top left half is the day shift, and the bottom right half is the night shift. Press a half to give it the next rating."
+    },
+    {
+     "id": "card.sqdpc.letter.today",
+     "title": "Today",
+     "text": "The outline marks today.",
+     "at": "right"
+    },
+    {
+     "id": "card.sqdpc.letter.spare",
+     "title": "A spare square",
+     "text": "These squares only complete the shape of the letter. They are not days.",
+     "at": "bottom"
+    },
+    {
+     "id": "card.sqdpc.key",
+     "title": "The key",
+     "text": "The key names each rating and counts it for the month."
+    },
+    {
+     "id": "shared.cardframe.tabs",
+     "title": "The board's cards",
+     "text": "These tabs are the cards of this board, in their running order. Press one to go to it."
+    },
+    {
+     "id": "shared.cardframe.hidden",
+     "title": "{label}",
+     "text": "This menu holds the cards that do not fit in the row of tabs."
+    },
+    {
+     "id": "shared.cardframe.step",
+     "title": "Previous and next",
+     "text": "The bars at the sides go to the card before and the card after."
+    },
+    {
+     "id": "shared.cardframe.here",
+     "title": "Who else is here",
+     "text": "These initials are the people who have this card open now. They turn grey after a minute with no activity."
+    },
+    {
+     "id": "shared.cardframe.present",
+     "title": "{label}",
+     "text": "Press this to fill the whole screen in a meeting. Press it again to go back."
+    },
+    {
+     "id": "shared.cardframe.back",
+     "title": "{label}",
+     "text": "Press this to go back to the whole board."
+    },
+    {
+     "id": "shared.cardframe.action",
+     "title": "{label}",
+     "text": "Press this to raise an action from this card. It also lists the actions the card already has."
+    },
+    {
+     "id": "shared.cardframe.prompts",
+     "title": "The ⓘ",
+     "text": "Press this to read the guidance that whoever set up the card wrote for it."
+    },
+    {
+     "id": "shared.cardframe.more",
+     "title": "The card's ⋮",
+     "text": "This menu holds the card's other commands."
+    }
+   ]
+  },
+  {
+   "id": "card.conditions",
+   "title": "Winning conditions",
+   "rev": "c891015c",
+   "callouts": [
+    {
+     "id": "card.conditions.condition",
+     "title": "A condition",
+     "text": "Each row is one thing that must be right for the team to win."
+    },
+    {
+     "id": "card.conditions.period",
+     "title": "A period",
+     "text": "Each column is one day or one week. The card shows the last seven."
+    },
+    {
+     "id": "card.conditions.now",
+     "title": "This meeting",
+     "text": "The coloured heading is the day or week of this meeting.",
+     "at": "right"
+    },
+    {
+     "id": "card.conditions.cell",
+     "title": "A cell",
+     "text": "Press a cell to mark it good, and again to mark an issue. A third press clears it, and a long press raises an action."
+    },
+    {
+     "id": "card.conditions.shift",
+     "title": "Day and night",
+     "text": "The top left half is the day shift, and the bottom right half is the night shift.",
+     "at": "right"
+    },
+    {
+     "id": "card.conditions.key",
+     "title": "The key",
+     "text": "The key gives the colours of a good mark and an issue. An empty cell has no mark yet."
+    },
+    {
+     "id": "shared.cardframe.tabs",
+     "title": "The board's cards",
+     "text": "These tabs are the cards of this board, in their running order. Press one to go to it."
+    },
+    {
+     "id": "shared.cardframe.hidden",
+     "title": "{label}",
+     "text": "This menu holds the cards that do not fit in the row of tabs."
+    },
+    {
+     "id": "shared.cardframe.step",
+     "title": "Previous and next",
+     "text": "The bars at the sides go to the card before and the card after."
+    },
+    {
+     "id": "shared.cardframe.here",
+     "title": "Who else is here",
+     "text": "These initials are the people who have this card open now. They turn grey after a minute with no activity."
+    },
+    {
+     "id": "shared.cardframe.present",
+     "title": "{label}",
+     "text": "Press this to fill the whole screen in a meeting. Press it again to go back."
+    },
+    {
+     "id": "shared.cardframe.back",
+     "title": "{label}",
+     "text": "Press this to go back to the whole board."
+    },
+    {
+     "id": "shared.cardframe.action",
+     "title": "{label}",
+     "text": "Press this to raise an action from this card. It also lists the actions the card already has."
+    },
+    {
+     "id": "shared.cardframe.prompts",
+     "title": "The ⓘ",
+     "text": "Press this to read the guidance that whoever set up the card wrote for it."
+    },
+    {
+     "id": "shared.cardframe.more",
+     "title": "The card's ⋮",
+     "text": "This menu holds the card's other commands."
+    }
+   ]
+  },
+  {
+   "id": "card.advanced",
+   "title": "Advanced winning conditions",
+   "rev": "7b9c4e8f",
+   "callouts": [
+    {
+     "id": "card.advanced.step",
+     "title": "The arrows",
+     "text": "The arrows move back and forward one day or shift. With the fields hidden, they move one week."
+    },
+    {
+     "id": "card.advanced.back",
+     "title": "{label}",
+     "text": "Press this to go back to the day and shift of the meeting."
+    },
+    {
+     "id": "card.advanced.old",
+     "title": "An older day",
+     "text": "You can change the last seven days. An older day is for reading only."
+    },
+    {
+     "id": "card.advanced.history",
+     "title": "{label}",
+     "text": "Press this to switch between the fields and the last seven days."
+    },
+    {
+     "id": "card.advanced.fields",
+     "title": "{label}",
+     "text": "Press this to hide the fields or bring them back. Without them, the card has room for more days."
+    },
+    {
+     "id": "card.advanced.day",
+     "title": "A day",
+     "text": "Each heading is one day. Press it to show that day."
+    },
+    {
+     "id": "card.advanced.crew",
+     "title": "Who is on",
+     "text": "This shows the shift these lines cover, and the crew on it."
+    },
+    {
+     "id": "card.advanced.cell",
+     "title": "A small cell",
+     "text": "Each small cell is one day's mark. Press it to show that day, or hold it to raise an action."
+    },
+    {
+     "id": "card.advanced.split",
+     "title": "Day and night",
+     "text": "The top left half is the day shift, and the bottom right half is the night shift.",
+     "at": "bottom"
+    },
+    {
+     "id": "card.advanced.mark",
+     "title": "The wide cell",
+     "text": "You mark the condition here. Each press gives the next mark, and the press after the last mark clears it."
+    },
+    {
+     "id": "card.advanced.field",
+     "title": "A field",
+     "text": "A field holds what people write for the day or shift. Press it to change it."
+    },
+    {
+     "id": "card.advanced.field.since",
+     "title": "Carried forward",
+     "text": "This value comes from an earlier day. It carries forward until someone changes it.",
+     "at": "bottom"
+    },
+    {
+     "id": "card.advanced.key",
+     "title": "The key",
+     "text": "The key names each mark."
+    },
+    {
+     "id": "shared.cardframe.tabs",
+     "title": "The board's cards",
+     "text": "These tabs are the cards of this board, in their running order. Press one to go to it."
+    },
+    {
+     "id": "shared.cardframe.hidden",
+     "title": "{label}",
+     "text": "This menu holds the cards that do not fit in the row of tabs."
+    },
+    {
+     "id": "shared.cardframe.step",
+     "title": "Previous and next",
+     "text": "The bars at the sides go to the card before and the card after."
+    },
+    {
+     "id": "shared.cardframe.here",
+     "title": "Who else is here",
+     "text": "These initials are the people who have this card open now. They turn grey after a minute with no activity."
+    },
+    {
+     "id": "shared.cardframe.present",
+     "title": "{label}",
+     "text": "Press this to fill the whole screen in a meeting. Press it again to go back."
+    },
+    {
+     "id": "shared.cardframe.back",
+     "title": "{label}",
+     "text": "Press this to go back to the whole board."
+    },
+    {
+     "id": "shared.cardframe.action",
+     "title": "{label}",
+     "text": "Press this to raise an action from this card. It also lists the actions the card already has."
+    },
+    {
+     "id": "shared.cardframe.prompts",
+     "title": "The ⓘ",
+     "text": "Press this to read the guidance that whoever set up the card wrote for it."
+    },
+    {
+     "id": "shared.cardframe.more",
+     "title": "The card's ⋮",
+     "text": "This menu holds the card's other commands."
+    }
+   ]
+  },
+  {
+   "id": "card.links",
+   "title": "Links",
+   "rev": "2c2fd2dd",
+   "callouts": [
+    {
+     "id": "card.links.folder",
+     "title": "The working folder",
+     "text": "This is the folder that holds the files of this work. It always stays at the top."
+    },
+    {
+     "id": "card.links.link",
+     "title": "A link",
+     "text": "Each row is one link. Press its name to open it in a new tab."
+    },
+    {
+     "id": "card.links.link.edit",
+     "title": "{label}",
+     "text": "Press this to change the link or remove it.",
+     "at": "right"
+    },
+    {
+     "id": "card.links.contents",
+     "title": "{label}",
+     "text": "Press this to list what the folder holds, without leaving the card.",
+     "at": "bottom"
+    },
+    {
+     "id": "card.links.sharing",
+     "title": "A sharing link",
+     "text": "The card cannot list the contents of a sharing link. Point at this to read how to change that."
+    },
+    {
+     "id": "card.links.address",
+     "title": "The address",
+     "text": "Paste the address here. The title fills itself in while it is empty."
+    },
+    {
+     "id": "card.links.grouping",
+     "title": "The group",
+     "text": "Type the same group name on several links to keep them together."
+    },
+    {
+     "id": "card.links.add",
+     "title": "{label}",
+     "text": "Press this to add a link."
+    },
+    {
+     "id": "shared.cardframe.tabs",
+     "title": "The board's cards",
+     "text": "These tabs are the cards of this board, in their running order. Press one to go to it."
+    },
+    {
+     "id": "shared.cardframe.hidden",
+     "title": "{label}",
+     "text": "This menu holds the cards that do not fit in the row of tabs."
+    },
+    {
+     "id": "shared.cardframe.step",
+     "title": "Previous and next",
+     "text": "The bars at the sides go to the card before and the card after."
+    },
+    {
+     "id": "shared.cardframe.here",
+     "title": "Who else is here",
+     "text": "These initials are the people who have this card open now. They turn grey after a minute with no activity."
+    },
+    {
+     "id": "shared.cardframe.present",
+     "title": "{label}",
+     "text": "Press this to fill the whole screen in a meeting. Press it again to go back."
+    },
+    {
+     "id": "shared.cardframe.back",
+     "title": "{label}",
+     "text": "Press this to go back to the whole board."
+    },
+    {
+     "id": "shared.cardframe.action",
+     "title": "{label}",
+     "text": "Press this to raise an action from this card. It also lists the actions the card already has."
+    },
+    {
+     "id": "shared.cardframe.prompts",
+     "title": "The ⓘ",
+     "text": "Press this to read the guidance that whoever set up the card wrote for it."
+    },
+    {
+     "id": "shared.cardframe.more",
+     "title": "The card's ⋮",
+     "text": "This menu holds the card's other commands."
+    }
+   ]
+  },
+  {
+   "id": "card.capture",
+   "title": "Capture table",
+   "rev": "c732230b",
+   "callouts": [
+    {
+     "id": "card.capture.empty",
+     "title": "Nothing here yet",
+     "text": "This table holds what people write down in the meeting. Press here to type the first row."
+    },
+    {
+     "id": "card.capture.table",
+     "title": "The table",
+     "text": "This table holds what people write down in the meeting."
+    },
+    {
+     "id": "card.capture.head",
+     "title": "A column heading",
+     "text": "Press a heading to sort the table by it. A second press turns the order round, and a third puts it back."
+    },
+    {
+     "id": "card.capture.row",
+     "title": "An entry",
+     "text": "Each row is one entry. Press it to change it."
+    },
+    {
+     "id": "card.capture.row.name",
+     "title": "A fixed row",
+     "text": "Whoever set up the card chose these names. Each name has one row.",
+     "at": "left"
+    },
+    {
+     "id": "card.capture.add",
+     "title": "The add row",
+     "text": "Type a new entry in this row. Enter adds it, and Escape empties the row."
+    },
+    {
+     "id": "shared.cardframe.tabs",
+     "title": "The board's cards",
+     "text": "These tabs are the cards of this board, in their running order. Press one to go to it."
+    },
+    {
+     "id": "shared.cardframe.hidden",
+     "title": "{label}",
+     "text": "This menu holds the cards that do not fit in the row of tabs."
+    },
+    {
+     "id": "shared.cardframe.step",
+     "title": "Previous and next",
+     "text": "The bars at the sides go to the card before and the card after."
+    },
+    {
+     "id": "shared.cardframe.here",
+     "title": "Who else is here",
+     "text": "These initials are the people who have this card open now. They turn grey after a minute with no activity."
+    },
+    {
+     "id": "shared.cardframe.present",
+     "title": "{label}",
+     "text": "Press this to fill the whole screen in a meeting. Press it again to go back."
+    },
+    {
+     "id": "shared.cardframe.back",
+     "title": "{label}",
+     "text": "Press this to go back to the whole board."
+    },
+    {
+     "id": "shared.cardframe.action",
+     "title": "{label}",
+     "text": "Press this to raise an action from this card. It also lists the actions the card already has."
+    },
+    {
+     "id": "shared.cardframe.prompts",
+     "title": "The ⓘ",
+     "text": "Press this to read the guidance that whoever set up the card wrote for it."
+    },
+    {
+     "id": "shared.cardframe.more",
+     "title": "The card's ⋮",
+     "text": "This menu holds the card's other commands."
+    }
+   ]
+  },
+  {
+   "id": "card.list",
+   "title": "Capture list",
+   "rev": "4d62bc6b",
+   "callouts": [
+    {
+     "id": "card.list.table",
+     "title": "The list",
+     "text": "This list keeps growing from meeting to meeting. The newest entry comes first."
+    },
+    {
+     "id": "card.list.add",
+     "title": "The add row",
+     "text": "Type a new entry in this row. Enter adds it, and Escape empties the row."
+    },
+    {
+     "id": "card.list.row",
+     "title": "An entry",
+     "text": "Each row is one entry. Press it to change it or delete it."
+    },
+    {
+     "id": "card.list.all",
+     "title": "{label}",
+     "text": "The card shows only the newest entries. Press this to see and search all of them."
+    },
+    {
+     "id": "card.list.search",
+     "title": "Search",
+     "text": "Type here to find an entry. The list narrows as you type."
+    },
+    {
+     "id": "card.list.newest",
+     "title": "{label}",
+     "text": "Press this to go back to the newest entries."
+    },
+    {
+     "id": "shared.cardframe.tabs",
+     "title": "The board's cards",
+     "text": "These tabs are the cards of this board, in their running order. Press one to go to it."
+    },
+    {
+     "id": "shared.cardframe.hidden",
+     "title": "{label}",
+     "text": "This menu holds the cards that do not fit in the row of tabs."
+    },
+    {
+     "id": "shared.cardframe.step",
+     "title": "Previous and next",
+     "text": "The bars at the sides go to the card before and the card after."
+    },
+    {
+     "id": "shared.cardframe.here",
+     "title": "Who else is here",
+     "text": "These initials are the people who have this card open now. They turn grey after a minute with no activity."
+    },
+    {
+     "id": "shared.cardframe.present",
+     "title": "{label}",
+     "text": "Press this to fill the whole screen in a meeting. Press it again to go back."
+    },
+    {
+     "id": "shared.cardframe.back",
+     "title": "{label}",
+     "text": "Press this to go back to the whole board."
+    },
+    {
+     "id": "shared.cardframe.action",
+     "title": "{label}",
+     "text": "Press this to raise an action from this card. It also lists the actions the card already has."
+    },
+    {
+     "id": "shared.cardframe.prompts",
+     "title": "The ⓘ",
+     "text": "Press this to read the guidance that whoever set up the card wrote for it."
+    },
+    {
+     "id": "shared.cardframe.more",
+     "title": "The card's ⋮",
+     "text": "This menu holds the card's other commands."
+    }
+   ]
+  },
+  {
+   "id": "card.rollup",
+   "title": "Capture rollup",
+   "rev": "32e67f8e",
+   "callouts": [
+    {
+     "id": "card.rollup.table",
+     "title": "The table",
+     "text": "This table gathers the entries of capture cards on other boards. Refresh, in the ⋮ of the card, reads them again."
+    },
+    {
+     "id": "card.rollup.flag",
+     "title": "The flag",
+     "text": "This column marks the entries that someone flagged on their own card."
+    },
+    {
+     "id": "card.rollup.col",
+     "title": "A column",
+     "text": "Each column gathers the columns of that name from every linked card."
+    },
+    {
+     "id": "card.rollup.row",
+     "title": "An entry",
+     "text": "Press a row to read the whole entry. Some cards also let you change it, and the change goes back to its own board."
+    },
+    {
+     "id": "card.rollup.row.source",
+     "title": "Its board",
+     "text": "This names the board the entry comes from. It can also show the date of the meeting."
+    },
+    {
+     "id": "card.rollup.errors",
+     "title": "Cards that failed",
+     "text": "These cards could not load. The table shows the others."
+    },
+    {
+     "id": "shared.cardframe.tabs",
+     "title": "The board's cards",
+     "text": "These tabs are the cards of this board, in their running order. Press one to go to it."
+    },
+    {
+     "id": "shared.cardframe.hidden",
+     "title": "{label}",
+     "text": "This menu holds the cards that do not fit in the row of tabs."
+    },
+    {
+     "id": "shared.cardframe.step",
+     "title": "Previous and next",
+     "text": "The bars at the sides go to the card before and the card after."
+    },
+    {
+     "id": "shared.cardframe.here",
+     "title": "Who else is here",
+     "text": "These initials are the people who have this card open now. They turn grey after a minute with no activity."
+    },
+    {
+     "id": "shared.cardframe.present",
+     "title": "{label}",
+     "text": "Press this to fill the whole screen in a meeting. Press it again to go back."
+    },
+    {
+     "id": "shared.cardframe.back",
+     "title": "{label}",
+     "text": "Press this to go back to the whole board."
+    },
+    {
+     "id": "shared.cardframe.action",
+     "title": "{label}",
+     "text": "Press this to raise an action from this card. It also lists the actions the card already has."
+    },
+    {
+     "id": "shared.cardframe.prompts",
+     "title": "The ⓘ",
+     "text": "Press this to read the guidance that whoever set up the card wrote for it."
+    },
+    {
+     "id": "shared.cardframe.more",
+     "title": "The card's ⋮",
+     "text": "This menu holds the card's other commands."
+    }
+   ]
+  },
+  {
+   "id": "card.canvas",
+   "title": "Canvas",
+   "rev": "48e2e281",
+   "callouts": [
+    {
+     "id": "card.canvas.missing",
+     "title": "Still to complete",
+     "text": "This counts and names the fields that still need an answer."
+    },
+    {
+     "id": "card.canvas.field",
+     "title": "A field",
+     "text": "Each box holds one part of the page. Whoever set up the card chose the boxes."
+    },
+    {
+     "id": "card.canvas.field.required",
+     "title": "Needs an answer",
+     "text": "The page is complete only when every field with this sign has an answer.",
+     "at": "top"
+    },
+    {
+     "id": "card.canvas.field.linked",
+     "title": "A linked field",
+     "text": "This field shows the initiative's own data, so the two always say the same.",
+     "at": "right"
+    },
+    {
+     "id": "card.canvas.field.type",
+     "title": "Write in it",
+     "text": "Press here to write. The card saves when you leave the box, and Escape keeps the old words.",
+     "at": "bottom"
+    },
+    {
+     "id": "card.canvas.stars",
+     "title": "The stars",
+     "text": "Press a star to set the rating. The same star again clears it."
+    },
+    {
+     "id": "card.canvas.ticks",
+     "title": "A checklist",
+     "text": "Press an item to tick it. Press beside the items to add or change them."
+    },
+    {
+     "id": "card.canvas.rows",
+     "title": "A small table",
+     "text": "Press a row to change it. Press beside the rows to add one."
+    },
+    {
+     "id": "shared.cardframe.tabs",
+     "title": "The board's cards",
+     "text": "These tabs are the cards of this board, in their running order. Press one to go to it."
+    },
+    {
+     "id": "shared.cardframe.hidden",
+     "title": "{label}",
+     "text": "This menu holds the cards that do not fit in the row of tabs."
+    },
+    {
+     "id": "shared.cardframe.step",
+     "title": "Previous and next",
+     "text": "The bars at the sides go to the card before and the card after."
+    },
+    {
+     "id": "shared.cardframe.here",
+     "title": "Who else is here",
+     "text": "These initials are the people who have this card open now. They turn grey after a minute with no activity."
+    },
+    {
+     "id": "shared.cardframe.present",
+     "title": "{label}",
+     "text": "Press this to fill the whole screen in a meeting. Press it again to go back."
+    },
+    {
+     "id": "shared.cardframe.back",
+     "title": "{label}",
+     "text": "Press this to go back to the whole board."
+    },
+    {
+     "id": "shared.cardframe.action",
+     "title": "{label}",
+     "text": "Press this to raise an action from this card. It also lists the actions the card already has."
+    },
+    {
+     "id": "shared.cardframe.prompts",
+     "title": "The ⓘ",
+     "text": "Press this to read the guidance that whoever set up the card wrote for it."
+    },
+    {
+     "id": "shared.cardframe.more",
+     "title": "The card's ⋮",
+     "text": "This menu holds the card's other commands."
+    }
+   ]
+  },
+  {
+   "id": "card.canvasroll",
+   "title": "Canvas rollup",
+   "rev": "f343106c",
+   "callouts": [
+    {
+     "id": "card.canvasroll.table",
+     "title": "The table",
+     "text": "This table puts canvas cards from other boards side by side. Refresh, in the ⋮ of the card, reads them again."
+    },
+    {
+     "id": "card.canvasroll.col",
+     "title": "A column",
+     "text": "Each column shows the field of that name from every card. A dash means that a card has no such field."
+    },
+    {
+     "id": "card.canvasroll.row",
+     "title": "A canvas card",
+     "text": "Each row is one canvas card."
+    },
+    {
+     "id": "card.canvasroll.row.plan",
+     "title": "Its name and board",
+     "text": "Press the name to read the whole card in a popup.",
+     "at": "left"
+    },
+    {
+     "id": "card.canvasroll.row.cell",
+     "title": "A value",
+     "text": "Press a value to change it. The change goes back to its own board.",
+     "at": "right"
+    },
+    {
+     "id": "card.canvasroll.notes",
+     "title": "Left out",
+     "text": "These cards are empty, or they could not load."
+    },
+    {
+     "id": "shared.cardframe.tabs",
+     "title": "The board's cards",
+     "text": "These tabs are the cards of this board, in their running order. Press one to go to it."
+    },
+    {
+     "id": "shared.cardframe.hidden",
+     "title": "{label}",
+     "text": "This menu holds the cards that do not fit in the row of tabs."
+    },
+    {
+     "id": "shared.cardframe.step",
+     "title": "Previous and next",
+     "text": "The bars at the sides go to the card before and the card after."
+    },
+    {
+     "id": "shared.cardframe.here",
+     "title": "Who else is here",
+     "text": "These initials are the people who have this card open now. They turn grey after a minute with no activity."
+    },
+    {
+     "id": "shared.cardframe.present",
+     "title": "{label}",
+     "text": "Press this to fill the whole screen in a meeting. Press it again to go back."
+    },
+    {
+     "id": "shared.cardframe.back",
+     "title": "{label}",
+     "text": "Press this to go back to the whole board."
+    },
+    {
+     "id": "shared.cardframe.action",
+     "title": "{label}",
+     "text": "Press this to raise an action from this card. It also lists the actions the card already has."
+    },
+    {
+     "id": "shared.cardframe.prompts",
+     "title": "The ⓘ",
+     "text": "Press this to read the guidance that whoever set up the card wrote for it."
+    },
+    {
+     "id": "shared.cardframe.more",
+     "title": "The card's ⋮",
+     "text": "This menu holds the card's other commands."
+    }
+   ]
+  },
+  {
+   "id": "card.actions",
+   "title": "Actions",
+   "rev": "753ad931",
+   "callouts": [
+    {
+     "id": "card.actions.board",
+     "title": "The action card",
+     "text": "This card gathers the actions of a whole board, whichever card raised them."
+    },
+    {
+     "id": "shared.actions.views",
+     "title": "The views",
+     "text": "Press List, Kanban or Gantt to change how the card shows the actions."
+    },
+    {
+     "id": "shared.actions.group",
+     "title": "The grouping",
+     "text": "Choose what each column stands for. The Gantt groups its rows the same way."
+    },
+    {
+     "id": "shared.actions.completed",
+     "title": "Completed actions",
+     "text": "Turn this on to show every completed action. Recent ones show without it."
+    },
+    {
+     "id": "shared.gantt.range",
+     "title": "The window",
+     "text": "Choose how many weeks the Gantt shows. The arrows move the window."
+    },
+    {
+     "id": "shared.gantt.more",
+     "title": "The Gantt's ⋮",
+     "text": "This menu exports the Gantt."
+    },
+    {
+     "id": "shared.actions.add",
+     "title": "{label}",
+     "text": "Press this to raise an action."
+    },
+    {
+     "id": "card.actions.narrow",
+     "title": "Only a list",
+     "text": "The kanban and the Gantt need more width. The card shows its list until it has the room."
+    },
+    {
+     "id": "shared.actions.col",
+     "title": "A column",
+     "text": "Each column holds the actions of one group."
+    },
+    {
+     "id": "shared.actions.col.add",
+     "title": "The column's ＋",
+     "text": "Press this to add an action to this column."
+    },
+    {
+     "id": "shared.actions.card",
+     "title": "A card",
+     "text": "Each card is one action. Drag it to another column to move it."
+    },
+    {
+     "id": "shared.actions.hidden",
+     "title": "Older completed actions",
+     "text": "This counts the completed actions that the card hides for their age. Press it to show them."
+    },
+    {
+     "id": "shared.actionrow",
+     "title": "An action",
+     "text": "Each row is one action."
+    },
+    {
+     "id": "shared.actionrow.done",
+     "title": "The circle",
+     "text": "Press the circle when you finish the action. Press Undo, which shows for a moment, to put the action back as it was.",
+     "at": "left"
+    },
+    {
+     "id": "shared.actionrow.what",
+     "title": "What it is",
+     "text": "This says what the action is. The small disc shows its PDCA state.",
+     "at": "top"
+    },
+    {
+     "id": "shared.actionrow.who",
+     "title": "Who",
+     "text": "This names the people the action is for."
+    },
+    {
+     "id": "shared.actionrow.due",
+     "title": "Due",
+     "text": "This is the day the action is due.",
+     "at": "bottom"
+    },
+    {
+     "id": "shared.actionrow.edit",
+     "title": "The pencil",
+     "text": "Press this to open the action and change it.",
+     "at": "right"
+    },
+    {
+     "id": "shared.gantt.today",
+     "title": "Today",
+     "text": "This line marks today."
+    },
+    {
+     "id": "shared.gantt.row",
+     "title": "An action's bar",
+     "text": "Each row is one action. Its bar runs from its start date to its due date."
+    },
+    {
+     "id": "card.actions.bar",
+     "title": "Moving the dates",
+     "text": "Drag the bar to move both dates. Drag one end to change only that date.",
+     "in": "shared.gantt.row"
+    },
+    {
+     "id": "shared.cardframe.tabs",
+     "title": "The board's cards",
+     "text": "These tabs are the cards of this board, in their running order. Press one to go to it."
+    },
+    {
+     "id": "shared.cardframe.hidden",
+     "title": "{label}",
+     "text": "This menu holds the cards that do not fit in the row of tabs."
+    },
+    {
+     "id": "shared.cardframe.step",
+     "title": "Previous and next",
+     "text": "The bars at the sides go to the card before and the card after."
+    },
+    {
+     "id": "shared.cardframe.here",
+     "title": "Who else is here",
+     "text": "These initials are the people who have this card open now. They turn grey after a minute with no activity."
+    },
+    {
+     "id": "shared.cardframe.present",
+     "title": "{label}",
+     "text": "Press this to fill the whole screen in a meeting. Press it again to go back."
+    },
+    {
+     "id": "shared.cardframe.back",
+     "title": "{label}",
+     "text": "Press this to go back to the whole board."
+    },
+    {
+     "id": "shared.cardframe.action",
+     "title": "{label}",
+     "text": "Press this to raise an action from this card. It also lists the actions the card already has."
+    },
+    {
+     "id": "shared.cardframe.prompts",
+     "title": "The ⓘ",
+     "text": "Press this to read the guidance that whoever set up the card wrote for it."
+    },
+    {
+     "id": "shared.cardframe.more",
+     "title": "The card's ⋮",
+     "text": "This menu holds the card's other commands."
+    }
+   ]
+  },
+  {
+   "id": "card.escalation",
+   "title": "Escalations",
+   "rev": "96cf30f2",
+   "callouts": [
+    {
+     "id": "card.escalation.group",
+     "title": "Where they come from",
+     "text": "Each heading names the card that raised the actions under it. Press it to fold them."
+    },
+    {
+     "id": "card.escalation.group.count",
+     "title": "Still open",
+     "text": "This counts the actions that are still open.",
+     "at": "right"
+    },
+    {
+     "id": "card.escalation.item",
+     "title": "A flagged action",
+     "text": "Someone flagged this action for support, so it shows here for your meeting."
+    },
+    {
+     "id": "shared.actionrow.done",
+     "title": "The circle",
+     "text": "Press the circle when you finish the action. Press Undo, which shows for a moment, to put the action back as it was.",
+     "at": "left"
+    },
+    {
+     "id": "shared.actionrow.who",
+     "title": "Who",
+     "text": "This names the people the action is for."
+    },
+    {
+     "id": "shared.actionrow.due",
+     "title": "Due",
+     "text": "This is the day the action is due.",
+     "at": "bottom"
+    },
+    {
+     "id": "shared.actionrow.edit",
+     "title": "The pencil",
+     "text": "Press this to open the action and change it.",
+     "at": "right"
+    },
+    {
+     "id": "card.escalation.ack",
+     "title": "{label}",
+     "text": "Press this to say that your meeting has seen the action."
+    },
+    {
+     "id": "card.escalation.seen",
+     "title": "Acknowledged",
+     "text": "This names who acknowledged the action, and when. Press it to take that back."
+    },
+    {
+     "id": "card.escalation.comment",
+     "title": "Comments",
+     "text": "Press this to add a comment. It stays with the action."
+    },
+    {
+     "id": "shared.cardframe.tabs",
+     "title": "The board's cards",
+     "text": "These tabs are the cards of this board, in their running order. Press one to go to it."
+    },
+    {
+     "id": "shared.cardframe.hidden",
+     "title": "{label}",
+     "text": "This menu holds the cards that do not fit in the row of tabs."
+    },
+    {
+     "id": "shared.cardframe.step",
+     "title": "Previous and next",
+     "text": "The bars at the sides go to the card before and the card after."
+    },
+    {
+     "id": "shared.cardframe.here",
+     "title": "Who else is here",
+     "text": "These initials are the people who have this card open now. They turn grey after a minute with no activity."
+    },
+    {
+     "id": "shared.cardframe.present",
+     "title": "{label}",
+     "text": "Press this to fill the whole screen in a meeting. Press it again to go back."
+    },
+    {
+     "id": "shared.cardframe.back",
+     "title": "{label}",
+     "text": "Press this to go back to the whole board."
+    },
+    {
+     "id": "shared.cardframe.action",
+     "title": "{label}",
+     "text": "Press this to raise an action from this card. It also lists the actions the card already has."
+    },
+    {
+     "id": "shared.cardframe.prompts",
+     "title": "The ⓘ",
+     "text": "Press this to read the guidance that whoever set up the card wrote for it."
+    },
+    {
+     "id": "shared.cardframe.more",
+     "title": "The card's ⋮",
+     "text": "This menu holds the card's other commands."
+    }
+   ]
+  },
+  {
+   "id": "card.problems",
+   "title": "Problems",
+   "rev": "3e16705a",
+   "callouts": [
+    {
+     "id": "card.problems.count.filtered",
+     "title": "Filtered",
+     "text": "This card shows only some of the problems. The filters are in its settings.",
+     "at": "right"
+    },
+    {
+     "id": "card.problems.closed",
+     "title": "{label}",
+     "text": "Press this to search the closed problems."
+    },
+    {
+     "id": "card.problems.add",
+     "title": "{label}",
+     "text": "Press this to raise a problem. It goes on this organisation's list."
+    },
+    {
+     "id": "card.problems.row",
+     "title": "A problem",
+     "text": "Each row is one open problem, in the order you work on them. Press it to open it."
+    },
+    {
+     "id": "card.problems.row.place",
+     "title": "Where it sits",
+     "text": "This mark names the team on the problem, who has it now, or where it came from.",
+     "at": "bottom"
+    },
+    {
+     "id": "card.problems.row.contain",
+     "title": "Containment",
+     "text": "Containment is what you do now to limit the harm.",
+     "at": "top"
+    },
+    {
+     "id": "card.problems.row.counter",
+     "title": "Countermeasure",
+     "text": "The countermeasure stops the problem from coming back.",
+     "at": "top"
+    },
+    {
+     "id": "card.problems.row.due",
+     "title": "Due",
+     "text": "This is the day the problem is due. It turns red when it is late.",
+     "at": "top"
+    },
+    {
+     "id": "card.problems.row.status",
+     "title": "Its status",
+     "text": "The disc fills as the problem moves through Plan, Do, Check and Act. A problem on hold waits in the backlog.",
+     "at": "bottom"
+    },
+    {
+     "id": "card.problems.row.flag",
+     "title": "The flag",
+     "text": "A flag asks the level above for support. This shows whose flag it is, or where it went.",
+     "at": "top"
+    },
+    {
+     "id": "card.problems.row.ack",
+     "title": "{label}",
+     "text": "Press this to say that your organisation has seen the flag.",
+     "at": "bottom"
+    },
+    {
+     "id": "card.problems.row.menu",
+     "title": "A problem's ⋮",
+     "text": "This menu moves the problem up, down or to the backlog. With a mouse, you can drag the row instead.",
+     "at": "right"
+    },
+    {
+     "id": "card.problems.backlog",
+     "title": "The backlog",
+     "text": "The backlog holds open problems that nobody works on this week. Press it to open the list."
+    },
+    {
+     "id": "shared.cardframe.tabs",
+     "title": "The board's cards",
+     "text": "These tabs are the cards of this board, in their running order. Press one to go to it."
+    },
+    {
+     "id": "shared.cardframe.hidden",
+     "title": "{label}",
+     "text": "This menu holds the cards that do not fit in the row of tabs."
+    },
+    {
+     "id": "shared.cardframe.step",
+     "title": "Previous and next",
+     "text": "The bars at the sides go to the card before and the card after."
+    },
+    {
+     "id": "shared.cardframe.here",
+     "title": "Who else is here",
+     "text": "These initials are the people who have this card open now. They turn grey after a minute with no activity."
+    },
+    {
+     "id": "shared.cardframe.present",
+     "title": "{label}",
+     "text": "Press this to fill the whole screen in a meeting. Press it again to go back."
+    },
+    {
+     "id": "shared.cardframe.back",
+     "title": "{label}",
+     "text": "Press this to go back to the whole board."
+    },
+    {
+     "id": "shared.cardframe.action",
+     "title": "{label}",
+     "text": "Press this to raise an action from this card. It also lists the actions the card already has."
+    },
+    {
+     "id": "shared.cardframe.prompts",
+     "title": "The ⓘ",
+     "text": "Press this to read the guidance that whoever set up the card wrote for it."
+    },
+    {
+     "id": "shared.cardframe.more",
+     "title": "The card's ⋮",
+     "text": "This menu holds the card's other commands."
+    }
+   ]
+  },
+  {
+   "id": "card.problems.edit",
+   "title": "A problem",
+   "rev": "f85203e5",
+   "callouts": [
+    {
+     "id": "card.problems.edit.flag",
+     "title": "{label}",
+     "text": "Press this to ask the level above for support. The problem then shows on its list as well as yours."
+    },
+    {
+     "id": "card.problems.edit.more",
+     "title": "The problem's ⋮",
+     "text": "This menu gives the problem to an organisation below. It also makes it an initiative, when it needs a bigger plan."
+    },
+    {
+     "id": "card.problems.edit.flagged",
+     "title": "How far it went",
+     "text": "This line names each level the flag reached, the support you need, and who acknowledged it."
+    },
+    {
+     "id": "card.problems.edit.onward",
+     "title": "{label}",
+     "text": "Press this to ask for support one more level up."
+    },
+    {
+     "id": "card.problems.edit.clear",
+     "title": "{label}",
+     "text": "Press this when the support has come, or when nobody needs it now."
+    },
+    {
+     "id": "card.problems.edit.contain",
+     "title": "Containment",
+     "text": "Containment is what you do now to limit the harm."
+    },
+    {
+     "id": "card.problems.edit.actions",
+     "title": "Its actions",
+     "text": "These actions belong to the part above them. The ⋮ of one moves it to the other part."
+    },
+    {
+     "id": "card.problems.edit.counter",
+     "title": "Countermeasure",
+     "text": "The countermeasure stops the problem from coming back."
+    },
+    {
+     "id": "card.problems.edit.raised",
+     "title": "Raised",
+     "text": "This is the day someone found the problem. It can be earlier than today."
+    },
+    {
+     "id": "card.problems.edit.status",
+     "title": "Status",
+     "text": "People set the status by hand. On hold puts the problem in the backlog, and Closed moves it to the past problems."
+    },
+    {
+     "id": "card.problems.edit.updates",
+     "title": "Updates",
+     "text": "Each update keeps its writer and its date. The latest one shows on the card."
+    }
+   ]
+  },
+  {
+   "id": "card.problems.assign",
+   "title": "Assign a problem",
+   "rev": "44757fad",
+   "callouts": [
+    {
+     "id": "card.problems.assign.to",
+     "title": "Assign to",
+     "text": "The problem goes to this organisation at once. Your list still shows it, so you can follow it."
+    },
+    {
+     "id": "card.problems.assign.note",
+     "title": "Note",
+     "text": "The note says why. It becomes an update on the problem."
+    },
+    {
+     "id": "card.problems.assign.who",
+     "title": "Who",
+     "text": "You can leave the owner empty. The list there then shows “No owner yet”."
+    },
+    {
+     "id": "card.problems.assign.save",
+     "title": "{label}",
+     "text": "Press this to give the problem away. The app then offers a message to its new owners."
+    }
+   ]
+  },
+  {
+   "id": "card.problems.initiative",
+   "title": "Make it an initiative",
+   "rev": "8d8281b7",
+   "callouts": [
+    {
+     "id": "card.problems.initiative.template",
+     "title": "A template",
+     "text": "Each tile is one way to run an initiative. Press one to choose it."
+    },
+    {
+     "id": "card.problems.initiative.final",
+     "title": "One way only",
+     "text": "An initiative cannot become a problem again."
+    },
+    {
+     "id": "shared.initform.title",
+     "title": "{label}",
+     "text": "The title names the initiative wherever the app lists it."
+    },
+    {
+     "id": "shared.initform.start",
+     "title": "{label}",
+     "text": "This is the year the initiative starts. It shows from that year until it is complete."
+    },
+    {
+     "id": "shared.initform.desc",
+     "title": "{label}",
+     "text": "The description says what the initiative sets out to do."
+    },
+    {
+     "id": "shared.initform.org",
+     "title": "{label}",
+     "text": "This is the organisation that owns the initiative."
+    },
+    {
+     "id": "shared.initform.others",
+     "title": "{label}",
+     "text": "The initiative also shows in each organisation you add here."
+    },
+    {
+     "id": "shared.initform.priorities",
+     "title": "{label}",
+     "text": "These are the priorities the initiative serves. One of them is its primary."
+    },
+    {
+     "id": "shared.initform.ask",
+     "title": "A link that waits",
+     "text": "You asked to link to a priority another organisation manages. Its managers approve or decline the request."
+    },
+    {
+     "id": "shared.initform.roles",
+     "title": "{label}",
+     "text": "Each role names the people who hold it on this initiative."
+    },
+    {
+     "id": "shared.initform.details",
+     "title": "The template's fields",
+     "text": "These fields come from the template of the initiative."
+    },
+    {
+     "id": "shared.metrics.row",
+     "title": "A metric",
+     "text": "Each row is one metric."
+    },
+    {
+     "id": "shared.metrics.row.star",
+     "title": "Its star",
+     "text": "The star makes it a key metric. Key metrics show on the initiative's row."
+    },
+    {
+     "id": "shared.metrics.row.objective",
+     "title": "Its objective",
+     "text": "The objective says in words what the metric should reach.",
+     "at": "top"
+    },
+    {
+     "id": "shared.metrics.row.plan",
+     "title": "Its plan and limits",
+     "text": "These numbers are the plan and the limits. A reading beyond a limit shows red.",
+     "at": "bottom"
+    },
+    {
+     "id": "shared.metrics.row.edit",
+     "title": "{label}",
+     "text": "Press this to change the metric's name, unit, plan, limits or cadence."
+    },
+    {
+     "id": "shared.metrics.row.link",
+     "title": "{label}",
+     "text": "Press this to link the metric to a value driver. Both then share one set of readings."
+    },
+    {
+     "id": "shared.metrics.row.promote",
+     "title": "{label}",
+     "text": "Press this to make the metric a value driver of its own."
+    },
+    {
+     "id": "shared.metrics.row.remove",
+     "title": "Remove",
+     "text": "Press this to remove the metric.",
+     "at": "right"
+    },
+    {
+     "id": "shared.metrics.fromtree",
+     "title": "{label}",
+     "text": "Press this to add a metric that a value driver already holds."
+    },
+    {
+     "id": "shared.metrics.own",
+     "title": "{label}",
+     "text": "Press this to define a new metric here."
+    },
+    {
+     "id": "shared.initend.rules",
+     "title": "The rules",
+     "text": "Confidential hides the initiative from all but its own people. Endorsement makes a closed action wait for approval."
+    },
+    {
+     "id": "shared.initend.process",
+     "title": "The process",
+     "text": "This names the process the work improves. You can leave it empty."
+    },
+    {
+     "id": "card.problems.initiative.make",
+     "title": "{label}",
+     "text": "Press this to create the initiative. The problem's actions move to its board."
+    }
+   ]
+  },
+  {
+   "id": "card.messages",
+   "title": "Messages",
+   "rev": "3744b3af",
+   "callouts": [
+    {
+     "id": "card.messages.old",
+     "title": "{label}",
+     "text": "Press this to find the messages that have left the card."
+    },
+    {
+     "id": "card.messages.add",
+     "title": "{label}",
+     "text": "Press this to write a message for this organisation. You can then send it down to the levels below."
+    },
+    {
+     "id": "card.messages.own",
+     "title": "Your own sign-off",
+     "text": "This column is the sign-off of this organisation itself."
+    },
+    {
+     "id": "card.messages.branch",
+     "title": "One level down",
+     "text": "Each of these columns is one organisation below, together with everything under it."
+    },
+    {
+     "id": "card.messages.row",
+     "title": "A message",
+     "text": "Each row is one message to pass on to your people. Press it to read it."
+    },
+    {
+     "id": "card.messages.row.due",
+     "title": "Due",
+     "text": "Everyone should pass the message on and sign off by this day. It turns red when the day is past.",
+     "at": "left"
+    },
+    {
+     "id": "card.messages.row.starts",
+     "title": "Not started yet",
+     "text": "The message starts on this day. Nobody has to sign off before then.",
+     "at": "top"
+    },
+    {
+     "id": "card.messages.row.questions",
+     "title": "Open questions",
+     "text": "These questions still need an answer. Open the message to answer them.",
+     "at": "bottom"
+    },
+    {
+     "id": "card.messages.row.sign",
+     "title": "{label}",
+     "text": "Press this when your people have heard the message."
+    },
+    {
+     "id": "card.messages.row.cell",
+     "title": "Who has signed",
+     "text": "This shows how many have signed off, and the bar fills as they do. Press it to see who, and who is late."
+    },
+    {
+     "id": "shared.cardframe.tabs",
+     "title": "The board's cards",
+     "text": "These tabs are the cards of this board, in their running order. Press one to go to it."
+    },
+    {
+     "id": "shared.cardframe.hidden",
+     "title": "{label}",
+     "text": "This menu holds the cards that do not fit in the row of tabs."
+    },
+    {
+     "id": "shared.cardframe.step",
+     "title": "Previous and next",
+     "text": "The bars at the sides go to the card before and the card after."
+    },
+    {
+     "id": "shared.cardframe.here",
+     "title": "Who else is here",
+     "text": "These initials are the people who have this card open now. They turn grey after a minute with no activity."
+    },
+    {
+     "id": "shared.cardframe.present",
+     "title": "{label}",
+     "text": "Press this to fill the whole screen in a meeting. Press it again to go back."
+    },
+    {
+     "id": "shared.cardframe.back",
+     "title": "{label}",
+     "text": "Press this to go back to the whole board."
+    },
+    {
+     "id": "shared.cardframe.action",
+     "title": "{label}",
+     "text": "Press this to raise an action from this card. It also lists the actions the card already has."
+    },
+    {
+     "id": "shared.cardframe.prompts",
+     "title": "The ⓘ",
+     "text": "Press this to read the guidance that whoever set up the card wrote for it."
+    },
+    {
+     "id": "shared.cardframe.more",
+     "title": "The card's ⋮",
+     "text": "This menu holds the card's other commands."
+    }
+   ]
+  },
+  {
+   "id": "card.messages.edit",
+   "title": "One message",
+   "rev": "e1e9033a",
+   "callouts": [
+    {
+     "id": "card.messages.edit.send",
+     "title": "{label}",
+     "text": "Press this to choose which organisations below also get the message."
+    },
+    {
+     "id": "card.messages.edit.more",
+     "title": "The message's ⋮",
+     "text": "This menu ends the message, or brings an ended one back."
+    },
+    {
+     "id": "card.messages.edit.starts",
+     "title": "Starts",
+     "text": "Other organisations see the message from this day."
+    },
+    {
+     "id": "card.messages.edit.due",
+     "title": "Due",
+     "text": "Everyone should sign off by this day. A team on a roster has until after its next shift."
+    },
+    {
+     "id": "card.messages.edit.scope",
+     "title": "Whose entries",
+     "text": "Everyone shows all the entries. This branch shows only those above and below your organisation."
+    },
+    {
+     "id": "card.messages.edit.ask",
+     "title": "Say something back",
+     "text": "Choose Question to ask something, or Feedback to pass on what people say."
+    },
+    {
+     "id": "card.messages.edit.entry",
+     "title": "An entry",
+     "text": "Each entry is one question or one piece of feedback. The answers sit under the question."
+    },
+    {
+     "id": "card.messages.edit.entry.answer",
+     "title": "{label}",
+     "text": "Press this to answer the question.",
+     "at": "bottom"
+    },
+    {
+     "id": "card.messages.edit.sign",
+     "title": "{label}",
+     "text": "Press this when your people have heard the message."
+    },
+    {
+     "id": "card.messages.edit.both",
+     "title": "{label}",
+     "text": "This saves the message, then asks which organisations below should get it."
+    }
+   ]
+  },
+  {
+   "id": "card.messages.signed",
+   "title": "Who has signed off",
+   "rev": "d641c375",
+   "callouts": [
+    {
+     "id": "card.messages.signed.row",
+     "title": "An organisation",
+     "text": "Each row is one organisation that should pass the message on."
+    },
+    {
+     "id": "card.messages.signed.row.tick",
+     "title": "The circle",
+     "text": "Press an empty circle to sign off for that organisation. Press a full one to take the sign-off back.",
+     "at": "left"
+    },
+    {
+     "id": "card.messages.signed.row.words",
+     "title": "How it stands",
+     "text": "This says who signed off and when. It can also say that a team is overdue, or when its next shift is.",
+     "at": "top"
+    },
+    {
+     "id": "card.messages.signed.row.note",
+     "title": "{label}",
+     "text": "Press this to write what people said. It joins the feedback on the message.",
+     "at": "right"
+    }
+   ]
+  },
+  {
+   "id": "card.messages.send",
+   "title": "Send a message down",
+   "rev": "5ad1a5d5",
+   "callouts": [
+    {
+     "id": "card.messages.send.everyone",
+     "title": "{label}",
+     "text": "Tick this to send the message to every organisation below."
+    },
+    {
+     "id": "card.messages.send.tree",
+     "title": "The organisations",
+     "text": "Tick each organisation that should get the message. A tick on one also takes in everything under it."
+    },
+    {
+     "id": "card.messages.send.count",
+     "title": "The count",
+     "text": "This counts the organisations you chose. You cannot take out one that a higher level sent the message to."
+    },
+    {
+     "id": "card.messages.send.go",
+     "title": "{label}",
+     "text": "Press this to send the message. The app then offers to tell the people who own the next level down."
+    }
+   ]
+  },
+  {
+   "id": "card.embed",
+   "title": "Embedded page",
+   "rev": "bcf15c26",
+   "callouts": [
+    {
+     "id": "card.embed.page",
+     "title": "The page",
+     "text": "The card shows a live page, such as a Power BI report. You can work in it as in a browser."
+    },
+    {
+     "id": "card.embed.actions",
+     "title": "{label}",
+     "text": "Press this to see the actions on this page, or to raise one."
+    },
+    {
+     "id": "card.embed.pop",
+     "title": "Its own window",
+     "text": "Press this to show the page in its own window, for a second screen."
+    },
+    {
+     "id": "card.embed.open",
+     "title": "In a new tab",
+     "text": "Press this to open the page in a new tab. Use it when the page does not show in the card."
+    },
+    {
+     "id": "card.embed.refresh",
+     "title": "Refresh",
+     "text": "Press this to load the page again."
+    },
+    {
+     "id": "card.embed.window",
+     "title": "{label}",
+     "text": "This page always opens in a window of its own. Press this to open that window or find it again."
+    },
+    {
+     "id": "card.embed.blocked",
+     "title": "Not showing?",
+     "text": "The browser can stop a Power BI page from showing in a card. This line offers its own window and explains the fix."
+    },
+    {
+     "id": "card.embed.notes",
+     "title": "The comments",
+     "text": "Write what you see on the page under each heading. The card saves as you type."
+    },
+    {
+     "id": "shared.actionrow.done",
+     "title": "The circle",
+     "text": "Press the circle when you finish the action. Press Undo, which shows for a moment, to put the action back as it was.",
+     "at": "left"
+    },
+    {
+     "id": "shared.actionrow.who",
+     "title": "Who",
+     "text": "This names the people the action is for."
+    },
+    {
+     "id": "shared.actionrow.due",
+     "title": "Due",
+     "text": "This is the day the action is due.",
+     "at": "bottom"
+    },
+    {
+     "id": "shared.actionrow.edit",
+     "title": "The pencil",
+     "text": "Press this to open the action and change it.",
+     "at": "right"
+    },
+    {
+     "id": "shared.cardframe.tabs",
+     "title": "The board's cards",
+     "text": "These tabs are the cards of this board, in their running order. Press one to go to it."
+    },
+    {
+     "id": "shared.cardframe.hidden",
+     "title": "{label}",
+     "text": "This menu holds the cards that do not fit in the row of tabs."
+    },
+    {
+     "id": "shared.cardframe.step",
+     "title": "Previous and next",
+     "text": "The bars at the sides go to the card before and the card after."
+    },
+    {
+     "id": "shared.cardframe.here",
+     "title": "Who else is here",
+     "text": "These initials are the people who have this card open now. They turn grey after a minute with no activity."
+    },
+    {
+     "id": "shared.cardframe.present",
+     "title": "{label}",
+     "text": "Press this to fill the whole screen in a meeting. Press it again to go back."
+    },
+    {
+     "id": "shared.cardframe.back",
+     "title": "{label}",
+     "text": "Press this to go back to the whole board."
+    },
+    {
+     "id": "shared.cardframe.action",
+     "title": "{label}",
+     "text": "Press this to raise an action from this card. It also lists the actions the card already has."
+    },
+    {
+     "id": "shared.cardframe.prompts",
+     "title": "The ⓘ",
+     "text": "Press this to read the guidance that whoever set up the card wrote for it."
+    },
+    {
+     "id": "shared.cardframe.more",
+     "title": "The card's ⋮",
+     "text": "This menu holds the card's other commands."
+    }
+   ]
+  },
+  {
+   "id": "card.linked",
+   "title": "Linked card",
+   "rev": "f9b8d349",
+   "callouts": [
+    {
+     "id": "card.linked.view",
+     "title": "Another board's card",
+     "text": "This is a card from another board, for reading only. Its title names that board and the date of the meeting."
+    },
+    {
+     "id": "card.linked.open",
+     "title": "{label}",
+     "text": "Press this to go to the board that holds the card. You can change the card there."
+    },
+    {
+     "id": "card.linked.missing",
+     "title": "Nothing to show",
+     "text": "The card says here why it cannot show the other card."
+    },
+    {
+     "id": "shared.cardframe.tabs",
+     "title": "The board's cards",
+     "text": "These tabs are the cards of this board, in their running order. Press one to go to it."
+    },
+    {
+     "id": "shared.cardframe.hidden",
+     "title": "{label}",
+     "text": "This menu holds the cards that do not fit in the row of tabs."
+    },
+    {
+     "id": "shared.cardframe.step",
+     "title": "Previous and next",
+     "text": "The bars at the sides go to the card before and the card after."
+    },
+    {
+     "id": "shared.cardframe.here",
+     "title": "Who else is here",
+     "text": "These initials are the people who have this card open now. They turn grey after a minute with no activity."
+    },
+    {
+     "id": "shared.cardframe.present",
+     "title": "{label}",
+     "text": "Press this to fill the whole screen in a meeting. Press it again to go back."
+    },
+    {
+     "id": "shared.cardframe.back",
+     "title": "{label}",
+     "text": "Press this to go back to the whole board."
+    },
+    {
+     "id": "shared.cardframe.action",
+     "title": "{label}",
+     "text": "Press this to raise an action from this card. It also lists the actions the card already has."
+    },
+    {
+     "id": "shared.cardframe.prompts",
+     "title": "The ⓘ",
+     "text": "Press this to read the guidance that whoever set up the card wrote for it."
+    },
+    {
+     "id": "shared.cardframe.more",
+     "title": "The card's ⋮",
+     "text": "This menu holds the card's other commands."
+    }
+   ]
+  },
+  {
+   "id": "card.docs",
+   "title": "Standard documents",
+   "rev": "ff65196b",
+   "callouts": [
+    {
+     "id": "card.docs.list",
+     "title": "The documents",
+     "text": "This list shows the documents that match the card's settings. The one that changed last comes first."
+    },
+    {
+     "id": "card.docs.row",
+     "title": "A document",
+     "text": "Each row is one document. Press it to read it."
+    },
+    {
+     "id": "card.docs.row.status",
+     "title": "Its status",
+     "text": "An outline means that the document has approval. A filled colour marks any other status.",
+     "at": "top"
+    },
+    {
+     "id": "card.docs.row.revises",
+     "title": "A new revision",
+     "text": "This document is the next revision of the approved version named here.",
+     "at": "bottom"
+    },
+    {
+     "id": "card.docs.row.lock",
+     "title": "Checked out",
+     "text": "This names the person who works on the document now.",
+     "at": "right"
+    },
+    {
+     "id": "shared.cardframe.tabs",
+     "title": "The board's cards",
+     "text": "These tabs are the cards of this board, in their running order. Press one to go to it."
+    },
+    {
+     "id": "shared.cardframe.hidden",
+     "title": "{label}",
+     "text": "This menu holds the cards that do not fit in the row of tabs."
+    },
+    {
+     "id": "shared.cardframe.step",
+     "title": "Previous and next",
+     "text": "The bars at the sides go to the card before and the card after."
+    },
+    {
+     "id": "shared.cardframe.here",
+     "title": "Who else is here",
+     "text": "These initials are the people who have this card open now. They turn grey after a minute with no activity."
+    },
+    {
+     "id": "shared.cardframe.present",
+     "title": "{label}",
+     "text": "Press this to fill the whole screen in a meeting. Press it again to go back."
+    },
+    {
+     "id": "shared.cardframe.back",
+     "title": "{label}",
+     "text": "Press this to go back to the whole board."
+    },
+    {
+     "id": "shared.cardframe.action",
+     "title": "{label}",
+     "text": "Press this to raise an action from this card. It also lists the actions the card already has."
+    },
+    {
+     "id": "shared.cardframe.prompts",
+     "title": "The ⓘ",
+     "text": "Press this to read the guidance that whoever set up the card wrote for it."
+    },
+    {
+     "id": "shared.cardframe.more",
+     "title": "The card's ⋮",
+     "text": "This menu holds the card's other commands."
+    }
+   ]
+  },
+  {
+   "id": "card.dochealth",
+   "title": "Document health",
+   "rev": "90f04dc8",
+   "callouts": [
+    {
+     "id": "card.dochealth.overdue",
+     "title": "Overdue",
+     "text": "This counts the documents with a review date in the past."
+    },
+    {
+     "id": "card.dochealth.soon",
+     "title": "Due soon",
+     "text": "This counts the documents with a review soon. The label says how many days ahead the card looks."
+    },
+    {
+     "id": "card.dochealth.row",
+     "title": "A document",
+     "text": "Each row is one document that needs a review. Press it to open the document with its details."
+    },
+    {
+     "id": "card.dochealth.row.state",
+     "title": "Its state",
+     "text": "This says if the review is overdue or due soon. The line beside it gives the owner and the date.",
+     "at": "left"
+    },
+    {
+     "id": "card.dochealth.more",
+     "title": "The rest",
+     "text": "The card lists the first eight. The Documents tab holds the others."
+    },
+    {
+     "id": "shared.cardframe.tabs",
+     "title": "The board's cards",
+     "text": "These tabs are the cards of this board, in their running order. Press one to go to it."
+    },
+    {
+     "id": "shared.cardframe.hidden",
+     "title": "{label}",
+     "text": "This menu holds the cards that do not fit in the row of tabs."
+    },
+    {
+     "id": "shared.cardframe.step",
+     "title": "Previous and next",
+     "text": "The bars at the sides go to the card before and the card after."
+    },
+    {
+     "id": "shared.cardframe.here",
+     "title": "Who else is here",
+     "text": "These initials are the people who have this card open now. They turn grey after a minute with no activity."
+    },
+    {
+     "id": "shared.cardframe.present",
+     "title": "{label}",
+     "text": "Press this to fill the whole screen in a meeting. Press it again to go back."
+    },
+    {
+     "id": "shared.cardframe.back",
+     "title": "{label}",
+     "text": "Press this to go back to the whole board."
+    },
+    {
+     "id": "shared.cardframe.action",
+     "title": "{label}",
+     "text": "Press this to raise an action from this card. It also lists the actions the card already has."
+    },
+    {
+     "id": "shared.cardframe.prompts",
+     "title": "The ⓘ",
+     "text": "Press this to read the guidance that whoever set up the card wrote for it."
+    },
+    {
+     "id": "shared.cardframe.more",
+     "title": "The card's ⋮",
+     "text": "This menu holds the card's other commands."
+    }
+   ]
+  },
+  {
+   "id": "card.priorities",
+   "title": "Priorities",
+   "rev": "a9d30ea2",
+   "callouts": [
+    {
+     "id": "card.priorities.whose",
+     "title": "Whose priorities",
+     "text": "This names the year and the organisation. In a meeting, the date of the meeting sets the year."
+    },
+    {
+     "id": "card.priorities.focus",
+     "title": "{label}",
+     "text": "Press this to switch between the pillars of this meeting's topic and every pillar."
+    },
+    {
+     "id": "card.priorities.pillar",
+     "title": "A pillar",
+     "text": "Each pillar has one header. Press it to show only that pillar."
+    },
+    {
+     "id": "card.priorities.key",
+     "title": "The status key",
+     "text": "The key names the three status colours."
+    },
+    {
+     "id": "card.priorities.tile",
+     "title": "A priority",
+     "text": "Each tile is one priority. Press it to open it."
+    },
+    {
+     "id": "card.priorities.tile.edge",
+     "title": "The coloured edge",
+     "text": "The edge shows how the priority is going. Nobody sets it by hand.",
+     "at": "left"
+    },
+    {
+     "id": "card.priorities.tile.circles",
+     "title": "The three circles",
+     "text": "The circles count its initiatives: on track, needing support and off track. Point at them to read why."
+    },
+    {
+     "id": "card.priorities.tile.menu",
+     "title": "A tile's ⋮",
+     "text": "This menu adds an action, or moves the priority up or down.",
+     "at": "right"
+    },
+    {
+     "id": "shared.cardframe.tabs",
+     "title": "The board's cards",
+     "text": "These tabs are the cards of this board, in their running order. Press one to go to it."
+    },
+    {
+     "id": "shared.cardframe.hidden",
+     "title": "{label}",
+     "text": "This menu holds the cards that do not fit in the row of tabs."
+    },
+    {
+     "id": "shared.cardframe.step",
+     "title": "Previous and next",
+     "text": "The bars at the sides go to the card before and the card after."
+    },
+    {
+     "id": "shared.cardframe.here",
+     "title": "Who else is here",
+     "text": "These initials are the people who have this card open now. They turn grey after a minute with no activity."
+    },
+    {
+     "id": "shared.cardframe.present",
+     "title": "{label}",
+     "text": "Press this to fill the whole screen in a meeting. Press it again to go back."
+    },
+    {
+     "id": "shared.cardframe.back",
+     "title": "{label}",
+     "text": "Press this to go back to the whole board."
+    },
+    {
+     "id": "shared.cardframe.action",
+     "title": "{label}",
+     "text": "Press this to raise an action from this card. It also lists the actions the card already has."
+    },
+    {
+     "id": "shared.cardframe.prompts",
+     "title": "The ⓘ",
+     "text": "Press this to read the guidance that whoever set up the card wrote for it."
+    },
+    {
+     "id": "shared.cardframe.more",
+     "title": "The card's ⋮",
+     "text": "This menu holds the card's other commands."
+    }
+   ]
+  },
+  {
+   "id": "card.gantt",
+   "title": "Initiatives Gantt",
+   "rev": "63053b7e",
+   "callouts": [
+    {
+     "id": "card.gantt.views",
+     "title": "List and Gantt",
+     "text": "Press one to change how the card shows the actions."
+    },
+    {
+     "id": "card.gantt.who",
+     "title": "The people filter",
+     "text": "Choose a person to show only that person's actions."
+    },
+    {
+     "id": "card.gantt.completed",
+     "title": "{label}",
+     "text": "Turn this on to show completed and cancelled actions too."
+    },
+    {
+     "id": "shared.gantt.range",
+     "title": "The window",
+     "text": "Choose how many weeks the Gantt shows. The arrows move the window."
+    },
+    {
+     "id": "shared.gantt.more",
+     "title": "The Gantt's ⋮",
+     "text": "This menu exports the Gantt."
+    },
+    {
+     "id": "card.gantt.priority",
+     "title": "A priority",
+     "text": "This heading is one priority, with its initiatives under it. Press it to fold them."
+    },
+    {
+     "id": "card.gantt.initiative",
+     "title": "An initiative",
+     "text": "Each of these rows is one initiative, and its coloured edge shows how it is going. Press it to see its actions."
+    },
+    {
+     "id": "card.gantt.summary",
+     "title": "All its actions",
+     "text": "This bar covers all the actions of a folded initiative. It takes the colour of the one that is worst."
+    },
+    {
+     "id": "shared.gantt.stage",
+     "title": "An initiative's stages",
+     "text": "These bars show the stages of the initiative and their dates."
+    },
+    {
+     "id": "shared.gantt.today",
+     "title": "Today",
+     "text": "This line marks today."
+    },
+    {
+     "id": "shared.gantt.row",
+     "title": "An action's bar",
+     "text": "Each row is one action. Its bar runs from its start date to its due date."
+    },
+    {
+     "id": "card.gantt.bar",
+     "title": "Moving the dates",
+     "text": "Drag the bar to move both dates. Drag one end to change only that date.",
+     "in": "shared.gantt.row"
+    },
+    {
+     "id": "card.gantt.diamond",
+     "title": "A diamond",
+     "text": "A diamond marks an action with no start date. Give it one to turn it into a bar.",
+     "in": "shared.gantt.row"
+    },
+    {
+     "id": "card.gantt.key",
+     "title": "The key",
+     "text": "The key names each colour and mark, and gives the dates on show."
+    },
+    {
+     "id": "shared.cardframe.tabs",
+     "title": "The board's cards",
+     "text": "These tabs are the cards of this board, in their running order. Press one to go to it."
+    },
+    {
+     "id": "shared.cardframe.hidden",
+     "title": "{label}",
+     "text": "This menu holds the cards that do not fit in the row of tabs."
+    },
+    {
+     "id": "shared.cardframe.step",
+     "title": "Previous and next",
+     "text": "The bars at the sides go to the card before and the card after."
+    },
+    {
+     "id": "shared.cardframe.here",
+     "title": "Who else is here",
+     "text": "These initials are the people who have this card open now. They turn grey after a minute with no activity."
+    },
+    {
+     "id": "shared.cardframe.present",
+     "title": "{label}",
+     "text": "Press this to fill the whole screen in a meeting. Press it again to go back."
+    },
+    {
+     "id": "shared.cardframe.back",
+     "title": "{label}",
+     "text": "Press this to go back to the whole board."
+    },
+    {
+     "id": "shared.cardframe.action",
+     "title": "{label}",
+     "text": "Press this to raise an action from this card. It also lists the actions the card already has."
+    },
+    {
+     "id": "shared.cardframe.prompts",
+     "title": "The ⓘ",
+     "text": "Press this to read the guidance that whoever set up the card wrote for it."
+    },
+    {
+     "id": "shared.cardframe.more",
+     "title": "The card's ⋮",
+     "text": "This menu holds the card's other commands."
+    }
+   ]
+  }
+ ]
+}

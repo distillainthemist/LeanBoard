@@ -271,7 +271,7 @@ export class BoardGridView {
       heads.style.gridTemplateColumns = `repeat(${lay.cols}, 1fr)`;
       for (let c = 0; c < lay.cols; c++) {
         if (canEdit) {
-          const field = el("input", "ltk-bg-colhead-input") as HTMLInputElement;
+          const field = helpName("design.board.heading", el("input", "ltk-bg-colhead-input")) as HTMLInputElement;
           field.type = "text";
           field.placeholder = "Column title";
           field.title = "Column heading (empty = none)";
@@ -340,6 +340,7 @@ export class BoardGridView {
     const zone = el("div", "ltk-bg-empty", this.editMode && !this.readOnly ? "＋ Add card" : "");
     slot.appendChild(zone);
     if (this.editMode && !this.readOnly) {
+      helpName("design.board.add", zone);
       zone.addEventListener("click", () =>
         this.cb.onSelect({
           action: "add",
@@ -517,6 +518,7 @@ export class BoardGridView {
     // title bar along the top: the title only (card type as fallback), with
     // the nav-order field and ✎ edit button at its right end in edit mode
     const canEdit = this.editMode && !this.readOnly;
+    if (canEdit) helpName("design.board.card", card);
     const barText = tile.title !== "" ? tile.title : tile.cardType;
     if (barText !== "" || canEdit) {
       const chip = el("div", "ltk-bg-chip");
@@ -538,7 +540,7 @@ export class BoardGridView {
       }
       if (canEdit) {
         // meeting navigation order — distinct from the layout pos
-        const nav = el("input", "ltk-bg-nav") as HTMLInputElement;
+        const nav = helpName("design.board.card.order", el("input", "ltk-bg-nav")) as HTMLInputElement;
         nav.type = "number";
         nav.min = "1";
         nav.max = "99";
@@ -631,7 +633,7 @@ export class BoardGridView {
     });
 
     // ⤡ resize: drag the corner handle to the cell the tile should stretch to
-    const handle = el("button", "ltk-bg-resize") as HTMLButtonElement;
+    const handle = helpName("design.board.card.size", el("button", "ltk-bg-resize")) as HTMLButtonElement;
     handle.type = "button";
     handle.textContent = "⤡";
     handle.title = "Drag to resize";

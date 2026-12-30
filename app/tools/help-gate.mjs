@@ -49,8 +49,16 @@ function files(dir) {
 const errors = [];
 const rel = (p) => p.slice(ROOT.length + 1);
 
+/** The tabs whose shapes some file of the app hands to the dot. */
+const shapesTold = new Set();
+for (const f of files(SRC)) {
+  const text = readFileSync(f, "utf8");
+  if (!/\bhelpShapes\(/.test(text)) continue;
+  for (const m of text.matchAll(/shapes\/([a-z0-9]+)\.generated\.json/g)) shapesTold.add(m[1]);
+}
+
 // ---- the names set in the source
-const CALL = /\b(helpName|helpButton|helpSurface)\(\s*([^,)]*)/g;
+const CALL = /\b(helpName|helpId|helpButton|helpPopup|helpSurface)\(\s*([^,)]*)/g;
 const LITERAL = /^"([a-z0-9.]+)"$/;
 const inSource = new Map(); // name -> { kind, where }
 for (const f of DIRS.flatMap((d) => (existsSync(d) ? files(d) : []))) {
@@ -66,11 +74,11 @@ for (const f of DIRS.flatMap((d) => (existsSync(d) ? files(d) : []))) {
       errors.push(`${rel(f)}:${line}  ${m[1]}: the name must be a plain string, first in the call — the gate cannot read “${m[2].trim().slice(0, 40)}”`);
       continue;
     }
-    const kind = m[1] === "helpName" ? "callout" : "surface";
+    const kind = m[1] === "helpName" || m[1] === "helpId" ? "callout" : "surface";
     const was = inSource.get(lit[1]);
     if (was && was.kind !== kind) errors.push(`${rel(f)}:${line}  ${lit[1]} is both a surface and a callout`);
     if (was && kind === "surface") errors.push(`${rel(f)}:${line}  the surface ${lit[1]} is opened from two places (the other: ${was.where})`);
-    if (!was) inSource.set(lit[1], { kind, where: `${rel(f)}:${line}` });
+    if (!was) inSource.set(lit[1], { kind, where: `${rel(f)}:${line}`, popup: m[1] === "helpPopup" });
   }
 }
 
@@ -80,6 +88,12 @@ for (const [name, src] of inSource) {
   const file = join(ROOT, src.where.replace(/:\d+$/, ""));
   const text = readFileSync(file, "utf8");
   const prefix = name.split(".")[0];
+  // a control or a shared popup cannot import the app: the screens that
+  // carry it tell help its shapes, and one of them must
+  if (!file.startsWith(SRC) || src.popup === true) {
+    if (!shapesTold.has(prefix)) errors.push(`${src.where}  ${name} is opened here, but no file of the app tells help the shapes of “${prefix}”: import "../help/shapes/${prefix}.generated.json" and call helpShapes(…) where these screens are carried`);
+    continue;
+  }
   if (!new RegExp(`shapes/${prefix}\\.generated\\.json`).test(text) || !/\bhelpShapes\(/.test(text)) {
     errors.push(`${src.where}  ${name} is opened here, but the file does not tell help its shapes: import "../help/shapes/${prefix}.generated.json" and call helpShapes(…)`);
   }
@@ -108,7 +122,7 @@ for (const f of all.files) {
 }
 for (const t of all.targets) {
   const have = existsSync(t.target) ? readFileSync(t.target, "utf8") : "";
-  if (have !== compiled(t.surfaces)) errors.push(`docs/help/${t.name}  its compiled words are out of date — run \`npm run help\` and commit ${rel(t.target)}`);
+  if (have !== compiled(t.surfaces, t.allow)) errors.push(`docs/help/${t.name}  its compiled words are out of date — run \`npm run help\` and commit ${rel(t.target)}`);
   const shapes = existsSync(t.shapes) ? readFileSync(t.shapes, "utf8") : "";
   if (shapes !== compiledShapes(t.surfaces)) errors.push(`docs/help/${t.name}  its compiled shapes are out of date — run \`npm run help\` and commit ${rel(t.shapes)}`);
 }

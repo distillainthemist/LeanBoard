@@ -1,0 +1,31 @@
+{
+ "surfaces": [
+  {
+   "id": "issue.report",
+   "title": "Report a problem or idea",
+   "rev": "3dba36a6",
+   "callouts": [
+    {
+     "id": "issue.report.mine",
+     "title": "Your reports",
+     "text": "Press this to see what you reported, and any answers. The report you are writing stays open."
+    },
+    {
+     "id": "issue.report.area",
+     "title": "Part of the app",
+     "text": "The app guesses this from the screen you were on. Choose another part if the guess is wrong."
+    },
+    {
+     "id": "issue.report.known",
+     "title": "Already reported",
+     "text": "Press +1 if one of these is the same as yours. You then follow it, and need not send a new report."
+    },
+    {
+     "id": "issue.report.shots",
+     "title": "Screenshots",
+     "text": "A picture shows what words can miss. You can add up to six."
+    }
+   ]
+  }
+ ]
+}

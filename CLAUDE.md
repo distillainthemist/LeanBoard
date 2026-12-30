@@ -1499,9 +1499,36 @@ day; the plan document holds every decision.
   column's limit in `data/schema.mjs`. The count of use shows no names
   (Ben's choice); the record could give them, so do not add a list of
   people without asking him.
-- Not built: phones, meeting boards and the inside of board cards;
-  each company's or each site's own words; editing a callout in place
-  on its screen (offered at the stage 3 walk, not taken).
+- **The rest of the app (Ben, 2026-12-31).** Help is on Home, meeting
+  boards and their setup, every card's own screen, Documents, Value
+  drivers, designing a board, every kind's card settings, nine Settings
+  tabs, UAT and Report. His four decisions: full help on each card's own
+  screen and on its settings; a phone has help wherever it draws the
+  same elements as a computer and none (`helpNone`) where it has a
+  layout of its own; the nine Settings tabs only super admins see get
+  none; all of it in one round. New since stage 4:
+  - **A NEW SCREEN, CARD KIND, POPUP OR CARD SETTING COMES WITH ITS
+    CALLOUTS**, in the same commit. A new card kind gets a line in
+    `app/src/cardHelp.ts` and a section in `docs/help/cards.md` or
+    `tools.md` ending `### use shared.cardframe`; a new setting gets
+    `callout: helpId("…")` in the registry entry.
+  - **A SCREEN THAT HIDES THE TOP BAR carries its own "?"**: a card's
+    own screen (`#/edit`), a document opened by a link (`#/doc`). The
+    bar is hidden in `main.ts` (`bar.style.display`); look there before
+    using `helpSurface`. I planned the cards' help for the top bar and
+    only a picture showed that there is none.
+  - **A popup opened by a control** takes `help: helpPopup("tool.x")`
+    in `openDialog` (`shared/ui/helpName.ts`); the shell hands
+    `helpButton` over once (`setPopupHelp`). A name kept in a table is
+    `helpId("…")` there and `helpPut(id, el)` in the loop.
+  - **`allow: task tasks`** at the head of a words file lets it use a
+    word the standard avoids, only where a screen's own name has it.
+  - `app/harness/helpall.html` opens any card or screen with help
+    (`?card=`, `?screen=`), and `helpNow()` there lists what is marked
+    and what is written but not on the screen.
+- Not built: phone layouts of their own; each company's or each site's
+  own words; editing a callout in place on its screen (offered at the
+  stage 3 walk, not taken).
 
 ## Key docs
 

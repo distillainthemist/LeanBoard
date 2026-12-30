@@ -6,7 +6,8 @@
 import { setActionAttachmentsProvider, setActionDirectoryProvider, setActionProblemRoad, setActionLinkProvider, setActionCommentTeller, setActionMessageProvider, setActionTeamProvider, setActionViewerProvider, setEndorsementLookup, setNextMeetingProvider, setRescheduleProvider } from "../../shared/ui/actionLinkProvider";
 import { firstScreenMounted, whenFirstScreenLoaded } from "./store/reads";
 import { el, clear } from "../../shared/ui/dom";
-import { helpBarButton } from "./help/help";
+import { helpBarButton, helpButton } from "./help/help";
+import { setPopupHelp } from "../../shared/ui/helpName";
 import { capDateYears } from "../../shared/ui/dateYear";
 import { boardOrigin, REOPEN_PRIORITY_KEY } from "./improvement/boardOrigin";
 import { getLeaveGuard, setLeaveGuard } from "./navGuard";
@@ -15,6 +16,9 @@ import { releaseFramesExcept } from "./embedFrames";
 
 // a date box takes a four-digit year, wherever it is
 capDateYears();
+
+// the "?" of a popup that a control opens (help callouts)
+setPopupHelp(helpButton);
 
 // what an action may be linked to — every action dialog reads this one
 // provider (loaded on first use; the shell carries the registry only)

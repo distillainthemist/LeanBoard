@@ -16,6 +16,9 @@ import {
   serializePalette,
   withProtected,
 } from "../../../shared/palette";
+import { helpShapes } from "../help/dot";
+import { helpName, helpNone, helpSurface } from "../help/help";
+import setShapes from "../help/shapes/set.generated.json";
 import { settingsSection } from "../settingsSection";
 import { mountSectionStrip } from "../settingsStrip";
 import { isPhoneWindow } from "../phone";
@@ -139,6 +142,22 @@ export interface DirtyCtx {
   saveCurrent: () => Promise<void>;
 }
 
+// help callouts (docs/help/settings.md): one screen a tab. The tabs only
+// super admins see have none (Ben)
+helpShapes(setShapes);
+function settingsHelp(tab: string, root: HTMLElement): void {
+  if (tab === "profile") helpSurface("set.profile", root);
+  else if (tab === "boards") helpSurface("set.rituals", root);
+  else if (tab === "request") helpSurface("set.request", root);
+  else if (tab === "users") helpSurface("set.users", root);
+  else if (tab === "org") helpSurface("set.org", root);
+  else if (tab === "processes") helpSurface("set.process", root);
+  else if (tab === "cadence") helpSurface("set.cadence", root);
+  else if (tab === "health") helpSurface("set.health", root);
+  else if (tab === "docinterfaces") helpSurface("set.docui", root);
+  else helpNone(root);
+}
+
 export function mountSettings(parent: HTMLElement, initialTab = ""): () => void {
   let cleanup: () => void = () => undefined;
   void (async () => {
@@ -199,7 +218,7 @@ export function mountSettings(parent: HTMLElement, initialTab = ""): () => void 
           window.dispatchEvent(new Event("hashchange"));
         })();
       });
-      const viewAsWrap = el("label", "app-viewas");
+      const viewAsWrap = helpName("set.profile.viewas", el("label", "app-viewas"));
       viewAsWrap.append(el("span", "app-user-field-label", "View as"), sel);
       tabsRow.appendChild(viewAsWrap);
     }
@@ -426,6 +445,7 @@ export function mountSettings(parent: HTMLElement, initialTab = ""): () => void 
       // minute-old copy the other screens share (store/config.ts)
       bumpChange(SETTINGS_TOPIC);
       sectionStrip.reset(); // the old tab's lifted tools go with its body
+      settingsHelp(key, wrap);
       clear(body);
       const pane = el("div", "app-settings-pane");
       const stop = showLoading(body, false, true);
@@ -750,7 +770,7 @@ async function renderProfile(
   const head = el("div", "app-profile-head");
   head.append(
     el("span", "app-profile-name", me.who),
-    el("span", `app-role-badge app-role-${me.role}`, roleLabel(me.role))
+    helpName("set.profile.role", el("span", `app-role-badge app-role-${me.role}`, roleLabel(me.role)))
   );
 
   body.append(
@@ -761,10 +781,10 @@ async function renderProfile(
       "app-settings-note",
       "Set where you sit so your meetings and actions find you — changes save from the bar above."
     ),
-    field("Site", site),
+    helpName("set.profile.site", field("Site", site)),
     field("Department", dept),
     field("Area", area),
-    field("Team", team)
+    helpName("set.profile.team", field("Team", team))
   );
 
   // ---- access diagnostics (5G0, kept as a support tool) ----------------
@@ -1633,7 +1653,7 @@ async function renderUsers(body: HTMLElement, me: RosterPerson): Promise<void> {
     addBtn.title = canEdit
       ? "Search the directory for what is typed in the search box, then add and place them"
       : `Search the directory for what is typed in the search box, then add them to ${me.site}`;
-    bar.appendChild(addBtn);
+    bar.appendChild(helpName("set.users.add", addBtn));
     body.appendChild(bar);
     const dir = directoryAddCard({
       getPeople: () => people,
@@ -1670,7 +1690,7 @@ async function renderUsers(body: HTMLElement, me: RosterPerson): Promise<void> {
           openTeamImport({ host: body, me, orgTree, site: siteFilter || undefined, onDone: () => void reloadPeople() })
         );
       });
-      bar.appendChild(importBtn);
+      bar.appendChild(helpName("set.users.import", importBtn));
     }
   } else {
     body.appendChild(bar);
@@ -1835,7 +1855,7 @@ function userRow(
   orgTree: { site: string; departments: { department: string; areas: string[] }[] }[] = [],
   docGroups: import("../docs/groupMembers").DocGroupsState | null = null
 ): HTMLElement {
-  const r = el("div", "app-user-row");
+  const r = helpName("set.users.row", el("div", "app-user-row"));
   r.dataset.whoid = p.whoId;
   if (!p.active) r.classList.add("app-user-revoked");
 
@@ -1861,7 +1881,7 @@ function userRow(
 
   // job title + directory account status, filled once the directory read
   // resolves (Office 365 Users). A missing/disabled account is surfaced.
-  const titleLine = el("div", "app-user-title", "…");
+  const titleLine = helpName("set.users.row.directory", el("div", "app-user-title", "…"));
   const emailLine = el("div", "app-user-email", p.email || "no email on file");
   ident.append(nameLine, titleLine, emailLine);
   // the build the person last opened (release gate): who has not reopened
@@ -1985,7 +2005,7 @@ function userRow(
     // say WHY it is disabled (Phase 5.3)
     roleCell.appendChild(el("span", "app-user-selfhint", "You can't change your own role"));
   }
-  controls.append(labelledControl("Site", site), labelledControl("Department", dept), labelledControl("Area", area), labelledControl("Team", team), roleCell);
+  controls.append(helpName("set.users.row.place", labelledControl("Site", site)), labelledControl("Department", dept), labelledControl("Area", area), labelledControl("Team", team), helpName("set.users.row.role", roleCell));
 
   // revoke / restore app access (removes them from meeting rosters and
   // people pickers while keeping the row so it can be restored). Revoke
@@ -2033,7 +2053,7 @@ function userRow(
         )
       );
     });
-    controls.append(labelledControl("Access", access));
+    controls.append(helpName("set.users.row.access", labelledControl("Access", access)));
   } else {
     // an empty cell keeps the grid's columns aligned
     controls.append(el("span", "app-user-field"));
@@ -2159,7 +2179,7 @@ function userRow(
       toggle("controllers", "Controller");
       toggle("pool", "Owner/approver");
     }
-    controls.append(labelledControl("Document roles", cell));
+    controls.append(helpName("set.users.row.docs", labelledControl("Document roles", cell)));
   }
 
   // a phone (mobile review, 2026-10-07): the six controls hide behind
@@ -2198,7 +2218,7 @@ async function renderRequest(body: HTMLElement, me: RosterPerson): Promise<void>
       body.appendChild(el("div", "app-settings-note", "No super admin is listed on the roster yet."));
       return;
     }
-    const list = el("div", "app-group-list app-admin-list");
+    const list = helpName("set.request.admins", el("div", "app-group-list app-admin-list"));
     for (const p of admins) {
       const r = el("div", "app-group-row app-admin-row");
       r.appendChild(el("span", "app-people-name", p.who));
@@ -2495,7 +2515,7 @@ async function renderSiteCadence(
         const preview = el("button", "app-btn", "Preview") as HTMLButtonElement;
         preview.title = "Check the next 28 days of this roster";
         preview.addEventListener("click", () => openRosterPreview(pat));
-        headRow.appendChild(preview);
+        headRow.appendChild(helpName("set.cadence.preview", preview));
         if (canEdit) {
           headRow.appendChild(
             removeBtn(() => {
@@ -2542,12 +2562,15 @@ async function renderSiteCadence(
         // what was typed is settled once the box is left
         placesInput.addEventListener("change", () => (pat.named = placesNow(pat)));
         grid.append(
-          field(
-            "Pattern",
-            patInput(pat.pattern, "e.g. 2D-2N-4O", (v) => (pat.pattern = v.toUpperCase()))
+          helpName(
+            "set.cadence.pattern",
+            field(
+              "Pattern",
+              patInput(pat.pattern, "e.g. 2D-2N-4O", (v) => (pat.pattern = v.toUpperCase()))
+            )
           ),
           field("Base date", baseDate, "Day 1 of the pattern for the first place"),
-          field("Places", placesInput, "In rotation order"),
+          helpName("set.cadence.places", field("Places", placesInput, "In rotation order")),
           field(
             "Day shift start",
             dayStart,
@@ -2579,7 +2602,7 @@ async function renderSiteCadence(
 
     // --- protected times (editable; days are a multi-select) ---
     pane.appendChild(sectionTitle("Protected times"));
-    const ptBox = el("div", "app-dept-list");
+    const ptBox = helpName("set.cadence.protected", el("div", "app-dept-list"));
     pane.appendChild(ptBox);
     const drawTimes = () => {
       clear(ptBox);
@@ -3225,7 +3248,7 @@ async function renderBoardsAdmin(body: HTMLElement, me: RosterPerson): Promise<v
       draw();
     });
     archToggle.append(box, document.createTextNode("Show archived"));
-    filterBar.appendChild(archToggle);
+    filterBar.appendChild(helpName("set.rituals.archived", archToggle));
   }
   if (isAdmin) {
     // the one solid primary on the row, far right (Ben, 2026-10-08 — it
@@ -3257,7 +3280,7 @@ async function renderBoardsAdmin(body: HTMLElement, me: RosterPerson): Promise<v
       return;
     }
     for (const { board: b, owner, cadence, standing } of shown) {
-      const card = el("div", "app-ritual-card");
+      const card = helpName("set.rituals.card", el("div", "app-ritual-card"));
       const catColor = colorByCategory[b.category] ?? "";
       if (catColor !== "") card.style.borderTopColor = catColor;
 
@@ -3325,7 +3348,7 @@ async function renderBoardsAdmin(body: HTMLElement, me: RosterPerson): Promise<v
           window.setTimeout(() => (copy.textContent = "Copy link"), 1600);
         });
       });
-      actions.appendChild(copy);
+      actions.appendChild(helpName("set.rituals.card.copy", copy));
       if (standing === "manage") {
         // Edit meeting covers the board too (wizard step 7)
         const edit = el("a", "app-btn", "Edit meeting") as HTMLAnchorElement;
@@ -3348,7 +3371,7 @@ async function renderBoardsAdmin(body: HTMLElement, me: RosterPerson): Promise<v
             window.location.hash = `#/wizard/${newId}`;
           })();
         });
-        actions.appendChild(rep);
+        actions.appendChild(helpName("set.rituals.card.replicate", rep));
         // archiving hides the ritual from every list (calendar, My day,
         // rituals) but keeps its data; restore brings it straight back
         const arch = el(
@@ -3360,7 +3383,7 @@ async function renderBoardsAdmin(body: HTMLElement, me: RosterPerson): Promise<v
           const put = () => setBoardArchived(b.id, !b.isArchived).then(() => renderBoardsAdmin(body, me));
           void guardSave(`archive|${b.id}`, `${b.isArchived ? "restoring" : "archiving"} “${b.name}”`, put(), put);
         });
-        actions.appendChild(arch);
+        actions.appendChild(helpName("set.rituals.card.archive", arch));
       }
       card.appendChild(actions);
       grid.appendChild(card);

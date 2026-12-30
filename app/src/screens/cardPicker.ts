@@ -17,8 +17,14 @@ import { CARDS, CARD_GROUPS, cardLabel } from "../../../controls/CardSettings/re
 import { BoardRef } from "../../../controls/CardSettings/types";
 import { clear, el } from "../../../shared/ui/dom";
 import { markDialog, trapFocus } from "../focusTrap";
+import { helpButton, helpName } from "../help/help";
+import { helpShapes } from "../help/dot";
+import DESIGN_SHAPES from "../help/shapes/design.generated.json";
+import { helpId, helpPut } from "../../../shared/ui/helpName";
 import { ManifestSlot } from "../store/mappers";
 import { promptConfirm } from "../prompts";
+
+helpShapes(DESIGN_SHAPES);
 
 export type PickerResult =
   | { kind: "new"; cardType: string }
@@ -53,12 +59,12 @@ export function openCardPicker(opts: PickerOptions): Promise<PickerResult> {
     head.appendChild(el("span", "app-picker-title", "Add a card"));
     const tabsBar = el("div", "app-picker-tabs");
     head.appendChild(tabsBar);
-    const searchInput = el("input", "app-input app-picker-search") as HTMLInputElement;
+    const searchInput = helpName("design.picker.search", el("input", "app-input app-picker-search")) as HTMLInputElement;
     searchInput.type = "text";
     searchInput.placeholder = "Search cards…";
     head.appendChild(searchInput);
     const closeBtn = el("button", "app-btn", "Cancel") as HTMLButtonElement;
-    head.appendChild(closeBtn);
+    head.append(helpButton("design.picker", panel), closeBtn);
     panel.appendChild(head);
 
     const bodyEl = el("div", "app-picker-body");
@@ -121,7 +127,7 @@ export function openCardPicker(opts: PickerOptions): Promise<PickerResult> {
         bodyEl.appendChild(el("div", "app-picker-group", group));
         const grid = el("div", "app-picker-grid");
         for (const card of inGroup) {
-          const opt = el("button", "app-picker-opt") as HTMLButtonElement;
+          const opt = helpName("design.picker.card", el("button", "app-picker-opt")) as HTMLButtonElement;
           opt.type = "button";
           opt.append(
             artFor(opts.catalogSvg[card.type] ?? ""),
@@ -157,7 +163,7 @@ export function openCardPicker(opts: PickerOptions): Promise<PickerResult> {
       const grid = el("div", "app-picker-grid");
       for (const entry of hits) {
         const opt = el("div", "app-picker-opt app-picker-opt-arch");
-        const pick = el("button", "app-picker-pickbtn") as HTMLButtonElement;
+        const pick = helpName("design.picker.kept", el("button", "app-picker-pickbtn")) as HTMLButtonElement;
         pick.type = "button";
         pick.append(
           artFor(entry.svg !== "" ? entry.svg : (opts.catalogSvg[entry.slot.cardType] ?? "")),
@@ -167,7 +173,7 @@ export function openCardPicker(opts: PickerOptions): Promise<PickerResult> {
         pick.addEventListener("click", () =>
           close({ kind: "archived", cardId: entry.slot.cardId })
         );
-        const del = el("button", "app-picker-del", "Delete") as HTMLButtonElement;
+        const del = helpName("design.picker.delete", el("button", "app-picker-del", "Delete")) as HTMLButtonElement;
         del.type = "button";
         del.title = "Remove this card from the archive for good";
         del.addEventListener("click", () => {
@@ -212,7 +218,7 @@ export function openCardPicker(opts: PickerOptions): Promise<PickerResult> {
         return;
       }
       const controls = el("div", "app-picker-copybar");
-      const sel = el("select", "app-input") as HTMLSelectElement;
+      const sel = helpName("design.picker.from", el("select", "app-input")) as HTMLSelectElement;
       for (const ref of opts.copySources) {
         const o = el("option", "", ref.name) as HTMLOptionElement;
         o.value = ref.boardId;
@@ -223,7 +229,7 @@ export function openCardPicker(opts: PickerOptions): Promise<PickerResult> {
         copyBoardId = sel.value;
         fill();
       });
-      const withLabel = el("label", "app-picker-check");
+      const withLabel = helpName("design.picker.content", el("label", "app-picker-check"));
       const withBox = el("input", "") as HTMLInputElement;
       withBox.type = "checkbox";
       withBox.checked = copyWithContent;
@@ -248,7 +254,7 @@ export function openCardPicker(opts: PickerOptions): Promise<PickerResult> {
       }
       const grid = el("div", "app-picker-grid");
       for (const c of cards) {
-        const opt = el("button", "app-picker-opt") as HTMLButtonElement;
+        const opt = helpName("design.picker.source", el("button", "app-picker-opt")) as HTMLButtonElement;
         opt.type = "button";
         opt.append(
           artFor(opts.catalogSvg[c.cardType] ?? ""),
@@ -277,18 +283,19 @@ export function openCardPicker(opts: PickerOptions): Promise<PickerResult> {
 
     const paintTabs = () => {
       clear(tabsBar);
-      const tabs: [Tab, string][] = [["new", "New card"]];
-      if (archived.length > 0) tabs.push(["archived", `Archived (${archived.length})`]);
-      tabs.push(["copy", "Copy existing"]);
+      const tabs: [Tab, string, string][] = [["new", "New card", helpId("design.picker.new")]];
+      if (archived.length > 0) tabs.push(["archived", `Archived (${archived.length})`, helpId("design.picker.archived")]);
+      tabs.push(["copy", "Copy existing", helpId("design.picker.copy")]);
       // the archive can empty out while it is open
       if (tab === "archived" && archived.length === 0) tab = "new";
-      for (const [key, label] of tabs) {
+      for (const [key, label, callout] of tabs) {
         const b = el(
           "button",
           "app-picker-tab" + (tab === key ? " app-picker-tab-on" : ""),
           label
         ) as HTMLButtonElement;
         b.type = "button";
+        helpPut(callout, b);
         b.addEventListener("click", () => {
           tab = key;
           paintTabs();

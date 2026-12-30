@@ -23,7 +23,7 @@ const shapesDir = join(root, "app", "src", "help", "shapes");
 
 /** The bytes a file's resolved surfaces compile to. The gate compares
  *  with this. */
-export function compiled(surfaces) {
+export function compiled(surfaces, allow = []) {
   const out = surfaces.map((s) => ({
     id: s.id,
     title: s.title,
@@ -35,7 +35,7 @@ export function compiled(surfaces) {
       return o;
     }),
   }));
-  return JSON.stringify({ surfaces: out }, null, 1) + "\n";
+  return JSON.stringify(allow.length > 0 ? { allow, surfaces: out } : { surfaces: out }, null, 1) + "\n";
 }
 
 /** The bytes a file's shapes compile to: { surface: "hash:count" }. */
@@ -61,7 +61,7 @@ export function readAll() {
   }
   const resolved = errors.length === 0 ? resolveHelp(files.map((f) => f.parsed)) : { files: [], errors: [] };
   errors.push(...resolved.errors);
-  const targets = resolved.files.map((r) => ({ prefix: r.prefix, surfaces: r.surfaces, target: join(outDir, `${r.prefix}.generated.json`), shapes: join(shapesDir, `${r.prefix}.generated.json`), name: prefixes.get(r.prefix) }));
+  const targets = resolved.files.map((r) => ({ prefix: r.prefix, allow: r.allow, surfaces: r.surfaces, target: join(outDir, `${r.prefix}.generated.json`), shapes: join(shapesDir, `${r.prefix}.generated.json`), name: prefixes.get(r.prefix) }));
   return { files, errors, targets, shared: SHARED };
 }
 
@@ -76,7 +76,7 @@ if (process.argv[1] && fileURLToPath(import.meta.url) === process.argv[1]) {
   let callouts = 0;
   let surfaces = 0;
   for (const t of all.targets) {
-    writeFileSync(t.target, compiled(t.surfaces));
+    writeFileSync(t.target, compiled(t.surfaces, t.allow));
     writeFileSync(t.shapes, compiledShapes(t.surfaces));
     surfaces += t.surfaces.length;
     callouts += t.surfaces.reduce((n, s) => n + s.callouts.length, 0);

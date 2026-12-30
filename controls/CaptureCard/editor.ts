@@ -31,6 +31,7 @@ import {
   wireDependentFields,
 } from "./fields";
 import { CAPTURE_CSS } from "./styles";
+import { helpName } from "../../shared/ui/helpName";
 
 const DEFAULT_GHOST = [
   "Nothing captured yet",
@@ -233,7 +234,7 @@ export class CaptureEditor {
       const ghost = renderGhost(body, this.readOnly ? lines.slice(0, 1) : lines);
       if (!this.readOnly) {
         // the first row is typed into the table, like every other
-        ghost.addEventListener("click", () => {
+        helpName("card.capture.empty", ghost).addEventListener("click", () => {
           this.adding = true;
           this.focusAdd = true;
           this.render();
@@ -248,7 +249,7 @@ export class CaptureEditor {
     const thead = el("thead");
     const headRow = el("tr");
     const sortTh = (label: string, key: string): HTMLElement => {
-      const th = el("th", "ltk-cc-th-sort", label);
+      const th = helpName("card.capture.head", el("th", "ltk-cc-th-sort", label));
       if (this.sort?.key === key) th.appendChild(el("span", "ltk-cc-sortglyph", this.sort.dir === 1 ? " ▲" : " ▼"));
       th.title = "Sort by this column";
       th.addEventListener("click", () => {
@@ -269,11 +270,11 @@ export class CaptureEditor {
 
     const tbody = el("tbody");
     for (const row of this.sortedRows()) {
-      const tr = el("tr", "ltk-cc-row");
+      const tr = helpName("card.capture.row", el("tr", "ltk-cc-row"));
       if (this.readOnly) tr.classList.add("ltk-readonly");
       if (showHead) {
         const header = this.rowHeaders.find((h) => h.key === row.rowKey);
-        tr.appendChild(el("td", "ltk-cc-rowhead", header?.label ?? row.rowKey));
+        tr.appendChild(helpName("card.capture.row.name", el("td", "ltk-cc-rowhead", header?.label ?? row.rowKey)));
       }
       for (const col of this.columns) {
         tr.appendChild(this.renderCell(row, col));
@@ -286,7 +287,7 @@ export class CaptureEditor {
     table.appendChild(tbody);
     // the table scrolls inside its own wrapper so the Add-row button below it
     // stays put even when rows expand to fill the height
-    const wrap = el("div", "ltk-cc-tablewrap");
+    const wrap = helpName("card.capture.table", el("div", "ltk-cc-tablewrap"));
     wrap.appendChild(table);
     body.appendChild(wrap);
 
@@ -309,7 +310,7 @@ export class CaptureEditor {
   private addRowEl(): HTMLTableRowElement {
     const sig = JSON.stringify([this.columns, this.people.length, this.lastPromptsRaw]);
     if (this.addRow !== null && this.addRow.sig === sig) return this.addRow.tr;
-    const tr = el("tr", "ltk-cc-addrow") as HTMLTableRowElement;
+    const tr = helpName("card.capture.add", el("tr", "ltk-cc-addrow") as HTMLTableRowElement);
     const cells = this.columns.map((col) => buildInlineCell(col, this.people, hintFor(this.prompts, col.key, "")));
     wireDependentFields(cells);
     const go = el("button", "ltk-cc-addgo", "＋") as HTMLButtonElement;

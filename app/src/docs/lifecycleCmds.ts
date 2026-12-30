@@ -9,6 +9,9 @@
 
 import { clear, el } from "../../../shared/ui/dom";
 import { requiredMark, stillNeeded } from "./fieldEditors";
+// help callouts (docs/help-callouts-plan-2026-12-17.md): the words are in docs/help/documents.md
+import { helpName } from "../help/help";
+import { helpPopup } from "../../../shared/ui/helpName";
 import { openDialog } from "../../../shared/ui/dialog";
 import { reviewerPeopleSource } from "./accessGates";
 import { docPeopleBox } from "./peopleField";
@@ -140,9 +143,12 @@ export function openLifecycleCommand(opts: LifecycleRunOpts): void {
   const { site, row, command } = opts;
   let running = false;
 
+  // a step that asks for a comment alone, and tells nobody, has no help
+  const several = opts.notify !== undefined || opts.reviewersPicker !== undefined || opts.regulatorGap === true || opts.successor !== undefined || (opts.onBehalf?.people.length ?? 0) > 0;
   const dlg = openDialog({
     host: opts.host,
     title: `${command.label} — ${row.name}`,
+    help: several ? helpPopup("doc.step") : undefined,
     buttons: [
       { label: "Cancel", kind: "secondary", onClick: () => { if (!running) dlg.close(); } },
       {
@@ -176,7 +182,7 @@ export function openLifecycleCommand(opts: LifecycleRunOpts): void {
   // exactly what was decided.
   let regConfirm: HTMLInputElement | null = null;
   if (opts.regulatorGap === true) {
-    const warn = el("div", "app-docs-regwarn");
+    const warn = helpName("doc.step.regulator", el("div", "app-docs-regwarn"));
     warn.append(
       el(
         "div",
@@ -248,7 +254,7 @@ export function openLifecycleCommand(opts: LifecycleRunOpts): void {
       chips.style.display = added.length > 0 ? "" : "none";
     };
     paintChips();
-    dlg.body.append(chips, search.el);
+    dlg.body.append(chips, helpName("doc.step.reviewers", search.el));
   }
 
   const reason = el("textarea", "app-input app-docs-cicomment") as HTMLTextAreaElement;
@@ -308,7 +314,7 @@ export function openLifecycleCommand(opts: LifecycleRunOpts): void {
       search.el.style.display = "none";
     };
     paintPicked();
-    dlg.body.append(label, pickedBox, search.el);
+    dlg.body.append(label, pickedBox, helpName("doc.step.successor", search.el));
   }
   // opened from the task list: what has not been seen, and the way to
   // look (report 10 — an approval can be made without opening it)
@@ -343,7 +349,7 @@ export function openLifecycleCommand(opts: LifecycleRunOpts): void {
   if (standIn !== null) dlg.body.append(...standIn.els);
   const reasonLabel = el("div", "app-field-label", "Comment");
   if (command.needsReason) reasonLabel.appendChild(requiredMark());
-  dlg.body.append(reasonLabel, reason);
+  dlg.body.append(reasonLabel, helpName("doc.step.comment", reason));
   const status = el("div", "app-docs-addstatus");
   dlg.body.appendChild(status);
 

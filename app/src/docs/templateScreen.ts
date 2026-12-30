@@ -5,6 +5,11 @@
 // one document is templateReview.ts; the work is templateRun.ts.
 
 import { clear, el } from "../../../shared/ui/dom";
+// help callouts (docs/help-callouts-plan-2026-12-17.md): the words are in docs/help/documents.md
+import { helpButton, helpName } from "../help/help";
+import { helpShapes } from "../help/dot";
+import DOC_SHAPES from "../help/shapes/doc.generated.json";
+import { helpId, helpPopup, helpPut } from "../../../shared/ui/helpName";
 import { openDialog } from "../../../shared/ui/dialog";
 import { markDialog, trapFocus } from "../../../shared/ui/focusTrap";
 import { statusChip as tonePill } from "../../../shared/ui/format";
@@ -68,6 +73,8 @@ export async function readTemplates(site: string, libraries: DocLibrary[]): Prom
   return out;
 }
 
+helpShapes(DOC_SHAPES);
+
 // ---- a new task -----------------------------------------------------------------
 
 export interface NewTaskOpts extends TemplateCtx {
@@ -90,6 +97,7 @@ export function openNewTemplateTask(o: NewTaskOpts): void {
   const dlg = openDialog({
     host: o.host,
     title: "Move to a new template",
+    help: helpPopup("doc.newtemplate"),
     maxWidth: 860,
     buttons: [
       { label: "Close", kind: "secondary", onClick: () => { if (!running) dlg.close(); } },
@@ -117,11 +125,11 @@ export function openNewTemplateTask(o: NewTaskOpts): void {
   };
   const top = el("div", "app-tpl-fields");
   top.append(
-    field("Template", pick),
+    helpName("doc.newtemplate.template", field("Template", pick)),
     field("Task name (optional)", name),
-    field("Words in DMS Version (optional)", words, "Every document in the task shows them after its new number: 4.0 (New template)")
+    helpName("doc.newtemplate.words", field("Words in DMS Version (optional)", words, "Every document in the task shows them after its new number: 4.0 (New template)"))
   );
-  const lacks = el("div", "app-docs-unseen");
+  const lacks = helpName("doc.newtemplate.lacks", el("div", "app-docs-unseen"));
   lacks.style.display = "none";
   const tally = el("div", "app-bulk-tally");
   const list = el("div", "app-bulk-list");
@@ -163,7 +171,7 @@ export function openNewTemplateTask(o: NewTaskOpts): void {
     const now = there ? "already on this template" : on.name !== "" ? `on ${on.name}${on.version !== "" ? ` v${on.version}` : ""}` : "";
     what.append(el("div", "app-bulk-name", r.row.name), el("div", "app-bulk-meta", [libName(r.lib), `v${(r.row.values[VERSION_FIELD] ?? "").trim()}`, now].filter((x) => x !== "" && x !== "v").join(" · ")));
     line.append(tick, what, el("div", "app-bulk-note", r.why));
-    return line;
+    return r.why === "" ? helpName("doc.newtemplate.row", line) : line;
   };
   /** Ticked to begin with: what can go and is not there already, the
    *  first of them where they are too many for one task. */
@@ -177,7 +185,7 @@ export function openNewTemplateTask(o: NewTaskOpts): void {
     for (const r of [...can.filter((x) => !there(x)), ...can.filter(there)]) list.appendChild(rowEl(r, there(r)));
     const not = rows.filter((r) => r.why !== "");
     if (not.length > 0) {
-      const d = el("details", "app-bulk-skipped");
+      const d = helpName("doc.newtemplate.skipped", el("details", "app-bulk-skipped"));
       d.append(el("summary", "", `Cannot be moved now (${not.length})`), ...not.map((r) => rowEl(r, false)));
       list.appendChild(d);
     }
@@ -327,7 +335,7 @@ export function openTemplateTask(ctx: TemplateCtx, given: TemplateTask, made?: {
   closeBtn.title = "Close this window. The task stays open";
   closeBtn.setAttribute("aria-label", "Close");
   closeBtn.addEventListener("click", close);
-  head.append(titles, menuAt, closeBtn);
+  head.append(titles, menuAt, helpButton("doc.templatetask", sheet), closeBtn);
   const bar = el("div", "app-tpl-bar");
   const status = el("div", "app-docs-addstatus");
   const tellAt = el("div");
@@ -516,21 +524,21 @@ export function openTemplateTask(ctx: TemplateCtx, given: TemplateTask, made?: {
       const ready = docs.filter(clean);
       const back = docs.filter((d) => d.status === "rejected" && !keepBack.has(d.rowId));
       const withIt = docs.some((d) => d.status === "converting");
-      const add = (label: string, primary: boolean, onClick: () => void, title = "") => {
-        const b = btn(label, primary ? "app-btn app-btn-primary" : "app-btn");
+      const add = (help: string, label: string, primary: boolean, onClick: () => void, title = "") => {
+        const b = helpPut(help, btn(label, primary ? "app-btn app-btn-primary" : "app-btn"));
         b.disabled = busy;
         b.title = title;
         b.addEventListener("click", onClick);
         bar.appendChild(b);
       };
-      if (ready.length > 0) add(ready.length === 1 ? "Send 1 to its owner" : `Send ${ready.length} to their owners`, true, () => void sendAll(ready), "The ones whose wording is the same, with nothing to look at. Open the others one by one");
+      if (ready.length > 0) add(helpId("doc.templatetask.send"), ready.length === 1 ? "Send 1 to its owner" : `Send ${ready.length} to their owners`, true, () => void sendAll(ready), "The ones whose wording is the same, with nothing to look at. Open the others one by one");
       if (back.length > 0)
-        add(`Send ${back.length} back to the converter`, ready.length === 0, () => {
+        add(helpId("doc.templatetask.back"), `Send ${back.length} back to the converter`, ready.length === 0, () => {
           void promptConfirm({ title: `Send ${plural(back.length, "document")} back to the converter?`, note: "They go in a new round with their comments. Untick any you are fixing in Word yourself.", confirmLabel: "Send back" }).then((ok) => {
             if (ok) void run("Writing the round…", async () => { await sendBack(task, back, docs, me()); return `${plural(back.length, "document")} sent back.`; });
           });
         });
-      if (withIt) add("Check for results", ready.length === 0 && back.length === 0, () => void look(true));
+      if (withIt) add(helpId("doc.templatetask.check"), "Check for results", ready.length === 0 && back.length === 0, () => void look(true));
     }
     const link = el("a", "app-btn", "Open the task's folder ↗") as HTMLAnchorElement;
     link.href = `${new URL(task.site).origin}${encodeURI(task.folder)}`;
@@ -543,7 +551,7 @@ export function openTemplateTask(ctx: TemplateCtx, given: TemplateTask, made?: {
       end.disabled = busy;
       end.title = "The folder goes to the recycle bin, and the task keeps its history";
       end.addEventListener("click", () => void askToEnd());
-      bar.appendChild(end);
+      bar.appendChild(helpName("doc.templatetask.end", end));
     }
 
     const items: { label: string; onClick: () => void }[] = [];
@@ -582,7 +590,7 @@ export function openTemplateTask(ctx: TemplateCtx, given: TemplateTask, made?: {
       else into.appendChild(taskGroupHeader(g.title, list.length));
       for (const d of list) {
         const w = DOC_WORDS[d.status];
-        const line = taskRowEl({ pill: tonePill(w.label, w.tone), name: d.name, meta: metaOf(d), onOpen: () => review(list, d), actions: actionsOf(d) });
+        const line = helpName("doc.templatetask.row", taskRowEl({ pill: tonePill(w.label, w.tone), name: d.name, meta: metaOf(d), onOpen: () => review(list, d), actions: actionsOf(d) }));
         if (d.status === "rejected" && task.status === "open") {
           const tick = el("input", "") as HTMLInputElement;
           tick.type = "checkbox";
@@ -596,7 +604,7 @@ export function openTemplateTask(ctx: TemplateCtx, given: TemplateTask, made?: {
             else keepBack.add(d.rowId);
             paint();
           });
-          line.prepend(tick);
+          line.prepend(helpName("doc.templatetask.row.tick", tick));
         }
         into.appendChild(line);
       }

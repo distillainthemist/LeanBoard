@@ -16,6 +16,9 @@ import { openDialog } from "../../../shared/ui/dialog";
 import { DocLibrary } from "./docsStore";
 import { AddFieldValue, LifecycleStage, SiteColumn, SpField, spErrorText, splitAddWrites, todayYmd, validateItemErrors, isStamped } from "./model";
 import { DocRow } from "./rows";
+// help callouts (docs/help-callouts-plan-2026-12-17.md): the words are in docs/help/documents.md
+import { helpName } from "../help/help";
+import { helpPopup } from "../../../shared/ui/helpName";
 import { BuiltEditor, buildFieldEditors, editorKind } from "./fieldEditors";
 import { loadLibraryFields } from "./libraryFields";
 import { savedTerms } from "./ingestionModel";
@@ -143,6 +146,7 @@ export function openBulkChange(opts: BulkChangeOpts): void {
   const dlg = openDialog({
     host: opts.host,
     title: "Change properties",
+    help: helpPopup("doc.bulk"),
     maxWidth: 1040,
     buttons: [
       { label: "Close", kind: "secondary", onClick: () => onSecondary() },
@@ -153,7 +157,7 @@ export function openBulkChange(opts: BulkChangeOpts): void {
   const primary = dlg.root.querySelector(".ltk-btn-primary") as HTMLButtonElement;
   const secondary = dlg.root.querySelector(".ltk-btn-secondary") as HTMLButtonElement;
 
-  const scope = el("div", "app-bulk-scope", `Every document the current filters match in ${opts.libs.map((l) => l.config.title || l.name).join(", ")}.`);
+  const scope = helpName("doc.bulk.scope", el("div", "app-bulk-scope", `Every document the current filters match in ${opts.libs.map((l) => l.config.title || l.name).join(", ")}.`));
   const defineBox = el("div", "app-bulk-define");
   const changesBox = el("div", "app-bulk-changes");
   const another = el("button", "app-link", "＋ Another property") as HTMLButtonElement;
@@ -162,8 +166,8 @@ export function openBulkChange(opts: BulkChangeOpts): void {
   const reason = el("textarea", "app-input app-bulk-reason") as HTMLTextAreaElement;
   reason.rows = 2;
   reason.placeholder = "Why this change is being made. It goes on every document's history.";
-  defineBox.append(changesBox, another, reasonLabel, reason);
-  const tally = el("div", "app-bulk-tally");
+  defineBox.append(changesBox, another, reasonLabel, helpName("doc.bulk.reason", reason));
+  const tally = helpName("doc.bulk.tally", el("div", "app-bulk-tally"));
   const list = el("div", "app-bulk-list");
   const status = el("div", "app-docs-addstatus");
   dlg.body.append(scope, defineBox, tally, list, status);
@@ -239,7 +243,7 @@ export function openBulkChange(opts: BulkChangeOpts): void {
   };
 
   const addRow = () => {
-    const wrap = el("div", "app-bulk-change");
+    const wrap = helpName("doc.bulk.change", el("div", "app-bulk-change"));
     const prop = el("select", "app-input app-bulk-prop") as HTMLSelectElement;
     const none = el("option", "", "Choose a property…") as HTMLOptionElement;
     none.value = "";
@@ -443,7 +447,7 @@ export function openBulkChange(opts: BulkChangeOpts): void {
     const can = plans.filter((p) => p.state === "change");
     const skipped = plans.filter((p) => p.state === "skip");
     for (const p of can) {
-      const row = el("div", "app-bulk-row");
+      const row = helpName("doc.bulk.row", el("div", "app-bulk-row"));
       const check = el("input", "app-bulk-check") as HTMLInputElement;
       check.type = "checkbox";
       check.checked = ticked.has(p);
@@ -472,7 +476,7 @@ export function openBulkChange(opts: BulkChangeOpts): void {
       rowEls.set(p, { result, check });
     }
     if (skipped.length > 0) {
-      const fold = el("details", "app-bulk-skipped") as HTMLDetailsElement;
+      const fold = helpName("doc.bulk.skipped", el("details", "app-bulk-skipped") as HTMLDetailsElement);
       fold.open = can.length === 0;
       fold.appendChild(el("summary", "", `Skipped (${skipped.length})`));
       for (const p of skipped) {

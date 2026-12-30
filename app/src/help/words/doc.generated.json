@@ -1,0 +1,927 @@
+{
+ "allow": [
+  "task",
+  "tasks"
+ ],
+ "surfaces": [
+  {
+   "id": "doc.register",
+   "title": "Documents",
+   "rev": "2006a982",
+   "callouts": [
+    {
+     "id": "doc.register.search",
+     "title": "Search",
+     "text": "Type here to find documents by name or title, in the libraries you have ticked."
+    },
+    {
+     "id": "doc.register.depth",
+     "title": "{label}",
+     "text": "Turn this on to search the words inside each document as well as its name."
+    },
+    {
+     "id": "doc.register.template",
+     "title": "{label}",
+     "text": "This opens the tasks that move documents to a new template. The number counts what waits for a controller."
+    },
+    {
+     "id": "doc.register.ingest",
+     "title": "{label}",
+     "text": "This opens the tasks that bring many files in at once. The number counts your own open tasks."
+    },
+    {
+     "id": "doc.register.tasks",
+     "title": "{label}",
+     "text": "This opens what waits for you, such as approvals, reviews and documents you have checked out. The number counts them."
+    },
+    {
+     "id": "doc.register.title",
+     "title": "What you see",
+     "text": "This names the libraries, the folder or the saved view that the list shows."
+    },
+    {
+     "id": "doc.register.add",
+     "title": "{label}",
+     "text": "Press this to add a document from a template or from a file."
+    },
+    {
+     "id": "doc.register.filters",
+     "title": "{label}",
+     "text": "Press this to narrow the list, by status and more. A number counts the filters in use."
+    },
+    {
+     "id": "doc.register.views",
+     "title": "List and Tiles",
+     "text": "Press one to see the documents as rows or as tiles."
+    },
+    {
+     "id": "doc.register.more",
+     "title": "The ⋮ menu",
+     "text": "This menu holds Show only approved, your saved views, the choice of columns, the export and more."
+    },
+    {
+     "id": "doc.register.chip",
+     "title": "A filter in use",
+     "text": "Each chip is one filter on the list. Press its × to take that filter off."
+    },
+    {
+     "id": "doc.register.count",
+     "title": "The count",
+     "text": "This line counts the documents that match. It also tells you how a command went."
+    },
+    {
+     "id": "doc.register.favourites",
+     "title": "Favourites",
+     "text": "Press this to see only the documents you starred. Press it again to go back."
+    },
+    {
+     "id": "doc.register.libraries",
+     "title": "Libraries",
+     "text": "Tick the libraries you want in the list. Press a name to show that library alone."
+    },
+    {
+     "id": "doc.register.folders",
+     "title": "Folders",
+     "text": "Press a part of the organisation to see its documents. A folder brings everything under it."
+    },
+    {
+     "id": "doc.register.sort",
+     "title": "The headings",
+     "text": "Press a heading to sort by it. Press it again to reverse the order."
+    },
+    {
+     "id": "doc.register.row",
+     "title": "A document",
+     "text": "Each row is one document. Press it to open the document.",
+     "at": "left"
+    },
+    {
+     "id": "doc.register.row.lock",
+     "title": "Checked out",
+     "text": "This names the person who has the document checked out. A pencil means it is you."
+    },
+    {
+     "id": "doc.register.row.status",
+     "title": "Its status",
+     "text": "This shows how far the document has come. A revision also names the approved version it began from."
+    },
+    {
+     "id": "doc.register.row.version",
+     "title": "Its version",
+     "text": "A whole number, such as 3.0, is a major version. A fainter number is a minor one."
+    },
+    {
+     "id": "doc.register.row.flags",
+     "title": "Open flags",
+     "text": "This shows that someone has asked for a look at the document, and what kind."
+    },
+    {
+     "id": "doc.register.row.star",
+     "title": "The star",
+     "text": "Press the star to keep the document in your Favourites."
+    },
+    {
+     "id": "doc.register.row.menu",
+     "title": "The row's ⋮",
+     "text": "This menu holds what you may do with the document without opening it."
+    },
+    {
+     "id": "doc.register.tile",
+     "title": "A tile",
+     "text": "Each tile is one document, with a picture of its first page where there is one. Press it to open the document."
+    }
+   ]
+  },
+  {
+   "id": "doc.filters",
+   "title": "Filters",
+   "rev": "b2679afc",
+   "callouts": [
+    {
+     "id": "doc.filters.every",
+     "title": "{label}",
+     "text": "The list shows approved documents only. Press this to bring in the rest, with a filter for status."
+    },
+    {
+     "id": "doc.filters.terms",
+     "title": "A group of filters",
+     "text": "Press a name to show only the documents that carry it. Several names in one group match any of them."
+    },
+    {
+     "id": "doc.filters.central",
+     "title": "Across sites",
+     "text": "Choose a central process to find the documents of every site that links its own process to it."
+    },
+    {
+     "id": "doc.filters.tree",
+     "title": "A long list",
+     "text": "Tick a name to include everything under it. A row that ends in “only” matches that name and nothing deeper."
+    },
+    {
+     "id": "doc.filters.dates",
+     "title": "A date",
+     "text": "Set the first and the last day to show. Leave one empty for no limit on that side."
+    },
+    {
+     "id": "doc.filters.person",
+     "title": "A person",
+     "text": "Choose a person to show only the documents that name them here."
+    },
+    {
+     "id": "doc.filters.clear",
+     "title": "{label}",
+     "text": "Press this to remove every filter. It also clears the folder picked at the side."
+    }
+   ]
+  },
+  {
+   "id": "doc.tasks",
+   "title": "Document tasks",
+   "rev": "2af5606a",
+   "callouts": [
+    {
+     "id": "doc.tasks.requests",
+     "title": "{label}",
+     "text": "Each card is a person who cannot start until you answer. Read the reason before you decide."
+    },
+    {
+     "id": "doc.tasks.accept",
+     "title": "{label}",
+     "text": "A controller has moved these documents of yours to a new template. Open one to compare it with the old."
+    },
+    {
+     "id": "doc.tasks.due",
+     "title": "{label}",
+     "text": "You own these documents, and their review falls due within 30 days or is late."
+    },
+    {
+     "id": "doc.tasks.flagged",
+     "title": "{label}",
+     "text": "Someone asked for a look at these documents. Open one to read its flag."
+    },
+    {
+     "id": "doc.tasks.mine",
+     "title": "{label}",
+     "text": "This shows how each request of yours to edit a document stands."
+    },
+    {
+     "id": "doc.tasks.granted",
+     "title": "{label}",
+     "text": "Each person here may edit the document for one revision. Revoke ends that early."
+    },
+    {
+     "id": "doc.tasks.row",
+     "title": "A task",
+     "text": "Each row is one document that waits for you. Press it to open the document.",
+     "at": "left"
+    },
+    {
+     "id": "doc.tasks.show",
+     "title": "{label}",
+     "text": "Press this to see these documents in the register. The chip above the list takes you back."
+    }
+   ]
+  },
+  {
+   "id": "doc.viewer",
+   "title": "A document",
+   "rev": "554dc9c1",
+   "callouts": [
+    {
+     "id": "doc.viewer.download",
+     "title": "{label}",
+     "text": "Press this to save a copy under the document's own name."
+    },
+    {
+     "id": "doc.viewer.open",
+     "title": "{label}",
+     "text": "Press this to see the whole document in a browser tab of its own."
+    },
+    {
+     "id": "doc.viewer.preview",
+     "title": "The preview",
+     "text": "This shows the document here. If only the first page shows, a line under it says so."
+    },
+    {
+     "id": "doc.viewer.revision",
+     "title": "A revision's draft",
+     "text": "You see the draft of a revision. The version this line names is the one in force."
+    },
+    {
+     "id": "doc.viewer.unpublished",
+     "title": "Not yet published",
+     "text": "Readers still see the version before this one. The owner, an approver or a controller can publish it here."
+    },
+    {
+     "id": "doc.viewer.request",
+     "title": "A request",
+     "text": "Someone cannot start on this document until you answer. The card gives their reason."
+    },
+    {
+     "id": "doc.viewer.decision",
+     "title": "What comes next",
+     "text": "This card says what the document needs from you. Its buttons take the next step."
+    },
+    {
+     "id": "doc.viewer.submit",
+     "title": "{label}",
+     "text": "Press this when the draft is ready for its reviewers to read."
+    },
+    {
+     "id": "doc.viewer.done",
+     "title": "{label}",
+     "text": "Press this when you have finished your review. It records your name and leaves the status as it is."
+    },
+    {
+     "id": "doc.viewer.approval",
+     "title": "{label}",
+     "text": "Press this when the document is ready for sign-off. The app warns you if a review is still open."
+    },
+    {
+     "id": "doc.viewer.approve",
+     "title": "{label}",
+     "text": "Press this to sign the document off. The owner approves last, and that publishes the new version."
+    },
+    {
+     "id": "doc.viewer.reviewed",
+     "title": "{label}",
+     "text": "Press this when the periodic review finds nothing to change. The app then sets the next review date."
+    },
+    {
+     "id": "doc.viewer.checkout",
+     "title": "{label}",
+     "text": "Press this to lock the document to you while you edit it."
+    },
+    {
+     "id": "doc.viewer.checkin",
+     "title": "{label}",
+     "text": "Press this to save your changes as a new version. It also gives up your lock on the document."
+    },
+    {
+     "id": "doc.viewer.sendback",
+     "title": "{label}",
+     "text": "Press this to return the document to draft. The app asks you for the reason."
+    },
+    {
+     "id": "doc.viewer.drop",
+     "title": "{label}",
+     "text": "Press this to give up your check-out. Your changes since then go, and SharePoint keeps no copy."
+    },
+    {
+     "id": "doc.viewer.share",
+     "title": "{label}",
+     "text": "Press this for a link and a QR code that open this document alone."
+    },
+    {
+     "id": "doc.viewer.more",
+     "title": "The ⋯ menu",
+     "text": "This menu holds everything else you may do with the document."
+    },
+    {
+     "id": "doc.viewer.flags",
+     "title": "Open flags",
+     "text": "These are the flags still open on the document. Press them to read what people asked."
+    },
+    {
+     "id": "doc.viewer.flag",
+     "title": "{label}",
+     "text": "Press this to ask for a look at the document. You choose the kind of review and say why."
+    },
+    {
+     "id": "doc.viewer.details",
+     "title": "The details",
+     "text": "These are the details the register keeps on the document, such as its owner and its next review."
+    },
+    {
+     "id": "doc.viewer.tag",
+     "title": "{label}",
+     "text": "Press this to propose a tag for the document. A document controller decides."
+    },
+    {
+     "id": "doc.viewer.statements",
+     "title": "What it demands",
+     "text": "These say whether readers must acknowledge the document, and whether a regulator has approved it."
+    },
+    {
+     "id": "doc.viewer.links",
+     "title": "Linked documents",
+     "text": "These documents have a link with this one. “Derived” means the other document holds the link."
+    },
+    {
+     "id": "doc.viewer.audit",
+     "title": "{label}",
+     "text": "Press this to change the history between cards and a table of who did what."
+    },
+    {
+     "id": "doc.viewer.version",
+     "title": "A version",
+     "text": "Each card is one version, with its comment. Press its heading to show or hide its drafts."
+    },
+    {
+     "id": "doc.viewer.version.open",
+     "title": "Open",
+     "text": "This opens that version in a new tab. An older Word or Excel version downloads instead."
+    },
+    {
+     "id": "doc.viewer.version.evidence",
+     "title": "Evidence",
+     "text": "These files support an approval that a controller gave on someone's behalf."
+    }
+   ]
+  },
+  {
+   "id": "doc.checkin",
+   "title": "Check in",
+   "rev": "7bd535bd",
+   "callouts": [
+    {
+     "id": "doc.checkin.comment",
+     "title": "Comment",
+     "text": "Say what changed. The comment stays with this version in the history."
+    },
+    {
+     "id": "doc.checkin.kind",
+     "title": "Minor or major",
+     "text": "A minor version is still a draft. A major version takes the next whole number."
+    },
+    {
+     "id": "doc.checkin.submit",
+     "title": "{label}",
+     "text": "Press this to check in. The popup that submits it for review opens next."
+    }
+   ]
+  },
+  {
+   "id": "doc.step",
+   "title": "A step",
+   "rev": "e510feba",
+   "callouts": [
+    {
+     "id": "doc.step.regulator",
+     "title": "The regulator's copy",
+     "text": "The document has no link to the copy the regulator approved. Tick the box to publish now without it."
+    },
+    {
+     "id": "doc.step.reviewers",
+     "title": "Reviewers",
+     "text": "Add anyone else who should review this draft. The document keeps their names as its reviewers."
+    },
+    {
+     "id": "doc.step.successor",
+     "title": "Superseded by",
+     "text": "Choose the document that takes the place of this one. The app keeps a link to it."
+    },
+    {
+     "id": "doc.step.behalf",
+     "title": "On behalf of",
+     "text": "Tick the person you approve for. The version history names them beside you."
+    },
+    {
+     "id": "doc.step.evidence",
+     "title": "{label}",
+     "text": "Press this to add the email or note that shows the approval. It stays with this version in the history."
+    },
+    {
+     "id": "doc.step.comment",
+     "title": "Comment",
+     "text": "Your words go into the version history, beside the name of the step."
+    },
+    {
+     "id": "doc.step.tell",
+     "title": "Tell people",
+     "text": "Nothing goes out until you press a send button. Check the names and the words first."
+    }
+   ]
+  },
+  {
+   "id": "doc.add",
+   "title": "Add a document",
+   "rev": "e45ea7c7",
+   "callouts": [
+    {
+     "id": "doc.add.library",
+     "title": "{label}",
+     "text": "This is the library the document goes to. A record goes straight to its readers; anything else starts as a draft."
+    },
+    {
+     "id": "doc.add.source",
+     "title": "{label}",
+     "text": "A new document begins as a copy of a template, or as a file you already have."
+    },
+    {
+     "id": "doc.add.file",
+     "title": "{label}",
+     "text": "The app puts this file straight into the library. It takes files up to 100 MB."
+    },
+    {
+     "id": "doc.add.folder",
+     "title": "{label}",
+     "text": "Larger files go through this folder. After you upload one there, press Refresh to find it here."
+    },
+    {
+     "id": "doc.add.id",
+     "title": "{label}",
+     "text": "This is the document's own number. The app refuses one that another document already has."
+    },
+    {
+     "id": "doc.add.org",
+     "title": "{label}",
+     "text": "This is the part of the organisation the document belongs to. People find it there under Folders."
+    },
+    {
+     "id": "doc.add.importance",
+     "title": "{label}",
+     "text": "The importance sets how often the document comes up for review."
+    },
+    {
+     "id": "doc.add.owner",
+     "title": "{label}",
+     "text": "The owner answers for the document and gives the final approval."
+    },
+    {
+     "id": "doc.add.approvers",
+     "title": "{label}",
+     "text": "These people sign the document off before its owner does."
+    },
+    {
+     "id": "doc.add.reviewers",
+     "title": "{label}",
+     "text": "These people read each draft before it goes for approval."
+    },
+    {
+     "id": "doc.add.tags",
+     "title": "{label}",
+     "text": "Tags help people find the document. The link below is for a tag the list does not have yet."
+    },
+    {
+     "id": "doc.add.changes",
+     "title": "{label}",
+     "text": "Each line is one change record behind the document: its number, a link and what changed."
+    }
+   ]
+  },
+  {
+   "id": "doc.properties",
+   "title": "A document's properties",
+   "rev": "0b5d9c74",
+   "callouts": [
+    {
+     "id": "doc.properties.id",
+     "title": "{label}",
+     "text": "This is the document's own number. The app refuses one that another document already has."
+    },
+    {
+     "id": "doc.properties.org",
+     "title": "{label}",
+     "text": "This is the part of the organisation the document belongs to. People find it there under Folders."
+    },
+    {
+     "id": "doc.properties.importance",
+     "title": "{label}",
+     "text": "The importance sets how often the document comes up for review."
+    },
+    {
+     "id": "doc.properties.review",
+     "title": "{label}",
+     "text": "The app counts this date from the effective date. It moves when the importance changes."
+    },
+    {
+     "id": "doc.properties.owner",
+     "title": "{label}",
+     "text": "The owner answers for the document and gives the final approval."
+    },
+    {
+     "id": "doc.properties.approvers",
+     "title": "{label}",
+     "text": "These people sign the document off before its owner does."
+    },
+    {
+     "id": "doc.properties.reviewers",
+     "title": "{label}",
+     "text": "These people read each draft before it goes for approval."
+    },
+    {
+     "id": "doc.properties.tags",
+     "title": "{label}",
+     "text": "Tags help people find the document. The link below is for a tag the list does not have yet."
+    },
+    {
+     "id": "doc.properties.changes",
+     "title": "{label}",
+     "text": "Each line is one change record behind the document: its number, a link and what changed."
+    },
+    {
+     "id": "doc.properties.links",
+     "title": "Linked documents",
+     "text": "This document names each of these as a parent, a related or a child document. Press ✕ to remove one."
+    },
+    {
+     "id": "doc.properties.link",
+     "title": "{label}",
+     "text": "Press this to link another document. The app first asks how the two relate."
+    },
+    {
+     "id": "doc.properties.comment",
+     "title": "Check-in comment",
+     "text": "These words go into the version history with your changes."
+    }
+   ]
+  },
+  {
+   "id": "doc.bulk",
+   "title": "Change properties",
+   "rev": "0e0fcb4f",
+   "callouts": [
+    {
+     "id": "doc.bulk.scope",
+     "title": "Which documents",
+     "text": "The change is for every document that the register's filters match in these libraries."
+    },
+    {
+     "id": "doc.bulk.change",
+     "title": "A change",
+     "text": "Choose a property, then its new value. Where a document can hold several values, you can also add or remove one."
+    },
+    {
+     "id": "doc.bulk.reason",
+     "title": "Reason",
+     "text": "The reason goes into the history of every document you change."
+    },
+    {
+     "id": "doc.bulk.tally",
+     "title": "The preview",
+     "text": "This counts what will change. No document changes until you press the button below."
+    },
+    {
+     "id": "doc.bulk.row",
+     "title": "A document",
+     "text": "Untick a document to leave it as it is.",
+     "at": "left"
+    },
+    {
+     "id": "doc.bulk.skipped",
+     "title": "Skipped",
+     "text": "The app leaves these documents alone. Each one says why."
+    }
+   ]
+  },
+  {
+   "id": "doc.health",
+   "title": "Document control health",
+   "rev": "e64162c9",
+   "callouts": [
+    {
+     "id": "doc.health.replace",
+     "title": "{label}",
+     "text": "Press this to put one person in the place of another across all these documents."
+    },
+    {
+     "id": "doc.health.digest",
+     "title": "{label}",
+     "text": "Press this to send the findings about people to every document controller on Teams."
+    },
+    {
+     "id": "doc.health.finding",
+     "title": "A finding",
+     "text": "Each line is one thing to look at, with the number of documents. Press it to see which.",
+     "at": "left"
+    },
+    {
+     "id": "doc.health.finding.fix",
+     "title": "A quick fix",
+     "text": "These put the finding right from here, by a change of person or a place in the group."
+    },
+    {
+     "id": "doc.health.export",
+     "title": "{label}",
+     "text": "Press this to save every finding and its documents to a file for Excel."
+    }
+   ]
+  },
+  {
+   "id": "doc.flag",
+   "title": "Flag for review",
+   "rev": "94090d41",
+   "callouts": [
+    {
+     "id": "doc.flag.level",
+     "title": "Review level",
+     "text": "The level says what kind of review you ask for. Your site sets the choices."
+    },
+    {
+     "id": "doc.flag.comment",
+     "title": "Comment",
+     "text": "Say what needs a look. The people who deal with the flag read this first."
+    },
+    {
+     "id": "doc.flag.tell",
+     "title": "Tell people",
+     "text": "Nothing goes out until you press a send button. Check the names and the words first."
+    }
+   ]
+  },
+  {
+   "id": "doc.ingest",
+   "title": "An ingestion task",
+   "rev": "4bbed6a4",
+   "callouts": [
+    {
+     "id": "doc.ingest.folder",
+     "title": "{label}",
+     "text": "Press this to open the folder in SharePoint. Put the files there, then come back and refresh the grid."
+    },
+    {
+     "id": "doc.ingest.end",
+     "title": "{label}",
+     "text": "Press this when the batch is complete. The folder goes to the recycle bin with any files still in it."
+    },
+    {
+     "id": "doc.ingest.run",
+     "title": "{label}",
+     "text": "Press this to move every file into the library. It stays grey until all are ready and you have saved."
+    },
+    {
+     "id": "doc.ingest.set",
+     "title": "{label}",
+     "text": "Press this to give all the ticked files one value."
+    },
+    {
+     "id": "doc.ingest.fill",
+     "title": "{label}",
+     "text": "Press this to give each file the task's defaults where it has no value yet."
+    },
+    {
+     "id": "doc.ingest.export",
+     "title": "{label}",
+     "text": "Press this to edit the details in Excel. The workbook lists the values you can use."
+    },
+    {
+     "id": "doc.ingest.upload",
+     "title": "{label}",
+     "text": "Press this to bring the edited workbook back. Cells you did not change stay as they are."
+    },
+    {
+     "id": "doc.ingest.save",
+     "title": "{label}",
+     "text": "Your changes stay in the grid alone until you press this."
+    },
+    {
+     "id": "doc.ingest.note",
+     "title": "The run",
+     "text": "This line tells you about a run in progress, or one that stopped early."
+    },
+    {
+     "id": "doc.ingest.group",
+     "title": "A sub-folder",
+     "text": "This heading names a sub-folder of the task. Tick it to select every file in it."
+    },
+    {
+     "id": "doc.ingest.row",
+     "title": "A file",
+     "text": "Each row is one file. Fill its columns; ✱ marks the ones it must have.",
+     "at": "left"
+    },
+    {
+     "id": "doc.ingest.row.ready",
+     "title": "Ready or not",
+     "text": "A tick means the file is ready to go. Point at the warning sign to read what it lacks."
+    },
+    {
+     "id": "doc.ingest.row.name",
+     "title": "Its new name",
+     "text": "This is the name the file takes in the library. Its extension stays the same."
+    },
+    {
+     "id": "doc.ingest.row.flag",
+     "title": "A flag",
+     "text": "Flag a file that needs a look later. The flag follows it into the library."
+    },
+    {
+     "id": "doc.ingest.row.copy",
+     "title": "The corner",
+     "text": "Drag this down to copy the value to the files below."
+    }
+   ]
+  },
+  {
+   "id": "doc.ingesttask",
+   "title": "An ingestion task's set-up",
+   "rev": "b88398e5",
+   "callouts": [
+    {
+     "id": "doc.ingesttask.library",
+     "title": "{label}",
+     "text": "The files go to this library when a controller runs the task. You cannot change it later."
+    },
+    {
+     "id": "doc.ingesttask.site",
+     "title": "{label}",
+     "text": "A site limits the choice of organisation and process to its own. The run refuses a file from outside it."
+    },
+    {
+     "id": "doc.ingesttask.people",
+     "title": "{label}",
+     "text": "These people add the files and their details. The task shows under their Ingestion tasks button."
+    },
+    {
+     "id": "doc.ingesttask.defaults",
+     "title": "{label}",
+     "text": "These are values that all the files share. In the task, Fill blanks from defaults puts them in."
+    },
+    {
+     "id": "doc.ingesttask.cancel",
+     "title": "{label}",
+     "text": "Press this to remove the task. Its folder goes to the recycle bin with the files in it."
+    }
+   ]
+  },
+  {
+   "id": "doc.newtemplate",
+   "title": "Move to a new template",
+   "rev": "26edc8fd",
+   "callouts": [
+    {
+     "id": "doc.newtemplate.template",
+     "title": "{label}",
+     "text": "The documents you tick move to this template. Publish a template first if you cannot choose it here."
+    },
+    {
+     "id": "doc.newtemplate.words",
+     "title": "{label}",
+     "text": "These words follow the new version number on every document in the task."
+    },
+    {
+     "id": "doc.newtemplate.lacks",
+     "title": "Missing columns",
+     "text": "The library that holds the waiting files cannot keep these details. Their headers leave them blank for now."
+    },
+    {
+     "id": "doc.newtemplate.row",
+     "title": "A document",
+     "text": "Tick each document to move. The app has ticked those that are not on this template yet.",
+     "at": "left"
+    },
+    {
+     "id": "doc.newtemplate.skipped",
+     "title": "Left out",
+     "text": "These documents cannot move now. Each one says why."
+    }
+   ]
+  },
+  {
+   "id": "doc.templatetask",
+   "title": "A template task",
+   "rev": "c7e29cde",
+   "callouts": [
+    {
+     "id": "doc.templatetask.send",
+     "title": "{label}",
+     "text": "Press this to pass on the documents whose wording is the same. Look at the others one by one."
+    },
+    {
+     "id": "doc.templatetask.back",
+     "title": "{label}",
+     "text": "Press this to return the rejected documents with their comments, for another try."
+    },
+    {
+     "id": "doc.templatetask.check",
+     "title": "{label}",
+     "text": "Press this to see which documents the converter has finished."
+    },
+    {
+     "id": "doc.templatetask.end",
+     "title": "{label}",
+     "text": "Press this when you have finished. Any document not yet published stays on its present template."
+    },
+    {
+     "id": "doc.templatetask.row",
+     "title": "A document",
+     "text": "Each row is one document. Press it to see the old and the new side by side.",
+     "at": "left"
+    },
+    {
+     "id": "doc.templatetask.row.tick",
+     "title": "Send it back",
+     "text": "A tick sends this document back to the converter. Untick it if you fix it in Word yourself."
+    }
+   ]
+  },
+  {
+   "id": "doc.review",
+   "title": "Old and new side by side",
+   "rev": "351e0542",
+   "callouts": [
+    {
+     "id": "doc.review.now",
+     "title": "The document now",
+     "text": "This is the document as readers have it today."
+    },
+    {
+     "id": "doc.review.new",
+     "title": "On the new template",
+     "text": "This is the same document in its new layout. Readers do not see it yet."
+    },
+    {
+     "id": "doc.review.wording",
+     "title": "The wording",
+     "text": "The app compares the words of the two. This lists anything missing, changed or added."
+    },
+    {
+     "id": "doc.review.warnings",
+     "title": "To look at",
+     "text": "The converter was not sure about these. Look at each one on the page."
+    },
+    {
+     "id": "doc.review.behalf",
+     "title": "On behalf of",
+     "text": "Tick the person you approve for. The version history names them beside you."
+    },
+    {
+     "id": "doc.review.evidence",
+     "title": "{label}",
+     "text": "Press this to add the email or note that shows the approval. It stays with this version in the history."
+    },
+    {
+     "id": "doc.review.seen",
+     "title": "{label}",
+     "text": "Tick this once you have read the differences. You cannot accept the document without it."
+    },
+    {
+     "id": "doc.review.send",
+     "title": "{label}",
+     "text": "Press this to pass the document to its owner, who accepts or rejects it."
+    },
+    {
+     "id": "doc.review.accept",
+     "title": "{label}",
+     "text": "Press this to publish the new layout as the document's next version. Readers then see it."
+    },
+    {
+     "id": "doc.review.reject",
+     "title": "{label}",
+     "text": "Press this to say what is wrong with the new file. The document then waits for a controller to fix it."
+    },
+    {
+     "id": "doc.review.again",
+     "title": "{label}",
+     "text": "Press this after you change the file in Word. The app then compares the words again."
+    },
+    {
+     "id": "doc.review.problem",
+     "title": "A problem",
+     "text": "Give each problem a comment of its own. The converter gets them if the document goes back."
+    },
+    {
+     "id": "doc.review.fixed",
+     "title": "{label}",
+     "text": "Press this after you change the file in Word. The app then compares the words again."
+    },
+    {
+     "id": "doc.review.convert",
+     "title": "{label}",
+     "text": "Press this to return the document to the converter with its comments."
+    }
+   ]
+  }
+ ]
+}

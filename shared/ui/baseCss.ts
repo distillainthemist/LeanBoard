@@ -152,6 +152,10 @@ export const LTK_BASE_CSS = `
   border-bottom: 1px solid var(--ltk-hairline);
   text-align: left;
 }
+/* a popup with help: its title, then the "?" (dialog.ts, help) */
+.ltk-dialog-helprow { display: flex; align-items: center; gap: 8px; padding-right: 12px; border-bottom: 1px solid var(--ltk-hairline); }
+.ltk-dialog-helprow > .ltk-dialog-title { flex: 1; min-width: 0; border-bottom: 0; }
+.ltk-dialog-helprow > .app-help-btn { width: 36px; min-width: 36px; min-height: 36px; }
 /* the BODY scrolls, not the whole dialog — a long form or report must
    never push its own Close button off the screen */
 .ltk-dialog-body {

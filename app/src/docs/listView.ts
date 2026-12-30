@@ -3,6 +3,8 @@
 // sentinel asks for the next page. No SDK imports, so the perf harness
 // (app/docs-list.html) drives exactly this code at 1,000+ rows.
 
+// help callouts (docs/help-callouts-plan-2026-12-17.md): the words are in docs/help/documents.md
+import { helpName } from "../help/help";
 import { el, clear } from "../../../shared/ui/dom";
 
 export interface ListColumn<T> {
@@ -52,7 +54,7 @@ export interface DocList<T> {
 
 export function mountDocList<T>(host: HTMLElement, opts: DocListOptions<T>): DocList<T> {
   const wrap = el("div", "app-doclist");
-  const header = el("div", "app-doclist-head");
+  const header = helpName("doc.register.sort", el("div", "app-doclist-head"));
   const bodyWrap = el("div", "app-doclist-scroll");
   const body = el("div", "app-doclist-body");
   const tail = el("div", "app-doclist-tail");
@@ -95,7 +97,7 @@ export function mountDocList<T>(host: HTMLElement, opts: DocListOptions<T>): Doc
     held = held.concat(rows);
     const frag = document.createDocumentFragment();
     for (const row of rows) {
-      const r = el("div", "app-doclist-row");
+      const r = helpName("doc.register.row", el("div", "app-doclist-row"));
       r.style.gridTemplateColumns = tracks;
       r.style.minWidth = minWidth;
       for (const c of opts.columns) {

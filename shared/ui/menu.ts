@@ -1,6 +1,7 @@
 // The kebab menu — the standard home for secondary actions (export PNG,
 // reset to loaded, settings) so the primary canvas stays clean.
 
+import { helpName } from "./helpName";
 import { el } from "./dom";
 
 export interface MenuItem {
@@ -42,6 +43,7 @@ export function renderKebab(host: HTMLElement, items: MenuItem[]): HTMLElement {
   const slot = host.querySelector<HTMLElement>(":scope > .ltk-titlebar > .ltk-titlebar-actions");
   if (slot) {
     wrap.classList.add("ltk-kebab-inbar");
+    helpName("shared.cardframe.more", btn);
     slot.appendChild(wrap);
   } else {
     host.appendChild(wrap);

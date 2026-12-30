@@ -5,6 +5,7 @@
 import { applyThemeVars, defaultTheme, textOn, Theme, tint, readableShade } from "../../shared/tokens";
 import { LTK_BASE_CSS } from "../../shared/ui/baseCss";
 import { clear, el, ensureStylesheet, svgEl } from "../../shared/ui/dom";
+import { helpName, helpPopup } from "../../shared/ui/helpName";
 import { charCounter, checkItem, fieldRow, openDialog, selectInput, textArea } from "../../shared/ui/dialog";
 import { ActionForm, addActionSection, holdEntryDialog, actionList } from "../../shared/ui/actionUi";
 import { parsePrompts, Prompts, renderGhost, renderTitleBar, hintFor } from "../../shared/ui/chrome";
@@ -30,6 +31,9 @@ const DEFAULT_STATUS_COLORS: Record<CauseStatus, string> = {
   Confirmed: "#107c10",
   Rejected: "#d13438",
 };
+
+/** One help for the cause popup, whether it adds a cause or changes one. */
+const CAUSE_HELP = helpPopup("tool.whys.cause");
 
 const DEFAULT_GHOST = [
   "Start your 5 whys",
@@ -197,7 +201,7 @@ export class FiveWhysEditor {
       const lines = this.prompts.general.length
         ? this.prompts.general
         : DEFAULT_GHOST;
-      const ghost = renderGhost(body, this.readOnly ? lines : [...lines, "Tap to begin"]);
+      const ghost = helpName("tool.whys.start", renderGhost(body, this.readOnly ? lines : [...lines, "Tap to begin"]));
       if (!this.readOnly) {
         ghost.addEventListener("click", () => this.editProblem());
       }
@@ -223,17 +227,17 @@ export class FiveWhysEditor {
       );
       addChain.type = "button";
       addChain.addEventListener("click", () => this.addCause(null));
-      world.appendChild(addChain);
+      world.appendChild(helpName("tool.whys.addchain", addChain));
       this.dropZones.push({ el: addChain, startId: null });
     }
 
     body.appendChild(world);
-    body.appendChild(this.panzoom.cluster());
+    body.appendChild(helpName("tool.whys.zoom", this.panzoom.cluster()));
     this.panzoom.mount(body, world);
   }
 
   private renderProblem(): HTMLElement {
-    const card = el("div", "ltk-fw-problem");
+    const card = helpName("tool.whys.problem", el("div", "ltk-fw-problem"));
     if (this.readOnly) card.classList.add("ltk-readonly");
     card.style.background = this.theme.accent;
     card.style.color = textOn(this.theme.accent);
@@ -253,7 +257,7 @@ export class FiveWhysEditor {
   }
 
   private renderChain(chain: CauseNode[]): HTMLElement {
-    const row = el("div", "ltk-fw-chain");
+    const row = helpName("tool.whys.chain", el("div", "ltk-fw-chain"));
     this.dropZones.push({ el: row, startId: chain[0].id });
     chain.forEach((cause, i) => {
       const step = el("div", "ltk-fw-step");
@@ -263,7 +267,7 @@ export class FiveWhysEditor {
     });
     const last = chain[chain.length - 1];
     if (!this.readOnly && last && !last.isRoot) {
-      const add = el("button", "ltk-fw-add", "＋");
+      const add = helpName("tool.whys.chain.add", el("button", "ltk-fw-add", "＋"));
       add.type = "button";
       add.title = "Ask why again";
       add.addEventListener("click", () => this.addCause(last.id));
@@ -290,7 +294,7 @@ export class FiveWhysEditor {
   }
 
   private renderCard(cause: CauseNode, index: number): HTMLElement {
-    const card = el("div", "ltk-fw-card");
+    const card = helpName("tool.whys.chain.card", el("div", "ltk-fw-card"));
     card.dataset.causeId = cause.id;
     if (this.readOnly) card.classList.add("ltk-readonly");
     // colours set directly (not via inline custom properties) — some Safari
@@ -308,9 +312,9 @@ export class FiveWhysEditor {
 
     const tag = el("div", "ltk-fw-card-tag");
     if (cause.isRoot) tag.style.color = readableShade(rootColour);
-    tag.appendChild(el("span", undefined, `Why ${index + 1}`));
+    tag.appendChild(helpName("tool.whys.chain.card.place", el("span", undefined, `Why ${index + 1}`)));
     if (cause.isRoot) {
-      const pill = el("span", "ltk-fw-root-pill", "Root cause");
+      const pill = helpName("tool.whys.chain.card.root", el("span", "ltk-fw-root-pill", "Root cause"));
       pill.style.background = rootColour;
       pill.style.color = textOn(rootColour);
       tag.appendChild(pill);
@@ -327,24 +331,24 @@ export class FiveWhysEditor {
     );
 
     const foot = el("div", "ltk-fw-card-foot");
-    foot.appendChild(
-      el("span", undefined, this.showStatus ? cause.status : "")
-    );
+    const statusEl = el("span", undefined, this.showStatus ? cause.status : "");
+    if (this.showStatus) helpName("tool.whys.chain.card.status", statusEl);
+    foot.appendChild(statusEl);
     const related = this.actions.filter(
       (a) => a.context.sourceId === cause.id && a.status !== "cancelled"
     );
     const openCount = related.filter((a) => a.status !== "done").length;
     if (openCount > 0) {
       foot.appendChild(
-        el(
+        helpName("tool.whys.chain.card.actions", el(
           "span",
           "ltk-fw-badge ltk-fw-badge-action",
           `${openCount} Action${openCount > 1 ? "s" : ""}`
-        )
+        ))
       );
     } else if (related.length > 0) {
       // every action on this cause is complete
-      const doneBadge = el("span", "ltk-fw-badge", "✓ Done");
+      const doneBadge = helpName("tool.whys.chain.card.actions", el("span", "ltk-fw-badge", "✓ Done"));
       const dc = this.doneColor();
       doneBadge.style.background = dc;
       doneBadge.style.color = textOn(dc);
@@ -580,6 +584,7 @@ export class FiveWhysEditor {
     const dlg = openDialog({
       host: this.root,
       title: `Why ${depth}`,
+      help: CAUSE_HELP,
       buttons: [
         { label: "Cancel", kind: "secondary", onClick: () => dlg.close() },
         {
@@ -608,8 +613,8 @@ export class FiveWhysEditor {
     const causeRow = fieldRow("Cause", ta);
     dlg.body.appendChild(causeRow);
     dlg.body.appendChild(charCounter(ta, MAX_CAUSE_CHARS));
-    dlg.body.appendChild(rootChk.wrap);
-    if (inline) dlg.body.appendChild(inline.el);
+    dlg.body.appendChild(helpName("tool.whys.cause.root", rootChk.wrap));
+    if (inline) dlg.body.appendChild(helpName("tool.whys.cause.action", inline.el));
     holdEntryDialog(dlg, { label: "Cause", rows: [causeRow], filled: () => ta.value.trim() !== "", inputs: [ta] }, inline?.form ?? null);
     ta.focus();
   }
@@ -627,6 +632,7 @@ export class FiveWhysEditor {
     const dlg = openDialog({
       host: this.root,
       title: "Edit cause",
+      help: CAUSE_HELP,
       buttons: [
         {
           label: "Delete",
@@ -654,14 +660,14 @@ export class FiveWhysEditor {
     const causeRow = fieldRow("Cause", ta);
     dlg.body.appendChild(causeRow);
     dlg.body.appendChild(charCounter(ta, MAX_CAUSE_CHARS));
-    if (this.showStatus) dlg.body.appendChild(fieldRow("Status", statusSel));
-    dlg.body.appendChild(rootChk.wrap);
+    if (this.showStatus) dlg.body.appendChild(helpName("tool.whys.cause.status", fieldRow("Status", statusSel)));
+    dlg.body.appendChild(helpName("tool.whys.cause.root", rootChk.wrap));
     // an edited cause keeps some words: Save waits for them
     holdEntryDialog(dlg, { label: "Cause", rows: [causeRow], filled: () => ta.value.trim() !== "", inputs: [ta] }, null);
 
     // existing actions on this cause + raise a new one
     dlg.body.appendChild(
-      actionList({
+      helpName("tool.whys.cause.action", actionList({
         dialog: dlg,
         host: this.root,
         actions: () => this.actions.filter((a) => a.context.sourceId === cause.id && a.status !== "cancelled"),
@@ -675,7 +681,7 @@ export class FiveWhysEditor {
             },
         raiseButton: true,
         onChanged: () => this.commitActions(),
-      }).el
+      }).el)
     );
     ta.focus();
   }

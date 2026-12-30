@@ -25,6 +25,7 @@ import {
   ResolvedCanvasSource,
 } from "./types";
 import { CANVASROLLUP_CSS } from "./styles";
+import { helpName } from "../../shared/ui/helpName";
 
 export interface CanvasRollupViewState {
   names: string[];
@@ -177,14 +178,14 @@ export class CanvasRollupEditor {
     const thead = el("thead");
     const headRow = el("tr");
     headRow.appendChild(el("th", undefined, "Charter"));
-    for (const name of s.names) headRow.appendChild(el("th", undefined, name));
+    for (const name of s.names) headRow.appendChild(helpName("card.canvasroll.col", el("th", undefined, name)));
     thead.appendChild(headRow);
     table.appendChild(thead);
 
     const tbody = el("tbody");
     for (const row of s.rows) {
-      const tr = el("tr", "ltk-cc-row");
-      const src = el("td", "ltk-vr-charter");
+      const tr = helpName("card.canvasroll.row", el("tr", "ltk-cc-row"));
+      const src = helpName("card.canvasroll.row.plan", el("td", "ltk-vr-charter"));
       src.appendChild(
         el("span", "ltk-vr-charter-title", row.source.cardTitle || "Canvas")
       );
@@ -207,6 +208,7 @@ export class CanvasRollupEditor {
           if (this.canEdit()) {
             td.classList.add("ltk-cv-editable");
             td.addEventListener("click", () => this.editCell(row, field));
+            helpName("card.canvasroll.row.cell", td);
           }
         }
         tr.appendChild(td);
@@ -214,7 +216,7 @@ export class CanvasRollupEditor {
       tbody.appendChild(tr);
     }
     table.appendChild(tbody);
-    const wrap = el("div", "ltk-cr-tablewrap");
+    const wrap = helpName("card.canvasroll.table", el("div", "ltk-cr-tablewrap"));
     wrap.appendChild(table);
     body.appendChild(wrap);
     this.renderNotes(body);
@@ -229,7 +231,7 @@ export class CanvasRollupEditor {
       else if (s.doc === null) notes.push(`${label}: nothing filled in yet.`);
     }
     if (notes.length === 0) return;
-    const box = el("div", "ltk-cr-errors");
+    const box = helpName("card.canvasroll.notes", el("div", "ltk-cr-errors"));
     for (const n of notes) box.appendChild(el("div", "ltk-cr-error", n));
     body.appendChild(box);
   }

@@ -31,6 +31,9 @@ import {
 } from "./model";
 import { DocRow, buildRenderViewXml, formatDayMonthYear } from "./rows";
 import { renderListPage } from "./data";
+// help callouts (docs/help-callouts-plan-2026-12-17.md): the words are in docs/help/documents.md
+import { helpName } from "../help/help";
+import { helpPopup } from "../../../shared/ui/helpName";
 import { BuiltEditor, EditorInitial, buildFieldEditors, editorKind, missingEditors, stillNeeded } from "./fieldEditors";
 import { loadLibraryFields } from "./libraryFields";
 import {
@@ -115,6 +118,7 @@ export function openEditProperties(opts: EditPropertiesOpts): void {
   const dlg = openDialog({
     host: opts.host,
     title: `Edit properties — ${row.name}`,
+    help: helpPopup("doc.properties"),
     buttons: [
       { label: "Cancel", kind: "secondary", onClick: () => { if (!running) dlg.close(); } },
       { label: "Save properties", kind: "primary", onClick: () => void save() },
@@ -142,7 +146,7 @@ export function openEditProperties(opts: EditPropertiesOpts): void {
     comment = el("textarea", "app-input app-docs-cicomment") as HTMLTextAreaElement;
     comment.rows = 2;
     comment.value = PREFILLED;
-    dlg.body.append(el("div", "app-field-label", "Check-in comment"), comment);
+    dlg.body.append(el("div", "app-field-label", "Check-in comment"), helpName("doc.properties.comment", comment));
     comment.addEventListener("input", () => sync());
   }
   const status = el("div", "app-docs-addstatus");
@@ -295,7 +299,7 @@ export function openEditProperties(opts: EditPropertiesOpts): void {
         afterSync.push(paintHint);
         const storedReview = (initial.get(dm.reviewInternal)?.text ?? "").trim().slice(0, 10);
         if (dm.reviewInternal !== "" && /^\d{4}-\d{2}-\d{2}$/.test(storedReview)) {
-          const roRow = el("div", "app-docs-addfield app-docs-addfield-ro");
+          const roRow = helpName("doc.properties.review", el("div", "app-docs-addfield app-docs-addfield-ro"));
           const lab = el("div", "app-field-label", opts.dictBy.get(dm.reviewInternal)?.label || "Next review date");
           lab.appendChild(el("span", "app-field-req app-field-derived", "Derived"));
           roRow.appendChild(lab);

@@ -1,0 +1,18 @@
+{
+ "doc.register": "e0d1d06d:24",
+ "doc.filters": "0da0860e:7",
+ "doc.tasks": "18798016:8",
+ "doc.viewer": "3b0846f8:28",
+ "doc.checkin": "795e5ecf:3",
+ "doc.step": "df9c2799:7",
+ "doc.add": "06c8af35:12",
+ "doc.properties": "0c829e05:12",
+ "doc.bulk": "51c00ff1:6",
+ "doc.health": "46d33372:5",
+ "doc.flag": "615930c1:3",
+ "doc.ingest": "d8d7c582:15",
+ "doc.ingesttask": "bd585e2d:5",
+ "doc.newtemplate": "2d4d80ba:5",
+ "doc.templatetask": "b4a55c94:6",
+ "doc.review": "9d443e7b:14"
+}

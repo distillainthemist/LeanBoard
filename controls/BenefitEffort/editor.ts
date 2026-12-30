@@ -6,6 +6,7 @@
 import { applyThemeVars, defaultTheme, Theme } from "../../shared/tokens";
 import { LTK_BASE_CSS } from "../../shared/ui/baseCss";
 import { clear, el, ensureStylesheet } from "../../shared/ui/dom";
+import { helpId, helpName, helpPopup, helpPut } from "../../shared/ui/helpName";
 import { checkItem, fieldRow, openDialog, textArea } from "../../shared/ui/dialog";
 import { parsePrompts, Prompts, renderTitleBar, hintFor } from "../../shared/ui/chrome";
 import { renderKebab } from "../../shared/ui/menu";
@@ -175,7 +176,7 @@ export class BenefitEffortEditor {
     yaxis.appendChild(el("span", undefined, "Benefit →"));
     plot.appendChild(yaxis);
 
-    const canvas = el("div", "ltk-be-canvas");
+    const canvas = helpName("tool.benefit.grid", el("div", "ltk-be-canvas"));
     if (!this.readOnly) canvas.classList.add("ltk-be-canvas-live");
     this.canvas = canvas;
 
@@ -199,14 +200,14 @@ export class BenefitEffortEditor {
     // config wins, then the legacy prompt hint, then the classic name
     const quad = (cfg: string, hintKey: string, dflt: string): string =>
       cfg !== "" ? cfg : hintFor(this.prompts, hintKey, dflt);
-    const quads: [string, Partial<CSSStyleDeclaration>][] = [
-      [quad(this.quadLabels.tl, "quadTL", "Quick wins"), { top: "0", left: "0" }],
-      [quad(this.quadLabels.tr, "quadTR", "Major projects"), { top: "0", right: "0" }],
-      [quad(this.quadLabels.bl, "quadBL", "Fill-ins"), { bottom: "0", left: "0" }],
-      [quad(this.quadLabels.br, "quadBR", "Thankless"), { bottom: "0", right: "0" }],
+    const quads: [string, Partial<CSSStyleDeclaration>, string][] = [
+      [quad(this.quadLabels.tl, "quadTL", "Quick wins"), { top: "0", left: "0" }, helpId("tool.benefit.topleft")],
+      [quad(this.quadLabels.tr, "quadTR", "Major projects"), { top: "0", right: "0" }, helpId("tool.benefit.topright")],
+      [quad(this.quadLabels.bl, "quadBL", "Fill-ins"), { bottom: "0", left: "0" }, helpId("tool.benefit.bottomleft")],
+      [quad(this.quadLabels.br, "quadBR", "Thankless"), { bottom: "0", right: "0" }, helpId("tool.benefit.bottomright")],
     ];
-    for (const [text, pos] of quads) {
-      const q = el("div", "ltk-be-quad", text);
+    for (const [text, pos, help] of quads) {
+      const q = helpPut(help, el("div", "ltk-be-quad", text));
       Object.assign(q.style, pos);
       canvas.appendChild(q);
     }
@@ -238,7 +239,7 @@ export class BenefitEffortEditor {
     body.appendChild(plot);
 
     if (!this.readOnly) {
-      const add = el("button", "ltk-be-add", "＋ Add item");
+      const add = helpName("tool.benefit.add", el("button", "ltk-be-add", "＋ Add item"));
       add.type = "button";
       add.addEventListener("click", () => this.editItem(null));
       body.appendChild(add);
@@ -246,11 +247,11 @@ export class BenefitEffortEditor {
   }
 
   private renderChip(item: BenefitEffortItem): HTMLElement {
-    const chip = el("div", "ltk-be-chip");
+    const chip = helpName("tool.benefit.item", el("div", "ltk-be-chip"));
     if (item.priority) {
       chip.classList.add("ltk-be-priority");
       chip.style.borderLeftColor = this.theme.accent;
-      const star = el("span", "ltk-be-star", "★");
+      const star = helpName("tool.benefit.item.star", el("span", "ltk-be-star", "★"));
       star.style.color = this.theme.accent;
       chip.appendChild(star);
     }
@@ -260,7 +261,7 @@ export class BenefitEffortEditor {
     // badge: number of open actions taken forward against this idea
     const openActions = this.openActionCount(item.id);
     if (openActions > 0) {
-      const badge = el("span", "ltk-be-actbadge", `● ${openActions}`);
+      const badge = helpName("tool.benefit.item.actions", el("span", "ltk-be-actbadge", `● ${openActions}`));
       badge.style.color = this.theme.accent;
       badge.title = `${openActions} open action${openActions === 1 ? "" : "s"}`;
       chip.appendChild(badge);
@@ -379,10 +380,11 @@ export class BenefitEffortEditor {
     const dlg = openDialog({
       host: this.root,
       title: item ? "Edit item" : "Add item",
+      help: helpPopup("tool.benefit.edit"),
       buttons,
     });
     dlg.body.appendChild(fieldRow("Item", ta));
-    dlg.body.appendChild(priorityChk.wrap);
+    dlg.body.appendChild(helpName("tool.benefit.edit.forward", priorityChk.wrap));
 
     // capture / manage a follow-up action to take forward against this idea.
     // Applies any pending text/priority edit first, then opens the action UI.
@@ -417,7 +419,7 @@ export class BenefitEffortEditor {
       this.commit();
       this.openItemActions(target);
     });
-    dlg.body.appendChild(actBtn);
+    dlg.body.appendChild(helpName("tool.benefit.edit.action", actBtn));
 
     ta.focus();
   }

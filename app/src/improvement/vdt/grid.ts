@@ -335,6 +335,8 @@ export function renderValueGrid(o: GridOpts): GridHandle {
     // left and the help list lay over part of it on either side (Ben,
     // test 3 of the 2026-12-21 round)
     helpName("imp.values.page", lbl);
+    // …and the same rows in a value driver's popup (docs/help/drivers.md)
+    helpName("drv.driver.page", lbl);
     wrap.appendChild(strip);
     const scroll = el("div", "app-vg-scroll");
     const table = el("table", "app-vg-table") as HTMLTableElement;
@@ -382,6 +384,10 @@ export function renderValueGrid(o: GridOpts): GridHandle {
       else if (kind !== "actual") helpName("imp.values.limits", rowHead);
       else if (stateMode) helpName("imp.values.state", rowHead);
       else helpName("imp.values.actual", rowHead);
+      if (kind === "plan") helpName("drv.driver.plan", rowHead);
+      else if (kind !== "actual") helpName("drv.driver.limits", rowHead);
+      else if (stateMode) helpName("drv.driver.state", rowHead);
+      else helpName("drv.driver.actual", rowHead);
       tr.appendChild(rowHead);
       cells.forEach((c, ci) => {
         const td = el("td", "app-vg-cell" + colClass(c));
@@ -540,8 +546,8 @@ export function renderValueGrid(o: GridOpts): GridHandle {
     wrap.appendChild(scroll);
     // footer: paste hint · csv · host extras
     const foot = el("div", "app-vg-foot");
-    foot.appendChild(helpName("imp.values.paste", el("span", "app-cp-muted app-vg-hint", src.readOnly ? "Read-only." : stateMode ? "Pick a state per period; paste a row of labels from Excel into any cell." : "Grey = carried forward from the previous period (or the level plan). Paste a block from Excel into any cell.")));
-    const csv = helpName("imp.values.csv", btn("CSV", "app-link"));
+    foot.appendChild(helpName("drv.driver.paste", helpName("imp.values.paste", el("span", "app-cp-muted app-vg-hint", src.readOnly ? "Read-only." : stateMode ? "Pick a state per period; paste a row of labels from Excel into any cell." : "Grey = carried forward from the previous period (or the level plan). Paste a block from Excel into any cell."))));
+    const csv = helpName("drv.driver.csv", helpName("imp.values.csv", btn("CSV", "app-link")));
     csv.addEventListener("click", () => {
       const text = stateMode
         ? [["Period", ...all.map((c) => c.column.label)], ["Date", ...all.map((c) => c.column.anchor)], ["State", ...all.map((c) => c.actual.raw ?? "")]].map((r) => r.join(",")).join("\n")
