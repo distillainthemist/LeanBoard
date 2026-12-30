@@ -24,7 +24,7 @@ files, `templateTaskModel.ts` holds the paths.
 | 7 | `expectedVersion` is what will be published | It is what is expected on the day. New beside it: `dmsVersion`, the text the DMS Version column will hold, e.g. `"8.0 (New template)"` | A property may change meanwhile and move the number |
 | 8 | A round follows the last one | Several rounds may be open at once, each with its own documents. A document's round is the one in the newest `request.json` that names it | Rejected documents go back while others are still out |
 | 9 | `previews/` holds PDFs | There is no such folder | LeanBoard shows SharePoint's own PDF of each file |
-| 10 | The columns in the file matter | The column values inside the returned file do not matter. LeanBoard writes the document's own over them, twice: when it goes to its owner, and when it is published | Measured: a file's own values overwrite the document's |
+| 10 | The columns in the file matter | The column values inside the returned file do not matter. LeanBoard writes the document's own over them: when it finds the file with its result, again on going to its owner if one has changed, and when it is published. So the file in `output/` is changed by LeanBoard after the converter has left it | Measured: a file's own values overwrite the document's |
 
 ## What LeanBoard checks for itself
 

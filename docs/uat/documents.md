@@ -1844,8 +1844,8 @@ steps:
 2. As the owner, open Document tasks, then the document under "On a new template, for you to accept".
 3. Look at both headers. Press "Accept and publish".
 4. Open the document. Look at its properties, its version history and the page.
-5. As the controller, with another document's new file open in Word, press "Send … to its owner". Close Word, wait a moment, and press it again.
-expected: step 1 nothing is sent until an answer is pressed; step 2 it is listed and counted; step 3 the new one's header shows the document's own details and its coming version; step 4 one new major version whose comment names the template, the task and the owner, DMS Version with the task's words, Template and its version filled in, and every other property and both dates as noted; step 5 it is not sent while Word has it open, the message says so and the document stays under "To check", and once Word is closed it goes
+5. As the controller, open another document's new file in Word, change its formatting, close Word, press "Check again" and send it to its owner straight away.
+expected: step 1 nothing is sent until an answer is pressed; step 2 it is listed and counted; step 3 the new one's header shows the document's own details and its coming version; step 4 one new major version whose comment names the template, the task and the owner, DMS Version with the task's words, Template and its version filled in, and every other property and both dates as noted; step 5 it goes at once, with its header filled in, though SharePoint may hold the file for minutes after Word closes; only when a detail of the document changed since the file came back is it refused while Word has it, in words, and it stays under "To check"
 
 ### UAT-DOC-170 — A document not accepted
 persona: team

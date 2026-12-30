@@ -375,7 +375,7 @@ export function openTemplateTask(ctx: TemplateCtx, given: TemplateTask, made?: {
   const look = async (pressed: boolean): Promise<void> => {
     await run("Reading the task's folder…", async () => {
       const before = docs.filter((d) => d.status === "converting").length;
-      const r = await lookForResults(task, docs, (done, of) => say(`Comparing the wording: ${done} of ${of}`));
+      const r = await lookForResults(task, docs, ctx, (done, of) => say(`Comparing the wording: ${done} of ${of}`));
       docs = r.docs;
       alone = new Set(docs.filter((d) => r.alone.includes(d.rowId)).map(roundOf));
       if (before === 0) return "";
@@ -394,7 +394,7 @@ export function openTemplateTask(ctx: TemplateCtx, given: TemplateTask, made?: {
       const wrong: string[] = [];
       for (const [i, d] of list.entries()) {
         say(`Comparing the wording: ${i} of ${list.length}`);
-        await checkAgain(task, d).catch((e: unknown) => wrong.push(`${d.name}: ${errText(e)}`));
+        await checkAgain(task, d, ctx).catch((e: unknown) => wrong.push(`${d.name}: ${errText(e)}`));
       }
       if (wrong.length > 0) throw new Error(`${list.length - wrong.length} checked. Not checked: ${wrong.join(" ")}`);
       return `${plural(list.length, "document")} checked.`;
@@ -478,8 +478,8 @@ export function openTemplateTask(ctx: TemplateCtx, given: TemplateTask, made?: {
   };
   const actionsOf = (d: TemplateDoc): TaskAction[] => {
     if (task.status !== "open" || busy) return [];
-    if (d.status === "rejected") return [{ label: "Fixed in Word: check it again", onClick: () => void run("Comparing the wording…", async () => { await checkAgain(task, d); return `${d.name} is checked again.`; }) }];
-    if (d.status === "converting" && alone.has(roundOf(d))) return [{ label: "Check its file", onClick: () => void run("Comparing the wording…", async () => { await checkAgain(task, d); return `${d.name} is checked.`; }) }];
+    if (d.status === "rejected") return [{ label: "Fixed in Word: check it again", onClick: () => void run("Comparing the wording…", async () => { await checkAgain(task, d, ctx); return `${d.name} is checked again.`; }) }];
+    if (d.status === "converting" && alone.has(roundOf(d))) return [{ label: "Check its file", onClick: () => void run("Comparing the wording…", async () => { await checkAgain(task, d, ctx); return `${d.name} is checked.`; }) }];
     if (d.status === "failed" || publishStalled(d, Date.now()))
       return [{ label: d.status === "failed" ? "Publish again" : "Finish publishing", primary: true, onClick: () => void run("Publishing…", async () => { const r = await settlePublish(d, me()); if (!r.ok) throw new Error(r.words); return `${d.name} is published as version ${r.label}.`; }) }];
     return [];

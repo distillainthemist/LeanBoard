@@ -163,6 +163,7 @@ const lib = (listId: string, libType: string) =>
   ({ listId, libType, name: listId, siteUrl: SITE, rowId: "", config: { title: "", statusColors: {}, renditionPath: "", columns: [...COLS, "Owner"].map((internal) => ({ internal, role: { DMSVersion: "dmsVersion", TID: "templateId", TName: "template", TVer: "templateVersion", Owner: "owner" }[internal] ?? "" })) } }) as never;
 const STD = lib("std", "standard");
 const HOLD = lib("hold", "holding");
+const AT = { libraries: [STD], holding: HOLD };
 const ANN = { name: "Ann", email: "ann@x.test" };
 const CON = { name: "Con", email: "con@x.test" };
 const TEXT = ["Purpose", "Isolate the crane before work."];
@@ -193,7 +194,7 @@ async function toOwner() {
   const s = await start();
   convert(s.task);
   const { lookForResults, sendToOwner } = await run();
-  const back = await lookForResults(s.task, [s.doc], () => undefined);
+  const back = await lookForResults(s.task, [s.doc], AT, () => undefined);
   const sent = await sendToOwner(s.task, back.docs[0], { lib: STD, holding: HOLD, ownerInternal: "Owner" });
   return { ...s, sent: sent.doc, note: sent.note };
 }
@@ -228,14 +229,26 @@ describe("setting a task up", () => {
 
 describe("a file open in Word", () => {
   const O = { lib: STD, holding: HOLD, ownerInternal: "Owner" };
-  it("does not go to its owner with a header that was not filled in; closed, it goes", async () => {
+  const out = (t: TemplateTask) => at(`${t.folder}/rounds/r1/output/D0001.docx`)!;
+  it("has its header from the moment it came back, so a lock does not stop it", async () => {
+    const s = await start();
+    convert(s.task);
+    const { checkAgain, lookForResults, sendToOwner } = await run();
+    const back = (await lookForResults(s.task, [s.doc], AT, () => undefined)).docs[0];
+    expect(out(s.task).item).toMatchObject({ Title: "Crane", Notes: "ours", DMSVersion: "4.0 (New template)", TID: "tpl-1" });
+    h.refuse.add("lock");
+    const again = await checkAgain(s.task, back, AT);
+    expect((await sendToOwner(s.task, again, O)).doc.status).toBe("withOwner");
+  });
+  it("with something still to write it stays, and says so; let go, it goes", async () => {
     const s = await start();
     convert(s.task);
     const { lookForResults, sendToOwner } = await run();
-    const back = (await lookForResults(s.task, [s.doc], () => undefined)).docs[0];
     h.refuse.add("lock");
+    const back = (await lookForResults(s.task, [s.doc], AT, () => undefined)).docs[0];
+    expect(back.check?.problem).toBe("");
     await expect(sendToOwner(s.task, back, O)).rejects.toThrow("open in Word");
-    expect((h.docs.get(back.rowId) as TemplateDoc).status).toBe("toCheck");
+    expect(row(back.rowId).status).toBe("toCheck");
     h.refuse.clear();
     expect((await sendToOwner(s.task, back, O)).doc.status).toBe("withOwner");
   });
@@ -245,13 +258,13 @@ describe("what comes back", () => {
   it("waits for the document's own two files, then compares", async () => {
     const { task, doc } = await start();
     const { lookForResults } = await run();
-    expect((await lookForResults(task, [doc], () => undefined)).arrived).toBe(0);
+    expect((await lookForResults(task, [doc], AT, () => undefined)).arrived).toBe(0);
     convert(task);
     const file = at(`${task.folder}/rounds/r1/output/D0001.docx`)!;
     files.delete(`${task.folder}/rounds/r1/output/D0001.docx`.toLowerCase());
-    expect((await lookForResults(task, [doc], () => undefined)).arrived).toBe(0); // still syncing
+    expect((await lookForResults(task, [doc], AT, () => undefined)).arrived).toBe(0); // still syncing
     files.set(`${task.folder}/rounds/r1/output/D0001.docx`.toLowerCase(), file);
-    const r = await lookForResults(task, [doc], () => undefined);
+    const r = await lookForResults(task, [doc], AT, () => undefined);
     expect(r.arrived).toBe(1);
     expect(r.docs[0].status).toBe("toCheck");
     expect(r.docs[0].check?.diff?.counts).toEqual({ missing: 0, added: 0, changed: 0 });
@@ -260,21 +273,21 @@ describe("what comes back", () => {
     const { task, doc } = await start();
     add(`${task.folder}/rounds/r1/output/D0001.docx`, docx(...TEXT));
     const { lookForResults, checkAgain, cannotSend } = await run();
-    const r = await lookForResults(task, [doc], () => undefined);
+    const r = await lookForResults(task, [doc], AT, () => undefined);
     expect([r.arrived, r.alone]).toEqual([0, [doc.rowId]]);
-    const done = await checkAgain(task, doc);
+    const done = await checkAgain(task, doc, AT);
     expect([done.status, cannotSend(done)]).toEqual(["toCheck", ""]);
   });
   it("one the converter could not do, and one it got wrong, cannot go to the owner", async () => {
     const { task, doc } = await start();
     add(`${task.folder}/rounds/r1/output/D0001.result.json`, enc(JSON.stringify({ schemaVersion: "1.1", taskId: task.no, round: 1, docKey: "D0001", status: "needs_attention", exceptions: [] })));
     const { cannotSend, lookForResults, sendToOwner, checkAgain } = await run();
-    const back = (await lookForResults(task, [doc], () => undefined)).docs[0];
+    const back = (await lookForResults(task, [doc], AT, () => undefined)).docs[0];
     expect(cannotSend(back)).toBe("The converter returned no document.");
     await expect(sendToOwner(task, back, { lib: STD, holding: HOLD, ownerInternal: "Owner" })).rejects.toThrow("no document");
     // the controller makes the file in Word: that is what is checked now
     add(`${task.folder}/rounds/r1/output/D0001.docx`, docx(...TEXT));
-    const again = await checkAgain(task, back);
+    const again = await checkAgain(task, back, AT);
     expect([cannotSend(again), again.check?.byHand]).toEqual(["", true]);
   });
 });
@@ -387,7 +400,7 @@ describe("rejected", () => {
     const q = JSON.parse(new TextDecoder().decode(at(`${task.folder}/rounds/r2/request.json`)!.bytes));
     expect(q).toMatchObject({ round: 2, documents: [{ docKey: "D0001", feedback: [{ commentId: "c-001", category: "formatting" }] }] });
     convert(task, 2, TEXT, { feedbackResponse: [{ commentId: "c-001", outcome: "addressed", note: "Wider" }] });
-    const back = (await lookForResults(task, [again], () => undefined)).docs[0];
+    const back = (await lookForResults(task, [again], AT, () => undefined)).docs[0];
     expect(back.comments[0]).toMatchObject({ outcome: "addressed", note: "Wider" });
   });
   it("a round that cannot be written leaves them rejected", async () => {

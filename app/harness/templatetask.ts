@@ -198,7 +198,7 @@ void (async () => {
     const { task } = await run.setUpTask({ site: SITE, holding: lib(HOLD, "holding"), libraries: libs, template: { uid: tpl.uid, itemId: tpl.id, name: "Standard procedure", version: "3.0" }, templateUrl: tpl.url, docTypeInternal: "DocType", name: "", words: "New template", me: { name: currentViewer()?.name ?? "", email: currentViewer()?.email ?? "" }, onStep: () => undefined, docs: files.filter((f) => f.list === STD && f.label === "3.0").map((f) => ({ listId: STD, itemId: f.id, uid: f.uid, name: f.url.split("/").pop() ?? "", serverUrl: f.url, version: "3.0" })) });
     [...host.querySelectorAll("button")].find((b) => b.textContent === "Convert")?.click();
     if (go > 1) {
-      const back = await run.lookForResults(task, await listTaskDocs(task.no), () => undefined);
+      const back = await run.lookForResults(task, await listTaskDocs(task.no), { libraries: libs, holding: lib(HOLD, "holding") }, () => undefined);
       for (const d of back.docs) if (run.cannotSend(d) === "") await run.sendToOwner(task, d, { lib: libs[0], holding: lib(HOLD, "holding"), ownerInternal: "Owner" });
     }
   }

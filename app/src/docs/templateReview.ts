@@ -301,7 +301,7 @@ export function openTemplateReview(o: ReviewOpts): void {
         again.addEventListener("click", () =>
           void run(async () => {
             say("Comparing the wording…");
-            const d = await checkAgain(task, doc);
+            const d = await checkAgain(task, doc, o);
             docs[at] = d;
             o.onChanged(d);
             busy = false;
@@ -435,7 +435,7 @@ export function openTemplateReview(o: ReviewOpts): void {
       again.addEventListener("click", () =>
         void run(async () => {
           say("Comparing the wording…");
-          const d = await checkAgain(task, doc);
+          const d = await checkAgain(task, doc, o);
           docs[at] = d;
           o.onChanged(d);
           busy = false;

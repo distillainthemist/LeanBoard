@@ -270,8 +270,53 @@ async function roundFiles(task: TemplateTask): Promise<Set<string>> {
   }
 }
 
+/** Where a task's documents live, for the steps that read them. */
+export interface TaskPlaces {
+  libraries: DocLibrary[];
+  holding: DocLibrary;
+}
+
+/** The waiting file's own columns, as the document's stand now, with the
+ *  version it is to become: its header then reads as it will be published.
+ *  ONLY what differs is written. SharePoint can keep a file locked for
+ *  minutes after Word closes it, so this is done when the file comes back,
+ *  before anybody opens it, and there is nothing left to write when it is
+ *  sent (Ben, 2026-12-30). `known`: the libraries' columns already read. */
+async function fillDetails(task: TemplateTask, doc: TemplateDoc, lib: DocLibrary, holding: DocLibrary, known: Map<string, Promise<SpField[]>> = new Map()): Promise<{ held: Held; refusal: string; note: string }> {
+  const { site } = task;
+  const once = (key: string, read: () => Promise<SpField[]>): Promise<SpField[]> => {
+    const had = known.get(key) ?? read();
+    known.set(key, had);
+    return had;
+  };
+  const live = await fetchFileByUid(site, doc.uid);
+  if (live.error !== "") throw new Error(`The document could not be found: ${spErrorText(live.error)}`);
+  const fields = await once(lib.listId, () => heldFields(site, lib));
+  const [held, label] = await Promise.all([readColumns(site, lib.listId, doc.itemId, fields), fetchVersionLabel(site, live.url)]);
+  const url = `${task.folder}/${outputPath(doc.round, doc.key)}`;
+  const itemId = Number((((await must("The new file could not be found", () => fetchFileItemId(site, url))).data ?? {}) as { Id?: unknown }).Id ?? 0);
+  const there = await once(holding.listId, async () => {
+    const r = await loadLibraryFields(site, holding.listId);
+    if (!r.ok) throw new Error(`The holding library's columns could not be read: ${spErrorText(r.status)}`);
+    return r.fields;
+  });
+  const carried = new Set(there.map((f) => f.internal));
+  const stamp = libRoleInternal(lib.config.columns, "dmsVersion");
+  const cols = templateColumns(lib.config.columns);
+  const skip = new Set([stamp, ...Object.values(cols)]);
+  const waiting = await readColumns(site, holding.listId, itemId, fields.filter((f) => carried.has(f.internal)));
+  const { writes, cannot } = putBack(changedColumns(held, waiting, [...skip]));
+  const ours = [...(stamp !== "" ? [{ internal: stamp, kind: "text" as const, text: stampText(followingMajor(label), task.words) }] : []), ...templateWrites(cols, task.template)].filter(
+    (w) => carried.has(w.internal) && waiting.get(w.internal)?.key !== w.text
+  );
+  const refusal = writes.length + ours.length > 0 ? await applyWrites(site, holding.listId, itemId, [...writes, ...ours]) : "";
+  const absent = fields.filter((f) => !carried.has(f.internal) && (held.get(f.internal)?.key ?? "") !== "" && !skip.has(f.internal)).length;
+  const note = [refusal, cannot.length > 0 ? `not written: ${cannot.join(", ")}` : "", absent > 0 ? `the holding library lacks ${absent} of the document's columns` : ""].filter((x) => x !== "").join("; ");
+  return { held, refusal, note };
+}
+
 /** Compare one converted file with the copy it was made from. */
-async function checkOne(task: TemplateTask, doc: TemplateDoc, has: (path: string) => boolean, byHand: boolean): Promise<Partial<TemplateDoc>> {
+async function checkOne(task: TemplateTask, doc: TemplateDoc, places: TaskPlaces, has: (path: string) => boolean, byHand: boolean, known?: Map<string, Promise<SpField[]>>): Promise<Partial<TemplateDoc>> {
   const check: TemplateCheck = { at: now(), hash: "", diff: null, converter: doc.check?.converter ?? null, problem: "", byHand };
   let comments = doc.comments;
   try {
@@ -285,6 +330,9 @@ async function checkOne(task: TemplateTask, doc: TemplateDoc, has: (path: string
       });
     }
     if (has(outputPath(doc.round, doc.key))) {
+      // what this cannot do is tried again, and said, when it is sent
+      const lib = places.libraries.find((l) => l.listId.toLowerCase() === doc.listId.toLowerCase());
+      if (lib !== undefined) await fillDetails(task, doc, lib, places.holding, known).catch(() => undefined);
       const [before, after] = await Promise.all([
         readWordFile(task.site, `${task.folder}/${sourcePath(doc.key)}`).then(wordsOf),
         readWordFile(task.site, `${task.folder}/${outputPath(doc.round, doc.key)}`).then(wordsOf),
@@ -303,7 +351,7 @@ async function checkOne(task: TemplateTask, doc: TemplateDoc, has: (path: string
  *  computer) is left for the next look. `alone`: a Word file with no
  *  result beside it, which somebody may have made by hand; a person says
  *  so before it is checked. */
-export async function lookForResults(task: TemplateTask, docs: TemplateDoc[], onStep: (done: number, of: number) => void): Promise<{ docs: TemplateDoc[]; arrived: number; alone: string[] }> {
+export async function lookForResults(task: TemplateTask, docs: TemplateDoc[], places: TaskPlaces, onStep: (done: number, of: number) => void): Promise<{ docs: TemplateDoc[]; arrived: number; alone: string[] }> {
   const waiting = docs.filter((d) => d.status === "converting");
   if (waiting.length === 0) return { docs, arrived: 0, alone: [] };
   const files = await roundFiles(task);
@@ -313,8 +361,9 @@ export async function lookForResults(task: TemplateTask, docs: TemplateDoc[], on
   let done = 0;
   let arrived = 0;
   if (here.length > 0) onStep(0, here.length);
+  const known = new Map<string, Promise<SpField[]>>();
   await eachOf(here, AT_ONCE, async (d) => {
-    const change = await checkOne(task, d, has, false);
+    const change = await checkOne(task, d, places, has, false, known);
     // "ready", but its document has not landed: not here yet
     const early = change.check?.converter?.ready === true && !has(outputPath(d.round, d.key));
     if (!early) {
@@ -328,8 +377,8 @@ export async function lookForResults(task: TemplateTask, docs: TemplateDoc[], on
 }
 
 /** The controller changed the converted file in Word: check it again. */
-export async function checkAgain(task: TemplateTask, doc: TemplateDoc): Promise<TemplateDoc> {
-  return moveTemplateDoc(doc.rowId, "toCheck", await checkOne(task, doc, () => true, true));
+export async function checkAgain(task: TemplateTask, doc: TemplateDoc, places: TaskPlaces): Promise<TemplateDoc> {
+  return moveTemplateDoc(doc.rowId, "toCheck", await checkOne(task, doc, places, () => true, true));
 }
 
 // ---- 3. to the owners -----------------------------------------------------------
@@ -349,37 +398,18 @@ export function cannotSend(doc: TemplateDoc): string {
 const because = async (what: string, status: string): Promise<string> =>
   lockHolder(spErrorText(status)) !== null ? plainRefusal(status) : `${what}: ${spErrorText(status).slice(0, 300)}.`;
 
-/** Fill the waiting file's own columns with the document's, and the
- *  version it is to become, so its header reads as it will be published;
- *  then it is the owner's. */
+/** The waiting file's header brought up to date; then it is the owner's. */
 export async function sendToOwner(task: TemplateTask, doc: TemplateDoc, o: { lib: DocLibrary; holding: DocLibrary; ownerInternal: string }): Promise<{ doc: TemplateDoc; note: string }> {
   const { site } = task;
   const why = cannotSend(doc);
   if (why !== "") throw new Error(why);
-  const live = await fetchFileByUid(site, doc.uid);
-  if (live.error !== "") throw new Error(`The document could not be found: ${spErrorText(live.error)}`);
-  const fields = await heldFields(site, o.lib);
-  const [held, label] = await Promise.all([readColumns(site, o.lib.listId, doc.itemId, fields), fetchVersionLabel(site, live.url)]);
+  const { held, refusal, note } = await fillDetails(task, doc, o.lib, o.holding);
   const owners: Named[] = held.get(o.ownerInternal)?.write?.people ?? [];
   if (owners.length === 0) throw new Error("The document names no owner, or the owner's address could not be read.");
-
-  const url = `${task.folder}/${outputPath(doc.round, doc.key)}`;
-  const itemId = Number((((await must("The new file could not be found", () => fetchFileItemId(site, url))).data ?? {}) as { Id?: unknown }).Id ?? 0);
-  const there = await loadLibraryFields(site, o.holding.listId);
-  if (!there.ok) throw new Error(`The holding library's columns could not be read: ${spErrorText(there.status)}`);
-  const carried = new Set(there.fields.map((f) => f.internal));
-  const shared = fields.filter((f) => carried.has(f.internal));
-  const stamp = libRoleInternal(o.lib.config.columns, "dmsVersion");
-  const skip = new Set([stamp, ...Object.values(templateColumns(o.lib.config.columns))]);
-  const changes = changedColumns(held, await readColumns(site, o.holding.listId, itemId, shared), [...skip]);
-  const { writes, cannot } = putBack(changes);
-  const ours = [...(stamp !== "" ? [{ internal: stamp, kind: "text" as const, text: stampText(followingMajor(label), task.words) }] : []), ...templateWrites(templateColumns(o.lib.config.columns), task.template)].filter((w) => carried.has(w.internal));
-  const refusal = await applyWrites(site, o.holding.listId, itemId, [...writes, ...ours]);
   // open in Word, nothing can be written to it: it went to its owner with
   // a header that was not filled in (Ben, 2026-12-30). It stays here.
-  if (lockHolder(refusal) !== null) throw new Error(await plainRefusal(refusal));
-  const absent = fields.filter((f) => !carried.has(f.internal) && (held.get(f.internal)?.key ?? "") !== "" && !skip.has(f.internal)).length;
-  const note = [refusal, cannot.length > 0 ? `not written: ${cannot.join(", ")}` : "", absent > 0 ? `the holding library lacks ${absent} of the document's columns` : ""].filter((x) => x !== "").join("; ");
+  if (lockHolder(refusal) !== null) throw new Error(`${await plainRefusal(refusal)} SharePoint can hold a file for several minutes after Word has closed it.`);
+  const url = `${task.folder}/${outputPath(doc.round, doc.key)}`;
 
   // what the owner is asked about is what was checked
   const words = wordsOf(await readWordFile(site, url));
