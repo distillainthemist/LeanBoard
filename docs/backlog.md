@@ -121,6 +121,20 @@ version, on the waiting file, whatever that file carries, so the owner
 sees the header as it will be published; proven in the build's own test
 round.
 
+**APPROVED TO BUILD (Ben, 2026-12-30), "Yes, go ahead and build all six
+parts":** 1 the task (pick documents, the template, the DMS Version words;
+copies and instructions into a task folder); 2 results (opening the task
+reads the folder, LeanBoard compares the wording itself, the controller
+sends to owners); 3 the owner's decision in Document tasks, current left
+and new right, a controller on their behalf; 4 a rejected document fixed
+in Word or sent back for a round, compared and seen again; 5 publish (the
+same record, columns put back, stopped where the live wording moved); 6
+tracking (template and its version on every document, a filter, the Start
+revision warning). Said to Ben with it: a NEW library for waiting files,
+everyone reads and only controllers edit; two columns on the document
+libraries; the two dates do not move; the changes the converter's
+specification needs are listed for him. One push, one test round.
+
 ## Released in v0.118.0 (2026-12-30)
 
 **DMS Version and Title.** APP-ONLY; the record is below. What it LEFT:
