@@ -173,7 +173,7 @@ The test round (UAT-DOC-167 to 174), after Ben's two SharePoint steps
 | 6 | Start revision, and a changed wording (UAT-DOC-172) | PASSED (Ben, 2026-12-31) |
 | 7 | The filter, and a new document's template (UAT-DOC-173) | NOT TESTED on dev (Ben, 2026-12-31: "Test in prod"): to production unseen |
 | 8 | Ending a task (UAT-DOC-174) | PASSED (Ben, 2026-12-31). He asks for "an explicit end task as well (rather than auto complete) - similar to the ingestion tasks" |
-| 9 | End task (UAT-DOC-174, rewritten) | Built 2026-12-31, after test 8: one "End task…" in place of closing by itself, "Cancel the task…" and "Remove the task's files…". The folder goes to the recycle bin, as for ingestion, so `cancelled.json` is gone and the converter looks for `manifest.json` instead (the contract, row 11). A task with nothing left stays open, reads "Ready to end" and is counted on the "Template tasks" button. Seen in the harness; put to Ben |
+| 9 | End task (UAT-DOC-174, rewritten) | Built 2026-12-31, after test 8: one "End task…" in place of closing by itself, "Cancel the task…" and "Remove the task's files…". The folder goes to the recycle bin, as for ingestion, so `cancelled.json` is gone and the converter looks for `manifest.json` instead (the contract, row 11). A task with nothing left stays open, reads "Ready to end" and is counted on the "Template tasks" button. PASSED (Ben, 2026-12-31). THE ROUND IS CLOSED; test 7 goes to production unseen. The release is HELD ("Hold off on the release") |
 
 ## Released in v0.118.0 (2026-12-30)
 
