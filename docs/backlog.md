@@ -5,7 +5,21 @@ its decision date and enough context to pick it up cold. The phase plans
 (`leanboard-phase5-plan.md`, `leanboard-standard-documents-plan.md`)
 stay the design detail; this is the queue.
 
-## In hand: DMS Version and Title written with each version (Ben, 2026-12-30)
+## Released in v0.118.0 (2026-12-30)
+
+**DMS Version and Title.** APP-ONLY; the record is below. What it LEFT:
+
+- **Owed by Ben in production:** v0.117.0's steps first (below). Then the
+  site column `DMSVersion`, on each library, with its Role in Settings →
+  Documents (`docs/deploy-to-new-org.md`), and one document taken through
+  a quick part made on the PRODUCTION site.
+- NOT seen on dev: a stamp that SharePoint refuses, the health finding
+  after a check-in on the SharePoint site, a stamp from bulk change,
+  Correct date, Mark reviewed, retire and reinstate, replacing a person,
+  Cancel revision and ingestion. All take the one check-in that was tested.
+- Desktop Word was not reported.
+
+## Record, released in v0.118.0: DMS Version and Title written with each version (Ben, 2026-12-30)
 
 Ben: a column, DMS Version, that a Word quick part can show: on every
 minor or major version, "stamped prior to publishing with the new
@@ -72,7 +86,7 @@ column has its use. The use is chosen by hand in Settings.
 | 1 | The column's use, and the write test's two number lines | run 2026-12-30: both lines failed, and the TEST was wrong, not the rule. It took the library to keep minor versions; the one Ben ran it on keeps major ones only (1.0, then 2.0 while checked out), where the app's own check-in reads the setting and gives 1.0 and 2.0. Test corrected. It does show the check-out is counted. With minor versions on: measured by test 2 |
 | 2 | A revision to approval (UAT-DOC-163) | Passed (Ben, 2026-12-30): "both match", the minor check-in and the approval, against the register's version. So the number is right in a library with minor versions on, which test 1 could not measure |
 | 3 | Properties, rename, Title (UAT-DOC-163, UAT-DOC-164) | FAILED 2026-12-30 on the rename: Title right, DMS Version 2.1 where SharePoint made 3.0. Approve takes only a pending version and a minor check-in is a draft, so the publish fell to the forms road, which makes a new major with no comment. Nine steps did it (properties, rename, date, bulk change, person replaced, reviewed, superseded, obsolete, reinstated). Fixed: a step that publishes checks in as a major (`publishes`). Re-test passed on v0.117.0-15-ga3ddcbcd (Ben, 2026-12-30): "all match", properties, own comment, rename, one version each |
-| 4 | The health report (UAT-DOC-165) | put to Ben 2026-12-30; the document stamped 2.1 at 3.0 in test 3 is the example |
+| 4 | The health report (UAT-DOC-165) | Passed (Ben, 2026-12-30): the document stamped 2.1 at 3.0 was listed, and gone after its next change. The extra step, a check-in on the SharePoint site, was offered and not reported |
 
 ## Released in v0.117.0 (2026-12-30)
 

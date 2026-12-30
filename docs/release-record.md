@@ -116,6 +116,23 @@ text stood in `CLAUDE.md` until 2026-12-10 and is unchanged from it.
   review's summary tiles and the task banner heading removed) is
   SOLUTION-CARRYING for the Utilities app only: prod imports the managed
   solution; the LeanBoard app is unchanged. No schema change.
+  v0.118.0 (2026-12-30, app-only, no schema): DMS Version and Title. Every
+  check-in the app makes writes the version's number, with the words a
+  person typed in brackets, and the file's name without its extension,
+  into the document's columns first, so a Word quick part can show them
+  (`checkInStamped`, `docs/versionStamp.ts`; UAT-DOC-163 to 165). Title
+  and DMS Version left the property forms. The Document control health
+  report lists a stamp that is not the document's version. A change
+  published for readers is now ONE major version with its comment: it
+  was a minor one and a second, wordless major the publish made (nine
+  steps; found by the stamp in Ben's rename test). The write test reads
+  the library's own version setting. PRODUCTION: v0.117.0's steps come
+  first if they are not done; then create the `DMSVersion` site column,
+  add it to the libraries and give it the Role "DMS Version"
+  (`docs/deploy-to-new-org.md`). Without the column only Title is
+  written. Documents that exist get theirs at their next version. NOT
+  seen on dev: a refused stamp, a check-in made on the SharePoint site,
+  and the steps other than check-in, approval, properties and rename.
   v0.117.0 (2026-12-30, SOLUTION-CARRYING: one table, `ben_ltkplace`;
   `ben_placeid` on fifteen tables and on `ben_ltksitesettings`, with
   `ben_placessetat` there and `ben_departments` widened to 100 000; one
