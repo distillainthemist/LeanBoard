@@ -149,13 +149,20 @@ legitimate *view* columns (the dictionary auto-appends them as
 available), but only SharePoint writes them.
 
 **Another Word file's content over a document** (`UpdateFile`, under a
-held check-out; measured 2026-12-30 with a file that carries no values):
+held check-out; measured 2026-12-30 with a blank file, then with a real document):
 
 - The record, its history and its content type stay. A column the new
   file holds EMPTY can empty the document's: Title did, nothing else did.
 - A write under the same check-out puts it back, and the check-in makes
   one version.
-- NOT measured yet: a file that carries people, dates or terms of its own.
+- A file that carries values of its own puts them OVER the document's:
+  terms, dates, choices, text, the document id. Hold every column first
+  (`docs/columnSnapshot.ts`) and write them back in the same check-out.
+- NOT measured yet: people, whether another owner in the file is taken.
+- **A single-term column read from the item has a NUMBER for its label**
+  ("14", an entry in the site's hidden term list); the multi-term shape has
+  the name. Take the name from the rendered row (`savedTerms`), never
+  send the item's label back.
 
 ## Reading back
 

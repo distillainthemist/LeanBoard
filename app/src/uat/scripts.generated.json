@@ -4167,8 +4167,8 @@
         "Press \"Copy results\", then \"Remove the test files\".",
         "Open the two documents that were picked."
        ],
-       "expected": "step 1 the button waits for both documents and says which is missing; step 2 each line says what was tried and what SharePoint answered, \"Values the other file carries\" lists the second document's own filled columns and warns when it has none, \"Checked Out To\" is never listed as changed, and a line names any column the new file changed with its old and new value; the previews stand side by side; step 3 the results are on the clipboard and the test files are in the recycle bin; step 4 neither has a new version",
-       "hash": "25a52cff",
+       "expected": "step 1 the button waits for both documents and says which is missing; step 2 each line says what was tried and what SharePoint answered, \"Values the other file carries\" lists the second document's own filled columns and warns when it has none, \"Checked Out To\" is never listed as changed, terms are shown by name and never as a number, \"The terms' names\" is ticked, and a line names any column the new file changed with its old and new value; the previews stand side by side; step 3 the results are on the clipboard and the test files are in the recycle bin; step 4 neither has a new version",
+       "hash": "cfe3cb2f",
        "changed": "2026-12-30"
       }
      ]

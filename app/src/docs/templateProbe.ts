@@ -11,7 +11,7 @@
 
 import { clear, el } from "../../../shared/ui/dom";
 import { browserInflate } from "../../../shared/export/xlsx";
-import { changeLine, changedColumns, columnsToHold, putBack, readColumns } from "./columnSnapshot";
+import { changeLine, changedColumns, columnsToHold, putBack, readColumns, renamedTerms } from "./columnSnapshot";
 import { bytesFromConnector, describeAnswer } from "./connectorBytes";
 import { driveIdFor, presignedUrls } from "./data";
 import { buildDocSearch, DocHit } from "./docSearch";
@@ -206,6 +206,9 @@ export async function runTemplateProbe(input: TemplateProbeInput, onStep: (s: Pr
     if (stampCol !== "") step("DMS Version", (end.get(stampCol)?.shown ?? "") === `${now} (after)`, `reads “${end.get(stampCol)?.shown ?? ""}” at ${now}`);
     const late = changedColumns(held, end, [stampCol, "Title"]);
     step("Columns after publishing", late.length === 0, late.length === 0 ? "every column holds what it held" : late.map(changeLine).join("; "));
+
+    const misnamed = renamedTerms(held, end);
+    step("The terms' names", misnamed.length === 0, misnamed.length === 0 ? "every term reads as it did" : misnamed.map(changeLine).join("; "));
 
     // ---- the words, and what SharePoint wrote inside the file --------------------
     const mine = await readDocx(await read(url), browserInflate);

@@ -96,6 +96,20 @@ file waits, because it had no header (Ben's screenshot: one line,
 "Document template"). The test now says what the second file carries.
 Run 2 is owed: a second file with its own values and a header.
 
+**Run 2 (Ben, dev, 2026-12-30), a real document written over another:** the
+file's values DO go over the document's, 12 columns: Title and prior
+names emptied; id, status, type, importance, confidentiality,
+organisation, both dates, cadence and DMS Version taken from the other.
+All 12 read back as they were by id, in the same check-out, one new
+version 1.0 to 2.0. So the columns MUST be held and put back; without it a
+document would take another's id and organisation. FOUND in my code: for a
+single-term column the item read gives a list entry's NUMBER as the
+label, and the put-back sent that number as the term's name. Fixed (the
+name comes from the rendered row; a term with no name is not written) and
+the test now compares names too. NOT SHOWN: owner and approver, which did
+not change (the same person in both, or not taken over); the names
+after the write; the previews' headers (no picture sent). Run 3 is owed.
+
 ## Released in v0.118.0 (2026-12-30)
 
 **DMS Version and Title.** APP-ONLY; the record is below. What it LEFT:

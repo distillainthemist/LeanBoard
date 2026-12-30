@@ -3,7 +3,7 @@
 // on a SharePoint that takes the new file's values over the document's.
 import { describe, expect, it, vi } from "vitest";
 import { writeZip } from "../../../shared/export/xlsx";
-import { changedColumns, columnsToHold, holdColumns, putBack } from "../docs/columnSnapshot";
+import { changedColumns, columnsToHold, holdColumns, putBack, renamedTerms } from "../docs/columnSnapshot";
 import { paragraphsOf, readDocx, valuesInside } from "../docs/docxText";
 import { SpField, splitAddWrites } from "../docs/model";
 
@@ -11,22 +11,23 @@ const field = (internal: string, type: string): SpField => ({ internal, title: i
 const FIELDS = [field("Title", "Text"), field("Area", "TaxonomyFieldTypeMulti"), field("Imp", "TaxonomyFieldType"), field("Owner", "UserMulti"), field("Review", "DateTime"), field("Flag", "Boolean"), field("Kinds", "MultiChoice"), field("Notes", "Note"), field("Link", "URL"), field("Ref", "Lookup")];
 const T1 = { Label: "Ovens", TermGuid: "T-1", WssId: 4 };
 const T2 = { Label: "Packing", TermGuid: "T-2", WssId: 5 };
-const ITEM = { Title: "Crane", Area: [T1, T2], Imp: T1, OwnerId: [7, 3], Review: "2027-03-01T14:00:00Z", Flag: true, Kinds: ["A", "B"], Notes: null, Link: { Url: "https://x.test/a", Description: "A" }, RefId: 9 };
+const ITEM = { Title: "Crane", Area: [T1, T2], Imp: { ...T1, Label: "4" }, OwnerId: [7, 3], Review: "2027-03-01T14:00:00Z", Flag: true, Kinds: ["A", "B"], Notes: null, Link: { Url: "https://x.test/a", Description: "A" }, RefId: 9 };
 const PEOPLE = new Map([["Owner", [{ email: "Ann@x.test", name: "Ann" }, { email: "bo@x.test", name: "Bo" }]]]);
+const NAMES = new Map([["Area", new Map([["t-1", "Ovens"], ["t-2", "Packing"]])], ["Imp", new Map([["t-1", "Ovens"]])]]);
 
 describe("the columns held while the content is replaced", () => {
-  const held = holdColumns(ITEM, FIELDS, PEOPLE);
+  const held = holdColumns(ITEM, FIELDS, PEOPLE, NAMES);
   it("a term reworded, or people in another order, is no change", () => {
-    const again = holdColumns({ ...ITEM, Area: [{ ...T2, Label: "Packing hall", WssId: 9 }, T1], OwnerId: [3, 7] }, FIELDS, PEOPLE);
+    const again = holdColumns({ ...ITEM, Area: [{ ...T2, Label: "Packing hall", WssId: 9 }, T1], OwnerId: [3, 7] }, FIELDS, PEOPLE, NAMES);
     expect(changedColumns(held, again)).toEqual([]);
   });
   it("names what changed, and an emptied column is one", () => {
-    const after = holdColumns({ ...ITEM, Area: [T1], Review: null, Notes: "from the file" }, FIELDS, PEOPLE);
+    const after = holdColumns({ ...ITEM, Area: [T1], Review: null, Notes: "from the file" }, FIELDS, PEOPLE, NAMES);
     expect(changedColumns(held, after).map((c) => c.before.internal)).toEqual(["Area", "Review", "Notes"]);
     expect(changedColumns(held, after, ["Notes"]).map((c) => c.before.internal)).toEqual(["Area", "Review"]);
   });
   it("puts every type back in the shape SharePoint takes, and empties what was empty", () => {
-    const blank = holdColumns({ Notes: "from the file" }, FIELDS, new Map());
+    const blank = holdColumns({ Notes: "from the file" }, FIELDS, new Map(), NAMES);
     const { writes, cannot } = putBack(changedColumns(held, blank));
     expect(cannot).toEqual(["Ref"]);
     const { formValues, patch } = splitAddWrites(writes);
@@ -42,13 +43,24 @@ describe("the columns held while the content is replaced", () => {
     expect(patch.Imp).toEqual({ Value: "Ovens", TermGuid: "T-1", WssId: -1 });
     expect(patch.Review).toMatch(/^2027-03-0[12]$/);
   });
+  it("a term is written by its name, never the number SharePoint sends for it", () => {
+    expect(held.get("Imp")?.shown).toBe("Ovens");
+    const nameless = holdColumns(ITEM, FIELDS, PEOPLE, new Map());
+    expect(putBack(changedColumns(nameless, holdColumns({ ...ITEM, Imp: T2 }, FIELDS, PEOPLE, NAMES))).cannot).toEqual(["Imp"]);
+  });
+  it("tells the same term under another name", () => {
+    const wrong = holdColumns(ITEM, FIELDS, PEOPLE, new Map([...NAMES, ["Imp", new Map([["t-1", "4"]])]]));
+    expect(changedColumns(held, wrong)).toEqual([]);
+    expect(renamedTerms(held, wrong).map((c) => c.after.shown)).toEqual(["4"]);
+    expect(renamedTerms(held, held)).toEqual([]);
+  });
   it("holds the library's columns and Title, never who has it checked out", () => {
     const all = [...FIELDS, field("CheckoutUser", "User"), field("ID", "Counter"), field("Modified", "DateTime")];
     expect(columnsToHold(all, ["Owner", "CheckoutUser", "ID", "Modified"]).map((f) => f.internal)).toEqual(["Title", "Owner"]);
   });
   it("a person whose e-mail is unknown is said, never dropped", () => {
-    const some = holdColumns(ITEM, FIELDS, new Map([["Owner", [{ email: "ann@x.test", name: "Ann" }]]]));
-    expect(putBack(changedColumns(some, holdColumns({ ...ITEM, OwnerId: [] }, FIELDS, new Map()))).cannot).toEqual(["Owner"]);
+    const some = holdColumns(ITEM, FIELDS, new Map([["Owner", [{ email: "ann@x.test", name: "Ann" }]]]), NAMES);
+    expect(putBack(changedColumns(some, holdColumns({ ...ITEM, OwnerId: [] }, FIELDS, new Map(), NAMES))).cannot).toEqual(["Owner"]);
   });
 });
 

@@ -6,6 +6,7 @@
 // inside the same check-out. Pure; `readColumns` is the one read.
 
 import { AddFieldValue, SYSTEM_FIELDS, SpField, prefillFromItem, taxonomyTermsOf } from "./model";
+import { savedTerms } from "./ingestionModel";
 import { buildRenderViewXml } from "./rows";
 
 export interface HeldColumn {
@@ -30,13 +31,17 @@ export function columnsToHold(fields: SpField[], carried: string[]): SpField[] {
 }
 
 export type PeopleOf = Map<string, { email: string; name: string }[]>;
+/** A term's NAME by its id, column by column. The item read cannot be
+ *  asked: for a single-term column it gives the number of a list entry
+ *  ("14") as the label (measured 2026-12-30). */
+export type TermNamesOf = Map<string, Map<string, string>>;
 
 const isPerson = (f: SpField): boolean => f.type === "User" || f.type === "UserMulti";
 const str = (v: unknown): string => (typeof v === "string" ? v : v === null || v === undefined ? "" : String(v));
 
 /** One item's values, column by column. `people`: the e-mails, which the
- *  item read does not carry (it has ids only). */
-export function holdColumns(item: Record<string, unknown>, fields: SpField[], people: PeopleOf): Held {
+ *  item read does not carry (it has ids only). `names`: the same for terms. */
+export function holdColumns(item: Record<string, unknown>, fields: SpField[], people: PeopleOf, names: TermNamesOf): Held {
   const pre = prefillFromItem(item, fields);
   const out: Held = new Map();
   for (const f of fields) {
@@ -50,12 +55,16 @@ export function holdColumns(item: Record<string, unknown>, fields: SpField[], pe
         write: write !== null && key === "" ? { internal: f.internal, kind: write.kind, clear: true } : write,
       });
     if (f.isTaxonomy) {
-      const terms = pre.get(f.internal)?.terms ?? [];
+      const known = names.get(f.internal);
+      const terms = (pre.get(f.internal)?.terms ?? []).map((t) => ({ termId: t.termId, label: known?.get(t.termId.toLowerCase()) ?? "" }));
+      // a term whose name did not come back is not written: its number
+      // would go in as its name
+      const named = terms.every((t) => t.label !== "");
       const multi = f.type === "TaxonomyFieldTypeMulti";
       put(
         terms.map((t) => t.termId.toLowerCase()).sort().join(","),
-        terms.map((t) => t.label).join("; "),
-        { internal: f.internal, kind: "taxonomy", multi, terms, label: terms[0]?.label, termId: terms[0]?.termId }
+        terms.map((t) => t.label || t.termId).join("; "),
+        named ? { internal: f.internal, kind: "taxonomy", multi, terms, label: terms[0]?.label, termId: terms[0]?.termId } : null
       );
     } else if (isPerson(f)) {
       const ids = item[`${f.internal}Id`];
@@ -103,6 +112,18 @@ export function changedColumns(before: Held, after: Held, except: string[] = [])
   return out;
 }
 
+/** The terms that are the same term but no longer READ the same: what a
+ *  write that sent a wrong name would leave behind. */
+export function renamedTerms(before: Held, after: Held): ColumnChange[] {
+  const out: ColumnChange[] = [];
+  const words = (c: HeldColumn) => c.shown.split("; ").sort().join("; ");
+  for (const [internal, b] of before) {
+    const a = after.get(internal);
+    if (b.write?.kind === "taxonomy" && a !== undefined && a.key === b.key && words(a) !== words(b)) out.push({ before: b, after: a });
+  }
+  return out;
+}
+
 /** The writes that put them back, and the ones that cannot be. */
 export function putBack(changes: ColumnChange[]): { writes: AddFieldValue[]; cannot: string[] } {
   const writes: AddFieldValue[] = [];
@@ -125,16 +146,23 @@ export async function readColumns(site: string, listId: string, itemId: number, 
   const item = await fetchListItem(site, listId, itemId);
   if (!item.ok) throw new Error(item.status);
   const people: PeopleOf = new Map();
-  const cols = fields.filter(isPerson).map((f) => f.internal);
+  const names: TermNamesOf = new Map();
+  const cols = fields.filter((f) => isPerson(f) || f.isTaxonomy).map((f) => f.internal);
   if (cols.length > 0) {
     const page = await renderListPage(site, listId, buildRenderViewXml({ idIn: [itemId], fields: cols, rowLimit: 1 }));
     if (page.error !== "") throw new Error(page.error);
     const values = page.rows[0]?.values ?? {};
-    for (const c of cols) {
-      const names = (values[c] ?? "").split(";").map((s) => s.trim());
-      const mails = (values[`${c}#email`] ?? "").split(";").map((s) => s.trim()).filter((s) => s !== "");
-      people.set(c, mails.map((email, i) => ({ email, name: names[i] ?? email })));
+    for (const f of fields) {
+      const c = f.internal;
+      if (f.isTaxonomy) {
+        const { terms } = savedTerms(values[c] ?? "", values[`${c}#termid`] ?? "", []);
+        names.set(c, new Map(terms.map((t) => [t.termId.toLowerCase(), t.label])));
+      } else if (isPerson(f)) {
+        const who = (values[c] ?? "").split(";").map((s) => s.trim());
+        const mails = (values[`${c}#email`] ?? "").split(";").map((s) => s.trim()).filter((s) => s !== "");
+        people.set(c, mails.map((email, i) => ({ email, name: who[i] ?? email })));
+      }
     }
   }
-  return holdColumns((item.data ?? {}) as Record<string, unknown>, fields, people);
+  return holdColumns((item.data ?? {}) as Record<string, unknown>, fields, people, names);
 }
