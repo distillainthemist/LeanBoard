@@ -1828,12 +1828,12 @@ expected: step 1 the list is what the filters match; step 2 documents that can g
 ### UAT-DOC-168 — What the converter returned is compared
 persona: controller
 modules: docs/templateRun.ts docs/wordingCheck.ts docs/docxText.ts docs/templateReview.ts docs/templateContract.ts
-preconditions: UAT-DOC-167's task; for one document a good converted file, for another one with a sentence removed, each with its result.json, put in rounds/r1/output
+preconditions: UAT-DOC-167's task; in rounds/r1/output, under its key's name (D0001.docx), a good converted file for one document and one with a sentence removed for another, from the converter with its result.json or made by hand
 steps:
-1. Press "Template tasks" and open the task.
+1. Press "Template tasks" and open the task. A file with no result.json beside it: press "Check its file".
 2. Open the good one, then the other.
 3. For the other, press "Edit in Word", put the sentence back, save, close Word. Press "Check again".
-expected: step 1 both are under "To check", one "The wording is the same", the other naming a missing paragraph, and any document whose two files are not there is still with the converter; step 2 the document as it is now is on the left and the new one on the right, and the missing sentence is listed; step 3 the wording is the same
+expected: step 1 a file made by hand is said to be there with no result, and is checked at the press; both are under "To check", one "The wording is the same", the other naming a missing paragraph, and any document whose two files are not there is still with the converter; step 2 the document as it is now is on the left and the new one on the right, and the missing sentence is listed; step 3 the wording is the same
 
 ### UAT-DOC-169 — The owner accepts, and the document is on the new template
 persona: team

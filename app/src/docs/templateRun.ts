@@ -298,10 +298,12 @@ async function checkOne(task: TemplateTask, doc: TemplateDoc, has: (path: string
 
 /** Read the folder: every document whose own files are both there is
  *  checked. A file still on its way in (the folder may be synced from a
- *  computer) is left for the next look. */
-export async function lookForResults(task: TemplateTask, docs: TemplateDoc[], onStep: (done: number, of: number) => void): Promise<{ docs: TemplateDoc[]; arrived: number }> {
+ *  computer) is left for the next look. `alone`: a Word file with no
+ *  result beside it, which somebody may have made by hand; a person says
+ *  so before it is checked. */
+export async function lookForResults(task: TemplateTask, docs: TemplateDoc[], onStep: (done: number, of: number) => void): Promise<{ docs: TemplateDoc[]; arrived: number; alone: string[] }> {
   const waiting = docs.filter((d) => d.status === "converting");
-  if (waiting.length === 0) return { docs, arrived: 0 };
+  if (waiting.length === 0) return { docs, arrived: 0, alone: [] };
   const files = await roundFiles(task);
   const has = (path: string) => files.has(`${task.folder}/${path}`.toLowerCase());
   const here = waiting.filter((d) => has(resultPath(d.round, d.key)));
@@ -319,7 +321,8 @@ export async function lookForResults(task: TemplateTask, docs: TemplateDoc[], on
     }
     onStep(++done, here.length);
   });
-  return { docs: docs.map((d) => fresh.get(d.rowId) ?? d), arrived };
+  const alone = waiting.filter((d) => has(outputPath(d.round, d.key)) && !has(resultPath(d.round, d.key))).map((d) => d.rowId);
+  return { docs: docs.map((d) => fresh.get(d.rowId) ?? d), arrived, alone };
 }
 
 /** The controller changed the converted file in Word: check it again. */

@@ -294,6 +294,8 @@ export function openTemplateTask(ctx: TemplateCtx, given: TemplateTask, made?: {
   let dead = false;
   /** Rejected ones that go back in the next round; all, to begin with. */
   const keepBack = new Set<string>();
+  /** With the converter, but a Word file lies there with no result. */
+  let alone = new Set<string>();
 
   const scrim = el("div", "app-docs-scrim app-docs-scrim-right");
   const sheet = el("div", "app-docs-dialog app-docs-viewer app-tpl-task");
@@ -370,6 +372,7 @@ export function openTemplateTask(ctx: TemplateCtx, given: TemplateTask, made?: {
       const before = docs.filter((d) => d.status === "converting").length;
       const r = await lookForResults(task, docs, (done, of) => say(`Comparing the wording: ${done} of ${of}`));
       docs = r.docs;
+      alone = new Set(r.alone);
       if (before === 0) return "";
       return r.arrived > 0 ? `${plural(r.arrived, "document")} back from the converter.` : `Nothing new from the converter. ${plural(before, "document")} still with it.`;
     });
@@ -442,7 +445,7 @@ export function openTemplateTask(ctx: TemplateCtx, given: TemplateTask, made?: {
       case "rejected":
         return [d.decision?.by ?? "", d.comments.filter((c) => c.round === d.round).map((c) => c.text).join(" · ").slice(0, 160)].filter((x) => x !== "").join(": ");
       case "converting":
-        return d.round > 1 ? `Round ${d.round}` : "";
+        return [d.round > 1 ? `Round ${d.round}` : "", alone.has(d.rowId) ? "Its Word file is there, with no result from the converter" : ""].filter((x) => x !== "").join(" · ");
       case "published":
         return [`v${d.publishedVersion}`, d.decision !== null ? `accepted by ${d.decision.by}${d.decision.onBehalfOf.length > 0 ? ` on behalf of ${d.decision.onBehalfOf.join(", ")}` : ""}` : "", d.reason].filter((x) => x !== "" && x !== "v").join(" · ");
       default:
@@ -452,6 +455,7 @@ export function openTemplateTask(ctx: TemplateCtx, given: TemplateTask, made?: {
   const actionsOf = (d: TemplateDoc): TaskAction[] => {
     if (task.status !== "open" || busy) return [];
     if (d.status === "rejected") return [{ label: "Fixed in Word: check it again", onClick: () => void run("Comparing the wording…", async () => { await checkAgain(task, d); return `${d.name} is checked again.`; }) }];
+    if (d.status === "converting" && alone.has(d.rowId)) return [{ label: "Check its file", onClick: () => void run("Comparing the wording…", async () => { await checkAgain(task, d); return `${d.name} is checked.`; }) }];
     if (d.status === "failed" || publishStalled(d, Date.now()))
       return [{ label: d.status === "failed" ? "Publish again" : "Finish publishing", primary: true, onClick: () => void run("Publishing…", async () => { const r = await settlePublish(d, me()); if (!r.ok) throw new Error(r.words); return `${d.name} is published as version ${r.label}.`; }) }];
     return [];

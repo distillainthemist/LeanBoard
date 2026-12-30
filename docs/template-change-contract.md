@@ -16,7 +16,7 @@ files, `templateTaskModel.ts` holds the paths.
 | # | 1.0 said | 1.1 says | Why |
 |---|---|---|---|
 | 1 | `schemaVersion` is `"1.0"` | `"1.1"` in every file. LeanBoard reads a result in either | The two sides must agree |
-| 2 | LeanBoard imports when `_complete.json` is there | A document is ready when ITS OWN two files are there: `<docKey>.docx` and `<docKey>.result.json`. `_complete.json` may be written; LeanBoard does not read it | A controller runs the converter by hand and need not wait for a whole batch |
+| 2 | LeanBoard imports when `_complete.json` is there | A document is ready when ITS OWN two files are there: `<docKey>.docx` and `<docKey>.result.json`. `_complete.json` may be written; LeanBoard does not read it | A controller runs the converter by hand and need not wait for a whole batch. A `.docx` with no result beside it is checked only when the controller says so ("Check its file"): that is how one converted by hand comes in |
 | 3 | `_complete.json` is written last | **For each document, write the `.docx` first and the `.result.json` last** | The result file is the signal |
 | 4 | One writer for each file, always | After the converter has written a document, a controller may correct it in Word in place. **The converter never writes again in a round it has finished**, and never reads its own earlier output as if it were untouched | A small fault is quicker fixed by hand than by another round |
 | 5 | The template shows SharePoint's own version number | It shows the columns **DMS Version** and **Title**, through quick parts. The converter keeps those parts from the template and never types a version number | Word cannot show SharePoint's own number |

@@ -237,6 +237,15 @@ describe("what comes back", () => {
     expect(r.docs[0].status).toBe("toCheck");
     expect(r.docs[0].check?.diff?.counts).toEqual({ missing: 0, added: 0, changed: 0 });
   });
+  it("a Word file with no result is checked only when somebody says so", async () => {
+    const { task, doc } = await start();
+    add(`${task.folder}/rounds/r1/output/D0001.docx`, docx(...TEXT));
+    const { lookForResults, checkAgain, cannotSend } = await run();
+    const r = await lookForResults(task, [doc], () => undefined);
+    expect([r.arrived, r.alone]).toEqual([0, [doc.rowId]]);
+    const done = await checkAgain(task, doc);
+    expect([done.status, cannotSend(done)]).toEqual(["toCheck", ""]);
+  });
   it("one the converter could not do, and one it got wrong, cannot go to the owner", async () => {
     const { task, doc } = await start();
     add(`${task.folder}/rounds/r1/output/D0001.result.json`, enc(JSON.stringify({ schemaVersion: "1.1", taskId: task.no, round: 1, docKey: "D0001", status: "needs_attention", exceptions: [] })));
