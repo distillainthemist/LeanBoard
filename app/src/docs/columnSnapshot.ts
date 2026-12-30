@@ -1,0 +1,132 @@
+// A document's columns, held while its content is replaced (Ben,
+// 2026-12-30, moving documents to new templates). A Word file carries
+// property values of its own, and SharePoint may take them over the
+// document's when the file is written over it. So: the columns as they
+// were, what differs afterwards, and the writes that put them back
+// inside the same check-out. Pure; `readColumns` is the one read.
+
+import { AddFieldValue, SpField, prefillFromItem, taxonomyTermsOf } from "./model";
+import { buildRenderViewXml } from "./rows";
+
+export interface HeldColumn {
+  internal: string;
+  title: string;
+  /** What is compared: ids and moments, never a label that may be
+   *  reworded. "" = empty. */
+  key: string;
+  /** What a person reads. */
+  shown: string;
+  /** The write that puts it back; null = this type cannot be written. */
+  write: AddFieldValue | null;
+}
+export type Held = Map<string, HeldColumn>;
+
+export type PeopleOf = Map<string, { email: string; name: string }[]>;
+
+const isPerson = (f: SpField): boolean => f.type === "User" || f.type === "UserMulti";
+const str = (v: unknown): string => (typeof v === "string" ? v : v === null || v === undefined ? "" : String(v));
+
+/** One item's values, column by column. `people`: the e-mails, which the
+ *  item read does not carry (it has ids only). */
+export function holdColumns(item: Record<string, unknown>, fields: SpField[], people: PeopleOf): Held {
+  const pre = prefillFromItem(item, fields);
+  const out: Held = new Map();
+  for (const f of fields) {
+    const raw = item[f.internal];
+    const put = (key: string, shown: string, write: AddFieldValue | null) =>
+      out.set(f.internal, {
+        internal: f.internal,
+        title: f.title,
+        key,
+        shown,
+        write: write !== null && key === "" ? { internal: f.internal, kind: write.kind, clear: true } : write,
+      });
+    if (f.isTaxonomy) {
+      const terms = pre.get(f.internal)?.terms ?? [];
+      const multi = f.type === "TaxonomyFieldTypeMulti";
+      put(
+        terms.map((t) => t.termId.toLowerCase()).sort().join(","),
+        terms.map((t) => t.label).join("; "),
+        { internal: f.internal, kind: "taxonomy", multi, terms, label: terms[0]?.label, termId: terms[0]?.termId }
+      );
+    } else if (isPerson(f)) {
+      const ids = item[`${f.internal}Id`];
+      const list = (Array.isArray(ids) ? ids : [ids]).map(Number).filter((n) => Number.isFinite(n) && n > 0);
+      const who = people.get(f.internal) ?? [];
+      // somebody whose e-mail did not come back cannot be written again
+      const whole = who.length === list.length && who.every((p) => p.email !== "");
+      put(list.sort((a, b) => a - b).join(","), who.map((p) => p.name || p.email).join("; "), whole ? { internal: f.internal, kind: "person", people: who } : null);
+    } else if (f.type === "DateTime") {
+      const t = Date.parse(str(raw));
+      const day = pre.get(f.internal)?.text ?? "";
+      put(Number.isNaN(t) ? "" : String(t), day, { internal: f.internal, kind: "date", text: day });
+    } else if (f.type === "MultiChoice") {
+      const list = Array.isArray(raw) ? raw.map(str).filter((x) => x !== "") : [];
+      put([...list].sort().join(";#"), list.join("; "), { internal: f.internal, kind: "text", text: `;#${list.join(";#")};#` });
+    } else if (f.type === "Boolean") {
+      put(raw === true ? "1" : "0", raw === true ? "Yes" : "No", { internal: f.internal, kind: "text", text: raw === true ? "1" : "0" });
+    } else if (f.type === "URL") {
+      const u = (raw ?? {}) as { Url?: unknown; Description?: unknown };
+      const text = str(u.Url) === "" ? "" : `${str(u.Url)}, ${str(u.Description) || str(u.Url)}`;
+      put(text, str(u.Url), { internal: f.internal, kind: "text", text });
+    } else if (["Text", "Note", "Choice", "Number", "Currency"].includes(f.type)) {
+      const text = str(raw).trim();
+      put(text, text, { internal: f.internal, kind: "text", text });
+    } else {
+      const other = item[f.internal] ?? item[`${f.internal}Id`] ?? "";
+      put(typeof other === "object" ? JSON.stringify(other) : str(other), typeof other === "object" ? "…" : str(other), null);
+    }
+  }
+  return out;
+}
+
+export interface ColumnChange {
+  before: HeldColumn;
+  after: HeldColumn;
+}
+
+/** The columns that no longer hold what they held. */
+export function changedColumns(before: Held, after: Held, except: string[] = []): ColumnChange[] {
+  const out: ColumnChange[] = [];
+  for (const [internal, b] of before) {
+    const a = after.get(internal);
+    if (a !== undefined && a.key !== b.key && !except.includes(internal)) out.push({ before: b, after: a });
+  }
+  return out;
+}
+
+/** The writes that put them back, and the ones that cannot be. */
+export function putBack(changes: ColumnChange[]): { writes: AddFieldValue[]; cannot: string[] } {
+  const writes: AddFieldValue[] = [];
+  const cannot: string[] = [];
+  for (const { before } of changes) {
+    const w = before.write;
+    if (w === null || (w.kind === "taxonomy" && w.clear !== true && taxonomyTermsOf(w).length === 0)) cannot.push(before.title);
+    else writes.push(w);
+  }
+  return { writes, cannot };
+}
+
+const cut = (s: string): string => (s === "" ? "empty" : `“${s.length > 60 ? `${s.slice(0, 59)}…` : s}”`);
+export const changeLine = (c: ColumnChange): string => `${c.before.title}: ${cut(c.before.shown)} became ${cut(c.after.shown)}`;
+
+/** The columns of one document as they stand now. Throws with
+ *  SharePoint's reason: a snapshot that is not whole must stop the step. */
+export async function readColumns(site: string, listId: string, itemId: number, fields: SpField[]): Promise<Held> {
+  const [{ fetchListItem }, { renderListPage }] = await Promise.all([import("./sp"), import("./data")]);
+  const item = await fetchListItem(site, listId, itemId);
+  if (!item.ok) throw new Error(item.status);
+  const people: PeopleOf = new Map();
+  const cols = fields.filter(isPerson).map((f) => f.internal);
+  if (cols.length > 0) {
+    const page = await renderListPage(site, listId, buildRenderViewXml({ idIn: [itemId], fields: cols, rowLimit: 1 }));
+    if (page.error !== "") throw new Error(page.error);
+    const values = page.rows[0]?.values ?? {};
+    for (const c of cols) {
+      const names = (values[c] ?? "").split(";").map((s) => s.trim());
+      const mails = (values[`${c}#email`] ?? "").split(";").map((s) => s.trim()).filter((s) => s !== "");
+      people.set(c, mails.map((email, i) => ({ email, name: names[i] ?? email })));
+    }
+  }
+  return holdColumns((item.data ?? {}) as Record<string, unknown>, fields, people);
+}

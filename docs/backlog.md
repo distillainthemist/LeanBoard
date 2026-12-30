@@ -79,7 +79,11 @@ alone; the owner's own words go in the version history only; 6 a rejected docume
 each document": fixed by hand in Word in the holding library, or sent back
 with the comments. The words are compared again after either, and the owner
 sees it again; the spec's one-writer rule changes in BOTH specs. THE WALK
-IS CLOSED. NEXT: the measurement above, before any screen.
+IS CLOSED. THE MEASUREMENT is built and nothing else is: Settings →
+Documents → "Template change" (`docs/templateProbe.ts`; the columns held
+and put back, `docs/columnSnapshot.ts`; the words of a Word file,
+`docs/docxText.ts`; UAT-DOC-166). To be run by Ben on dev; the design of
+the publish step waits for it.
 
 ## Released in v0.118.0 (2026-12-30)
 

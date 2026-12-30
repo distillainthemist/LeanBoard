@@ -617,6 +617,21 @@ export function restoreFileVersion(site: string, url: string, label: string): Pr
   );
 }
 
+/** A file found by its unique id: where it is and what it is called. */
+export async function fetchFileByUid(site: string, uid: string): Promise<{ url: string; name: string; error: string }> {
+  const r = await spRequest(site, "GET", `_api/web/GetFileById('${uid}')?$select=ServerRelativeUrl,Name`);
+  const d = (r.data ?? {}) as { ServerRelativeUrl?: unknown; Name?: unknown };
+  if (!r.ok || typeof d.ServerRelativeUrl !== "string") return { url: "", name: "", error: r.status || "The file was not found." };
+  return { url: d.ServerRelativeUrl, name: typeof d.Name === "string" ? d.Name : "", error: "" };
+}
+
+/** A file's unique id by its path ("" = unread): what its preview asks by. */
+export async function fetchFileUid(site: string, url: string): Promise<string> {
+  const r = await spRequest(site, "GET", `${filePath(url)}?$select=UniqueId`);
+  const v = ((r.data ?? {}) as { UniqueId?: unknown }).UniqueId;
+  return r.ok && typeof v === "string" ? v : "";
+}
+
 /** The list item behind a file — its id is what metadata writes
  *  address; the GUID rides along so a flag can follow the file (issue 23). */
 export function fetchFileItemId(site: string, url: string): Promise<SpResult> {

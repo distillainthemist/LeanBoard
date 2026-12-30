@@ -2815,6 +2815,22 @@ export async function renderDocsSettings(body: HTMLElement, ctx: Ctx): Promise<v
     })();
   });
 
+  // ---- a new template over a document (2026-12-30): what a design for
+  // moving documents to new templates must know first (docs/backlog.md)
+  body.appendChild(section("Template change"));
+  body.appendChild(
+    note(
+      "Copies a document, writes another Word file's content over the copy, reads which columns " +
+        "changed, puts them back and publishes it. The two documents you pick are only read. The copy is a " +
+        "PUBLISHED document until you press \"Remove the test files\": run it on the dev site."
+    )
+  );
+  const tplBox = el("div", "");
+  body.appendChild(tplBox);
+  void import("./templateProbe").then(({ mountTemplateProbe }) =>
+    mountTemplateProbe(tplBox, { site: app.siteUrl, libraries: exposed, docIdInternal: dictionary().columns.find((c) => c.role === "documentId")?.internal ?? "" })
+  );
+
   // ---- U0: the Dataverse file-column relay probe (doc-cards plan C) --
   // A different door than the carriages above: the SDK's own
   // uploadFileToRecord on ben_ltkupload.ben_file. Needs no site or

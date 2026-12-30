@@ -1802,3 +1802,14 @@ steps:
 2. Run the document health report.
 3. Change a property of it in LeanBoard, then run the report again.
 expected: step 2 "DMS Version does not match the version" names the first document and not the one never stamped; step 3 it is gone
+
+### UAT-DOC-166 — The template change test
+persona: superadmin
+modules: docs/templateProbe.ts docs/columnSnapshot.ts docs/docxText.ts docs/settingsTab.ts
+preconditions: the DEV site; an approved Word document with its people, dates and terms filled in; a second Word document on the new template whose people, dates and terms are DIFFERENT
+steps:
+1. Settings → Documents → Template change. Pick the first document, then the second. Press "Test template change".
+2. Read each line. Read the two previews.
+3. Press "Copy results", then "Remove the test files".
+4. Open the two documents that were picked.
+expected: step 1 the button waits for both documents and says which is missing; step 2 each line says what was tried and what SharePoint answered, and names any column the new file changed with its old and new value; the previews stand side by side; step 3 the results are on the clipboard and the test files are in the recycle bin; step 4 neither has a new version
