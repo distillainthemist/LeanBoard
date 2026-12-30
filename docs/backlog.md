@@ -1494,7 +1494,7 @@ The test round:
 
 | # | Test | Result |
 |---|---|---|
-| 1 | Home and an action, on a computer (UAT-ACT-034) | |
+| 1 | Home and an action, on a computer (UAT-ACT-034) | put to Ben 2026-12-31, on v0.118.0-37-g2d59f985 |
 | 2 | Cards (UAT-RIT-086) | |
 | 3 | A meeting's board and its setup (UAT-RIT-087) | |
 | 4 | Designing a board, and card settings (UAT-RIT-088) | |
