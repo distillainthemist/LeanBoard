@@ -69,9 +69,13 @@ conversion". So nothing runs in the background: opening the task reads the
 folder, a document is ready when its own two files are there (no waiting
 for the whole batch), and the controller checks the results and then sends
 them to the owners. NOT ANSWERED: whether IT has approved the models for
-these documents; owed before a real document goes through; 4 block or warn
-on Start revision (put to Ben 2026-12-30: warn); 5 what DMS
-Version says in the brackets; 6 rework rounds or fix by hand.
+these documents; owed before a real document goes through; 4 Start revision on a document in a task: DECIDED (Ben, 2026-12-30), "Warn, then
+let them go ahead": going on takes the document out of the task, and the
+controller sees why; it stays on its old template and can go in a later
+task. Before publishing, the live wording is compared with the copy that
+was converted, and a difference stops it; 5 what DMS Version says in the
+brackets (put to Ben 2026-12-30: words the controller types once for the task,
+the number alone if none); 6 rework rounds or fix by hand.
 
 ## Released in v0.118.0 (2026-12-30)
 
