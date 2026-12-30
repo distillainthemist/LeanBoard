@@ -73,9 +73,11 @@ these documents; owed before a real document goes through; 4 Start revision on a
 let them go ahead": going on takes the document out of the task, and the
 controller sees why; it stays on its old template and can go in a later
 task. Before publishing, the live wording is compared with the copy that
-was converted, and a difference stops it; 5 what DMS Version says in the
-brackets (put to Ben 2026-12-30: words the controller types once for the task,
-the number alone if none); 6 rework rounds or fix by hand.
+was converted, and a difference stops it; 5 what DMS Version says in the brackets: DECIDED (Ben, 2026-12-30), "The
+controller types it once for the whole task"; left blank, the number
+alone; the owner's own words go in the version history only; 6 rework
+rounds or fix by hand (put to Ben 2026-12-30: both, the controller chooses for
+each document).
 
 ## Released in v0.118.0 (2026-12-30)
 
