@@ -1459,6 +1459,24 @@ renames not reaching a meeting's settings.
 
 ## Open: help callouts (2026-12-17)
 
+**ASKED FOR (Ben, 2026-12-31): "build out the help overlays for all other parts
+of the app." The release of the template work is held meanwhile. WALK
+BEGUN, nothing built.** Sized from the code, callouts roughly: Home (My
+day, Cadence, Actions, the plan, raising an action) 45; meeting boards
+and setting one up 45; the cards' own screens, about 25 kinds, 110;
+Documents 120; Value drivers 25; designing a board (the composer, the
+card picker, the card settings) 45; Settings, 18 tabs, 90; UAT and
+Report an issue 10. About 490, beside the 223 there are. Stands from
+2026-12-17: a popup that asks one thing gets none, a shared piece is
+written once, the writing standard, Help in the top bar and "?" in a
+popup. To decide, one at a time: 1 how deep the cards go; 2 phones
+("revisit when callouts reach actions and documents"); 3 Settings; 4 the
+order and the test rounds.
+
+| # | Decision | |
+|---|---|---|
+| 1 | How deep the cards go | put to Ben 2026-12-31 |
+
 `help-callouts-plan-2026-12-17.md` — callouts on the live screen.
 Plan approved 2026-12-17; STAGES 0, 1 AND 2 (all of Priorities and
 Improvement: 267 callouts on ten surfaces) RELEASED in v0.108.0 the
