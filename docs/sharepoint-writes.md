@@ -105,9 +105,11 @@ library (content approval ON, require check-out ON, major + minor):
   steps "The number under a check-out". Measured on dev 2026-12-30 in a library
   of MAJOR versions only: 1.0 reads 2.0 while checked out. With minor
   versions on, the number written matched the register at a minor check-in
-  and at an approval (Ben, 2026-12-30, a standard on dev). After a MINOR check-in the
-  Approve road keeps the number; the forms road (`_ModerationStatus` = 0)
-  makes a new major, one ahead of the stamp.
+  and at an approval (Ben, 2026-12-30, a standard on dev). A version that
+  is published straight after must be checked in as a MAJOR one: Approve
+  takes only what is pending, a minor check-in is a draft, and the forms
+  road (`_ModerationStatus` = 0) that then publishes it makes a new major,
+  one ahead of the stamp (2.1, then 3.0; Ben's rename, 2026-12-30).
 
 ## Setting properties
 

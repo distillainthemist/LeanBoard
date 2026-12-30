@@ -2182,6 +2182,9 @@ conditional access all apply. The important roads:
   name without its extension), then checks in. The number is worked out
   from what the file reads WHILE CHECKED OUT, which counts the check-out
   (`nextVersion`; the write probe's "The number under a check-out"). A
+  step that publishes for readers says `publishes`: under content approval
+  its check-in is then a major version, so there is one version with its
+  comment, not a minor one and a second the publish makes. A
   refused stamp never stops the check-in: the person is told, and the
   health report lists the document (`stampDiffers`), as it does one
   checked in outside the app. An ingestion library's files are stamped

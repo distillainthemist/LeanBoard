@@ -737,7 +737,7 @@ export function openLifecycleCommand(opts: LifecycleRunOpts): void {
 
     status.textContent = "Checking in…";
     const cin = await timed(
-      checkInStamped({ site, listId: opts.listId, itemId: row.id, serverUrl: row.serverUrl, comment, words: note, major: command.major }),
+      checkInStamped({ site, listId: opts.listId, itemId: row.id, serverUrl: row.serverUrl, comment, words: note, major: command.major, publishes: READER_FACING_STAGES.has(command.to) }),
       "Check-in"
     );
     if (!cin.ok && !/not checked out/i.test(spErrorText(cin.status))) {
@@ -1234,7 +1234,7 @@ export function openMarkReviewed(opts: MarkReviewedOpts): void {
     status.textContent = "Checking in…";
     const extra = note.value.trim();
     const comment = extra !== "" ? `Periodic review — no changes — ${extra}` : "Periodic review — no changes";
-    const cin = await timed(checkInStamped({ site, listId: opts.listId, itemId: row.id, serverUrl: row.serverUrl, comment, words: extra, major: false }), "Check-in");
+    const cin = await timed(checkInStamped({ site, listId: opts.listId, itemId: row.id, serverUrl: row.serverUrl, comment, words: extra, major: false, publishes: true }), "Check-in");
     if (!cin.ok && !/not checked out/i.test(spErrorText(cin.status))) {
       return failIn("Check-in was refused", cin.status);
     }

@@ -462,7 +462,7 @@ export function openEditProperties(opts: EditPropertiesOpts): void {
     if (!heldByMe && comment !== null) {
       status.textContent = "Checking in…";
       const checkIn = (text: string, major: boolean) =>
-        checkInStamped({ site, listId: row.listId, itemId: row.id, serverUrl: row.serverUrl, comment: text, words: typedWords(text, PREFILLED), major });
+        checkInStamped({ site, listId: row.listId, itemId: row.id, serverUrl: row.serverUrl, comment: text, words: typedWords(text, PREFILLED), major, publishes: opts.readerFacingStage === true });
       let cin = await timed(
         checkIn(comment.value.trim(), false),
         "Check-in"

@@ -4101,8 +4101,8 @@
         "Do it again with a comment of your own.",
         "Open the version history."
        ],
-       "expected": "step 1 DMS Version reads the new number and \"(New step 4)\", the number the register shows; step 2 it reads the new whole number and \"(Annual review)\", without \"Approved by\"; step 3 the document shows the same words; step 4 the number alone; step 5 the number and your comment; step 6 each version keeps its full comment. Known: Word for the web shows the old value while EDITING, until the file is saved in desktop Word; its reading view and the PDF are right",
-       "hash": "071d468c",
+       "expected": "step 1 DMS Version reads the new number and \"(New step 4)\", the number the register shows; step 2 it reads the new whole number and \"(Annual review)\", without \"Approved by\"; step 3 the document shows the same words; step 4 the number alone, a whole number, the one the register shows; step 5 the next whole number and your comment; step 6 steps 4 and 5 made ONE version each, with its full comment. Known: Word for the web shows the old value while EDITING, until the file is saved in desktop Word; its reading view and the PDF are right",
+       "hash": "11d955fe",
        "changed": "2026-12-30"
       },
       {
@@ -4121,8 +4121,8 @@
         "Change a property and Save. Read the Title in SharePoint.",
         "Choose \"Rename…\", give a new name and a reason. Read the Title and DMS Version."
        ],
-       "expected": "step 1 neither is in the form: the app writes them; step 2 the Title is the file's name without its file type; step 3 the Title is the new name, and DMS Version is the new number with the reason in brackets",
-       "hash": "32e89aa9",
+       "expected": "step 1 neither is in the form: the app writes them; step 2 the Title is the file's name without its file type; step 3 the Title is the new name, and DMS Version is the new number with the reason in brackets, the number the register shows; the version history has one new version, not two",
+       "hash": "a924ca36",
        "changed": "2026-12-30"
       },
       {

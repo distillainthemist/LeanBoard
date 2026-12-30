@@ -524,7 +524,7 @@ export function openBulkChange(opts: BulkChangeOpts): void {
       const res = await rt(() => connectorPatchItem(site, d.listId, d.id, patch));
       if (!res.ok) return { error: await refused(b, "The term write was refused", res.status), warn: "" };
     }
-    const checkIn = (major: boolean) => rt(() => checkInStamped({ site, listId: d.listId, itemId: d.id, serverUrl: d.serverUrl, comment, words, major, quiet: true }));
+    const checkIn = (major: boolean) => rt(() => checkInStamped({ site, listId: d.listId, itemId: d.id, serverUrl: d.serverUrl, comment, words, major, publishes: p.readerFacing, quiet: true }));
     let cin = await checkIn(false);
     // a library with major versions only refuses a minor check-in; the
     // same check-in as a major is what it means there

@@ -4,6 +4,9 @@
 // refused (a library without the file approve door, a permission gap)
 // — it publishes too, but records a comment-less major (2026-10-26,
 // UAT DOC-031: "comments not captured").
+// Approve takes only a version that is PENDING, and a minor check-in is
+// a draft: a step that publishes checks in with `publishes`
+// (versionStamp.ts), which makes the version a major one (2026-12-30).
 import { spErrorText, validateItemErrors } from "./model";
 import { bothReasons } from "./publishState";
 import { approveFile, validateUpdateListItem } from "./sp";

@@ -15,7 +15,8 @@ THE FIVE DECISIONS MADE (below), BUILT 2026-12-30, in test. What the code showed
 
 - The number can be known before the check-in: a minor is X.(Y+1), a
   major (X+1).0, and an approved minor keeps its number (the Approve
-  road). The FORMS publish road records a new major, so it would move the
+  road). WRONG, found in test 3: Approve refuses a minor, see the
+  table. The FORMS publish road records a new major, so it would move the
   number after the stamp: `roleReassign.ts` and the fallback in
   `publish.ts` use it. NOT measured: what the label reads while a file is
   already checked out (a revision stays checked out).
@@ -70,7 +71,7 @@ column has its use. The use is chosen by hand in Settings.
 |---|---|---|
 | 1 | The column's use, and the write test's two number lines | run 2026-12-30: both lines failed, and the TEST was wrong, not the rule. It took the library to keep minor versions; the one Ben ran it on keeps major ones only (1.0, then 2.0 while checked out), where the app's own check-in reads the setting and gives 1.0 and 2.0. Test corrected. It does show the check-out is counted. With minor versions on: measured by test 2 |
 | 2 | A revision to approval (UAT-DOC-163) | Passed (Ben, 2026-12-30): "both match", the minor check-in and the approval, against the register's version. So the number is right in a library with minor versions on, which test 1 could not measure |
-| 3 | Properties, rename, Title (UAT-DOC-163, UAT-DOC-164) | put to Ben 2026-12-30 |
+| 3 | Properties, rename, Title (UAT-DOC-163, UAT-DOC-164) | FAILED 2026-12-30 on the rename: Title right, DMS Version 2.1 where SharePoint made 3.0. Approve takes only a pending version and a minor check-in is a draft, so the publish fell to the forms road, which makes a new major with no comment. Nine steps did it (properties, rename, date, bulk change, person replaced, reviewed, superseded, obsolete, reinstated). Fixed: a step that publishes checks in as a major (`publishes`) |
 | 4 | The health report (UAT-DOC-165) | open |
 
 ## Released in v0.117.0 (2026-12-30)

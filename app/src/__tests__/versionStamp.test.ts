@@ -12,6 +12,8 @@ const h = vi.hoisted(() => ({
   libType: "standard",
   column: true,
   told: 0,
+  minors: true,
+  moderated: true,
 }));
 
 vi.mock("../docs/docsStore", () => ({
@@ -22,7 +24,7 @@ vi.mock("../docs/docsStore", () => ({
 vi.mock("../prompts", () => ({ promptConfirm: async () => ((h.told += 1), true) }));
 vi.mock("../docs/sp", () => ({
   fetchFileStamp: async () => ({ label: h.label, name: "Crane.SOP v2.docx", error: "" }),
-  fetchListRules: async () => ({ ok: true, status: "", data: { EnableVersioning: true, EnableMinorVersions: true } }),
+  fetchListRules: async () => ({ ok: true, status: "", data: { EnableVersioning: true, EnableMinorVersions: h.minors, EnableModeration: h.moderated } }),
   validateUpdateListItem: async (_s: string, _l: string, _i: number, values: { FieldName: string; FieldValue: string }[]) => {
     h.calls.push("write");
     h.writes.push(values);
@@ -84,7 +86,7 @@ describe("what is written", () => {
 
 describe("the check-in", () => {
   beforeEach(() => {
-    Object.assign(h, { calls: [], writes: [], label: "3.1", refuse: "", libType: "standard", column: true, told: 0 });
+    Object.assign(h, { calls: [], writes: [], label: "3.1", refuse: "", libType: "standard", column: true, told: 0, minors: true, moderated: true });
   });
   it("writes both, then checks in with the whole comment", async () => {
     const r = await checkInStamped({ ...target, major: true });
@@ -113,6 +115,27 @@ describe("the check-in", () => {
     h.calls = [];
     await checkInStamped({ ...target, major: false });
     expect(h.calls).toEqual(["in:Approved by Ann — Annual review:false"]);
+  });
+  it("a version published straight after is a major one, where a minor would be a draft", async () => {
+    // each library's rules are asked once: a site of its own for each
+    const land = async (site: string, over: Partial<typeof h>, publishes: boolean) => {
+      Object.assign(h, { minors: true, moderated: true, writes: [], calls: [], label: "2.1" }, over);
+      await checkInStamped({ ...target, site, words: "Clearer name", major: false, publishes });
+      return [h.writes[0][1].FieldValue, h.calls[h.calls.length - 1].split(":").pop()];
+    };
+    // Ben's rename: 2.0 published, stamped 2.1, and SharePoint made 3.0
+    expect(await land("https://a.test", {}, true)).toEqual(["3.0 (Clearer name)", "true"]);
+    expect(await land("https://b.test", {}, false)).toEqual(["2.1 (Clearer name)", "false"]);
+    expect(await land("https://c.test", { moderated: false }, true)).toEqual(["2.1 (Clearer name)", "false"]);
+    expect(await land("https://d.test", { minors: false, label: "3.0" }, true)).toEqual(["3.0 (Clearer name)", "false"]);
+  });
+  it("every step that publishes says so at its check-in", () => {
+    const files = import.meta.glob("../docs/*.ts", { query: "?raw", import: "default", eager: true }) as Record<string, string>;
+    const silent = Object.entries(files)
+      .filter(([, text]) => /\bcheckInStamped\(/.test(text) && /\bpublishReaderFacing\(/.test(text) && !/\bpublishes: /.test(text))
+      .map(([f]) => f.split("/").pop());
+    // a new record is checked in as a major version already
+    expect(silent).toEqual(["addDocument.ts"]);
   });
   it("is the only check-in there is", () => {
     const files = import.meta.glob("../**/*.ts", { query: "?raw", import: "default", eager: true }) as Record<string, string>;

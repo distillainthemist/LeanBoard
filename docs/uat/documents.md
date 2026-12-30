@@ -1781,7 +1781,7 @@ steps:
 4. Choose "Edit properties…", change one, leave the comment as it opens, and Save.
 5. Do it again with a comment of your own.
 6. Open the version history.
-expected: step 1 DMS Version reads the new number and "(New step 4)", the number the register shows; step 2 it reads the new whole number and "(Annual review)", without "Approved by"; step 3 the document shows the same words; step 4 the number alone; step 5 the number and your comment; step 6 each version keeps its full comment. Known: Word for the web shows the old value while EDITING, until the file is saved in desktop Word; its reading view and the PDF are right
+expected: step 1 DMS Version reads the new number and "(New step 4)", the number the register shows; step 2 it reads the new whole number and "(Annual review)", without "Approved by"; step 3 the document shows the same words; step 4 the number alone, a whole number, the one the register shows; step 5 the next whole number and your comment; step 6 steps 4 and 5 made ONE version each, with its full comment. Known: Word for the web shows the old value while EDITING, until the file is saved in desktop Word; its reading view and the PDF are right
 
 ### UAT-DOC-164 — The Title is the file's name
 persona: controller
@@ -1791,7 +1791,7 @@ steps:
 1. Open "Edit properties…". Look for Title and for DMS Version.
 2. Change a property and Save. Read the Title in SharePoint.
 3. Choose "Rename…", give a new name and a reason. Read the Title and DMS Version.
-expected: step 1 neither is in the form: the app writes them; step 2 the Title is the file's name without its file type; step 3 the Title is the new name, and DMS Version is the new number with the reason in brackets
+expected: step 1 neither is in the form: the app writes them; step 2 the Title is the file's name without its file type; step 3 the Title is the new name, and DMS Version is the new number with the reason in brackets, the number the register shows; the version history has one new version, not two
 
 ### UAT-DOC-165 — A document whose stamp is not its version is listed
 persona: controller

@@ -70,7 +70,7 @@ async function recordVersion(o: {
     if (!res.ok || errs.length > 0) return { error: await refused(b, "The write was refused", errs.map((x) => `${x.field}: ${x.message}`).join("; ") || res.status), pending: false };
   }
   o.say("Checking in…");
-  const checkIn = (major: boolean) => timed(checkInStamped({ site: o.site, listId: o.listId, itemId: o.itemId, serverUrl: o.serverUrl, comment: o.comment, words: o.words, major }), "Check-in");
+  const checkIn = (major: boolean) => timed(checkInStamped({ site: o.site, listId: o.listId, itemId: o.itemId, serverUrl: o.serverUrl, comment: o.comment, words: o.words, major, publishes: o.readerFacing }), "Check-in");
   let cin = await checkIn(false);
   if (!cin.ok && /minor/i.test(spErrorText(cin.status))) cin = await checkIn(true);
   if (!cin.ok && !/not checked out/i.test(spErrorText(cin.status))) return { error: await refused(b, "Check-in was refused", cin.status), pending: false };

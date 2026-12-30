@@ -18,17 +18,36 @@ type FormValue = { FieldName: string; FieldValue: string };
 
 /** The stamp gives up after this long, and the check-in goes on. */
 const STAMP_MS = 12_000;
+/** So does the question whether the version is to be a major one. */
+const RULES_MS = 6_000;
 
-/** Does the library count versions, and minor ones? Asked once a sitting. */
-const rules = new Map<string, Promise<{ versions: boolean; minors: boolean }>>();
-function rulesOf(site: string, listId: string): Promise<{ versions: boolean; minors: boolean }> {
+/** Wait for `p`, but no longer than `ms`. */
+async function inTime<T>(p: Promise<T>, ms: number, late: T): Promise<T> {
+  let clock: ReturnType<typeof setTimeout> | undefined;
+  const end = new Promise<T>((resolve) => {
+    clock = setTimeout(() => resolve(late), ms);
+  });
+  const r = await Promise.race([p, end]);
+  clearTimeout(clock);
+  return r;
+}
+
+/** Does the library count versions, and minor ones, and is a version
+ *  hidden from readers until it is approved? Asked once a sitting. */
+interface LibraryRules {
+  versions: boolean;
+  minors: boolean;
+  moderated: boolean;
+}
+const rules = new Map<string, Promise<LibraryRules>>();
+function rulesOf(site: string, listId: string): Promise<LibraryRules> {
   const key = `${site}|${listId}`.toLowerCase();
   let hit = rules.get(key);
   if (hit === undefined) {
     hit = fetchListRules(site, listId).then((r) => {
       if (!r.ok) throw new Error(spErrorText(r.status));
-      const d = (r.data ?? {}) as { EnableVersioning?: unknown; EnableMinorVersions?: unknown };
-      return { versions: d.EnableVersioning === true, minors: d.EnableMinorVersions === true };
+      const d = (r.data ?? {}) as { EnableVersioning?: unknown; EnableMinorVersions?: unknown; EnableModeration?: unknown };
+      return { versions: d.EnableVersioning === true, minors: d.EnableMinorVersions === true, moderated: d.EnableModeration === true };
     });
     hit.catch(() => rules.delete(key));
     rules.set(key, hit);
@@ -99,14 +118,32 @@ export interface CheckInResult extends SpResult {
 }
 
 /** Stamp, then check in. `quiet`: a road over many documents says the
- *  refusal itself (`stamp`); any other road's person is told here. */
-export async function checkInStamped(o: StampTarget & { itemId: number; comment: string; quiet?: boolean }): Promise<CheckInResult> {
-  let clock: ReturnType<typeof setTimeout> | undefined;
-  const late = new Promise<string>((resolve) => {
-    clock = setTimeout(() => resolve("SharePoint did not answer in time."), STAMP_MS);
-  });
-  const stamp = await Promise.race([writeStamp(o).catch((e: unknown) => spErrorText(e instanceof Error ? e.message : String(e))), late]);
-  clearTimeout(clock);
+ *  refusal itself (`stamp`); any other road's person is told here.
+ *
+ *  `publishes`: the step publishes this version for readers straight
+ *  after (`publishReaderFacing`). Under content approval it is then a
+ *  MAJOR one from the start. SharePoint approves only what is pending,
+ *  and a minor check-in is a draft: the publish fell to the forms
+ *  engine, which made a second version, 3.0 after 2.1, with no comment
+ *  and the stamp of the first (Ben's rename, 2026-12-30). */
+export async function checkInStamped(input: StampTarget & { itemId: number; comment: string; quiet?: boolean; publishes?: boolean }): Promise<CheckInResult> {
+  const asMajor =
+    !input.major &&
+    input.publishes === true &&
+    (await inTime(
+      rulesOf(input.site, input.listId).then(
+        (r) => r.moderated && r.minors,
+        () => false
+      ),
+      RULES_MS,
+      false
+    ));
+  const o = { ...input, major: input.major || asMajor };
+  const stamp = await inTime(
+    writeStamp(o).catch((e: unknown) => spErrorText(e instanceof Error ? e.message : String(e))),
+    STAMP_MS,
+    "SharePoint did not answer in time."
+  );
   const res = await checkInFile(o.site, o.serverUrl, o.comment, o.major);
   if (res.ok && stamp !== "" && o.quiet !== true) void tellNotStamped(o.serverUrl, stamp);
   return { ...res, stamp };

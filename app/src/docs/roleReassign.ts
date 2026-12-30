@@ -224,12 +224,9 @@ export function openReplacePerson(opts: {
       return `write refused: ${(errs.map((x) => `${x.field}: ${x.message}`).join("; ") || spErrorText(res.status)).slice(0, 160)} (left checked out)`;
     }
     const comment = `Role reassigned: ${from} → ${dest.email}`;
-    const cin = await checkInStamped({ site: opts.site, listId: d.listId, itemId: d.itemId, serverUrl: d.serverUrl, comment, words: "", major: false, quiet: true });
+    const cin = await checkInStamped({ site: opts.site, listId: d.listId, itemId: d.itemId, serverUrl: d.serverUrl, comment, words: "", major: false, publishes: d.readerFacing, quiet: true });
     if (!cin.ok && !/not checked out/i.test(spErrorText(cin.status))) return `check-in refused: ${spErrorText(cin.status).slice(0, 120)}`;
     if (d.readerFacing && (await moderated(d.listId))) {
-      // the Approve road every other step takes: the forms engine made a
-      // second, major version with no comment, and the number just
-      // stamped was then one behind (2026-12-30)
       const pub = await publishReaderFacing(opts.site, d.listId, d.itemId, d.serverUrl, comment);
       if (!pub.ok) return `replaced, but the publish was refused — it awaits content approval (${pub.status.slice(0, 160)})`;
     }

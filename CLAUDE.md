@@ -818,7 +818,8 @@ workflow (the asset is replaced) and import again.
     version (decision 1), never the app's own text and never an earlier
     version's words; Title is ALWAYS the file's name without its
     extension, so no form offers it. A refused stamp never stops a
-    check-in. `versionStamp.test.ts` scans for another road.
+    check-in. A step that then publishes passes `publishes`, or the
+    publish makes a second version, one ahead of the stamp. `versionStamp.test.ts` scans for another road.
   - **The field interface and links.** `app/src/docs/fieldUi/`:
     `model.ts` is pure and a definition is self-contained, so the page
     reads ONE row before its list; `page.ts` runs over a `FieldSource`
