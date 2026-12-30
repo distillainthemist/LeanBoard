@@ -166,8 +166,8 @@ The test round (UAT-DOC-167 to 174), after Ben's two SharePoint steps
 |---|---|---|
 | 0 | The library and the three columns are there | done by Ben 2026-12-30; the menu item appears |
 | 1 | A task is made (UAT-DOC-167) | PASSED (Ben, 2026-12-30): the documents and the folder as expected |
-| 2 | What came back is compared (UAT-DOC-168) | put to Ben 2026-12-30, converted by hand |
-| 3 | The owner accepts (UAT-DOC-169) | |
+| 2 | What came back is compared (UAT-DOC-168) | PASSED (Ben, 2026-12-30), converted by hand. He first reported no "Check again", then found it: it is a small link at the foot of the side by side screen, away from the wording it refreshes. Not changed; whether to make it a button beside the wording is to be put to him after the round |
+| 3 | The owner accepts (UAT-DOC-169) | put to Ben 2026-12-30 |
 | 4 | Not accepted: by hand, and another round (UAT-DOC-170) | |
 | 5 | A controller for the owner, and Approve again (UAT-DOC-171) | |
 | 6 | Start revision, and a changed wording (UAT-DOC-172) | |
