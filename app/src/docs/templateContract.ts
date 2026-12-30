@@ -131,9 +131,6 @@ export const requestJson = (o: { taskNo: string; round: number; at: string; by: 
     2
   );
 
-export const cancelledJson = (o: { taskNo: string; at: string; by: Named }): string =>
-  JSON.stringify({ schemaVersion: CONTRACT_VERSION, taskId: o.taskNo, cancelledUtc: o.at, cancelledBy: { name: o.by.name, email: o.by.email } }, null, 2);
-
 export interface ReadResult {
   result: ConverterResult | null;
   /** Its answers to the comments it was sent, by comment id. */

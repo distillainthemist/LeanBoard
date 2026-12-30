@@ -1826,7 +1826,9 @@ Key concepts (details: [leanboard-standard-documents-plan.md](leanboard-standard
   name) and `ben_ltktemplatedoc` (one a document, key task/docKey, found by
   the file's id). The files wait in a library of type "holding", never in
   the register: everyone reads, controllers edit. NOTHING RUNS IN THE
-  BACKGROUND: opening a task reads its folder. States and what may follow
+  BACKGROUND: opening a task reads its folder, and a task stays open until a
+  controller ends it (`endTask`: the folder to the recycle bin, what is
+  not published left on its old template). States and what may follow
   what: `docs/templateTaskModel.ts` (`canMove`; every move goes through
   `moveTemplateDoc`, which asks the row as it stands). The work:
   `docs/templateRun.ts`. LeanBoard compares the wording ITSELF

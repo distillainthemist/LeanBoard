@@ -49,7 +49,7 @@ export function openTemplateTaskList(ctx: TemplateCtx): void {
       clear(body);
       const row = (t: TemplateTask): HTMLElement =>
         taskRowEl({
-          pill: t.status === "closed" ? tonePill("✓ Closed", "green") : t.status === "cancelled" ? tonePill("Cancelled", "neutral") : tonePill(t.status === "preparing" ? "◌ Not finished" : "● Open", "amber"),
+          pill: t.status === "closed" ? tonePill("✓ Ended", "green") : t.status === "cancelled" ? tonePill("Cancelled", "neutral") : tonePill(t.status === "preparing" ? "◌ Not finished" : docs.some((d) => d.taskNo === t.no) ? "● Open" : "◐ Ready to end", "amber"),
           name: t.name,
           meta: [t.no, `${t.template.name} v${t.template.version}`, countWords(docs.filter((d) => d.taskNo === t.no)), t.closedAt !== "" ? `ended ${formatWhen(t.closedAt)}` : ""].filter((x) => x !== "").join(" · "),
           onOpen: () => {

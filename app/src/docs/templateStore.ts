@@ -17,6 +17,10 @@ const anyOf = (states: TemplateDocStatus[]): string => `(${states.map((s) => eq(
 export async function listTemplateTasks(site: string): Promise<TemplateTask[]> {
   return (await allWhere(getTasks, eq("ben_siteurl", site), undefined, ["ben_taskno desc"])).map(taskFromRow);
 }
+/** The tasks nobody has ended yet, by number: for the count only. */
+export async function listOpenTaskNos(site: string): Promise<string[]> {
+  return (await allWhere(getTasks, `${eq("ben_siteurl", site)} and ${eq("ben_status", "open")}`, ["ben_taskno"])).map((r) => r.ben_taskno ?? "");
+}
 /** Every number ever given, whatever the site: a number is never used twice. */
 export async function listTaskNos(): Promise<string[]> {
   return (await allWhere(getTasks, undefined, ["ben_taskno"])).map((r) => r.ben_taskno ?? "");

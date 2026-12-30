@@ -19,7 +19,7 @@ import { spErrorText } from "./model";
 import { DocRow, VERSION_FIELD, buildRenderViewXml, formatWhen } from "./rows";
 import { TaskAction, taskGroupHeader, taskRowEl } from "./taskRows";
 import { converterWarnings } from "./templateContract";
-import { cancelTask, cannotSend, checkAgain, discardSetUp, lookForResults, removeDoc, removeFiles, sendBack, sendToOwner, setUpTask, settlePublish } from "./templateRun";
+import { cannotEnd, cannotSend, checkAgain, discardSetUp, endTask, lookForResults, removeDoc, sendBack, sendToOwner, setUpTask, settlePublish } from "./templateRun";
 import { templateColumns } from "./templateStamp";
 import { getTemplateTask, listActiveDocs, listTaskDocs } from "./templateStore";
 import { DOC_WORDS, Named, TASK_CAP, TemplateDoc, TemplateRef, TemplateTask, countWords, isActive, notEligible, publishStalled, templateState } from "./templateTaskModel";
@@ -485,10 +485,28 @@ export function openTemplateTask(ctx: TemplateCtx, given: TemplateTask, made?: {
     return [];
   };
 
+  const askToEnd = async (): Promise<void> => {
+    const why = cannotEnd(docs);
+    if (why !== "") return say(why, true);
+    const left = docs.filter(isActive);
+    const half = left.filter((d) => d.status === "failed").length;
+    const ok = await promptConfirm({
+      title: `End the task “${task.name}”?`,
+      note: [
+        left.length > half ? `${plural(left.length - half, "document")} not published ${left.length - half === 1 ? "stays" : "stay"} on the present template.` : "",
+        half > 0 ? `${plural(half, "document")} ${half === 1 ? "is" : "are"} checked in but not published to readers: publish ${half === 1 ? "it" : "them"} from here first, or from the register afterwards.` : "",
+        `The folder ${task.no}, with the copies and the converter's files, goes to SharePoint's recycle bin. Published documents stay as they are, and the task keeps its history.`,
+      ].filter((x) => x !== "").join(" "),
+      confirmLabel: "End task",
+      danger: left.length > 0,
+    });
+    if (ok && !dead) await run("Ending the task…", async () => { await endTask(task.no, me()); return "The task is ended."; });
+  };
+
   const paint = () => {
     const at = body.scrollTop;
     clear(titleRow);
-    const chip = { preparing: ["◌ Not finished", "amber"], open: ["● Open", "amber"], closed: ["✓ Closed", "green"], cancelled: ["Cancelled", "neutral"] } as const;
+    const chip = { preparing: ["◌ Not finished", "amber"], open: [docs.length > 0 && !docs.some(isActive) ? "◐ Ready to end" : "● Open", "amber"], closed: ["✓ Ended", "green"], cancelled: ["Cancelled", "neutral"] } as const;
     titleRow.append(el("div", "app-docs-viewdocname", task.name), tonePill(chip[task.status][0], chip[task.status][1]));
     meta.textContent = [task.no, `to ${task.template.name} v${task.template.version}`, `made by ${task.createdByName || task.createdByEmail} ${formatWhen(task.createdAt)}`, countWords(docs)].filter((x) => x !== "").join(" · ");
     clear(bar);
@@ -518,28 +536,18 @@ export function openTemplateTask(ctx: TemplateCtx, given: TemplateTask, made?: {
     link.href = `${new URL(task.site).origin}${encodeURI(task.folder)}`;
     link.target = "_blank";
     link.rel = "noopener";
-    if (task.status !== "preparing") bar.appendChild(link);
+    if (task.status === "open") {
+      bar.appendChild(link);
+      // a button on show, the main one once nothing is left to do
+      const end = btn("End task…", active.length === 0 ? "app-btn app-btn-primary" : "app-btn");
+      end.disabled = busy;
+      end.title = "The folder goes to the recycle bin, and the task keeps its history";
+      end.addEventListener("click", () => void askToEnd());
+      bar.appendChild(end);
+    }
 
     const items: { label: string; onClick: () => void }[] = [];
     if (task.log.length > 0) items.push({ label: "History", onClick: () => showLog() });
-    if (task.status === "open" && active.length > 0)
-      items.push({
-        label: "Cancel the task…",
-        onClick: () => {
-          void promptConfirm({ title: `Cancel ${task.no}?`, note: `${plural(active.length, "document")} not published yet ${active.length === 1 ? "stays" : "stay"} on the present template, and the converter is told to stop. What is published stays published.`, confirmLabel: "Cancel the task", danger: true }).then((ok) => {
-            if (ok) void run("Cancelling…", async () => { await cancelTask(task, docs, me()); return "The task is cancelled."; });
-          });
-        },
-      });
-    if (task.status === "closed" || task.status === "cancelled")
-      items.push({
-        label: "Remove the task's files…",
-        onClick: () => {
-          void promptConfirm({ title: "Remove the task's files?", note: `The folder ${task.no}, with the copies, the converter's files and its instructions, goes to SharePoint's recycle bin. The documents, and this record of the task, stay.`, confirmLabel: "Remove", danger: true }).then((ok) => {
-            if (ok) void run("Removing…", async () => { const r = await removeFiles(task); if (!r.ok) throw new Error(spErrorText(r.status)); return "The task's files are in the recycle bin."; });
-          });
-        },
-      });
     if (items.length > 0 && !busy) renderKebab(menuAt, items);
 
     clear(body);

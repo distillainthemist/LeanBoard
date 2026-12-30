@@ -25,6 +25,7 @@ files, `templateTaskModel.ts` holds the paths.
 | 8 | A round follows the last one | Several rounds may be open at once, each with its own documents. A document's round is the one in the newest `request.json` that names it | Rejected documents go back while others are still out |
 | 9 | `previews/` holds PDFs | There is no such folder | LeanBoard shows SharePoint's own PDF of each file |
 | 10 | The columns in the file matter | The column values inside the returned file do not matter. LeanBoard writes the document's own over them: when it finds the file with its result, again on going to its owner if one has changed, and when it is published. So the file in `output/` is changed by LeanBoard after the converter has left it | Measured: a file's own values overwrite the document's |
+| 11 | `cancelled.json` stops the work | There is no such file. A controller ends the task and its whole folder goes. **Before each document, the converter checks that the task's `manifest.json` is still there; gone, it stops and writes nothing more, and makes no folder** | One "End task", as an ingestion task has (Ben, 2026-12-31) |
 
 ## What LeanBoard checks for itself
 

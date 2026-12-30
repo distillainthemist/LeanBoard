@@ -67,6 +67,7 @@ vi.mock("../docs/sp", () => ({
   fetchListRules: async () => ok({ EnableModeration: true, EnableMinorVersions: true }),
   createFolder: async (_s: string, p: string) => (can("folder") ? (h.folders.add(p), ok()) : no("no folder")),
   recycleFolder: async (_s: string, p: string) => {
+    if (h.refuse.has("lock")) return no(LOCK);
     for (const k of [...files.keys()]) if (k.startsWith(p.toLowerCase())) files.delete(k);
     h.folders = new Set([...h.folders].filter((f) => !f.startsWith(p)));
     return ok();
@@ -299,7 +300,7 @@ describe("to the owner and out", () => {
     expect(sent).toMatchObject({ status: "withOwner", owners: [ANN] });
     expect(note).toBe("");
   });
-  it("accepted: the same record, every detail as it was, one version, the template recorded, the task closed", async () => {
+  it("accepted: the same record, every detail as it was, one version, the template recorded; the task waits to be ended", async () => {
     const { sent, live } = await toOwner();
     const { id, uid } = live;
     const r = await accept(sent);
@@ -307,7 +308,7 @@ describe("to the owner and out", () => {
     expect([live.id, live.uid, live.out, live.pending]).toEqual([id, uid, false, false]);
     expect(live.item).toMatchObject({ Title: "Crane", Notes: "ours", Review: "2027", OwnerId: 3, DMSVersion: "4.0 (New template)", TID: "tpl-1", TName: "Procedure", TVer: "2.0" });
     expect(live.comment).toContain("(MOD-000001). Accepted by Ann.");
-    expect(task1().status).toBe("closed");
+    expect(task1().status).toBe("open");
     // a second press finds it done
     await expect(accept(sent)).rejects.toThrow("already published");
   });
@@ -411,11 +412,26 @@ describe("rejected", () => {
     await expect(sendBack(task, [no1], [no1], CON)).rejects.toThrow("start signal");
     expect(row(no1.rowId)).toMatchObject({ status: "rejected", round: 1 });
   });
-  it("a cancelled task tells the converter and frees its documents", async () => {
+});
+
+describe("ending a task", () => {
+  it("frees what is not published, clears the folder and keeps the history", async () => {
     const { task, sent } = await toOwner();
-    const { cancelTask } = await run();
-    await cancelTask(task, [sent], CON);
-    expect(at(`${task.folder}/cancelled.json`)).toBeDefined();
-    expect([row(sent.rowId).status, task1().status]).toEqual(["removed", "cancelled"]);
+    const { endTask } = await run();
+    await endTask(task.no, CON);
+    expect([row(sent.rowId).status, row(sent.rowId).reason, task1().status]).toEqual(["removed", "The task was ended by Con.", "closed"]);
+    expect([...files.keys()].some((k) => k.includes("mod-000001"))).toBe(false);
+    expect(task1().log[task1().log.length - 1]).toMatchObject({ by: "Con", what: "Task ended: 1 with the owner" });
+    await expect(endTask(task.no, CON)).rejects.toThrow("ended already");
+  });
+  it("not while a document is being published, and not when the folder will not go", async () => {
+    const { task, sent } = await toOwner();
+    const { endTask } = await run();
+    row(sent.rowId).status = "publishing";
+    await expect(endTask(task.no, CON)).rejects.toThrow("being published");
+    row(sent.rowId).status = "withOwner";
+    h.refuse.add("lock");
+    await expect(endTask(task.no, CON)).rejects.toThrow("open in Word");
+    expect([row(sent.rowId).status, task1().status]).toEqual(["withOwner", "open"]);
   });
 });

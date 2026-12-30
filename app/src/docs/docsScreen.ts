@@ -1837,14 +1837,15 @@ export function mountDocs(
       ingestBtn.classList.toggle("app-docs-actionneeded-hot", own > 0);
     };
     // documents moving to a new template (2026-12-30): a controller's own
-    // button, on show while any is under way, counting what waits for them
+    // button, on show while any is under way, counting what waits for
+    // them: a task with nothing left waits to be ended (Ben, 2026-12-31)
     const templateBtn = el("button", "app-btn app-docs-actionneeded app-docs-ingestbtn", "Template tasks") as HTMLButtonElement;
     templateBtn.title = "Documents being moved to a new template";
     templateBtn.style.display = "none";
-    const paintTemplateBtn = (docs: TemplateDoc[]) => {
-      const n = docs.filter(waitsForController).length;
+    const paintTemplateBtn = (docs: TemplateDoc[], toEnd: number) => {
+      const n = docs.filter(waitsForController).length + toEnd;
       templateBtn.textContent = n > 0 ? `Template tasks · ${n}` : "Template tasks";
-      templateBtn.style.display = docs.length > 0 ? "" : "none";
+      templateBtn.style.display = docs.length + toEnd > 0 ? "" : "none";
       templateBtn.classList.toggle("app-docs-actionneeded-hot", n > 0);
     };
     const templateCtx = (holding: DocLibrary) => ({
@@ -2000,6 +2001,8 @@ export function mountDocs(
        *  accepted, and, for a controller, every one under way. */
       newTemplate: TemplateDoc[];
       moving: TemplateDoc[];
+      /** Template tasks with nothing left but to be ended. */
+      movedToEnd: number;
     }
     /** "Near" for a review date: due within this many days counts. */
     const REVIEW_HORIZON_DAYS = 30;
@@ -2018,6 +2021,7 @@ export function mountDocs(
         flagged: [],
         newTemplate: [],
         moving: [],
+        movedToEnd: 0,
       };
       const nameOf = (l: DocLibrary) => l.config.title || l.name;
       /** every column the opened overlay's gates and chips lean on — a
@@ -2111,11 +2115,13 @@ export function mountDocs(
         jobs.push(
           (async () => {
             try {
-              const { listActiveDocs } = await import("./templateStore");
-              const all = (await listActiveDocs(app.siteUrl)).filter((d) => !isUatHidden(d.listId));
+              const { listActiveDocs, listOpenTaskNos } = await import("./templateStore");
+              const every = await listActiveDocs(app.siteUrl);
+              const all = every.filter((d) => !isUatHidden(d.listId));
               await adminReady;
               out.newTemplate = asUser() ? [] : waitsForMe(all, myEmail);
               out.moving = docAdmin() ? all : [];
+              if (docAdmin()) out.movedToEnd = (await listOpenTaskNos(app.siteUrl)).filter((no) => !every.some((d) => d.taskNo === no)).length;
             } catch {
               /* the table unreadable = no rows, never a broken panel */
             }
@@ -2378,7 +2384,7 @@ export function mountDocs(
         tasksHeld = t;
         paintTasksBadge(taskCount(t));
         paintIngestBtn(t.ingestion, t.ingestionClosed);
-        paintTemplateBtn(t.moving);
+        paintTemplateBtn(t.moving, t.movedToEnd);
       });
     };
     // (the first count is fired from the mount tail, once the status

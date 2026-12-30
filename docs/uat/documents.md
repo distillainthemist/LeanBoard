@@ -1891,9 +1891,10 @@ expected: step 1 the first document is under "On an older version" only, the sec
 ### UAT-DOC-174 — Ending a task
 persona: controller
 modules: docs/templateScreen.ts docs/templateRun.ts docs/templateTaskList.ts
-preconditions: a task with documents not yet published; a task whose documents are all published or taken out
+preconditions: a task with documents not yet published; a task whose documents are all published or removed
 steps:
-1. Open the first task. Press ⋮, "Cancel the task…", and confirm.
-2. Press ⋮ in Documents, then "Template tasks…". Open the second task under Finished.
-3. Press ⋮, "Remove the task's files…", and confirm.
-expected: step 1 what is not published is taken out and cancelled.json is in the folder; step 2 it closed by itself; step 3 the folder is in SharePoint's recycle bin, and the task and its history can still be read
+1. Documents: read the "Template tasks" button, press it, and open the second task.
+2. Press "End task…". Read the question and press "End task".
+3. Open the first task and end it the same way.
+4. Press ⋮ in Documents, then "Template tasks…". Open an ended task, then ⋮, "History".
+expected: step 1 the task has not ended by itself: it is counted on the button and reads "Ready to end"; step 2 the folder is in SharePoint's recycle bin and the published documents are as they were; step 3 the question says how many documents stay on the present template, and they are under "Removed", with who ended the task; step 4 both are under Finished, and the history says who ended it and how it stood

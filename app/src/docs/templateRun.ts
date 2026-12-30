@@ -40,7 +40,7 @@ import {
   recycleFolder,
   undoCheckOut,
 } from "./sp";
-import { ManifestColumn, ManifestDoc, cancelledJson, followingMajor, manifestColumn, manifestDoc, manifestJson, readResult, requestJson, templateFile } from "./templateContract";
+import { ManifestColumn, ManifestDoc, followingMajor, manifestColumn, manifestDoc, manifestJson, readResult, requestJson, templateFile } from "./templateContract";
 import { templateColumns, templateWrites } from "./templateStamp";
 import { alreadyWords, createTemplateDoc, createTemplateTask, deleteTemplateDoc, deleteTemplateTask, getTemplateDoc, getTemplateTask, listTaskDocs, listTaskNos, logTemplateTask, moveTemplateDoc, saveTemplateDoc, saveTemplateTask } from "./templateStore";
 import {
@@ -52,6 +52,7 @@ import {
   TemplateTask,
   canMove,
   docKey,
+  countWords,
   isActive,
   nextRound,
   nextTaskNo,
@@ -452,33 +453,32 @@ export async function sendBack(task: TemplateTask, docs: TemplateDoc[], all: Tem
 export async function removeDoc(doc: TemplateDoc, reason: string, by: string): Promise<TemplateDoc> {
   const next = await moveTemplateDoc(doc.rowId, "removed", { reason });
   await logTemplateTask(doc.taskNo, by, `Removed ${doc.name}: ${reason}`).catch(() => undefined);
-  await closeIfDone(doc.taskNo).catch(() => undefined);
   return next;
 }
 
-/** A task with nothing left to do closes itself. */
-export async function closeIfDone(no: string): Promise<boolean> {
+/** Why a task cannot be ended; "" = it can. */
+export function cannotEnd(docs: TemplateDoc[]): string {
+  const d = docs.find((x) => x.status === "publishing");
+  return d === undefined ? "" : `“${d.name}” is being published. Wait for it, or press "Finish publishing" if it has stopped.`;
+}
+
+/** A controller ends the task, as an ingestion task is ended; it never
+ *  ends by itself (Ben, 2026-12-31). The folder goes to the recycle bin
+ *  FIRST: refused, the task is as it was. What is not published stays on
+ *  its old template; the rows and the history stay. */
+export async function endTask(no: string, me: Named): Promise<void> {
   const [task, docs] = await Promise.all([getTemplateTask(no), listTaskDocs(no)]);
-  if (task === null || task.status !== "open" || docs.some(isActive)) return false;
+  if (task === null || task.status !== "open") throw new Error("The task has been ended already.");
+  const why = cannotEnd(docs);
+  if (why !== "") throw new Error(why);
+  const gone = await recycleFolder(task.site, task.folder);
+  if (!gone.ok && !/not exist|not found|cannot find|404/i.test(gone.status)) throw new Error(await because("The task's folder could not be removed", gone.status));
+  for (const d of docs) if (isActive(d)) await moveTemplateDoc(d.rowId, "removed", { reason: `${d.status === "failed" && d.reason !== "" ? `${d.reason} ` : ""}The task was ended by ${me.name}.` });
   task.status = "closed";
   task.closedAt = now();
   await saveTemplateTask(task.rowId, task, ["ben_status", "ben_closedat"]);
-  return true;
+  await logTemplateTask(no, me.name, `Task ended: ${countWords(docs)}`).catch(() => undefined);
 }
-
-/** Stop the task: the converter is told, what is not published stays on
- *  its old template. A publish under way is left to finish. */
-export async function cancelTask(task: TemplateTask, docs: TemplateDoc[], me: Named): Promise<void> {
-  await must("The converter could not be told", () => addFile(task.site, task.folder, "cancelled.json", cancelledJson({ taskNo: task.no, at: now(), by: me })));
-  for (const d of docs) if (isActive(d) && d.status !== "publishing" && canMove(d.status, "removed")) await moveTemplateDoc(d.rowId, "removed", { reason: `The task was cancelled by ${me.name}.` });
-  task.status = "cancelled";
-  task.closedAt = now();
-  await saveTemplateTask(task.rowId, task, ["ben_status", "ben_closedat"]);
-  await logTemplateTask(task.no, me.name, "Task cancelled").catch(() => undefined);
-}
-
-/** The copies of a finished task, to the recycle bin; its rows stay. */
-export const removeFiles = (task: TemplateTask): Promise<SpResult> => recycleFolder(task.site, task.folder);
 
 // ---- 5. publishing ---------------------------------------------------------------------
 
@@ -520,7 +520,6 @@ export async function publishDoc(
   const [source, liveNow, bytes] = await Promise.all([wordsAt(site, `${task.folder}/${sourcePath(doc.key)}`), wordsAt(site, live.url), readWordBytes(site, output)]);
   if (wordsHash(source) !== wordsHash(liveNow)) {
     const gone = await moveTemplateDoc(doc.rowId, "publishing").then(() => moveTemplateDoc(doc.rowId, "removed", { reason: "The document's wording changed after it was copied. It needs a new task." }));
-    await closeIfDone(doc.taskNo).catch(() => undefined);
     return { doc: gone, ok: false, label: "", words: "The document's wording has changed since it was copied for the new template, so the new file is out of date. Nothing was published. A document controller can put it in a new task." };
   }
   if (wordsHash(wordsOf(await readDocx(bytes, browserInflate))) !== doc.check?.hash) {
@@ -593,7 +592,6 @@ export async function publishDoc(
   const notes = stamp !== "" ? notStampedWords(stamp) : "";
   const next = await moveTemplateDoc(doc.rowId, "published", { decision, publishedVersion: label, reason: notes });
   await logTemplateTask(doc.taskNo, o.me.name, `Published ${doc.name} as ${label}${o.onBehalfOf.length > 0 ? ` on behalf of ${o.onBehalfOf.join(", ")}` : ""}`).catch(() => undefined);
-  await closeIfDone(doc.taskNo).catch(() => undefined);
   return { doc: next, ok: true, label, words: notes };
 }
 
@@ -622,7 +620,6 @@ export async function settlePublish(given: TemplateDoc, me: Named): Promise<Publ
   }
   const next = await moveTemplateDoc(doc.rowId, "published", { publishedVersion: label, reason: "" });
   await logTemplateTask(doc.taskNo, me.name, `Published ${doc.name} as ${label}, second try`).catch(() => undefined);
-  await closeIfDone(doc.taskNo).catch(() => undefined);
   return { doc: next, ok: true, label, words: "" };
 }
 

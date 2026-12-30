@@ -1,5 +1,5 @@
 {
- "generatedAt": "2026-12-30",
+ "generatedAt": "2026-12-31",
  "releases": [
   {
    "tag": "v0.117.0",
@@ -4336,15 +4336,16 @@
         "docs/templateRun.ts",
         "docs/templateTaskList.ts"
        ],
-       "preconditions": "a task with documents not yet published; a task whose documents are all published or taken out",
+       "preconditions": "a task with documents not yet published; a task whose documents are all published or removed",
        "steps": [
-        "Open the first task. Press ⋮, \"Cancel the task…\", and confirm.",
-        "Press ⋮ in Documents, then \"Template tasks…\". Open the second task under Finished.",
-        "Press ⋮, \"Remove the task's files…\", and confirm."
+        "Documents: read the \"Template tasks\" button, press it, and open the second task.",
+        "Press \"End task…\". Read the question and press \"End task\".",
+        "Open the first task and end it the same way.",
+        "Press ⋮ in Documents, then \"Template tasks…\". Open an ended task, then ⋮, \"History\"."
        ],
-       "expected": "step 1 what is not published is taken out and cancelled.json is in the folder; step 2 it closed by itself; step 3 the folder is in SharePoint's recycle bin, and the task and its history can still be read",
-       "hash": "edcb26b9",
-       "changed": "2026-12-30"
+       "expected": "step 1 the task has not ended by itself: it is counted on the button and reads \"Ready to end\"; step 2 the folder is in SharePoint's recycle bin and the published documents are as they were; step 3 the question says how many documents stay on the present template, and they are under \"Removed\", with who ended the task; step 4 both are under Finished, and the history says who ended it and how it stood",
+       "hash": "887cbd10",
+       "changed": "2026-12-31"
       }
      ]
     }
