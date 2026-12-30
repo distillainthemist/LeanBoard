@@ -1461,7 +1461,7 @@ renames not reaching a meeting's settings.
 
 **ASKED FOR (Ben, 2026-12-31): "build out the help overlays for all other parts
 of the app." The release of the template work is held meanwhile. WALK
-BEGUN, nothing built.** Sized from the code, callouts roughly: Home (My
+CLOSED, four decisions below; BUILDING.** Sized from the code, callouts roughly: Home (My
 day, Cadence, Actions, the plan, raising an action) 45; meeting boards
 and setting one up 45; the cards' own screens, about 25 kinds, 110;
 Documents 120; Value drivers 25; designing a board (the composer, the
@@ -1478,7 +1478,7 @@ order and the test rounds.
 | 1 | How deep the cards go | DECIDED (Ben, 2026-12-31): "Choice 1, including card settings when in setup mode": full help on each card's own screen, AND on each kind's settings in the board's setup. The board keeps one callout for "a card" |
 | 2 | Phones | DECIDED (Ben, 2026-12-31): "Choice 1": help wherever a phone shows the same screen as a computer (Home, cards, popups), greyed where the phone has a layout of its own (Priorities, Improvement, the register, Settings; boards and the plan in part) |
 | 3 | Settings | DECIDED (Ben, 2026-12-31): "Choice 1": My profile, Rituals, Request admin, Users, Organisation, Process, Site cadence, Health checks, Document interfaces. The nine super admin tabs get none |
-| 4 | The order, and the test rounds | put to Ben 2026-12-31 |
+| 4 | The order, and the test rounds | DECIDED (Ben, 2026-12-31): "Everything, then one round". I recommended a part at a time, because help is new on boards, cards and phones. Built in the order A (Home, boards, cards), B (Documents, Value drivers, UAT, Report an issue), C (designing a board, card settings, nine Settings tabs), each committed with its checks green, then one push and one walk |
 
 `help-callouts-plan-2026-12-17.md` — callouts on the live screen.
 Plan approved 2026-12-17; STAGES 0, 1 AND 2 (all of Priorities and
