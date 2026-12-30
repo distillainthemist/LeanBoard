@@ -161,8 +161,8 @@ The test round (UAT-DOC-167 to 174), after Ben's two SharePoint steps
 
 | # | Test | Result |
 |---|---|---|
-| 0 | The library and the three columns are there | |
-| 1 | A task is made (UAT-DOC-167) | |
+| 0 | The library and the three columns are there | done by Ben 2026-12-30; the menu item appears |
+| 1 | A task is made (UAT-DOC-167) | put to Ben 2026-12-30 |
 | 2 | What came back is compared (UAT-DOC-168) | |
 | 3 | The owner accepts (UAT-DOC-169) | |
 | 4 | Not accepted: by hand, and another round (UAT-DOC-170) | |
