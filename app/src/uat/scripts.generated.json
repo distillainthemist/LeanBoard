@@ -4346,6 +4346,31 @@
        "expected": "step 1 the task has not ended by itself: it is counted on the button and reads \"Ready to end\"; step 2 the folder is in SharePoint's recycle bin and the published documents are as they were; step 3 the question says how many documents stay on the present template, and they are under \"Removed\", with who ended the task; step 4 both are under Finished, and the history says who ended it and how it stood",
        "hash": "887cbd10",
        "changed": "2026-12-31"
+      },
+      {
+       "id": "UAT-DOC-175",
+       "title": "Help in Documents",
+       "journey": "Journey — issue review 2026-12-21",
+       "persona": "owner",
+       "modules": [
+        "docs/docsScreen.ts",
+        "docs/viewer.ts",
+        "docs/addDocument.ts",
+        "docs/lifecycleCmds.ts",
+        "docs/ingestionScreen.ts",
+        "docs/templateReview.ts",
+        "help/helpEngine.ts"
+       ],
+       "preconditions": "Documents with a few libraries; a document you own",
+       "steps": [
+        "Press Help on the register, in List and in Tiles.",
+        "Press Filters, then its \"?\". Press on a marker and on the list.",
+        "Open a document and press \"?\". Open its details and press \"?\" again.",
+        "Press Document tasks, then \"?\". Press \"＋ Add document\", then \"?\"."
+       ],
+       "expected": "step 1 the list follows the view; step 2 the Filters pane stays open under help; step 3 with the details open, the next step, the properties and the versions are marked as well; step 4 each has a \"?\" of its own beside its ✕, and closing help leaves the popup as it was",
+       "hash": "ada0efa0",
+       "changed": "2026-12-31"
       }
      ]
     }
@@ -6738,6 +6763,73 @@
        "expected": "step 1 the list starts with \"This board's own organisation\", then every site with its departments under it and their areas under those, each indented; a searched one shows its whole path; the preview follows the choice; step 2 the card shows that department and that pillar; step 3 the box goes back to what was chosen; step 4 the Gantt's list has sites and departments and no areas; step 5 both cards still show the same department and pillar, under the new names; step 6 both show the board's own organisation",
        "hash": "71395e11",
        "changed": "2026-12-30"
+      },
+      {
+       "id": "UAT-RIT-086",
+       "title": "Help on a card's own screen",
+       "journey": "Journey 9 — The Capture list (issue review 2026-12-21, issue 1)",
+       "persona": "owner",
+       "modules": [
+        "cardHelp.ts",
+        "screens/cardEditor.ts",
+        "help/helpEngine.ts",
+        "shared/ui/helpName.ts",
+        "shared/ui/dialog.ts"
+       ],
+       "preconditions": "a meeting's board with at least four different kinds of card, some filled in (a Fault tree or a Risk matrix among them)",
+       "steps": [
+        "Open a card. Press the \"?\" beside Present. Read the list and point at three markers.",
+        "Press Escape, go to the next card and press \"?\" again. Do the same on two more kinds.",
+        "On a card, press ＋ Action. Press the \"?\" in the popup, then close help.",
+        "Open something in the card that has a popup of its own (a cause, a risk) and press its \"?\"."
+       ],
+       "expected": "step 1 each marker sits on the thing its line describes, the words are true of this card, and nothing under help can be pressed; step 2 each kind has words of its own, and the last lines (the tabs, Back, Present) are the same on all; step 3 the popup's own help shows, and the popup and what was typed are still there when it closes; step 4 the same",
+       "hash": "a57f4f78",
+       "changed": "2026-12-31"
+      },
+      {
+       "id": "UAT-RIT-087",
+       "title": "Help on a meeting's board, and on setting one up",
+       "journey": "Journey 9 — The Capture list (issue review 2026-12-21, issue 1)",
+       "persona": "owner",
+       "modules": [
+        "screens/board.ts",
+        "screens/wizard.ts",
+        "controls/MeetingScheduler/editor.ts",
+        "controls/MeetingWizard/editor.ts",
+        "health/checkDialog.ts"
+       ],
+       "preconditions": "a meeting you own, with its health check turned on",
+       "steps": [
+        "Open the board. Press Help in the top bar. Press \"Show details & schedule\" and press Help again.",
+        "Press the health check, then its \"?\".",
+        "Edit the meeting. On each step press Help."
+       ],
+       "expected": "step 1 the board's own buttons and a card are marked, and with the pane open its list of meetings too; step 2 the popup's own help; step 3 the list follows the step you are on, and each field's heading is the field's own label",
+       "hash": "72ae9653",
+       "changed": "2026-12-31"
+      },
+      {
+       "id": "UAT-RIT-088",
+       "title": "Help when designing a board, and on a card's settings",
+       "journey": "Journey 9 — The Capture list (issue review 2026-12-21, issue 1)",
+       "persona": "owner",
+       "modules": [
+        "screens/composer.ts",
+        "screens/cardPicker.ts",
+        "screens/cardStudio.ts",
+        "controls/CardSettings/registry.ts",
+        "controls/CardSettings/editor.ts"
+       ],
+       "preconditions": "a board you can design",
+       "steps": [
+        "Open the board's design. Press Help.",
+        "Press an empty place and press \"?\" in the popup that adds a card. Close it.",
+        "Press a card and press \"?\" in its settings, on Common and on Card specific. Do it for three kinds of card."
+       ],
+       "expected": "step 1 the columns, a card, its number and its corner are marked; step 2 the popup's own help; step 3 Common reads the same on every kind, Card specific has that kind's settings, and each line says what the setting changes on the card",
+       "hash": "dc1f554e",
+       "changed": "2026-12-31"
       }
      ]
     }
@@ -7590,6 +7682,30 @@
        "expected": "step 1 every tab is in view with nothing to swipe, on two rows (three on a very narrow phone), and Actions wears its red count; step 2 each opens with one press and its line shows which is open; step 3 the tabs are all still there",
        "hash": "10e94dc3",
        "changed": "2026-12-29"
+      },
+      {
+       "id": "UAT-ACT-034",
+       "title": "Help on Home and on an action, on a computer and on a phone",
+       "journey": "Journey — the personal plan (Ben, 2026-12-24)",
+       "persona": "assignee",
+       "modules": [
+        "screens/hub.ts",
+        "controls/LeanHub/editor.ts",
+        "plan/planView.ts",
+        "shared/ui/actionUi.ts",
+        "help/help.ts",
+        "help/helpEngine.ts"
+       ],
+       "preconditions": "some actions of yours, one of them late; a phone",
+       "steps": [
+        "On My day press Help. Do the same on Cadence and on Actions, then on My plan.",
+        "Open an action and press the \"?\" in its popup.",
+        "On the phone, press \"?\" at the top of My day. Tap two markers, then \"Close help\".",
+        "On the phone, open a card from a board and do the same with its \"?\". Then open Priorities and Documents."
+       ],
+       "expected": "step 1 each tab has a list of its own; step 2 the popup's own help, with what you typed still there after it; step 3 a tap on a marker opens its words, one at a time, and every button of the top bar fits; step 4 the card's help works, and \"?\" is greyed on Priorities and Documents, which have a phone layout of their own; going from Documents to Improvement or Actions turns it on again",
+       "hash": "be376816",
+       "changed": "2026-12-31"
       }
      ]
     }
@@ -10155,12 +10271,12 @@
         "Press a marker; press another; press a marked thing.",
         "Press \"Close help\" at the foot.",
         "Open help in a wide window and narrow the window with help open.",
-        "Open another tab of the hub, then Settings. Open the meeting board with the Cascaded Priorities card.",
+        "Go to Settings → Branding, then to Settings → Users.",
         "Open the Priorities tab on a phone."
        ],
-       "expected": "step 1 the markers show and there is no list; step 2 a small bubble opens beside the marker with its number, its heading and its words, one bubble at a time, kept inside the window; step 3 help closes; step 4 the list gives way to the markers alone without help closing; step 5 Help stays in the top bar on every one of them, greyed, and the \"?\" key does nothing there; back on the matrix it is live again; step 6 the phone's top bar has no Help (phones are outside this release)",
-       "hash": "e414ffde",
-       "changed": "2026-12-17"
+       "expected": "step 1 the markers show and there is no list; step 2 a small bubble opens beside the marker with its number, its heading and its words, one bubble at a time, kept inside the window; step 3 help closes; step 4 the list gives way to the markers alone without help closing; step 5 Help stays in the top bar on both, greyed on Branding, where the \"?\" key does nothing, and live on Users; step 6 \"?\" is in the phone's top bar, greyed on Priorities, which has a phone layout of its own",
+       "hash": "ed161921",
+       "changed": "2026-12-31"
       },
       {
        "id": "UAT-PRI-055",
@@ -11998,6 +12114,31 @@
        "expected": "step 1 the line gives the old name and what is under it; the list starts with \"Most alike\", then \"All organisations\" as a tree, each indented under what it is in; nothing is linked until you press \"Link them\"; step 2 the items are there under that organisation's name; step 3 the old name is among the archived organisations, and its items are as they were; step 4 neither name is listed again",
        "hash": "81385ee0",
        "changed": "2026-12-30"
+      },
+      {
+       "id": "UAT-SET-052",
+       "title": "Help in Settings, on Value drivers and on a report",
+       "journey": "Journey 11 — Document roles (issue review 2026-12-17)",
+       "persona": "superadmin",
+       "modules": [
+        "screens/settings.ts",
+        "screens/settingsOrg.ts",
+        "health/settingsTab.ts",
+        "improvement/vdt/valuesTab.ts",
+        "issues/report.ts",
+        "help/settingsTab.ts"
+       ],
+       "preconditions": "none",
+       "steps": [
+        "In Settings open each tab and look at Help in the top bar.",
+        "Press Help on Organisation and on Site cadence.",
+        "On Home, open Value drivers and press Help. Open a driver and press its \"?\".",
+        "Press the flag in the top bar to report something, then the \"?\" in the popup.",
+        "Open Settings → Help. Find a callout of a card and a callout of Documents, and give one your own words. Open that screen's help. Take the words back."
+       ],
+       "expected": "step 1 Help is on for My profile, Rituals, Users, Organisation, Process, Site cadence, Health checks and Document interfaces, and greyed on the tabs only super admins see; steps 2 to 4 each has a list of its own; step 5 every screen with help is listed, your words show there, and the shipped ones come back",
+       "hash": "6133b784",
+       "changed": "2026-12-31"
       }
      ]
     }

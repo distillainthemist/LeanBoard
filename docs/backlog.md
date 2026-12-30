@@ -1461,7 +1461,7 @@ renames not reaching a meeting's settings.
 
 **ASKED FOR (Ben, 2026-12-31): "build out the help overlays for all other parts
 of the app." The release of the template work is held meanwhile. WALK
-CLOSED, four decisions below; BUILDING.** Sized from the code, callouts roughly: Home (My
+CLOSED, four decisions below; BUILT, in test.** Sized from the code, callouts roughly: Home (My
 day, Cadence, Actions, the plan, raising an action) 45; meeting boards
 and setting one up 45; the cards' own screens, about 25 kinds, 110;
 Documents 120; Value drivers 25; designing a board (the composer, the
@@ -1479,6 +1479,52 @@ order and the test rounds.
 | 2 | Phones | DECIDED (Ben, 2026-12-31): "Choice 1": help wherever a phone shows the same screen as a computer (Home, cards, popups), greyed where the phone has a layout of its own (Priorities, Improvement, the register, Settings; boards and the plan in part) |
 | 3 | Settings | DECIDED (Ben, 2026-12-31): "Choice 1": My profile, Rituals, Request admin, Users, Organisation, Process, Site cadence, Health checks, Document interfaces. The nine super admin tabs get none |
 | 4 | The order, and the test rounds | DECIDED (Ben, 2026-12-31): "Everything, then one round". I recommended a part at a time, because help is new on boards, cards and phones. Built in the order A (Home, boards, cards), B (Documents, Value drivers, UAT, Report an issue), C (designing a board, card settings, nine Settings tabs), each committed with its checks green, then one push and one walk |
+
+**BUILT 2026-12-31, all three parts.** 1,079 callouts on 103 screens and popups
+(223 on 11 before; 490 to 590 was the estimate: most show only in some
+states, and a screen shows about ten). Words in `docs/help/*.md`, thirteen
+areas. Improvement has help on a phone too: it draws its ordinary tiles
+there. Seen in the harness (`app/harness/helpall.html`): Home's tabs,
+boards and their setup, eight kinds of card with their data, the action
+popup, a card's settings, a document, Settings, and a phone. NOT seen:
+most popups inside cards and in Documents, a document's details, the
+ingestion and template screens' help, anything on real SharePoint.
+
+The test round:
+
+| # | Test | Result |
+|---|---|---|
+| 1 | Home and an action, on a computer (UAT-ACT-034) | |
+| 2 | Cards (UAT-RIT-086) | |
+| 3 | A meeting's board and its setup (UAT-RIT-087) | |
+| 4 | Designing a board, and card settings (UAT-RIT-088) | |
+| 5 | Documents (UAT-DOC-175) | |
+| 6 | Settings, value drivers, a report (UAT-SET-052) | |
+| 7 | A phone (UAT-ACT-034, UAT-PRI-054) | |
+
+**Faults in the app itself, noticed while the words were written; read in
+the code, none fixed, to be put to Ben after the round.** C = I checked
+it in the code myself.
+
+| # | Where | Fault | |
+|---|---|---|---|
+| 1 | `docs/lifecycleCmds.ts`, Start revision | It asks for a comment and never saves it | C |
+| 2 | `screens/board.ts` onSelect | Words typed in a meeting row's own columns are dropped | C |
+| 3 | `CaptureCard/editor.ts:195` | Renaming a titled row drops its cells | |
+| 4 | Fishbone, ProcessMap, Pareto | The popup's action button drops edits not yet saved; deleting an item leaves its open actions | |
+| 5 | `uat/model.ts` casesForTester | A tester with two addresses sees no cases | C |
+| 6 | `docsScreen.ts:5483`, `:2777` | "Clear all filters" and "Show all in register" leave some filters on | |
+| 7 | `health/settingsTab.ts` | A wrong criterion stops the save, perhaps with nothing said | |
+| 8 | `health/checkDialog.ts:439` | An older check opened from Recent checks may show "No check today" | |
+| 9 | `CardSettings/registry.ts` | "Read only" does nothing | |
+| 10 | `cardRegistry.ts:950` | The Plan and limit row ticks read as off while on, and cannot be turned off | |
+| 11 | `composer.ts` | "Reset to usual layout" does not ask first | |
+| 12 | Raci, Skills, Benefit–effort | With actions off, the action button shows and opens nothing | |
+| 13 | `ProcessMap/editor.ts:243` | The value stream's timeline cannot be turned on | |
+| 14 | `SkillsMatrix/editor.ts:250` | With a category and no skill, only the ⋮ adds the first skill | |
+| 15 | `MeetingScheduler/editor.ts:193` | A planned meeting whose time has passed leaves the list, so it cannot be started late (by design, says its comment) | C |
+| 16 | Wording | The setup's Review step ("emits the finished settings"); "No cards on this board yet" with no meeting chosen; the Confidential tip leaves out people in support; "Document tasks" for ingestion tasks; "Sync now above"; "hold to raise an action" with actions off; three out-of-date ⓘ in card settings; the running order box |  |
+| 17 | `docsCards.ts:399` | The two documents cards may draw their title twice | |
 
 `help-callouts-plan-2026-12-17.md` — callouts on the live screen.
 Plan approved 2026-12-17; STAGES 0, 1 AND 2 (all of Priorities and

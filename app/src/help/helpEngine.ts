@@ -454,7 +454,7 @@ function mount(surface: HelpSurface, at: HelpAt, link: string): { close: () => v
    *  are read again: the list is not rebuilt under the pointer. */
   const build = (): void => {
     const found = resolve();
-    const same = found.length === items.length && found.every((f, i) => f.target === items[i]!.target && f.callout === items[i]!.callout);
+    const same = found.length > 0 && found.length === items.length && found.every((f, i) => f.target === items[i]!.target && f.callout === items[i]!.callout);
     if (same) {
       layout();
       return;
@@ -488,6 +488,8 @@ function mount(surface: HelpSurface, at: HelpAt, link: string): { close: () => v
       lines.appendChild(line);
       return { callout, target, marker, line, title, text, box: null, spot: null };
     });
+    // a screen with nothing on it yet (no rows, no interfaces)
+    if (items.length === 0) lines.appendChild(el("li", "app-help-text app-help-none", "There is nothing on this screen to explain yet."));
     layout();
     const back = items.findIndex((it) => it.callout.id === keep);
     if (back >= 0) activate(back, false);

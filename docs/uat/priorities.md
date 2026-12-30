@@ -705,9 +705,9 @@ steps:
 2. Press a marker; press another; press a marked thing.
 3. Press "Close help" at the foot.
 4. Open help in a wide window and narrow the window with help open.
-5. Open another tab of the hub, then Settings. Open the meeting board with the Cascaded Priorities card.
+5. Go to Settings → Branding, then to Settings → Users.
 6. Open the Priorities tab on a phone.
-expected: step 1 the markers show and there is no list; step 2 a small bubble opens beside the marker with its number, its heading and its words, one bubble at a time, kept inside the window; step 3 help closes; step 4 the list gives way to the markers alone without help closing; step 5 Help stays in the top bar on every one of them, greyed, and the "?" key does nothing there; back on the matrix it is live again; step 6 the phone's top bar has no Help (phones are outside this release)
+expected: step 1 the markers show and there is no list; step 2 a small bubble opens beside the marker with its number, its heading and its words, one bubble at a time, kept inside the window; step 3 help closes; step 4 the list gives way to the markers alone without help closing; step 5 Help stays in the top bar on both, greyed on Branding, where the "?" key does nothing, and live on Users; step 6 "?" is in the phone's top bar, greyed on Priorities, which has a phone layout of its own
 
 ### UAT-PRI-055 — Help costs nothing until "?" is pressed
 persona: superadmin

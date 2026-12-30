@@ -429,3 +429,14 @@ steps:
 2. Press Actions, then Documents, then My day.
 3. Turn the phone sideways and back.
 expected: step 1 every tab is in view with nothing to swipe, on two rows (three on a very narrow phone), and Actions wears its red count; step 2 each opens with one press and its line shows which is open; step 3 the tabs are all still there
+
+### UAT-ACT-034 — Help on Home and on an action, on a computer and on a phone
+persona: assignee
+modules: screens/hub.ts controls/LeanHub/editor.ts plan/planView.ts shared/ui/actionUi.ts help/help.ts help/helpEngine.ts
+preconditions: some actions of yours, one of them late; a phone
+steps:
+1. On My day press Help. Do the same on Cadence and on Actions, then on My plan.
+2. Open an action and press the "?" in its popup.
+3. On the phone, press "?" at the top of My day. Tap two markers, then "Close help".
+4. On the phone, open a card from a board and do the same with its "?". Then open Priorities and Documents.
+expected: step 1 each tab has a list of its own; step 2 the popup's own help, with what you typed still there after it; step 3 a tap on a marker opens its words, one at a time, and every button of the top bar fits; step 4 the card's help works, and "?" is greyed on Priorities and Documents, which have a phone layout of their own; going from Documents to Improvement or Actions turns it on again

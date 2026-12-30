@@ -407,7 +407,7 @@ export function openDocViewer(opts: ViewerOpts): () => void {
   if (opts.solo !== true) {
     // the pane's door, in the head where eyes land first — the rail on
     // the edge stays, but three testers never found it (A10)
-    const detailsBtn = el("button", "app-btn app-docs-headdetails", "Details ›") as HTMLButtonElement;
+    const detailsBtn = helpName("doc.viewer.side", el("button", "app-btn app-docs-headdetails", "Details ›") as HTMLButtonElement);
     detailsBtn.title = "Show the document's details";
     detailsBtn.addEventListener("click", () => {
       detailsOpen = true;

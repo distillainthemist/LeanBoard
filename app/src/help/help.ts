@@ -45,7 +45,9 @@ export function helpSurface(surface: string, root: HTMLElement): void {
 /** …and says it has none in what it is showing now (its phone layout,
  *  a view of it that has no callouts). */
 export function helpNone(root: HTMLElement): void {
-  if (!root.hasAttribute(SURFACE)) return;
+  // told every time: going back to a tab that is already open changes
+  // which screen is on show, and nothing else says so (a phone has no
+  // pointer to come near the bar)
   root.removeAttribute(SURFACE);
   document.dispatchEvent(new Event(CHANGED));
 }

@@ -152,6 +152,9 @@ covers: docs/viewer.ts docs/requestCards.ts docs/docsScreen.ts
 > The document a kiosk link opens (docSolo.ts) is this viewer with no
 > header buttons and no details: it has no "?".
 
+### doc.viewer.side — {label}
+Press this to open the details at the side. They hold the next step, the properties and the history.
+
 ### doc.viewer.download — {label}
 Press this to save a copy under the document's own name.
 

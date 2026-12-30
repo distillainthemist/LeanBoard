@@ -48,6 +48,7 @@ async function helpNow(): Promise<unknown> {
   const button = front[front.length - 1] ?? document.querySelector<HTMLElement>(".app-link-help");
   const roots = [...document.querySelectorAll<HTMLElement>("[data-help-surface]")].filter((n) => n.getBoundingClientRect().width > 0);
   const surface = front.length > 0 ? button?.dataset.helpFor : roots[roots.length - 1]?.dataset.helpSurface;
+  if (button instanceof HTMLButtonElement && (button.disabled || button.getBoundingClientRect().width === 0)) return { surface, problem: button.disabled ? "Help is greyed" : "Help is hidden" };
   button?.click();
   for (let i = 0; i < 40 && document.querySelector(".app-help-layer") === null; i++) await new Promise((r) => setTimeout(r, 50));
   await new Promise((r) => setTimeout(r, 200));

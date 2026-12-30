@@ -1084,3 +1084,34 @@ steps:
 5. In Organisation rename that department, and in Settings → Priorities rename that pillar. Open both cards.
 6. Choose "This board's own organisation" on both and save.
 expected: step 1 the list starts with "This board's own organisation", then every site with its departments under it and their areas under those, each indented; a searched one shows its whole path; the preview follows the choice; step 2 the card shows that department and that pillar; step 3 the box goes back to what was chosen; step 4 the Gantt's list has sites and departments and no areas; step 5 both cards still show the same department and pillar, under the new names; step 6 both show the board's own organisation
+
+### UAT-RIT-086 — Help on a card's own screen
+persona: owner
+modules: cardHelp.ts screens/cardEditor.ts help/helpEngine.ts shared/ui/helpName.ts shared/ui/dialog.ts
+preconditions: a meeting's board with at least four different kinds of card, some filled in (a Fault tree or a Risk matrix among them)
+steps:
+1. Open a card. Press the "?" beside Present. Read the list and point at three markers.
+2. Press Escape, go to the next card and press "?" again. Do the same on two more kinds.
+3. On a card, press ＋ Action. Press the "?" in the popup, then close help.
+4. Open something in the card that has a popup of its own (a cause, a risk) and press its "?".
+expected: step 1 each marker sits on the thing its line describes, the words are true of this card, and nothing under help can be pressed; step 2 each kind has words of its own, and the last lines (the tabs, Back, Present) are the same on all; step 3 the popup's own help shows, and the popup and what was typed are still there when it closes; step 4 the same
+
+### UAT-RIT-087 — Help on a meeting's board, and on setting one up
+persona: owner
+modules: screens/board.ts screens/wizard.ts controls/MeetingScheduler/editor.ts controls/MeetingWizard/editor.ts health/checkDialog.ts
+preconditions: a meeting you own, with its health check turned on
+steps:
+1. Open the board. Press Help in the top bar. Press "Show details & schedule" and press Help again.
+2. Press the health check, then its "?".
+3. Edit the meeting. On each step press Help.
+expected: step 1 the board's own buttons and a card are marked, and with the pane open its list of meetings too; step 2 the popup's own help; step 3 the list follows the step you are on, and each field's heading is the field's own label
+
+### UAT-RIT-088 — Help when designing a board, and on a card's settings
+persona: owner
+modules: screens/composer.ts screens/cardPicker.ts screens/cardStudio.ts controls/CardSettings/registry.ts controls/CardSettings/editor.ts
+preconditions: a board you can design
+steps:
+1. Open the board's design. Press Help.
+2. Press an empty place and press "?" in the popup that adds a card. Close it.
+3. Press a card and press "?" in its settings, on Common and on Card specific. Do it for three kinds of card.
+expected: step 1 the columns, a card, its number and its corner are marked; step 2 the popup's own help; step 3 Common reads the same on every kind, Card specific has that kind's settings, and each line says what the setting changes on the card

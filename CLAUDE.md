@@ -1523,6 +1523,10 @@ day; the plan document holds every decision.
     `helpId("…")` there and `helpPut(id, el)` in the loop.
   - **`allow: task tasks`** at the head of a words file lets it use a
     word the standard avoids, only where a screen's own name has it.
+  - **LOOK AT THE BUTTON, not only at what it opens.** `helpNow()` and any
+    script press Help even where a style hides it or it is greyed: that
+    is how a phone's hidden Help and a greyed one on a tab gone back to
+    were nearly missed. Both showed only in a picture.
   - `app/harness/helpall.html` opens any card or screen with help
     (`?card=`, `?screen=`), and `helpNow()` there lists what is marked
     and what is written but not on the screen.

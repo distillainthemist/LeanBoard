@@ -225,8 +225,13 @@
   {
    "id": "doc.viewer",
    "title": "A document",
-   "rev": "554dc9c1",
+   "rev": "ee4c21b9",
    "callouts": [
+    {
+     "id": "doc.viewer.side",
+     "title": "{label}",
+     "text": "Press this to open the details at the side. They hold the next step, the properties and the history."
+    },
     {
      "id": "doc.viewer.download",
      "title": "{label}",

@@ -629,3 +629,15 @@ steps:
 3. On another line press "Keep as a retired organisation". Open "Archived organisations".
 4. Press "Check for unknown organisations".
 expected: step 1 the line gives the old name and what is under it; the list starts with "Most alike", then "All organisations" as a tree, each indented under what it is in; nothing is linked until you press "Link them"; step 2 the items are there under that organisation's name; step 3 the old name is among the archived organisations, and its items are as they were; step 4 neither name is listed again
+
+### UAT-SET-052 — Help in Settings, on Value drivers and on a report
+persona: superadmin
+modules: screens/settings.ts screens/settingsOrg.ts health/settingsTab.ts improvement/vdt/valuesTab.ts issues/report.ts help/settingsTab.ts
+preconditions: none
+steps:
+1. In Settings open each tab and look at Help in the top bar.
+2. Press Help on Organisation and on Site cadence.
+3. On Home, open Value drivers and press Help. Open a driver and press its "?".
+4. Press the flag in the top bar to report something, then the "?" in the popup.
+5. Open Settings → Help. Find a callout of a card and a callout of Documents, and give one your own words. Open that screen's help. Take the words back.
+expected: step 1 Help is on for My profile, Rituals, Users, Organisation, Process, Site cadence, Health checks and Document interfaces, and greyed on the tabs only super admins see; steps 2 to 4 each has a list of its own; step 5 every screen with help is listed, your words show there, and the shipped ones come back

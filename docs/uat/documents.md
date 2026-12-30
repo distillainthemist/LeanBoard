@@ -1898,3 +1898,14 @@ steps:
 3. Open the first task and end it the same way.
 4. Press ⋮ in Documents, then "Template tasks…". Open an ended task, then ⋮, "History".
 expected: step 1 the task has not ended by itself: it is counted on the button and reads "Ready to end"; step 2 the folder is in SharePoint's recycle bin and the published documents are as they were; step 3 the question says how many documents stay on the present template, and they are under "Removed", with who ended the task; step 4 both are under Finished, and the history says who ended it and how it stood
+
+### UAT-DOC-175 — Help in Documents
+persona: owner
+modules: docs/docsScreen.ts docs/viewer.ts docs/addDocument.ts docs/lifecycleCmds.ts docs/ingestionScreen.ts docs/templateReview.ts help/helpEngine.ts
+preconditions: Documents with a few libraries; a document you own
+steps:
+1. Press Help on the register, in List and in Tiles.
+2. Press Filters, then its "?". Press on a marker and on the list.
+3. Open a document and press "?". Open its details and press "?" again.
+4. Press Document tasks, then "?". Press "＋ Add document", then "?".
+expected: step 1 the list follows the view; step 2 the Filters pane stays open under help; step 3 with the details open, the next step, the properties and the versions are marked as well; step 4 each has a "?" of its own beside its ✕, and closing help leaves the popup as it was

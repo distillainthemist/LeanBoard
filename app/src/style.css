@@ -5117,10 +5117,12 @@ a.app-ib-folderbtn { text-decoration: none; white-space: nowrap; }
 .app-phone-only { display: none; }
 @media (max-width: 599px) {
   .app-phone-only { display: block; }
-  /* no help callouts on a phone (decision 6) */
-  .app-link-help { display: none; }
+  /* Help is here too, greyed where a screen has a phone layout of its
+     own (Ben, 2026-12-31; the first release had none on a phone) */
   .app-bar { gap: 8px; padding: 0 12px; }
-  .app-nav { gap: 6px; }
+  /* five buttons on an initiative's board: the name gives way to them */
+  .app-nav { gap: 6px; flex: 1 0 auto; }
+  .app-brand { min-width: 0; overflow: hidden; white-space: nowrap; }
   .app-logo { max-width: 90px; }
   .app-btn-bar, .app-btn-addaction {
     min-width: 44px; min-height: 44px; padding: 0 10px; margin-left: 0;
