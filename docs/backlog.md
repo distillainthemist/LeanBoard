@@ -10,7 +10,7 @@ stay the design detail; this is the queue.
 Ben's concept, `leanboard-template-modernisation-spec.md` (his Downloads,
 not in the repo), "developed with limited knowledge of the actual
 implementation"; a converter is specified separately. REVIEWED AGAINST THE
-CODE 2026-12-30, NOTHING BUILT, NOTHING DECIDED. What does not hold:
+CODE 2026-12-30, THE SIX DECISIONS MADE (below), NOTHING BUILT. What does not hold:
 
 - "Do all file work in Power Automate": the app runs flow-free by decision
   (`deployment-cookbook.md`), and copy, check-out, replace in place on the
@@ -75,9 +75,11 @@ controller sees why; it stays on its old template and can go in a later
 task. Before publishing, the live wording is compared with the copy that
 was converted, and a difference stops it; 5 what DMS Version says in the brackets: DECIDED (Ben, 2026-12-30), "The
 controller types it once for the whole task"; left blank, the number
-alone; the owner's own words go in the version history only; 6 rework
-rounds or fix by hand (put to Ben 2026-12-30: both, the controller chooses for
-each document).
+alone; the owner's own words go in the version history only; 6 a rejected document: DECIDED (Ben, 2026-12-30), "The controller chooses for
+each document": fixed by hand in Word in the holding library, or sent back
+with the comments. The words are compared again after either, and the owner
+sees it again; the spec's one-writer rule changes in BOTH specs. THE WALK
+IS CLOSED. NEXT: the measurement above, before any screen.
 
 ## Released in v0.118.0 (2026-12-30)
 
