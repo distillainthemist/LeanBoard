@@ -133,6 +133,11 @@ text stood in `CLAUDE.md` until 2026-12-10 and is unchanged from it.
   written. Documents that exist get theirs at their next version. NOT
   seen on dev: a refused stamp, a check-in made on the SharePoint site,
   and the steps other than check-in, approval, properties and rename.
+  Skipping v0.117.0 is fine: this managed solution holds its tables;
+  its steps after the import still stand. THE WORKFLOW: green; three
+  assets, `LeanBoardApp_v0.118.0.zip`, `LeanBoardUtilitiesApp_v0.118.0.zip`,
+  `LeanBoard_v0.118.0_managed.zip`, each opened; the managed solution
+  reads 0.118.0 and carries the tag's app. Dev holds the tag's own build.
   v0.117.0 (2026-12-30, SOLUTION-CARRYING: one table, `ben_ltkplace`;
   `ben_placeid` on fifteen tables and on `ben_ltksitesettings`, with
   `ben_placessetat` there and `ben_departments` widened to 100 000; one

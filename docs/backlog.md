@@ -9,7 +9,8 @@ stay the design detail; this is the queue.
 
 **DMS Version and Title.** APP-ONLY; the record is below. What it LEFT:
 
-- **Owed by Ben in production:** v0.117.0's steps first (below). Then the
+- **Owed by Ben in production:** v0.118.0's managed solution (it holds
+  v0.117.0's tables too), then v0.117.0's steps (below). Then the
   site column `DMSVersion`, on each library, with its Role in Settings →
   Documents (`docs/deploy-to-new-org.md`), and one document taken through
   a quick part made on the PRODUCTION site.
