@@ -48,8 +48,14 @@ changes the columns, and whether they can be put back in the same
 check-out; whether the staged copy's preview shows the header values
 (probably only if the staging library carries the same columns).
 
-Walk: 1 how many documents and templates (put to Ben 2026-12-30); 2 who
-accepts a converted document; 3 who runs the converter, and where the
+Walk: 1 how many documents and templates: DECIDED (Ben, 2026-12-30), "More than
+300 documents, and the templates will keep changing / being added to - we
+want a reuseable process at scale". So: the full task WITH rework rounds;
+the template and its version on every document, so "on an older version"
+is a filter; and TWO tables, the task and one row a document (not the one
+table first said to Ben: Start revision must find a document's task, and
+several tasks run at once); 2 who accepts a converted document (put to Ben
+2026-12-30: the controller, with "Ask the owner" on a single document); 3 who runs the converter, and where the
 documents may be sent; 4 block or warn on Start revision; 5 what DMS
 Version says in the brackets; 6 rework rounds or fix by hand.
 
