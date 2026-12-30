@@ -54,8 +54,16 @@ want a reuseable process at scale". So: the full task WITH rework rounds;
 the template and its version on every document, so "on an older version"
 is a filter; and TWO tables, the task and one row a document (not the one
 table first said to Ben: Start revision must find a document's task, and
-several tasks run at once); 2 who accepts a converted document (put to Ben
-2026-12-30: the controller, with "Ask the owner" on a single document); 3 who runs the converter, and where the
+several tasks run at once); 2 who accepts a converted document: DECIDED (Ben, 2026-12-30), "the owner
+accepts is the right solution (3), but as with other processes, the
+document controller can act on this on their behalf". As built for Approve
+(`onBehalfModel.ts`: on behalf of whom, evidence, the owner told by an
+OFFERED message). So: the controller makes and runs the task, each owner
+gets THEIR documents in Document tasks, the holding library must be
+readable by owners (the spec: controllers only), and a rejection waits for
+the controller to send the round. TAKEN, said to Ben, not confirmed: named
+approvers and reviewers are not asked; the effective and review dates do
+not move, though an owner's Approve moves them; 3 (put to Ben 2026-12-30) who runs the converter, and where the
 documents may be sent; 4 block or warn on Start revision; 5 what DMS
 Version says in the brackets; 6 rework rounds or fix by hand.
 
