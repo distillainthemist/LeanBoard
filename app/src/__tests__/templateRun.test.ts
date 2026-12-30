@@ -29,6 +29,8 @@ const add = (url: string, bytes: Uint8Array, item: Record<string, unknown> = {},
 const ok = (data: unknown = {}) => ({ ok: true, status: "", data });
 const no = (status: string) => ({ ok: false, status, data: null });
 const can = (what: string) => (h.calls.push(what), !h.refuse.has(what));
+/** What SharePoint says of a file that Word holds. */
+const LOCK = 'The file "https://x.test/s/hold/MOD-000001/rounds/r1/output/D0001.docx" is locked for shared use by ann@x.test.';
 const field = (internal: string, type = "Text"): SpField => ({ internal, title: internal, type, choices: [], isTaxonomy: false, termSetId: "", required: false });
 const COLS = ["Title", "Notes", "Review", "DMSVersion", "TID", "TName", "TVer"];
 
@@ -108,6 +110,7 @@ vi.mock("../docs/sp", () => ({
     return ok();
   },
   validateUpdateListItem: async (_s: string, _l: string, id: number, v: { FieldName: string; FieldValue: string }[]) => {
+    if (h.refuse.has("lock")) return no(LOCK);
     if (!can("write")) return no("write refused");
     const f = [...files.values()].find((x) => x.id === id)!;
     for (const x of v) {
@@ -118,6 +121,7 @@ vi.mock("../docs/sp", () => ({
   },
   connectorPatchItem: async () => ok(),
 }));
+vi.mock("../runtime", () => ({ currentViewer: () => ({ name: "Ann Lee", email: "ann@x.test" }) }));
 vi.mock("../docs/templateStore", async () => {
   const { canMove } = await vi.importActual<typeof import("../docs/templateTaskModel")>("../docs/templateTaskModel");
   const docs = h.docs as Map<string, TemplateDoc>;
@@ -219,6 +223,21 @@ describe("setting a task up", () => {
     h.refuse.add("request.json");
     await expect(start()).rejects.toThrow("start signal");
     expect([h.tasks.size, h.docs.size, [...files.keys()].filter((k) => k.includes("mod-")).length, h.folders.size]).toEqual([0, 0, 0, 0]);
+  });
+});
+
+describe("a file open in Word", () => {
+  const O = { lib: STD, holding: HOLD, ownerInternal: "Owner" };
+  it("does not go to its owner with a header that was not filled in; closed, it goes", async () => {
+    const s = await start();
+    convert(s.task);
+    const { lookForResults, sendToOwner } = await run();
+    const back = (await lookForResults(s.task, [s.doc], () => undefined)).docs[0];
+    h.refuse.add("lock");
+    await expect(sendToOwner(s.task, back, O)).rejects.toThrow("open in Word");
+    expect((h.docs.get(back.rowId) as TemplateDoc).status).toBe("toCheck");
+    h.refuse.clear();
+    expect((await sendToOwner(s.task, back, O)).doc.status).toBe("withOwner");
   });
 });
 

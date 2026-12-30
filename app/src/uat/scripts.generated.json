@@ -4234,10 +4234,11 @@
         "As the controller, press \"Send … to its owner\". Read the offer to tell them.",
         "As the owner, open Document tasks, then the document under \"On a new template, for you to accept\".",
         "Look at both headers. Press \"Accept and publish\".",
-        "Open the document. Look at its properties, its version history and the page."
+        "Open the document. Look at its properties, its version history and the page.",
+        "As the controller, with another document's new file open in Word, press \"Send … to its owner\". Close Word, wait a moment, and press it again."
        ],
-       "expected": "step 1 nothing is sent until an answer is pressed; step 2 it is listed and counted; step 3 the new one's header shows the document's own details and its coming version; step 4 one new major version whose comment names the template, the task and the owner, DMS Version with the task's words, Template and its version filled in, and every other property and both dates as noted",
-       "hash": "8540cbb6",
+       "expected": "step 1 nothing is sent until an answer is pressed; step 2 it is listed and counted; step 3 the new one's header shows the document's own details and its coming version; step 4 one new major version whose comment names the template, the task and the owner, DMS Version with the task's words, Template and its version filled in, and every other property and both dates as noted; step 5 it is not sent while Word has it open, the message says so and the document stays under \"To check\", and once Word is closed it goes",
+       "hash": "b120b325",
        "changed": "2026-12-30"
       },
       {
@@ -4300,8 +4301,8 @@
         "Open the task.",
         "Change one word of the second in Word from SharePoint and publish it. Then accept it on the new template."
        ],
-       "expected": "step 1 the question names the task and says the document leaves it; step 2 it is under \"Taken out\", with who started the revision; step 3 nothing is published over it, the message says the wording has changed, and it is taken out",
-       "hash": "c13bcbb4",
+       "expected": "step 1 the question names the task and says the document leaves it; step 2 it is under \"Removed\", with who started the revision; step 3 nothing is published over it, the message says the wording has changed, and it is taken out",
+       "hash": "13005557",
        "changed": "2026-12-30"
       },
       {

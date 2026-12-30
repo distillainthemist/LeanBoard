@@ -1844,7 +1844,8 @@ steps:
 2. As the owner, open Document tasks, then the document under "On a new template, for you to accept".
 3. Look at both headers. Press "Accept and publish".
 4. Open the document. Look at its properties, its version history and the page.
-expected: step 1 nothing is sent until an answer is pressed; step 2 it is listed and counted; step 3 the new one's header shows the document's own details and its coming version; step 4 one new major version whose comment names the template, the task and the owner, DMS Version with the task's words, Template and its version filled in, and every other property and both dates as noted
+5. As the controller, with another document's new file open in Word, press "Send … to its owner". Close Word, wait a moment, and press it again.
+expected: step 1 nothing is sent until an answer is pressed; step 2 it is listed and counted; step 3 the new one's header shows the document's own details and its coming version; step 4 one new major version whose comment names the template, the task and the owner, DMS Version with the task's words, Template and its version filled in, and every other property and both dates as noted; step 5 it is not sent while Word has it open, the message says so and the document stays under "To check", and once Word is closed it goes
 
 ### UAT-DOC-170 — A document not accepted
 persona: team
@@ -1876,7 +1877,7 @@ steps:
 1. On the first, press Start revision. Read the question. Press "Start revision anyway" and finish it.
 2. Open the task.
 3. Change one word of the second in Word from SharePoint and publish it. Then accept it on the new template.
-expected: step 1 the question names the task and says the document leaves it; step 2 it is under "Taken out", with who started the revision; step 3 nothing is published over it, the message says the wording has changed, and it is taken out
+expected: step 1 the question names the task and says the document leaves it; step 2 it is under "Removed", with who started the revision; step 3 nothing is published over it, the message says the wording has changed, and it is taken out
 
 ### UAT-DOC-173 — Which documents are on an older template
 persona: controller

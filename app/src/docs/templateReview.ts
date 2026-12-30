@@ -416,7 +416,7 @@ export function openTemplateReview(o: ReviewOpts): void {
           settled(r.doc, "toCheck");
         })
       );
-      const again = btn("Check again", "app-link");
+      const again = btn("Check again");
       again.title = "After a change in Word: compare the wording once more";
       again.addEventListener("click", () =>
         void run(async () => {
@@ -428,12 +428,12 @@ export function openTemplateReview(o: ReviewOpts): void {
           await open();
         })
       );
-      const out = btn("Take out of the task", "app-link");
+      const out = btn("Remove from task");
       out.addEventListener("click", () => {
-        void promptConfirm({ title: `Take “${doc.name}” out of the task?`, note: "It stays on its present template. It can go in another task later.", confirmLabel: "Take out" }).then((ok) => {
+        void promptConfirm({ title: `Remove “${doc.name}” from the task?`, note: "It stays on its present template. It can go in another task later.", confirmLabel: "Remove" }).then((ok) => {
           if (ok)
             void run(async () => {
-              const d = await removeDoc(doc, `Taken out by ${me.name}.`, me.name);
+              const d = await removeDoc(doc, `Removed by ${me.name}.`, me.name);
               busy = false;
               settled(d, "toCheck");
             });

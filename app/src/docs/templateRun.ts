@@ -9,6 +9,7 @@
 // the document's columns, so every column is held first and put back
 // inside the same check-out, and one version comes of it.
 
+import { plainRefusal } from "./bracket";
 import { Held, applyWrites, changeLine, changedColumns, columnsToHold, putBack, readColumns } from "./columnSnapshot";
 import { renderListPage } from "./data";
 import type { DocLibrary } from "./docsStore";
@@ -19,6 +20,7 @@ import { sizeLanded, sizeMismatchWords } from "./landedCheck";
 import { loadLibraryFields } from "./libraryFields";
 import { SpField, libRoleInternal, spErrorText } from "./model";
 import { publishReaderFacing } from "./publish";
+import { lockHolder } from "./refusal";
 import { buildRenderViewXml } from "./rows";
 import {
   SpResult,
@@ -342,6 +344,11 @@ export function cannotSend(doc: TemplateDoc): string {
   return "";
 }
 
+/** Why a write was refused: a file open in Word in the app's own words
+ *  for it, anything else as SharePoint put it. */
+const because = async (what: string, status: string): Promise<string> =>
+  lockHolder(spErrorText(status)) !== null ? plainRefusal(status) : `${what}: ${spErrorText(status).slice(0, 300)}.`;
+
 /** Fill the waiting file's own columns with the document's, and the
  *  version it is to become, so its header reads as it will be published;
  *  then it is the owner's. */
@@ -368,6 +375,9 @@ export async function sendToOwner(task: TemplateTask, doc: TemplateDoc, o: { lib
   const { writes, cannot } = putBack(changes);
   const ours = [...(stamp !== "" ? [{ internal: stamp, kind: "text" as const, text: stampText(followingMajor(label), task.words) }] : []), ...templateWrites(templateColumns(o.lib.config.columns), task.template)].filter((w) => carried.has(w.internal));
   const refusal = await applyWrites(site, o.holding.listId, itemId, [...writes, ...ours]);
+  // open in Word, nothing can be written to it: it went to its owner with
+  // a header that was not filled in (Ben, 2026-12-30). It stays here.
+  if (lockHolder(refusal) !== null) throw new Error(await plainRefusal(refusal));
   const absent = fields.filter((f) => !carried.has(f.internal) && (held.get(f.internal)?.key ?? "") !== "" && !skip.has(f.internal)).length;
   const note = [refusal, cannot.length > 0 ? `not written: ${cannot.join(", ")}` : "", absent > 0 ? `the holding library lacks ${absent} of the document's columns` : ""].filter((x) => x !== "").join("; ");
 
@@ -513,11 +523,11 @@ export async function publishDoc(
     moderated = ((rules.data ?? {}) as { EnableModeration?: unknown }).EnableModeration === true;
     held = await readColumns(site, lib.listId, doc.itemId, fields);
     const out = await checkOutFile(site, live.url);
-    if (!out.ok) return await stopped(`The document could not be checked out: ${spErrorText(out.status)}.`);
+    if (!out.ok) return await stopped(await because("The document could not be checked out", out.status));
     took = true;
     o.onStep("Putting the new content in…");
     const up = await connectorUpdateFile(site, connectorFileIdFor(site, live.url), bytes);
-    if (!up.ok) return await stopped(`The new content was refused: ${spErrorText(up.status).slice(0, 300)}.`);
+    if (!up.ok) return await stopped(await because("The new content was refused", up.status));
     const landed = Number(((await fetchFileInfo(site, live.url)).data as { Length?: unknown } | null)?.Length ?? -1);
     if (!sizeLanded("docx", bytes.length, landed)) return await stopped(`The new content did not land whole: ${sizeMismatchWords("docx", bytes.length, landed)}.`);
     o.onStep("Putting the document's details back…");
@@ -529,7 +539,7 @@ export async function publishDoc(
     }
     o.onStep("Checking it in…");
     const cin = await checkInStamped({ site, listId: lib.listId, itemId: doc.itemId, serverUrl: live.url, comment, words: task.words, major: true, publishes: true, quiet: true });
-    if (!cin.ok) return await stopped(`The check-in was refused: ${spErrorText(cin.status).slice(0, 300)}.`);
+    if (!cin.ok) return await stopped(await because("The check-in was refused", cin.status));
     stamp = cin.stamp;
   } catch (e) {
     return await stopped(`${errText(e)}.`);

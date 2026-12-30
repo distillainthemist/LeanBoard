@@ -145,11 +145,11 @@ export async function applyWrites(site: string, listId: string, itemId: number, 
   if (formValues.length > 0) {
     const w = await validateUpdateListItem(site, listId, itemId, formValues, false);
     const errs = validateItemErrors(w.data);
-    if (!w.ok || errs.length > 0) refusals.push(errs.map((e) => `${e.field}: ${e.message}`).join("; ") || spErrorText(w.status).slice(0, 300) || "refused");
+    if (!w.ok || errs.length > 0) refusals.push(errs.map((e) => `${e.field}: ${e.message}`).join("; ") || spErrorText(w.status).slice(0, 600) || "refused");
   }
   if (Object.keys(patch).length > 0) {
     const w = await connectorPatchItem(site, listId, itemId, patch);
-    if (!w.ok) refusals.push(spErrorText(w.status).slice(0, 300) || "refused");
+    if (!w.ok) refusals.push(spErrorText(w.status).slice(0, 600) || "refused");
   }
   return refusals.join("; ");
 }

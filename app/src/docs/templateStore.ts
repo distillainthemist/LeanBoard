@@ -101,7 +101,7 @@ export function alreadyWords(d: TemplateDoc): string {
     case "publishing":
       return "It is being published now.";
     case "removed":
-      return `It has been taken out of the task${d.reason !== "" ? `: ${d.reason}` : "."}`;
+      return `It has been removed from the task${d.reason !== "" ? `: ${d.reason}` : "."}`;
     case "rejected":
       return `It has been rejected${who}.`;
     case "converting":

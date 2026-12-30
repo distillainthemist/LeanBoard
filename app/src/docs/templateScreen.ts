@@ -281,7 +281,7 @@ const GROUPS: { title: string; of: TemplateDoc["status"][]; fold?: boolean }[] =
   { title: "With their owners", of: ["withOwner", "publishing"] },
   { title: "With the converter", of: ["converting"] },
   { title: "Published", of: ["published"], fold: true },
-  { title: "Taken out", of: ["removed"], fold: true },
+  { title: "Removed", of: ["removed"], fold: true },
 ];
 /** Checked, the same wording, nothing the converter wants looked at. */
 const clean = (d: TemplateDoc): boolean => d.status === "toCheck" && cannotSend(d) === "" && d.check?.diff != null && saysTheSame(d.check.diff) && converterWarnings(d.check.converter).length === 0;
