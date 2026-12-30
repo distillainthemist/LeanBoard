@@ -153,6 +153,9 @@ building, to be said to Ben:
   (`docs/behalfSection.ts`), so Approve is tested again (UAT-DOC-171).
 - Found and fixed on the way: a people or "has linked documents" filter
   first showed the whole library's count.
+- After test 1, committed and NOT pushed: a document with the converter
+  shows its key (D0001), or nobody converting by hand knows which is
+  which. Goes with the next push.
 Seen on the test page with a pretend SharePoint and converter, on desktop
 and phone; NOTHING of it seen on the real one yet.
 
@@ -162,8 +165,8 @@ The test round (UAT-DOC-167 to 174), after Ben's two SharePoint steps
 | # | Test | Result |
 |---|---|---|
 | 0 | The library and the three columns are there | done by Ben 2026-12-30; the menu item appears |
-| 1 | A task is made (UAT-DOC-167) | put to Ben 2026-12-30 |
-| 2 | What came back is compared (UAT-DOC-168) | |
+| 1 | A task is made (UAT-DOC-167) | PASSED (Ben, 2026-12-30): the documents and the folder as expected |
+| 2 | What came back is compared (UAT-DOC-168) | put to Ben 2026-12-30, converted by hand |
 | 3 | The owner accepts (UAT-DOC-169) | |
 | 4 | Not accepted: by hand, and another round (UAT-DOC-170) | |
 | 5 | A controller for the owner, and Approve again (UAT-DOC-171) | |

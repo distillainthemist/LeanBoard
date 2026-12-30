@@ -445,7 +445,7 @@ export function openTemplateTask(ctx: TemplateCtx, given: TemplateTask, made?: {
       case "rejected":
         return [d.decision?.by ?? "", d.comments.filter((c) => c.round === d.round).map((c) => c.text).join(" · ").slice(0, 160)].filter((x) => x !== "").join(": ");
       case "converting":
-        return [d.round > 1 ? `Round ${d.round}` : "", alone.has(d.rowId) ? "Its Word file is there, with no result from the converter" : ""].filter((x) => x !== "").join(" · ");
+        return [d.key, d.round > 1 ? `Round ${d.round}` : "", alone.has(d.rowId) ? "Its Word file is there, with no result from the converter" : ""].filter((x) => x !== "").join(" · ");
       case "published":
         return [`v${d.publishedVersion}`, d.decision !== null ? `accepted by ${d.decision.by}${d.decision.onBehalfOf.length > 0 ? ` on behalf of ${d.decision.onBehalfOf.join(", ")}` : ""}` : "", d.reason].filter((x) => x !== "" && x !== "v").join(" · ");
       default:
