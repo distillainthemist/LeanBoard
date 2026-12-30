@@ -26,6 +26,18 @@ export interface DocxRead {
   parts: Map<string, string>;
 }
 
+/** The library columns a Word file carries values for, inside itself:
+ *  what SharePoint may take over the document's own. A term is kept there
+ *  under a hidden column's name, so terms are only counted. */
+export function valuesInside(parts: Map<string, string>, internals: string[]): { columns: string[]; terms: number } {
+  const props = [...parts.values()].filter((x) => /[<:]documentManagement[\s>]/.test(x)).join("");
+  const columns = internals.filter((n) => {
+    const m = new RegExp(`<(?:\\w+:)?${n.replace(/[^\w.-]/g, "")}(?:\\s[^>]*)?>([\\s\\S]*?)</(?:\\w+:)?${n.replace(/[^\w.-]/g, "")}>`).exec(props);
+    return m !== null && m[1].replace(/<[^>]*>/g, "").trim() !== "";
+  });
+  return { columns, terms: [...props.matchAll(/<(?:\w+:)?TermId(?:\s[^>]*)?>[^<\s]/g)].length };
+}
+
 export async function readDocx(bytes: Uint8Array, inflate: Inflate): Promise<DocxRead> {
   const dec = new TextDecoder();
   const parts = new Map<string, string>();

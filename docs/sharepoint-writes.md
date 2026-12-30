@@ -148,6 +148,15 @@ under a held check-out) takes:
 legitimate *view* columns (the dictionary auto-appends them as
 available), but only SharePoint writes them.
 
+**Another Word file's content over a document** (`UpdateFile`, under a
+held check-out; measured 2026-12-30 with a file that carries no values):
+
+- The record, its history and its content type stay. A column the new
+  file holds EMPTY can empty the document's: Title did, nothing else did.
+- A write under the same check-out puts it back, and the check-in makes
+  one version.
+- NOT measured yet: a file that carries people, dates or terms of its own.
+
 ## Reading back
 
 - Single-document truth comes from list REST / RLDAS — never the search

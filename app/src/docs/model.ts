@@ -1664,6 +1664,19 @@ export function librariesFromLists(raw: unknown): SpLibrary[] {
   return out;
 }
 
+/** Columns SharePoint manages itself — fine in a VIEW, nonsense in a
+ *  form ("Checked out to" rendered as an editable person picker, Ben,
+ *  2026-08-04). */
+export const SYSTEM_FIELDS = new Set([
+  "CheckoutUser",
+  "Author",
+  "Editor",
+  "Modified",
+  "Created",
+  "FileLeafRef",
+  "FileSizeDisplay",
+]);
+
 export interface SpField {
   internal: string;
   title: string;

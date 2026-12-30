@@ -11,12 +11,12 @@
 
 import { clear, el } from "../../../shared/ui/dom";
 import { browserInflate } from "../../../shared/export/xlsx";
-import { changeLine, changedColumns, putBack, readColumns } from "./columnSnapshot";
+import { changeLine, changedColumns, columnsToHold, putBack, readColumns } from "./columnSnapshot";
 import { bytesFromConnector, describeAnswer } from "./connectorBytes";
 import { driveIdFor, presignedUrls } from "./data";
 import { buildDocSearch, DocHit } from "./docSearch";
 import type { DocLibrary } from "./docsStore";
-import { readDocx } from "./docxText";
+import { readDocx, valuesInside } from "./docxText";
 import { sizeLanded, sizeMismatchWords } from "./landedCheck";
 import { loadLibraryFields } from "./libraryFields";
 import { libRoleInternal, spErrorText, splitAddWrites, validateItemErrors } from "./model";
@@ -68,8 +68,6 @@ export interface TemplateProbeResult {
 }
 
 const why = (r: SpResult): string => validateItemErrors(r.data).map((e) => `${e.field}: ${e.message}`).join("; ") || spErrorText(r.status).slice(0, 300) || "refused";
-/** Left alone by every comparison: SharePoint's own, moved by any write. */
-const NOT_OURS = new Set(["Modified", "Created", "Editor", "Author"]);
 
 export async function runTemplateProbe(input: TemplateProbeInput, onStep: (s: ProbeStep) => void): Promise<TemplateProbeResult> {
   const { site } = input;
@@ -121,8 +119,7 @@ export async function runTemplateProbe(input: TemplateProbeInput, onStep: (s: Pr
     const word = (n: string) => /\.docx$/i.test(n);
     if (!step("The two documents", a.error === "" && b.error === "" && word(a.name) && word(b.name), a.error !== "" || b.error !== "" ? spErrorText(a.error || b.error) : !word(a.name) || !word(b.name) ? "both must be .docx files" : `“${a.name}” is copied; the content of “${b.name}” goes over the copy`)) return out;
     if (!step("The library", folder !== "" && rules.ok && fieldsRes.ok, folder !== "" && rules.ok && fieldsRes.ok ? `content approval ${rule.EnableModeration === true ? "on" : "off"}, ${rule.EnableMinorVersions === true ? "major and minor versions" : "major versions only"}` : spErrorText(root.ok ? (rules.ok ? fieldsRes.status : rules.status) : root.status))) return out;
-    const carried = new Set(input.doc.lib.config.columns.map((c) => c.internal));
-    const fields = fieldsRes.fields.filter((f) => (carried.has(f.internal) || f.internal === "Title") && !NOT_OURS.has(f.internal));
+    const fields = columnsToHold(fieldsRes.fields, input.doc.lib.config.columns.map((c) => c.internal));
     const stampCol = libRoleInternal(input.doc.lib.config.columns, "dmsVersion");
 
     // ---- a copy, published, to stand in for the document --------------------
@@ -157,6 +154,17 @@ export async function runTemplateProbe(input: TemplateProbeInput, onStep: (s: Pr
     // ---- the other file's content over it -----------------------------------
     const bytes = await read(b.url);
     const theirs = await readDocx(bytes, browserInflate);
+    // a file that carries nothing overwrites nothing, and proves nothing
+    // about people, dates and terms: said, not left to be noticed
+    const inFile = valuesInside(theirs.parts, fields.map((f) => f.internal));
+    const some = inFile.columns.length + inFile.terms > 0;
+    step(
+      "Values the other file carries",
+      some,
+      some
+        ? [fields.filter((f) => inFile.columns.includes(f.internal)).map((f) => f.title).join(", "), inFile.terms > 0 ? `${inFile.terms} ${inFile.terms === 1 ? "term" : "terms"}` : ""].filter((x) => x !== "").join("; ")
+        : "none, so this run cannot show what happens to people, dates and terms. Pick a file whose own are filled in"
+    );
     const versionsBefore = (((await fetchFileVersions(site, url)).data ?? {}) as { value?: unknown[] }).value?.length ?? -1;
     const co = await checkOutFile(site, url);
     if (!step("Check out", co.ok, co.ok ? "checked out" : why(co))) return out;

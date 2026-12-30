@@ -1812,4 +1812,4 @@ steps:
 2. Read each line. Read the two previews.
 3. Press "Copy results", then "Remove the test files".
 4. Open the two documents that were picked.
-expected: step 1 the button waits for both documents and says which is missing; step 2 each line says what was tried and what SharePoint answered, and names any column the new file changed with its old and new value; the previews stand side by side; step 3 the results are on the clipboard and the test files are in the recycle bin; step 4 neither has a new version
+expected: step 1 the button waits for both documents and says which is missing; step 2 each line says what was tried and what SharePoint answered, "Values the other file carries" lists the second document's own filled columns and warns when it has none, "Checked Out To" is never listed as changed, and a line names any column the new file changed with its old and new value; the previews stand side by side; step 3 the results are on the clipboard and the test files are in the recycle bin; step 4 neither has a new version

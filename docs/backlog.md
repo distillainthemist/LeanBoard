@@ -85,6 +85,17 @@ and put back, `docs/columnSnapshot.ts`; the words of a Word file,
 `docs/docxText.ts`; UAT-DOC-166). To be run by Ben on dev; the design of
 the publish step waits for it.
 
+**Run 1 (Ben, dev, 2026-12-30), a real document and a BLANK template:** the
+content went over the same record; Title was emptied and nothing else;
+it went back in the same check-out; ONE new version, 1.0 to 2.0, reading
+"2.0 (after)", with every column as it was. "Put them back" reported
+Checked Out To, a fault of the TEST (SharePoint's own column, changed by
+the check-out itself), fixed. NOT SHOWN: people, dates and terms going
+back, because the second file carried none; what a header shows while a
+file waits, because it had no header (Ben's screenshot: one line,
+"Document template"). The test now says what the second file carries.
+Run 2 is owed: a second file with its own values and a header.
+
 ## Released in v0.118.0 (2026-12-30)
 
 **DMS Version and Title.** APP-ONLY; the record is below. What it LEFT:

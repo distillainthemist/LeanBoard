@@ -3,8 +3,8 @@
 // on a SharePoint that takes the new file's values over the document's.
 import { describe, expect, it, vi } from "vitest";
 import { writeZip } from "../../../shared/export/xlsx";
-import { changedColumns, holdColumns, putBack } from "../docs/columnSnapshot";
-import { paragraphsOf, readDocx } from "../docs/docxText";
+import { changedColumns, columnsToHold, holdColumns, putBack } from "../docs/columnSnapshot";
+import { paragraphsOf, readDocx, valuesInside } from "../docs/docxText";
 import { SpField, splitAddWrites } from "../docs/model";
 
 const field = (internal: string, type: string): SpField => ({ internal, title: internal, type, choices: [], isTaxonomy: type.startsWith("Taxonomy"), termSetId: "", required: false });
@@ -42,6 +42,10 @@ describe("the columns held while the content is replaced", () => {
     expect(patch.Imp).toEqual({ Value: "Ovens", TermGuid: "T-1", WssId: -1 });
     expect(patch.Review).toMatch(/^2027-03-0[12]$/);
   });
+  it("holds the library's columns and Title, never who has it checked out", () => {
+    const all = [...FIELDS, field("CheckoutUser", "User"), field("ID", "Counter"), field("Modified", "DateTime")];
+    expect(columnsToHold(all, ["Owner", "CheckoutUser", "ID", "Modified"]).map((f) => f.internal)).toEqual(["Title", "Owner"]);
+  });
   it("a person whose e-mail is unknown is said, never dropped", () => {
     const some = holdColumns(ITEM, FIELDS, new Map([["Owner", [{ email: "ann@x.test", name: "Ann" }]]]));
     expect(putBack(changedColumns(some, holdColumns({ ...ITEM, OwnerId: [] }, FIELDS, new Map()))).cannot).toEqual(["Owner"]);
@@ -66,6 +70,15 @@ describe("what a Word file says", () => {
   it("reads it out of the file, and refuses one that is not Word", async () => {
     expect((await readDocx(docx("<w:p><w:t>Hello</w:t></w:p>"), noInflate)).paragraphs).toEqual(["Hello"]);
     await expect(readDocx(writeZip([{ name: "a.xml", data: new Uint8Array([60]) }]), noInflate)).rejects.toThrow("not a Word document");
+  });
+});
+
+const CARRIED = '<p:properties><documentManagement><Notes xmlns="n">the other\'s</Notes><Review xmlns="n" xsi:nil="true"/><Owner xmlns="n"><UserInfo><DisplayName></DisplayName></UserInfo></Owner><i0f xmlns="n"><Terms><TermInfo><TermName>Ovens</TermName><TermId>t-1</TermId></TermInfo></Terms></i0f></documentManagement></p:properties>';
+describe("the values a Word file carries", () => {
+  it("names the filled columns, counts the terms, and leaves the empty ones out", () => {
+    expect(valuesInside(new Map([["customXml/item3.xml", CARRIED]]), ["Notes", "Review", "Owner"])).toEqual({ columns: ["Notes"], terms: 1 });
+    // the column list Word keeps beside them is not values
+    expect(valuesInside(new Map([["customXml/item1.xml", "<xsd:schema><Notes>x</Notes></xsd:schema>"]]), ["Notes"])).toEqual({ columns: [], terms: 0 });
   });
 });
 
@@ -119,8 +132,8 @@ vi.mock("../docs/sp", () => ({
   recycleFile: async (_s: string, u: string) => (h.recycled.push(u), good()),
 }));
 
-const runIt = async (stubborn: boolean) => {
-  Object.assign(h, { item: { Title: "Crane", Notes: "ours", ContentTypeId: "0x1" }, version: 0, history: 0, recycled: [], calls: [], theirs: docx("<w:p><w:t>New words</w:t></w:p>"), stubborn });
+const runIt = async (stubborn: boolean, carries = CARRIED) => {
+  Object.assign(h, { item: { Title: "Crane", Notes: "ours", ContentTypeId: "0x1" }, version: 0, history: 0, recycled: [], calls: [], theirs: docx("<w:p><w:t>New words</w:t></w:p>", carries), stubborn });
   const { runTemplateProbe } = await import("../docs/templateProbe");
   const lib = (listId: string, libType: string) => ({ listId, libType, name: listId, config: { title: "", columns: ["Title", "Notes", "DMSVersion"].map((internal) => ({ internal, role: internal === "DMSVersion" ? "dmsVersion" : "" })) } }) as never;
   const steps: { name: string; ok: boolean; detail: string }[] = [];
@@ -132,6 +145,7 @@ describe("the measurement", () => {
   it("says what the file changed, puts it back held, and makes one version", async () => {
     const { r, steps, of } = await runIt(false);
     expect(steps.filter((s) => !s.ok)).toEqual([]);
+    expect(of("Values the other file carries")?.detail).toBe("Notes; 1 term");
     expect(of("Columns the new file changed")?.detail).toBe("1. Notes: “ours” became “the other's”");
     expect(of("Check in and publish")?.detail).toBe("from 1.0 to 2.0, one new version");
     expect(of("The number inside the file")?.detail).toContain("customXml/item1.xml");
@@ -143,6 +157,10 @@ describe("the measurement", () => {
     expect(await r.remove()).toBe("");
     expect(h.recycled).toHaveLength(2);
     expect(h.recycled.every((u) => u.includes("LeanBoard template test"))).toBe(true);
+  });
+  it("a blank second file is said to prove nothing about people, dates and terms", async () => {
+    const { of } = await runIt(false, "");
+    expect(of("Values the other file carries")).toMatchObject({ ok: false });
   });
   it("a column that will not go back is a failure, in words", async () => {
     const { of } = await runIt(true);

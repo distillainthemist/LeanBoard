@@ -13,6 +13,7 @@ import {
   AddFieldValue,
   isStamped,
   SYSTEM_DATE_ROLES,
+  SYSTEM_FIELDS,
   SiteColumn,
   SpField,
   sortByDictionary,
@@ -23,19 +24,6 @@ import { docPeopleBox } from "./peopleField";
 import { currentViewer } from "../runtime";
 import { fetchTermPaths } from "./sp";
 import { buildMocEditor } from "./mocEditor";
-
-/** Columns SharePoint manages itself — fine in a VIEW, nonsense in a
- *  form ("Checked out to" rendered as an editable person picker, Ben,
- *  2026-08-04). */
-export const SYSTEM_FIELDS = new Set([
-  "CheckoutUser",
-  "Author",
-  "Editor",
-  "Modified",
-  "Created",
-  "FileLeafRef",
-  "FileSizeDisplay",
-]);
 
 /** Field types the form can edit — VERBATIM from the verified 4C form:
  *  isTaxonomy (not a type-string match) and choices-present decide. */

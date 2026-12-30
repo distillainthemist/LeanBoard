@@ -5,7 +5,7 @@
 // were, what differs afterwards, and the writes that put them back
 // inside the same check-out. Pure; `readColumns` is the one read.
 
-import { AddFieldValue, SpField, prefillFromItem, taxonomyTermsOf } from "./model";
+import { AddFieldValue, SYSTEM_FIELDS, SpField, prefillFromItem, taxonomyTermsOf } from "./model";
 import { buildRenderViewXml } from "./rows";
 
 export interface HeldColumn {
@@ -20,6 +20,14 @@ export interface HeldColumn {
   write: AddFieldValue | null;
 }
 export type Held = Map<string, HeldColumn>;
+
+/** The columns to hold: the library's own ones, and Title. Never
+ *  SharePoint's: "Checked Out To" changes BECAUSE the document is checked
+ *  out for the replacing (measured 2026-12-30). */
+export function columnsToHold(fields: SpField[], carried: string[]): SpField[] {
+  const ours = new Set([...carried, "Title"]);
+  return fields.filter((f) => ours.has(f.internal) && f.internal !== "ID" && !SYSTEM_FIELDS.has(f.internal));
+}
 
 export type PeopleOf = Map<string, { email: string; name: string }[]>;
 
