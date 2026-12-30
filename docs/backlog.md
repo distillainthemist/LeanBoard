@@ -172,7 +172,7 @@ The test round (UAT-DOC-167 to 174), after Ben's two SharePoint steps
 | 5 | A controller for the owner, and Approve again (UAT-DOC-171) | PASSED (Ben, 2026-12-31) |
 | 6 | Start revision, and a changed wording (UAT-DOC-172) | PASSED (Ben, 2026-12-31) |
 | 7 | The filter, and a new document's template (UAT-DOC-173) | NOT TESTED on dev (Ben, 2026-12-31: "Test in prod"): to production unseen |
-| 8 | Ending a task (UAT-DOC-174) | put to Ben 2026-12-31 |
+| 8 | Ending a task (UAT-DOC-174) | PASSED (Ben, 2026-12-31). He asks for "an explicit end task as well (rather than auto complete) - similar to the ingestion tasks" |
 
 ## Released in v0.118.0 (2026-12-30)
 
