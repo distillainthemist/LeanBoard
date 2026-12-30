@@ -171,8 +171,8 @@ The test round (UAT-DOC-167 to 174), after Ben's two SharePoint steps
 | 4 | Not accepted: by hand, and another round (UAT-DOC-170) | PART PASSED (Ben, 2026-12-30): a file open in Word was refused, seen hosted. NOT reached: sending one back to the converter ("I never got the option"). The task's own button worked in the harness; the document's own screen had none, and now has "Send back to the converter". Also changed from the same answer: "Check for results" asks once for every file made by hand, where each had to be pressed; "Open in Word", "Edit in Word" and the task's folder are buttons; a document in a new round no longer says a Word file is there (it was the last round's). The round is put to Ben again. 2026-12-30, on -22: sending A was refused as open in Word when it was not ("Definitely not open in another tab now"; his picture did not arrive, the words were not seen). SharePoint holds a file for a time after Word closes it: reported as about ten minutes and sometimes hours, not measured here. So the header is now filled in when the file comes back, and only what differs is written on sending. PASSED (Ben, 2026-12-31, on -23: "it went straight away"): sent straight after Word closed. Document B back to the converter in round 2 was in the same steps and not reported by itself |
 | 5 | A controller for the owner, and Approve again (UAT-DOC-171) | PASSED (Ben, 2026-12-31) |
 | 6 | Start revision, and a changed wording (UAT-DOC-172) | PASSED (Ben, 2026-12-31) |
-| 7 | The filter, and a new document's template (UAT-DOC-173) | put to Ben 2026-12-31 |
-| 8 | Ending a task (UAT-DOC-174) | |
+| 7 | The filter, and a new document's template (UAT-DOC-173) | NOT TESTED on dev (Ben, 2026-12-31: "Test in prod"): to production unseen |
+| 8 | Ending a task (UAT-DOC-174) | put to Ben 2026-12-31 |
 
 ## Released in v0.118.0 (2026-12-30)
 
