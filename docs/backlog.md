@@ -1475,7 +1475,8 @@ order and the test rounds.
 
 | # | Decision | |
 |---|---|---|
-| 1 | How deep the cards go | put to Ben 2026-12-31 |
+| 1 | How deep the cards go | DECIDED (Ben, 2026-12-31): "Choice 1, including card settings when in setup mode": full help on each card's own screen, AND on each kind's settings in the board's setup. The board keeps one callout for "a card" |
+| 2 | Phones | put to Ben 2026-12-31 |
 
 `help-callouts-plan-2026-12-17.md` — callouts on the live screen.
 Plan approved 2026-12-17; STAGES 0, 1 AND 2 (all of Priorities and
