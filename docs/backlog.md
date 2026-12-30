@@ -108,7 +108,18 @@ label, and the put-back sent that number as the term's name. Fixed (the
 name comes from the rendered row; a term with no name is not written) and
 the test now compares names too. NOT SHOWN: owner and approver, which did
 not change (the same person in both, or not taken over); the names
-after the write; the previews' headers (no picture sent). Run 3 is owed.
+after the write; the previews' headers (no picture sent).
+
+**Run 3 (Ben, dev, 2026-12-30), a document with another owner:** 13 columns
+overwritten, the OWNER among them, and reviewers and tags filled where
+the document had none. All 13 went back (what was empty was emptied
+again), every term reads by its name, one new version 1.0 to 2.0, the
+right DMS Version. THE PUBLISH STEP IS PROVEN. Not reported in any run:
+what a header shows in the preview of a waiting file. Not to be measured
+again: the app is to write the document's own columns, and the coming
+version, on the waiting file, whatever that file carries, so the owner
+sees the header as it will be published; proven in the build's own test
+round.
 
 ## Released in v0.118.0 (2026-12-30)
 
