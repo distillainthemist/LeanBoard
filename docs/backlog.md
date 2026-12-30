@@ -5,6 +5,54 @@ its decision date and enough context to pick it up cold. The phase plans
 (`leanboard-phase5-plan.md`, `leanboard-standard-documents-plan.md`)
 stay the design detail; this is the queue.
 
+## Under review: moving approved documents to new templates (Ben, 2026-12-30)
+
+Ben's concept, `leanboard-template-modernisation-spec.md` (his Downloads,
+not in the repo), "developed with limited knowledge of the actual
+implementation"; a converter is specified separately. REVIEWED AGAINST THE
+CODE 2026-12-30, NOTHING BUILT, NOTHING DECIDED. What does not hold:
+
+- "Do all file work in Power Automate": the app runs flow-free by decision
+  (`deployment-cookbook.md`), and copy, check-out, replace in place on the
+  same item, check-in, publish are all measured and in use as the signed-in
+  person. Six flows and a service account would be a second engine, and the
+  history would name the service account, not the approver.
+- "The new templates display SharePoint's own version number", listed as
+  CONFIRMED: Ben asked for DMS Version because Word cannot. The converter
+  must place the DMS Version and Title parts.
+- "Keep template state out of the library, a write makes a version": a write
+  under the check-out that publishes makes none. Two columns (template,
+  its version) do the work of a sixth table and can be filtered on. No
+  document records its template today, only "Created from template …" in
+  its first check-in comment.
+- PDFs made by a flow, pdf.js, a preview service: SharePoint's own PDF
+  rendering is already framed in the viewer, any Office file. Two frames
+  side by side need nothing new. Scrolling together is NOT possible with
+  frames; pdf.js would be the app's first bundled library of that size.
+- The eTag test: any property edit moves version and eTag, so one bulk
+  change would void a whole task. What matters is whether the WORDS moved.
+- The converter's own checks are the only proof nothing was lost. The app
+  can read both files (`connectorGetFileContent`, `readZip` in
+  `shared/export/xlsx.ts`) and compare the words itself.
+- Blocking Start revision until a controller releases it: the block is in
+  the app only, and can hold up an urgent change. Warn, and drop the
+  document from the task.
+- One writer per file: a small fault is quicker fixed in Word in the staged
+  copy than by another round.
+What holds: the folder contract, `_complete.json` last, one document at a
+time, the snapshot of columns, publish without Approve (Approve would stamp
+new effective and review dates), no wording changes.
+MUST BE MEASURED FIRST (no Office file has been measured over an existing
+one with different embedded properties): whether replacing the content
+changes the columns, and whether they can be put back in the same
+check-out; whether the staged copy's preview shows the header values
+(probably only if the staging library carries the same columns).
+
+Walk: 1 how many documents and templates (put to Ben 2026-12-30); 2 who
+accepts a converted document; 3 who runs the converter, and where the
+documents may be sent; 4 block or warn on Start revision; 5 what DMS
+Version says in the brackets; 6 rework rounds or fix by hand.
+
 ## Released in v0.118.0 (2026-12-30)
 
 **DMS Version and Title.** APP-ONLY; the record is below. What it LEFT:
