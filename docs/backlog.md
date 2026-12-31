@@ -1326,6 +1326,10 @@ both. Three faults found there and fixed: Power BI's Sign in was drawn tiny in
 the panel; a report's tile read "Not filled in this meeting" behind the
 report; on a narrow window an Embed card's preview covered its settings and
 Save (UAT-RIT-113).
+All three seen fixed on dev the same evening (fde54c80), with "I'm signed in"
+loading both and no panel on a second visit. STILL NOT SEEN: a real sign-in in
+the panel. Dev has no real report, so UAT-RIT-112 steps 1 to 3 go to
+production; putting the release to Ben 2026-12-31.
 
 
 ## Record, released in v0.116.0: two people editing one card at the same time (Ben, 2026-12-21 and 29)
