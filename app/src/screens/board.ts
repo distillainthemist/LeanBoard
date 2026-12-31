@@ -76,7 +76,7 @@ import { moveWords, readWords, saveWord, withWords, wordCell, WORDS_CARD } from 
 import { retrySeries } from "../store/series";
 import type { SeriesCell } from "../store/seriesMap";
 import { guardSave } from "../prompts";
-import { boundContent, embedPreloadEnabled, initiativeBinds, joinTiles, liveTilesEnabled, liveWanted, WORKING_FOLDER } from "../store/tiles";
+import { boundContent, documentRow, embedPreloadEnabled, initiativeBinds, joinTiles, liveTilesEnabled, liveWanted, WORKING_FOLDER } from "../store/tiles";
 import { MenuEntry, MenuHandle, menuItem, openMenu } from "../menu";
 
 // help callouts: the dot on Help needs to know this tab's screens
@@ -434,9 +434,7 @@ async function renderBoard(
     const slot = activeManifest().slots.find((s) => s.cardId === tile.cardId);
     if (!slot) return () => undefined;
     const instanceKey = `${board.boardId}:${tile.cardId}`;
-    const row =
-      cardRows().find((r) => r.cardId === tile.cardId && r.instanceId === current?.id) ??
-      cardRows().find((r) => r.cardId === tile.cardId && r.instanceId === "");
+    const row = documentRow(slot, current?.id ?? "", cardRows());
     const theme = appTheme();
     const strip = titleStripColor(slot.settings, titleColors);
     if (strip !== "") theme.titleBar = strip;

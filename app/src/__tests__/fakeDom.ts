@@ -115,6 +115,9 @@ export class FakeEl extends FakeNode {
     c.append(...this.childNodes.map((n) => (n instanceof FakeEl ? n.cloneNode() : new FakeNode(n.data))));
     return c;
   }
+  before(n: FakeNode): void {
+    this.parentNode?.insertBefore(n, this);
+  }
   replaceWith(n: FakeNode): void {
     this.parentNode?.insertBefore(n, this);
     this.remove();
@@ -218,6 +221,8 @@ const doc = {
   querySelectorAll: (sel: string) => doc.body.querySelectorAll(sel),
   addEventListener: () => undefined,
   removeEventListener: () => undefined,
+  dispatchEvent: () => true,
+  fullscreenElement: null,
 };
 
 /** Put the page in place of the browser's. Call before the editors load. */
@@ -227,7 +232,8 @@ export function fakePage(): void {
   doc.activeElement = doc.body;
   const win = Object.assign(new EventTarget(), { location: { hash: "", href: "http://x/", search: "" }, setTimeout, clearTimeout, getSelection: () => null });
   const kept = { getItem: () => null, setItem: () => undefined, removeItem: () => undefined };
-  Object.assign(globalThis, { document: doc, window: win, HTMLElement: FakeEl, Element: FakeEl, HTMLInputElement: FakeEl, SVGGElement: FakeEl, localStorage: kept, sessionStorage: kept });
+  Object.assign(doc, { documentElement: new FakeEl("html") });
+  Object.assign(globalThis, { getComputedStyle: () => ({ getPropertyValue: () => "" }), document: doc, window: win, CustomEvent: class extends Event {}, HTMLElement: FakeEl, Element: FakeEl, HTMLInputElement: FakeEl, SVGGElement: FakeEl, localStorage: kept, sessionStorage: kept });
 }
 
 /** A box on the page to mount a card in. */

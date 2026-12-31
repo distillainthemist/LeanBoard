@@ -26,7 +26,8 @@ import { detectHost } from "../runtime";
 import { getBoard, listBoards, saveManifest } from "../store/boards";
 import { appPalettes } from "../store/config";
 import { guardSave } from "../prompts";
-import { liveRow, liveRowsOf, rowsOfMeeting } from "../store/cards";
+import { CardRow, liveRow, liveRowsOf, rowsOfMeeting } from "../store/cards";
+import { documentRow } from "../store/tiles";
 import { catalogSvgByType } from "../store/catalog";
 import { mountTile } from "../cardRegistry";
 import { getInstance, saveInstanceManifest } from "../store/instances";
@@ -155,7 +156,7 @@ export function mountInstanceComposer(
   // rules — registered before any await so a mid-load departure (and a
   // plain adjust → Home) still re-locks a reopened meeting
   cleanups.push(() => relockOnLeave(boardId));
-  void (async () => {
+  const load = (): void => void (async () => {
     const hosted = await detectHost();
     if (!hosted) {
       parent.appendChild(
@@ -170,7 +171,7 @@ export function mountInstanceComposer(
     const board = await getBoard(boardId);
     const instance = await getInstance(instanceGuid);
     if (!board || !instance) {
-      parent.appendChild(el("p", "app-missing", `Unknown board or meeting record.`));
+      parent.appendChild(el("p", "app-missing", board ? "This meeting's record is no longer there." : `Unknown board: ${boardId}`));
       return;
     }
     // a closed (or >24h unswept) meeting is immutable — a bookmarked
@@ -205,7 +206,8 @@ export function mountInstanceComposer(
       },
       cleanups
     );
-  })().catch(bootFail(parent, "The composer"));
+  })().catch(bootFail(parent, "This meeting's layout", load));
+  load();
   return () => cleanups.forEach((fn) => fn());
 }
 
@@ -225,22 +227,24 @@ async function renderComposer(
   // Per-card documents and snapshots, from one read of the board's rows:
   //   liveDoc  — the standard-content (template) row, what the studio edits
   //   liveSvg  — its snapshot, the composer's tile fallback
-  //   instDoc  — instance mode: that meeting's own content, previewed
+  //   rows     — all of them, a meeting's own too, for what each card shows
   let liveSvg: Record<string, string> = {};
   let liveDoc: Record<string, string> = {};
-  let instDoc: Record<string, string> = {};
+  let rows: CardRow[] = [];
   const refreshRows = async () => {
     const [live, own] = await Promise.all([liveRowsOf(board.boardId), target.instanceGuid === undefined ? [] : rowsOfMeeting(target.instanceGuid)]);
     liveSvg = {};
     liveDoc = {};
-    instDoc = {};
+    rows = [...live, ...own];
     for (const r of live) {
       if (r.tileSvg !== "") liveSvg[r.cardId] = r.tileSvg;
       liveDoc[r.cardId] = r.outputJson;
     }
-    for (const r of own) instDoc[r.cardId] = r.outputJson;
   };
   await refreshRows();
+  /** What a card shows here: in one meeting's own layout, what it shows in
+   *  that meeting. */
+  const docFor = (slot: ManifestSlot): string => documentRow(slot, target.instanceGuid ?? "", rows)?.outputJson ?? "";
 
   // link/rollup sources: every board's cards, from the boards list. Capture
   // cards carry their column labels + flag marker so the capture-rollup's
@@ -382,8 +386,7 @@ async function renderComposer(
         title: slot.title,
         boardId: board.boardId,
         cardId: tile.cardId,
-        outputJson: (instanceMode ? instDoc[tile.cardId] : undefined) ??
-          liveDoc[tile.cardId] ?? "",
+        outputJson: docFor(slot),
         theme,
         palette: paletteColors,
         settings: slot.settings,
@@ -458,7 +461,7 @@ async function renderComposer(
       // content instead, which Save must write even if untouched
       standardDoc: instanceMode ? undefined : (seedDoc ?? liveDoc[slot.cardId] ?? ""),
       seedDoc: seedDoc !== undefined,
-      instanceDoc: instanceMode ? (instDoc[slot.cardId] ?? "") : undefined,
+      instanceDoc: instanceMode ? docFor(slot) : undefined,
       persist: async () => {
         // the studio stays open and says so where it was refused
         if (!(await keep("saved"))) throw new Error("the board's layout was not saved");
