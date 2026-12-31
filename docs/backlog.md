@@ -17,8 +17,26 @@ What it LEFT: **to test in production by Ben**, a real sign-in in the panel
 The second group of the independent review (15 faults: D4, D6, D7, S12 to
 S15, S17, S18, M7, M10, C5, C6, C8, C11; C9 is built), the line for a save
 that is waiting, the silent deletes, and the two typed-in links that skip a
-check. All described in the review's record below. Being read against the
-code first, then Ben's decisions one at a time.
+check. All described in the review's record below. Five need Ben; the rest
+have one fix, or a rule already on record.
+
+| # | Decision for Ben | State |
+|---|---|---|
+| 1 | M10, endorsement: may an initiative's owner and sponsor see a confidential action that waits for their endorsement? Today they do not, so it can wait where only a super admin sees it. Proposed: yes, from when it waits | put to Ben 2026-12-31 |
+| 2 | C6: a card changed from Carry to Shared: its content comes along? | next |
+| 3 | D6: granting edit access checks in a minor version of an approved document, which then reads "not published" | |
+| 4 | S18: a Linked card's title, subtitle, prompts and Read only do nothing: made to work, or taken off its settings | |
+| 5 | S17: Site cadence > Time zone does nothing: take it away, or build it | |
+
+No decision needed (2026-12-31, from the code and the reviewers' reports):
+M10, escalation: architecture says the receiving board's owner is admitted;
+`escalationTargetOwners` reads `settings.config`, the pane writes
+`settings.board.source`. C8 and C5: "what a person can reword has an id", as
+metric options had in v0.117.0. C11, M7, S12, S14 (the latest result wins),
+S13 (an archived hierarchy can be restored, a clone tried again), S15 (the
+question counts what is linked), D7 (`bracket.ts`), the line for a waiting
+save, the silent deletes, and both typed-in links. D4 wants one read on dev
+first.
 
 ## Released in v0.119.0 (2026-12-31)
 
