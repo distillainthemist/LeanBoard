@@ -90,6 +90,9 @@ export interface FieldEditor {
   column: CaptureColumn;
   el: HTMLElement;
   read: () => CellValue | undefined;
+  /** What `read` gave as the field was drawn: the same again means the
+   *  person left it alone (`changedCells`). */
+  opened?: CellValue;
   /** Re-filter options against the parent's selected value(s) (dependent lists). */
   refilter?: (parentValues: string[]) => void;
   /** All currently selected values (a multi-select parent drives children with every pick). */
@@ -99,7 +102,13 @@ export interface FieldEditor {
 
 /** Build one dialog field for a column, seeded with the row's value.
  *  `people` feeds a person column's search; without any, names are typed. */
-export function buildCaptureField(
+export function buildCaptureField(...of: Parameters<typeof buildField>): FieldEditor {
+  const field = buildField(...of);
+  field.opened = field.read();
+  return field;
+}
+
+function buildField(
   col: CaptureColumn,
   value: CellValue | undefined,
   textPlaceholder: string,
@@ -221,12 +230,24 @@ export function buildCaptureField(
       },
       currentValues: () => boxes.filter((b) => b.box.checked).map((b) => b.value),
     };
+    // what the cell holds is shown and stays, offered or not: a reworded
+    // option left the box blank, and the next save of the row took it off
+    const stored = [...selected];
+    let openedUnder: string | null = null;
     const rebuild = (parentValues: string[]) => {
       while (list.firstChild) list.removeChild(list.firstChild);
       boxes = [];
       const options = col.options.filter(
         (o) => o.when === "" || col.parent === "" || parentValues.includes(o.when)
       );
+      // …until the choice it hangs on is changed: then only what no list
+      // offers at all is still shown
+      const asOpened = openedUnder === null || openedUnder === parentValues.join("\u0001");
+      for (const v of stored) {
+        const known = col.options.find((o) => o.value === v);
+        if (options.some((o) => o.value === v) || (known !== undefined && !asOpened)) continue;
+        options.push(known ?? { value: v, label: v, icon: "", when: "" });
+      }
       for (const option of options) {
         const item = checkItem("");
         // chip content: icon + label
@@ -258,8 +279,11 @@ export function buildCaptureField(
         );
       }
     };
-    field.refilter = rebuild;
     rebuild([]);
+    field.refilter = (parentValues) => {
+      openedUnder ??= parentValues.join("\u0001");
+      rebuild(parentValues);
+    };
     return field;
   }
 
@@ -301,4 +325,18 @@ export function readFields(fields: FieldEditor[]): Record<string, CellValue> {
     if (v !== undefined) cells[field.column.key] = v;
   }
   return cells;
+}
+
+/** A row's cells after its dialog: only the fields the person changed are
+ *  written, or emptied. Every other cell stays as it is stored: a choice no
+ *  longer offered, words in a column of another type, a removed column. */
+export function changedCells(cells: Record<string, CellValue>, fields: FieldEditor[]): Record<string, CellValue> {
+  const out = { ...cells };
+  for (const field of fields) {
+    const v = field.read();
+    if (JSON.stringify(v) === JSON.stringify(field.opened)) continue;
+    if (v === undefined) delete out[field.column.key];
+    else out[field.column.key] = v;
+  }
+  return out;
 }

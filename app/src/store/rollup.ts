@@ -5,8 +5,10 @@
 // controls' pure models (tested); this module executes them.
 
 import {
+  drawnRows,
   parseCapture,
   parseColumns as parseCaptureColumns,
+  parseRows,
 } from "../../../controls/CaptureCard/types";
 import {
   mutateCaptureRowJson,
@@ -119,6 +121,12 @@ async function loadOne(
   try {
     const r = await resolveSlot(src, "CaptureCard", "Capture card", window.mode === "lastN" ? window.n : 1);
     if ("error" in r) return { ...base, boardName: r.boardName, error: r.error };
+    const { headers } = parseRows(slotCfgRaw(r.slot.settings, "rowsJSON"));
+    // the rows the source card shows, not those kept with no place on it
+    const shown = (json: string) => {
+      const envelope = parseCapture(json).envelope;
+      return { ...envelope, data: { rows: drawnRows(envelope.data.rows, headers) } };
+    };
     return {
       ...base,
       boardName: r.boardName,
@@ -128,7 +136,7 @@ async function loadOne(
         (d) => ({
           rowGuid: d.rowGuid,
           when: d.when,
-          envelope: parseCapture(d.json).envelope,
+          envelope: shown(d.json),
         })
       ),
     };

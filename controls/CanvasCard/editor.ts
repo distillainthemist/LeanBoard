@@ -15,7 +15,7 @@ import { helpName } from "../../shared/ui/helpName";
 import { htmlToPng, htmlToSvg, PICTURE_ONLY, saveSvg, SCREEN_ONLY, SnapshotScheduler } from "../../shared/export/png";
 import { newId, nowIso } from "../../shared/schema/id";
 import { Person } from "../../shared/schema/people";
-import { buildCaptureField, optionChip, readFields } from "../CaptureCard/fields";
+import { buildCaptureField, changedCells, optionChip, readFields } from "../CaptureCard/fields";
 import { CaptureRow } from "../CaptureCard/types";
 import { buildRichTextEditor, canvasFieldDialog } from "./fieldDialog";
 import type { CanvasBinding } from "./types";
@@ -1194,14 +1194,13 @@ export class CanvasEditor {
       label: row ? "Save" : "Add",
       kind: "primary" as const,
       onClick: () => {
-        const cells = readFields(fields);
         dlg.close();
         const rows = vRows(this.env.data.values[field.id]).map((r) => ({ ...r }));
         if (row) {
           const target = rows.find((r) => r.id === row.id);
-          if (target) target.cells = cells;
+          if (target) target.cells = changedCells(target.cells, fields);
         } else {
-          rows.push({ id: newId("row"), rowKey: "", cells });
+          rows.push({ id: newId("row"), rowKey: "", cells: readFields(fields) });
         }
         this.commitValue(field, rows);
       },

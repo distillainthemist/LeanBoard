@@ -19,12 +19,15 @@ import {
   DEFAULT_COLUMNS,
   RowHeader,
   SCHEMA_ID,
+  drawnRows,
   peopleText,
+  withPlaces,
 } from "./types";
 import type { Person } from "../../shared/schema/people";
 import { InlineCell, buildInlineCell, hasContent } from "./addRow";
 import {
   buildCaptureField,
+  changedCells,
   FieldEditor,
   readFields,
   renderCaptureCellInto,
@@ -164,7 +167,7 @@ export class CaptureEditor {
    *  the document keeps its own order (and fixed rows their sync). */
   private sortedRows(): CaptureRow[] {
     const s = this.sort;
-    if (s === null) return this.env.data.rows;
+    if (s === null) return this.rows();
     const col = this.columns.find((c) => c.key === s.key) ?? null;
     const keyOf = (r: CaptureRow): string | number => {
       if (s.key === "__rowhead") {
@@ -183,7 +186,7 @@ export class CaptureEditor {
       // text / date / datetime: ISO strings sort correctly as strings
       return String(v).toLowerCase();
     };
-    return [...this.env.data.rows].sort((a, b) => {
+    return this.rows().slice().sort((a, b) => {
       const ka = keyOf(a);
       const kb = keyOf(b);
       if (ka < kb) return -1 * s.dir;
@@ -192,13 +195,14 @@ export class CaptureEditor {
     });
   }
 
-  /** With fixed row headers, ensure exactly one row per header, in order. */
+  /** What the card shows of the document's rows. */
+  private rows(): CaptureRow[] {
+    return drawnRows(this.env.data.rows, this.rowHeaders);
+  }
+
+  /** With fixed row headers, ensure a row for each header, in order. */
   private syncFixedRows(): void {
-    if (this.rowHeaders.length === 0) return;
-    const byKey = new Map(this.env.data.rows.map((r) => [r.rowKey, r]));
-    this.env.data.rows = this.rowHeaders.map(
-      (h) => byKey.get(h.key) ?? { id: newId("row"), rowKey: h.key, cells: {} }
-    );
+    this.env.data.rows = withPlaces(this.env.data.rows, this.rowHeaders);
   }
 
   // ---- rendering ----
@@ -227,7 +231,7 @@ export class CaptureEditor {
     this.root.appendChild(body);
 
     const fixed = this.rowHeaders.length > 0;
-    if (!fixed && this.env.data.rows.length === 0 && !(this.adding && !this.readOnly)) {
+    if (!fixed && this.rows().length === 0 && !(this.adding && !this.readOnly)) {
       const lines = this.prompts.general.length
         ? this.prompts.general
         : DEFAULT_GHOST;
@@ -373,7 +377,7 @@ export class CaptureEditor {
       return;
     }
     const h = this.root.clientHeight;
-    const rows = Math.max(1, this.env.data.rows.length);
+    const rows = Math.max(1, this.rows().length);
     if (h <= 0) return;
     // a tile hides the title bar and the Add row button: no room reserved
     // for them (card-responsiveness-review-2026-10-30, R4)
@@ -428,11 +432,10 @@ export class CaptureEditor {
       label: row ? "Save" : "Add",
       kind: "primary" as const,
       onClick: () => {
-        const cells = readFields(fields);
         if (row) {
-          row.cells = cells;
+          row.cells = changedCells(row.cells, fields);
         } else {
-          this.env.data.rows.push({ id: newId("row"), rowKey: "", cells });
+          this.env.data.rows.push({ id: newId("row"), rowKey: "", cells: readFields(fields) });
         }
         dlg.close();
         this.commit();
@@ -444,7 +447,7 @@ export class CaptureEditor {
       if (fixed && this.titledRows) {
         title = this.rowHeaders.find((h) => h.key === row.rowKey)?.label ?? "Edit entry";
       } else if (fixed) {
-        title = `Entry ${this.env.data.rows.indexOf(row) + 1}`;
+        title = `Entry ${this.rows().indexOf(row) + 1}`;
       } else {
         title = "Edit entry";
       }

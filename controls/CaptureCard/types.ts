@@ -214,6 +214,41 @@ export function parseRows(raw: string | null | undefined): RowConfig {
   }
 }
 
+/** Is there anything in a row worth keeping? An unticked box, an empty
+ *  text and an empty list are nothing; a number — zero included — and a
+ *  ticked box are something. Pure. */
+export function hasContent(cells: Record<string, CellValue | undefined>): boolean {
+  return Object.values(cells).some((v) => {
+    if (v === undefined || v === false) return false;
+    if (typeof v === "string") return v.trim() !== "";
+    if (Array.isArray(v)) return v.length > 0;
+    return true;
+  });
+}
+
+/** The row each fixed place holds (a key twice over: the last one). */
+function placed(rows: CaptureRow[], headers: RowHeader[]): (CaptureRow | undefined)[] {
+  const byKey = new Map(rows.map((r) => [r.rowKey, r]));
+  return headers.map((h) => byKey.get(h.key));
+}
+
+/** The document's rows with one for every fixed place, in order. A row
+ *  with no place under the Rows setting as it is now is KEPT after them,
+ *  undrawn: until 2026-12-31 it was dropped, and the next edit saved the
+ *  card without it. It shows again when the setting has its place. */
+export function withPlaces(rows: CaptureRow[], headers: RowHeader[]): CaptureRow[] {
+  if (headers.length === 0) return rows;
+  const mine = placed(rows, headers).map((r, i) => r ?? { id: newId("row"), rowKey: headers[i].key, cells: {} });
+  return [...mine, ...rows.filter((r) => !mine.includes(r))];
+}
+
+/** The rows the setting shows. Free rows: every row, but for a fixed place
+ *  nobody filled in. */
+export function drawnRows(rows: CaptureRow[], headers: RowHeader[]): CaptureRow[] {
+  if (headers.length === 0) return rows.filter((r) => r.rowKey === "" || hasContent(r.cells));
+  return placed(rows, headers).filter((r): r is CaptureRow => r !== undefined);
+}
+
 /** Parse a raw row array into CaptureRows (shared with CanvasCard's
  *  mini-table fields, whose values are capture rows). */
 export function parseRowList(raw: unknown): CaptureRow[] {

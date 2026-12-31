@@ -15,7 +15,7 @@ import { htmlToPng, htmlToSvg, saveSvg, SnapshotScheduler } from "../../shared/e
 import { CaptureRow } from "../CaptureCard/types";
 import {
   buildCaptureField,
-  readFields,
+  changedCells,
   renderCaptureCellInto,
   wireDependentFields,
 } from "../CaptureCard/fields";
@@ -298,7 +298,7 @@ export class RollupEditor {
   }
 
   /** Full edit: the capture card's own field dialog over the source's
-   *  complete column set — the write replaces the row's cells. */
+   *  complete column set. */
   private openEdit(row: RollupRow): void {
     const src = this.sourceFor(row);
     const cols = src?.columns ?? [];
@@ -318,10 +318,9 @@ export class RollupEditor {
           label: "Save",
           kind: "primary" as const,
           onClick: () => {
-            const cells = readFields(fields);
             dlg.close();
             void this.persist(row, (r) => {
-              r.cells = cells;
+              r.cells = changedCells(r.cells, fields); // over the row as it stands
             });
           },
         },

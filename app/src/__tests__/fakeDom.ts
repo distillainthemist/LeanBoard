@@ -107,6 +107,13 @@ export class FakeEl extends FakeNode {
   after(n: FakeNode): void {
     this.parentNode?.insertBefore(n, this.nextSibling);
   }
+  cloneNode(): FakeEl {
+    const c = new FakeEl(this.tag);
+    c.className = this.className;
+    c.attrs = new Map(this.attrs);
+    c.append(...this.childNodes.map((n) => (n instanceof FakeEl ? n.cloneNode() : new FakeNode(n.data))));
+    return c;
+  }
   replaceWith(n: FakeNode): void {
     this.parentNode?.insertBefore(n, this);
     this.remove();
