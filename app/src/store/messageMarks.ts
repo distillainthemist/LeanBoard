@@ -10,7 +10,7 @@ import { nowIso } from "../../../shared/schema/id";
 import { OrgRef, orgRef } from "../../../shared/schema/orgAddress";
 import { MarkKind, markKindOf, MessageMark, parseMarkDetail } from "../messages/marks";
 import type { Who } from "../messages/model";
-import { allWhere, eq } from "./dv";
+import { allWhere, eq, removeRow } from "./dv";
 import { memoRead, writing } from "./changes";
 import { placed } from "./placed";
 
@@ -84,14 +84,14 @@ export async function editEntry(k: { rowId: string; detail: Record<string, unkno
 
 /** Delete thread entries: a question with its answers, or one entry. */
 export async function deleteEntries(rowIds: string[]): Promise<void> {
-  for (const id of rowIds) await writing(MARKS_TOPIC, Ben_ltkmessagemarksService.delete(id));
+  for (const id of rowIds) await writing(MARKS_TOPIC, removeRow(Ben_ltkmessagemarksService, id));
 }
 
 /** Take a message's marks away with it (a message that is deleted). */
 export async function removeMarksOf(messageId: string): Promise<void> {
   if (messageId === "") return;
   const rows = await allWhere(Ben_ltkmessagemarksService.getAll, eq("ben_messageid", messageId), ["ben_ltkmessagemarkid"]);
-  for (const r of rows) await writing(MARKS_TOPIC, Ben_ltkmessagemarksService.delete(r.ben_ltkmessagemarkid)).catch(() => undefined);
+  for (const r of rows) await writing(MARKS_TOPIC, removeRow(Ben_ltkmessagemarksService, r.ben_ltkmessagemarkid)).catch(() => undefined);
 }
 
 /** Send a message from `from` to these organisations (keys), and take

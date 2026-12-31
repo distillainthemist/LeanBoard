@@ -45,6 +45,26 @@ export function settle<R extends { success?: boolean; error?: { message?: string
   return result;
 }
 
+/** A generated service, as `removeRow` takes it. */
+interface Removes {
+  delete(id: string): Promise<unknown>;
+}
+
+/**
+ * Delete a row, and throw where Dataverse refused. The generated `delete`
+ * answers nothing: the SDK tells it `success: false` and it drops that, so
+ * a mark taken off read as saved and came back (2026-12-31). The answer is
+ * taken from the client the service itself uses. A row that is no longer
+ * there is what was wanted.
+ */
+export async function removeRow(service: Removes, id: string): Promise<void> {
+  const own = service as unknown as { client?: { deleteRecordAsync?: (table: string, id: string) => Promise<unknown> }; dataSourceName?: string };
+  const result = own.client?.deleteRecordAsync && own.dataSourceName ? await own.client.deleteRecordAsync(own.dataSourceName, id) : await service.delete(id);
+  const r = (result ?? {}) as OneResult<unknown>;
+  if (r.success === false && /0x80040217|does not exist/i.test(r.error?.message ?? "")) return;
+  settle(r, "delete");
+}
+
 /** Escape a value for an OData string literal. */
 export function odata(value: string): string {
   return value.replace(/'/g, "''");

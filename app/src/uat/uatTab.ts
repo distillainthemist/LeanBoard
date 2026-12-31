@@ -12,7 +12,7 @@ import { helpShapes } from "../help/dot";
 import { helpName, helpSurface } from "../help/help";
 import uatShapes from "../help/shapes/uat.generated.json";
 import { currentViewer } from "../runtime";
-import { promptConfirm, promptText } from "../prompts";
+import { guardSave, promptConfirm, promptText } from "../prompts";
 import { UAT_COMPONENTS, UAT_CONTEXT_KEYS, UatCase, UatResult, UatRun, UatRunCase, UatScripts, casesForTester, testerAddress,
   failIssueDescription, failIssueTitle, latestByCase, progressFor } from "./model";
 import { clearResult, listResults, loadScripts, myOpenRuns, recordResult } from "./store";
@@ -208,9 +208,12 @@ export function mountUat(host: HTMLElement): () => void {
         undo.addEventListener("click", () => {
           void promptConfirm({ title: `Take back your ${r.outcome} on ${c.id}?`, note: r.issueId !== "" ? "The issue you raised stays — close it from My reports if it was wrong." : "", confirmLabel: "Take it back" }).then(async (ok) => {
             if (!ok) return;
-            await clearResult(results, c.id, asTester());
-            results = results.filter((x) => !(x.caseId === c.id && x.testerEmail === asTester()));
-            paint();
+            const run = async () => {
+              await clearResult(results, c.id, asTester());
+              results = results.filter((x) => !(x.caseId === c.id && x.testerEmail === asTester()));
+              paint();
+            };
+            void guardSave(`uat|${c.id}`, `your answer to ${c.id}, taken back`, run(), run);
           });
         });
         acts.appendChild(helpName("uat.run.case.undo", undo));

@@ -1500,9 +1500,13 @@ export function openPriorityOverlay(ctx: LifecycleCtx, p: Priority, adoptedAt: O
               import("../store/initiatives"),
             ]);
             await unlinkPriorityEverywhere(live.id).catch(() => 0);
-            await deletePriority(live, data);
-            close();
-            await ctx.changed();
+            const run = async () => {
+              await deletePriority(live, data);
+              close();
+              await ctx.changed();
+            };
+            // refused: said, with Try again, and the priority stays on show
+            void guardSave(`delete|${live.id}`, `the deletion of “${live.statement.slice(0, 40)}”`, run(), run);
           })();
         }, true);
         adoptItems(item);

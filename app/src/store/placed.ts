@@ -69,6 +69,9 @@ export function placed<S>(service: S, table: PlaceTableKey): S {
         })) as never
       ),
     delete: (id: string) => (raw as unknown as { delete(id: string): Promise<void> }).delete(id),
+    // what `removeRow` (dv.ts) asks for the answer of a delete
+    client: (raw as unknown as { client?: unknown }).client,
+    dataSourceName: (raw as unknown as { dataSourceName?: string }).dataSourceName,
     getMetadata: (o: unknown) => (raw as unknown as { getMetadata(o: unknown): unknown }).getMetadata(o),
   };
   return over as unknown as S;

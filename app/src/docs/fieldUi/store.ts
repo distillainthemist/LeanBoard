@@ -5,7 +5,7 @@
 
 import { Ben_ltkdocinterfacesService as DocinterfacesRows } from "../../generated/services/Ben_ltkdocinterfacesService";
 import type { Ben_ltkdocinterfaces } from "../../generated/models/Ben_ltkdocinterfacesModel";
-import { allWhere, eq, firstWhere, upsertWhere } from "../../store/dv";
+import { allWhere, eq, firstWhere, upsertWhere, removeRow } from "../../store/dv";
 import { writing } from "../../store/changes";
 import { FieldInterface, parseInterface, serializeInterface } from "./model";
 import { placed } from "../../store/placed";
@@ -88,5 +88,5 @@ export async function resaveDefinition(d: FieldInterface): Promise<void> {
 
 export async function deleteInterface(id: string): Promise<void> {
   const row = await firstWhere(Ben_ltkdocinterfacesService.getAll, eq("ben_interfaceid", id), ["ben_ltkdocinterfaceid"]);
-  if (row) await writing(TOPIC, Ben_ltkdocinterfacesService.delete(row.ben_ltkdocinterfaceid));
+  if (row) await writing(TOPIC, removeRow(Ben_ltkdocinterfacesService, row.ben_ltkdocinterfaceid));
 }

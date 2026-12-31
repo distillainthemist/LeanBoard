@@ -5,7 +5,7 @@
 
 import { Ben_ltkattachmentsService } from "../generated/services/Ben_ltkattachmentsService";
 import type { Ben_ltkattachments } from "../generated/models/Ben_ltkattachmentsModel";
-import { allWhere, odata } from "./dv";
+import { allWhere, odata, removeRow } from "./dv";
 import { memoRead, writing } from "./changes";
 import { nowIso } from "../../../shared/schema/id";
 import { Attachment, AttachmentParent, AttachmentParentKind, cleanCaption, MAX_CAPTION, mimeFor, parentKindOf, sortAttachments } from "../attachments/model";
@@ -85,13 +85,13 @@ export async function addFileAttachment(parent: AttachmentParent, file: File, ca
     refused = e instanceof Error ? e.message : String(e);
   }
   if (refused !== "") {
-    await writing(TOPIC, Ben_ltkattachmentsService.delete(id)).catch(() => undefined);
+    await writing(TOPIC, removeRow(Ben_ltkattachmentsService, id)).catch(() => undefined);
     throw new Error(refused);
   }
 }
 
 export async function removeAttachment(a: Attachment): Promise<void> {
-  await writing(TOPIC, Ben_ltkattachmentsService.delete(a.rowId));
+  await writing(TOPIC, removeRow(Ben_ltkattachmentsService, a.rowId));
 }
 
 /** Everything attached to a parent goes with it (2026-12-13, report 1:
