@@ -107,11 +107,40 @@ name version history does not have, so the Versions list also called the version
 readers have "Superseded" (docs/sharepoint-writes.md); and Return in a text
 prompt also pressed the button of the popup that opened next.
 
-NOT seen on dev: Fishbone and actions with two people, pasted text from Word,
-Capture rows, refused saves and deletes, time-outs, the finance import, the
-template wizard, the card studio, health checks, value drivers' save bar,
-linking a driver on an adjusted meeting, early shifts, an old meeting's
-pictures.
+Second walk on dev by Claude, NOT by Ben, 2026-12-31 (v0.118.0-79 to -84):
+
+| Case | Result |
+|---|---|
+| UAT-RIT-091 Read only | as expected, step 3 (next meeting takes changed content) not done |
+| UAT-RIT-093 edits and entries | steps 1 to 3 on the Fishbone and the Capture card as expected; Pareto, KPI ticks, RACI, Skills, Reset not done |
+| Fishbone in two windows (one account) | both people's words kept, status too |
+| UAT-ACT-037 a comment in another window | comment and new date both kept; the delete not done |
+| UAT-DOC-176 | steps 1 to 3 as expected; step 4 not done |
+| UAT-HC-014 | as expected; the old check opened was a draft |
+| UAT-IMP-053 finance import | typed lines as expected; not pasted from Excel, no percent driver, step 4 not done |
+| UAT-IMP-054 template cards | card, tick and place kept; stage and reload not done |
+| UAT-IMP-055 template and driver | as expected for the X, Discard, another driver, Save changes; Home, browser Back, arrows, Site box not done |
+| Help | meeting setup, card settings, a card, Health checks, Documents, Value drivers, Users, Organisation, Process; Home at phone size |
+
+Five more found on it, fixed the same day and seen fixed on dev: a Fishbone's
+own "Read only" tag covered ＋ Action (the Process map's went too); a value
+driver tree wider than the window pushed the driver's fields out of reach (in
+production too); the bar of unsaved changes came in between press and release
+and the press did nothing (Settings, the template wizard, Edit meeting:
+press.ts `afterPress`); the first "saved" on a card, or a second person's
+initials, wrapped the bar and dropped the card 66 px at about 1,200 wide; and
+untitled cards read their code names in the board's design. No table changed.
+
+Seen, not fixed, looks only: at about 1,200 wide the titles of Priorities and
+Improvement break over four lines, and rows in Users have empty space; Start
+revision says others see the approved version "until you submit" (it is until
+it is approved).
+
+NOT seen on dev: anything with the connection off (UAT-ACT-036, HC-015,
+SET-055, refused saves and time-outs), text pasted from Word, two real people
+at one moment (UAT-ACT-035), linking a driver on an adjusted meeting, early
+shifts, an old meeting's pictures, renaming a row column (UAT-RIT-089 step 5),
+and the steps named above as not done.
 
 Noticed and NOT fixed: the 8,000 characters of the Improvement settings need a
 wider column (solution-carrying); Edit details copies readings into a driver
@@ -121,7 +150,6 @@ text over the limit is lost if the person leaves the card; dependent
 picklists in a Canvas mini table are not wired to their parent.
 
 Smaller: Done in "Edit meeting" goes to Settings, not back to the board
-(dev); untitled cards show their type's code name in the board's design
 (dev); a late weekly meeting loses its week's topic (dev); the Process map
 has no Action button; `#/setup/<board>` has no role check and
 `#/edit/<board>/live/<card>` skips the confidential check, both typed by hand
