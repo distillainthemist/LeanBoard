@@ -1184,3 +1184,14 @@ steps:
 2. Type in another item and press Escape at once.
 3. Do the same in a field of the Canvas card, with Save instead.
 expected: step 1 the item is there; step 2 it asks about the unsaved changes; step 3 the field has what you typed
+
+### UAT-RIT-111 — A trend card added to one meeting is linked to a value driver
+persona: owner
+modules: improvement/vdt/cardDriverLink.ts store/slotSettings.ts cardRegistry.ts screens/cardEditor.ts
+preconditions: a meeting whose board participants may adjust; a site with a value driver that has no formula
+steps:
+1. Adjust one meeting's layout and add a KPI trend card. Open it in that meeting and enter two readings.
+2. Link it to the value driver from its ⋮. Read the message and the card. Go back to the board and open the card again.
+3. Open the driver on Home → Value drivers. Open another meeting of the board.
+4. Back in the first meeting, unlink the card.
+expected: step 2 the card says it is linked and shows the driver, and still does when opened again; step 3 the driver has the two readings, and the other meeting's cards are as they were; step 4 the card shows its own readings again

@@ -17,7 +17,7 @@ describe("the card studio takes the card's last edit first", () => {
     expect(doc).toBe("typed");
     off();
   });
-  it("before Save, Escape and Cancel, Duplicate, Archive, and a card drawn afresh", () => {
+  it("before Save, Escape and Cancel, Duplicate, and a card drawn afresh", () => {
     expect(body("const takeEdits = ", "};")).toMatch(/blur\(\);[\s\S]*appLeaving\(\);/);
     const first = (from: string, to: string, then: string) => {
       const b = body(from, to);

@@ -322,7 +322,7 @@ async function renderComposer(
           note: "This meeting's own layout is lost. What was entered on its cards stays.",
           confirmLabel: "Reset layout",
         });
-        if (ok) await target.onReset!();
+        if (ok) await guardSave(`layout|${target.instanceGuid ?? board.id}`, "the usual layout", target.onReset!(), () => target.onReset!(), true);
       })();
     });
     bar.appendChild(resetBtn);

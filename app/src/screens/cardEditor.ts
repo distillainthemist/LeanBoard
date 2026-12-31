@@ -797,6 +797,11 @@ export function mountCardEditor(
         // board nobody has visited (status still "open", never swept).
         readOnly: locked,
         settings: slot.settings,
+        patchSettings: async (patch) => {
+          const { patchCardSettings } = await import("../store/slotSettings");
+          await patchCardSettings(instanceGuid, boardId, cardId, patch);
+          for (const k of [`board|${boardId}`, `inst|${instanceGuid}`]) walkMemo.delete(k);
+        },
         instanceKey,
         instanceWhen: instance?.when ?? "",
         instanceTopic: instance ? topicForDate(board.occurrenceSettingsRaw, instance.when) : "",

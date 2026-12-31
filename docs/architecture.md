@@ -497,7 +497,9 @@ model section) — the canvas/PCF sections there are historical.
   (`settings.driver` on the slot); linked cards read and write the
   driver's one series and take the driver's cadence, rows and
   targets (Option C: the driver owns targets, the card's level values
-  only seed an empty driver). Good/bad and picklist KPIs draw a
+  only seed an empty driver). The link is written where the card is, an
+  adjusted meeting's own layout or the board's (`store/slotSettings.ts`,
+  2026-12-31), and the card's readings are copied only once it has landed. Good/bad and picklist KPIs draw a
   category trend.
 - **A priority's primary initiative** (★ on the overlay's Initiatives
   tab, or auto-claimed by the first initiative naming the priority as
@@ -1218,6 +1220,11 @@ bar between them guards tab switches. What the two releases added
   A card that lived inside a section (`.app-access-card`, a
   `.app-dept-card`) takes a divider or the tinted-row look, never a
   second box.
+- **Every form in Settings has the bar and asks at every way out**, a
+  value driver's too (2026-12-31); the template wizard, a screen of its
+  own, has the same bar and leave guard. Its designer and the "Stage &
+  mandatory" pane beside it work on ONE layout (`DesignerLink`,
+  `screens/composer.ts`).
 - **Users** has one search box: the roster filters as you type;
   "Search directory & add" sends the same text to the directory
   (`directoryAddCard`), a hit's "＋ Add…" opens an inline placement row
@@ -2816,6 +2823,13 @@ one-shot copy of it.
   `success: false`; each of the writes above throws on it. `guardSave`
   (`prompts.ts`) names what was not saved in one bar at the foot of the
   window, with "Try again" and "Dismiss".
+- **A setting saved by the press that changes it** (`savedPress.ts`,
+  2026-12-31): Users, the hub tabs, Improvement's lists, ritual
+  categories. What the page holds changes when the write has LANDED; a
+  refusal puts the control back to what is stored and the bar gives the
+  reason. A person and the Improvement settings are read again first, and
+  the one change laid over them. The Improvement settings hold 8,000
+  characters: a change past that is refused in words before it is written.
 - **Leaving a card.** Every mounter in `cardRegistry.ts` calls its
   editor's `destroy()` (`shutDown`), so nothing it listened for on the
   window outlives it.

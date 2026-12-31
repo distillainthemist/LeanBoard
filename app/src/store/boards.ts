@@ -241,21 +241,18 @@ export async function saveManifest(
   }));
 }
 
-/** Merge `patch` into one slot's settings (a card writing its own link,
- *  e.g. a KPI card's value driver). Keys set to undefined are removed. */
-export async function patchSlotSettings(boardId: string, cardId: string, patch: Record<string, unknown>): Promise<void> {
-  const board = await getBoard(boardId);
-  if (!board) throw new Error("Board not found");
-  const manifest = parseManifest(board.manifestRaw);
+/** `patch` merged into one card's settings in a layout. Keys set to
+ *  undefined are removed. (store/slotSettings.ts saves it.) */
+export function patchedSlot(manifest: BoardManifest, cardId: string, patch: Record<string, unknown>): BoardManifest {
   const slot = manifest.slots.find((s) => s.cardId === cardId);
-  if (!slot) throw new Error("Card not found on the board");
+  if (!slot) throw new Error("The card is no longer in this layout");
   const next: Record<string, unknown> = { ...slot.settings };
   for (const [k, v] of Object.entries(patch)) {
     if (v === undefined) delete next[k];
     else next[k] = v;
   }
   slot.settings = next;
-  await saveManifest(board.id, manifest);
+  return manifest;
 }
 
 export async function saveOccurrenceSettings(
