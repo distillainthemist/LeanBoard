@@ -645,12 +645,18 @@ export function toldLine(t: CommentTold): string {
  *  the same action lost one side's comments — and an edit made here must
  *  not undo someone else's.
  *  - a comment on both sides: the later edit wins;
- *  - on the row only: kept, unless it is the viewer's own and still
- *    inside its edit window (then this screen removed or replaced it);
+ *  - on the row only: kept, unless it is the viewer's own, still inside
+ *    its edit window, and was on this screen (`seen`): then this screen
+ *    removed or replaced it. One this screen never saw was written in
+ *    the viewer's other window, and stays (2026-12-31: it went);
  *  - here only: added when the viewer wrote it (anyone else's was
- *    removed by its author since this screen loaded). */
-export function mergeComments(stored: ActionComment[], mine: ActionComment[], viewerId: string, nowMs = Date.now(), today = todayIso()): ActionComment[] {
+ *    removed by its author since this screen loaded), unless this screen
+ *    was handed it and has not touched it: the viewer removed it in
+ *    another window.
+ *  `seen`: the comments as this screen was handed them. */
+export function mergeComments(stored: ActionComment[], mine: ActionComment[], viewerId: string, nowMs = Date.now(), today = todayIso(), seen?: ActionComment[]): ActionComment[] {
   if (viewerId === "") return mine;
+  const handed = seen === undefined ? null : new Map(seen.map((c) => [commentKey(c), c]));
   const here = new Map(mine.map((c) => [commentKey(c), c]));
   const matched = new Set<string>();
   const out: ActionComment[] = [];
@@ -664,11 +670,16 @@ export function mergeComments(stored: ActionComment[], mine: ActionComment[], vi
       // was saved: whichever copy carries it, it is kept
       const told = keep.told ?? s.told ?? m.told;
       out.push(told && !keep.told ? { ...keep, told } : keep);
-    } else if (!canEditComment(s, viewerId, nowMs, today)) {
+    } else if (!canEditComment(s, viewerId, nowMs, today) || (handed !== null && !handed.has(k))) {
       out.push(s);
     }
   }
-  for (const m of mine) if (!matched.has(commentKey(m)) && m.whoId === viewerId) out.push(m);
+  for (const m of mine) {
+    if (matched.has(commentKey(m)) || m.whoId !== viewerId) continue;
+    const was = handed?.get(commentKey(m));
+    if (was !== undefined && (was.editedAt ?? "") === (m.editedAt ?? "")) continue;
+    out.push(m);
+  }
   return out;
 }
 
@@ -973,6 +984,32 @@ export function keepOthersChanges(base: LtkAction, mine: LtkAction, now: LtkActi
   const history = [...(now.history ?? []), ...added];
   if (history.length > 0) mine.history = history;
   else delete mine.history;
+}
+
+/** A save that was WRITTEN OVER (2026-12-31): somebody whose own save had
+ *  read the row before this one landed put back what stood there, and one
+ *  of two people ticking their parts together lost their tick. `before` is
+ *  the row as this save read it, `wrote` what it made of it, `now` the row
+ *  a moment later, all three as they are read. True when something this
+ *  save changed stands again as it did before. A change made since by
+ *  somebody else is theirs, and is no loss. */
+export function writtenOver(before: LtkAction, wrote: LtkAction, now: LtkAction): boolean {
+  for (const group of TOGETHER) {
+    if (group.every((k) => compared(before[k]) === compared(wrote[k]))) continue;
+    if (group.every((k) => compared(now[k]) === compared(before[k]))) return true;
+  }
+  const part = (list: Assignee[], p: Assignee): string => {
+    const x = list.find((q) => samePerson(q, p));
+    return x === undefined ? "" : String(x.done);
+  };
+  for (const p of [...wrote.assignees, ...before.assignees]) {
+    if (part(before.assignees, p) !== part(wrote.assignees, p) && part(now.assignees, p) === part(before.assignees, p)) return true;
+  }
+  const words = (list: ActionComment[], c: ActionComment): string => list.find((x) => commentKey(x) === commentKey(c))?.text ?? "";
+  for (const c of [...wrote.comments, ...before.comments]) {
+    if (words(before.comments, c) !== words(wrote.comments, c) && words(now.comments, c) === words(before.comments, c)) return true;
+  }
+  return false;
 }
 
 // ---- duplicate (issue 11) ---------------------------------------------------------

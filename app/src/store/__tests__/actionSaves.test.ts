@@ -48,7 +48,7 @@ vi.mock("../../runtime", () => ({ currentViewer: () => ({ objectId: "ben", name:
 vi.mock("../actionOrgs", () => ({ OPEN_ACTIONS: "ben_status ne 'done'", stampsFor: async () => null }));
 vi.mock("../../actions/endorsement", () => ({ endorsementAtWrite: async () => null }));
 
-const { actionsForInstance, upsertActions } = await import("../actions");
+const { actionsForInstance, forgetLooks, upsertActions } = await import("../actions");
 const { newAction } = await import("../../../../shared/schema/actions");
 
 const row = (id: string, over: Record<string, unknown> = {}): Row => ({
@@ -74,6 +74,7 @@ const tick = (a: LtkAction) => {
 
 beforeEach(() => {
   table.clear();
+  forgetLooks();
   calls.length = 0;
   refuse = new Set();
   beforeWrite = null;
@@ -199,5 +200,33 @@ describe("two people change ONE action", () => {
     mine.pdca = "plan";
     await Promise.all([one, upsertActions([mine])]);
     expect(table.get("a0")!.ben_status).toBe("open");
+  });
+});
+
+describe("a comment written in the person's other window (2026-12-31)", () => {
+  const comment = (id: string, text: string) => ({ id, whoId: "ben", who: "Ben", when: new Date().toISOString().slice(0, 10), at: new Date().toISOString(), text });
+  const words = () => (JSON.parse(String(table.get("a0")!.ben_commentsjson)) as { text: string }[]).map((c) => c.text);
+  it("stays when this one, which never saw it, saves something else", async () => {
+    const [mine] = await actionsForInstance("hub:ben");
+    table.get("a0")!.ben_commentsjson = JSON.stringify([comment("c1", "Ordered the part")]);
+    mine.due = "2027-01-20";
+    await upsertActions([mine]);
+    expect(words()).toEqual(["Ordered the part"]);
+    expect(mine.comments.map((c) => c.text)).toEqual(["Ordered the part"]);
+  });
+  it("one deleted here goes, and one deleted there does not come back", async () => {
+    table.get("a0")!.ben_commentsjson = JSON.stringify([comment("c1", "One"), comment("c2", "Two")]);
+    const [mine] = await actionsForInstance("hub:ben");
+    table.get("a0")!.ben_commentsjson = JSON.stringify([comment("c1", "One")]); // the other window took "Two" away
+    mine.comments = mine.comments.filter((c) => c.id !== "c1");
+    await upsertActions([mine]);
+    expect(words()).toEqual([]);
+  });
+  it("a copy that says nothing of what it was handed takes nothing away", async () => {
+    const [mine] = await actionsForInstance("hub:ben");
+    table.get("a0")!.ben_commentsjson = JSON.stringify([comment("c1", "Kept")]);
+    await actionsForInstance("hub:ben"); // another screen reads it
+    await upsertActions([{ ...mine, due: "2027-01-20" }]);
+    expect(words()).toEqual(["Kept"]);
   });
 });
