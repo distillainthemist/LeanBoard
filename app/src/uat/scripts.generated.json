@@ -6387,6 +6387,30 @@
        "changed": "2026-12-24"
       },
       {
+       "id": "UAT-RIT-112",
+       "title": "A board asks once for a Power BI sign-in",
+       "journey": "Journey 9 — The Capture list (issue review 2026-12-21, issue 1)",
+       "persona": "participant",
+       "modules": [
+        "powerBiSignIn.ts",
+        "embedReload.ts",
+        "embedFrames.ts",
+        "screens/board.ts"
+       ],
+       "preconditions": "the hosted app on a computer; a meeting board with at least two Power BI cards that load on the board; a browser closed completely and opened again, so that Power BI asks for a sign-in",
+       "steps": [
+        "Open the board.",
+        "In the panel press Power BI's own Sign in and finish it. Press \"I'm signed in\".",
+        "Open two of the Power BI cards, going back to the board after each.",
+        "Go Home and open the board again. Reload the page and open it once more.",
+        "Close the browser completely, open the board again and press \"Not now\".",
+        "Open a board with one Power BI card, from a fresh browser."
+       ],
+       "expected": "step 1 a panel \"Sign in to Power BI\" shows one report, live, and no other report has loaded behind it; step 2 the panel goes and every report shows, none asking for a sign-in; step 3 none asks, and the others do not load again as you come back; step 4 no panel; step 5 the reports load, each with its own sign-in; step 6 no panel",
+       "hash": "2d47c1da",
+       "changed": "2026-12-31"
+      },
+      {
        "id": "UAT-RIT-062",
        "title": "Marks saved in order, a save that fails is said, and a card that is left is shut down",
        "journey": "Journey 9 — The Capture list (issue review 2026-12-21, issue 1)",

@@ -1289,7 +1289,7 @@ bytes). Put to Ben as one test. **NOT tested on dev** (Ben,
 2026-12-24: "Test in prod, cut the release"): nothing of it has been
 seen with a Power BI frame, a sign-in, or hosted.
 
-**To do, the probe (option 3's second half):** in the player, measure
+**No longer needed (2026-12-31, the panel asks by a press): the probe (option 3's second half):** in the player, measure
 whether the window's focus says when Power BI's sign-in popup closes
 (`document.activeElement` on the frame, then `document.hasFocus()`
 false and true again), for BOTH answers: a popup, and a switch to
@@ -1313,6 +1313,13 @@ in it, the rest held, and a button the person presses when signed in, so that
 nothing rests on the focus guess. NEXT: Ben to confirm the reload that is
 built, by signing in on ONE card and going back to the board (UAT-RIT-061
 step 2); the panel stands on it.
+**CONFIRMED by Ben in production, 2026-12-31** ("Yes, the other reports
+appear, build the panel"): UAT-RIT-061 step 2 passes. **THE PANEL IS BUILT
+2026-12-31**, app only, no schema: `powerBiSignIn.ts`, UAT-RIT-112. Settled
+while building: only where two or more reports would ask; once a browser
+tab; not on a phone; "Not now" loads them as before; two minutes with nobody
+there counts as "Not now". Seen on the local page with stand-in reports: each
+loads once, the first keeps its state. NOT seen: a real sign-in in the panel.
 
 
 ## Record, released in v0.116.0: two people editing one card at the same time (Ben, 2026-12-21 and 29)

@@ -1519,6 +1519,10 @@ input[type="color"].app-color:disabled { opacity: 0.4; cursor: default; }
 /* a board tile is display-only: the embed shows, but must not be clickable
    there — the tile's tap opens the card */
 .app-embed-frame-host[data-tile="1"] { pointer-events: none; }
+/* the one report in the sign-in panel stands above it (powerBiSignIn.ts) */
+.app-embed-frame-host[data-raised="1"] { z-index: 10001; }
+.app-pbi-panel { width: min(94vw, 1080px); max-width: none; height: min(88vh, 760px); }
+.app-pbi-slot { flex: 1 1 0; min-height: 0; border: 1px solid #e4dfd6; border-radius: 8px; background: #faf9f7; }
 
 /* ---- site state palette (settings → site tab) ---- */
 .app-palette-row {

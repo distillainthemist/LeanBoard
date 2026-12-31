@@ -447,6 +447,16 @@ model section) — the canvas/PCF sections there are historical.
   posts nothing to its parent), so the "Not showing?" hint is a
   RISK-PROFILE hint (Windows + Chromium ≥ 142 + Power BI, focused view,
   20 s, dismissible per browser) — never a failure detector.
+- **A board asks once for Power BI's sign-in** (Ben, 2026-12-31).
+  `app/src/powerBiSignIn.ts`: where two or more tiles hold a Power BI
+  report, all of them WAIT (`createHold`, asked in `watchTileForPreload`),
+  the first is loaded and laid over a panel, and "I'm signed in" lets the
+  rest load. Measured in production: a sign-in in Power BI's own tab does
+  not reach the cards, one inside a card does. Nothing is guessed from
+  focus or `load`. The frame is LIFTED (`data-raised`), never moved in the
+  page. Kept for the tab (`sessionStorage`); never on a phone, nor once a
+  Power BI card has been opened; after two minutes with nobody there it
+  counts as "Not now", so a wall screen is not left behind it.
 - **Cross-board windows:** a **LinkCard** renders another board's card
   read-only (its source's policy decides which document — live row for
   shared, newest meeting otherwise). A **Capture rollup** generalises

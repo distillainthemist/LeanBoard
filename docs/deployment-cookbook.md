@@ -167,10 +167,14 @@ the one source of order and wording.
 
 ## Prerequisite — Power BI embeds on boards (browser policy)
 
-**One sign-in for a board (2026-12-24).** From a fresh browser, sign in
-on ONE Power BI card: open it from the board and press Power BI's own
-Sign in. Back on the board the other reports reload by themselves,
-once, and come up signed in. If a session lapses mid-meeting, or the
+**One sign-in for a board (panel 2026-12-31, reload 2026-12-24).** A
+board with two or more Power BI reports opens with a "Sign in to Power BI"
+panel over the first of them, once in a browser tab: press Power BI's own
+Sign in there, then "I'm signed in", and every report loads. "Not now"
+loads them each with its own sign-in. On a phone, or after "Not now", sign
+in on ONE Power BI card: back on the board the other reports reload by
+themselves, once, and come up signed in. A sign-in at app.powerbi.com in
+another tab does NOT reach the cards (Ben, production, 2026-12-31). If a session lapses mid-meeting, or the
 sign-in was made later, press ⋮ on the board and "⟳ Reload Power BI
 reports". The app cannot press Power BI's button (it is in another
 origin's frame) and cannot read whether you are signed in, so it does

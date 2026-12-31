@@ -824,6 +824,19 @@ steps:
 8. From a fresh browser again, open one Power BI card, sign in, and step to the NEXT Power BI card with the card walk's arrow, without going back to the board.
 expected: step 1 each Power BI tile shows Power BI's sign-in page, as before; step 2 back on the board the other Power BI tiles reload once and show their reports; the embed that is not Power BI does not reload; step 3 none asks for a sign-in; step 4 the card is as you left it, with your filter or page: nothing you opened was reloaded by itself; step 5 that report loads again from its start; step 6 the menu has the entry only on a board with a Power BI report loaded; pressed, every Power BI report on the board loads again; step 7 the board's reports load signed in, with no reload; step 8 the next card's report reloads as it opens and shows its report, not a sign-in page
 
+
+### UAT-RIT-112 — A board asks once for a Power BI sign-in
+persona: participant
+modules: powerBiSignIn.ts embedReload.ts embedFrames.ts screens/board.ts
+preconditions: the hosted app on a computer; a meeting board with at least two Power BI cards that load on the board; a browser closed completely and opened again, so that Power BI asks for a sign-in
+steps:
+1. Open the board.
+2. In the panel press Power BI's own Sign in and finish it. Press "I'm signed in".
+3. Open two of the Power BI cards, going back to the board after each.
+4. Go Home and open the board again. Reload the page and open it once more.
+5. Close the browser completely, open the board again and press "Not now".
+6. Open a board with one Power BI card, from a fresh browser.
+expected: step 1 a panel "Sign in to Power BI" shows one report, live, and no other report has loaded behind it; step 2 the panel goes and every report shows, none asking for a sign-in; step 3 none asks, and the others do not load again as you come back; step 4 no panel; step 5 the reports load, each with its own sign-in; step 6 no panel
 ### UAT-RIT-062 — Marks saved in order, a save that fails is said, and a card that is left is shut down
 persona: participant
 modules: store/series.ts store/cards.ts prompts.ts saver.ts cardRegistry.ts screens/cardEditor.ts controls/ProcessMap/editor.ts

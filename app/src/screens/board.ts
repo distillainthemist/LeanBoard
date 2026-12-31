@@ -59,6 +59,7 @@ import { actionsForTile, otherSurfaceBoards } from "../tileActions";
 import { mountTile } from "../cardRegistry";
 import { acquireFrame, frameKey, parkAllFrames, placeFrame } from "../embedFrames";
 import { embedReload } from "../embedReload";
+import { boardHold } from "../powerBiSignIn";
 import { LtkAction } from "../../../shared/schema/actions";
 import {
   closeInstance,
@@ -550,26 +551,39 @@ async function renderBoard(
     preloadTimer = setTimeout(drainPreloads, PRELOAD_GAP_MS);
   };
 
+  // from a fresh browser the Power BI reports wait for ONE sign-in, made in
+  // a panel over the first of them (powerBiSignIn.ts; Ben, 2026-12-31)
+  const hold = boardHold(acquireFrame);
+  cleanups.push(() => hold.destroy());
+
   function watchTileForPreload(
     key: string,
     slotEl: HTMLElement,
     url: string
   ): () => void {
+    let seen = false;
+    const queue = () => {
+      pendingPreloads.set(key, load);
+      if (preloadTimer === null) preloadTimer = setTimeout(drainPreloads, PRELOAD_SETTLE_MS);
+    };
+    const release = () => (seen ? load() : queue());
     const load = () => {
       pendingPreloads.delete(key);
+      if (hold.hold(key, url, release)) return;
       acquireFrame(key, url);
       placeFrame(key, slotEl, true); // display-only on the wall
     };
     // queued from the start, so an embed the meeting never scrolls to still
     // ends up loaded; intersecting just promotes it to the front
-    pendingPreloads.set(key, load);
-    if (preloadTimer === null) preloadTimer = setTimeout(drainPreloads, PRELOAD_SETTLE_MS);
+    if (!hold.hold(key, url, release)) queue();
 
     const io = new IntersectionObserver(
       (entries) => {
         for (const entry of entries) {
-          if (entry.isIntersecting) load();
-          else placeFrame(key, null);
+          seen = entry.isIntersecting;
+          if (seen) load();
+          // a report that waits is in the panel, or not made yet
+          else if (!hold.hold(key, url, release)) placeFrame(key, null);
         }
       },
       { rootMargin: "200px" } // start just before it scrolls into view
@@ -578,6 +592,7 @@ async function renderBoard(
     return () => {
       io.disconnect();
       pendingPreloads.delete(key);
+      hold.drop(key, release);
     };
   }
   cleanups.push(() => {

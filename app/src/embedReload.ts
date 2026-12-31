@@ -65,6 +65,15 @@ export function createReloader(frames: () => FrameLike[], isPowerBi: (url: strin
     backOnBoard(): number {
       return opened.size > 0 && !spent ? sweep() : 0;
     },
+    /** A person has opened a Power BI card in this sitting. */
+    touched(): boolean {
+      return opened.size > 0;
+    },
+    /** The sign-in was made before the board's reports loaded
+     *  (powerBiSignIn.ts): no automatic reload is owed. */
+    signedIn(): void {
+      spent = true;
+    },
     /** The deliberate press: every Power BI frame, opened or not. */
     reloadAll(): number {
       const all = powerBi();
