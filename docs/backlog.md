@@ -1514,7 +1514,11 @@ meeting row's own columns are kept with each meeting, planned ones too;
 9 DECIDED (Ben, 2026-12-31): "Make it work": in a meeting the card shows as a
 closed meeting's does, its content is edited in the board's setup; cards
 already ticked lock when the release goes in (for the release note);
-13 (put to Ben 2026-12-31), 15. The rest have one clear fix,
+13 DECIDED (Ben, 2026-12-31): "Turn it on and fix it": the timeline is on for
+every value stream map, "Hide timeline" in the ⋮; seconds, minutes, hours
+and days (24 h) converted before adding, what is not a time left out and
+counted beside the total;
+15 (put to Ben 2026-12-31). The rest have one clear fix,
 listed to Ben the same day.
 
 | # | Where | Fault | |
