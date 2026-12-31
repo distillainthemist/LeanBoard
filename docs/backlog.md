@@ -1518,7 +1518,12 @@ already ticked lock when the release goes in (for the release note);
 every value stream map, "Hide timeline" in the ⋮; seconds, minutes, hours
 and days (24 h) converted before adding, what is not a time left out and
 counted beside the total;
-15 (put to Ben 2026-12-31). The rest have one clear fix,
+15 DECIDED (Ben, 2026-12-31): "Keep it based on interval - daily or shiftly 12
+hours - others - up to 7 days. This allows for rescheduled/pushed
+meetings": a planned meeting not started stays in the board's list, with
+its Start button, for that long after its time (it could already be started
+late from Home). WALK CLOSED, approved to build: all 17, one push, tested
+with the help. The rest have one clear fix,
 listed to Ben the same day.
 
 | # | Where | Fault | |
