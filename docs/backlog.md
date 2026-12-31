@@ -1511,7 +1511,10 @@ time: 1 DECIDED (Ben, 2026-12-31): "Remove it", the
 comment box goes from Start revision, the submit's own comment stays; 2 DECIDED (Ben,
 2026-12-31): "Make them save", over my recommendation to remove them: a
 meeting row's own columns are kept with each meeting, planned ones too;
-9, 13, 15. The rest have one clear fix,
+9 DECIDED (Ben, 2026-12-31): "Make it work": in a meeting the card shows as a
+closed meeting's does, its content is edited in the board's setup; cards
+already ticked lock when the release goes in (for the release note);
+13 (put to Ben 2026-12-31), 15. The rest have one clear fix,
 listed to Ben the same day.
 
 | # | Where | Fault | |
