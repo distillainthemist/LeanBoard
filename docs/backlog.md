@@ -28,8 +28,8 @@ have one fix, or a rule already on record.
 | 4 | S18: a Linked card's title, subtitle, prompts and Read only do nothing: made to work, or taken off its settings | DECIDED (Ben, 2026-12-31: "Make title and subtitle work, remove the other two"): a typed title and subtitle show on the tile and the opened card, the source meeting still named beside it, empty = the source's name; Prompts and Read only go (a Linked card is always read-only, so that box never put anything at risk) |
 | 5 | S17: Site cadence > Time zone does nothing: take it away, or build it | DECIDED (Ben, 2027-01-01: "Option 2 - make it work", over my recommendation): "today", the lock and starting a meeting follow the SITE's clock. He was told it is a piece of its own with its own testing, not part of this round: see "Open: a site's own clock" |
 
-**BUILT 2027-01-01, not released; to be walked on dev, then ONE test
-round for Ben.** All but S17 (the time zone, its own piece below).
+**BUILT and walked on dev 2027-01-01, not released; ONE test round for
+Ben, test 1 (UAT-ACT-039) put to him 2027-01-01.** All but S17 (the time zone, its own piece below).
 
 | Fault | What it does now | Test |
 |---|---|---|
@@ -64,9 +64,9 @@ site's name vanished under the mouse; two archived hierarchies. NOT seen on
 dev, for want of a second person or a broken connection: ACT-038, ACT-039,
 DOC-180, DOC-181, RIT-119, SET-058, SET-059, SET-056 step 3.
 
-On dev the Process area tags read "push owed, 1 step failed" and did before
-this: renaming "Mine" to "Mining" is refused because the set has another
-"Mining". The line blames term-store rights; it could say the name is taken.
+On dev every change to a process hierarchy ends "push owed, 1 step failed".
+The step is another site's: renaming the tag "Mine" to "Mining" is refused,
+and the set has a "Mining" already (taken to be why; not tried otherwise). The line blames term-store rights; it could say the name is taken.
 
 NOTICED, not built: a status code reworded on the safety cross, and an
 Embed card's commentary heading, let go of what was recorded the same way
