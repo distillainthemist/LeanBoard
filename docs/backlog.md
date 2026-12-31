@@ -1304,6 +1304,15 @@ two unknowns: whether a sign-in in Power BI's own window signs the cards in
 (to try by hand, no build: sign in at app.powerbi.com in another tab, then
 "Reload Power BI reports"), and whether the handle still tells after
 Microsoft's sign-in pages have been through that window.
+**RULED OUT by Ben's test in production, 2026-12-31:** signed in at
+app.powerbi.com in another tab, then "Reload Power BI reports": "The cards
+still ask." A sign-in has to be made INSIDE a card. (The handle would have
+told: neither page enforces an opener policy; login.microsoftonline.com
+trials one, report-only.) So the prompt is the brief's panel: one live report
+in it, the rest held, and a button the person presses when signed in, so that
+nothing rests on the focus guess. NEXT: Ben to confirm the reload that is
+built, by signing in on ONE card and going back to the board (UAT-RIT-061
+step 2); the panel stands on it.
 
 
 ## Record, released in v0.116.0: two people editing one card at the same time (Ben, 2026-12-21 and 29)
