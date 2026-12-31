@@ -57,7 +57,7 @@ describe("who may edit a record's properties", () => {
   });
   it("an edit on a record publishes, as a new record lands published", () => {
     expect(landsPublished("record")).toBe(true);
-    expect(docsScreen).toContain("readerFacingStage: landsPublished(lib.libType) || ");
+    expect(docsScreen).toContain("publishes: (stage) => landsPublished(lib.libType) || ");
   });
   it("bulk change takes a records library, and renaming a record stays as it was", () => {
     expect(docsScreen).toContain('viewLibs().filter((l) => l.libType === "standard" || l.libType === "working" || l.libType === "record")');

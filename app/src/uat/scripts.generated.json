@@ -1380,19 +1380,22 @@
        "journey": "Journey 4 — Lifecycle",
        "persona": "owner",
        "modules": [
-        "docs/lifecycleCmds.ts"
+        "docs/lifecycleCmds.ts",
+        "docs/cancelRevisionModel.ts",
+        "docs/data.ts"
        ],
        "preconditions": "an approved standard with a draft revision in progress (a minor version after the major), NOT checked out",
        "steps": [
-        "Open it → ⋯ → Cancel revision…",
+        "Open it → ⋯ → Cancel revision… Read which version it says will come back.",
         "Confirm.",
         "Repeat on a revision checked out to you; then on one checked out to someone else.",
         "Open Details → Versions on the cancelled document; expand the newest card.",
-        "On another approved standard choose Start revision, do NOT edit or check in, then Cancel revision… and confirm. Open its Versions."
+        "On another approved standard choose Start revision, do NOT edit or check in, then Cancel revision…, read it and confirm. Open its Versions. Use one that has been approved at least twice.",
+        "On a revision, use Check in… and choose \"Major version\", then Submit for review. Now Cancel revision…, read it and confirm."
        ],
-       "expected": "the last approved major's content and status come back as a NEW major (v3.0 restored lands as v4.0 with the comment \"Revision cancelled — restored v3.0\"), published where content approval is on; the draft versions stay in history; step 4 the restored version's card shows “Revision cancelled — restored v3.0” under its label (never \"No comment\", and never \"published from\" one of the cancelled drafts), its folded line counts \"n cancelled drafts\", and each draft of the abandoned revision reads \"cancelled\" where it used to read \"draft\"; the audit view names the step \"Revision cancelled\"; your own check-out is discarded first; another person's check-out refuses with their name; step 5 a revision that was only STARTED has nothing checked in, so cancelling it returns the document to its last published version and leaves NO new version and NO \"Revision cancelled\" comment — the history reads exactly as before Start revision (2026-11-25 report 19: this is the app doing the right thing, not a failure)",
-       "hash": "083d9e1f",
-       "changed": "2026-11-26"
+       "expected": "step 1 the popup names the version that comes back, the last one readers were given; the last approved major's content and status come back as a NEW major (v3.0 restored lands as v4.0 with the comment \"Revision cancelled — restored v3.0\"), published where content approval is on; the draft versions stay in history; step 4 the restored version's card shows “Revision cancelled — restored v3.0” under its label (never \"No comment\", and never \"published from\" one of the cancelled drafts), its folded line counts \"n cancelled drafts\", and each draft of the abandoned revision reads \"cancelled\" where it used to read \"draft\"; the audit view names the step \"Revision cancelled\"; your own check-out is discarded first; another person's check-out refuses with their name; step 5 a revision that was only STARTED has nothing checked in, so cancelling it returns the document to its last published version and leaves NO new version and NO \"Revision cancelled\" comment — the history reads exactly as before Start revision (2026-11-25 report 19: this is the app doing the right thing, not a failure), and the popup says so before you confirm; an OLDER approved version never comes back; step 6 the popup names the approved version, not the major draft, and that is what readers have afterwards; a document no version of which readers were given says there is nothing to bring back, and its button stays grey",
+       "hash": "777dff0e",
+       "changed": "2026-12-31"
       },
       {
        "id": "UAT-DOC-041",
@@ -4392,6 +4395,79 @@
        "expected": "step 1 the popup has no Comment box, and submitting later still asks for one; step 2 the owner and the date are both off and the register is back; step 3 every task is listed, whoever owns it; step 4 the title is there once",
        "hash": "0daf751b",
        "changed": "2026-12-31"
+      },
+      {
+       "id": "UAT-DOC-177",
+       "title": "A step on a document that has changed meanwhile",
+       "journey": "Journey — issue review 2026-12-21",
+       "persona": "team",
+       "modules": [
+        "docs/liveCheck.ts",
+        "docs/liveCheckModel.ts",
+        "docs/lifecycleCmds.ts",
+        "docs/editProperties.ts",
+        "docs/controllerCmds.ts",
+        "docs/bulkChange.ts",
+        "docs/roleReassign.ts"
+       ],
+       "preconditions": "two people on two computers; a standard waiting for its owner's approval; an approved standard; the second person is a document controller",
+       "steps": [
+        "The owner opens the first document and leaves it open. The controller presses Request revision on it.",
+        "The owner presses Approve.",
+        "The controller opens the approved standard and leaves Edit properties open. The owner starts a revision, changes it, and submits it for review.",
+        "The controller changes a property and saves.",
+        "The owner opens a draft of their own, changes it in Word, comes back to the popup that stayed open, and presses Submit for review.",
+        "The owner approves an edit request on an approved document, then presses Mark reviewed on it.",
+        "The controller previews a bulk change, somebody submits one of the documents for review, and the controller runs it."
+       ],
+       "expected": "step 2 nothing is approved: the popup says the document has changed since it was opened, what it is now with its version, and to close and open it again; the screen behind shows the new stage; step 4 the same, and readers still have the approved version; steps 5 and 6 go through, since only the person's own changes and the access itself came between; step 7 that one document says it was left alone, and the others change",
+       "hash": "ca8ea9af",
+       "changed": "2026-12-31"
+      },
+      {
+       "id": "UAT-DOC-178",
+       "title": "A save writes only what you changed",
+       "journey": "Journey — issue review 2026-12-21",
+       "persona": "team",
+       "modules": [
+        "docs/editProperties.ts",
+        "docs/clearFields.ts",
+        "docs/unmailed.ts",
+        "docs/roleReassign.ts",
+        "docs/lifecycleCmds.ts"
+       ],
+       "preconditions": "two people; a working document; a standard whose approvers include somebody (or a group) with no e-mail address",
+       "steps": [
+        "Both open Edit properties on the working document. The first changes one property and saves.",
+        "The second changes another property and saves. They close, open it again, change it again and save.",
+        "On the standard, open Edit properties and read under Approvers. Change another property and save.",
+        "Open it again, add an approver and save."
+       ],
+       "expected": "step 2 the first save of the second person is refused because the document has changed; after opening it again both changes stand; step 3 the line under Approvers names the person with no address, and after the save they are still an approver; step 4 the save is refused with their name, and nothing is changed",
+       "hash": "5ffe527d",
+       "changed": "2026-12-31"
+      },
+      {
+       "id": "UAT-DOC-179",
+       "title": "SharePoint is slow, or does not say",
+       "journey": "Journey — issue review 2026-12-21",
+       "persona": "owner",
+       "modules": [
+        "docs/late.ts",
+        "docs/bracket.ts",
+        "docs/publishStep.ts",
+        "docs/versionStamp.ts",
+        "docs/addDocument.ts",
+        "docs/ingestionScreen.ts"
+       ],
+       "preconditions": "hard to bring about by hand; run it when SharePoint is slow, or note it as seen in tests only",
+       "steps": [
+        "Approve a document while the connection is very slow.",
+        "Read the line in the popup, then the document's version and whether readers have it."
+       ],
+       "expected": "what the line says is true: a step that went in goes on as usual; one that did not says nothing was changed and leaves no check-out behind; one LeanBoard could not tell says so, has only Close, and asks you to look at the document; an approval whose publishing could not be told says \"LeanBoard could not tell whether readers have this version yet\" with \"Publish again\"",
+       "hash": "33bf534d",
+       "changed": "2026-12-31"
       }
      ]
     }
@@ -4670,6 +4746,26 @@
        ],
        "expected": "step 1 the check itself opens, read-only, with its own day and score; step 2 the bar reads \"Not saved.\" with the reason, and you stay on the tab; step 3 it saves and the bar goes",
        "hash": "ceac71cb",
+       "changed": "2026-12-31"
+      },
+      {
+       "id": "UAT-HC-015",
+       "title": "A health check that could not be saved says so",
+       "journey": "Journey 2 — Running a check",
+       "persona": "siteadmin",
+       "modules": [
+        "health/checkDialog.ts",
+        "health/checkSaver.ts"
+       ],
+       "preconditions": "you may run a health check on a meeting; every question of today's draft but one is answered",
+       "steps": [
+        "Turn the device's network off. Answer the last question and press Submit.",
+        "Press Close. Read the question and press Cancel.",
+        "Turn the network on and press Submit. Press Close.",
+        "Open the check again, answer a question and at once press an earlier check in the trend. Come back to today's."
+       ],
+       "expected": "step 1 the popup reads \"Not saved:\" with the reason, and never \"Submitted\"; step 2 it asks before closing, and your answers are still there; step 3 it reads \"Submitted\" with the score and closes with no question; step 4 the answer is there",
+       "hash": "2dd5fdda",
        "changed": "2026-12-31"
       }
      ]
@@ -6986,6 +7082,247 @@
        "expected": "step 1 the new words are kept; step 2 the two actions are cancelled; step 3 the row has its new title and all it held; step 4 Plan, Lower and Upper limit read as on, and the Plan row is gone from the grid; step 5 a row without actions has no action button; step 6 the second press asks for a skill; step 7 it asks before the layout goes",
        "hash": "6f58c72b",
        "changed": "2026-12-31"
+      },
+      {
+       "id": "UAT-RIT-094",
+       "title": "A ritual's link opens today's meeting, and yesterday's is locked",
+       "journey": "Journey 9 — The Capture list (issue review 2026-12-21, issue 1)",
+       "persona": "participant",
+       "modules": [
+        "links.ts",
+        "meetingTime.ts",
+        "relock.ts",
+        "screens/board.ts"
+       ],
+       "preconditions": "a daily ritual with a recorded meeting yesterday and one today whose time passed less than an hour ago; do it in the morning",
+       "steps": [
+        "Copy the ritual's link from the board's ⋮, close the player and open the link.",
+        "On Home open the same ritual from Cadence's list of rituals.",
+        "In the schedule choose yesterday's meeting and open one of its cards."
+       ],
+       "expected": "steps 1 and 2 the board opens on today's meeting; step 3 yesterday's row reads Locked and the card cannot be changed, as its time was more than 24 hours ago",
+       "hash": "b096d4fb",
+       "changed": "2026-12-31"
+      },
+      {
+       "id": "UAT-RIT-095",
+       "title": "A shift ritual that starts before six",
+       "journey": "Journey 9 — The Capture list (issue review 2026-12-21, issue 1)",
+       "persona": "participant",
+       "modules": [
+        "shared/schema/recurrence.ts",
+        "store/meetingKey.ts",
+        "store/meetingWords.ts",
+        "store/instances.ts"
+       ],
+       "preconditions": "a ritual that runs by shift with its first shift at 05:45, on a day nobody has started either meeting",
+       "steps": [
+        "In the schedule press Start on the day shift's row. Write something on a card.",
+        "Press Start on the night shift's row. Write something else on the same card.",
+        "Go from one row to the other."
+       ],
+       "expected": "step 1 the day row reads Recorded at 05:45 with the day's crew and the night row still has Start; step 2 the night's meeting opens as one of its own; step 3 each row opens its own meeting with its own words",
+       "hash": "d58ee672",
+       "changed": "2026-12-31"
+      },
+      {
+       "id": "UAT-RIT-096",
+       "title": "A meeting put off to a later day",
+       "journey": "Journey 9 — The Capture list (issue review 2026-12-21, issue 1)",
+       "persona": "owner",
+       "modules": [
+        "shared/schema/recurrence.ts",
+        "store/instances.ts",
+        "store/plannedFor.ts",
+        "store/meetingKey.ts",
+        "screens/board.ts"
+       ],
+       "preconditions": "a weekly ritual with a rotation topic for this week, no future days shown, and this week's meeting recorded; another window with the same board open",
+       "steps": [
+        "In the first window open the meeting's ⋮ and press Change date/time…. Choose a day later this week and press Move meeting.",
+        "Read the schedule.",
+        "In the second window, which has not been reloaded, choose the day the meeting was planned for.",
+        "On Home open the ritual at its planned day, from Cadence."
+       ],
+       "expected": "step 2 the meeting stands on its new day with the topic it had, and the day it left is not in the list; steps 3 and 4 the meeting that was moved opens, and no second one is made",
+       "hash": "2da9547f",
+       "changed": "2026-12-31"
+      },
+      {
+       "id": "UAT-RIT-097",
+       "title": "An old meeting put right keeps its pictures",
+       "journey": "Journey 9 — The Capture list (issue review 2026-12-21, issue 1)",
+       "persona": "owner",
+       "modules": [
+        "store/instances.ts",
+        "store/cards.ts",
+        "relock.ts"
+       ],
+       "preconditions": "a locked meeting of some weeks ago on a board with an SQDPC or another card whose readings have changed since",
+       "steps": [
+        "Choose the old meeting and look at the picture of that card on the board.",
+        "In its ⋮ press Edit meeting. Change a word on the agenda, then go Home.",
+        "Open the old meeting again."
+       ],
+       "expected": "step 3 the meeting is locked, the agenda has the new word, and the card's picture is the one of step 1",
+       "hash": "de026e53",
+       "changed": "2026-12-31"
+      },
+      {
+       "id": "UAT-RIT-098",
+       "title": "A card's settings change and its entries stay",
+       "journey": "Journey 9 — The Capture list (issue review 2026-12-21, issue 1)",
+       "persona": "owner",
+       "modules": [
+        "controls/CaptureCard/editor.ts",
+        "controls/CaptureCard/fields.ts",
+        "controls/CaptureCard/types.ts",
+        "controls/CaptureList/editor.ts",
+        "controls/CaptureRollup/editor.ts",
+        "controls/CanvasCard/editor.ts",
+        "controls/CardSettings/canvasFields.ts",
+        "store/rollup.ts"
+       ],
+       "preconditions": "a board with a Capture card of free rows (a text column and a picklist, three rows filled in), a Capture list with an entry, a Canvas with three filled fields, and a Capture rollup of the Capture card on another board",
+       "steps": [
+        "In the Capture card's settings set Rows to a fixed count of 2. Open the card, fill in the first row and save. Look at the rollup.",
+        "Set Rows back to free rows and open the card.",
+        "In its settings reword one picklist option that a row holds, and remove a column. Open that row, correct a word in its text and save. Put the column back.",
+        "On the Capture list open an entry, empty one field and save.",
+        "In the Canvas's settings remove the last field, then press ＋ Add field and give it a title. Open the card."
+       ],
+       "expected": "step 1 the card shows two rows and the rollup lists only those; step 2 the row filled in and the three old ones are all there; step 3 the row opens with the old option ticked, keeps it after the save, and shows the column's words again; step 4 the field is empty; step 5 the new field is empty",
+       "hash": "787924bd",
+       "changed": "2026-12-31"
+      },
+      {
+       "id": "UAT-RIT-099",
+       "title": "A Fishbone cause edited while others work on the card",
+       "journey": "Journey 9 — The Capture list (issue review 2026-12-21, issue 1)",
+       "persona": "participant",
+       "modules": [
+        "controls/Fishbone/editor.ts",
+        "cardRegistry.ts",
+        "keepFresh.ts",
+        "live/takeIn.ts"
+       ],
+       "preconditions": "a Fishbone with two causes, open in two windows side by side",
+       "steps": [
+        "In the first window raise an action on a cause. Then open the other cause, change its words, press Confirmed, and wait a minute with the popup open. Save.",
+        "Open a cause in the first window, change its words and press + under Votes. In the second window change the other cause and save. Wait five seconds, then save in the first.",
+        "Open a cause and press beside the popup."
+       ],
+       "expected": "step 1 the words and the status are kept; step 2 both windows show both changes; step 3 the popup stays open",
+       "hash": "2fef73ba",
+       "changed": "2026-12-31"
+      },
+      {
+       "id": "UAT-RIT-100",
+       "title": "Long and pasted rich text on a Canvas",
+       "journey": "Journey 9 — The Capture list (issue review 2026-12-21, issue 1)",
+       "persona": "owner",
+       "modules": [
+        "controls/CanvasCard/types.ts",
+        "controls/CanvasCard/fieldDialog.ts",
+        "controls/CanvasCard/editor.ts",
+        "improvement/fieldInput.ts",
+        "improvement/fieldCodec.ts",
+        "improvement/initiativeForm.ts"
+       ],
+       "preconditions": "a Canvas with a rich text field; an initiative template with a rich text field; a Word document of two or three pages with a picture in it",
+       "steps": [
+        "Copy the whole Word document and paste it into the field. Press outside it. Reload the card.",
+        "Paste the document in several times more until a line in red shows under the field. Press outside it.",
+        "Take words out until the line goes, then press outside it.",
+        "Do step 2 in the initiative's Edit details and press Save."
+       ],
+       "expected": "step 1 all the words are there, to the last one, without the picture and with no strange letters; step 2 the line says how many characters it is over, and the words stay on the screen, not saved; step 3 it saves; step 4 it is not saved, and the message names the field and how much it is over",
+       "hash": "259a411d",
+       "changed": "2026-12-31"
+      },
+      {
+       "id": "UAT-RIT-101",
+       "title": "A shared card on the board of a new meeting",
+       "journey": "Journey 9 — The Capture list (issue review 2026-12-21, issue 1)",
+       "persona": "owner",
+       "modules": [
+        "screens/board.ts",
+        "store/tiles.ts",
+        "screens/composer.ts"
+       ],
+       "preconditions": "a ritual whose board has an Agenda card set to Shared, with items in it; the ritual lets a meeting's layout be adjusted",
+       "steps": [
+        "Start a new meeting. Read the Agenda card on the board, then open it.",
+        "Add an item and go back to the board.",
+        "Adjust this meeting's layout and read the card there.",
+        "Close the meeting and open it from the schedule."
+       ],
+       "expected": "step 1 the board shows the same items as the opened card, never an empty card; step 2 the new item shows; step 3 the same items; step 4 the picture taken at close",
+       "hash": "ff5c9bb6",
+       "changed": "2026-12-31"
+      },
+      {
+       "id": "UAT-RIT-102",
+       "title": "What could not be read or taken away is said",
+       "journey": "Journey 9 — The Capture list (issue review 2026-12-21, issue 1)",
+       "persona": "owner",
+       "modules": [
+        "store/instances.ts",
+        "store/dv.ts",
+        "store/series.ts",
+        "screens/cardEditor.ts",
+        "screens/composer.ts",
+        "loading.ts"
+       ],
+       "preconditions": "a closed meeting with an Agenda card; an SQDPC card with a mark; a browser whose connection can be cut (developer tools, Offline)",
+       "steps": [
+        "With the connection cut, open the closed meeting's Agenda card by its address. Turn the connection on and press Try again.",
+        "On the SQDPC card, cut the connection and press the mark until it is empty. Turn the connection on and press Try again in the bar."
+       ],
+       "expected": "step 1 the card is not opened and the message says the meeting could not be read; after Try again it opens as a closed meeting's card, with nothing to add or change; step 2 a bar says it is not saved; after Try again the bar goes and the mark is still off after a reload",
+       "hash": "da9e2fc3",
+       "changed": "2026-12-31"
+      },
+      {
+       "id": "UAT-RIT-110",
+       "title": "The card studio keeps the last edit",
+       "journey": "Journey 9 — The Capture list (issue review 2026-12-21, issue 1)",
+       "persona": "owner",
+       "modules": [
+        "screens/cardStudio.ts",
+        "saver.ts"
+       ],
+       "preconditions": "a board with an Agenda and a Canvas card",
+       "steps": [
+        "In the board's setup open the Agenda. Type an item on the left and press Ctrl+S (⌘S on a Mac) with the cursor still in the box. Open it again.",
+        "Type in another item and press Escape at once.",
+        "Do the same in a field of the Canvas card, with Save instead."
+       ],
+       "expected": "step 1 the item is there; step 2 it asks about the unsaved changes; step 3 the field has what you typed",
+       "hash": "41340e93",
+       "changed": "2026-12-31"
+      },
+      {
+       "id": "UAT-RIT-111",
+       "title": "A trend card added to one meeting is linked to a value driver",
+       "journey": "Journey 9 — The Capture list (issue review 2026-12-21, issue 1)",
+       "persona": "owner",
+       "modules": [
+        "improvement/vdt/cardDriverLink.ts",
+        "store/slotSettings.ts",
+        "cardRegistry.ts",
+        "screens/cardEditor.ts"
+       ],
+       "preconditions": "a meeting whose board participants may adjust; a site with a value driver that has no formula",
+       "steps": [
+        "Adjust one meeting's layout and add a KPI trend card. Open it in that meeting and enter two readings.",
+        "Link it to the value driver from its ⋮. Read the message and the card. Go back to the board and open the card again.",
+        "Open the driver on Home → Value drivers. Open another meeting of the board.",
+        "Back in the first meeting, unlink the card."
+       ],
+       "expected": "step 2 the card says it is linked and shows the driver, and still does when opened again; step 3 the driver has the two readings, and the other meeting's cards are as they were; step 4 the card shows its own readings again",
+       "hash": "1e22ae7d",
+       "changed": "2026-12-31"
       }
      ]
     }
@@ -7861,6 +8198,69 @@
        ],
        "expected": "step 1 each tab has a list of its own; step 2 the popup's own help, with what you typed still there after it; step 3 a tap on a marker opens its words, one at a time, and every button of the top bar fits; step 4 the card's help works, and \"?\" is greyed on Priorities and Documents, which have a phone layout of their own; going from Documents to Improvement or Actions turns it on again",
        "hash": "be376816",
+       "changed": "2026-12-31"
+      },
+      {
+       "id": "UAT-ACT-035",
+       "title": "Two people tick their parts at the same moment",
+       "journey": "Journey — the personal plan (Ben, 2026-12-24)",
+       "persona": "assignee",
+       "modules": [
+        "store/actions.ts",
+        "shared/schema/actions.ts"
+       ],
+       "preconditions": "two people signed in on two computers; one action shared by the two of them and nobody else, open on both screens",
+       "steps": [
+        "Count down and each press the circle at the same moment.",
+        "Wait five seconds and look at the action on both screens."
+       ],
+       "expected": "step 2 both parts are done on both screens and the action is closed",
+       "hash": "c0919caa",
+       "changed": "2026-12-31"
+      },
+      {
+       "id": "UAT-ACT-036",
+       "title": "An action that could not be saved is not lost",
+       "journey": "Journey — the personal plan (Ben, 2026-12-24)",
+       "persona": "assignee",
+       "modules": [
+        "actions/keepActions.ts",
+        "actions/quickAdd.ts",
+        "health/checkDialog.ts",
+        "problems/problemActions.ts",
+        "priorities/priorityActions.ts",
+        "priorities/actionsTab.ts",
+        "improvement/gantt.ts",
+        "shared/ui/actionUi.ts"
+       ],
+       "preconditions": "a connection you can turn off",
+       "steps": [
+        "Press ＋ Add action, fill the action in, turn the connection off and press Raise.",
+        "Turn the connection on and press Try again in the bar at the foot of the window.",
+        "Turn the connection off and press the circle of one of your actions. Turn it on and press Try again.",
+        "On Improvement's Gantt, with the connection off, move an action's dates. Turn it on and press Try again."
+       ],
+       "expected": "step 1 the bar names the action as not saved; step 2 the bar goes and the action is in your list; step 3 \"Completed.\" does not show while it is not saved, and shows once it is; step 4 the bar names the action, and the dates move once it is saved",
+       "hash": "cd9812e6",
+       "changed": "2026-12-31"
+      },
+      {
+       "id": "UAT-ACT-037",
+       "title": "A comment written in your other window stays",
+       "journey": "Journey — the personal plan (Ben, 2026-12-24)",
+       "persona": "assignee",
+       "modules": [
+        "shared/schema/actions.ts",
+        "store/actions.ts"
+       ],
+       "preconditions": "the app open in two windows as the same person, with one action's dialog open in the second",
+       "steps": [
+        "In the first window open the same action, add a comment and Save.",
+        "In the second, where the comment does not show, change the due date and Save.",
+        "Open the action again in either window. Delete the comment, Save, and open it once more."
+       ],
+       "expected": "step 3 the comment and the new date are both there, and after the delete the comment is gone",
+       "hash": "40e13f1b",
        "changed": "2026-12-31"
       }
      ]
@@ -9066,6 +9466,69 @@
        "expected": "step 1 a line says how many past readings change; step 2 every reading is still there, under the new words, in both places",
        "hash": "00278ea5",
        "changed": "2026-12-29"
+      },
+      {
+       "id": "UAT-IMP-053",
+       "title": "A finance pack is imported as it reads",
+       "journey": "Journey — issue review 2026-12-21",
+       "persona": "siteadmin",
+       "modules": [
+        "improvement/vdt/importPack.ts",
+        "improvement/vdt/valuesTab.ts",
+        "improvement/vdt/driverMerge.ts",
+        "store/valueDrivers.ts"
+       ],
+       "preconditions": "you may enter values on Home → Value drivers; two numeric drivers with no formula, one of them shown as a percent; an Excel sheet with a column of their names, then plan and forecast with thousands separators",
+       "steps": [
+        "Press \"Import from finance pack…\" and paste the rows from Excel. Read under the box.",
+        "Change one figure to TBC and one to (500). Read under the box. Press Import, then Close.",
+        "Open each driver.",
+        "While this window stays open, a second person renames one of the drivers in Settings → Value drivers. Enter a plan figure on that driver here."
+       ],
+       "expected": "step 1 each driver is listed with the plan and forecast that will be stored, 2,000 as 2,000 and 85 on the percent driver as 85%; step 2 the TBC line is under \"Will not be stored\" with what was read, and (500) reads as -500; after Import what was stored is listed; step 3 the figures are those listed; step 4 the new name stays, and so does the figure",
+       "hash": "0c754427",
+       "changed": "2026-12-31"
+      },
+      {
+       "id": "UAT-IMP-054",
+       "title": "A template's cards and their stages are kept together",
+       "journey": "Journey — issue review 2026-12-21",
+       "persona": "superadmin",
+       "modules": [
+        "improvement/templateWizard.ts",
+        "screens/composer.ts"
+       ],
+       "preconditions": "a template with two or more stages and a board of two or more cards",
+       "steps": [
+        "Settings → Improvement → Edit the template, step \"Initiative board\". Add a card on the left and save it. Read the pane on the right.",
+        "Choose a stage for the new card, and tick another as mandatory.",
+        "Drag a card to another place. Read the pane. Go to another step and come back.",
+        "Reload the app and open the step again."
+       ],
+       "expected": "step 1 the new card is in the pane at once; steps 2 to 4 every card stands where you put it, with the stage and the tick you gave it",
+       "hash": "14d523a9",
+       "changed": "2026-12-31"
+      },
+      {
+       "id": "UAT-IMP-055",
+       "title": "A template and a value driver ask before typed work goes",
+       "journey": "Journey — issue review 2026-12-21",
+       "persona": "superadmin",
+       "modules": [
+        "improvement/templateWizard.ts",
+        "improvement/vdt/settingsTab.ts",
+        "screens/settings.ts"
+       ],
+       "preconditions": "a template; a site with two value drivers",
+       "steps": [
+        "Edit the template and change its name only. Press Home, then Cancel. Press the browser's Back, then Cancel. Press Discard in the bar.",
+        "Change the name again and press Save now. Press Home.",
+        "Settings → Value drivers. Change a driver's definition, then press another driver, an arrow, the Site box and another tab, with Cancel each time.",
+        "Press another driver and choose \"Save changes\". Go back to the first."
+       ],
+       "expected": "step 1 the bar shows as soon as the name differs, each way out asks, and Discard puts the name back; step 2 it is saved and Home opens with no question; step 3 each asks, and the words are still there after Cancel; step 4 the other driver opens, and the first has the new definition",
+       "hash": "532b657b",
+       "changed": "2026-12-31"
       }
      ]
     }
@@ -12313,6 +12776,57 @@
        ],
        "expected": "step 1 their cases are listed; step 2 the pass counts under that person",
        "hash": "0c135415",
+       "changed": "2026-12-31"
+      },
+      {
+       "id": "UAT-SET-054",
+       "title": "A name that is taken is refused, and nothing is written over",
+       "journey": "Journey 11 — Document roles (issue review 2026-12-17)",
+       "persona": "superadmin",
+       "modules": [
+        "screens/orgNames.ts",
+        "screens/settingsOrg.ts",
+        "screens/orgPlaces.ts",
+        "screens/orgTeams.ts",
+        "store/config.ts",
+        "store/placeWork.ts"
+       ],
+       "preconditions": "the organisation ids are set up; a site with two departments, an area and a team; an archived site with a department; an archived department in the first site",
+       "steps": [
+        "Settings → Organisation. Press \"＋ Add site\" and type the first site's name in other capitals. Then type the archived site's name.",
+        "Rename the first site to the archived site's name. Then give it its own name in other capitals, and put it back.",
+        "Add a department, an area and a team under a name that is there already, in other capitals. Add a department under the archived one's name.",
+        "Expand the first site. Restore the archived site and expand it."
+       ],
+       "expected": "steps 1 to 3 each taken name is refused in words: the live ones as already there, the archived ones as archived and able to be restored; only a change of one's own capitals goes through; step 4 both sites have all they had",
+       "hash": "4f3cb046",
+       "changed": "2026-12-31"
+      },
+      {
+       "id": "UAT-SET-055",
+       "title": "A setting that could not be saved goes back and says why",
+       "journey": "Journey 11 — Document roles (issue review 2026-12-17)",
+       "persona": "superadmin",
+       "modules": [
+        "savedPress.ts",
+        "prompts.ts",
+        "screens/settings.ts",
+        "screens/settingsOrg.ts",
+        "improvement/templateWizard.ts",
+        "problems/categoriesSettings.ts",
+        "uat/settingsTab.ts",
+        "store/config.ts"
+       ],
+       "preconditions": "a person you may revoke; a site, a standard role and a ritual category",
+       "steps": [
+        "Settings → Users. Turn the device's network off. Change the person's role, then press \"Revoke access…\" and confirm. Read their row.",
+        "Turn the network on and press \"Try again\" in the bar.",
+        "With the network off, press a Home tab of a site in Organisation, take a person off a standard role in Improvement, and link a group in Access control.",
+        "With the network on, choose a colour for a ritual category in Branding by dragging in the picker, close it, and reload the app.",
+        "In two windows open Users. In the first change a person's role. In the second change that person's department."
+       ],
+       "expected": "step 1 the row still reads the old role and Active, and a bar at the foot names what was not saved; step 2 both changes are made and the row reads Revoked; step 3 each goes back to what it was, with the bar; step 4 the colour is the last one you chose; step 5 the role you gave in the first window stays",
+       "hash": "f275693a",
        "changed": "2026-12-31"
       }
      ]

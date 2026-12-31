@@ -13,7 +13,7 @@ independent review, said yes to four reviewers, and gave leave to use the
 dev app freely ("no data needs to be protected"). Dev opens in the built-in
 browser already signed in as Ben, so hosted behaviour CAN be checked there
 (native dropdowns: focus and type the first letter). Build: v0.118.0-45.
-NOTHING BELOW IS FIXED. "Dev" = seen on dev; "code" = read and agreed;
+The FIRST group (35) is BUILT and merged 2026-12-31; the second is not. "Dev" = seen on dev; "code" = read and agreed;
 "run" = the reviewer ran the real source; "claim" = the reviewer's reading
 only. All four reviewers have reported: 51 faults and some smaller points.
 
@@ -76,6 +76,28 @@ publishes the wrong thing, or hides a refusal): H1 to H5; D1, D2, D3, D5,
 D8, D9; S1 to S11 and S16; M3, M5, M6, M8, M9; C1 to C4, C7, C10, C12.
 SECOND (16: rarer, or needs a decision of Ben's): D4, D6, D7; S12 to S15,
 S17, S18; M7, M10; C5, C6, C8, C9, C11.
+
+BUILT 2026-12-31, each reproduced first, by the four reviewers in their own
+branches and read by Claude before merging (H1 by Claude). C9 went with C4. New
+UAT cases: RIT-094 to 102, 110, 111; ACT-035 to 037; DOC-177 to 179 and
+DOC-040 corrected; SET-054, 055; IMP-053 to 055; HC-015. No table or column
+changed. What people will notice: a meeting locks 24 hours after its time (it
+was about 34); "Your part is done" shows once saved; document steps refuse
+when the document changed since it was opened; an archived organisation's
+name is refused; a comma line such as "Volume, 2,000" is refused in the
+finance import.
+
+To see on dev: Cancel revision on a standard approved twice (rests on older
+versions still reading as approved); the same when only started; a refused
+delete's words; the search for moved meetings (`contains` on
+`ben_settingsjson`).
+
+Noticed and NOT fixed: the 8,000 characters of the Improvement settings need a
+wider column (solution-carrying); Edit details copies readings into a driver
+before Save; Archive in the card studio drops unsaved edits; deletes still
+silent for templates, driver trees, scenarios and document libraries; rich
+text over the limit is lost if the person leaves the card; dependent
+picklists in a Canvas mini table are not wired to their parent.
 
 Smaller: Done in "Edit meeting" goes to Settings, not back to the board
 (dev); untitled cards show their type's code name in the board's design
