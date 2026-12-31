@@ -7,7 +7,7 @@
 // before it has a record, two people never write over each other's, and no
 // table was added. A meeting that is moved takes its words with it.
 
-import type { MeetingInstance } from "../../../shared/schema/recurrence";
+import { type MeetingInstance, shiftAt, type Shifts } from "../../../shared/schema/recurrence";
 import { whenSettled } from "./inflight";
 import { applySeries, listSeries } from "./series";
 import type { SeriesCell } from "./seriesMap";
@@ -25,29 +25,28 @@ interface Meeting {
 /** Where a meeting's words stand: its day; the shift where the ritual runs
  *  two; an ad-hoc meeting by its own minute. The rule of `meetingKey`, so
  *  a meeting has the same place before and after it is started. */
-export function wordsAt(m: Meeting, shiftly: boolean): { date: string; shift: string } {
+export function wordsAt(m: Meeting, shifts: Shifts | null): { date: string; shift: string } {
   const date = m.when.slice(0, 10);
   if (m.isAdhoc) return { date, shift: m.when.slice(11, 16).replace(":", "") || "-" };
-  if (!shiftly) return { date, shift: "-" };
-  const hour = Number(m.when.slice(11, 13));
-  return { date, shift: hour >= 6 && hour < 18 ? "D" : "N" };
+  if (shifts === null) return { date, shift: "-" };
+  return { date, shift: shiftAt(shifts, date, Number(m.when.slice(11, 13)), Number(m.when.slice(14, 16))) === "day" ? "D" : "N" };
 }
 
-const ofRow = (i: MeetingInstance, shiftly: boolean) => wordsAt({ when: `${i.date}T${i.time}`, isAdhoc: i.adhoc }, shiftly);
+const ofRow = (i: MeetingInstance, shifts: Shifts | null) => wordsAt({ when: `${i.date}T${i.time}`, isAdhoc: i.adhoc }, shifts);
 
 /** The rows with their words on them. */
-export function withWords(rows: MeetingInstance[], words: SeriesCell[], shiftly: boolean): MeetingInstance[] {
+export function withWords(rows: MeetingInstance[], words: SeriesCell[], shifts: Shifts | null): MeetingInstance[] {
   if (words.length === 0) return rows;
   return rows.map((i) => {
-    const at = ofRow(i, shiftly);
+    const at = ofRow(i, shifts);
     const mine = words.filter((w) => w.date === at.date && w.shift === at.shift);
     return mine.length === 0 ? i : { ...i, values: { ...i.values, ...Object.fromEntries(mine.map((w) => [w.key, w.value])) } };
   });
 }
 
 /** The entry one box of a row writes. */
-export function wordCell(i: MeetingInstance, key: string, value: string, shiftly: boolean): SeriesCell {
-  return { key, ...ofRow(i, shiftly), value: value.slice(0, WORD_MAX) };
+export function wordCell(i: MeetingInstance, key: string, value: string, shifts: Shifts | null): SeriesCell {
+  return { key, ...ofRow(i, shifts), value: value.slice(0, WORD_MAX) };
 }
 
 export async function readWords(boardId: string, from: string, to: string): Promise<SeriesCell[]> {
@@ -67,9 +66,9 @@ export function movedWords(all: SeriesCell[], from: { date: string; shift: strin
     .flatMap((w) => [{ ...w, ...to }, { ...w, value: "" }]);
 }
 
-export async function moveWords(boardId: string, from: Meeting, to: Meeting, shiftly: boolean): Promise<void> {
-  const a = wordsAt(from, shiftly);
-  const cells = movedWords(await readWords(boardId, a.date, a.date), a, wordsAt(to, shiftly));
+export async function moveWords(boardId: string, from: Meeting, to: Meeting, shifts: Shifts | null): Promise<void> {
+  const a = wordsAt(from, shifts);
+  const cells = movedWords(await readWords(boardId, a.date, a.date), a, wordsAt(to, shifts));
   // the new place first: a failure between the two leaves both, not neither
   const isNew = (c: SeriesCell) => c.value !== "";
   if (cells.length === 0) return;

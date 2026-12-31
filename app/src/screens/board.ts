@@ -16,6 +16,7 @@ import {
   parseColumns as parseMeetingColumns,
   parseCrews,
   parseExistingMeetings,
+  shiftsOfSettings,
   startAt,
   startOfDay,
   topicForDate,
@@ -37,10 +38,10 @@ import { paletteMap, resolvePaletteColor, titleStripColor } from "../../../share
 import { canViewBoard, getBoard, memberPlaces } from "../store/boards";
 import { appPalettes, meetingCategories } from "../store/config";
 import {
+  dayPast,
   markReopenedForEdit,
   relockOnLeave,
   reopenedForEditId,
-  STALE_MS,
 } from "../relock";
 import { viewerPerson } from "../store/people";
 import { ritualStanding } from "./ritualScope";
@@ -64,14 +65,14 @@ import {
   createInstance,
   InstanceHead,
   InstanceSummary,
-  listInstanceHeads,
+  listMeetings,
   readInstance,
   reopenInstance,
   MeetingTaken,
   rescheduleInstance,
   resetInstance,
 } from "../store/instances";
-import { isShiftly, meetingAt, meetingOf } from "../store/meetingKey";
+import { meetingAt, meetingOf } from "../store/meetingKey";
 import { moveWords, readWords, saveWord, withWords, wordCell, WORDS_CARD } from "../store/meetingWords";
 import { retrySeries } from "../store/series";
 import type { SeriesCell } from "../store/seriesMap";
@@ -152,7 +153,7 @@ async function renderBoard(
   const [catalogSvg, palettes, heads, firstLive] = await Promise.all([
     clock.timed("Default card pictures", catalogSvgByType),
     clock.timed("Master colours", () => appPalettes(), { rows: () => null }),
-    clock.timed("Its meetings", () => listInstanceHeads(board.boardId)),
+    clock.timed("Its meetings", () => listMeetings(board.boardId)),
     clock.timed("Its shared cards", () => liveRowsOf(board.boardId)),
   ]);
   // the app palettes — live tiles resolve state colours through the state
@@ -168,7 +169,7 @@ async function renderBoard(
   const stale = instances.filter(
     (i) =>
       i.status === "open" &&
-      Date.parse(i.when) < Date.now() - STALE_MS &&
+      dayPast(i.when) &&
       i.id !== reopened
   );
   // They close BEHIND the board (2026-12-29; it waited for each, card by
@@ -219,7 +220,7 @@ async function renderBoard(
     opened.set(id, { inst: seen(inst), rows });
   };
   // the meeting the link names comes with the board, under one spinner
-  const linked = meetingOf(instances, selectIso);
+  const linked = meetingOf(instances, selectIso, shiftsOfSettings(board.occurrenceSettingsRaw));
   if (linked) await clock.timed("The meeting and its cards", () => fetchMeeting(linked.id), { rows: () => null }).catch(() => undefined); // asked again, and said, below
   stopLoading(); // data is in — the layout below builds synchronously
   // A project board (initiative boards: "init-…") has no occurrences: it
@@ -469,7 +470,7 @@ async function renderBoard(
       settings: slot.settings,
       instanceKey,
       instanceWhen: current?.when ?? "",
-      instanceTopic: current ? topicForDate(board.occurrenceSettingsRaw, current.when) : "",
+      instanceTopic: current ? topicForDate(board.occurrenceSettingsRaw, current.planned ?? current.when) : "",
       rotation: topicThings(board.occurrenceSettingsRaw),
       // the links card's tile pins the working folder too (Ben, 2026-10-08)
       binding: initiativeBinds(tile.cardType, slot.settings) !== null ? charterBinding : undefined,
@@ -854,7 +855,7 @@ async function renderBoard(
 
   // the words on a meeting's row (2026-12-31)
   const category = cadenceFromConfig(config, today).category;
-  const shiftly = isShiftly(blobRaw);
+  const shifts = shiftsOfSettings(blobRaw);
   const rowColumns = standalone ? [] : parseMeetingColumns(s("columns"));
   let words: SeriesCell[] = [];
 
@@ -923,7 +924,7 @@ async function renderBoard(
   /** The meetings read again after one was changed; the one on show takes
    *  its new time and status and keeps its layout. */
   const rereadMeetings = async () => {
-    instances = (await listInstanceHeads(board.boardId)).map(seen);
+    instances = (await listMeetings(board.boardId)).map(seen);
     for (const [id, got] of opened) {
       const head = instances.find((i) => i.id === id);
       if (head) got.inst = { ...got.inst, ...head };
@@ -961,10 +962,10 @@ async function renderBoard(
       const stop = showLoading(split, true);
       try {
         // one somebody else started meanwhile comes back as it is
-        const made = await createInstance(board.boardId, whenIso, adhoc);
+        const made = await createInstance(board.boardId, whenIso, adhoc, planned);
         // what was typed on the planned row goes with it
         if (planned !== "" && rowColumns.length > 0) {
-          await moveWords(board.boardId, { when: planned, isAdhoc: false }, made, shiftly);
+          await moveWords(board.boardId, { when: planned, isAdhoc: false }, made, shifts);
           await rereadWords();
         }
         // (a shared card's living row may have been made with it)
@@ -991,7 +992,7 @@ async function renderBoard(
       void createAndSelect(`${iso}:00Z`, true);
     },
     onWords: (inst, key, value) => {
-      const cell = wordCell(inst, key, value, shiftly);
+      const cell = wordCell(inst, key, value, shifts);
       words = [...words.filter((w) => !(w.key === cell.key && w.date === cell.date && w.shift === cell.shift)), cell];
       void guardSave(`words|${board.boardId}`, `the row of ${friendlyWhen(inst.iso)}`, saveWord(board.boardId, cell), () => retrySeries(board.boardId, WORDS_CARD));
     },
@@ -1093,10 +1094,8 @@ async function renderBoard(
                     renderTiles();
                   }
                   refreshScheduler();
-                  // the vacated cadence slot regenerates with the OLD iso,
-                  // so the stale highlight must move to the record's new
-                  // home (one tap on the old slot would otherwise offer to
-                  // create a duplicate record)
+                  // the row it stood in is gone from the schedule: the
+                  // highlight goes to the record's new one
                   schedulerView.clearSelection();
                   schedulerView.selectByIso(newIso, rec.id);
                 });
@@ -1227,6 +1226,7 @@ async function renderBoard(
       instances.map((i) => ({
         date: i.when,
         recordId: i.id,
+        planned: i.planned ?? "",
         adhoc: i.isAdhoc,
         closed: i.status === "closed",
       }))
@@ -1243,7 +1243,7 @@ async function renderBoard(
       parseExistingMeetings(existingJson),
       new Date()
     );
-    schedulerView.setInstances(withWords(rows, words, shiftly), parseCrews(s("crewList")));
+    schedulerView.setInstances(withWords(rows, words, shifts), parseCrews(s("crewList")));
     return rows;
   };
   /** Read again what the schedule's rows hold; nothing is asked of

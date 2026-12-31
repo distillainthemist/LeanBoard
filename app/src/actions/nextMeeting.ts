@@ -3,6 +3,7 @@
 // meeting being looked at. Only on a meeting's board or one of its cards.
 
 import { nextPlannedDay } from "../../../shared/schema/recurrence";
+import { meetingTime } from "../meetingTime";
 import { getBoard } from "../store/boards";
 import { getInstance } from "../store/instances";
 import { openBoardId, openMeeting } from "./openBoard";
@@ -26,6 +27,6 @@ export async function nextMeeting(): Promise<string> {
   // an initiative's board has no meetings
   if (board === null || board.kind === "project") return "";
   const when = await whenOf(openMeeting(window.location.hash));
-  const open = when === "" ? NaN : new Date(when.slice(0, 16)).getTime();
+  const open = when === "" ? NaN : meetingTime(when);
   return nextPlannedDay(board.occurrenceSettingsRaw, new Date(Math.max(Date.now(), Number.isNaN(open) ? 0 : open)));
 }

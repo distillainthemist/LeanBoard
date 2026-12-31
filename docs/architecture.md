@@ -144,7 +144,14 @@ model section) — the canvas/PCF sections there are historical.
   meeting stamps its pictures, then writes "closed" and the board's
   layout in ONE update, so a refusal leaves it open to be closed at the
   next visit; the layout column holds as much as a board's own
-  (1,048,576 characters since v0.114.0). Meetings more than a day past
+  (1,048,576 characters since v0.114.0). A meeting closed AGAIN, after "Edit
+  meeting", keeps every picture it has and takes only those missing
+  (2026-12-31). **A meeting's time is the ritual's own local time** written
+  with a "Z" and never converted: whatever compares it with now asks
+  `meetingTime` (`app/src/meetingTime.ts`), never `Date.parse`, which took
+  it for London's (2026-12-31: a ritual's link opened yesterday's meeting
+  until the evening, and a meeting locked 32 to 37 hours after its time,
+  not 24). Meetings more than a day past
   close BEHIND the board (2026-12-29, `closeStale`): the board shows
   first, with those meetings read-only from the start, and a press that
   changes one waits for its closing. A meeting's cards are made, cleared
@@ -157,7 +164,18 @@ model section) — the canvas/PCF sections there are historical.
   from before), and the key on board + `ben_meetingkey` refuses a second;
   the person refused is given the first one. `ben_rowkey` does the same
   for a card within its meeting. Records doubled before it are both in
-  the schedule, the later marked "Second record". `ben_ltkcardcatalog`
+  the schedule, the later marked "Second record". Day or night is
+  `shiftsOf` / `shiftAt` (`shared/schema/recurrence.ts`) and nowhere else:
+  06:00 to 18:00, or the twelve hours from the first shift's start where
+  that is before six (2026-12-31). **A meeting held at another place than
+  it was planned for** (moved, or a weekly one started late) keeps that
+  time as `plannedFor` in its own `ben_settingsjson`
+  (`store/plannedFor.ts`; `listMeetings` asks for the few that have it):
+  the place it left has no row and is not offered for starting, a press
+  there or a link to it gives the meeting that left, and its rotation
+  topic goes with it. A recorded meeting has a row however far ahead it
+  is. One moved before 2026-12-31 has no such time: only the day nearest
+  before it, up to seven days, is taken as the one it left. `ben_ltkcardcatalog`
   holds the card-type catalog and default tiles; `ben_ltkcardseries`
   holds every dated series (card readings, value-driver actuals at board
   `"vdt"`, a priority's own metric readings at board `"priority"`, and

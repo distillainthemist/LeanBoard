@@ -1,37 +1,38 @@
 import { describe, expect, it } from "vitest";
-import { generateInstances, cadenceFromConfig, parseExistingMeetings } from "../../../shared/schema/recurrence";
-import { isShiftly, meetingAt, meetingKey, meetingOf, rowKey, sameMeeting } from "../store/meetingKey";
+import { generateInstances, cadenceFromConfig, parseExistingMeetings, shiftsOfSettings } from "../../../shared/schema/recurrence";
+import { meetingAt, meetingKey, meetingOf, rowKey, sameMeeting } from "../store/meetingKey";
 
 // One record of a meeting (the data review's step 2, item 1; Ben,
 // 2026-12-29: records already doubled are shown "as a second record").
+const SHIFTS = shiftsOfSettings('{"config":{"category":"shiftly","timeOfDay":"07:00"}}');
 const day = (d: string, h: string, id = "a", isAdhoc = false) => ({ id, when: `${d}T${h}:00Z`, isAdhoc });
 
 describe("which meeting a record is", () => {
   it("a planned meeting is its day, so a check-in is the same one", () => {
-    expect(meetingKey(day("2026-12-29", "08:00"), false)).toBe(meetingKey(day("2026-12-29", "15:00"), false));
-    expect(meetingKey(day("2026-12-29", "08:00"), false)).not.toBe(meetingKey(day("2026-12-30", "08:00"), false));
+    expect(meetingKey(day("2026-12-29", "08:00"), null)).toBe(meetingKey(day("2026-12-29", "15:00"), null));
+    expect(meetingKey(day("2026-12-29", "08:00"), null)).not.toBe(meetingKey(day("2026-12-30", "08:00"), null));
   });
   it("two shifts have a record each, day being 06:00 to 18:00", () => {
-    expect(meetingKey(day("2026-12-29", "06:00"), true)).toBe("2026-12-29|D");
-    expect(meetingKey(day("2026-12-29", "17:59"), true)).toBe("2026-12-29|D");
-    expect(meetingKey(day("2026-12-29", "18:00"), true)).toBe("2026-12-29|N");
+    expect(meetingKey(day("2026-12-29", "06:00"), SHIFTS)).toBe("2026-12-29|D");
+    expect(meetingKey(day("2026-12-29", "17:59"), SHIFTS)).toBe("2026-12-29|D");
+    expect(meetingKey(day("2026-12-29", "18:00"), SHIFTS)).toBe("2026-12-29|N");
   });
   it("an ad-hoc meeting is its own minute, beside the day's", () => {
-    expect(sameMeeting([day("2026-12-29", "08:00")], day("2026-12-29", "08:00", "", true), false)).toBeNull();
-    expect(sameMeeting([day("2026-12-29", "08:00", "x", true)], day("2026-12-29", "08:00", "", true), false)?.id).toBe("x");
+    expect(sameMeeting([day("2026-12-29", "08:00")], day("2026-12-29", "08:00", "", true), null)).toBeNull();
+    expect(sameMeeting([day("2026-12-29", "08:00", "x", true)], day("2026-12-29", "08:00", "", true), null)?.id).toBe("x");
   });
   it("the record being moved does not stand in its own way", () => {
     const all = [day("2026-12-29", "08:00", "a"), day("2026-12-28", "08:00", "b")];
-    expect(sameMeeting(all, day("2026-12-29", "10:00"), false, "a")).toBeNull();
-    expect(sameMeeting(all, day("2026-12-28", "10:00"), false, "a")?.id).toBe("b");
+    expect(sameMeeting(all, day("2026-12-29", "10:00"), null, "a")).toBeNull();
+    expect(sameMeeting(all, day("2026-12-28", "10:00"), null, "a")?.id).toBe("b");
   });
   it("reads the shifts from the ritual's settings, and survives none", () => {
-    expect(isShiftly('{"config":{"category":"Shiftly"}}')).toBe(true);
-    expect(isShiftly('{"config":{"category":"daily"}}')).toBe(false);
-    expect(isShiftly("not json")).toBe(false);
+    expect(shiftsOfSettings('{"config":{"category":"Shiftly"}}')).not.toBeNull();
+    expect(shiftsOfSettings('{"config":{"category":"daily"}}')).toBeNull();
+    expect([shiftsOfSettings("not json"), shiftsOfSettings("")]).toEqual([null, null]);
   });
   it("fits the columns it is kept in", () => {
-    expect(meetingKey(day("2026-12-29", "08:00", "", true), false).length).toBeLessThanOrEqual(60);
+    expect(meetingKey(day("2026-12-29", "08:00", "", true), null).length).toBeLessThanOrEqual(60);
     expect(rowKey("", "c1")).toBe("live|c1");
   });
 });
@@ -39,12 +40,12 @@ describe("which meeting a record is", () => {
 describe("a meeting's address", () => {
   const all = [day("2026-12-29", "08:00", "a"), day("2026-12-29", "08:00", "b")];
   it("goes back to the record it left, though two share the minute", () => {
-    expect(meetingOf(all, meetingAt(all[1]))?.id).toBe("b");
+    expect(meetingOf(all, meetingAt(all[1]), null)?.id).toBe("b");
   });
   it("still takes a time alone, and one whose record is gone", () => {
-    expect(meetingOf(all, "2026-12-29T08:00")?.id).toBe("a");
-    expect(meetingOf(all, "2026-12-29T08:00~gone")?.id).toBe("a");
-    expect(meetingOf(all, "")).toBeUndefined();
+    expect(meetingOf(all, "2026-12-29T08:00", null)?.id).toBe("a");
+    expect(meetingOf(all, "2026-12-29T08:00~gone", null)?.id).toBe("a");
+    expect(meetingOf(all, "", null)).toBeUndefined();
   });
 });
 

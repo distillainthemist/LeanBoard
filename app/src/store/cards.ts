@@ -194,18 +194,30 @@ export async function saveCard(
  * each linked card's source, as they are now. Two reads for the board's
  * own and one for each other board's card, then the pictures together
  * (2026-12-29: it was up to three requests a card, one card at a time).
+ *
+ * A picture it already has is KEPT (2026-12-31): correcting a word in an
+ * old meeting closed it again with the figures of today. Such a card's row
+ * is made empty and only a close writes to it, so what it holds is the
+ * picture of the first close. One with a document of its own was made when
+ * the card was not shared yet: its first close takes the shared picture.
  */
 export async function stampArchive(
   instanceGuid: string,
   boardId: string,
   /** `from`: a linked card's SOURCE; null = this board's living row. */
-  stamps: { cardId: string; from: { boardId: string; cardId: string } | null }[]
+  stamps: { cardId: string; from: { boardId: string; cardId: string } | null }[],
+  /** The meeting was closed before. */
+  again = false
 ): Promise<void> {
   if (stamps.length === 0) return;
   await whenSettled();
   const elsewhere = stamps.filter((x) => x.from !== null && x.from.boardId !== boardId);
   const [targets, living, sources] = await Promise.all([
-    allWhere(Ben_ltkcarddatasService.getAll, `_ben_instance_value eq ${instanceGuid}`, ["ben_ltkcarddataid", "ben_cardid"]),
+    allWhere(
+      Ben_ltkcarddatasService.getAll,
+      `_ben_instance_value eq ${instanceGuid} and (${stamps.map((x) => eq("ben_cardid", x.cardId)).join(" or ")})`,
+      ["ben_ltkcarddataid", "ben_cardid", "ben_tilesvg", "ben_outputjson"]
+    ),
     stamps.length > elsewhere.length
       ? allWhere(Ben_ltkcarddatasService.getAll, `_ben_instance_value eq null and ${eq("ben_boardid", boardId)}`, ["ben_cardid", "ben_tilesvg"])
       : [],
@@ -215,7 +227,8 @@ export async function stampArchive(
     const target = targets.find((r) => r.ben_cardid === x.cardId);
     const at = elsewhere.indexOf(x);
     const svg = at >= 0 ? (sources[at]?.tileSvg ?? "") : (living.find((r) => r.ben_cardid === (x.from?.cardId ?? x.cardId))?.ben_tilesvg ?? "");
-    return target && svg !== "" ? [{ id: target.ben_ltkcarddataid, svg }] : [];
+    const has = target !== undefined && (target.ben_tilesvg ?? "") !== "" && (again || (target.ben_outputjson ?? "") === "");
+    return target && !has && svg !== "" ? [{ id: target.ben_ltkcarddataid, svg }] : [];
   });
   await eachTogether(pictures, async (x) => settle(await Ben_ltkcarddatasService.update(x.id, { ben_tilesvg: x.svg }), "update"));
 }

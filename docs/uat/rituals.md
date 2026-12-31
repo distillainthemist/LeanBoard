@@ -1174,3 +1174,44 @@ steps:
 6. Press the empty Skills matrix, add a category, then press it again.
 7. Adjust one meeting's layout, then press Reset to usual layout.
 expected: step 1 the new words are kept; step 2 the two actions are cancelled; step 3 the row has its new title and all it held; step 4 Plan, Lower and Upper limit read as on, and the Plan row is gone from the grid; step 5 a row without actions has no action button; step 6 the second press asks for a skill; step 7 it asks before the layout goes
+
+### UAT-RIT-094 — A ritual's link opens today's meeting, and yesterday's is locked
+persona: participant
+modules: links.ts meetingTime.ts relock.ts screens/board.ts
+preconditions: a daily ritual with a recorded meeting yesterday and one today whose time passed less than an hour ago; do it in the morning
+steps:
+1. Copy the ritual's link from the board's ⋮, close the player and open the link.
+2. On Home open the same ritual from Cadence's list of rituals.
+3. In the schedule choose yesterday's meeting and open one of its cards.
+expected: steps 1 and 2 the board opens on today's meeting; step 3 yesterday's row reads Locked and the card cannot be changed, as its time was more than 24 hours ago
+
+### UAT-RIT-095 — A shift ritual that starts before six
+persona: participant
+modules: shared/schema/recurrence.ts store/meetingKey.ts store/meetingWords.ts store/instances.ts
+preconditions: a ritual that runs by shift with its first shift at 05:45, on a day nobody has started either meeting
+steps:
+1. In the schedule press Start on the day shift's row. Write something on a card.
+2. Press Start on the night shift's row. Write something else on the same card.
+3. Go from one row to the other.
+expected: step 1 the day row reads Recorded at 05:45 with the day's crew and the night row still has Start; step 2 the night's meeting opens as one of its own; step 3 each row opens its own meeting with its own words
+
+### UAT-RIT-096 — A meeting put off to a later day
+persona: owner
+modules: shared/schema/recurrence.ts store/instances.ts store/plannedFor.ts store/meetingKey.ts screens/board.ts
+preconditions: a weekly ritual with a rotation topic for this week, no future days shown, and this week's meeting recorded; another window with the same board open
+steps:
+1. In the first window open the meeting's ⋮ and press Change date/time…. Choose a day later this week and press Move meeting.
+2. Read the schedule.
+3. In the second window, which has not been reloaded, choose the day the meeting was planned for.
+4. On Home open the ritual at its planned day, from Cadence.
+expected: step 2 the meeting stands on its new day with the topic it had, and the day it left is not in the list; steps 3 and 4 the meeting that was moved opens, and no second one is made
+
+### UAT-RIT-097 — An old meeting put right keeps its pictures
+persona: owner
+modules: store/instances.ts store/cards.ts relock.ts
+preconditions: a locked meeting of some weeks ago on a board with an SQDPC or another card whose readings have changed since
+steps:
+1. Choose the old meeting and look at the picture of that card on the board.
+2. In its ⋮ press Edit meeting. Change a word on the agenda, then go Home.
+3. Open the old meeting again.
+expected: step 3 the meeting is locked, the agenda has the new word, and the card's picture is the one of step 1

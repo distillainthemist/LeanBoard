@@ -126,11 +126,12 @@ describe("one record of a meeting", () => {
     const [first] = await listInstanceHeads("mt-x");
     expect((await createInstance("mt-x", "2027-01-04T15:00:00Z", false)).id).toBe(first.id);
   });
-  it("a move onto a day that has its own is refused, and the day left is free again", async () => {
+  it("a move onto a day that has its own is refused, and a meeting can be moved onto the day left", async () => {
     const other = await createInstance("mt-x", "2027-01-05T08:00:00Z", false);
     await expect(rescheduleInstance(other, "2027-01-04T10:00:00Z")).rejects.toBeInstanceOf(MeetingTaken);
     await rescheduleInstance(other, "2027-01-06T08:00:00Z");
-    const again = await createInstance("mt-x", "2027-01-05T08:00:00Z", false);
-    expect(again.id).not.toBe(other.id);
+    const next = await createInstance("mt-x", "2027-01-07T08:00:00Z", false);
+    await rescheduleInstance(next, "2027-01-05T08:00:00Z");
+    expect((await createInstance("mt-x", "2027-01-05T08:00:00Z", false)).id).toBe(next.id);
   });
 });

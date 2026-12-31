@@ -497,7 +497,10 @@ workflow (the asset is replaced) and import again.
   carries its record (`meetingAt`, `meetingOf`), because two can share a
   minute. A schedule row's `time` is the RECORD'S own, its `iso` the
   planned minute the hub's links name: never use one for the other (a
-  ritual with check-ins keeps its planned times). A person's actions are found by rows of `ben_ltkactionperson`
+  ritual with check-ins keeps its planned times). A meeting's stored time
+  is LOCAL with a "Z" on it: compare it with now through `meetingTime`,
+  never `Date.parse`; day or night is `shiftAt`, never an hour written
+  here (2026-12-31). A person's actions are found by rows of `ben_ltkactionperson`
   (`rowsOfPerson`); the action's JSON is the truth, and only
   `upsertActions` changes who is on an action: a second place that did
   would leave the rows behind until the weekly check. `actionsForViewer`

@@ -799,7 +799,7 @@ export function mountCardEditor(
         settings: slot.settings,
         instanceKey,
         instanceWhen: instance?.when ?? "",
-        instanceTopic: instance ? topicForDate(board.occurrenceSettingsRaw, instance.when) : "",
+        instanceTopic: instance ? topicForDate(board.occurrenceSettingsRaw, instance.planned ?? instance.when) : "",
         rotation: topicThings(board.occurrenceSettingsRaw),
         binding: charterBinding,
         actions,
