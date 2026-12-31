@@ -15,7 +15,7 @@ import { clear, el } from "../../../shared/ui/dom";
 import { openDialog } from "../../../shared/ui/dialog";
 import { DocLibrary } from "./docsStore";
 import { AddFieldValue, LifecycleStage, SiteColumn, SpField, spErrorText, splitAddWrites, todayYmd, validateItemErrors, isStamped } from "./model";
-import { DocRow } from "./rows";
+import { DocRow, VERSION_FIELD } from "./rows";
 // help callouts (docs/help-callouts-plan-2026-12-17.md): the words are in docs/help/documents.md
 import { helpName } from "../help/help";
 import { helpPopup } from "../../../shared/ui/helpName";
@@ -23,10 +23,13 @@ import { BuiltEditor, buildFieldEditors, editorKind } from "./fieldEditors";
 import { loadLibraryFields } from "./libraryFields";
 import { savedTerms } from "./ingestionModel";
 import { retryThrottled } from "./ingestionRun";
-import { newBracket, refused } from "./bracket";
+import { timed } from "./late";
+import { newBracket, refused, takeCheckOut } from "./bracket";
+import { OfferedDoc, stillAsOffered } from "./liveCheck";
+import { cannotPublishYet, publishForReaders } from "./publishStep";
 import { checkInStamped, notStampedWords } from "./versionStamp";
 import { dayWords } from "./controllerCmdsModel";
-import { cachedTermPaths, checkOutFile, connectorPatchItem, fetchListModeration, validateUpdateListItem } from "./sp";
+import { cachedTermPaths, checkOutFile, connectorPatchItem, validateUpdateListItem } from "./sp";
 import {
   BulkChange,
   BulkDoc,
@@ -39,6 +42,7 @@ import {
   REPORT_HEAD,
   changeWords,
   changesProblem,
+  facesReaders,
   commentFor,
   opsFor,
   planDoc,
@@ -55,6 +59,8 @@ export const BULK_CAP = 2000;
 /** The rate the estimate starts from, documents a minute — replaced by
  *  the run's own measured rate as soon as it has one. */
 const START_RATE = 15;
+/** A write a run waits for, its throttled tries among them. */
+const LONG_MS = 60_000;
 
 export interface BulkChangeOpts {
   host: HTMLElement;
@@ -67,6 +73,7 @@ export interface BulkChangeOpts {
    *  the given columns; stops at `cap`. */
   gather(fields: string[], cap: number, onCount: (n: number) => void): Promise<{ rows: { row: DocRow; lib: DocLibrary }[]; capped: boolean; error: string }>;
   stageOf(row: DocRow): LifecycleStage | "";
+  stageOfTerm(termId: string, label: string): LifecycleStage | "";
   isMine(row: DocRow): boolean;
   siteOf(row: DocRow): "mine" | "other" | "none";
   /** The date model: the Importance column, its months by term id, and
@@ -416,6 +423,7 @@ export function openBulkChange(opts: BulkChangeOpts): void {
           libName: lib.config.title || lib.name,
           libType: lib.libType,
           stage: lib.libType === "standard" ? opts.stageOf(row) : "",
+          version: (row.values[VERSION_FIELD] ?? "").trim(),
           checkedOutTo: row.checkoutName ?? "",
           checkedOutToMe: (row.checkoutName ?? "") !== "" && opts.isMine(row),
           site: opts.siteOf(row),
@@ -491,14 +499,21 @@ export function openBulkChange(opts: BulkChangeOpts): void {
   };
 
   // ---- step 3: the run ---------------------------------------------------------------------
-  const moderated = new Map<string, boolean>();
-  const isModerated = async (listId: string): Promise<boolean> => {
-    const known = moderated.get(listId);
-    if (known !== undefined) return known;
-    const mod = await fetchListModeration(site, listId).catch(() => ({ ok: false, status: "", data: null }));
-    const yes = mod.ok && ((mod.data ?? {}) as { EnableModeration?: unknown }).EnableModeration === true;
-    moderated.set(listId, yes);
-    return yes;
+  /** What this document was previewed as; asked of SharePoint again
+   *  before it is changed (2026-12-31): a run is long, and a preview can
+   *  stand for longer. */
+  const askedOf = (d: BulkDoc): OfferedDoc => {
+    const lib = opts.libs.find((l) => l.listId.toLowerCase() === d.listId.toLowerCase());
+    const status = lib === undefined || d.libType !== "standard" ? "" : opts.datesOf(lib).status;
+    return {
+      site,
+      listId: d.listId,
+      itemId: d.id,
+      statusInternal: lib?.config.columns.some((c) => c.internal === status) === true ? status : "",
+      stageOfTerm: opts.stageOfTerm,
+      offered: { stage: d.stage, version: d.version, held: false },
+      refresh: () => undefined,
+    };
   };
   let waiting = false;
   const rt = <T extends Sp>(call: () => Promise<T>): Promise<T> => retryThrottled(call, () => (waiting = true));
@@ -508,10 +523,17 @@ export function openBulkChange(opts: BulkChangeOpts): void {
    *  something to know. */
   const changeOne = async (p: DocPlan, comment: string, words: string): Promise<{ error: string; warn: string }> => {
     const d = p.doc;
+    const asked = askedOf(d);
+    const { s: still } = await rt(async () => {
+      const s = await stillAsOffered(asked);
+      return { ok: s.ok || s.why === "", status: s.ok ? "" : s.why, data: null, s };
+    });
+    if (!still.ok) return { error: still.words.replace(/ Close this and open it again\.$/, " It was left alone."), warn: "" };
+    const readerFacing = facesReaders(d.libType, still.live.stage);
     const b = newBracket(site, d.serverUrl);
-    const out = await rt(() => checkOutFile(site, d.serverUrl));
-    if (!out.ok) return { error: await refused(b, "Could not check out", out.status, false), warn: "" };
-    b.took = true;
+    const no = async (what: string, why: string, inBracket = true, late?: true | "notLanded" | "unsure") => ({ error: await refused(b, what, why, inBracket, late), warn: "" });
+    const out = await takeCheckOut(b, { ask: asked, held: false, idle: () => dlg.root.isConnected, call: () => rt(() => checkOutFile(site, d.serverUrl)) });
+    if (!out.ok) return no("Could not check out", out.why, false, out.late);
     const { formValues, patch } = splitAddWrites(p.writes.map((w) => toWrite(w.change, w.after)));
     if (p.review !== null) {
       const lib = opts.libs.find((l) => l.listId.toLowerCase() === d.listId.toLowerCase());
@@ -520,26 +542,25 @@ export function openBulkChange(opts: BulkChangeOpts): void {
       if (cols !== null && cols.review !== "") patch[cols.review] = p.review.to;
     }
     if (formValues.length > 0) {
-      const res = await rt(() => validateUpdateListItem(site, d.listId, d.id, formValues, false));
+      const res = await timed(rt(() => validateUpdateListItem(site, d.listId, d.id, formValues, false)), "The property write", LONG_MS);
       const errs = validateItemErrors(res.data);
-      if (!res.ok || errs.length > 0) return { error: await refused(b, "Some properties were refused", errs.map((x) => `${x.field}: ${x.message}`).join("; ") || res.status), warn: "" };
+      if (!res.ok || errs.length > 0) return no("Some properties were refused", errs.map((x) => `${x.field}: ${x.message}`).join("; ") || res.status, true, res.late);
     }
     if (Object.keys(patch).length > 0) {
-      const res = await rt(() => connectorPatchItem(site, d.listId, d.id, patch));
-      if (!res.ok) return { error: await refused(b, "The term write was refused", res.status), warn: "" };
+      const res = await timed(rt(() => connectorPatchItem(site, d.listId, d.id, patch)), "The term write", LONG_MS);
+      if (!res.ok) return no("The term write was refused", res.status, true, res.late);
     }
-    const checkIn = (major: boolean) => rt(() => checkInStamped({ site, listId: d.listId, itemId: d.id, serverUrl: d.serverUrl, comment, words, major, publishes: p.readerFacing, quiet: true }));
+    const checkIn = (major: boolean) => rt(() => checkInStamped({ site, listId: d.listId, itemId: d.id, serverUrl: d.serverUrl, comment, words, major, publishes: readerFacing, quiet: true }));
     let cin = await checkIn(false);
     // a library with major versions only refuses a minor check-in; the
     // same check-in as a major is what it means there
     if (!cin.ok && /minor/i.test(spErrorText(cin.status))) cin = await checkIn(true);
-    if (!cin.ok && !/not checked out/i.test(spErrorText(cin.status))) return { error: await refused(b, "Check-in was refused", cin.status), warn: "" };
+    if (!cin.ok && (cin.late !== undefined || !/not checked out/i.test(spErrorText(cin.status)))) return no("Check-in was refused", cin.status, true, cin.late);
     b.took = false;
     const stampWarn = cin.stamp !== "" ? notStampedWords(cin.stamp) : "";
-    if (p.readerFacing && (await isModerated(d.listId))) {
-      const { publishReaderFacing } = await import("./publish");
-      const pub = await publishReaderFacing(site, d.listId, d.id, d.serverUrl, comment);
-      if (!pub.ok) return { error: "", warn: "Saved, but content approval is still pending: readers see the old value until a controller approves it in SharePoint." };
+    if (readerFacing) {
+      const pub = await publishForReaders({ site, listId: d.listId, itemId: d.id, serverUrl: d.serverUrl, comment });
+      if (pub.words !== "") return { error: "", warn: `${pub.words} Open the document to publish it.` };
     }
     return { error: "", warn: stampWarn };
   };
@@ -549,6 +570,18 @@ export function openBulkChange(opts: BulkChangeOpts): void {
     if (todo.length === 0) return;
     phase = "running";
     stop = false;
+    paintFoot();
+    // a run never guesses whether its versions reach readers: asked for
+    // every library before the first document (2026-12-31)
+    say("Looking at the libraries…");
+    const facing = new Set(todo.filter((p) => p.readerFacing).map((p) => p.doc.listId.toLowerCase()));
+    const cannot = await cannotPublishYet(site, opts.libs.filter((l) => facing.has(l.listId.toLowerCase())).map((l) => ({ listId: l.listId, name: l.config.title || l.name })));
+    if (cannot !== "") {
+      phase = "preview";
+      paintFoot();
+      say(cannot, true);
+      return;
+    }
     for (const r of rowEls.values()) if (r.check !== null) r.check.disabled = true;
     paintFoot();
     const started = Date.now();

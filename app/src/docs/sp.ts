@@ -316,12 +316,6 @@ export function fetchListRoot(site: string, listId: string): Promise<SpResult> {
   );
 }
 
-/** Whether the library runs SharePoint content approval (CA1: a
- *  moderated library's check-ins land PENDING until published). */
-export function fetchListModeration(site: string, listId: string): Promise<SpResult> {
-  return spRequest(site, "GET", `_api/web/lists(guid'${listId}')?$select=EnableModeration`);
-}
-
 export function checkOutFile(site: string, url: string): Promise<SpResult> {
   return spRequest(site, "POST", `${filePath(url)}/CheckOut()`);
 }
@@ -600,8 +594,17 @@ export function fetchFileInfo(site: string, url: string): Promise<SpResult> {
   return spRequest(site, "GET", `${filePath(url)}?$select=Length,CheckOutType,Name,TimeLastModified`);
 }
 
-/** A file's version history — what Cancel revision reads to find the
- *  last approved MAJOR (N.0) to restore. */
+/** Is the file checked in, and with which words? What a check-in that
+ *  gave no answer is judged by (versionStamp.ts). null = unread. */
+export async function fetchCheckInState(site: string, url: string): Promise<{ out: boolean; comment: string } | null> {
+  const r = await spRequest(site, "GET", `${filePath(url)}?$select=CheckOutType,CheckInComment`);
+  const d = (r.data ?? {}) as { CheckOutType?: unknown; CheckInComment?: unknown };
+  if (!r.ok || typeof d.CheckOutType !== "number") return null;
+  return { out: d.CheckOutType !== 2, comment: typeof d.CheckInComment === "string" ? d.CheckInComment : "" };
+}
+
+/** A file's PAST versions (the present one is not among them): what the
+ *  write tests count. Cancel revision reads `versionStates` (data.ts). */
 export function fetchFileVersions(site: string, url: string): Promise<SpResult> {
   return spRequest(site, "GET", `${filePath(url)}/Versions?$select=VersionLabel,Created`);
 }

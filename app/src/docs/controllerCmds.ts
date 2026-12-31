@@ -18,76 +18,71 @@
 // the site's own date format), inside the same bracket.
 
 import { publishAgainBlock } from "./publishAgain";
-import { NOT_PUBLISHED_WORDS } from "./publishState";
+import { READER_FACING_STAGES } from "./publishState";
+import { publishForReaders } from "./publishStep";
+import { DocAsk, OfferedDoc, stillAsOffered } from "./liveCheck";
+import { LiveDoc, NOT_READ_WORDS } from "./liveCheckModel";
+import { lookUntil, timed } from "./late";
 import { clear, el } from "../../../shared/ui/dom";
 import { openDialog } from "../../../shared/ui/dialog";
 import { requiredMark, stillNeeded } from "./fieldEditors";
-import { formatDateForLocale, spErrorText, todayYmd, validateItemErrors } from "./model";
+import { LifecycleStage, formatDateForLocale, spErrorText, todayYmd, validateItemErrors } from "./model";
 import { DocRow } from "./rows";
-import { newBracket, refused } from "./bracket";
+import { newBracket, refused, takeCheckOut } from "./bracket";
 import { checkInStamped } from "./versionStamp";
-import { checkOutFile, fetchListItem, fetchListModeration, fetchRegionalSettings, moveFileByPath, validateUpdateListItem } from "./sp";
+import { fetchFileByUid, fetchListItem, fetchRegionalSettings, moveFileByPath, validateUpdateListItem } from "./sp";
 import { dateComment, dateOutcome, dateProblem, dayWords, priorNamesAfter, renameComment, renameProblem, splitName } from "./controllerCmdsModel";
-
-type Sp = { ok: boolean; status: string; data: unknown };
-const timed = async (p: Promise<Sp>, what: string): Promise<Sp> => {
-  let clock = 0;
-  const timeout = new Promise<Sp>((resolve) => {
-    clock = window.setTimeout(() => resolve({ ok: false, status: `${what} did not answer within 25 seconds`, data: null }), 25_000);
-  });
-  const r = await Promise.race([p, timeout]);
-  window.clearTimeout(clock);
-  return r;
-};
 
 const dirOf = (serverUrl: string): string => serverUrl.slice(0, Math.max(0, serverUrl.lastIndexOf("/")));
 
-/** The bracket both commands end in: check out, write, minor check-in
- *  with the comment, publish when reader-facing on a moderated
- *  library. "" = landed; `pending` = landed but content approval is
- *  still pending. */
+/** The bracket both commands end in: check out, write, check in with
+ *  the comment, publish when reader-facing. `error` "" = landed;
+ *  `pub` = what readers have, where that is not this version. */
 async function recordVersion(o: {
-  site: string;
-  listId: string;
-  itemId: number;
+  ask: DocAsk;
   serverUrl: string;
   formValues: { FieldName: string; FieldValue: string }[];
   comment: string;
   /** The reason the person typed, for the version's stamp. */
   words: string;
-  readerFacing: boolean;
+  publishes: boolean;
   say: (text: string) => void;
-}): Promise<{ error: string; pending: boolean; pendingReason?: string }> {
-  const b = newBracket(o.site, o.serverUrl);
+  /** The dialog is up, and nothing runs in it. */
+  idle: () => boolean;
+}): Promise<{ error: string; unsure: boolean; pub: { words: string; reason: string } }> {
+  const { site, listId, itemId } = o.ask;
+  const b = newBracket(site, o.serverUrl);
+  const none = { words: "", reason: "" };
+  const no = async (...a: [string, string, boolean?, (true | "notLanded" | "unsure")?]) => ({ error: await refused(b, ...a), unsure: b.unsure, pub: none });
   o.say("Taking the check-out…");
-  const out = await timed(checkOutFile(o.site, o.serverUrl), "Check-out");
-  if (!out.ok) return { error: await refused(b, "Could not check out", out.status, false), pending: false };
-  b.took = true;
+  const out = await takeCheckOut(b, { ask: o.ask, held: false, idle: o.idle, say: o.say });
+  if (!out.ok) return no("Could not check out", out.why, false, out.late);
   if (o.formValues.length > 0) {
     o.say("Writing…");
-    const res = await timed(validateUpdateListItem(o.site, o.listId, o.itemId, o.formValues, false), "The write");
+    const res = await timed(validateUpdateListItem(site, listId, itemId, o.formValues, false), "The write");
     const errs = validateItemErrors(res.data);
-    if (!res.ok || errs.length > 0) return { error: await refused(b, "The write was refused", errs.map((x) => `${x.field}: ${x.message}`).join("; ") || res.status), pending: false };
+    if (!res.ok || errs.length > 0) return no("The write was refused", errs.map((x) => `${x.field}: ${x.message}`).join("; ") || res.status, true, res.late);
   }
   o.say("Checking in…");
-  const checkIn = (major: boolean) => timed(checkInStamped({ site: o.site, listId: o.listId, itemId: o.itemId, serverUrl: o.serverUrl, comment: o.comment, words: o.words, major, publishes: o.readerFacing }), "Check-in");
+  const checkIn = (major: boolean) => checkInStamped({ site, listId, itemId, serverUrl: o.serverUrl, comment: o.comment, words: o.words, major, publishes: o.publishes });
   let cin = await checkIn(false);
   if (!cin.ok && /minor/i.test(spErrorText(cin.status))) cin = await checkIn(true);
-  if (!cin.ok && !/not checked out/i.test(spErrorText(cin.status))) return { error: await refused(b, "Check-in was refused", cin.status), pending: false };
+  if (!cin.ok && (cin.late !== undefined || !/not checked out/i.test(spErrorText(cin.status)))) return no("Check-in was refused", cin.status, true, cin.late);
   b.took = false;
-  if (o.readerFacing) {
-    const mod = await timed(fetchListModeration(o.site, o.listId), "The moderation read");
-    if (mod.ok && ((mod.data ?? {}) as { EnableModeration?: unknown }).EnableModeration === true) {
-      o.say("Publishing (content approval)…");
-      const { publishReaderFacing } = await import("./publish");
-      const pub = await publishReaderFacing(o.site, o.listId, o.itemId, o.serverUrl, o.comment);
-      if (!pub.ok) return { error: "", pending: true, pendingReason: pub.status };
-    }
-  }
-  return { error: "", pending: false };
+  if (!o.publishes) return { error: "", unsure: false, pub: none };
+  o.say("Publishing (content approval)…");
+  return { error: "", unsure: false, pub: await publishForReaders({ site, listId, itemId, serverUrl: o.serverUrl, comment: o.comment }) };
 }
 
-const PENDING = NOT_PUBLISHED_WORDS;
+/** The document as it is now, still what the command was offered on and
+ *  free; or the words that stop it. `over`: this dialog is done with. */
+async function freeStill(asked: OfferedDoc): Promise<{ live: LiveDoc } | { words: string; over: boolean }> {
+  const still = await stillAsOffered(asked);
+  if (!still.ok) return { words: still.words, over: still.words !== NOT_READ_WORDS };
+  if (still.live.held === false) return { live: still.live };
+  asked.refresh();
+  return { words: `Nothing was changed. This document is checked out to ${still.live.held === true ? "you" : still.live.holder}. It has to be checked in first.`, over: true };
+}
 
 /** A labelled field with the red asterisk every required field wears. */
 function field(label: string, control: HTMLElement): HTMLElement {
@@ -102,9 +97,10 @@ export interface RenameOpts {
   host: HTMLElement;
   site: string;
   row: DocRow;
+  asked: OfferedDoc;
   actor: string;
-  /** Approved, superseded or obsolete: the version is published. */
-  readerFacing: boolean;
+  /** Is a change at this stage published for readers? */
+  publishes: (stage: LifecycleStage | "") => boolean;
   /** The library's Prior names column ("" = it has none), and whether
    *  it is a single line of text (255 characters). */
   priorNames: { internal: string; singleLine: boolean };
@@ -172,6 +168,15 @@ export function openRename(opts: RenameOpts): void {
     if (running || problem() !== "") return;
     running = true;
     sync();
+    say("Looking at the document as it is now…");
+    const free = await freeStill(opts.asked);
+    if ("words" in free) {
+      running = false;
+      sync();
+      say(free.words, true);
+      if (free.over) btn.style.display = "none";
+      return;
+    }
     const newName = next();
     const origin = new URL(site).origin;
     const newUrl = `${dirOf(row.serverUrl)}/${newName}`;
@@ -183,11 +188,22 @@ export function openRename(opts: RenameOpts): void {
     const str = (k: string): string => (typeof data[k] === "string" ? (data[k] as string) : "");
     say("Renaming…");
     const mv = await timed(moveFileByPath(site, `${origin}${row.serverUrl}`, `${origin}${newUrl}`), "The rename");
-    if (!mv.ok) {
+    // no answer in time: what is the document called now?
+    const named = async (): Promise<string | null> => (await fetchFileByUid(site, row.uniqueId)).name || null;
+    const moved = mv.ok || (mv.late === true && (await lookUntil(async () => ((await named()) === newName ? true : null))) === true);
+    if (!moved && mv.late === true) {
+      const now = await named().catch(() => null);
+      if (now !== row.name) {
+        opts.asked.refresh();
+        done(`SharePoint did not answer in time, and LeanBoard could not tell whether the document is now “${newName}”. Close this and look at it before you rename it again.`, true);
+        return;
+      }
+    }
+    if (!moved) {
       running = false;
       sync();
       const text = spErrorText(mv.status);
-      say(/already exists/i.test(text) ? `Nothing was changed. “${newName}” is already in this folder.` : `Nothing was changed. The rename was refused: ${text.slice(0, 300)}`, true);
+      say(mv.late === true ? "Nothing was changed: SharePoint did not answer in time, and the document still has its old name. Try again in a moment." : /already exists/i.test(text) ? `Nothing was changed. “${newName}” is already in this folder.` : `Nothing was changed. The rename was refused: ${text.slice(0, 300)}`, true);
       return;
     }
     const formValues: { FieldName: string; FieldValue: string }[] = [];
@@ -195,24 +211,23 @@ export function openRename(opts: RenameOpts): void {
       formValues.push({ FieldName: opts.priorNames.internal, FieldValue: priorNamesAfter(str(opts.priorNames.internal), row.name, opts.priorNames.singleLine ? 255 : 0) });
     }
     const rec = await recordVersion({
-      site,
-      listId: row.listId,
-      itemId: row.id,
+      ask: opts.asked,
       serverUrl: newUrl,
       formValues,
       comment: renameComment(row.name, newName, opts.actor, reason.value),
       words: reason.value,
-      readerFacing: opts.readerFacing,
+      publishes: opts.publishes(free.live.stage),
       say,
+      idle: () => !running && dlg.root.isConnected,
     });
     if (rec.error !== "") {
       done(`Renamed to “${newName}”. The version that records it was not written: ${rec.error}`, true);
       return;
     }
-    if (rec.pending) {
-      done(`Renamed to “${newName}”. ${PENDING}`, true);
+    if (rec.pub.words !== "") {
+      done(`Renamed to “${newName}”. ${rec.pub.words}`, true);
       // the file has its NEW address now
-      status.insertAdjacentElement("afterend", publishAgainBlock({ site, listId: row.listId, itemId: row.id, serverUrl: newUrl, comment: renameComment(row.name, newName, opts.actor, reason.value) }, rec.pendingReason ?? ""));
+      status.insertAdjacentElement("afterend", publishAgainBlock({ site, listId: row.listId, itemId: row.id, serverUrl: newUrl, comment: renameComment(row.name, newName, opts.actor, reason.value) }, rec.pub.reason));
       return;
     }
     dlg.close();
@@ -224,6 +239,7 @@ export interface CorrectDateOpts {
   host: HTMLElement;
   site: string;
   row: DocRow;
+  asked: OfferedDoc;
   actor: string;
   /** The column's own title, as the library shows it. */
   label: string;
@@ -296,33 +312,45 @@ export function openCorrectDate(opts: CorrectDateOpts): void {
     sync();
     const ymd = date.value;
     const review = opts.reviewInternal !== "" ? dateOutcome(ymd, opts.months, today).review : "";
+    const stop = (words: string, over: boolean) => {
+      running = false;
+      sync();
+      say(words, true);
+      if (!over) return;
+      btn.style.display = "none";
+      cancel.textContent = "Close";
+    };
+    say("Looking at the document as it is now…");
+    const free = await freeStill(opts.asked);
+    if ("words" in free) return stop(free.words, free.over);
     say("Reading the site's date format…");
     const regional = await timed(fetchRegionalSettings(site), "The regional settings read");
+    // not read is not "American": the day and the month would change places
+    if (!regional.ok) return stop("Nothing was changed. The site's date format could not be read. Try again in a moment.", false);
     const localeId = Number(((regional.data ?? {}) as { LocaleId?: unknown }).LocaleId ?? 0) || 1033;
     const formValues = [{ FieldName: opts.effectiveInternal, FieldValue: formatDateForLocale(ymd, localeId) }];
     if (review !== "") formValues.push({ FieldName: opts.reviewInternal, FieldValue: formatDateForLocale(review, localeId) });
     const rec = await recordVersion({
-      site,
-      listId: row.listId,
-      itemId: row.id,
+      ask: opts.asked,
       serverUrl: row.serverUrl,
       formValues,
       comment: dateComment(opts.label, opts.presentYmd, ymd, review, opts.actor, reason.value),
       words: reason.value,
       // only offered on approved, superseded and obsolete documents
-      readerFacing: true,
+      publishes: READER_FACING_STAGES.has(free.live.stage),
       say,
+      idle: () => !running && dlg.root.isConnected,
     });
     running = false;
     if (rec.error !== "") {
-      sync();
-      say(rec.error, true);
+      stop(rec.error, rec.unsure);
+      if (rec.unsure) opts.asked.refresh();
       return;
     }
-    if (rec.pending) {
+    if (rec.pub.words !== "") {
       landed = true;
-      say(`Corrected. ${PENDING}`, true);
-      status.insertAdjacentElement("afterend", publishAgainBlock({ site, listId: row.listId, itemId: row.id, serverUrl: row.serverUrl, comment: dateComment(opts.label, opts.presentYmd, ymd, review, opts.actor, reason.value) }, rec.pendingReason ?? ""));
+      say(`Corrected. ${rec.pub.words}`, true);
+      status.insertAdjacentElement("afterend", publishAgainBlock({ site, listId: row.listId, itemId: row.id, serverUrl: row.serverUrl, comment: dateComment(opts.label, opts.presentYmd, ymd, review, opts.actor, reason.value) }, rec.pub.reason));
       btn.style.display = "none";
       cancel.textContent = "Close";
       return;

@@ -10,7 +10,8 @@
 // version with a comment. Loaded on demand — its bytes are in nobody's
 // chunk until someone presses Add.
 
-import { publishReaderFacing } from "./publish";
+import { MAYBE_PUBLISHED_WORDS } from "./publishState";
+import { publishForReaders } from "./publishStep";
 import { landsPublished } from "./readerPerms";
 import { clear, el } from "../../../shared/ui/dom";
 import { openDialog } from "../../../shared/ui/dialog";
@@ -45,7 +46,6 @@ import {
   fetchFields,
   fetchFileInfo,
   siteRelativePath,
-  fetchListModeration,
   fetchListRoot,
   fetchRegionalSettings,
   recycleFile,
@@ -156,7 +156,7 @@ export interface AddDocumentOpts {
    *  "published" (a record: visible at once) or "pending" (a record
    *  whose publish SharePoint would not take — a controller approves it
    *  there). */
-  onCreated: (row: DocRow, landed?: "published" | "pending", pending?: { reason: string; comment: string }) => void;
+  onCreated: (row: DocRow, landed?: "published" | "pending" | "unsure", pending?: { reason: string; comment: string }) => void;
   /** H2: the staging-folder source — present only for pool members and
    *  controllers with a staging library configured. Since 2026-10-27
    *  bytes DO cross the connector (the write probe: Create file with
@@ -785,36 +785,30 @@ export function openAddDocument(opts: AddDocumentOpts): void {
         ? `Created from template “${srcName}”`
         : `Added by upload — “${srcName}”`;
     status("Checking in…");
-    const cin = await timed<Sp | null>(
-      checkInStamped({ site, listId: lib.listId, itemId, serverUrl: newUrl, comment: landComment, words: "", major: asRecord }),
-      25_000,
-      null
-    );
-    if (cin === null) {
+    const cin = await checkInStamped({ site, listId: lib.listId, itemId, serverUrl: newUrl, comment: landComment, words: "", major: asRecord });
+    if (cin.late !== undefined) {
       return fail(
-        "Check-in never answered",
-        "The document exists and the properties are set — check the library: if it " +
-          "still shows checked out to you, check it in from the register."
+        "The check-in gave no answer in time",
+        cin.late === "notLanded"
+          ? "The document exists and its details are set, and it is still checked out to you. Close this and check it in from the register."
+          : "The document exists and its details are set. Close this and look at it in the register: if it is still checked out to you, check it in there."
       );
     }
     if (!cin.ok && !/not checked out/i.test(spErrorText(cin.status))) {
       return fail("Created, but check-in was refused (it stays checked out to you)", cin.status);
     }
 
-    let landed: "published" | "pending" | undefined;
+    let landed: "published" | "pending" | "unsure" | undefined;
     let pendingInfo: { reason: string; comment: string } | undefined;
     if (asRecord) {
       landed = "published";
-      const mod = await timed<Sp>(fetchListModeration(site, lib.listId), 12_000, { ok: false, status: "", data: null });
-      if (mod.ok && ((mod.data ?? {}) as { EnableModeration?: unknown }).EnableModeration === true) {
-        status("Publishing (content approval)…");
-        const pub = await timed(publishReaderFacing(site, lib.listId, itemId, newUrl, landComment), 25_000, { ok: false, status: "The publish did not answer within 25 seconds", data: null, road: "" as const });
-        if (!pub.ok) {
-          landed = "pending";
-          // SharePoint's reason goes with it, so the screen can say why
-          // and offer the publish again (issue 3, 2026-12-21)
-          pendingInfo = { reason: pub.status, comment: landComment };
-        }
+      status("Publishing (content approval)…");
+      const pub = await publishForReaders({ site, listId: lib.listId, itemId, serverUrl: newUrl, comment: landComment });
+      if (pub.words !== "") {
+        landed = pub.words === MAYBE_PUBLISHED_WORDS ? "unsure" : "pending";
+        // SharePoint's reason goes with it, so the screen can say why
+        // and offer the publish again (issue 3, 2026-12-21)
+        pendingInfo = { reason: pub.reason, comment: landComment };
       }
     }
 

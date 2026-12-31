@@ -62,7 +62,7 @@ import {
   roundPath,
   sourcePath,
 } from "./templateTaskModel";
-import { checkInStamped, notStampedWords } from "./versionStamp";
+import { UNSURE_CHECK_IN, checkInStamped, contentApproval, notStampedWords } from "./versionStamp";
 import { stampText, titleOf } from "./versionStampModel";
 import { DocWords, compareWords, wordsHash } from "./wordingCheck";
 import { browserInflate } from "../../../shared/export/xlsx";
@@ -529,11 +529,15 @@ export async function publishDoc(
 
   await moveTemplateDoc(doc.rowId, "publishing", { reason: "" });
   let took = false;
+  /** What became of the check-in is not known: "Finish publishing" asks
+   *  the document itself (settlePublish). */
+  const unsure = async (why: string): Promise<PublishOutcome> => ({ doc: await moveTemplateDoc(doc.rowId, "failed", { reason: why }), ok: false, label: "", words: why });
   /** Nothing of it stays: the document is as it was. */
-  const stopped = async (why: string): Promise<PublishOutcome> => {
+  const stopped = async (why: string, late = false): Promise<PublishOutcome> => {
     let words = `${why} The document was not changed.`;
     if (took) {
       const undo = await undoCheckOut(site, live.url).catch(() => ({ ok: false, status: "no answer", data: null }));
+      if (late && /not checked out/i.test(spErrorText(undo.status))) return unsure(UNSURE_CHECK_IN);
       if (!undo.ok && !/not checked out/i.test(spErrorText(undo.status))) words = `${why} The document's content was not published, but it is still checked out to you: discard the check-out from the register.`;
     }
     const back = await moveTemplateDoc(doc.rowId, "withOwner", { reason: words }).catch(() => ({ ...doc, reason: words }));
@@ -568,7 +572,8 @@ export async function publishDoc(
     }
     o.onStep("Checking it in…");
     const cin = await checkInStamped({ site, listId: lib.listId, itemId: doc.itemId, serverUrl: live.url, comment, words: task.words, major: true, publishes: true, quiet: true });
-    if (!cin.ok) return await stopped(await because("The check-in was refused", cin.status));
+    if (cin.late === "unsure") return await unsure(cin.status);
+    if (!cin.ok) return await stopped(await because("The check-in was refused", cin.status), cin.late === "notLanded");
     stamp = cin.stamp;
   } catch (e) {
     return await stopped(`${errText(e)}.`);
@@ -610,8 +615,12 @@ export async function settlePublish(given: TemplateDoc, me: Named): Promise<Publ
     const words = `Publishing stopped half way and the document was not changed.${held ? " It is still checked out: discard that check-out first." : " Its owner can accept it again."}`;
     return { doc: await moveTemplateDoc(doc.rowId, "withOwner", { reason: words }), ok: false, label: "", words };
   }
-  const rules = await fetchListRules(doc.site, doc.listId);
-  if (((rules.data ?? {}) as { EnableModeration?: unknown }).EnableModeration === true) {
+  const approval = await contentApproval(doc.site, doc.listId);
+  if (approval.on === null) {
+    const why = `Version ${label} is checked in, and LeanBoard could not tell whether readers have it yet. Publish it again in a moment.`;
+    return { doc: await moveTemplateDoc(doc.rowId, "failed", { reason: why }), ok: false, label, words: why };
+  }
+  if (approval.on) {
     const pub = await publishReaderFacing(doc.site, doc.listId, doc.itemId, live.url, said || `Moved to a new template (${doc.taskNo})`);
     if (!pub.ok) {
       const why = `Version ${label} is checked in but readers do not see it yet: ${spErrorText(pub.status).slice(0, 300)}`;

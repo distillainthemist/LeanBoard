@@ -132,10 +132,19 @@ describe("the check-in", () => {
   it("every step that publishes says so at its check-in", () => {
     const files = import.meta.glob("../docs/*.ts", { query: "?raw", import: "default", eager: true }) as Record<string, string>;
     const silent = Object.entries(files)
-      .filter(([, text]) => /\bcheckInStamped\(/.test(text) && /\bpublishReaderFacing\(/.test(text) && !/\bpublishes: /.test(text))
+      .filter(([, text]) => /\bcheckInStamped\(/.test(text) && /\b(publishReaderFacing|publishForReaders)\(/.test(text) && !/\bpublishes[:,] /.test(text))
       .map(([f]) => f.split("/").pop());
     // a new record is checked in as a major version already
     expect(silent).toEqual(["addDocument.ts"]);
+  });
+  it("one place asks whether a library holds versions back: a refusal there is never \"no\"", () => {
+    const files = import.meta.glob("../docs/*.ts", { query: "?raw", import: "default", eager: true }) as Record<string, string>;
+    const readers = Object.entries(files)
+      .filter(([p, text]) => !/[pP]robe\.ts$/.test(p) && /\.EnableModeration\b/.test(text))
+      .map(([f]) => f.split("/").pop());
+    // publishDoc stops when the read is refused, before it changes
+    // anything; Settings only words it, and only when it was read
+    expect(readers.sort()).toEqual(["settingsTab.ts", "templateRun.ts", "versionStamp.ts"]);
   });
   it("is the only check-in there is", () => {
     const files = import.meta.glob("../**/*.ts", { query: "?raw", import: "default", eager: true }) as Record<string, string>;

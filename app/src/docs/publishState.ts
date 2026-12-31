@@ -38,6 +38,9 @@ export function unpublishedRow(stage: string, moderationText: string): boolean {
 /** What every place says of the state. */
 export const NOT_PUBLISHED_WORDS = "SharePoint has not published it: readers still see the previous version.";
 
+/** …and what is said where SharePoint would not say (2026-12-31). */
+export const MAYBE_PUBLISHED_WORDS = "LeanBoard could not tell whether readers have this version yet.";
+
 /** SharePoint's reason for a refusal, for a person ("" = it gave none). */
 export function refusalLine(reason: string): string {
   const t = reason.trim();

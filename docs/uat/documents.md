@@ -389,15 +389,16 @@ expected: the effective date refreshes, the next review date moves by the cadenc
 
 ### UAT-DOC-040 — Cancel a revision
 persona: owner
-modules: docs/lifecycleCmds.ts
+modules: docs/lifecycleCmds.ts docs/cancelRevisionModel.ts docs/data.ts
 preconditions: an approved standard with a draft revision in progress (a minor version after the major), NOT checked out
 steps:
-1. Open it → ⋯ → Cancel revision…
+1. Open it → ⋯ → Cancel revision… Read which version it says will come back.
 2. Confirm.
 3. Repeat on a revision checked out to you; then on one checked out to someone else.
 4. Open Details → Versions on the cancelled document; expand the newest card.
-5. On another approved standard choose Start revision, do NOT edit or check in, then Cancel revision… and confirm. Open its Versions.
-expected: the last approved major's content and status come back as a NEW major (v3.0 restored lands as v4.0 with the comment "Revision cancelled — restored v3.0"), published where content approval is on; the draft versions stay in history; step 4 the restored version's card shows “Revision cancelled — restored v3.0” under its label (never "No comment", and never "published from" one of the cancelled drafts), its folded line counts "n cancelled drafts", and each draft of the abandoned revision reads "cancelled" where it used to read "draft"; the audit view names the step "Revision cancelled"; your own check-out is discarded first; another person's check-out refuses with their name; step 5 a revision that was only STARTED has nothing checked in, so cancelling it returns the document to its last published version and leaves NO new version and NO "Revision cancelled" comment — the history reads exactly as before Start revision (2026-11-25 report 19: this is the app doing the right thing, not a failure)
+5. On another approved standard choose Start revision, do NOT edit or check in, then Cancel revision…, read it and confirm. Open its Versions. Use one that has been approved at least twice.
+6. On a revision, use Check in… and choose "Major version", then Submit for review. Now Cancel revision…, read it and confirm.
+expected: step 1 the popup names the version that comes back, the last one readers were given; the last approved major's content and status come back as a NEW major (v3.0 restored lands as v4.0 with the comment "Revision cancelled — restored v3.0"), published where content approval is on; the draft versions stay in history; step 4 the restored version's card shows “Revision cancelled — restored v3.0” under its label (never "No comment", and never "published from" one of the cancelled drafts), its folded line counts "n cancelled drafts", and each draft of the abandoned revision reads "cancelled" where it used to read "draft"; the audit view names the step "Revision cancelled"; your own check-out is discarded first; another person's check-out refuses with their name; step 5 a revision that was only STARTED has nothing checked in, so cancelling it returns the document to its last published version and leaves NO new version and NO "Revision cancelled" comment — the history reads exactly as before Start revision (2026-11-25 report 19: this is the app doing the right thing, not a failure), and the popup says so before you confirm; an OLDER approved version never comes back; step 6 the popup names the approved version, not the major draft, and that is what readers have afterwards; a document no version of which readers were given says there is nothing to bring back, and its button stays grey
 
 ### UAT-DOC-041 — Supersede and obsolete
 persona: controller
@@ -1920,3 +1921,37 @@ steps:
 3. Filter by an owner again. Open Document tasks and press "Show all n in register".
 4. Open the board and look at the Documents card's title.
 expected: step 1 the popup has no Comment box, and submitting later still asks for one; step 2 the owner and the date are both off and the register is back; step 3 every task is listed, whoever owns it; step 4 the title is there once
+
+### UAT-DOC-177 — A step on a document that has changed meanwhile
+persona: team
+modules: docs/liveCheck.ts docs/liveCheckModel.ts docs/lifecycleCmds.ts docs/editProperties.ts docs/controllerCmds.ts docs/bulkChange.ts docs/roleReassign.ts
+preconditions: two people on two computers; a standard waiting for its owner's approval; an approved standard; the second person is a document controller
+steps:
+1. The owner opens the first document and leaves it open. The controller presses Request revision on it.
+2. The owner presses Approve.
+3. The controller opens the approved standard and leaves Edit properties open. The owner starts a revision, changes it, and submits it for review.
+4. The controller changes a property and saves.
+5. The owner opens a draft of their own, changes it in Word, comes back to the popup that stayed open, and presses Submit for review.
+6. The owner approves an edit request on an approved document, then presses Mark reviewed on it.
+7. The controller previews a bulk change, somebody submits one of the documents for review, and the controller runs it.
+expected: step 2 nothing is approved: the popup says the document has changed since it was opened, what it is now with its version, and to close and open it again; the screen behind shows the new stage; step 4 the same, and readers still have the approved version; steps 5 and 6 go through, since only the person's own changes and the access itself came between; step 7 that one document says it was left alone, and the others change
+
+### UAT-DOC-178 — A save writes only what you changed
+persona: team
+modules: docs/editProperties.ts docs/clearFields.ts docs/unmailed.ts docs/roleReassign.ts docs/lifecycleCmds.ts
+preconditions: two people; a working document; a standard whose approvers include somebody (or a group) with no e-mail address
+steps:
+1. Both open Edit properties on the working document. The first changes one property and saves.
+2. The second changes another property and saves. They close, open it again, change it again and save.
+3. On the standard, open Edit properties and read under Approvers. Change another property and save.
+4. Open it again, add an approver and save.
+expected: step 2 the first save of the second person is refused because the document has changed; after opening it again both changes stand; step 3 the line under Approvers names the person with no address, and after the save they are still an approver; step 4 the save is refused with their name, and nothing is changed
+
+### UAT-DOC-179 — SharePoint is slow, or does not say
+persona: owner
+modules: docs/late.ts docs/bracket.ts docs/publishStep.ts docs/versionStamp.ts docs/addDocument.ts docs/ingestionScreen.ts
+preconditions: hard to bring about by hand; run it when SharePoint is slow, or note it as seen in tests only
+steps:
+1. Approve a document while the connection is very slow.
+2. Read the line in the popup, then the document's version and whether readers have it.
+expected: what the line says is true: a step that went in goes on as usual; one that did not says nothing was changed and leaves no check-out behind; one LeanBoard could not tell says so, has only Close, and asks you to look at the document; an approval whose publishing could not be told says "LeanBoard could not tell whether readers have this version yet" with "Publish again"

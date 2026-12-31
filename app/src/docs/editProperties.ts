@@ -10,16 +10,21 @@
 //
 // Writes are the cookbook's, via splitAddWrites: text/choice/person
 // through ValidateUpdateListItem (bNewDocumentUpdate=false), terms and
-// dates through the connector's typed item surface. An empty editor
-// writes nothing — v1 changes values, it does not clear them.
+// dates through the connector's typed item surface. Only what the person
+// changed since the form opened is written (clearFields.ts).
 
-import { NOT_PUBLISHED_WORDS } from "./publishState";
-import { clearedFields, hadValue } from "./clearFields";
-import { newBracket, refused } from "./bracket";
+import { clearedFields, hadValue, touchedField } from "./clearFields";
+import { newBracket, refused, takeCheckOut } from "./bracket";
+import { timed } from "./late";
+import { OfferedDoc, stillAsOffered } from "./liveCheck";
+import { NOT_READ_WORDS } from "./liveCheckModel";
+import { publishForReaders } from "./publishStep";
+import { unmailedIn, unmailedWords } from "./unmailed";
 import { clear, el } from "../../../shared/ui/dom";
 import { openDialog } from "../../../shared/ui/dialog";
 import { DocLibrary } from "./docsStore";
 import {
+  LifecycleStage,
   SiteColumn,
   SpField,
   addMonthsYmd,
@@ -36,14 +41,7 @@ import { helpName } from "../help/help";
 import { helpPopup } from "../../../shared/ui/helpName";
 import { BuiltEditor, EditorInitial, buildFieldEditors, editorKind, missingEditors, stillNeeded } from "./fieldEditors";
 import { loadLibraryFields } from "./libraryFields";
-import {
-  checkOutFile,
-  connectorPatchItem,
-  fetchFields,
-  fetchListItem,
-  fetchListModeration,
-  validateUpdateListItem,
-} from "./sp";
+import { connectorPatchItem, fetchListItem, validateUpdateListItem } from "./sp";
 import { checkInStamped } from "./versionStamp";
 import { typedWords } from "./versionStampModel";
 
@@ -58,12 +56,14 @@ export interface EditPropertiesOpts {
   host: HTMLElement;
   /** true = ride the held check-out (no check-in); false = bracket. */
   heldByMe: boolean;
-  /** The document sits in a READER-FACING stage (approved/superseded/
-   *  obsolete). On a moderated library the bracket's check-in then
+  /** What the person was offered the form on. */
+  asked: OfferedDoc;
+  /** Is a change at this stage published: approved, superseded or
+   *  obsolete, by the document's stage as it is NOW. On a moderated library the bracket's check-in then
    *  PUBLISHES too (Ben, 2026-08-09: a property edit is not a separate
    *  approval process) — but never on a mid-circulation draft, whose
    *  moderation wall must hold. */
-  readerFacingStage?: boolean;
+  publishes: (stage: LifecycleStage | "") => boolean;
   /** The manager's sub-headings for this library's type (Part II S2) —
    *  the form renders them as sections. */
   sections?: { heading: string; columns: string[] }[];
@@ -96,20 +96,6 @@ export interface EditPropertiesOpts {
    *  check-in it refuses is retried as a major. */
   ingestion?: boolean;
 }
-
-type Sp = { ok: boolean; status: string; data: unknown };
-const timed = async (p: Promise<Sp>, what: string): Promise<Sp> => {
-  let clock = 0;
-  const timeout = new Promise<Sp>((resolve) => {
-    clock = window.setTimeout(
-      () => resolve({ ok: false, status: `${what} did not answer within 25 seconds`, data: null }),
-      25_000
-    );
-  });
-  const r = await Promise.race([p, timeout]);
-  window.clearTimeout(clock);
-  return r;
-};
 
 export function openEditProperties(opts: EditPropertiesOpts): void {
   const { site, row, heldByMe } = opts;
@@ -153,6 +139,8 @@ export function openEditProperties(opts: EditPropertiesOpts): void {
   dlg.body.appendChild(status);
 
   let editors: BuiltEditor[] = [];
+  /** Why a list of people cannot be saved, by its column. */
+  const cannotSave = new Map<string, string>();
   let linksEd: import("./linksEditor").LinksEditor | null = null;
   /** The prefill, kept for save(): the date model reads the STORED
    *  effective date and the ORIGINAL importance from here. */
@@ -174,12 +162,14 @@ export function openEditProperties(opts: EditPropertiesOpts): void {
   };
   dlg.body.addEventListener("pointerdown", noteFilled, true);
   dlg.body.addEventListener("keydown", noteFilled, true);
+  /** Required and empty; not a list whose people could only not be shown. */
+  const missing = () => missingEditors(editors).filter((e) => !cannotSave.has(e.field.internal));
   const sync = () => {
     noteFilled();
     for (const f of afterSync) f();
     // Save waits for every required field (and the comment, where one
     // is asked for), and says which are left (Ben, 2026-11-22)
-    const still = [...missingEditors(editors).map(labelOfEditor), ...(comment !== null && comment.value.trim() === "" ? ["Comment"] : [])];
+    const still = [...missing().map(labelOfEditor), ...(comment !== null && comment.value.trim() === "" ? ["Comment"] : [])];
     saveBtn.disabled = running || editors.length === 0 || still.length > 0;
     saveBtn.title = stillNeeded(still);
   };
@@ -194,13 +184,25 @@ export function openEditProperties(opts: EditPropertiesOpts): void {
   // a refusal inside the check-out THIS save took gives it back; the
   // form keeps what was typed (bracket.ts)
   const bracket = newBracket(site, row.serverUrl);
-  const failIn = async (what: string, why: string, inBracket = true) => {
+  /** This form is done with: the document has to be looked at again. */
+  const over = () => {
+    const closeBtn = dlg.root.querySelector(".ltk-btn-secondary") as HTMLButtonElement | null;
+    if (closeBtn !== null) closeBtn.textContent = "Close";
+    saveBtn.style.display = "none";
+    running = false;
+  };
+  const failIn = async (what: string, why: string, inBracket = true, late?: true | "notLanded" | "unsure") => {
     status.textContent = "Putting it back as it was…";
-    status.textContent = await refused(bracket, what, why, inBracket);
+    status.textContent = await refused(bracket, what, why, inBracket, late);
     status.classList.add("app-docs-addstatus-warn");
     running = false;
     sync();
+    if (bracket.unsure) {
+      over();
+      opts.asked.refresh();
+    }
   };
+
 
   // ---- load + prefill ---------------------------------------------------
   void (async () => {
@@ -212,7 +214,10 @@ export function openEditProperties(opts: EditPropertiesOpts): void {
     const fields = fieldsRes.fields;
     libFields = fields;
     const initial = new Map<string, EditorInitial>();
-    if (itemRes.ok) {
+    // not read is not "empty": what the person typed would be laid over
+    // values they were never shown
+    if (!itemRes.ok) return fail("Could not read the document's properties", itemRes.status);
+    {
       for (const [k, v] of prefillFromItem(
         (itemRes.data ?? {}) as Record<string, unknown>,
         fields
@@ -233,7 +238,8 @@ export function openEditProperties(opts: EditPropertiesOpts): void {
           buildRenderViewXml({ idIn: [row.id], fields: personCols, rowLimit: 1 })
         );
         const fresh = page.rows[0];
-        if (fresh !== undefined) {
+        if (page.error !== "" || fresh === undefined) throw new Error(page.error);
+        {
           for (const internal of personCols) {
             const names = (fresh.values[internal] ?? "")
               .split(";")
@@ -242,6 +248,11 @@ export function openEditProperties(opts: EditPropertiesOpts): void {
             const mails = (fresh.values[`${internal}#email`] ?? "")
               .split(";")
               .filter((s) => s !== "");
+            const bare = unmailedIn(fresh.values, internal);
+            if (bare.length > 0) {
+              for (const n of bare) if (names.includes(n)) names.splice(names.indexOf(n), 1);
+              cannotSave.set(internal, unmailedWords(opts.dictBy.get(internal)?.label || (fields.find((f) => f.internal === internal)?.title ?? internal), bare));
+            }
             if (mails.length > 0) {
               initial.set(internal, {
                 people: mails.map((email, i) => ({ email, name: names[i] ?? email })),
@@ -250,7 +261,9 @@ export function openEditProperties(opts: EditPropertiesOpts): void {
           }
         }
       } catch {
-        /* person prefill missing = empty pickers; the writes still work */
+        // unread, so shown empty: what is picked would replace people the
+        // form never showed
+        for (const internal of personCols) cannotSave.set(internal, `${opts.dictBy.get(internal)?.label || internal}: the people named here could not be read, so they cannot be changed now. Close this and open it again.`);
       }
     }
     if (!dlg.root.isConnected) return;
@@ -268,6 +281,10 @@ export function openEditProperties(opts: EditPropertiesOpts): void {
       // a tag proposed from this form names this document (issue 2)
       proposalDoc: { site, listId: row.listId, uid: row.uniqueId, name: row.name },
     });
+    for (const [internal, words] of cannotSave) {
+      const at = Array.from(metaBox.querySelectorAll<HTMLElement>(".app-docs-addfield")).find((w) => w.dataset.internal === internal);
+      at?.appendChild(el("div", "app-field-hint", words));
+    }
     // the date model explained where it is driven (2026-10-26 report 1):
     // Importance sets the cadence, the review date follows from the
     // effective date — and the derived date itself shows, read-only
@@ -343,10 +360,16 @@ export function openEditProperties(opts: EditPropertiesOpts): void {
   const save = async () => {
     if (running || saveBtn.disabled) return;
     // the button is held until then; this is the backstop
-    if (missingEditors(editors).length > 0) return;
+    if (missing().length > 0) return;
     running = true;
     sync();
     status.classList.remove("app-docs-addstatus-warn");
+
+    const reads = editors.map((e) => e.read());
+    const touched = new Set(reads.filter((v) => touchedField(v, initialMap.get(v.internal))).map((v) => v.internal));
+    for (const [internal, words] of cannotSave) {
+      if (touched.has(internal)) return fail("Nothing was changed", words);
+    }
 
     // a CHANGED document id must be new across the controlled libraries
     const idEd = editors.find((e) => opts.dictBy.get(e.field.internal)?.role === "documentId");
@@ -366,20 +389,28 @@ export function openEditProperties(opts: EditPropertiesOpts): void {
       }
     }
 
+    status.textContent = "Looking at the document as it is now…";
+    const still = await stillAsOffered(opts.asked);
+    if (!still.ok) {
+      status.textContent = still.words;
+      status.classList.add("app-docs-addstatus-warn");
+      running = false;
+      sync();
+      if (still.words !== NOT_READ_WORDS) over();
+      return;
+    }
+    const publishes = opts.publishes(still.live.stage);
+
     if (!heldByMe) {
       status.textContent = "Taking the check-out…";
-      const out = await timed(checkOutFile(site, row.serverUrl), "Check-out");
-      if (!out.ok && !/checked out/i.test(spErrorText(out.status))) {
-        return failIn("Could not check out", out.status, false);
-      }
-      bracket.took = out.ok;
+      const out = await takeCheckOut(bracket, { ask: opts.asked, held: still.live.held, idle: () => !running && dlg.root.isConnected, say: (w) => (status.textContent = w), refresh: opts.asked.refresh });
+      if (!out.ok) return failIn("Could not check out", out.why, false, out.late);
     }
 
     // a field that had a value and was emptied is CLEARED (issue 4,
     // 2026-12-21: the form never wrote an empty field). Never a required
     // field, the document id or Importance, which have rules of their own.
     const managedInternals = new Set([opts.dateModel?.importanceInternal ?? "", ...editors.filter((e) => opts.dictBy.get(e.field.internal)?.role === "documentId").map((e) => e.field.internal)]);
-    const reads = editors.map((e) => e.read());
     const cleared = clearedFields(
       editors.map((e, k) => ({
         internal: e.field.internal,
@@ -393,7 +424,7 @@ export function openEditProperties(opts: EditPropertiesOpts): void {
       }))
     );
     const clearing = new Set(cleared.map((c) => c.internal));
-    const { formValues, patch } = splitAddWrites([...reads.filter((r) => !clearing.has(r.internal)), ...cleared]);
+    const { formValues, patch } = splitAddWrites([...reads.filter((r) => touched.has(r.internal) && !clearing.has(r.internal)), ...cleared]);
     // links ride the same save — untouched writes nothing
     const linksValue = linksEd?.read() ?? null;
     if (opts.links !== undefined && linksValue !== null) {
@@ -443,7 +474,9 @@ export function openEditProperties(opts: EditPropertiesOpts): void {
           heldByMe
             ? "Some properties were refused"
             : "Some properties were refused",
-          errs.map((x) => `${x.field}: ${x.message}`).join("; ") || res.status
+          errs.map((x) => `${x.field}: ${x.message}`).join("; ") || res.status,
+          true,
+          res.late
         );
       }
     }
@@ -458,26 +491,24 @@ export function openEditProperties(opts: EditPropertiesOpts): void {
           heldByMe
             ? "The term write was refused"
             : "The term write was refused",
-          res.status
+          res.status,
+          true,
+          res.late
         );
       }
     }
 
     if (!heldByMe && comment !== null) {
       status.textContent = "Checking in…";
-      const checkIn = (text: string, major: boolean) =>
-        checkInStamped({ site, listId: row.listId, itemId: row.id, serverUrl: row.serverUrl, comment: text, words: typedWords(text, PREFILLED), major, publishes: opts.readerFacingStage === true });
-      let cin = await timed(
-        checkIn(comment.value.trim(), false),
-        "Check-in"
-      );
+      const text = comment.value.trim();
+      const checkIn = (major: boolean) =>
+        checkInStamped({ site, listId: row.listId, itemId: row.id, serverUrl: row.serverUrl, comment: text, words: typedWords(text, PREFILLED), major, publishes });
+      let cin = await checkIn(false);
       // a major-only library (the ingestion library) may refuse a minor
       // check-in; the same check-in as a major is what it means there
-      if (!cin.ok && opts.ingestion === true && /minor/i.test(spErrorText(cin.status))) {
-        cin = await timed(checkIn(comment.value.trim(), true), "Check-in (major)");
-      }
-      if (!cin.ok && !/not checked out/i.test(spErrorText(cin.status))) {
-        return failIn("Check-in was refused", cin.status);
+      if (!cin.ok && opts.ingestion === true && /minor/i.test(spErrorText(cin.status))) cin = await checkIn(true);
+      if (!cin.ok && (cin.late !== undefined || !/not checked out/i.test(spErrorText(cin.status)))) {
+        return failIn("Check-in was refused", cin.status, true, cin.late);
       }
       bracket.took = false;
       // CA1 (Ben, 2026-08-09): on a moderated library the bracket's
@@ -486,33 +517,20 @@ export function openEditProperties(opts: EditPropertiesOpts): void {
       // quick edit on a READER-FACING document publishes as part of
       // the save — the same road the lifecycle commands ride. Never on
       // a mid-circulation draft: its moderation wall must hold.
-      if (opts.readerFacingStage === true) {
-        const mod = await timed(fetchListModeration(site, row.listId), "The moderation read");
-        const moderated =
-          mod.ok &&
-          ((mod.data ?? {}) as { EnableModeration?: unknown }).EnableModeration === true;
-        if (moderated) {
-          status.textContent = "Publishing (content approval)…";
-          const { publishReaderFacing } = await import("./publish");
-          const pub = await timed(
-            publishReaderFacing(site, row.listId, row.id, row.serverUrl, comment !== null && comment.value.trim() !== "" ? comment.value.trim() : "Properties updated"),
-            "The publish"
-          );
-          if (!pub.ok) {
-            // the edit LANDED — the pending state is a warning, and the
-            // dialog stays open so it is read
-            const pubComment = comment !== null && comment.value.trim() !== "" ? comment.value.trim() : "Properties updated";
-            status.textContent = `Saved. ${NOT_PUBLISHED_WORDS}`;
-            status.classList.add("app-docs-addstatus-warn");
-            const { publishAgainBlock } = await import("./publishAgain");
-            status.insertAdjacentElement("afterend", publishAgainBlock({ site, listId: row.listId, itemId: row.id, serverUrl: row.serverUrl, comment: pubComment }, pub.status, opts.onDone));
-            const closeBtn = dlg.root.querySelector(".ltk-btn-secondary") as HTMLButtonElement | null;
-            if (closeBtn !== null) closeBtn.textContent = "Close";
-            saveBtn.style.display = "none";
-            running = false;
-            opts.onDone();
-            return;
-          }
+      if (publishes) {
+        status.textContent = "Publishing (content approval)…";
+        const target = { site, listId: row.listId, itemId: row.id, serverUrl: row.serverUrl, comment: text !== "" ? text : "Properties updated" };
+        const pub = await publishForReaders(target);
+        if (pub.words !== "") {
+          // the edit LANDED — the pending state is a warning, and the
+          // dialog stays open so it is read
+          status.textContent = `Saved. ${pub.words}`;
+          status.classList.add("app-docs-addstatus-warn");
+          const { publishAgainBlock } = await import("./publishAgain");
+          status.insertAdjacentElement("afterend", publishAgainBlock(target, pub.reason, opts.onDone));
+          over();
+          opts.onDone();
+          return;
         }
       }
     }

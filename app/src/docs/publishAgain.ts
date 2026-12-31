@@ -6,24 +6,11 @@
 import { el } from "../../../shared/ui/dom";
 import { spErrorText } from "./model";
 import { publishReaderFacing } from "./publish";
-import { moderationOfNumber, NOT_PUBLISHED_WORDS, oneSentence, refusalLine } from "./publishState";
-import { fetchFileItemState } from "./sp";
+import { isPublished } from "./publishRead";
+import { MAYBE_PUBLISHED_WORDS, NOT_PUBLISHED_WORDS, oneSentence, refusalLine } from "./publishState";
+import type { PublishTarget } from "./publishStep";
 
-export interface PublishTarget {
-  site: string;
-  listId: string;
-  itemId: number;
-  serverUrl: string;
-  comment: string;
-}
-
-/** Is the file published now, by a direct read? null = the read failed. */
-export async function isPublished(site: string, serverUrl: string): Promise<boolean | null> {
-  const r = await fetchFileItemState(site, serverUrl).catch(() => null);
-  if (r === null || !r.ok) return null;
-  const state = moderationOfNumber(((r.data ?? {}) as { OData__ModerationStatus?: unknown }).OData__ModerationStatus);
-  return state === "unknown" ? null : state === "published";
-}
+export { isPublished };
 
 /** Publish, unless it already is. A publish that ran out of time may
  *  have landed after its dialog gave up on it, and the forms road would
@@ -53,8 +40,9 @@ export function publishAgainBlock(t: PublishTarget, reason: string, onPublished?
         why.remove();
         // the line above said it was NOT published: it no longer is so
         const said = box.previousElementSibling;
-        if (said instanceof HTMLElement && (said.textContent ?? "").includes(NOT_PUBLISHED_WORDS)) {
-          said.textContent = (said.textContent ?? "").replace(NOT_PUBLISHED_WORDS, "").replace(/\s+/g, " ").trim();
+        const doubt = [NOT_PUBLISHED_WORDS, MAYBE_PUBLISHED_WORDS].find((w) => said instanceof HTMLElement && (said.textContent ?? "").includes(w));
+        if (said instanceof HTMLElement && doubt !== undefined) {
+          said.textContent = (said.textContent ?? "").replace(doubt, "").replace(/\s+/g, " ").trim();
           if (oneSentence(said.textContent)) said.classList.remove("app-docs-addstatus-warn");
         }
         onPublished?.();

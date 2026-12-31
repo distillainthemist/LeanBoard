@@ -3372,7 +3372,7 @@ export interface ControlDoc {
   /** C1 (feedback round 1): the people named in the role columns —
    *  display names and the email twins, per role — for the roles
    *  health checks and the replace-a-person tool. */
-  people: { role: "owner" | "approvers" | "reviewers"; col: string; names: string[]; emails: string[] }[];
+  people: { role: "owner" | "approvers" | "reviewers"; col: string; names: string[]; emails: string[]; /** Named with no address: the list cannot be written whole. */ unmailed?: string[] }[];
   /** Who holds the check-out ("" = free). */
   checkedOutTo: string;
   /** At a reader-facing stage here, and SharePoint has NOT published it

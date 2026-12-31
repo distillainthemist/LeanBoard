@@ -11,7 +11,8 @@
 
 import { docsConfig } from "./docsStore";
 import { isRegisterLibrary, libRoleInternal, spErrorText, validateItemErrors } from "./model";
-import { checkInFile, fetchFileStamp, fetchListRules, SpResult, validateUpdateListItem } from "./sp";
+import { lookUntil, timed } from "./late";
+import { checkInFile, fetchCheckInState, fetchFileStamp, fetchListRules, SpResult, validateUpdateListItem } from "./sp";
 import { nextVersion, stampText, titleOf } from "./versionStampModel";
 
 type FormValue = { FieldName: string; FieldValue: string };
@@ -38,6 +39,8 @@ interface LibraryRules {
   versions: boolean;
   minors: boolean;
   moderated: boolean;
+  /** SharePoint did say whether the library uses content approval. */
+  told: boolean;
 }
 const rules = new Map<string, Promise<LibraryRules>>();
 function rulesOf(site: string, listId: string): Promise<LibraryRules> {
@@ -47,12 +50,32 @@ function rulesOf(site: string, listId: string): Promise<LibraryRules> {
     hit = fetchListRules(site, listId).then((r) => {
       if (!r.ok) throw new Error(spErrorText(r.status));
       const d = (r.data ?? {}) as { EnableVersioning?: unknown; EnableMinorVersions?: unknown; EnableModeration?: unknown };
-      return { versions: d.EnableVersioning === true, minors: d.EnableMinorVersions === true, moderated: d.EnableModeration === true };
+      return { versions: d.EnableVersioning === true, minors: d.EnableMinorVersions === true, moderated: d.EnableModeration === true, told: typeof d.EnableModeration === "boolean" };
     });
     hit.catch(() => rules.delete(key));
     rules.set(key, hit);
   }
   return hit;
+}
+
+/** Does the library hold a version back from readers until it is
+ *  approved? null = SharePoint would not say, asked twice, which is never
+ *  "no": a step that took it for no left readers on the old version and
+ *  said it was done (2026-12-31). The answer a step already holds is
+ *  used; a refusal is never kept. */
+export async function contentApproval(site: string, listId: string): Promise<{ on: boolean | null; why: string }> {
+  let why = "";
+  for (let turn = 0; turn < 2; turn++) {
+    try {
+      const r = await inTime<LibraryRules | null>(rulesOf(site, listId), RULES_MS, null);
+      if (r !== null && r.told) return { on: r.moderated, why: "" };
+      why = r === null ? "SharePoint did not answer in time." : "SharePoint gave no answer.";
+      if (r !== null) rules.delete(`${site}|${listId}`.toLowerCase());
+    } catch (e) {
+      why = e instanceof Error ? e.message : String(e);
+    }
+  }
+  return { on: null, why };
 }
 
 /** The library's DMS Version column ("" = it has none), or null where
@@ -115,6 +138,33 @@ async function writeStamp(t: StampTarget & { itemId: number }): Promise<string> 
 export interface CheckInResult extends SpResult {
   /** Why DMS Version or Title was not written; "" = both were. */
   stamp: string;
+  /** SharePoint gave no answer in time, and the document was read back:
+   *  "notLanded" = it is still checked out; "unsure" = it could not be
+   *  told, so nothing may be given back or tried again blindly. A late
+   *  one that DID land is `ok`. */
+  late?: "notLanded" | "unsure";
+}
+
+export const UNSURE_CHECK_IN = "LeanBoard could not tell whether the document was checked in. Open it again and look at its version before you do anything more with it.";
+
+/** One line of words, as SharePoint may give them back. */
+const plain = (s: string): string => s.replace(/\s+/g, " ").trim();
+
+/** The check-in, and what became of one that gave no answer in time. */
+async function settledCheckIn(o: { site: string; serverUrl: string; comment: string; major: boolean }): Promise<SpResult & Pick<CheckInResult, "late">> {
+  const res = await timed(checkInFile(o.site, o.serverUrl, o.comment, o.major), "Check-in");
+  if (res.late !== true) return { ok: res.ok, status: res.status, data: res.data };
+  let out: boolean | null = null;
+  const landed = await lookUntil(async () => {
+    const s = await fetchCheckInState(o.site, o.serverUrl);
+    if (s === null) return null;
+    out = s.out;
+    // still held: it may be on its way, so it is looked at again
+    return s.out ? null : plain(s.comment) === plain(o.comment);
+  });
+  if (landed === true) return { ok: true, status: "", data: null };
+  if (landed === null && out === true) return { ok: false, status: "SharePoint did not answer in time, and the document was not checked in", data: null, late: "notLanded" };
+  return { ok: false, status: UNSURE_CHECK_IN, data: null, late: "unsure" };
 }
 
 /** Stamp, then check in. `quiet`: a road over many documents says the
@@ -144,7 +194,7 @@ export async function checkInStamped(input: StampTarget & { itemId: number; comm
     STAMP_MS,
     "SharePoint did not answer in time."
   );
-  const res = await checkInFile(o.site, o.serverUrl, o.comment, o.major);
+  const res = await settledCheckIn(o);
   if (res.ok && stamp !== "" && o.quiet !== true) void tellNotStamped(o.serverUrl, stamp);
   return { ...res, stamp };
 }

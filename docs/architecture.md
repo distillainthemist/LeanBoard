@@ -2004,10 +2004,15 @@ Key concepts (details: [leanboard-standard-documents-plan.md](leanboard-standard
     outstanding, "Check in & submit for review" as one flow, and a
     named owner OUTSIDE the owners & approvers group cannot approve
     (`LifecycleGates.ownerOutsidePool`, the decision card says why).
-    Cancel revision runs the check-out bracket — check out, restore
-    the last major, check in as a MAJOR, publish on a moderated
-    library — because SharePoint restores a version only on a
-    checked-out file (v0.75.1).
+    Cancel revision runs the check-out bracket — check out, restore,
+    check in as a MAJOR, publish on a moderated library — because
+    SharePoint restores a version only on a checked-out file (v0.75.1).
+    WHICH version is `docs/cancelRevisionModel.ts` (2026-12-31): the
+    newest one readers were given, by its approval state (without
+    content approval, by its own status), never the highest X.0. Where
+    the present version is that one, only the check-out goes; where none
+    can be shown to have been, nothing is changed. The dialog names it
+    before the person confirms.
   - *Management of change*: a column role (`managementOfChange`) over a
     note column holding JSON records (number, link, what changed —
     `MocRecord`, `docs/mocEditor.ts`), chips in the register and the
@@ -2258,6 +2263,32 @@ conditional access all apply. The important roads:
   asks SharePoint by name and keeps the rows whose term id it picked
   (`matchesTermFilters`, `docs/filterModel.ts`).
   A refused step aborts before the check-in; nothing half-lands.
+- **A step asks what the document is now** (2026-12-31, `docs/liveCheck.ts`,
+  rules in `liveCheckModel.ts`): the screen hands each step what it was
+  offered on (`askedOf` in `docsScreen.ts`: stage, version, check-out), and
+  just before the check-out the step reads the document from the list feed.
+  Another stage (compared by term id) or version stops it with nothing
+  changed. Not a change: the person's own check-out, versions they made
+  themself, and the versions an edit-access grant or another reviewer's
+  "Review complete" writes (read from the history, only when the number
+  moved). Whether a save publishes is decided on that read. Bulk change
+  and Replace a person ask it for each document.
+- **What readers have is never guessed** (2026-12-31): `contentApproval`
+  (`versionStamp.ts`) is the one answer to "does this library hold versions
+  back", null when SharePoint would not say; `publishForReaders`
+  (`publishStep.ts`) is the publish every step ends on, and says "could not
+  tell" with "Publish again". A run over many documents stops before its
+  first.
+- **No answer in time is not a refusal** (2026-12-31, `docs/late.ts`): the
+  document is read back. `checkInStamped` says landed, `notLanded` or
+  `unsure`; `takeCheckOut` (`bracket.ts`) goes on with a check-out that
+  landed, and gives back, or tells of, one that lands later. After
+  `unsure` nothing is undone and the dialog can only be closed.
+- **A save writes what the person changed** (2026-12-31): Edit properties
+  compares each field with what the form opened on (`touchedField`,
+  `clearFields.ts`). People are written by address, so a list naming
+  somebody without one (`<col>#nomail` on a row, `unmailed.ts`) is left
+  alone, or refused by name when it has to change.
 - **The version inside the document** (2026-12-30): a Word quick part cannot
   show SharePoint's own version number, so every check-in the app makes
   is `checkInStamped` (`docs/versionStamp.ts`; rules in

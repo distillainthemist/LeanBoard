@@ -17,6 +17,7 @@ const doc = (over: Partial<BulkDoc> = {}): BulkDoc => ({
   serverUrl: "/sites/x/Standards/Procedure.docx",
   libName: "Controlled standards",
   libType: "standard",
+  version: "2.0",
   stage: "approved",
   checkedOutTo: "",
   checkedOutToMe: false,
