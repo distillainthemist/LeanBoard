@@ -90,6 +90,7 @@ export async function renderProcessesSettings(body: HTMLElement, o: ProcessesSet
       const r = await import("../docs/termWrite").then((m) => m.pushProcessTerms({ archived, restored })).catch((e) => ({ summary: `Term set: push failed — ${e instanceof Error ? e.message : String(e)}` }));
       pushNote.textContent = r.summary;
     } catch (e) {
+      paintView(); // a button put out of use while this ran is back
       say(e);
     }
   };

@@ -74,6 +74,28 @@ describe("…and back to Carry", () => {
   });
 });
 
+describe("a meeting that was open when the card became Shared", () => {
+  it("has what was worked on since, and so has the next one", async () => {
+    await save("b5", "carry");
+    await meeting("b5", "04", "Monday");
+    const open = await meeting("b5", "05", "Tuesday, early");
+    await save("b5", "shared", "carry");
+    expect(await holds(open)).toBe(""); // as a meeting begun while Shared
+    await write(await liveRow("b5", "st"), "Tuesday, together");
+    await save("b5", "carry", "shared");
+    expect(await holds(open)).toBe("Tuesday, together");
+    expect(await holds(await meeting("b5", "06"))).toBe("Tuesday, together");
+  });
+  it("another open meeting keeps words of its own: they were never moved", async () => {
+    await save("b6", "carry");
+    const older = await meeting("b6", "04", "Monday's own");
+    await meeting("b6", "05", "Tuesday");
+    await save("b6", "shared", "carry");
+    await save("b6", "carry", "shared");
+    expect(await holds(older)).toBe("Monday's own");
+  });
+});
+
 describe("what moves nothing", () => {
   it("a Clear card, a Read only one, and a Save that changed no policy", async () => {
     await save("b4", "carry");

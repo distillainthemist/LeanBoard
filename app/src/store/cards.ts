@@ -189,6 +189,13 @@ export async function saveCard(
   }
 }
 
+/** A meeting's row of a card that has just become Shared, whose content is
+ *  now the living record's: empty, as a meeting begun while it is Shared
+ *  has it (policyMoved.ts). Its picture comes when the meeting closes. */
+export async function emptyMeetingRow(rowGuid: string): Promise<void> {
+  settle(await Ben_ltkcarddatasService.update(rowGuid, { ben_outputjson: "", ben_tilesvg: "" }), "update");
+}
+
 /**
  * A meeting being closed takes the picture of each shared card, and of
  * each linked card's source, as they are now. Two reads for the board's

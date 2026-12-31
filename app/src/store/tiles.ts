@@ -47,7 +47,7 @@ export function joinTiles(
     // action / metrics / gantt cards keep their data in other tables — the
     // document says nothing about them (2026-09-23); an embed shows a page
     // and is never filled in
-    const dataElsewhere = ["ActionBoard", "MetricsCard", "GanttCard", "EscalationViewer", "PrioritiesCard", "ProblemCard", "MessageCard", "EmbedCard"].includes(slot.cardType);
+    const dataElsewhere = ["ActionBoard", "MetricsCard", "GanttCard", "EscalationViewer", "PrioritiesCard", "ProblemCard", "MessageCard", "EmbedCard", "LinkCard"].includes(slot.cardType);
     const noData = !dataElsewhere && own === "" && live === "";
     return {
       pos: slot.pos,

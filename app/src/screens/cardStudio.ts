@@ -125,7 +125,7 @@ export function openCardStudio(opts: StudioOptions): Promise<StudioResult> {
 
     // ---- buffers (nothing here reaches the store until Save) ----
     const draft = draftFromSlot(opts.slot);
-    const policyBefore = slotPolicy(opts.slot);
+    let policyBefore = slotPolicy(opts.slot);
     // null = the document was never edited, so Save leaves the row alone
     let pendingDoc: string | null = opts.seedDoc ? (opts.standardDoc ?? "") : null;
     let pendingSvg = "";
@@ -357,6 +357,7 @@ export function openCardStudio(opts: StudioOptions): Promise<StudioResult> {
         // from one to the other, it goes along. It replaces the standard
         // content, typed in this sitting or not (the pane says so)
         if (mode === "board" && !opts.isNew && (await policyMoved(opts.boardId, opts.slot, policyBefore))) pendingDoc = null;
+        policyBefore = slotPolicy(opts.slot); // done: a Save tried again does not move it twice
         // the document is written only when this card HAS standard content
         // and the maker actually touched it (a read-only pane never emits)
         if (authorable && pendingDoc !== null) {
