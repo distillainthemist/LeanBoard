@@ -4806,7 +4806,9 @@ a.app-ib-folderbtn { text-decoration: none; white-space: nowrap; }
 /* ---- value driver tree (P9) ---------------------------------------------- */
 .app-vd-toprow { margin-bottom: 10px; }
 .app-vd-sitesel { width: auto; min-width: 160px; }
-.app-vd-split { display: grid; grid-template-columns: 1fr minmax(320px, 380px); gap: 14px; align-items: start; }
+/* minmax(0, …): a bare 1fr is never narrower than the tree, which pushed the
+   driver's editor out of the window (dev walk, 2026-12-31) */
+.app-vd-split { display: grid; grid-template-columns: minmax(0, 1fr) minmax(320px, 380px); gap: 14px; align-items: start; }
 .app-vd-treehost { min-height: 320px; }
 .app-vd-rail { background: #fff; border: 1px solid #e4dfd6; border-radius: 10px; padding: 12px 14px; display: flex; flex-direction: column; gap: 10px; position: sticky; top: 8px; }
 .app-vd-twin { display: flex; gap: 8px; }
@@ -4864,7 +4866,7 @@ a.app-ib-folderbtn { text-decoration: none; white-space: nowrap; }
 .app-vd-bad { color: #b3261e; }
 .app-vd-err { color: #b3261e; }
 .app-vd-warn { color: #7a4d00; }
-@media (max-width: 900px) { .app-vd-split { grid-template-columns: 1fr; } .app-vd-rail { position: static; } }
+@media (max-width: 900px) { .app-vd-split { grid-template-columns: minmax(0, 1fr); } .app-vd-rail { position: static; } }
 /* hub → Value drivers (P9c) */
 .app-vd-wrap { position: relative; display: flex; flex-direction: column; gap: 10px; padding: 16px 22px 30px; min-height: 240px; }
 .app-vd-wrap:has(> .app-loading) { min-height: calc(100vh - 180px); justify-content: center; }
@@ -4904,7 +4906,7 @@ a.app-ib-folderbtn { text-decoration: none; white-space: nowrap; }
 .app-vd-pickmeta { font-size: 11.5px; color: #a39c90; }
 .app-vd-pickacts { display: flex; gap: 6px; }
 .app-im-metriclink { font-size: 12px; margin-left: 8px; white-space: nowrap; }
-.app-vd-simsplit { display: grid; grid-template-columns: 1fr minmax(320px, 380px); gap: 14px; align-items: start; }
+.app-vd-simsplit { display: grid; grid-template-columns: minmax(0, 1fr) minmax(320px, 380px); gap: 14px; align-items: start; }
 .app-vd-simpanel { background: #fff; border: 1px solid #e4dfd6; border-radius: 10px; padding: 12px 14px; display: flex; flex-direction: column; gap: 8px; position: sticky; top: 8px; }
 .app-vd-simh { font-size: 11px; text-transform: uppercase; letter-spacing: 0.05em; color: #6d675c; font-weight: 700; margin-top: 4px; }
 .app-vd-simdriver { font-size: 12.5px; font-weight: 600; color: #6d675c; }
@@ -4919,7 +4921,7 @@ a.app-ib-folderbtn { text-decoration: none; white-space: nowrap; }
 .app-vd-simfoot { border-top: 1px solid #ece8e0; padding-top: 8px; display: flex; flex-direction: column; gap: 8px; }
 .app-vd-simline { font-weight: 700; font-size: 13px; }
 .app-vd-simacts { display: flex; gap: 8px; flex-wrap: wrap; }
-@media (max-width: 900px) { .app-vd-simsplit { grid-template-columns: 1fr; } .app-vd-simpanel { position: static; } }
+@media (max-width: 900px) { .app-vd-simsplit { grid-template-columns: minmax(0, 1fr); } .app-vd-simpanel { position: static; } }
 .app-tw-rules { display: flex; flex-direction: column; gap: 8px; }
 .app-tw-rule { display: flex; align-items: center; gap: 10px; padding: 10px 12px; border: 1px solid #e4dfd6; border-radius: 10px; background: #fff; cursor: pointer; font-size: 13.5px; }
 .app-tw-rule-on { border-color: var(--app-accent); }
