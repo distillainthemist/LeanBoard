@@ -6,6 +6,20 @@ its decision date and enough context to pick it up cold. The phase plans
 stay the design detail; this is the queue.
 
 
+## Released in v0.120.0 (2026-12-31)
+
+**One Power BI sign-in for a board, and two faults.** App-only, no schema.
+What it LEFT: **to test in production by Ben**, a real sign-in in the panel
+(UAT-RIT-112); its record is in "one Power BI sign-in for a board" below.
+
+## Open: reliability (Ben, 2026-12-31: "Yes, cut the release, then start on reliability")
+
+The second group of the independent review (15 faults: D4, D6, D7, S12 to
+S15, S17, S18, M7, M10, C5, C6, C8, C11; C9 is built), the line for a save
+that is waiting, the silent deletes, and the two typed-in links that skip a
+check. All described in the review's record below. Being read against the
+code first, then Ben's decisions one at a time.
+
 ## Released in v0.119.0 (2026-12-31)
 
 **Moving documents to a new template, help on the whole app, 59 faults
@@ -1320,6 +1334,7 @@ while building: only where two or more reports would ask; once a browser
 tab; not on a phone; "Not now" loads them as before; two minutes with nobody
 there counts as "Not now". Seen on the local page with stand-in reports: each
 loads once, the first keeps its state. NOT seen: a real sign-in in the panel.
+RELEASED in v0.120.0.
 **Seen on dev, 2026-12-31** (two cards with a placeholder link): one report,
 no panel; two, the panel over Power BI's real Sign in page; "Not now" loads
 both. Three faults found there and fixed: Power BI's Sign in was drawn tiny in

@@ -116,6 +116,22 @@ text stood in `CLAUDE.md` until 2026-12-10 and is unchanged from it.
   review's summary tiles and the task banner heading removed) is
   SOLUTION-CARRYING for the Utilities app only: prod imports the managed
   solution; the LeanBoard app is unchanged. No schema change.
+  v0.120.0 (2026-12-31, app-only, no schema; Utilities unchanged). Cut at
+  Ben's word ("Yes, cut the release, then start on reliability"). WHAT IT
+  CARRIED. **One Power BI sign-in for a board:** where two or more cards
+  hold a Power BI report, the board opens with a "Sign in to Power BI"
+  panel over one live report and the others wait; "I'm signed in" loads
+  them, "Not now" loads them as before (`powerBiSignIn.ts`, UAT-RIT-112).
+  Once a browser tab, never on a phone, and after two minutes with nobody
+  there it counts as "Not now". **Two faults fixed:** a report's tile read
+  "Not filled in this meeting"; on a narrow window an Embed card's preview
+  covered its settings and Save (UAT-RIT-113).
+  WHAT PRODUCTION DOES. Install the app. v0.119.0's steps still stand if
+  they are not done, its managed solution first; this release's managed
+  solution holds the same tables.
+  WHAT WENT OUT UNSEEN: a real Power BI sign-in in the panel (dev has no
+  real report). Claude saw the panel, both answers and the second visit on
+  dev with a placeholder link; Ben has tested none of it.
   v0.119.0 (2026-12-31, SOLUTION-CARRYING: two tables,
   `ben_ltktemplatetask` and `ben_ltktemplatedoc`; Utilities unchanged).
   Cut at Ben's word ("Yes, cut the release"). WHAT IT CARRIED.
