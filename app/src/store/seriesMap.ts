@@ -5,6 +5,7 @@
 // sentinel, not "", because Dataverse stores "" as null and null key
 // columns break alternate-key upserts.
 
+import { addDays } from "../../../shared/schema/id";
 import { isSpecSeriesKey } from "../../../shared/schema/specSeries";
 
 /** One table cell in app form (shift uses the stored sentinel form). */
@@ -170,7 +171,7 @@ export function diffPoints(
 /** Inclusive trailing window of `days` ending on `day`. */
 export function trailingWindow(day: string, days: number): { from: string; to: string } {
   const d = new Date(`${day}T00:00:00`);
-  const from = new Date(d.getTime() - (Math.max(1, days) - 1) * 86_400_000);
+  const from = addDays(d, 1 - Math.max(1, days));
   const p = (v: number) => String(v).padStart(2, "0");
   return {
     from: `${from.getFullYear()}-${p(from.getMonth() + 1)}-${p(from.getDate())}`,

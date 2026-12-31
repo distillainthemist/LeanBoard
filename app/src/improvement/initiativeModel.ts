@@ -8,6 +8,7 @@
 
 import type { LinkRequest } from "./linkRequests";
 import { actionCountsFor, initiativeStatus, StatusInput, StatusMetric, StatusResult, StatusSettings } from "./status";
+import { addDays } from "../../../shared/schema/id";
 import { orgFromKey, orgKey, orgOf, orgWithin } from "../../../shared/schema/orgAddress";
 import { MetricRule, InitiativeTemplate, RolePerson, TemplateMetric, TemplateStage, Gate, activeRoles } from "./templateModel";
 
@@ -122,7 +123,7 @@ export function stageTargetsFrom(stages: TemplateStage[], createdIso: string): R
     if (s.targetWeeks === null) continue;
     weeks += s.targetWeeks;
     // local date arithmetic — toISOString would shift across the UTC line
-    out[s.id] = iso(new Date(base.getTime() + weeks * 7 * 86_400_000));
+    out[s.id] = iso(addDays(base, weeks * 7));
   }
   return out;
 }

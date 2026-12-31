@@ -10,6 +10,15 @@ export function todayIso(): string {
   return `${d.getFullYear()}-${p(d.getMonth() + 1)}-${p(d.getDate())}`;
 }
 
+/** The same time of day, `n` calendar days on (or back). THE one way to
+ *  step a day (2027-01-01): 24 hours is not a day on the two Sundays the
+ *  clocks change. Stepping back 24 hours from the Monday after they go
+ *  forward gave the Saturday, and stepping on from the Sunday they go
+ *  back gave the Sunday again. */
+export function addDays(d: Date, n: number): Date {
+  return new Date(d.getFullYear(), d.getMonth(), d.getDate() + n, d.getHours(), d.getMinutes(), d.getSeconds());
+}
+
 /** Current instant as an ISO timestamp, for envelope meta.updated. */
 export function nowIso(): string {
   return new Date().toISOString();

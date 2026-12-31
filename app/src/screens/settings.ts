@@ -33,7 +33,7 @@ import { bootFail, showLoading } from "../loading";
 import { setLeaveGuard } from "../navGuard";
 import { savedPress } from "../savedPress";
 import { confirmRemoval, guardSave, promptConfirm, promptText, promptUnsaved } from "../prompts";
-import { newId } from "../../../shared/schema/id";
+import { addDays, newId } from "../../../shared/schema/id";
 import { nameKey, NamedThing, retyped } from "../../../shared/schema/namedIds";
 import { followSitePatternInBlob, patternIdAt, PLACE_PREFIX, placeIds, placesOf, placesWithIds, teamsAfterPatternRemoved, teamsOnPlaces } from "../../../shared/schema/teamRosters";
 import { TeamDef, teamsOf } from "../../../shared/schema/teams";
@@ -624,7 +624,7 @@ export function openRosterPreview(pat: {
     const today = startOfDay(new Date());
     const days = Array.from(
       { length: 28 },
-      (_, i) => new Date(today.getTime() + i * 86_400_000)
+      (_, i) => addDays(today, i)
     );
     const wrap = el("div", "app-roster-preview");
     const table = el("table");

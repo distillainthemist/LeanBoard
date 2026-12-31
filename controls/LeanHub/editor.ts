@@ -23,6 +23,7 @@ import { parsePrompts, Prompts, renderGhost, renderTitleBar } from "../../shared
 import { isOnHold, isOverdue, LtkAction, newAction, isSupporter } from "../../shared/schema/actions";
 import { Person } from "../../shared/schema/people";
 import { openActionDialog, actionRow } from "../../shared/ui/actionUi";
+import { addDays } from "../../shared/schema/id";
 import { DAY_LABELS, MONTH_LABELS, isoLocal, occurrenceTitle, startOfDay } from "../../shared/schema/recurrence";
 import { OrgSite } from "../../shared/schema/meeting";
 import {
@@ -63,7 +64,6 @@ type Tab = "myday" | "calendar" | "actions";
 
 const HOUR_PX = 44;
 const CHIP_H = 38;
-const DAY_MS = 24 * 60 * 60 * 1000;
 
 export class LeanHubView {
   private readonly root: HTMLElement;
@@ -649,8 +649,8 @@ export class LeanHubView {
     if (this.view === "day") return [new Date(this.anchor.getTime())];
     const dow = this.anchor.getDay();
     const offset = (dow - this.prefs.weekStart + 7) % 7;
-    const start = new Date(this.anchor.getTime() - offset * DAY_MS);
-    return Array.from({ length: 7 }, (_, i) => new Date(start.getTime() + i * DAY_MS));
+    const start = addDays(this.anchor, -offset);
+    return Array.from({ length: 7 }, (_, i) => addDays(start, i));
   }
 
   /** The Cadence view picker: day/week grids plus the rituals directory. */
@@ -738,7 +738,7 @@ export class LeanHubView {
         this.anchor =
           deltaDays === null
             ? startOfDay(new Date())
-            : new Date(this.anchor.getTime() + deltaDays * DAY_MS);
+            : addDays(this.anchor, deltaDays);
         this.render();
       });
       return b;
@@ -941,7 +941,7 @@ export class LeanHubView {
     );
     const todayIso = isoLocal(today);
     const offset = (today.getDay() - this.prefs.weekStart + 7) % 7;
-    const weekEndIso = isoLocal(new Date(today.getTime() + (6 - offset) * DAY_MS));
+    const weekEndIso = isoLocal(addDays(today, 6 - offset));
     const byDue = (a: LtkAction, b: LtkAction) =>
       (a.due || "9999") < (b.due || "9999") ? -1 : 1;
     // an action on hold is paused by decision — it presses on nobody's

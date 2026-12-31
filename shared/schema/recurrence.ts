@@ -715,7 +715,7 @@ function recurrenceDates(cfg: SchedulerConfig, from: Date, to: Date): Date[] {
   const base = cfg.baseStart;
 
   if (cfg.category === "daily" || cfg.category === "shiftly" || cfg.category === "weekly") {
-    for (let d = new Date(from.getTime()); d <= to; d = new Date(d.getTime() + DAY_MS)) {
+    for (let d = new Date(from.getTime()); d <= to; d = addDays(d, 1)) {
       if (cfg.daysOfWeek.includes(d.getDay())) out.push(new Date(d.getTime()));
     }
     return out;
@@ -725,7 +725,7 @@ function recurrenceDates(cfg: SchedulerConfig, from: Date, to: Date): Date[] {
     // every Nth week counted from the base date's week (N = 2: the same
     // parity — a plain fortnight)
     const every = parseIntervalWeeks(cfg.intervalWeeks);
-    for (let d = new Date(from.getTime()); d <= to; d = new Date(d.getTime() + DAY_MS)) {
+    for (let d = new Date(from.getTime()); d <= to; d = addDays(d, 1)) {
       if (!cfg.daysOfWeek.includes(d.getDay())) continue;
       const weeks = Math.floor(daysBetween(base, d) / 7);
       if (mod(weeks, every) === 0) out.push(new Date(d.getTime()));
@@ -775,7 +775,7 @@ export function generateInstances(
   now: Date
 ): MeetingInstance[] {
   const to = startOfDay(cfg.finalDate);
-  const from = new Date(to.getTime() - Math.max(0, cfg.daysPrior) * DAY_MS);
+  const from = addDays(to, -Math.max(0, cfg.daysPrior));
   const dates = recurrenceDates(cfg, from, to);
   const hasRoster = cfg.roster.length > 0 && cfg.crews.length > 0;
   const only = (cfg.onlyCrew ?? "").trim().toLowerCase();
@@ -943,6 +943,7 @@ export function generateInstances(
 
 // ---- attendees ----
 
+import { addDays } from "./id";
 import { identityOf, NamedThing, nameKey } from "./namedIds";
 import { Person } from "./people";
 

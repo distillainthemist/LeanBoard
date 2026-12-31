@@ -22,6 +22,7 @@ import {
   topicForDate,
   topicThings,
 } from "../../../shared/schema/recurrence";
+import { addDays } from "../../../shared/schema/id";
 import { parseMeetingInfo } from "../../../shared/schema/meeting";
 import { openDialog } from "../../../shared/ui/dialog";
 import { clear, el } from "../../../shared/ui/dom";
@@ -1250,7 +1251,7 @@ async function renderBoard(
     const rows = generateInstances(
       {
         ...cadenceFromConfig(config, today),
-        finalDate: new Date(today.getTime() + ahead * 86_400_000),
+        finalDate: addDays(today, ahead),
         daysPrior: Number(config.daysPrior ?? 14) + ahead,
       },
       parseExistingMeetings(existingJson),

@@ -7,6 +7,7 @@
 // comes from input properties, not the document — the document is just the
 // ratings map.
 
+import { addDays } from "../../shared/schema/id";
 import {
   Envelope,
   ParsedEnvelope,
@@ -137,8 +138,6 @@ const MON_SHORT = [
   "Jul", "Aug", "Sep", "Oct", "Nov", "Dec",
 ];
 
-const DAY_MS = 24 * 60 * 60 * 1000;
-
 function isoLocal(d: Date): string {
   const p = (v: number) => String(v).padStart(2, "0");
   return `${d.getFullYear()}-${p(d.getMonth() + 1)}-${p(d.getDate())}`;
@@ -153,7 +152,7 @@ function startOfDay(d: Date): Date {
 function weekStart(d: Date): Date {
   const s = startOfDay(d);
   const offset = (s.getDay() + 6) % 7; // Mon=0 … Sun=6
-  return new Date(s.getTime() - offset * DAY_MS);
+  return addDays(s, -offset);
 }
 
 /**
@@ -180,7 +179,7 @@ export function buildPeriods(gran: Granularity, anchor?: Date): Period[] {
   if (gran === "week") {
     const thisWeek = weekStart(today);
     for (let i = 6; i >= 0; i--) {
-      const ws = new Date(thisWeek.getTime() - i * 7 * DAY_MS);
+      const ws = addDays(thisWeek, -i * 7);
       out.push({
         key: isoLocal(ws),
         top: "Wk",
@@ -217,7 +216,7 @@ export function buildPeriods(gran: Granularity, anchor?: Date): Period[] {
 
   // "day" and "shift": seven calendar days ending today
   for (let i = 6; i >= 0; i--) {
-    const d = new Date(today.getTime() - i * DAY_MS);
+    const d = addDays(today, -i);
     out.push({
       key: isoLocal(d),
       top: WD_SHORT[d.getDay()],
