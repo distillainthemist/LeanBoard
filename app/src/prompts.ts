@@ -106,6 +106,9 @@ export function promptText(opts: {
         done(null);
       } else if (e.key === "Enter" && document.activeElement === input && !(input instanceof HTMLTextAreaElement)) {
         // Enter saves a one-line answer; in a text area it is a new line
+        // …and is spent on it: the popup that opens next has its button in
+        // focus, and the same press answered it before it was read
+        e.preventDefault();
         e.stopPropagation();
         submit();
       }

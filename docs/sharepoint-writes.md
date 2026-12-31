@@ -132,6 +132,12 @@ under a held check-out) takes:
 
 - The **one accepted shape**: `{Value: label, TermGuid: id, WssId: -1}`
   — multi-value columns take an **array** of that object.
+- In an item's VERSION history (`items(id)/versions`) a column's name has its
+  underscores coded: content approval is `OData__x005f_ModerationStatus`.
+  Asked for as `OData__ModerationStatus`, the item's own name for it, the
+  answer comes without it and without an error, so every version reads as
+  having no approval (seen on dev 2026-12-31). A superseded version still
+  reads 0, approved. `versionApproval` in `docs/data.ts` reads both.
 - Measured failures, do not retry them: form values `Label|id`,
   `-1;#Label|id`, id alone, label alone (tagging-UI validator rejects
   or masks a check-out exception); the typed verbose

@@ -87,10 +87,31 @@ when the document changed since it was opened; an archived organisation's
 name is refused; a comma line such as "Volume, 2,000" is refused in the
 finance import.
 
-To see on dev: Cancel revision on a standard approved twice (rests on older
-versions still reading as approved); the same when only started; a refused
-delete's words; the search for moved meetings (`contains` on
-`ben_settingsjson`).
+Walked on dev by Claude, NOT by Ben, 2026-12-31 (v0.118.0-77 and -78):
+
+| What | Result |
+|---|---|
+| Help on a meeting board | opens |
+| Settings > Rituals > Open, with today's meeting recorded | opens today's (it opened the 21st) |
+| Lock | yesterday's 07:30 meeting is locked |
+| A shared card on a new meeting's board | shows its content |
+| A meeting moved past the days shown | has its row; the day it left has none; Home's link to that day opens the moved one (Dataverse takes the `contains` search) |
+| Cancel revision, two drafts after v11.0 | FAILED first (no version read as approved), fixed the same day, then named v11.0, restored it as v12.0, published, the drafts "cancelled" |
+| Cancel revision, only checked out | goes back to v4.0's Approved, by the check-out question |
+| Approve in one window after Request revision in another | refused: "It is now Draft, version 1.3" |
+| Add site "mining" where Mining exists | refused by name, nothing changed |
+| A user's department saved on the press | kept after leaving the page |
+
+Two more found on that walk and fixed: a version's approval was asked for by a
+name version history does not have, so the Versions list also called the version
+readers have "Superseded" (docs/sharepoint-writes.md); and Return in a text
+prompt also pressed the button of the popup that opened next.
+
+NOT seen on dev: Fishbone and actions with two people, pasted text from Word,
+Capture rows, refused saves and deletes, time-outs, the finance import, the
+template wizard, the card studio, health checks, value drivers' save bar,
+linking a driver on an adjusted meeting, early shifts, an old meeting's
+pictures.
 
 Noticed and NOT fixed: the 8,000 characters of the Improvement settings need a
 wider column (solution-carrying); Edit details copies readings into a driver
