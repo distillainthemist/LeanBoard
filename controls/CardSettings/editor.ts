@@ -619,19 +619,23 @@ export class CardSettingsEditor {
           "meeting still archives a picture of it at close."
       )
     );
-    const from = this.policyBefore || "carry";
-    const to = b.policy || "carry";
-    if (this.meetings === "all" && !this.draft.readOnly && from !== to && from !== "clear" && to !== "clear") {
-      grid.appendChild(
-        el(
-          "div",
-          "ltk-cs-note",
-          to === "shared"
-            ? "On Save, the latest meeting's content becomes the shared content. It replaces the standard content."
-            : "On Save, the open meeting and the next one start from the shared content."
-        )
-      );
-    }
+    // what the change does to the content, said as it is chosen: the pane is
+    // not drawn again while one of its lists is in use
+    const says = el("div", "ltk-cs-note");
+    const paintSays = () => {
+      const from = this.policyBefore || "carry";
+      const to = b.policy || "carry";
+      const moves = this.meetings === "all" && !this.draft.readOnly && from !== to && from !== "clear" && to !== "clear";
+      says.textContent = !moves
+        ? ""
+        : to === "shared"
+          ? "On Save, the latest meeting's content becomes the shared content. It replaces the standard content."
+          : "On Save, the open meeting and the next one start from the shared content.";
+      says.style.display = moves ? "" : "none";
+    };
+    policy.addEventListener("change", paintSays);
+    paintSays();
+    grid.appendChild(says);
   }
 
   /**

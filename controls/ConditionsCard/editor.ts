@@ -9,7 +9,7 @@ import { applyThemeVars, defaultTheme, textOn, Theme, tint } from "../../shared/
 import { LTK_BASE_CSS } from "../../shared/ui/baseCss";
 import { clear, el, ensureStylesheet } from "../../shared/ui/dom";
 import { openActionDialog } from "../../shared/ui/actionUi";
-import { parsePrompts, Prompts, renderTitleBar } from "../../shared/ui/chrome";
+import { parsePrompts, Prompts, renderTitleBar, titleBarHeight } from "../../shared/ui/chrome";
 import { renderKebab } from "../../shared/ui/menu";
 import { makeInteractive } from "../../shared/interact/drag";
 import { htmlToPng, htmlToSvg, saveSvg, SnapshotScheduler } from "../../shared/export/png";
@@ -351,7 +351,7 @@ export class ConditionsEditor {
 
     const tile = this.root.closest(".ltk-tile") !== null; // a tile hides the title bar
     const chromeH =
-      (this.cardTitle.trim() !== "" && !tile ? 36 : 6) + // titlebar
+      titleBarHeight(this.root, 6) + // titlebar
       40 + // header row (weekday + date)
       34 + // legend + its offset
       20; // body padding + gaps

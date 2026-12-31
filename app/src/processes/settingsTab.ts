@@ -20,7 +20,7 @@ import { archivedSites, orgJson } from "../store/config";
 import { parseOrgTree } from "../../../shared/schema/meeting";
 import { draggableRow } from "../../../shared/ui/dragList";
 import { mountCentralPicker } from "../../../shared/ui/processPicker";
-import { ProcessLevel, ProcessNode, ProcessTree, buildProcessTree, centralOf, liveChildren, liveRootOf, newNodeId, nextOrder, processPathLabel, siteRootOf, subtreeOf } from "./model";
+import { ProcessLevel, ProcessNode, ProcessTree, buildProcessTree, centralOf, liveChildren, liveRootOf, newNodeId, nextOrder, processPathLabel, siteRootOf, subtreeOf, archivedRootOf } from "./model";
 
 const btn = (label: string, cls = "app-btn"): HTMLButtonElement => {
   const b = el("button", cls, label) as HTMLButtonElement;
@@ -305,7 +305,7 @@ export async function renderProcessesSettings(body: HTMLElement, o: ProcessesSet
       head.appendChild(el("span", "app-field-hint", "Its process hierarchy is archived."));
       if (canEditTree()) {
         const back = helpName("set.process.restore", btn("Restore hierarchy", "app-btn"));
-        back.addEventListener("click", () => void restoreTree(root));
+        back.addEventListener("click", () => void restoreTree(archivedRootOf(tree, site) ?? root));
         head.append(back);
       }
       treeHost.appendChild(head);
@@ -345,6 +345,8 @@ export async function renderProcessesSettings(body: HTMLElement, o: ProcessesSet
     const empty = btn("Start empty");
     empty.title = "A root for the site with no areas yet";
     empty.addEventListener("click", () => {
+      // pressed twice, it made the site two hierarchies
+      empty.disabled = true;
       void write(async () => {
         await saveProcessNode({ rowId: "", nodeId: newNodeId(), parentId: "", level: 0, name: site, order: 10, termId: "", aliases: {}, archived: false, site, centralId: "" });
       });
@@ -464,7 +466,11 @@ export async function renderProcessesSettings(body: HTMLElement, o: ProcessesSet
   };
   const archiveNode = async (n: ProcessNode) => {
     const kids = liveChildren(tree, n.nodeId).length;
-    const ok = await confirmRemoval(`"${n.name}"`, `It is archived, not deleted: anything already naming it keeps the link, nothing new can pick it${kids > 0 ? `, and its ${kids} child${kids === 1 ? "" : "ren"} go with it` : ""}.`);
+    // a site's whole tree can be put back from this tab; one area cannot
+    const whole = n.level === 0 && n.site !== "";
+    const ok = whole
+      ? await promptConfirm({ title: `Archive ${n.site}'s process hierarchy?`, note: "Anything already naming a process keeps the link, and nothing new can pick one. You can restore it here.", confirmLabel: "Archive", danger: true })
+      : await confirmRemoval(`"${n.name}"`, `It is archived, not deleted: anything already naming it keeps the link, nothing new can pick it${kids > 0 ? `, and its ${kids} child${kids === 1 ? "" : "ren"} go with it` : ""}.`);
     if (!ok) return;
     // the node itself first: what is under one that is archived is out of
     // use already, whatever is refused after it
@@ -474,7 +480,7 @@ export async function renderProcessesSettings(body: HTMLElement, o: ProcessesSet
   /** A site's whole hierarchy, back as it was archived. */
   const restoreTree = async (root: ProcessNode) => {
     const all = subtreeOf(tree, root.nodeId).filter((x) => x.archived).map((x) => ({ ...x, archived: false }));
-    const ok = await promptConfirm({ title: `Restore ${root.site}'s process hierarchy?`, note: `Its ${all.length - 1} areas, processes and sub-processes can be chosen again, with any that were archived one at a time before it.`, confirmLabel: "Restore" });
+    const ok = await promptConfirm({ title: `Restore ${root.site}'s process hierarchy?`, note: `${all.length === 2 ? "The area in it" : `The ${all.length - 1} areas, processes and sub-processes in it`} can be chosen again, with any that were archived one at a time before it.`, confirmLabel: "Restore" });
     if (!ok) return;
     // the root last: until it is back, nothing under it is in use
     await write(() => saveProcessNodes([...all.slice(1), all[0]]), [], all);

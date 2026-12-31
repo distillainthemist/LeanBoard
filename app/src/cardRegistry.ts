@@ -1835,7 +1835,7 @@ const REGISTRY: Record<string, CardMounter> = {
       opts.host.replaceChildren();
       const box = helpName("card.linked.missing", el("div", "app-linkcard-note"));
       box.append(
-        el("div", "app-linkcard-note-title", opts.title || "Linked card"),
+        el("div", "app-linkcard-note-title", opts.title.split("\n")[0] || "Linked card"),
         el("div", "app-linkcard-note-text", text)
       );
       opts.host.appendChild(box);

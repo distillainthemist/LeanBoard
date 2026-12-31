@@ -142,6 +142,14 @@ export function liveRootOf(tree: ProcessTree, site: string): string {
   return id !== "" && tree.byId.get(id)?.archived === true ? "" : id;
 }
 
+/** The archived tree of a site to bring back: the fullest, where it has more
+ *  than one (dev had an empty root beside the real one). */
+export function archivedRootOf(tree: ProcessTree, site: string): ProcessNode | null {
+  const s = site.trim().toLowerCase();
+  const roots = [...tree.byId.values()].filter((n) => n.level === 0 && n.archived && s !== "" && n.site.trim().toLowerCase() === s);
+  return roots.reduce<ProcessNode | null>((best, r) => (best === null || subtreeOf(tree, r.nodeId).length > subtreeOf(tree, best.nodeId).length ? r : best), null);
+}
+
 /** Nodes of a site that hang from no root: what a clone that stopped half
  *  way left behind. No screen reaches them. */
 export function strandedNodes(tree: ProcessTree, site: string): ProcessNode[] {

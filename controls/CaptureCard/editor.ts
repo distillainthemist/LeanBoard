@@ -8,7 +8,7 @@ import { applyThemeVars, defaultTheme, Theme } from "../../shared/tokens";
 import { LTK_BASE_CSS } from "../../shared/ui/baseCss";
 import { clear, el, ensureStylesheet } from "../../shared/ui/dom";
 import { openDialog } from "../../shared/ui/dialog";
-import { parsePrompts, Prompts, renderGhost, renderTitleBar, hintFor } from "../../shared/ui/chrome";
+import { parsePrompts, Prompts, renderGhost, renderTitleBar, titleBarHeight, hintFor } from "../../shared/ui/chrome";
 import { renderKebab } from "../../shared/ui/menu";
 import { htmlToPng, htmlToSvg, saveSvg, SnapshotScheduler } from "../../shared/export/png";
 import { newId, nowIso } from "../../shared/schema/id";
@@ -384,7 +384,7 @@ export class CaptureEditor {
     const tile = this.root.closest(".ltk-tile") !== null;
     const addButton = this.rowHeaders.length === 0 && !tile ? 50 : 0; // free rows show ＋ Add row
     const chromeH =
-      (this.cardTitle.trim() !== "" && !tile ? 36 : 8) + 28 + 30 + addButton; // title + header + paddings + add
+      titleBarHeight(this.root, 8) + 28 + 30 + addButton; // title + header + paddings + add
     const rowH = (h - chromeH) / rows;
     // the height says how big the text MAY be; the column width says how
     // big it can be before a value wraps a word a line (~12 characters)

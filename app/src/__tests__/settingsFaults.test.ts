@@ -14,7 +14,7 @@ import { getClient } from "../../harness/dataverseStub";
 import { answer, criteriaFor, HealthCriterion, newQuestion, parseHealthSiteConfig, parseHealthStandard, scoreFor } from "../health/model";
 import { namesDriver, usesWords } from "../improvement/vdt/driverUses";
 import { migrateSiteFromType } from "../processes/migrate";
-import { buildProcessTree, liveRootOf, ProcessNode, processTermPaths, strandedNodes, subtreeOf } from "../processes/model";
+import { archivedRootOf, buildProcessTree, liveRootOf, ProcessNode, processTermPaths, strandedNodes, subtreeOf } from "../processes/model";
 import { bumpChange } from "../store/changes";
 import { listProcessNodes, saveProcessNodes } from "../store/processes";
 import { deleteScenario } from "../store/valueDrivers";
@@ -69,6 +69,12 @@ describe("a site's process hierarchy", () => {
     expect([liveRootOf(tree, "s"), subtreeOf(tree, "R").map((x) => x.nodeId)]).toEqual(["", ["R", "R1", "R2"]]);
     const back = buildProcessTree(subtreeOf(tree, "R").map((x) => ({ ...x, archived: false })));
     expect([liveRootOf(back, "S"), processTermPaths(back).map((p) => p.path)]).toEqual(["R", [["R"], ["R", "R1"], ["R", "R1", "R2"]]]);
+  });
+
+  it("of two archived trees the fuller one comes back", () => {
+    const old = { site: "S", archived: true };
+    const tree = buildProcessTree([n("E", 0, "", old), n("R", 0, "", old), n("R1", 1, "R", old), n("X", 0, "", { ...old, site: "Other" })]);
+    expect([archivedRootOf(tree, "s")?.nodeId, archivedRootOf(tree, "None")]).toEqual(["R", null]);
   });
 
   it("a clone refused half way can be tried again, and leaves one tree", async () => {

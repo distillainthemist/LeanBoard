@@ -8,7 +8,7 @@ import { applyThemeVars, defaultTheme, textOn, Theme, tint } from "../../shared/
 import { LTK_BASE_CSS } from "../../shared/ui/baseCss";
 import { clear, el, ensureStylesheet } from "../../shared/ui/dom";
 import { openActionDialog } from "../../shared/ui/actionUi";
-import { parsePrompts, Prompts, renderTitleBar } from "../../shared/ui/chrome";
+import { parsePrompts, Prompts, renderTitleBar, titleBarHeight } from "../../shared/ui/chrome";
 import { renderKebab } from "../../shared/ui/menu";
 import { makeInteractive } from "../../shared/interact/drag";
 import { htmlToPng, htmlToSvg, saveSvg, SnapshotScheduler } from "../../shared/export/png";
@@ -331,7 +331,7 @@ export class SqdpcEditor {
     this.bodyEl?.classList.toggle("ltk-sq-body-rail", rail);
     const availW = w - 24 - (rail ? RAIL_W + 16 : 0); // body horizontal padding (+ rail and its gap)
     const chromeH =
-      (this.cardTitle.trim() !== "" && !tile0 ? 36 : 6) + // titlebar
+      titleBarHeight(this.root, 6) + // titlebar
       // the legend: nothing beside a rail, one line, or its real height once definitions stack
       (rail ? 0 : Math.max(42, (this.legendEl?.offsetHeight ?? 0) + 16)) +
       (hasCaption ? 26 : 0) + // subtitle band + margin

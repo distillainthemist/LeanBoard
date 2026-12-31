@@ -10,7 +10,7 @@ import { clear, el, ensureStylesheet } from "../../shared/ui/dom";
 import { helpName, helpPopup } from "../../shared/ui/helpName";
 import { fieldRow, openDialog, sectionLabel, selectInput, textArea } from "../../shared/ui/dialog";
 import { addActionSection, holdEntryDialog, actionList } from "../../shared/ui/actionUi";
-import { parsePrompts, Prompts, renderTitleBar, hintFor } from "../../shared/ui/chrome";
+import { parsePrompts, Prompts, renderTitleBar, titleBarHeight, hintFor } from "../../shared/ui/chrome";
 import { renderKebab } from "../../shared/ui/menu";
 import { htmlToPng, htmlToSvg, saveSvg, SnapshotScheduler } from "../../shared/export/png";
 import { LtkAction, newAction } from "../../shared/schema/actions";
@@ -134,7 +134,7 @@ export class RiskMatrixEditor {
     // the body's padding, the two axis titles, the consequence label row
     // and the gaps between six rows — measured generously so the card
     // never scrolls for a few pixels
-    const chromeH = (this.cardTitle.trim() !== "" && !tile ? 36 : 0) + 20 /* body padding */ + 24 /* consequence title */ + 28 /* consequence labels */ + 5 * 3 /* gaps */ + 8;
+    const chromeH = titleBarHeight(this.root, 0) + 20 /* body padding */ + 24 /* consequence title */ + 28 /* consequence labels */ + 5 * 3 /* gaps */ + 8;
     const byH = (h - chromeH) / 5;
     // the matrix may take up to 60% of the width beside a register, all of it when narrow
     const matrixW = w < 480 ? w - 24 : (w - 24) * 0.6;

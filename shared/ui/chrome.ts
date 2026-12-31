@@ -72,6 +72,15 @@ export function setTitleBarExtras(
   else titleBarExtras.delete(mountHost);
 }
 
+/** How high a card's title bar stands, for a card that sizes its cells to
+ *  what is left. MEASURED (2027-01-01): four of them took it for one line
+ *  of 36 pixels, and under a subtitle the safety cross's key lay over its
+ *  last row. `bare`: what to leave where there is none, or a tile hides it. */
+export function titleBarHeight(root: HTMLElement, bare: number): number {
+  const h = root.querySelector<HTMLElement>(".ltk-titlebar")?.offsetHeight ?? 0;
+  return h > 0 ? h : bare;
+}
+
 export function renderTitleBar(
   host: HTMLElement,
   title: string,
