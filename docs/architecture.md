@@ -2797,6 +2797,12 @@ one-shot copy of it.
   of one initiative go in turn, and one that wrote a JSON column is
   looked for 1.5 s later. A field two people changed sends
   `ltk-initiative-clash` with the other's words.
+- **A value driver** (`store/valueDrivers.ts` `saveDriver`, 2026-12-31).
+  The same rule: the object carries the row it was read from, a save lays
+  what this copy changed over the row as it stands
+  (`improvement/vdt/driverMerge.ts`: field by field, a figure at a time)
+  and writes only the columns that then differ. A driver removed meanwhile
+  is refused, not made again.
 - **A Pareto's count** (`store/paretoCounts.ts`). A day's count is the SUM
   of its rows: `-` holds what was typed, and each window's ＋ presses are a
   row of its own (`+xyz` in `ben_shift`), so presses add up. Nothing can
