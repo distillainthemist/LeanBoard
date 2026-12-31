@@ -15,7 +15,7 @@ import { helpName } from "../../shared/ui/helpName";
 import { htmlToPng, htmlToSvg, PICTURE_ONLY, saveSvg, SCREEN_ONLY, SnapshotScheduler } from "../../shared/export/png";
 import { newId, nowIso } from "../../shared/schema/id";
 import { Person } from "../../shared/schema/people";
-import { buildCaptureField, optionChip, readFields } from "../CaptureCard/fields";
+import { buildCaptureField, changedCells, optionChip, readFields } from "../CaptureCard/fields";
 import { CaptureRow } from "../CaptureCard/types";
 import { buildRichTextEditor, canvasFieldDialog } from "./fieldDialog";
 import type { CanvasBinding } from "./types";
@@ -44,6 +44,7 @@ import {
 } from "./types";
 import { CANVAS_CSS, CANVAS_STEP } from "./styles";
 import { fitScale } from "./fit";
+import { newFieldId } from "./draft";
 
 /** What ends a press. A right press may never report its own release. */
 const RELEASES = ["mouseup", "dragend", "contextmenu"] as const;
@@ -474,10 +475,7 @@ export class CanvasEditor {
   /** Design mode: append a new text field, select it (the inspector's
    *  bridge scrolls to — and focuses — its block). */
   private addField(): void {
-    const taken = new Set(this.config.fields.map((f) => f.id));
-    let n = this.config.fields.length + 1;
-    let id = `field_${n}`;
-    while (taken.has(id)) id = `field_${++n}`;
+    const id = newFieldId();
     const field: CanvasField = {
       id,
       type: "text",
@@ -1052,14 +1050,15 @@ export class CanvasEditor {
 
     if (field.type === "richtext") {
       // rich text edits IN PLACE (2026-09-29): the toolbar over the
-      // surface; leaving the editor saves, Escape abandons
+      // surface; leaving the editor saves (words too long to keep
+      // stay where they are), Escape abandons
       const ed = buildRichTextEditor(value);
       const wrap = el("div", "ltk-cv-richinline");
       wrap.append(ed.bar, ed.surface);
       wrap.addEventListener("focusout", () => {
         setTimeout(() => {
           if (cancelled || !wrap.isConnected) return;
-          if (!wrap.contains(document.activeElement)) finish(true, ed.read());
+          if (!wrap.contains(document.activeElement) && !ed.tooLong()) finish(true, ed.read());
         }, 0);
       });
       wrap.addEventListener("keydown", (e) => {
@@ -1194,14 +1193,13 @@ export class CanvasEditor {
       label: row ? "Save" : "Add",
       kind: "primary" as const,
       onClick: () => {
-        const cells = readFields(fields);
         dlg.close();
         const rows = vRows(this.env.data.values[field.id]).map((r) => ({ ...r }));
         if (row) {
           const target = rows.find((r) => r.id === row.id);
-          if (target) target.cells = cells;
+          if (target) target.cells = changedCells(target.cells, fields);
         } else {
-          rows.push({ id: newId("row"), rowKey: "", cells });
+          rows.push({ id: newId("row"), rowKey: "", cells: readFields(fields) });
         }
         this.commitValue(field, rows);
       },

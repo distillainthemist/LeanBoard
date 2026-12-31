@@ -13,24 +13,13 @@ import { el } from "../../shared/ui/dom";
 import { buildTypeAhead } from "../../shared/ui/typeAhead";
 import type { Person } from "../../shared/schema/people";
 import { FieldEditor, isImageIcon } from "./fields";
-import { CaptureColumn, CellPerson, CellValue, ListOption, encodePeople } from "./types";
+import { CaptureColumn, CellPerson, ListOption, encodePeople } from "./types";
+export { hasContent } from "./types";
 
 import { findWho } from "../../shared/schema/personMatch";
 export interface InlineCell extends FieldEditor {
   /** Put the cursor in this cell. */
   focus: () => void;
-}
-
-/** Is there anything in a row worth adding? An unticked box, an empty
- *  text and an empty list are nothing; a number — zero included — and a
- *  ticked box are something. Pure. */
-export function hasContent(cells: Record<string, CellValue | undefined>): boolean {
-  return Object.values(cells).some((v) => {
-    if (v === undefined || v === false) return false;
-    if (typeof v === "string") return v.trim() !== "";
-    if (Array.isArray(v)) return v.length > 0;
-    return true;
-  });
 }
 
 /** The options a dependent list offers for its parent's values (the

@@ -61,7 +61,7 @@ export function fieldInput(cf: TemplateField, raw: string, onChange: (raw: strin
       styles();
       const ed = buildRichTextEditor(cur);
       const wrap = el("div", "app-fi app-fi-rich ltk-root");
-      wrap.append(ed.bar, ed.surface);
+      wrap.append(ed.bar, ed.surface); // says itself when it is too long
       const push = () => put(ed.read());
       ed.surface.addEventListener("input", push);
       wrap.addEventListener("focusout", push);

@@ -11,8 +11,9 @@ import { QUOTES } from "./quotesData";
  * dv.ts settle() it THROWS instead — so every routed screen's boot needs
  * a catch that paints the refusal, or a permission gap strands the
  * spinner (the 2026-08-05 "not set up yet" incident, made visible).
+ * `again`: load it afresh, offered as "Try again".
  */
-export function bootFail(host: HTMLElement, what: string): (err: unknown) => void {
+export function bootFail(host: HTMLElement, what: string, again?: () => void): (err: unknown) => void {
   return (err) => {
     // the spinner's stop closure usually lives inside the failed boot —
     // sweep any loading affordance under this host instead
@@ -24,7 +25,19 @@ export function bootFail(host: HTMLElement, what: string): (err: unknown) => voi
       "If this mentions permission or privilege, the LeanBoard User " +
       "security role may be missing or incomplete for your account.";
     host.appendChild(box);
+    if (again) host.appendChild(tryAgain(() => (host.replaceChildren(), again())));
   };
+}
+
+/** The button under something that could not be read. */
+export function tryAgain(run: () => void): HTMLButtonElement {
+  const b = el("button", "app-btn", "Try again") as HTMLButtonElement;
+  b.type = "button";
+  b.addEventListener("click", () => {
+    b.disabled = true; // one press, one read
+    run();
+  });
+  return b;
 }
 
 export function showLoading(host: HTMLElement, overlay = false, quiet = false): () => void {

@@ -138,7 +138,10 @@ model section) — the canvas/PCF sections there are historical.
   meeting** (2026-12-29, `screens/board.ts`): the list of its meetings
   without their layouts (`listInstanceHeads`), the living rows
   (`liveRowsOf`), and a meeting's own layout and rows (`readInstance`,
-  `rowsOfMeeting`) when it is opened, kept while the board is on show. A
+  `rowsOfMeeting`) when it is opened, kept while the board is on show.
+  WHICH of a card's rows it is drawn from is `documentRow`
+  (`store/tiles.ts`): a shared card's is the living one, always, since its
+  meeting's own row is empty until its picture is stamped at close. A
   card linked to another board reads that one card's documents, newest
   meetings first and without pictures (`newestDocuments`). Closing a
   meeting stamps its pictures, then writes "closed" and the board's
@@ -373,7 +376,9 @@ model section) — the canvas/PCF sections there are historical.
   images) in a 1–3 column grid in the settings Layout builder; users
   fill them in on the card (inline for typing types, dialogs for
   pickers). Layout lives in config, values in the envelope keyed by
-  field id — restructuring never loses content. Actions are card-level
+  field id — restructuring never loses content, and a new field's id is
+  one no field ever had (`newFieldId`), so it cannot show a removed
+  field's words. Actions are card-level
   via the standard channel. Design of record:
   [leanboard-canvas-card-plan.md](leanboard-canvas-card-plan.md).
 - **On-canvas design mode (the studio's reverse channel).** The card
@@ -2832,13 +2837,31 @@ one-shot copy of it.
   of its rows: `-` holds what was typed, and each window's ＋ presses are a
   row of its own (`+xyz` in `ben_shift`), so presses add up. Nothing can
   be changed until the counts are read.
+- **A capture row** (`CaptureCard/fields.ts` `changedCells`; the Capture
+  card and list, a Canvas's small table, a roll-up's full edit). A dialog
+  writes only the fields the person changed. A stored choice that is no
+  longer offered is shown and stays; a removed column's cells stay. The
+  Capture card's rows with no place under its Rows setting stay in the
+  document, undrawn (`withPlaces`, `drawnRows` in its `types.ts`); a
+  roll-up leaves them out too.
+- **Rich text** is cleaned (`sanitizeRichText`, pictures left out) and only
+  then measured (`richTextOver`, 20,000 characters kept). It is never cut:
+  the editor says how much is over, saves nothing and keeps the words on
+  the screen; an initiative's form refuses to save.
 - **A refused save.** Dataverse resolves a refused write with
-  `success: false`; each of the writes above throws on it. `guardSave`
+  `success: false`; each of the writes above throws on it. A refused
+  DELETE is dropped by the generated service, so a store deletes through
+  `removeRow` (`store/dv.ts`), which takes the SDK's answer; a row already
+  gone is no failure. `guardSave`
   (`prompts.ts`) names what was not saved in one bar at the foot of the
   window, with "Try again" and "Dismiss".
 - **Leaving a card.** Every mounter in `cardRegistry.ts` calls its
   editor's `destroy()` (`shutDown`), so nothing it listened for on the
   window outlives it.
+- **A meeting that could not be read** opens nothing for writing:
+  `getInstance` throws on a refusal (null is a record that is gone), the
+  card and the meeting's layout say so with "Try again", and the refusal is
+  not remembered.
 
 ## Reading again when the person comes back (2026-12-29)
 

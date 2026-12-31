@@ -129,7 +129,7 @@
   {
    "id": "design.card",
    "title": "A card's settings",
-   "rev": "54e32332",
+   "rev": "0a19dd36",
    "callouts": [
     {
      "id": "design.card.undo",
@@ -577,7 +577,7 @@
     {
      "id": "design.card.rows",
      "title": "The rows",
-     "text": "Free rows let people add their own, and the other two fix the rows. A row belongs to its title, so a new title starts empty."
+     "text": "Free rows let people add their own, and the other two fix the rows. The card keeps a row with no place here, and shows it again if you change this back."
     },
     {
      "id": "design.card.list.shown",

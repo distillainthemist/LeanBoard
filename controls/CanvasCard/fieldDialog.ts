@@ -18,6 +18,7 @@ import {
   CanvasValue,
   clampPercent,
   clampRating,
+  richTextOver,
   sanitizeRichText,
   vBool,
   vChecklist,
@@ -243,6 +244,13 @@ export interface RichTextEditor {
   surface: HTMLElement;
   /** The sanitised HTML; undefined when there is no text. */
   read: () => string | undefined;
+  /** Is it too long to keep? Says so under the surface, and by how much;
+   *  whoever hosts it then saves nothing and leaves the words standing. */
+  tooLong: () => boolean;
+}
+
+export function richTooLongWords(over: number): string {
+  return `Not saved: this is ${over.toLocaleString()} character${over === 1 ? "" : "s"} too long. Shorten it.`;
 }
 
 /** The rich text editor: a contenteditable surface and its toolbar. The
@@ -280,7 +288,22 @@ export function buildRichTextEditor(initial: CanvasValue | undefined): RichTextE
     const html = sanitizeRichText(surface.innerHTML);
     return html.replace(/<[^>]*>/g, "").trim() === "" ? undefined : html;
   };
-  return { bar, surface, read };
+  // its class is on HELD_OPEN (app/src/keepFresh.ts): nothing is drawn over
+  // words that are not saved
+  const note = el("div", "ltk-cv-toolong");
+  note.setAttribute("role", "alert");
+  const tooLong = (): boolean => {
+    const over = richTextOver(read() ?? "");
+    if (over === 0) note.remove();
+    else {
+      note.textContent = richTooLongWords(over);
+      if (!note.isConnected) surface.after(note);
+    }
+    return over > 0;
+  };
+  // said as it is typed or pasted, and gone as soon as it fits
+  surface.addEventListener("input", tooLong);
+  return { bar, surface, read, tooLong };
 }
 
 function richTextDialog(o: CanvasFieldDialogOpts): void {
@@ -294,6 +317,7 @@ function richTextDialog(o: CanvasFieldDialogOpts): void {
         label: "Save",
         kind: "primary" as const,
         onClick: () => {
+          if (ed.tooLong()) return;
           const html = ed.read();
           dlg.close();
           o.onSave(html);

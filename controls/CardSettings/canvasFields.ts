@@ -23,6 +23,7 @@ import {
   iconIsUri,
   isType,
   loadCanvasDraft,
+  newFieldId,
   serializeCanvasDraft,
   slug,
 } from "../CanvasCard/draft";
@@ -346,7 +347,7 @@ export function canvasFieldsEditor(
     idIn.value = f.id;
     idIn.placeholder = "id";
     idIn.title =
-      "The key values are stored under. Auto-generated from the title; change it only before anyone has filled the field in.";
+      "The key values are stored under. Made for each new field; change it only before anyone has filled the field in.";
     idIn.dataset.role = "id";
     idIn.disabled = host.readOnly;
     idIn.addEventListener("input", () => {
@@ -568,10 +569,9 @@ export function canvasFieldsEditor(
       const add = el("button", "ltk-cs-add", "＋ Add field");
       add.type = "button";
       add.addEventListener("click", () => {
-        const n = draft.fields.length + 1;
         const fresh: FieldDraft = {
-          id: "",
-          idTouched: false,
+          id: newFieldId(),
+          idTouched: true, // its title never makes its id
           label: "",
           type: "text",
           w: 1,
@@ -583,7 +583,6 @@ export function canvasFieldsEditor(
           bound: "",
         };
         draft.fields.push(fresh);
-        void n;
         // select it (bridge → canvas outline) and expand it here
         selected = effectiveIdOf(fresh);
         host.onSelectField?.(selected);

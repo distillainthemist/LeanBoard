@@ -3,6 +3,7 @@
 // generated service is called directly, as tagProposals.ts does, and a
 // refused call is thrown so the screen can say so.
 
+import { removeRow } from "../store/dv";
 import { Ben_ltkingestiontasksService as IngestiontasksRows } from "../generated/services/Ben_ltkingestiontasksService";
 import { IngestionTask, IngestionTaskRow, rowFromTask, taskFromRow } from "./ingestionModel";
 import { trimLog } from "./ingestionRun";
@@ -62,5 +63,5 @@ export async function getIngestionTask(rowId: string): Promise<IngestionTask | n
 }
 
 export async function deleteIngestionTask(rowId: string): Promise<void> {
-  await Ben_ltkingestiontasksService.delete(rowId);
+  await removeRow(Ben_ltkingestiontasksService, rowId);
 }

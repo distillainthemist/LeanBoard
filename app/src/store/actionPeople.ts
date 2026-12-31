@@ -11,7 +11,7 @@ import type { Ben_ltkactions } from "../generated/models/Ben_ltkactionsModel";
 import { CHECKED, checkDue, noteRoad, peopleChange, toMend } from "../actions/onAction";
 import { OPEN_ACTIONS } from "./actionOrgs";
 import { bumpChange } from "./changes";
-import { allWhere, eq, firstWhere, odata, settle } from "./dv";
+import { allWhere, eq, firstWhere, odata, settle, removeRow } from "./dv";
 
 /** How long a closed action still comes with a person's list. Nothing
  *  draws one there; the personal plan keeps its place for a day. */
@@ -45,7 +45,7 @@ export async function writePeople(actionId: string, actionGuid: string, was: str
     await Promise.all(add.map((id) => addRow(id, actionId, actionGuid)));
     if (drop.length > 0) {
       const gone = (await rowsNow()).filter((r) => drop.includes(r.ben_whoid ?? ""));
-      await Promise.all(gone.map((r) => Ben_ltkactionpersonsService.delete(r.ben_ltkactionpersonid)));
+      await Promise.all(gone.map((r) => removeRow(Ben_ltkactionpersonsService, r.ben_ltkactionpersonid)));
     }
   }
   owed.delete(actionId);
@@ -70,7 +70,7 @@ async function check(whoId: string, first: boolean): Promise<void> {
     const rows = await allWhere(Ben_ltkactionpersonsService.getAll, eq("ben_whoid", whoId), ["ben_actionid", "ben_ltkactionpersonid"]);
     const { missing, extra } = toMend(rows, await searched(whoId, ["ben_actionid", "ben_ltkactionid"]));
     for (let i = 0; i < missing.length; i += 8) await Promise.all(missing.slice(i, i + 8).map((a) => addRow(whoId, a.ben_actionid ?? "", a.ben_ltkactionid)));
-    for (let i = 0; i < extra.length; i += 8) await Promise.all(extra.slice(i, i + 8).map((r) => Ben_ltkactionpersonsService.delete(r.ben_ltkactionpersonid)));
+    for (let i = 0; i < extra.length; i += 8) await Promise.all(extra.slice(i, i + 8).map((r) => removeRow(Ben_ltkactionpersonsService, r.ben_ltkactionpersonid)));
     const mark = { ben_name: new Date().toISOString(), ben_whoid: whoId, ben_actionid: CHECKED };
     const was = rows.find((r) => r.ben_actionid === CHECKED);
     if (was) settle(await Ben_ltkactionpersonsService.update(was.ben_ltkactionpersonid, { ben_name: mark.ben_name }), "update");

@@ -364,7 +364,7 @@ Turn this on to let one entry hold more than one option.
 Choose another picklist that decides which options show here. Each option then gets a value to wait for.
 
 ### design.card.rows — The rows
-Free rows let people add their own, and the other two fix the rows. A row belongs to its title, so a new title starts empty.
+Free rows let people add their own, and the other two fix the rows. The card keeps a row with no place here, and shows it again if you change this back.
 
 ### design.card.list.shown — {label}
 The card shows this many entries, the newest first. All entries on the card opens the rest, with a search.

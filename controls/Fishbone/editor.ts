@@ -26,6 +26,7 @@ import {
 } from "../../shared/tokens";
 import { LTK_BASE_CSS } from "../../shared/ui/baseCss";
 import { ensureStylesheet } from "../../shared/ui/dom";
+import { charCounter, DialogButton, openDialog, textArea, textInput } from "../../shared/ui/dialog";
 import { helpName, helpPopup } from "../../shared/ui/helpName";
 import { SnapshotScheduler } from "../../shared/export/png";
 import { parsePrompts, Prompts, renderTitleBar } from "../../shared/ui/chrome";
@@ -1223,83 +1224,95 @@ export class FishboneEditor {
   // ---------- dialogs ----------
 
   private openProblemDialog(): void {
-    const { overlay, card } = this.buildDialog("Problem / Effect");
-
-    const ta = document.createElement("textarea");
-    ta.className = "fb-input fb-textarea";
-    ta.value = this.model.problem;
-    ta.placeholder = "Describe the effect / problem being analysed…";
-    card.appendChild(ta);
-
-    const footer = document.createElement("div");
-    footer.className = "fb-dialog-footer";
-    const cancel = this.button("Cancel", "fb-btn", () => this.closeDialog(overlay));
-    const save = this.button("Save", "fb-btn fb-btn-primary", () => {
-      this.model.problem = ta.value.trim();
-      this.closeDialog(overlay);
-      this.commit();
+    const ta = textArea(this.model.problem, { placeholder: "Describe the effect / problem being analysed…" });
+    const dlg = openDialog({
+      host: this.root,
+      title: "Problem / Effect",
+      buttons: [
+        { label: "Cancel", kind: "secondary", onClick: () => dlg.close() },
+        {
+          label: "Save",
+          kind: "primary",
+          onClick: () => {
+            this.model.problem = ta.value.trim();
+            dlg.close();
+            this.commit();
+          },
+        },
+      ],
     });
-    footer.appendChild(cancel);
-    footer.appendChild(save);
-    card.appendChild(footer);
-
-    this.showDialog(overlay);
+    dlg.body.appendChild(ta);
     ta.focus();
   }
 
+  /** A cause's edit goes on the cause the card holds NOW, found by its id:
+   *  what a colleague changed meanwhile may have come in as new objects.
+   *  One that somebody deleted meanwhile comes back with its words. */
+  private writeCause(was: Cause, edit: Pick<Cause, "text" | "votes" | "status">): void {
+    const now = this.model.causes.find((c) => c.id === was.id);
+    if (now) Object.assign(now, edit);
+    else this.model.causes.push({ ...was, ...edit });
+  }
+
   private openCauseDialog(existing: Cause | null, category: string): void {
-    const editing = existing !== null;
-    const { overlay, card } = this.buildDialog(
-      editing ? "Edit Root Cause" : `Add Root Cause · ${category}`,
-      helpPopup("tool.fishbone.edit")
-    );
+    const ta = textArea((existing?.text ?? "").slice(0, MAX_CAUSE_CHARS), { placeholder: "Root-cause description…", maxLength: MAX_CAUSE_CHARS });
+    const votesIn = textInput(String(existing?.votes ?? 0), { type: "number" });
+    let selectedStatus: CauseStatus = existing?.status ?? "Hypothesis";
+    const keep = () => {
+      const edit = {
+        text: ta.value.trim().slice(0, MAX_CAUSE_CHARS),
+        votes: Math.max(0, Math.round(parseInt(votesIn.value, 10) || 0)),
+        status: selectedStatus,
+      };
+      if (existing) this.writeCause(existing, edit);
+      else this.model.causes.push({ id: newId(), category, ...edit });
+      dlg.close();
+      this.commit();
+    };
+    const buttons: DialogButton[] = [
+      { label: "Cancel", kind: "secondary", onClick: () => dlg.close() },
+      { label: "Save", kind: "primary", onClick: keep },
+    ];
+    if (existing) {
+      buttons.unshift({
+        label: "Delete",
+        kind: "danger",
+        onClick: () => {
+          this.model.causes = this.model.causes.filter((c) => c.id !== existing.id);
+          dlg.close();
+          this.commit();
+          this.onDeleted?.(existing.id);
+        },
+      });
+    }
+    const dlg = openDialog({
+      host: this.root,
+      title: existing ? "Edit Root Cause" : `Add Root Cause · ${category}`,
+      help: helpPopup("tool.fishbone.edit"),
+      buttons,
+    });
+    const card = dlg.body;
 
     card.appendChild(this.fieldLabel("Description"));
-    const ta = document.createElement("textarea");
-    ta.className = "fb-input fb-textarea";
-    ta.maxLength = MAX_CAUSE_CHARS;
-    ta.value = (existing ? existing.text : "").slice(0, MAX_CAUSE_CHARS);
-    ta.placeholder = "Root-cause description…";
     card.appendChild(ta);
-
-    // live "x/200" character counter
-    const counter = document.createElement("div");
-    counter.className = "fb-char-count";
-    const updateCounter = () => {
-      counter.textContent = `${ta.value.length}/${MAX_CAUSE_CHARS}`;
-      counter.classList.toggle(
-        "fb-char-count-max",
-        ta.value.length >= MAX_CAUSE_CHARS
-      );
-    };
-    updateCounter();
-    ta.addEventListener("input", updateCounter);
-    card.appendChild(counter);
+    card.appendChild(charCounter(ta, MAX_CAUSE_CHARS));
 
     card.appendChild(this.fieldLabel("Votes"));
     const voteRow = document.createElement("div");
     voteRow.className = "fb-vote-row";
-    const voteInput = document.createElement("input");
-    voteInput.type = "number";
-    voteInput.min = "0";
-    voteInput.step = "1";
-    voteInput.className = "fb-input fb-vote-input";
-    voteInput.value = String(existing ? existing.votes : 0);
-    const dec = this.button("−", "fb-btn fb-step", () => {
-      voteInput.value = String(Math.max(0, (parseInt(voteInput.value, 10) || 0) - 1));
-    });
-    const inc = this.button("+", "fb-btn fb-step", () => {
-      voteInput.value = String(Math.max(0, (parseInt(voteInput.value, 10) || 0) + 1));
-    });
-    voteRow.appendChild(dec);
-    voteRow.appendChild(voteInput);
-    voteRow.appendChild(inc);
+    votesIn.min = "0";
+    votesIn.step = "1";
+    votesIn.classList.add("fb-vote-input");
+    const step = (words: string, by: number) =>
+      this.button(words, "ltk-btn ltk-btn-secondary fb-step", () => {
+        votesIn.value = String(Math.max(0, (parseInt(votesIn.value, 10) || 0) + by));
+      });
+    voteRow.append(step("−", -1), votesIn, step("+", 1));
     card.appendChild(helpName("tool.fishbone.edit.votes", voteRow));
 
     card.appendChild(this.fieldLabel("Status"));
     const segG = document.createElement("div");
     segG.className = "fb-seg";
-    let selectedStatus: CauseStatus = existing ? existing.status : "Hypothesis";
     const segButtons: Record<string, HTMLButtonElement> = {};
     for (const st of STATUSES) {
       const b = document.createElement("button");
@@ -1326,105 +1339,19 @@ export class FishboneEditor {
 
     // LeanToolKit: manage/raise actions on this cause (closes this dialog,
     // the wrapper opens the shared action UI)
-    if (editing && existing && this.onManageActions) {
+    if (existing && this.onManageActions) {
       const n = this.getActionBadge ? this.getActionBadge(existing.id) : 0;
       // when capture is disabled, only offer the affordance if there are
       // existing actions to view — otherwise hide it entirely
       if (!this.disableActions || n > 0) {
-        const act = this.button(
-          n > 0 ? `Actions (${n})…` : "＋ Raise action…",
-          "fb-btn",
-          () => {
-            keep(); // what was typed goes with it (2026-12-31)
-            this.onManageActions!(existing.id);
-          }
-        );
-        act.style.marginTop = "10px";
+        const act = this.button(n > 0 ? `Actions (${n})…` : "＋ Raise action…", "ltk-btn ltk-btn-secondary", () => {
+          keep(); // what was typed goes with it (2026-12-31)
+          this.onManageActions!(existing.id);
+        });
         card.appendChild(helpName("tool.fishbone.edit.action", act));
       }
     }
-
-    const footer = document.createElement("div");
-    footer.className = "fb-dialog-footer";
-
-    if (editing && existing) {
-      const del = this.button("Delete", "fb-btn fb-btn-danger", () => {
-        this.model.causes = this.model.causes.filter((c) => c.id !== existing.id);
-        this.closeDialog(overlay);
-        this.commit();
-        this.onDeleted?.(existing.id);
-      });
-      del.classList.add("fb-footer-left");
-      footer.appendChild(del);
-    }
-
-    const cancel = this.button("Cancel", "fb-btn", () => this.closeDialog(overlay));
-    const keep = () => {
-      const votes = Math.max(0, Math.round(parseInt(voteInput.value, 10) || 0));
-      const text = ta.value.trim().slice(0, MAX_CAUSE_CHARS);
-      if (editing && existing) {
-        existing.text = text;
-        existing.votes = votes;
-        existing.status = selectedStatus;
-        existing.category = category;
-      } else {
-        this.model.causes.push({
-          id: newId(),
-          category,
-          text,
-          votes,
-          status: selectedStatus,
-        });
-      }
-      this.closeDialog(overlay);
-      this.commit();
-    };
-    const save = this.button("Save", "fb-btn fb-btn-primary", keep);
-    footer.appendChild(cancel);
-    footer.appendChild(save);
-    card.appendChild(footer);
-
-    this.showDialog(overlay);
     ta.focus();
-  }
-
-  // ---------- dialog primitives ----------
-
-  private buildDialog(titleText: string, help?: (root: HTMLElement) => HTMLElement | null): {
-    overlay: HTMLDivElement;
-    card: HTMLDivElement;
-  } {
-    const overlay = document.createElement("div");
-    overlay.className = "fb-overlay";
-    overlay.addEventListener("click", (e) => {
-      if (e.target === overlay) this.closeDialog(overlay);
-    });
-
-    const card = document.createElement("div");
-    card.className = "fb-dialog";
-
-    const title = document.createElement("div");
-    title.className = "fb-dialog-title";
-    title.textContent = titleText;
-    const q = help?.(card) ?? null;
-    if (q !== null) {
-      // a popup with help: its title, then the "?"
-      const row = document.createElement("div");
-      row.className = "fb-dialog-titlerow";
-      row.append(title, q);
-      card.appendChild(row);
-    } else card.appendChild(title);
-
-    overlay.appendChild(card);
-    return { overlay, card };
-  }
-
-  private showDialog(overlay: HTMLDivElement): void {
-    this.root.appendChild(overlay);
-  }
-
-  private closeDialog(overlay: HTMLDivElement): void {
-    if (overlay.parentElement) overlay.parentElement.removeChild(overlay);
   }
 
   private fieldLabel(text: string): HTMLDivElement {

@@ -10,7 +10,7 @@ import { openDialog } from "../../../shared/ui/dialog";
 import { helpName, helpPopup } from "../../../shared/ui/helpName";
 import { helpShapes } from "../help/dot";
 import BOARD_SHAPES from "../help/shapes/board.generated.json";
-import { promptConfirm, promptText } from "../prompts";
+import { guardSave, promptConfirm, promptText } from "../prompts";
 import { showLoading } from "../loading";
 import { currentViewer } from "../runtime";
 import { nowIso, todayIso } from "../../../shared/schema/id";
@@ -247,9 +247,13 @@ export function openHealthCheck(o: HealthCheckOpts): void {
             if (saveTimer !== null) clearTimeout(saveTimer);
             saveTimer = null;
             await saving;
-            await discardDraft(check);
-            dlg.close();
-            o.onChanged?.();
+            const draft = check;
+            const run = async () => {
+              await discardDraft(draft);
+              dlg.close();
+              o.onChanged?.();
+            };
+            void guardSave(`draft|${draft.rowId}`, "the draft's removal", run(), run);
           });
         });
         addBtn(discard);

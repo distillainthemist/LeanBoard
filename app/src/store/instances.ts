@@ -73,9 +73,11 @@ const withLayout = async (row: Ben_ltkboardinstances): Promise<InstanceSummary> 
   return { ...i, manifestRaw: await layoutNow(i.manifestRaw, i.boardId) };
 };
 
+/** One meeting. null = its record is gone, and nothing else: a refused read
+ *  throws. It used to come back as null too, and the card editor opened a
+ *  closed meeting's card for writing, as if there were no meeting. */
 export async function getInstance(id: string): Promise<InstanceSummary | null> {
-  const result = await Ben_ltkboardinstancesService.get(id);
-  return result.data ? withLayout(result.data) : null;
+  return readInstance(id);
 }
 
 /** A board's meetings, newest first, without their layouts. */

@@ -467,8 +467,19 @@ export function clampRating(n: number): number {
 
 // ---- rich text -------------------------------------------------------------
 
-/** Bound the envelope cost of one rich-text field. */
+/** Bound the envelope cost of one rich-text field: what is KEPT of it, its
+ *  own tags included. */
 export const RICHTEXT_MAX = 20000;
+
+/** How many characters a cleaned value is over what one field holds (0 = it
+ *  fits). The editors say so and save nothing until it fits. */
+export function richTextOver(clean: string): number {
+  return Math.max(0, clean.length - RICHTEXT_MAX);
+}
+
+/** A tag (a ">" inside its quotes does not end it), one the input broke off
+ *  in the middle of, or the words between. */
+const RT_TOKENS = /<(?:"[^"]*"|'[^']*'|[^'">])*>|<[^>]*>|<\/?[a-zA-Z][^>]*$|[^<]+/g;
 
 const RT_PLAIN_TAGS = new Set(["b", "strong", "i", "em", "u", "p", "ul", "ol", "li"]);
 /** Opening one of these swallows everything until its close. */
@@ -506,17 +517,19 @@ function escapeAttr(s: string): string {
  * from scratch with no carried attributes (links get a validated http(s)
  * href plus rel/target set here), all text entity-normalised and
  * re-escaped, script/style content swallowed whole, and a tag stack that
- * closes whatever the input left open. Runs on every WRITE and every
+ * closes whatever the input left open. It never cuts: until 2026-12-31 the
+ * input was cut to length BEFORE it was cleaned, so a page pasted from Word
+ * lost its end to Word's own styling, and nobody was told. Runs on every WRITE and every
  * RENDER — stored HTML is never trusted either. Pure by design so the
  * node vitest environment can test the policy without a DOM.
  */
 export function sanitizeRichText(html: string | null | undefined): string {
-  const input = (html ?? "").slice(0, RICHTEXT_MAX);
+  const input = html ?? "";
   let out = "";
   const stack: string[] = [];
   let skipUntil: string | null = null;
 
-  const tokens = input.match(/<[^>]*>|[^<]+/g) ?? [];
+  const tokens = input.match(RT_TOKENS) ?? [];
   for (const token of tokens) {
     if (token[0] !== "<") {
       if (skipUntil === null) out += escapeText(decodeEntities(token));

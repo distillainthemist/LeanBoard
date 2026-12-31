@@ -14,6 +14,16 @@ export interface CardRowLite {
   tileSvg: string;
 }
 
+/** The record a card is drawn from in a meeting (`instanceId`; "" = none).
+ *  A SHARED card's is the living one, always: its meeting's own row is
+ *  empty, kept for the picture taken at close, and taking that one first
+ *  drew the card blank on the board (2026-12-31). Any other card's is the
+ *  meeting's own, or the standard content where it has none yet. */
+export function documentRow<R extends Pick<CardRowLite, "cardId" | "instanceId">>(slot: ManifestSlot, instanceId: string, rows: R[]): R | undefined {
+  const of = (id: string) => rows.find((r) => r.cardId === slot.cardId && r.instanceId === id);
+  return (slotPolicy(slot) === "shared" ? undefined : of(instanceId)) ?? of("");
+}
+
 export function joinTiles(
   slots: ManifestSlot[],
   instanceId: string,

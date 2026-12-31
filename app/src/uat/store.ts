@@ -2,6 +2,7 @@
 // §2). The generated services are called directly, as the ingestion
 // store does; a refused call throws so the tab can say so.
 
+import { removeRow } from "../store/dv";
 import { Ben_ltkuatrunsService } from "../generated/services/Ben_ltkuatrunsService";
 import { Ben_ltkuatresultsService } from "../generated/services/Ben_ltkuatresultsService";
 import type { Ben_ltkuatruns } from "../generated/models/Ben_ltkuatrunsModel";
@@ -150,7 +151,7 @@ export async function recordResult(runId: string, c: { id: string; title: string
 export async function clearResult(results: UatResult[], caseId: string, testerEmail: string): Promise<void> {
   for (const r of results) {
     if (r.caseId === caseId && r.testerEmail === testerEmail.toLowerCase() && r.rowId !== "") {
-      await Ben_ltkuatresultsService.delete(r.rowId);
+      await removeRow(Ben_ltkuatresultsService, r.rowId);
     }
   }
 }

@@ -11,7 +11,7 @@ import { bumpChange, READINGS_TOPIC } from "./changes";
 import { track } from "./inflight";
 import { Ben_ltkcardseriesesService } from "../generated/services/Ben_ltkcardseriesesService";
 import { currentViewer } from "../runtime";
-import { allWhere, eq, firstWhere, odata } from "./dv";
+import { allWhere, eq, firstWhere, odata, removeRow } from "./dv";
 import {
   KeyedCell,
   latestReading,
@@ -226,10 +226,14 @@ export async function deleteSeriesAt(boardId: string, cardId: string): Promise<n
   if (boardId === "" || cardId === "") return 0;
   const rows = await allWhere(Ben_ltkcardseriesesService.getAll, `${eq("ben_boardid", boardId)} and ${eq("ben_cardid", cardId)}`, ["ben_ltkcardseriesid"]);
   const CHUNK = 10;
-  for (let i = 0; i < rows.length; i += CHUNK) {
-    await Promise.all(rows.slice(i, i + CHUNK).map((r) => Ben_ltkcardseriesesService.delete(r.ben_ltkcardseriesid)));
+  try {
+    for (let i = 0; i < rows.length; i += CHUNK) {
+      await Promise.all(rows.slice(i, i + CHUNK).map((r) => removeRow(Ben_ltkcardseriesesService, r.ben_ltkcardseriesid)));
+    }
+  } finally {
+    // some may have gone before one was refused
+    if (rows.length > 0) bumpChange(READINGS_TOPIC);
   }
-  if (rows.length > 0) bumpChange(READINGS_TOPIC);
   return rows.length;
 }
 
@@ -281,7 +285,7 @@ async function deleteCell(boardId: string, cardId: string, c: SeriesCell): Promi
     cellFilter(boardId, cardId, c),
     ["ben_ltkcardseriesid"]
   );
-  if (existing) await Ben_ltkcardseriesesService.delete(existing.ben_ltkcardseriesid);
+  if (existing) await removeRow(Ben_ltkcardseriesesService, existing.ben_ltkcardseriesid);
 }
 
 /** What waits to be written for one card, by cell: the LAST word on a

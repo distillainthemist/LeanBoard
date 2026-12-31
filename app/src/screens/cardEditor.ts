@@ -55,7 +55,7 @@ import { parseManifest, slotLinkSource, slotPolicy } from "../store/mappers";
 import { initiativeBinds } from "../store/tiles";
 import { listPeople } from "../store/people";
 import { isActionSurface, lockedCard } from "../store/policies";
-import { showLoading } from "../loading";
+import { showLoading, tryAgain } from "../loading";
 import { acquireFrame, frameKey, placeFrame } from "../embedFrames";
 import { embedReload } from "../embedReload";
 import { changeStamp, changeVersion, READINGS_TOPIC, whenWritten } from "../store/changes";
@@ -213,8 +213,18 @@ export function mountCardEditor(
       memo(`board|${boardId}`, () => getBoard(boardId)),
       isLive
         ? Promise.resolve(null)
-        : memo(`inst|${instanceGuid}`, () => getInstance(instanceGuid)),
+        : memo(`inst|${instanceGuid}`, () => getInstance(instanceGuid)).catch((err: unknown) => {
+            throw new Error(`its meeting could not be read (${err instanceof Error ? err.message : String(err)})`);
+          }),
     ]);
+    // whether a meeting is open or closed is on its record: with none, its
+    // card is never opened as if it were open
+    if (!isLive && !instance) {
+      stopLoading();
+      wrap.appendChild(el("p", "app-missing", "This meeting's record is no longer there."));
+      finish();
+      return;
+    }
     // initiative boards: the role-holders front the assignee picker,
     // like a meeting's participants (the roster stays behind the search)
     let initiativePeople: { whoId: string; who: string; role?: string }[] = [];
@@ -878,6 +888,7 @@ export function mountCardEditor(
         `The card could not load: ${err instanceof Error ? err.message : String(err)}`
       )
     );
+    wrap.appendChild(tryAgain(() => show(cardId, false)));
     finish();
   });
   };

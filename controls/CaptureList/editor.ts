@@ -16,9 +16,9 @@ import { hintFor, parsePrompts, Prompts, renderGhost, renderTitleBar } from "../
 import { renderKebab } from "../../shared/ui/menu";
 import { htmlToPng, htmlToSvg, saveSvg, SCREEN_ONLY, SnapshotScheduler } from "../../shared/export/png";
 import type { Person } from "../../shared/schema/people";
-import { CaptureColumn, CellValue, DEFAULT_COLUMNS } from "../CaptureCard/types";
+import { CaptureColumn, DEFAULT_COLUMNS } from "../CaptureCard/types";
 import { buildInlineCell, hasContent, InlineCell } from "../CaptureCard/addRow";
-import { buildCaptureField, FieldEditor, readFields, renderCaptureCellInto, wireDependentFields } from "../CaptureCard/fields";
+import { buildCaptureField, changedCells, FieldEditor, readFields, renderCaptureCellInto, wireDependentFields } from "../CaptureCard/fields";
 import { CAPTURE_CSS } from "../CaptureCard/styles";
 import { CAPTURE_LIST_CSS } from "./styles";
 import { helpName } from "../../shared/ui/helpName";
@@ -367,7 +367,7 @@ export class CaptureListEditor {
           kind: "primary" as const,
           onClick: () => {
             // a cell this card does not draw (a column since removed) is kept
-            const cells: Record<string, CellValue> = { ...entry.cells, ...readFields(fields) };
+            const cells = changedCells(entry.cells, fields);
             const over = overLength(cells);
             if (over > 0) {
               note.textContent = tooLongWords(over);

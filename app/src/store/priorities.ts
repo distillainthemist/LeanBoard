@@ -36,7 +36,7 @@ import {
   serializeSiteNames,
   withSiteName,
 } from "../priorities/model";
-import { allWhere, eq } from "./dv";
+import { allWhere, eq, removeRow } from "./dv";
 import { placed } from "./placed";
 
 // the rows sit at places: read and written through the one door
@@ -170,7 +170,7 @@ export async function saveSitePillarNames(site: string, labels: Record<string, s
 }
 
 export async function deletePillar(rowId: string): Promise<void> {
-  await Ben_ltkpillarsService.delete(rowId); // the generated delete resolves void
+  await removeRow(Ben_ltkpillarsService, rowId); // the generated delete resolves void
 }
 
 // ---- the cascade (priorities + assignments) --------------------------------
@@ -431,7 +431,7 @@ export async function decideAssignment(
 }
 
 export async function deleteAssignment(rowId: string): Promise<void> {
-  await Ben_ltkpriorityassignmentsService.delete(rowId);
+  await removeRow(Ben_ltkpriorityassignmentsService, rowId);
 }
 
 /** `child` is leaving its parent (unlinked, re-parented or deleted): the
@@ -475,7 +475,7 @@ export async function deletePriority(p: Priority, data: CascadeData): Promise<vo
     child.parentId = "";
     await savePriority(child, data);
   }
-  if (p.rowId) await Ben_ltkprioritiesService.delete(p.rowId);
+  if (p.rowId) await removeRow(Ben_ltkprioritiesService, p.rowId);
   // its attachments go with it (2026-12-13, report 1) — after the row,
   // so a delete that is refused leaves them where they were
   await import("./attachments").then((m) => m.removeAttachmentsOf({ kind: "priority", id: p.id })).catch(() => 0);

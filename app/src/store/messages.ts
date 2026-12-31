@@ -14,7 +14,7 @@ import type { Ben_ltkmessages } from "../generated/models/Ben_ltkmessagesModel";
 import { nowIso } from "../../../shared/schema/id";
 import { OrgRef, orgKey, orgRef } from "../../../shared/schema/orgAddress";
 import { cleanDetails, cleanLine, dayOf, Message, messageErrors, parseMessageData, serializeMessageData, Who } from "../messages/model";
-import { allWhere, eq } from "./dv";
+import { allWhere, eq, removeRow } from "./dv";
 import { memoRead, writing } from "./changes";
 import { placed } from "./placed";
 
@@ -136,5 +136,5 @@ export async function deleteMessage(m: Message): Promise<void> {
   const [{ removeAttachmentsOf }, { removeMarksOf }] = await Promise.all([import("./attachments"), import("./messageMarks")]);
   await removeAttachmentsOf({ kind: "message", id: m.rowId });
   await removeMarksOf(m.rowId);
-  await writing(MESSAGES_TOPIC, Ben_ltkmessagesService.delete(m.rowId));
+  await writing(MESSAGES_TOPIC, removeRow(Ben_ltkmessagesService, m.rowId));
 }

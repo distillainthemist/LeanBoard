@@ -16,7 +16,7 @@ export { sameData } from "./store/marks";
 /** What stands over a screen, or holds words not yet saved: a repaint
  *  under it would take it away. */
 export const HELD_OPEN =
-  ".app-modal-overlay, .ltk-dialog-overlay, .app-cp-menu, .app-cp-scrim, .app-cp-walk-fixed, .app-adm, .app-docs-tasksscrim, .app-docs-overlay, .app-docs-scrim, .app-docs-filterpop, .app-docs-fpop, .app-docs-searchpop, .ltk-undo-line, .app-notsaved, .app-help-layer, .ltk-kebab-menu[style*=\"block\"], .ltk-info-pop[style*=\"block\"]";
+  ".app-modal-overlay, .ltk-dialog-overlay, .app-cp-menu, .app-cp-scrim, .app-cp-walk-fixed, .app-adm, .app-docs-tasksscrim, .app-docs-overlay, .app-docs-scrim, .app-docs-filterpop, .app-docs-fpop, .app-docs-searchpop, .ltk-undo-line, .app-notsaved, .app-help-layer, .ltk-cv-toolong, .ltk-kebab-menu[style*=\"block\"], .ltk-info-pop[style*=\"block\"]";
 
 /** The person is in the middle of something on the page. */
 export function personIsBusy(root: Node): boolean {
