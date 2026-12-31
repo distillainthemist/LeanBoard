@@ -71,7 +71,7 @@ only. All four reviewers have reported: 51 faults and some smaller points.
 | C11 | Links card: a half-filled link form is emptied by a repaint | run |
 | C12 | A refused delete of a mark counts as saved; the mark comes back | code |
 
-Proposed order, put to Ben 2026-12-31. FIRST (35: loses or spoils work,
+Order AGREED (Ben, 2026-12-31: "Fix the 35"). FIRST (35: loses or spoils work,
 publishes the wrong thing, or hides a refusal): H1 to H5; D1, D2, D3, D5,
 D8, D9; S1 to S11 and S16; M3, M5, M6, M8, M9; C1 to C4, C7, C10, C12.
 SECOND (16: rarer, or needs a decision of Ben's): D4, D6, D7; S12 to S15,
