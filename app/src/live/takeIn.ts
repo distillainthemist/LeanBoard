@@ -5,7 +5,8 @@
 
 import type { LtkAction } from "../../../shared/schema/actions";
 import type { CardScreen } from "../cardRegistry";
-import { keepScroll, personIsBusy, sameData, watchPresses } from "../keepFresh";
+import { keepScroll, personIsBusy, sameData } from "../keepFresh";
+import { watchPresses } from "../press";
 import type { OpenCard } from "../store/openCard";
 
 export interface TakeInOptions {

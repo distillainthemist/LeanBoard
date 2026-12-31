@@ -637,8 +637,8 @@ persona: superadmin
 modules: improvement/templateWizard.ts improvement/vdt/settingsTab.ts screens/settings.ts
 preconditions: a template; a site with two value drivers
 steps:
-1. Edit the template and change its name only. Press Home, then Cancel. Press the browser's Back, then Cancel. Press Discard in the bar.
+1. Edit the template, change its name only and, with the cursor still in the name, press ✕ once. Press Cancel. Press Home, then Cancel. Press the browser's Back, then Cancel. Press Discard in the bar.
 2. Change the name again and press Save now. Press Home.
 3. Settings → Value drivers, on a window about 1,200 wide, at a site whose tree is wider than that. Press a driver. Change its definition, then press another driver, an arrow, the Site box and another tab, with Cancel each time.
 4. Press another driver and choose "Save changes". Go back to the first.
-expected: step 1 the bar shows as soon as the name differs, each way out asks, and Discard puts the name back; step 2 it is saved and Home opens with no question; step 3 the driver's fields stand beside the tree, which scrolls in its own box; each way out asks, and the words are still there after Cancel; step 4 the other driver opens, and the first has the new definition
+expected: step 1 the first press of ✕ asks, and the bar shows; each way out asks, and Discard puts the name back; step 2 it is saved and Home opens with no question; step 3 the driver's fields stand beside the tree, which scrolls in its own box; each way out asks, and the words are still there after Cancel; step 4 the other driver opens, and the first has the new definition

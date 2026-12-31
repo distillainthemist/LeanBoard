@@ -5,6 +5,7 @@
 // returns to Settings → Rituals. Edit mode tracks unsaved changes with
 // the same amber bar + save/discard guard as Settings.
 
+import { afterPress, watchPresses } from "../press";
 import { MeetingWizardView } from "../../../controls/MeetingWizard/editor";
 import {
   parseWizardDraft,
@@ -127,10 +128,12 @@ export function mountWizard(parent: HTMLElement, editBoardId = ""): () => void {
     const saveNowBtn = el("button", "app-btn app-btn-primary", "Save now") as HTMLButtonElement;
     saveBar.append(saveMsg, el("span", "app-bar-gap"), discardBtn, saveNowBtn);
     parent.insertBefore(saveBar, host);
-    const paintBar = () => {
+    watchPresses();
+    const showBar = () => {
       // before the board exists nothing is saved yet — a bar would lie
       saveBar.classList.toggle("app-save-bar-on", dirty && boardId !== "");
     };
+    const paintBar = () => afterPress(showBar);
     const markDirty = () => {
       if (!dirty) {
         dirty = true;

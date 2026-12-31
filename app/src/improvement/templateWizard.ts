@@ -16,6 +16,7 @@ import { appTheme, editorHost } from "../cardHost";
 import { showLoading } from "../loading";
 import { currentViewer, detectHost } from "../runtime";
 import { savedPress } from "../savedPress";
+import { afterPress, watchPresses } from "../press";
 import { confirmRemoval, guardSave, promptConfirm, promptText, promptUnsaved } from "../prompts";
 import { listPeople, viewerPerson } from "../store/people";
 import { archivedSites, companies, improvementSettingsJson, improvementSettingsNow, orgJson, saveImprovementSettingsJson, siteCompanies } from "../store/config";
@@ -185,10 +186,12 @@ export function mountTemplateWizard(parent: HTMLElement, templateId: string): ()
     const saveBtn = el("button", "app-btn app-btn-primary", "Save now") as HTMLButtonElement;
     saveBar.append(saveMsg, el("span", "app-bar-gap"), discardBtn, saveBtn);
     parent.insertBefore(saveBar, host);
+    watchPresses();
+    const showSaveBar = () => void saveBar.classList.toggle("app-save-bar-on", dirty());
     const mark = () => {
       saveMsg.textContent = "You have unsaved changes.";
       saveMsg.classList.remove("app-save-bar-failed");
-      saveBar.classList.toggle("app-save-bar-on", dirty());
+      afterPress(showSaveBar);
     };
     /** Save it, or say in the bar why it was not. */
     const trySave = async (): Promise<boolean> => {

@@ -11,10 +11,10 @@ vi.hoisted(() => {
 vi.mock("@microsoft/power-apps/data", () => import("../../harness/dataverseStub"));
 vi.mock("../runtime", () => ({ currentViewer: () => ({ objectId: "u1", name: "One" }) }));
 const busy = vi.hoisted(() => ({ now: false }));
+vi.mock("../press", () => ({ watchPresses: () => undefined }));
 vi.mock("../keepFresh", async () => ({
   personIsBusy: () => busy.now,
   keepScroll: (_: unknown, paint: () => void) => paint(),
-  watchPresses: () => undefined,
   sameData: (await import("../store/marks")).sameData,
 }));
 import type { LtkAction } from "../../../shared/schema/actions";

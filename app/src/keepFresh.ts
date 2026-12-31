@@ -7,6 +7,7 @@
 // where it was. There is no spinner and nothing is emptied first.
 
 import { comeBack } from "./actions/comeBack";
+import { isPressing, watchPresses } from "./press";
 import { bumpChange, changeStamp, onTabFronted, writesTravelling } from "./store/changes";
 import { Marks, marksAtLoad, movedOf } from "./store/marks";
 import { lookAtTables, TableKey, topicsOf } from "./store/whatChanged";
@@ -20,20 +21,9 @@ export const HELD_OPEN =
 
 /** The person is in the middle of something on the page. */
 export function personIsBusy(root: Node): boolean {
-  if (pressing || document.querySelector(HELD_OPEN) !== null) return true;
+  if (isPressing() || document.querySelector(HELD_OPEN) !== null) return true;
   const at = document.activeElement;
   return at !== null && root.contains(at) && at.matches("textarea, select, [contenteditable=true], input:not([type=checkbox]):not([type=radio])");
-}
-
-// a button held down is a drag, a selection or a press half made
-let pressing = false;
-let watching = false;
-export function watchPresses(): void {
-  if (watching) return;
-  watching = true;
-  document.addEventListener("pointerdown", () => (pressing = true), true);
-  for (const e of ["pointerup", "pointercancel", "dragend"]) document.addEventListener(e, () => (pressing = false), true);
-  window.addEventListener("blur", () => (pressing = false));
 }
 
 /** Paint, and leave every box scrolled where it was. */

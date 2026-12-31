@@ -20,6 +20,7 @@ import { helpShapes } from "../help/dot";
 import { helpName, helpNone, helpSurface } from "../help/help";
 import setShapes from "../help/shapes/set.generated.json";
 import { settingsSection } from "../settingsSection";
+import { afterPress, watchPresses } from "../press";
 import { mountSectionStrip } from "../settingsStrip";
 import { isPhoneWindow } from "../phone";
 import { copyText } from "../../../shared/ui/clipboard";
@@ -297,10 +298,12 @@ export function mountSettings(parent: HTMLElement, initialTab = ""): () => void 
       })();
     });
 
+    watchPresses();
+    const showSaveBar = () => void saveBar.classList.toggle("app-save-bar-on", dirty);
     const paintSaveBar = () => {
       saveMsg.textContent = "You have unsaved changes.";
       saveMsg.classList.remove("app-save-bar-failed");
-      saveBar.classList.toggle("app-save-bar-on", dirty);
+      afterPress(showSaveBar);
       for (const btn of Array.from(tabsBar.querySelectorAll("button"))) {
         btn.classList.toggle(
           "app-settings-tab-dirty",
