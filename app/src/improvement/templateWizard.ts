@@ -16,10 +16,12 @@ import { appTheme, editorHost } from "../cardHost";
 import { showLoading } from "../loading";
 import { currentViewer, detectHost } from "../runtime";
 import { savedPress } from "../savedPress";
-import { confirmRemoval, guardSave, promptConfirm, promptText } from "../prompts";
+import { confirmRemoval, guardSave, promptConfirm, promptText, promptUnsaved } from "../prompts";
 import { listPeople, viewerPerson } from "../store/people";
 import { archivedSites, companies, improvementSettingsJson, improvementSettingsNow, orgJson, saveImprovementSettingsJson, siteCompanies } from "../store/config";
-import { getBoard, saveManifest } from "../store/boards";
+import { getBoard } from "../store/boards";
+import { setLeaveGuard } from "../navGuard";
+import type { DesignerLink } from "../screens/composer";
 import { parseManifest } from "../store/mappers";
 import { deleteTemplate, ensureTemplateBoard, getTemplate, listTemplates, saveTemplate } from "../store/templates";
 import { listInitiatives } from "../store/initiatives";
@@ -170,18 +172,64 @@ export function mountTemplateWizard(parent: HTMLElement, templateId: string): ()
     // the initiatives running on this template (issue 30, 2026-10-18
     // round: a placeholder zero said "no initiatives" for every template)
     const usage = (await listInitiatives().catch(() => [])).filter((i) => i.templateId === t.id && i.status === "active").length;
-    let dirty = false;
+    // a new template starts on the first configured method
+    if (t.method === "" && imp.methods.length > 0) t.method = imp.methods[0];
+
+    // ---- unsaved changes: the settings' own bar, and the question at any
+    // way out (2026-12-31: only the ✕ asked, and not about the name) ----
+    let saved = JSON.stringify(t);
+    const dirty = (): boolean => JSON.stringify(t) !== saved;
+    const saveBar = el("div", "app-save-bar");
+    const saveMsg = el("span", "app-save-bar-msg");
+    const discardBtn = el("button", "app-btn", "Discard") as HTMLButtonElement;
+    const saveBtn = el("button", "app-btn app-btn-primary", "Save now") as HTMLButtonElement;
+    saveBar.append(saveMsg, el("span", "app-bar-gap"), discardBtn, saveBtn);
+    parent.insertBefore(saveBar, host);
     const mark = () => {
-      dirty = true;
+      saveMsg.textContent = "You have unsaved changes.";
+      saveMsg.classList.remove("app-save-bar-failed");
+      saveBar.classList.toggle("app-save-bar-on", dirty());
     };
+    /** Save it, or say in the bar why it was not. */
+    const trySave = async (): Promise<boolean> => {
+      let why = validateTemplate(t)[0] ?? "";
+      if (why !== "") shell.goTo("review"); // which lists all of it, with links
+      else {
+        const text = JSON.stringify(t);
+        saveBtn.disabled = true;
+        try {
+          await saveTemplate(t);
+          saved = text;
+          mark();
+          return true;
+        } catch (e) {
+          console.warn("template not saved", e);
+          why = e instanceof Error ? e.message : String(e);
+        } finally {
+          saveBtn.disabled = false;
+        }
+      }
+      saveMsg.textContent = `Not saved. ${why}${/[.!?]$/.test(why) ? "" : "."}`;
+      saveMsg.classList.add("app-save-bar-failed");
+      saveBar.classList.add("app-save-bar-on");
+      return false;
+    };
+    saveBtn.addEventListener("click", () => void trySave());
+    discardBtn.addEventListener("click", () => {
+      Object.assign(t, JSON.parse(saved) as InitiativeTemplate);
+      mark();
+      shell.refresh();
+    });
 
     // ---- step 1: Basics ------------------------------------------------------------
     const basics = (form: HTMLElement) => {
-      form.appendChild(row("Name", textInput(t.name, (v) => (t.name = v), "e.g. A3 problem solving"), "How it reads in the template picker."));
+      form.appendChild(row("Name", textInput(t.name, (v) => {
+        t.name = v;
+        mark();
+      }, "e.g. A3 problem solving"), "How it reads in the template picker."));
       // the method list is app configuration (Settings → Improvement → Methods);
-      // a new template starts on the first configured method — a method
-      // since removed from Settings stays offered only on templates that use it
-      if (t.method === "" && imp.methods.length > 0) t.method = imp.methods[0];
+      // a method since removed from Settings stays offered only on templates
+      // that use it
       const methodOpts = [...imp.methods, ...(imp.methods.includes(t.method) || t.method === "" ? [] : [t.method])].map((m) => ({ value: m, label: m }));
       const methodSel = selectInput(t.method || methodOpts[0]?.value || "", methodOpts, (v) => {
         {
@@ -387,12 +435,14 @@ export function mountTemplateWizard(parent: HTMLElement, templateId: string): ()
     };
 
     let slotCountByStage: Record<string, number> = {};
+    /** The designer and the pane beside it, one layout between them. */
+    const board: DesignerLink = { changed: () => void refreshSlotCounts().then(() => (paneBox ? paintSlotsInto(paneBox) : undefined)) };
+    let paneBox: HTMLElement | null = null;
     const refreshSlotCounts = async () => {
       slotCountByStage = {};
       if (t.boardId === "") return;
-      const b = await getBoard(t.boardId);
-      if (!b) return;
-      for (const slot of parseManifest(b.manifestRaw).slots) {
+      const slots = board.manifest?.slots ?? parseManifest((await getBoard(t.boardId))?.manifestRaw ?? "").slots;
+      for (const slot of slots) {
         const f = slotFlags(slot.settings);
         slotCountByStage[f.stage] = (slotCountByStage[f.stage] ?? 0) + 1;
       }
@@ -673,6 +723,7 @@ export function mountTemplateWizard(parent: HTMLElement, templateId: string): ()
       split.appendChild(pane);
       const slotsBox = el("div", "app-tw-slots");
       pane.appendChild(slotsBox);
+      paneBox = slotsBox;
       if (designerDiv) {
         designerCol.appendChild(designerDiv);
       } else {
@@ -688,14 +739,23 @@ export function mountTemplateWizard(parent: HTMLElement, templateId: string): ()
             }
             const note = el("div", "app-board-note", "Creating the template board…");
             designerDiv!.appendChild(note);
-            t.boardId = await ensureTemplateBoard(t);
-            await saveTemplate(t); // the board id must survive an abandoned wizard
+            try {
+              const boardId = await ensureTemplateBoard(t);
+              await saveTemplate({ ...t, boardId }); // the board id must survive an abandoned wizard
+              t.boardId = boardId;
+              saved = JSON.stringify(t);
+              mark();
+            } catch (e) {
+              note.textContent = `The template board could not be made: ${e instanceof Error ? e.message : String(e)}. Go to another step and come back to try again.`;
+              designerDiv = null; // built afresh at the next visit
+              return;
+            }
             note.remove();
           }
           const stop = showLoading(designerDiv!);
           try {
             const { mountDesigner } = await import("../screens/composer");
-            designerCleanup = await mountDesigner(designerDiv!, t.boardId);
+            designerCleanup = await mountDesigner(designerDiv!, t.boardId, board);
           } finally {
             stop();
           }
@@ -707,45 +767,40 @@ export function mountTemplateWizard(parent: HTMLElement, templateId: string): ()
     };
 
     function paintSlotsInto(slotsBox: HTMLElement) {
-      void (async () => {
-        clear(slotsBox);
-        if (t.boardId === "") return;
-        const b = await getBoard(t.boardId);
-        if (!b) return;
-        const manifest = parseManifest(b.manifestRaw);
-        if (manifest.slots.length === 0) {
-          slotsBox.appendChild(el("div", "ltk-mw-help", "The board is empty — add cards above."));
-          return;
-        }
-        const stageOpts = [{ value: "", label: "Every stage" }, ...t.stages.map((st) => ({ value: st.id, label: st.name || st.id }))];
-        const keepCards = () => guardSave(`layout|${b.id}`, "this template's cards", saveManifest(b.id, manifest), () => saveManifest(b.id, manifest));
-        for (const slot of manifest.slots) {
-          const f = slotFlags(slot.settings);
-          const cardBox = el("div", "app-tw-slotcard");
-          cardBox.appendChild(el("div", "app-tw-slotcard-title", slot.title || cardLabel(slot.cardType)));
-          cardBox.appendChild(el("div", "ltk-mw-help", cardLabel(slot.cardType)));
-          cardBox.appendChild(
-            selectInput(f.stage, stageOpts, (v) => {
-              slot.settings = withSlotFlags(slot.settings, { ...slotFlags(slot.settings), stage: v });
-              void keepCards().then((ok) => (ok ? refreshSlotCounts() : undefined));
-            })
-          );
-          const isCharter = slot.cardType === "CanvasCard" && manifest.slots.filter((x) => x.cardType === "CanvasCard").indexOf(slot) === 0;
-          const md = el("div", "app-tw-inline");
-          const mdLabel = el("span", "ltk-mw-help", isCharter ? "charter — always" : f.mandatory ? "undeletable" : "optional");
-          md.append(
-            toggle(f.mandatory || isCharter, (v) => {
-              slot.settings = withSlotFlags(slot.settings, { ...slotFlags(slot.settings), mandatory: v });
-              if (!isCharter) mdLabel.textContent = v ? "undeletable" : "optional";
-              void keepCards();
-            }, isCharter ? "The charter is always mandatory" : ""),
-            mdLabel
-          );
-          if (isCharter) (md.firstChild as HTMLButtonElement).disabled = true;
-          cardBox.appendChild(md);
-          slotsBox.appendChild(cardBox);
-        }
-      })();
+      clear(slotsBox);
+      const manifest = board.manifest;
+      if (!manifest) return; // the designer is still reading the board
+      if (manifest.slots.length === 0) {
+        slotsBox.appendChild(el("div", "ltk-mw-help", "The board is empty — add cards above."));
+        return;
+      }
+      const stageOpts = [{ value: "", label: "Every stage" }, ...t.stages.map((st) => ({ value: st.id, label: st.name || st.id }))];
+      for (const slot of manifest.slots) {
+        const f = slotFlags(slot.settings);
+        const cardBox = el("div", "app-tw-slotcard");
+        cardBox.appendChild(el("div", "app-tw-slotcard-title", slot.title || cardLabel(slot.cardType)));
+        cardBox.appendChild(el("div", "ltk-mw-help", cardLabel(slot.cardType)));
+        cardBox.appendChild(
+          selectInput(f.stage, stageOpts, (v) => {
+            slot.settings = withSlotFlags(slot.settings, { ...slotFlags(slot.settings), stage: v });
+            void board.save!().then(refreshSlotCounts);
+          })
+        );
+        const isCharter = slot.cardType === "CanvasCard" && manifest.slots.filter((x) => x.cardType === "CanvasCard").indexOf(slot) === 0;
+        const md = el("div", "app-tw-inline");
+        const mdLabel = el("span", "ltk-mw-help", isCharter ? "charter — always" : f.mandatory ? "undeletable" : "optional");
+        md.append(
+          toggle(f.mandatory || isCharter, (v) => {
+            slot.settings = withSlotFlags(slot.settings, { ...slotFlags(slot.settings), mandatory: v });
+            if (!isCharter) mdLabel.textContent = v ? "undeletable" : "optional";
+            void board.save!();
+          }, isCharter ? "The charter is always mandatory" : ""),
+          mdLabel
+        );
+        if (isCharter) (md.firstChild as HTMLButtonElement).disabled = true;
+        cardBox.appendChild(md);
+        slotsBox.appendChild(cardBox);
+      }
     }
 
     // ---- step 7: Review ----------------------------------------------------------------
@@ -808,31 +863,29 @@ export function mountTemplateWizard(parent: HTMLElement, templateId: string): ()
       ],
       finalLabel: isNew ? "Create template" : "Save template",
       onFinal: () => {
-        void (async () => {
-          const errs = validateTemplate(t);
-          if (errs.length > 0) {
-            shell.goTo("review"); // the review lists what is unresolved, with links
-            return;
-          }
-          await saveTemplate(t);
-          dirty = false;
-          window.location.hash = "#/settings/improvement";
-        })();
+        void trySave().then((ok) => {
+          if (ok) window.location.hash = "#/settings/improvement";
+        });
       },
     });
     cleanups.push(() => shell.destroy());
     cleanups.push(() => designerCleanup?.());
 
-    // leave guard
-    cancel.addEventListener("click", (e) => {
-      if (!dirty) return;
-      e.preventDefault();
-      void promptConfirm({ title: "Discard changes?", note: "The template edits made here will be lost.", confirmLabel: "Discard", danger: true }).then((yes) => {
-        if (yes) {
-          dirty = false;
-          window.location.hash = "#/settings/improvement";
-        }
-      });
+    // leaving by any road (✕, the top bar, the browser's Back) asks
+    setLeaveGuard(async () => {
+      (document.activeElement as HTMLElement | null)?.blur(); // a box still being typed in counts
+      if (!dirty()) return true;
+      const choice = await promptUnsaved();
+      return choice === "discard" || (choice === "save" && (await trySave()));
+    });
+    const onBeforeUnload = (e: BeforeUnloadEvent) => {
+      if (dirty()) e.preventDefault();
+    };
+    window.addEventListener("beforeunload", onBeforeUnload);
+    cleanups.push(() => {
+      setLeaveGuard(null);
+      window.removeEventListener("beforeunload", onBeforeUnload);
+      saveBar.remove();
     });
   })().catch((err) => {
     stopLoading();

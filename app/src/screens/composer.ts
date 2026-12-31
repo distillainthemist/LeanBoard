@@ -44,8 +44,23 @@ import {
 // help callouts: the dot on Help needs to know this screen and its popups
 helpShapes(DESIGN_SHAPES);
 
+/** What a host beside the designer works on with it: the template wizard's
+ *  "Stage & mandatory" pane. ONE layout, the designer's own: each held a
+ *  copy and saved it whole until 2026-12-31, so a stage chosen in the pane
+ *  took a card just added off the board, and a card moved took the stages
+ *  away. The host makes the object with `changed`; the designer fills in
+ *  the rest when it has read the board. */
+export interface DesignerLink {
+  /** The designer has changed the layout: draw what shows it again. */
+  changed: () => void;
+  manifest?: BoardManifest;
+  /** Save the layout after the host changed a card's settings in it. */
+  save?: () => Promise<boolean>;
+}
+
 /** What the composer edits and where its changes go. */
 interface ComposerTarget {
+  link?: DesignerLink;
   title: string;
   manifest: BoardManifest;
   doneHref: string;
@@ -118,7 +133,8 @@ export function mountComposer(
  */
 export async function mountDesigner(
   host: HTMLElement,
-  boardId: string
+  boardId: string,
+  link?: DesignerLink
 ): Promise<() => void> {
   const cleanups: Array<() => void> = [];
   const board = await getBoard(boardId);
@@ -131,6 +147,7 @@ export async function mountDesigner(
     board,
     {
       title: "",
+      link,
       manifest: parseManifest(board.manifestRaw),
       doneHref: "",
       persist: (m) => saveManifest(board.id, m),
@@ -328,7 +345,7 @@ async function renderComposer(
   // Every save of it goes through `keep`: "saved" is written over an answer
   // from Dataverse, never over a hope, and a refusal puts up the "Not
   // saved" bar with its Try again (2026-12-29).
-  const keep = async (done: string): Promise<boolean> => {
+  const keep = async (done: string, byHost = false): Promise<boolean> => {
     const ok = await guardSave(
       `layout|${target.instanceGuid ?? board.id}`,
       `the board of “${board.name}”`,
@@ -339,8 +356,10 @@ async function renderComposer(
         })
     );
     status.textContent = ok ? `${done} ${new Date().toLocaleTimeString()}` : "not saved";
+    if (!byHost) target.link?.changed();
     return ok;
   };
+  if (target.link) Object.assign(target.link, { manifest, save: () => keep("saved", true) });
   const save = () => void keep("saved");
 
   // ---- the grid (edit mode) ----

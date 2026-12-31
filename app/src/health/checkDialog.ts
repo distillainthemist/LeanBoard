@@ -10,7 +10,8 @@ import { openDialog } from "../../../shared/ui/dialog";
 import { helpName, helpPopup } from "../../../shared/ui/helpName";
 import { helpShapes } from "../help/dot";
 import BOARD_SHAPES from "../help/shapes/board.generated.json";
-import { promptConfirm, promptText } from "../prompts";
+import { guardSave, promptConfirm, promptText } from "../prompts";
+import { checkSaver } from "./checkSaver";
 import { showLoading } from "../loading";
 import { currentViewer } from "../runtime";
 import { nowIso, todayIso } from "../../../shared/schema/id";
@@ -111,18 +112,37 @@ export function openHealthCheck(o: HealthCheckOpts): void {
   let betterIf = "";
   let date = todayIso();
   let viewing: HealthCheck | null = null; // a past check opened from the trend
-  let dirty = false;
   let saveTimer: ReturnType<typeof setTimeout> | null = null;
-  let saving: Promise<unknown> = Promise.resolve();
   const status = el("div", "app-docs-addstatus app-hc-status");
+  const say = (words: string, wrong = false) => {
+    status.textContent = words;
+    status.classList.toggle("app-docs-addstatus-warn", wrong);
+  };
+  const saver = checkSaver(
+    async (submit) => {
+      // whatever is being looked at: a past check opened a moment after an
+      // answer used to leave that answer unsaved
+      if (check === null || !o.mayRun || !editable(check, nowIso())) return;
+      check = await saveCheck(check, { answers, wentWell, betterIf, date, submit });
+      all = all.map((x) => (x.rowId === check!.rowId ? check! : x));
+    },
+    () => (saver.why() !== "" ? say(`Not saved: ${saver.why()}`, true) : status.classList.contains("app-docs-addstatus-warn") ? say("") : undefined)
+  );
+  /** Void, Restore, Discard: refused, it is said, and the check stays as
+   *  it is on the screen. */
+  const keep = (what: string, write: () => Promise<unknown>, then: () => unknown): Promise<boolean> => {
+    const put = () => write().then(then);
+    return guardSave(`health|${what}`, what, put(), put, true);
+  };
 
   const close = async () => {
     if (saveTimer !== null) {
       clearTimeout(saveTimer);
       saveTimer = null;
-      await flush();
     }
-    await saving;
+    // pressed again after a refusal, it tries again
+    if (saver.unsaved()) await flush();
+    if (saver.unsaved() && !(await promptConfirm({ title: "Close without saving?", note: `Your last answers are not saved: ${saver.why()}\n\nIf you close, they are lost. Go back to keep them on the screen and try again.`, confirmLabel: "Close and lose them", danger: true }))) return;
     dlg.close();
     o.onChanged?.();
   };
@@ -130,23 +150,9 @@ export function openHealthCheck(o: HealthCheckOpts): void {
   const canEdit = (): boolean => check !== null && viewing === null && o.mayRun && editable(check, nowIso());
 
   /** Write the draft / the edit (debounced on answer; at once on submit). */
-  const flush = async (submit = false) => {
-    if (check === null || !canEdit()) return;
-    const c = check;
-    saving = saving.then(async () => {
-      try {
-        check = await saveCheck(c, { answers, wentWell, betterIf, date, submit });
-        dirty = false;
-        all = all.map((x) => (x.rowId === check!.rowId ? check! : x));
-      } catch (e) {
-        status.textContent = `Could not save: ${(e as Error).message}`;
-        status.classList.add("app-docs-addstatus-warn");
-      }
-    });
-    await saving;
-  };
+  const flush = (submit = false): Promise<boolean> => saver.run(submit);
   const scheduleSave = () => {
-    dirty = true;
+    saver.touch();
     if (saveTimer !== null) clearTimeout(saveTimer);
     saveTimer = setTimeout(() => {
       saveTimer = null;
@@ -231,7 +237,8 @@ export function openHealthCheck(o: HealthCheckOpts): void {
       if (o.isAdmin && viewing.status === "void") {
         const u = btn("Restore");
         u.addEventListener("click", () => {
-          void unvoidCheck(viewing!).then(() => load());
+          const c = viewing!;
+          void keep("restoring the health check", () => unvoidCheck(c), load);
         });
         addBtn(u);
       }
@@ -246,10 +253,11 @@ export function openHealthCheck(o: HealthCheckOpts): void {
             if (!ok || check === null) return;
             if (saveTimer !== null) clearTimeout(saveTimer);
             saveTimer = null;
-            await saving;
-            await discardDraft(check);
-            dlg.close();
-            o.onChanged?.();
+            const c = check;
+            await keep("discarding the draft", () => discardDraft(c), () => {
+              dlg.close();
+              o.onChanged?.();
+            });
           });
         });
         addBtn(discard);
@@ -266,14 +274,14 @@ export function openHealthCheck(o: HealthCheckOpts): void {
       addBtn(reset);
       const s = scoreFor(check.criteria, answers);
       const submit = helpName("board.health.submit", btn(check.status === "draft" ? "Submit" : "Save changes", "app-btn app-btn-primary"));
-      submit.disabled = s.remaining > 0 || (check.status === "submitted" && !dirty);
+      submit.disabled = s.remaining > 0 || (check.status === "submitted" && !saver.unsaved());
       submit.title = s.remaining > 0 ? `${s.remaining} question${s.remaining === 1 ? "" : "s"} still to answer` : "";
       submit.addEventListener("click", () => {
         void (async () => {
           if (saveTimer !== null) clearTimeout(saveTimer);
           saveTimer = null;
-          await flush(true);
-          status.textContent = check?.status === "submitted" ? `Submitted — ${scoreText(scoreFor(check.criteria, answers))} of 5.` : "";
+          if (!(await flush(true))) return paint();
+          say(`Submitted — ${scoreText(scoreFor(check!.criteria, answers))} of 5.`);
           paint();
         })();
       });
@@ -288,10 +296,11 @@ export function openHealthCheck(o: HealthCheckOpts): void {
   const doVoid = async (c: HealthCheck) => {
     const reason = await promptText({ title: `Void the check of ${dayLabel(c.date)}?`, note: "It stays on record, marked void, and leaves the trend. Why?", required: "A reason is needed.", confirmLabel: "Void" });
     if (reason === null) return;
-    await voidCheck(c, reason);
-    viewing = null;
-    check = null;
-    await load();
+    await keep("voiding the health check", () => voidCheck(c, reason), () => {
+      viewing = null;
+      check = null;
+      return load();
+    });
   };
 
   const paint = () => {
@@ -520,11 +529,12 @@ export function openHealthCheck(o: HealthCheckOpts): void {
             people,
             isNew: true,
             onCommit: (saved) => {
-              void (async () => {
+              const put = async () => {
                 await upsertActions([saved], o.actionBoardId);
                 window.dispatchEvent(new CustomEvent(ACTIONS_CHANGED_EVENT));
                 paint();
-              })();
+              };
+              void guardSave(`action|${saved.id}`, "the action", put(), put);
             },
           });
         })();
