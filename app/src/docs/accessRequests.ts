@@ -589,7 +589,10 @@ export async function endOwnGrant(opts: {
   const rest = opts.current.filter((e) => !isSelf(e, me));
   const cannot = cannotWrite(row, opts.revEditorsInternal);
   if (cannot !== "") return `Your edit access was not ended. ${cannot}`;
-  const out = await takeCheckOut(newBracket(site, row.serverUrl), holderAsk(site, row));
+  // a refusal gives the check-out back, as every step's does: kept, the
+  // owner's Revoke was refused in turn, because the grantee held the file
+  const bracket = newBracket(site, row.serverUrl);
+  const out = await takeCheckOut(bracket, holderAsk(site, row));
   if (!out.ok) return `Your edit access was not ended (check-out refused: ${spErrorText(out.why).slice(0, 260)}) — the owner can Revoke it.`;
   const wrote = await timedSp(
     validateUpdateListItem(
@@ -608,9 +611,8 @@ export async function endOwnGrant(opts: {
   );
   const errs = validateItemErrors(wrote.data);
   if (!wrote.ok || errs.length > 0) {
-    return `Your edit access was not ended (${
-      errs.map((e) => `${e.field}: ${e.message}`).join("; ") || spErrorText(wrote.status).slice(0, 160)
-    }) — the owner can Revoke it.`;
+    const why = errs.map((e) => `${e.field}: ${e.message}`).join("; ") || wrote.status;
+    return `Your edit access was not ended, and the owner can Revoke it. ${await refused(bracket, "The write was refused", why, true, wrote.late)}`;
   }
   const cin = await checkInStamped({
       site,
@@ -622,7 +624,8 @@ export async function endOwnGrant(opts: {
       major: false,
     });
   if (!cin.ok && (cin.late !== undefined || !/not checked out/i.test(spErrorText(cin.status)))) {
-    return `Your edit access record was cleared but the check-in was refused: ${spErrorText(cin.status).slice(0, 160)}.`;
+    if (cin.late === "unsure") return refused(bracket, "", cin.status, true, cin.late);
+    return `Your edit access was not ended, and the owner can Revoke it. ${await refused(bracket, "Check-in was refused", cin.status, true, cin.late)}`;
   }
   return releaseGrants(row.uniqueId, [opts.myEmail]).catch(
     () => "The seat release did not finish — Access diagnostics will flag any drift."

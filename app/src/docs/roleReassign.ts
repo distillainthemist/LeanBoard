@@ -13,7 +13,7 @@ import { poolPeopleSource, reviewerPeopleSource } from "./accessGates";
 import { docPeopleBox, landed } from "./peopleField";
 import { cannotPublishYet, publishForReaders } from "./publishStep";
 import { READER_FACING_STAGES } from "./publishState";
-import { newBracket, takeCheckOut } from "./bracket";
+import { newBracket, refused, takeCheckOut } from "./bracket";
 import { timed } from "./late";
 import { OfferedDoc, stillAsOffered } from "./liveCheck";
 import { unmailedWords } from "./unmailed";
@@ -230,13 +230,15 @@ export function openReplacePerson(opts: {
     const res = await timed(validateUpdateListItem(opts.site, d.listId, d.itemId, formValues, false), "The write");
     const errs = validateItemErrors(res.data);
     if (!res.ok || errs.length > 0) {
-      return `write refused: ${(errs.map((x) => `${x.field}: ${x.message}`).join("; ") || spErrorText(res.status)).slice(0, 160)} (left checked out)`;
+      // given back, as every step's check-out is: over many documents the
+      // refused ones were a trail of locks nobody was told how to clear
+      return refused(b, "The write was refused", errs.map((x) => `${x.field}: ${x.message}`).join("; ") || res.status, true, res.late);
     }
     const comment = `Role reassigned: ${from} → ${dest.email}`;
     const publishes = READER_FACING_STAGES.has(still.live.stage);
     const cin = await checkInStamped({ site: opts.site, listId: d.listId, itemId: d.itemId, serverUrl: d.serverUrl, comment, words: "", major: false, publishes, quiet: true });
     if (cin.late === "unsure") return cin.status;
-    if (!cin.ok && (cin.late !== undefined || !/not checked out/i.test(spErrorText(cin.status)))) return `check-in refused: ${spErrorText(cin.status).slice(0, 120)} (left checked out)`;
+    if (!cin.ok && (cin.late !== undefined || !/not checked out/i.test(spErrorText(cin.status)))) return refused(b, "Check-in was refused", cin.status, true, cin.late);
     if (publishes) {
       const pub = await publishForReaders({ site: opts.site, listId: d.listId, itemId: d.itemId, serverUrl: d.serverUrl, comment });
       if (pub.words !== "") return `replaced. ${pub.words} Open the document to publish it.${pub.reason !== "" ? ` (${pub.reason.slice(0, 160)})` : ""}`;

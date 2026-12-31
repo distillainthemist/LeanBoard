@@ -201,6 +201,9 @@ export interface Candidate {
   inTask: string;
 }
 
+/** Said of a document that is past its last published version. */
+export const REVISION_WORDS = "A revision is in progress";
+
 /** Why a document cannot be moved now; "" = it can. */
 export function notEligible(c: Candidate): string {
   if (c.inTask !== "") return `Already in ${c.inTask}`;
@@ -208,7 +211,7 @@ export function notEligible(c: Candidate): string {
   if (c.otherSite) return "Another site's document";
   if (c.checkedOutTo !== "") return `Checked out to ${c.checkedOutTo}`;
   if (c.stage !== "" && c.stage !== "approved") return "Not approved";
-  if (!/^[1-9]\d*\.0$/.test(c.version.trim())) return c.version.trim() === "" ? "Its version could not be read" : "A revision is in progress";
+  if (!/^[1-9]\d*\.0$/.test(c.version.trim())) return c.version.trim() === "" ? "Its version could not be read" : REVISION_WORDS;
   return "";
 }
 

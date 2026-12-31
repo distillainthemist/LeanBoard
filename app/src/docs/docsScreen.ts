@@ -5297,7 +5297,10 @@ export function mountDocs(
             if (!unpublishedRow(stageOfRow(row), row.values["_ModerationStatus"] ?? "")) return null;
             const g = lifecycleGatesFor(row);
             return {
-              confirm: async () => (await (await import("./publishAgain")).isPublished(app.siteUrl, row.serverUrl)) === false,
+              confirm: async () => {
+                const m = await import("./publishRead");
+                return (await m.isPublished(app.siteUrl, row.serverUrl)) === false && (await m.onlyAccessChanged(app.siteUrl, row.listId, row.id)) === false;
+              },
               mayPublish: g.isOwner || g.isApprover || g.isAdmin,
               publish: async () => {
                 const r = await (await import("./publishAgain")).publishAgain({ site: app.siteUrl, listId: row.listId, itemId: row.id, serverUrl: row.serverUrl, comment: "Published" });
@@ -7322,10 +7325,7 @@ export function mountDocs(
               tagsInternal: tc.internal,
               // a tag is written only on a document in revision (Ben, 2026-10-19)
               inRevision: (p) =>
-                docInRevision(p, statusInternal, (label) => {
-                  const id = labelToId.get(label.toLowerCase());
-                  return id === undefined ? "" : stageOfTerm(siteDict, id);
-                }),
+                docInRevision(p, statusInternal, (label, termId) => stageOfStatus(termId ?? "", label)),
               onChanged: () => void load(true),
             })
           );

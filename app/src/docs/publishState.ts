@@ -5,6 +5,8 @@
 // previous version. Until this, that state was said once, in the
 // step's own dialog, and then nothing knew of it.
 
+import { HOUSEKEEPING } from "./liveCheckModel";
+
 /** The stages every reader is meant to see. */
 export const READER_FACING_STAGES = new Set(["approved", "superseded", "obsolete"]);
 
@@ -33,6 +35,22 @@ export function moderationOfNumber(n: unknown): ModerationRead {
  *  before it says so. */
 export function unpublishedRow(stage: string, moderationText: string): boolean {
   return READER_FACING_STAGES.has(stage) && moderationOfText(moderationText) === "unpublished";
+}
+
+/** Has nothing but WHO MAY EDIT changed since the last published version?
+ *  Granting, ending or revoking edit access checks in a minor version, so
+ *  an approved document read "not published", and "Publish now" made a
+ *  major version of it with nothing new inside. It is not in revision:
+ *  readers have every word there is (Ben, 2027-01-01: "Recognise that only
+ *  the access changed, no warning"). `versions` newest first; null = it
+ *  cannot be told. */
+export function onlyAccessSince(versions: { label: string; comment: string; modStatus?: number | null }[]): boolean | null {
+  const at = versions.findIndex((v) => /^[1-9]\d*\.0$/.test(v.label.trim()));
+  if (at < 0) return null; // never published, or further back than was read
+  if (at === 0) return false; // the newest IS a major: whether it published is its own question
+  if (!versions.slice(0, at).every((v) => HOUSEKEEPING.test(v.comment.trim()))) return false;
+  const state = versions[at].modStatus;
+  return state === null || state === undefined || state === 0;
 }
 
 /** What every place says of the state. */

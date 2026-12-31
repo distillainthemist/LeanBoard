@@ -65,7 +65,7 @@ export function compareLive(offered: Offered, live: LiveDoc): Compared {
 
 /** Versions LeanBoard makes that change none of the document's words:
  *  who may edit it, and a reviewer's "Review complete". */
-const HOUSEKEEPING = /^edit access (granted to|revoked by|relinquished by|ended)\b/i;
+export const HOUSEKEEPING = /^edit access (granted to|revoked by|relinquished by|ended)\b/i;
 const REVIEWED = /^review complete\b/i;
 
 /** Did only quiet things happen since `version`: the app's own

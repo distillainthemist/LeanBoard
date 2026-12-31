@@ -83,6 +83,9 @@ export function sourceDownloadVerdict(a: SourceAsk): SourceVerdict {
   if (a.viewOnly) return { offer: false, why: "Your access to this library is view-only, so the file cannot be downloaded." };
   if (a.heldByMe) return { offer: false, why: "You have this document checked out. The file can be downloaded once it is published." };
   if (a.stage === "superseded" || a.stage === "obsolete") return { offer: false, why: `This document is ${a.stage}. Its file is no longer offered.` };
+  // approved, and past its published version by no words of anybody's
+  // (who may edit it changed, or a publish was refused): not a revision
+  if (!/^\d+\.0$/.test(a.version.trim()) && a.stage === "approved") return { offer: false, why: "Its latest version is not a published one. The file can be downloaded once it is published." };
   if (!/^\d+\.0$/.test(a.version.trim())) return { offer: false, why: "A revision is in progress. The file can be downloaded once it is published." };
   if (a.stage !== "approved") return { offer: false, why: "Only an approved, published document's file can be downloaded." };
   return { offer: true };

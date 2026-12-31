@@ -1955,3 +1955,25 @@ steps:
 1. Approve a document while the connection is very slow.
 2. Read the line in the popup, then the document's version and whether readers have it.
 expected: what the line says is true: a step that went in goes on as usual; one that did not says nothing was changed and leaves no check-out behind; one LeanBoard could not tell says so, has only Close, and asks you to look at the document; an approval whose publishing could not be told says "LeanBoard could not tell whether readers have this version yet" with "Publish again"
+
+### UAT-DOC-180 — Edit access on an approved document is not an unpublished version
+persona: controller
+modules: docs/publishState.ts docs/publishRead.ts docs/docsScreen.ts docs/healthReport.ts docs/templateScreen.ts
+preconditions: an approved, published Word document; a second person who may ask to edit it
+steps:
+1. As the second person, ask to edit the document. As its owner, grant it.
+2. Open the document as its owner, before the second person starts a revision.
+3. Open the health report and look for the document.
+4. Choose "Move to a new template…" with the document among those the filters match.
+5. As the second person, end your edit access. Open the document as its owner again.
+expected: steps 2 and 5 nothing says it is not published, and there is no "Publish now"; step 3 it is not under "Approved here, not published in SharePoint"; step 4 it can be ticked, and is not under "Cannot be moved now"
+
+### UAT-DOC-181 — A tag proposed on an approved document waits
+persona: controller
+modules: docs/tagProposals.ts docs/docsScreen.ts docs/settingsTab.ts
+preconditions: a tag proposed on an approved document, and another on a draft
+steps:
+1. Documents → ⋮ → "Tag proposals…". Approve both.
+2. Open the approved document and read its version. Open the draft and read its tags.
+expected: step 1 the approved document's tag is listed under "To tag at next revision"; step 2 the approved document's version has not changed, and the draft has its tag
+

@@ -2314,7 +2314,9 @@ conditional access all apply. The important roads:
   (`versionStamp.ts`) is the one answer to "does this library hold versions
   back", null when SharePoint would not say; `publishForReaders`
   (`publishStep.ts`) is the publish every step ends on, and says "could not
-  tell" with "Publish again". A run over many documents stops before its
+  tell" with "Publish again". A document past its published version ONLY by
+  records of who may edit it is not unpublished and not in revision
+  (`onlyAccessSince`, read from its history; Ben, 2027-01-01). A run over many documents stops before its
   first.
 - **No answer in time is not a refusal** (2026-12-31, `docs/late.ts`): the
   document is read back. `checkInStamped` says landed, `notLanded` or

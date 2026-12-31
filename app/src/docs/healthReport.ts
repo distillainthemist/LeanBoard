@@ -12,6 +12,7 @@
 // reported.
 
 import { todayIso } from "../../../shared/schema/id";
+import { accessOnlyOf } from "./publishRead";
 import { unpublishedRow } from "./publishState";
 import type { DocAsk } from "./liveCheck";
 import { unmailedIn } from "./unmailed";
@@ -254,6 +255,10 @@ export function openControlHealth(opts: ControlHealthOpts): void {
       }
       if (truncated) break;
     }
+    // those that look unpublished because who may edit them changed are
+    // published: readers have every word there is
+    const doubt = out.filter((d) => d.unpublished === true);
+    if (doubt.length > 0) for (const d of await accessOnlyOf(opts.site, doubt)) d.unpublished = false;
     return out;
   };
 

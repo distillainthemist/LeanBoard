@@ -192,6 +192,15 @@ describe("Replace a person", () => {
     expect(w.writes[0]).toEqual({ Owner: JSON.stringify([{ Key: "i:0#.f|membership|bo@x.test" }]) });
     expect(W.readers()?.label).toBe("3.0");
   });
+  it("gives the check-out back where the write or the check-in is refused", async () => {
+    for (const what of ["write", "in"]) {
+      host = fakePage();
+      W.world(approved(), { refuse: new Map([[what, "Access denied."]]) });
+      await replace([doc(w.versions[0])]);
+      expect([what, w.held]).toEqual([what, null]);
+      expect(host.textContent).toContain("Access denied");
+    }
+  });
   it("does not drop somebody who has no address", async () => {
     W.world(approved());
     await replace([doc(w.versions[0], ["Sam Old"])]);

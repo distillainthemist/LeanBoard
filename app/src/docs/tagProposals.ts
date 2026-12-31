@@ -17,23 +17,33 @@ import { createTerm, fetchTermStoreLanguage, fetchTermsInSet, invalidateTermPath
  *  approved state), so the tag waits for its next revision. */
 export type ProposalStatus = "pending" | "approved" | "declined" | "minted";
 
+/** A status as a stage, by its term's id, else by its name. */
+type StageOf = (statusLabel: string, termId?: string) => LifecycleStage | "";
+
 /** Is the document a proposal names in revision — draft, in review or
  *  awaiting approval — so a tag may be written on it? No lifecycle
  *  (no status column, no value) = yes; unreadable = no (never a write
  *  the app cannot vouch for). */
-export async function docInRevision(p: { docSite: string; docUid: string }, statusInternal: string, stageOf: (statusLabel: string) => LifecycleStage | ""): Promise<boolean> {
+export async function docInRevision(p: { docSite: string; docUid: string }, statusInternal: string, stageOf: StageOf): Promise<boolean> {
   if (statusInternal === "" || p.docUid === "") return true;
   const r = await spRequest(p.docSite, "GET", `_api/web/GetFileById('${p.docUid}')/ListItemAllFields?$select=Id,${statusInternal}`);
   if (!r.ok) return false;
   const raw = ((r.data ?? {}) as Record<string, unknown>)[statusInternal];
-  const label = typeof raw === "string" ? raw : raw && typeof raw === "object" ? String((raw as { Label?: unknown }).Label ?? "") : "";
-  const stage = stageOf(label.split(";")[0].trim());
-  return stage === "" || stage === "draft" || stage === "inReview" || stage === "inApproval" || stage === "inOwnerApproval";
+  const one = Array.isArray(raw) ? raw[0] : raw;
+  // its ID first: read off an item, a single term's label is the number of
+  // a list entry ("14"; docs/sharepoint-writes.md, 2026-12-30). No stage
+  // was found for "14", which counted as "in revision", and the tag was
+  // written on an approved document
+  const label = (typeof one === "string" ? one : one && typeof one === "object" ? String((one as { Label?: unknown }).Label ?? "") : "").split(";")[0].trim();
+  const id = one && typeof one === "object" ? String((one as { TermGuid?: unknown }).TermGuid ?? "").toLowerCase() : "";
+  if (label === "" && id === "") return true; // no status is no lifecycle
+  const stage = stageOf(label, id);
+  return stage === "draft" || stage === "inReview" || stage === "inApproval" || stage === "inOwnerApproval";
 }
 
 /** A stage reader from the site's status vocabulary (Settings has no
  *  live label → id map of its own). */
-export async function statusStageReader(site: string, dict: SiteDictionary): Promise<{ statusInternal: string; stageOf: (label: string) => LifecycleStage | "" }> {
+export async function statusStageReader(site: string, dict: SiteDictionary): Promise<{ statusInternal: string; stageOf: StageOf }> {
   const col = dict.columns.find((c) => c.role === "status" && c.termSetId !== "");
   if (col === undefined) return { statusInternal: "", stageOf: () => "" };
   const byLabel = new Map<string, string>();
@@ -47,7 +57,8 @@ export async function statusStageReader(site: string, dict: SiteDictionary): Pro
   }
   return {
     statusInternal: col.internal,
-    stageOf: (label) => {
+    stageOf: (label, termId) => {
+      if (termId !== undefined && termId !== "") return stageOfTerm(dict, termId);
       const id = byLabel.get(label.trim().toLowerCase());
       return id === undefined ? "" : stageOfTerm(dict, id);
     },

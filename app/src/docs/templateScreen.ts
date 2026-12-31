@@ -21,13 +21,14 @@ import { renderListPage } from "./data";
 import type { DocLibrary } from "./docsStore";
 import { loadLibraryFields } from "./libraryFields";
 import { spErrorText } from "./model";
+import { accessOnlyOf } from "./publishRead";
 import { DocRow, VERSION_FIELD, buildRenderViewXml, formatWhen } from "./rows";
 import { TaskAction, taskGroupHeader, taskRowEl } from "./taskRows";
 import { converterWarnings } from "./templateContract";
 import { cannotEnd, cannotSend, checkAgain, discardSetUp, endTask, lookForResults, removeDoc, sendBack, sendToOwner, setUpTask, settlePublish } from "./templateRun";
 import { templateColumns } from "./templateStamp";
 import { getTemplateTask, listActiveDocs, listTaskDocs } from "./templateStore";
-import { DOC_WORDS, Named, TASK_CAP, TemplateDoc, TemplateRef, TemplateTask, countWords, isActive, notEligible, publishStalled, templateState } from "./templateTaskModel";
+import { DOC_WORDS, Named, REVISION_WORDS, TASK_CAP, TemplateDoc, TemplateRef, TemplateTask, countWords, isActive, notEligible, publishStalled, templateState } from "./templateTaskModel";
 import { diffWords, saysTheSame } from "./wordingCheck";
 
 /** What the register knows and these screens need. */
@@ -216,6 +217,11 @@ export function openNewTemplateTask(o: NewTaskOpts): void {
         lib,
         why: notEligible({ ext: row.ext, stage: o.stageOf(row), version: row.values[VERSION_FIELD] ?? "", checkedOutTo: row.checkoutName ?? "", otherSite: o.otherSite(row), inTask: inTask.get(row.uniqueId) ?? "" }),
       }));
+      // "in revision" by its number alone: where only who may edit it has
+      // changed since it was published, there is no revision
+      const minor = rows.filter((r) => r.why === REVISION_WORDS).map((r) => ({ r, listId: r.row.listId, itemId: r.row.id }));
+      if (minor.length > 0) for (const x of await accessOnlyOf(o.site, minor)) x.r.why = "";
+      if (!dlg.root.isConnected) return;
       clear(pick);
       pick.appendChild(new Option(tpl.length === 0 ? "No Word templates in the template library" : "Choose a template…", ""));
       for (const t of tpl) {
