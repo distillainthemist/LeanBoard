@@ -15,13 +15,13 @@ browser already signed in as Ben, so hosted behaviour CAN be checked there
 (native dropdowns: focus and type the first letter). Build: v0.118.0-45.
 NOTHING BELOW IS FIXED. "Dev" = seen on dev; "code" = read and agreed;
 "run" = the reviewer ran the real source; "claim" = the reviewer's reading
-only. The cards reviewer had not reported when this was written.
+only. All four reviewers have reported: 51 faults and some smaller points.
 
 | # | Fault | Proof |
 |---|---|---|
 | H1 | Help is greyed out on every meeting board: `help.ts` `shown()` measures `.app-screen-root`, which is `display: contents` and so 0 by 0. The composer passes the same kind of root | dev |
 | H2 | A meeting's link, and Settings > Rituals > Open, open the PREVIOUS meeting until about 10 h (AEST) to 13 h (NZDT) after the meeting's time: local time stored with a Z, compared with the real now (`links.ts` `latestInstanceIso`; since 2026-07-23) | dev, run |
-| H3 | The day-after lock falls 32 to 37 h after the meeting, same cause (`relock.ts`, `board.ts`) | run |
+| H3 | The day-after lock falls 32 to 37 h after the meeting, same cause (`relock.ts`, `board.ts`) | run, code |
 | H4 | A Shared card's live tile is BLANK on the board in every meeting started after the card was added: `board.ts` `liveRenderer` takes the meeting's own row, kept empty for its picture, before the living one (since 2026-07-25). The content is safe | dev |
 | H5 | A meeting moved past the days shown ahead has no row, and its old day offers Start again: a second record | dev, run |
 | D1 | Approve, Mark reviewed and the other document steps act on the stage the list showed when it was drawn: an unapproved draft can be published as approved | run, code |
@@ -33,14 +33,14 @@ only. The cards reviewer had not reported when this was written.
 | D7 | Two roads leave a document checked out after a refusal, one without saying | claim |
 | D8 | Edit properties writes back every field as it was when the form opened | claim |
 | D9 | Cancel revision closes over its own "not published" warning | run, code |
-| S1 | Template wizard: the board designer and the stage pane undo each other's saves | run |
+| S1 | Template wizard: the board designer and the stage pane undo each other's saves | run, code |
 | S2 | Add site with an archived site's name (or other capitals) empties that site's departments | run, code |
 | S3 | Renaming a site to an archived site's name jams Organisation | run |
 | S4 | Finance pack import: "2,000" is stored as 2, "(500)" as 500, "n/a" as 0; percent drivers are 100 times out | run, code |
 | S5 | A meeting's last check-in, and the default time's label, cannot be removed | run, code |
 | S6 | Card studio can lose the last edit made just before Save or Escape | claim |
 | S7 | A health check says "Submitted" over a refused save | claim |
-| S8 | Many settings that save on the click say nothing when refused; Revoke access is the worst. Improvement settings hold 8,000 characters | claim |
+| S8 | Many settings that save on the click say nothing when refused; Revoke access is the worst. Improvement settings hold 8,000 characters | claim; code for Revoke |
 | S9 | Linking a value driver from a card on one adjusted meeting copies readings, then fails unsaid | claim |
 | S10 | A value driver's unsaved edits go without a question | claim |
 | S11 | Template wizard: only its X asks before leaving | claim |
@@ -53,11 +53,29 @@ only. The cards reviewer had not reported when this was written.
 | S18 | A Linked card ignores its title, subtitle, prompts and Read only | claim |
 | M3 | Shift rituals starting before 06:00: day and night records swap | run |
 | M5 | Correcting an old locked meeting replaces its pictures with today's | run, code |
-| M6 | Two people ticking a shared action about a second apart: one tick is lost | run |
+| M6 | Two people ticking a shared action about a second apart: one tick is lost | run, code |
 | M7 | The Sunday the clocks go forward is missing from schedules | run |
 | M8 | Add action, and four other roads, lose a refused action without a word | code |
 | M9 | A person's own recent comment is deleted by their other window | run |
 | M10 | Escalated confidential actions are hidden from the board owner they were escalated to; endorsement likewise | run in part |
+| C1 | Fishbone: words, votes and status changed in an open cause are lost when the live update lands, and the card says saved: `keepFresh.ts` `HELD_OPEN` does not know `.fb-overlay` | run, code |
+| C2 | Capture card: after its Rows setting changes, the next edit deletes every row that no longer has a place | run, code |
+| C3 | Rich text is cut at 20,000 characters BEFORE Word's markup is taken out, so pasted text loses its end, unsaid | run, code |
+| C4 | Saving a Capture row erases the values of reworded choices and removed columns (Canvas mini tables and the rollup too) | run, code |
+| C5 | Status tile keeps the state's position: adding or reordering states changes what was recorded | run |
+| C6 | Carry to Shared hides the content, and back to Carry starts blank | run |
+| C7 | One refused read opens a CLOSED meeting's card for editing (`getInstance` does not check) | run |
+| C8 | Winning conditions keys marks by the condition's words: rewording hides them all | run |
+| C9 | Capture list: a cell cannot be cleared | run |
+| C10 | Canvas designer: a new field takes over a deleted field's id, and its content | run, code |
+| C11 | Links card: a half-filled link form is emptied by a repaint | run |
+| C12 | A refused delete of a mark counts as saved; the mark comes back | code |
+
+Proposed order, put to Ben 2026-12-31. FIRST (35: loses or spoils work,
+publishes the wrong thing, or hides a refusal): H1 to H5; D1, D2, D3, D5,
+D8, D9; S1 to S11 and S16; M3, M5, M6, M8, M9; C1 to C4, C7, C10, C12.
+SECOND (16: rarer, or needs a decision of Ben's): D4, D6, D7; S12 to S15,
+S17, S18; M7, M10; C5, C6, C8, C9, C11.
 
 Smaller: Done in "Edit meeting" goes to Settings, not back to the board
 (dev); untitled cards show their type's code name in the board's design
