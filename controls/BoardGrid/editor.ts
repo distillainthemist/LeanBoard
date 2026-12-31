@@ -13,6 +13,7 @@
 // WebKit handles correctly. Pure-vector svgs scale fine inline, and data:
 // image URIs (plain PNGs) are fine in an <img>.
 
+import { cardLabel } from "../CardSettings/registry";
 import { applyHostTier } from "../../shared/ui/tier";
 import { applyThemeVars, defaultTheme, parseColor, textOn, Theme } from "../../shared/tokens";
 import { LTK_BASE_CSS } from "../../shared/ui/baseCss";
@@ -435,13 +436,13 @@ export class BoardGridView {
     if (isImageUri(raw)) {
       const img = el("img");
       img.src = raw;
-      img.alt = tile.title || tile.cardType;
+      img.alt = tile.title || cardLabel(tile.cardType);
       snap.appendChild(img);
       return;
     }
     const svg = sanitizeSvg(raw);
     if (!svg) {
-      snap.appendChild(el("div", "ltk-bg-nosnap", tile.cardType || "Card"));
+      snap.appendChild(el("div", "ltk-bg-nosnap", tile.cardType === "" ? "Card" : cardLabel(tile.cardType)));
       return;
     }
 
@@ -527,7 +528,7 @@ export class BoardGridView {
     // the nav-order field and ✎ edit button at its right end in edit mode
     const canEdit = this.editMode && !this.readOnly;
     if (canEdit) helpName("design.board.card", card);
-    const barText = tile.title !== "" ? tile.title : tile.cardType;
+    const barText = tile.title !== "" || tile.cardType === "" ? tile.title : cardLabel(tile.cardType);
     if (barText !== "" || canEdit) {
       const chip = el("div", "ltk-bg-chip");
       // per-tile strip colour (association between related cards)
