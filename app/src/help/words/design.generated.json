@@ -129,7 +129,7 @@
   {
    "id": "design.card",
    "title": "A card's settings",
-   "rev": "0a19dd36",
+   "rev": "2b64b68d",
    "callouts": [
     {
      "id": "design.card.undo",
@@ -234,7 +234,7 @@
     {
      "id": "design.card.states",
      "title": "{label}",
-     "text": "Each press on the card moves to the next state in this list. The card remembers a state by its place, so add new ones at the end."
+     "text": "Each press on the card moves to the next state in this list. A tile keeps its state when you add, move or reword one."
     },
     {
      "id": "design.card.pareto.window",
@@ -422,7 +422,7 @@
     {
      "id": "design.card.conditions.rows",
      "title": "{label}",
-     "text": "Each row is one condition that people mark good or issue. Old marks belong to the name, so a new name starts empty."
+     "text": "Each row is one condition that people mark good or issue. Its marks stay with it when you reword it."
     },
     {
      "id": "design.card.conditions.asof",

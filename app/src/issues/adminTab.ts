@@ -11,6 +11,7 @@
 //    the child's reporter joins the parent's watch audience, and the
 //    child's thread says where the conversation continues.
 
+import { todayIso } from "../../../shared/schema/id";
 import { el, clear } from "../../../shared/ui/dom";
 import { buildTypeAhead } from "../../../shared/ui/typeAhead";
 import { settingsSection } from "../settingsSection";
@@ -224,7 +225,7 @@ export async function renderIssuesAdmin(body: HTMLElement): Promise<void> {
         const blob = new Blob(["\uFEFF", text], { type: "text/csv;charset=utf-8" });
         const a = document.createElement("a");
         a.href = URL.createObjectURL(blob);
-        a.download = `leanboard-issues-${new Date().toISOString().slice(0, 10)}.csv`;
+        a.download = `leanboard-issues-${todayIso()}.csv`;
         a.click();
         setTimeout(() => URL.revokeObjectURL(a.href), 2000);
         exportStatus.textContent = `Exported ${list.length} issue${list.length === 1 ? "" : "s"} to CSV.`;

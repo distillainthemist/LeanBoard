@@ -262,6 +262,9 @@ export const CARDSETTINGS_CSS = `
 .ltk-cs-td-narrow .ltk-cs-cell { text-align: center; padding-left: 2px; padding-right: 2px; }
 .ltk-cs-td-pal .ltk-cs-palette { display: flex; }
 .ltk-cs-td-x { flex: 0 0 20px; text-align: center; }
+.ltk-cs-tr.app-dragging { opacity: 0.45; }
+.ltk-cs-tr.app-drop-before { box-shadow: 0 -2px 0 0 var(--ltk-accent); }
+.ltk-cs-tr.app-drop-after { box-shadow: 0 2px 0 0 var(--ltk-accent); }
 .ltk-cs-td-key { flex: 0 0 32%; }
 .ltk-cs-cell { width: 100%; box-sizing: border-box; font-size: 12px; padding: 4px 6px; }
 /* a select that holds nothing yet (a new picklist option's "Counts as") */

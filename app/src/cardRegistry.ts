@@ -54,6 +54,7 @@ import {
   parseConditionsInput,
   serializeConditions,
 } from "../../controls/ConditionsCard/types";
+import { marksById, marksToStore } from "../../controls/ConditionsCard/marks";
 import { applySeries, hasAnySeries, listSeries, retrySeries } from "./store/series";
 import { cellsMark, liveRows, type RowsOnScreen } from "./live/rows";
 import { guardSave } from "./prompts";
@@ -80,7 +81,7 @@ import { parseFiveWhys, serializeFiveWhys } from "../../controls/FiveWhys/types"
 import { FaultTreeEditor } from "../../controls/FaultTree/editor";
 import { parseFaultTree, serializeFaultTree } from "../../controls/FaultTree/types";
 import { StatusTileEditor } from "../../controls/StatusTile/editor";
-import { parseStateEntries, parseStatusTile, serializeStatusTile } from "../../controls/StatusTile/types";
+import { parseStateEntries, parseStatusTile, serializeStatusTile, stateAt } from "../../controls/StatusTile/types";
 import { ParetoEditor } from "../../controls/ParetoCard/editor";
 import { parsePareto, serializePareto } from "../../controls/ParetoCard/types";
 import { ParetoCounts, paretoCounts } from "./store/paretoCounts";
@@ -700,7 +701,15 @@ const REGISTRY: Record<string, CardMounter> = {
       parseAsOf(cfgStr(opts, "asOfDate")) ?? parseAsOf(instanceDay(opts.instanceWhen));
     const periods = buildPeriods(gran, asOf);
     const window = { from: periods[0].key, to: periods[periods.length - 1].key };
+    // the marks by the condition's id (ConditionsCard/marks.ts), and the
+    // rows they came from, which hold its words
     let lastMap: Record<string, string> = {};
+    let stored: SeriesCell[] = [];
+    const take = (cells: SeriesCell[]) => {
+      stored = cells;
+      lastMap = ratingsFromCells(marksById(conditions, cells));
+      (env.data as { ratings: Record<string, string> }).ratings = { ...lastMap };
+    };
     let edited = false;
     const env = parseConditions("").envelope;
     const editor = new ConditionsEditor(opts.host, {
@@ -709,7 +718,8 @@ const REGISTRY: Record<string, CardMounter> = {
         rows.edited();
         const { put, del } = diffRatings(lastMap, env2.data.ratings as Record<string, string>);
         lastMap = { ...(env2.data.ratings as Record<string, string>) };
-        saveReadings(opts, put, del);
+        const rowsOf = marksToStore(conditions, stored, put, del);
+        saveReadings(opts, rowsOf.put, rowsOf.del);
         // tiny doc save carries the fresh tile svg; ratings stay in rows
         s.save(serializeConditions({ ...env2, data: { ratings: {} } }));
         opts.onActions(stamped(opts, actions));
@@ -733,10 +743,7 @@ const REGISTRY: Record<string, CardMounter> = {
       place: () => opts,
       read: () => listSeries(opts.boardId, opts.cardId, window.from, window.to),
       mark: cellsMark,
-      lay: (cells) => {
-        lastMap = ratingsFromCells(cells);
-        (env.data as { ratings: Record<string, string> }).ratings = { ...lastMap };
-      },
+      lay: take,
     });
     takesIn(opts, s, (_raw, actions) => editor.setEnvelope(env, actions), { rows });
     void (async () => {
@@ -753,8 +760,7 @@ const REGISTRY: Record<string, CardMounter> = {
         }
         rows.loaded(edited ? null : cells);
         if (edited) return; // never overwrite an edit that beat the load
-        lastMap = ratingsFromCells(cells);
-        (env.data as { ratings: Record<string, string> }).ratings = { ...lastMap };
+        take(cells);
         editor.setEnvelope(env, opts.actions);
       } catch (err) {
         console.warn("conditions series load failed", err);
@@ -1221,7 +1227,6 @@ const REGISTRY: Record<string, CardMounter> = {
   StatusTile: (opts) => {
     const s = saver(opts);
     const stateEntries = parseStateEntries(cfgRaw(opts, "states"));
-    const states = stateEntries.map((e) => e.label);
     // each state's palette selection resolves into the legend slot the
     // control already reads; "" keeps the slot's positional default
     const palette = pal(opts);
@@ -1229,7 +1234,7 @@ const REGISTRY: Record<string, CardMounter> = {
       ...opts.theme,
       legend: stateEntries.map(
         (e, i) =>
-          resolvePaletteColor(palette, e.palette, opts.theme.legend[i] ?? "") ||
+          resolvePaletteColor(palette, e.palette, opts.theme.legend[e.at ?? i] ?? "") ||
           undefined
       ),
     };
@@ -1238,15 +1243,16 @@ const REGISTRY: Record<string, CardMounter> = {
     // series row (key "state", the meeting's day, value = the label) so
     // status-over-time is reportable. The card's own behaviour — document
     // state + reason, carry/shared snapshots — is unchanged.
-    let lastStateIndex = parsed.data.stateIndex;
+    let lastState = stateAt(stateEntries, parsed.data);
     const editor = new StatusTileEditor(opts.host, {
       onChange: (env) => {
         // design-time (the card studio) buffers everything for Cancel, so
         // the status log must not fire: setting a TEMPLATE's state is not a
         // status change on any meeting's day
-        if (env.data.stateIndex !== lastStateIndex && opts.designTime !== true) {
-          lastStateIndex = env.data.stateIndex;
-          const label = states[env.data.stateIndex] ?? String(env.data.stateIndex);
+        const at = stateAt(stateEntries, env.data);
+        if (at !== lastState && at >= 0 && opts.designTime !== true) {
+          lastState = at;
+          const label = stateEntries[at].label;
           saveReadings(opts, [{ key: "state", date: instanceDay(opts.instanceWhen), shift: "-", value: label }]);
         }
         s.save(serializeStatusTile(env));
@@ -1256,11 +1262,11 @@ const REGISTRY: Record<string, CardMounter> = {
     editor.setTheme(theme);
     editor.setChrome(opts.title, promptsRaw(opts));
     editor.setReadOnly(opts.readOnly);
-    editor.setStates(states);
+    editor.setStates(stateEntries);
     editor.setEnvelope(parsed);
     takesIn(opts, s, (raw) => {
       const env = parseStatusTile(raw).envelope;
-      lastStateIndex = env.data.stateIndex; // logged by whoever set it
+      lastState = stateAt(stateEntries, env.data); // logged by whoever set it
       editor.setEnvelope(env);
     });
     return shutDown(opts, editor);

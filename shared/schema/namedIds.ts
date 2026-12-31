@@ -103,6 +103,29 @@ export function retyped(prefix: string, before: readonly NamedThing[], names: re
   });
 }
 
+/** WHICH THING EACH ROW OF AN EDITED LIST IS, where a row keeps its place
+ *  in the hand as it is typed in (2027-01-01). Its own, reworded, but for
+ *  one case: to put a line at the top people type every row over ("On
+ *  track, At risk" to "Not started, On track, At risk"), and there each
+ *  word is still the same thing one row down. So a row that now has the
+ *  words another row STARTED with, while that row has gone on to others,
+ *  is that thing. `rows`: the index in `before` a row came from (-1 = it
+ *  was added), and its words now. Gives the index each row IS, -1 = new. */
+export function retypedRows(before: readonly NamedThing[], rows: readonly { from: number; name: string }[]): number[] {
+  const nowOf = (at: number) => rows.find((r) => r.from === at);
+  const took = new Set<number>();
+  const is = rows.map((r) => {
+    const k = nameKey(r.name);
+    if (k === "" || (r.from >= 0 && nameKey(before[r.from].name) === k)) return -2;
+    const at = before.findIndex((b, i) => i !== r.from && !took.has(i) && nameKey(b.name) === k);
+    const left = at < 0 ? undefined : nowOf(at);
+    if (!left || nameKey(left.name) === k) return -2;
+    took.add(at);
+    return at;
+  });
+  return rows.map((r, i) => (is[i] !== -2 ? is[i] : r.from >= 0 && !took.has(r.from) ? r.from : -1));
+}
+
 /** The same for words that stand in SLOTS (a rotation's topics: a word a
  *  weekday, a word a week of the month), where one word may stand in
  *  several. `stood` and `now` are the slots before and after ONE edit.

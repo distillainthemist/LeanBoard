@@ -164,7 +164,7 @@ A finished action stays in view for this many days. Empty means 7, and 0 hides e
 > Status tile.
 
 ### design.card.states — {label}
-Each press on the card moves to the next state in this list. The card remembers a state by its place, so add new ones at the end.
+Each press on the card moves to the next state in this list. A tile keeps its state when you add, move or reword one.
 
 > Pareto.
 
@@ -263,7 +263,7 @@ Each press on a mark moves to the next of these, up to four. Old marks follow th
 This says what each column stands for. The card always shows the last seven.
 
 ### design.card.conditions.rows — {label}
-Each row is one condition that people mark good or issue. Old marks belong to the name, so a new name starts empty.
+Each row is one condition that people mark good or issue. Its marks stay with it when you reword it.
 
 ### design.card.conditions.asof — {label}
 The card normally ends on the meeting's own day. A date here holds every meeting on that period, for a look back.

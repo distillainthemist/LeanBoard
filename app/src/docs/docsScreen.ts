@@ -9,6 +9,7 @@
 // lead-time item) — filtering that silently applied to loaded rows only
 // would lie about the corpus.
 
+import { todayIso } from "../../../shared/schema/id";
 import { WORKING_STAGES, inForce, kindOfLabel, kindOfStage, revisionOf, type StatusKind } from "./inForce";
 import { viewAsRole } from "../viewAs";
 import { addRidesSharePoint, landsPublished, mayEditRecordProps, readerPerms } from "./readerPerms";
@@ -7181,7 +7182,7 @@ export function mountDocs(
         const blob = new Blob(["﻿" + csv], { type: "text/csv;charset=utf-8" });
         const a = el("a", "") as HTMLAnchorElement;
         a.href = URL.createObjectURL(blob);
-        a.download = `documents-register-${new Date().toISOString().slice(0, 10)}.csv`;
+        a.download = `documents-register-${todayIso()}.csv`;
         a.click();
         URL.revokeObjectURL(a.href);
         exporting = false;

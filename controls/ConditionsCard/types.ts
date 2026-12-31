@@ -8,6 +8,8 @@
 // ratings map.
 
 import { addDays } from "../../shared/schema/id";
+import { identityOf } from "../../shared/schema/namedIds";
+import { optionIds } from "../../shared/schema/optionReadings";
 import {
   Envelope,
   ParsedEnvelope,
@@ -59,9 +61,20 @@ export function serializeConditions(env: ConditionsEnvelope): string {
 
 /** A winning condition row: its name plus an optional prompt shown beneath. */
 export interface Condition {
+  /** WHICH condition it is, whatever it is called (marks.ts). */
+  id: string;
   name: string;
   prompt: string;
+  /** What it was called before. */
+  was?: string[];
 }
+
+type Typed = Omit<Condition, "id"> & { id?: string };
+const withIds = (list: Typed[]): Condition[] => {
+  const ids = optionIds(list.map((c) => ({ id: c.id, label: c.name, was: c.was })));
+  return list.map((c, i) => ({ ...c, id: ids[i] }));
+};
+export const defaultConditions = (): Condition[] => withIds(DEFAULT_CONDITIONS.map((name) => ({ name, prompt: "" })));
 
 /**
  * Parse the single conditions input into the list of rows (name + prompt).
@@ -75,20 +88,19 @@ export function parseConditionsInput(
   raw: string | null | undefined
 ): Condition[] {
   const t = (raw ?? "").trim();
-  const fallback = (): Condition[] =>
-    DEFAULT_CONDITIONS.map((name) => ({ name, prompt: "" }));
+  const fallback = defaultConditions;
   if (t === "") return fallback();
 
   if (t.startsWith("{")) {
     try {
       const obj = JSON.parse(t) as Record<string, unknown>;
-      const out: Condition[] = [];
+      const out: Typed[] = [];
       for (const [k, v] of Object.entries(obj)) {
         const name = k.trim();
         if (name === "") continue;
         out.push({ name, prompt: typeof v === "string" ? v.trim() : "" });
       }
-      return out.length > 0 ? out : fallback();
+      return out.length > 0 ? withIds(out) : fallback();
     } catch {
       return fallback();
     }
@@ -97,7 +109,7 @@ export function parseConditionsInput(
   if (t.startsWith("[")) {
     try {
       const arr = JSON.parse(t) as unknown[];
-      const out: Condition[] = [];
+      const out: Typed[] = [];
       for (const item of arr) {
         if (typeof item === "string") {
           const name = item.trim();
@@ -106,21 +118,21 @@ export function parseConditionsInput(
           const o = item as Record<string, unknown>;
           const name = String(o.name ?? o.label ?? o.condition ?? "").trim();
           if (name === "") continue;
-          out.push({ name, prompt: String(o.prompt ?? o.hint ?? "").trim() });
+          out.push({ ...identityOf(o), name, prompt: String(o.prompt ?? o.hint ?? "").trim() });
         }
       }
-      return out.length > 0 ? out : fallback();
+      return out.length > 0 ? withIds(out) : fallback();
     } catch {
       return fallback();
     }
   }
 
-  const out: Condition[] = [];
+  const out: Typed[] = [];
   for (const seg of t.split(",")) {
     const name = seg.trim();
     if (name !== "") out.push({ name, prompt: "" });
   }
-  return out.length > 0 ? out : fallback();
+  return out.length > 0 ? withIds(out) : fallback();
 }
 
 /** One column of the rolling window. */

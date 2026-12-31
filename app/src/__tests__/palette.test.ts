@@ -15,7 +15,7 @@ import {
   serializePalette,
   titleStripColor,
 } from "../../../shared/palette";
-import { parseStateEntries, parseStates } from "../../../controls/StatusTile/types";
+import { parseStateEntries } from "../../../controls/StatusTile/types";
 
 describe("parsePalette", () => {
   it("empty or garbage input yields the defaults", () => {
@@ -75,25 +75,26 @@ describe("mintPaletteKey", () => {
 });
 
 describe("StatusTile state entries — every stored shape", () => {
+  const labels = (raw: string) => parseStateEntries(raw).map((s) => s.label);
   it("objectList rows carry label + palette selection", () => {
     const raw = JSON.stringify([
       { label: "On track", palette: "good" },
       { label: "Off track", palette: "issue" },
     ]);
     expect(parseStateEntries(raw)).toEqual([
-      { label: "On track", palette: "good" },
-      { label: "Off track", palette: "issue" },
+      { id: "o:on track", label: "On track", palette: "good" },
+      { id: "o:off track", label: "Off track", palette: "issue" },
     ]);
   });
 
   it("legacy CSV and legacy JSON label arrays still parse", () => {
-    expect(parseStates("A, B, C")).toEqual(["A", "B", "C"]);
-    expect(parseStates('["A","B"]')).toEqual(["A", "B"]);
-    expect(parseStateEntries("A, B")[0]).toEqual({ label: "A", palette: "" });
+    expect(labels("A, B, C")).toEqual(["A", "B", "C"]);
+    expect(labels('["A","B"]')).toEqual(["A", "B"]);
+    expect(parseStateEntries("A, B")[0]).toEqual({ id: "o:a", label: "A", palette: "" });
   });
 
   it("fewer than two usable states falls back to RAG", () => {
-    expect(parseStates('[{"label":"Only"}]')).toEqual([
+    expect(labels('[{"label":"Only"}]')).toEqual([
       "On track",
       "At risk",
       "Off track",

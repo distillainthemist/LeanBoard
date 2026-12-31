@@ -20,7 +20,7 @@ import {
   buildPeriods,
   Condition,
   ConditionsEnvelope,
-  DEFAULT_CONDITIONS,
+  defaultConditions,
   Granularity,
   Period,
   Rating,
@@ -54,10 +54,7 @@ export class ConditionsEditor {
   private readOnly = false;
   private disableActions = false; // hide the add/raise-action affordances
   private granularity: Granularity = "day";
-  private conditions: Condition[] = DEFAULT_CONDITIONS.map((name) => ({
-    name,
-    prompt: "",
-  }));
+  private conditions: Condition[] = defaultConditions();
   private asOf: Date | undefined = undefined;
   private readonly snapshots: SnapshotScheduler;
   private resizeObserver: ResizeObserver | null = null;
@@ -218,7 +215,7 @@ export class ConditionsEditor {
       grid.appendChild(label);
 
       for (const p of periods) {
-        grid.appendChild(helpName("card.conditions.cell", this.renderCell(cond.name, p)));
+        grid.appendChild(helpName("card.conditions.cell", this.renderCell(cond, p)));
       }
     }
     body.appendChild(grid);
@@ -252,32 +249,32 @@ export class ConditionsEditor {
     return item;
   }
 
-  private renderCell(cond: string, period: Period): HTMLElement {
+  private renderCell(cond: Condition, period: Period): HTMLElement {
     if (this.granularity === "shift") return this.renderShiftCell(cond, period);
 
-    const key = `${cond}|${period.key}`;
+    const key = `${cond.id}|${period.key}`;
     const cell = el("div", "ltk-cn-cell");
     if (this.readOnly) cell.classList.add("ltk-readonly");
     if (period.isToday) cell.classList.add("ltk-cn-todaycol");
     const rating = this.env.data.ratings[key];
     cell.style.background = this.colorOf(rating) ?? this.unratedTint();
     cell.title =
-      `${cond} · ${period.title}` +
+      `${cond.name} · ${period.title}` +
       (rating ? ` — ${rating === "good" ? "Good" : "Issue"}` : "");
 
     if (!this.readOnly) {
       makeInteractive(cell, {
         onTap: () => this.cycle(key),
-        onLongPress: () => this.raiseAction(key, `${cond} · ${period.title}`),
+        onLongPress: () => this.raiseAction(key, `${cond.name} · ${period.title}`),
       });
     }
     return cell;
   }
 
   /** Shift cell: diagonal split, day shift ◤ top-left, night ◢ bottom-right. */
-  private renderShiftCell(cond: string, period: Period): HTMLElement {
-    const keyD = `${cond}|${period.key}|D`;
-    const keyN = `${cond}|${period.key}|N`;
+  private renderShiftCell(cond: Condition, period: Period): HTMLElement {
+    const keyD = `${cond.id}|${period.key}|D`;
+    const keyN = `${cond.id}|${period.key}|N`;
     const cell = helpName("card.conditions.shift", el("div", "ltk-cn-cell ltk-cn-shift"));
     if (this.readOnly) cell.classList.add("ltk-readonly");
     if (period.isToday) cell.classList.add("ltk-cn-todaycol");
@@ -288,7 +285,7 @@ export class ConditionsEditor {
     // and matches the tap-half test below (x/w + y/h < 1 → the day ◤ side).
     cell.style.background = `linear-gradient(to bottom right, ${cD} 0 50%, ${cN} 50% 100%)`;
     cell.title =
-      `${cond} · ${period.title}\n` +
+      `${cond.name} · ${period.title}\n` +
       `Day ◤: ${this.ratingLabel(keyD)} · Night ◢: ${this.ratingLabel(keyN)}`;
 
     const halfOf = (e: PointerEvent): "D" | "N" => {
@@ -305,7 +302,7 @@ export class ConditionsEditor {
           const half = halfOf(e);
           this.raiseAction(
             half === "D" ? keyD : keyN,
-            `${cond} · ${period.title} (${half === "D" ? "Day" : "Night"} shift)`
+            `${cond.name} · ${period.title} (${half === "D" ? "Day" : "Night"} shift)`
           );
         },
       });

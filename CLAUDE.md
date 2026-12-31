@@ -1281,7 +1281,11 @@ workflow (the asset is replaced) and import again.
   before (`was`), then by its word now; one stored without an id gets
   the same id from its words on every read (`firstId`), never a random
   one. The words are always kept beside the id: older builds read them,
-  and they are what a lost thing is found again by. A word nothing
+  and they are what a lost thing is found again by. A card's own rows that
+  hold recorded marks (winning conditions, the status tile's states) are
+  the same (2027-01-01): `optionIds` on the settings field, and the list
+  can be dragged, so nobody types it over to make room (`retypedRows`
+  copes when they do). A word nothing
   answers to is NEVER matched by guess: it is a line with "It's now…"
   (`lostWordsList`, `shared/ui/lostWords.ts`), and a person says. A new
   list a person names things in uses these two files. A reading is

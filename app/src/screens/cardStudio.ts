@@ -495,6 +495,18 @@ export function openCardStudio(opts: StudioOptions): Promise<StudioResult> {
         }
       })();
     }
+    if (opts.slot.cardType === "ConditionsCard") {
+      // …and the marks under words that are no condition (2027-01-01)
+      void (async () => {
+        try {
+          const [{ allReadings }, { openMenu }, m] = await Promise.all([import("../store/series"), import("../menu"), import("../../../controls/ConditionsCard/marks")]);
+          const cells = (await allReadings(opts.boardId, opts.slot.cardId)).map((c) => m.keyAsReading(c.key));
+          if (overlay.isConnected && cells.length > 0) settingsEditor.setOptionWords({ cells, menu: openMenu, lost: m.lostMarksSay, found: m.foundMarksSay });
+        } catch (e) {
+          console.warn("winning conditions settings: past marks not read", e);
+        }
+      })();
+    }
     if (opts.slot.cardType === "PrioritiesCard" || opts.slot.cardType === "GanttCard") {
       void (async () => {
         try {

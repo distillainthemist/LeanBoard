@@ -7375,6 +7375,70 @@
        "expected": "step 2 the card says it is linked and shows the driver, and still does when opened again; step 3 the driver has the two readings, and the other meeting's cards are as they were; step 4 the card shows its own readings again",
        "hash": "1e22ae7d",
        "changed": "2026-12-31"
+      },
+      {
+       "id": "UAT-RIT-114",
+       "title": "A winning condition is reworded, and its marks stay",
+       "journey": "Journey 9 — The Capture list (issue review 2026-12-21, issue 1)",
+       "persona": "siteadmin",
+       "modules": [
+        "controls/ConditionsCard/marks.ts",
+        "controls/ConditionsCard/types.ts",
+        "controls/CardSettings/fields.ts",
+        "shared/schema/namedIds.ts",
+        "cardRegistry.ts",
+        "screens/cardStudio.ts"
+       ],
+       "preconditions": "a ritual with a Winning conditions card marked on several days",
+       "steps": [
+        "Design the board, open the card's settings and its Card specific tab. Reword one condition and Save. Open the meeting's card.",
+        "Mark today for that condition, then tap it on until the mark is gone. Close the card and open it again.",
+        "In the settings, take a condition with marks off the list and Save. Open the settings again and read under the conditions.",
+        "Press \"It's now…\" and choose one of the conditions. Save, and look at the card.",
+        "Drag a condition to the top by its handle, and Save."
+       ],
+       "expected": "step 1 every earlier mark is still there, under the new words; step 2 the day is empty when opened again; step 3 a line says how many past marks are under the removed words; step 4 those marks show under the one chosen; step 5 the marks move with their condition",
+       "hash": "01de3731",
+       "changed": "2027-01-01"
+      },
+      {
+       "id": "UAT-RIT-115",
+       "title": "A status tile keeps its state when the list of states changes",
+       "journey": "Journey 9 — The Capture list (issue review 2026-12-21, issue 1)",
+       "persona": "siteadmin",
+       "modules": [
+        "controls/StatusTile/types.ts",
+        "controls/StatusTile/editor.ts",
+        "controls/CardSettings/fields.ts",
+        "cardRegistry.ts"
+       ],
+       "preconditions": "a ritual with a Status tile that stands at \"Off track\", set before this release",
+       "steps": [
+        "In the card's settings, Card specific, add a state \"Not started\" and drag it to the top. Save, and look at the tile.",
+        "Reword \"Off track\" to \"Behind\" and Save.",
+        "Take that state off the list and Save. Look at the tile, then tap it."
+       ],
+       "expected": "step 1 the tile still reads \"Off track\", in the same colour; step 2 it reads \"Behind\"; step 3 it still reads \"Behind\", in grey, and one tap moves it to the first state",
+       "hash": "545319f0",
+       "changed": "2027-01-01"
+      },
+      {
+       "id": "UAT-RIT-116",
+       "title": "A half-typed link is not lost",
+       "journey": "Journey 9 — The Capture list (issue review 2026-12-21, issue 1)",
+       "persona": "participant",
+       "modules": [
+        "controls/LinksCard/editor.ts"
+       ],
+       "preconditions": "an open meeting with a Documentation & links card that holds a link to a SharePoint folder",
+       "steps": [
+        "Press \"＋ Add link\". Type an address and half a note.",
+        "Press \"Show contents\" on the folder, wait for its files, and carry on typing.",
+        "Press Add."
+       ],
+       "expected": "step 2 the address and the note stay as typed; step 3 the link is added with both",
+       "hash": "e32e8401",
+       "changed": "2027-01-01"
       }
      ]
     }

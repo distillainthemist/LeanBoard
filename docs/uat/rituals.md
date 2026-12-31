@@ -1311,3 +1311,36 @@ steps:
 3. Open the driver on Home → Value drivers. Open another meeting of the board.
 4. Back in the first meeting, unlink the card.
 expected: step 2 the card says it is linked and shows the driver, and still does when opened again; step 3 the driver has the two readings, and the other meeting's cards are as they were; step 4 the card shows its own readings again
+
+### UAT-RIT-114 — A winning condition is reworded, and its marks stay
+persona: siteadmin
+modules: controls/ConditionsCard/marks.ts controls/ConditionsCard/types.ts controls/CardSettings/fields.ts shared/schema/namedIds.ts cardRegistry.ts screens/cardStudio.ts
+preconditions: a ritual with a Winning conditions card marked on several days
+steps:
+1. Design the board, open the card's settings and its Card specific tab. Reword one condition and Save. Open the meeting's card.
+2. Mark today for that condition, then tap it on until the mark is gone. Close the card and open it again.
+3. In the settings, take a condition with marks off the list and Save. Open the settings again and read under the conditions.
+4. Press "It's now…" and choose one of the conditions. Save, and look at the card.
+5. Drag a condition to the top by its handle, and Save.
+expected: step 1 every earlier mark is still there, under the new words; step 2 the day is empty when opened again; step 3 a line says how many past marks are under the removed words; step 4 those marks show under the one chosen; step 5 the marks move with their condition
+
+### UAT-RIT-115 — A status tile keeps its state when the list of states changes
+persona: siteadmin
+modules: controls/StatusTile/types.ts controls/StatusTile/editor.ts controls/CardSettings/fields.ts cardRegistry.ts
+preconditions: a ritual with a Status tile that stands at "Off track", set before this release
+steps:
+1. In the card's settings, Card specific, add a state "Not started" and drag it to the top. Save, and look at the tile.
+2. Reword "Off track" to "Behind" and Save.
+3. Take that state off the list and Save. Look at the tile, then tap it.
+expected: step 1 the tile still reads "Off track", in the same colour; step 2 it reads "Behind"; step 3 it still reads "Behind", in grey, and one tap moves it to the first state
+
+### UAT-RIT-116 — A half-typed link is not lost
+persona: participant
+modules: controls/LinksCard/editor.ts
+preconditions: an open meeting with a Documentation & links card that holds a link to a SharePoint folder
+steps:
+1. Press "＋ Add link". Type an address and half a note.
+2. Press "Show contents" on the folder, wait for its files, and carry on typing.
+3. Press Add.
+expected: step 2 the address and the note stay as typed; step 3 the link is added with both
+

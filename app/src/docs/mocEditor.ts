@@ -5,6 +5,7 @@
 // writes nothing. Lives inside the field editors so Edit properties,
 // Add document and the ingestion grid all get it.
 
+import { todayIso } from "../../../shared/schema/id";
 import { clear, el } from "../../../shared/ui/dom";
 import { MocRecord, normaliseMocUrl, parseMocRecords, serializeMocRecords } from "./model";
 
@@ -68,7 +69,7 @@ export function buildMocEditor(opts: { initialRaw: string; onChange: () => void 
   const add = el("button", "app-link app-docs-mocadd", "＋ Add a change record") as HTMLButtonElement;
   add.type = "button";
   add.addEventListener("click", () => {
-    rows.push({ ref: "", url: "", title: "", date: new Date().toISOString().slice(0, 10) });
+    rows.push({ ref: "", url: "", title: "", date: todayIso() });
     touched = true;
     paint();
     list.querySelector<HTMLInputElement>(".app-docs-mocrow:last-child .app-docs-mocref")?.focus();

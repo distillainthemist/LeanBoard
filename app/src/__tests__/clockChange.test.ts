@@ -3,7 +3,7 @@
 // 5 April 2026. The zone is set before any Date is made.
 import { afterAll, beforeAll, describe, expect, it } from "vitest";
 import { buildPeriods } from "../../../controls/ConditionsCard/types";
-import { addDays } from "../../../shared/schema/id";
+import { addDays, dayOf } from "../../../shared/schema/id";
 import { cadenceFromConfig, generateInstances, isoLocal } from "../../../shared/schema/recurrence";
 import { stageTargetsFrom } from "../improvement/initiativeModel";
 import { trailingWindow } from "../store/seriesMap";
@@ -37,6 +37,10 @@ describe("days across a change of clocks", () => {
       const got = generateInstances(cfg, [], new Date(0)).map((r) => r.date).sort();
       expect(got).toEqual(want);
     }
+  });
+
+  it("the day a moment fell on is the person's own", () => {
+    expect([dayOf("2026-12-31T22:30:00.000Z"), dayOf("2026-12-31"), dayOf("")]).toEqual(["2027-01-01", "2026-12-31", ""]);
   });
 
   it("a conditions card's seven days, a trailing window and a stage's target", () => {

@@ -1433,6 +1433,16 @@ Both are open to anyone who can use the board they are on. Nothing in
 either asks who owns an organisation; owners are read only to say "for
 whom" a sign-off was given and whom to tell.
 
+**Rows that are reworded** (2027-01-01). A Winning conditions mark is a
+series row keyed by the condition's words; the condition has an id and
+the words it had before, and `controls/ConditionsCard/marks.ts` finds a
+mark by any of them, writes under today's words, and clears under all.
+Its settings count the marks left under words no condition has, with
+"It's now…". A Status tile stores the state's id and words; a tile set
+before that stored only a place, so each state keeps the place it had
+when it was first given an id (`at`). A state taken off the list still
+shows, in grey, until someone taps the tile.
+
 ### 3.12 The Advanced winning conditions card (2026-12-21, [advanced-conditions-plan-2026-12-21.md](advanced-conditions-plan-2026-12-21.md))
 
 A second winning conditions card, a NEW card type (`AdvancedConditions`)

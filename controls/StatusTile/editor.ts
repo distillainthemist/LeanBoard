@@ -9,8 +9,8 @@ import { helpName } from "../../shared/ui/helpName";
 import { fieldRow, openDialog, textArea } from "../../shared/ui/dialog";
 import { parsePrompts, Prompts, renderTitleBar, hintFor } from "../../shared/ui/chrome";
 import { htmlToSvg, SnapshotScheduler } from "../../shared/export/png";
-import { nowIso } from "../../shared/schema/id";
-import { StatusTileEnvelope, SCHEMA_ID } from "./types";
+import { dayOf, nowIso } from "../../shared/schema/id";
+import { parseStateEntries, StateEntry, stateAt, StatusTileEnvelope, SCHEMA_ID } from "./types";
 import { STATUSTILE_CSS } from "./styles";
 
 const DEFAULT_COLOURS = ["#107c10", "#f2c811", "#d13438"];
@@ -23,7 +23,7 @@ export interface StatusTileEditorCallbacks {
 export class StatusTileEditor {
   private readonly root: HTMLElement;
   private env: StatusTileEnvelope;
-  private states: string[] = ["On track", "At risk", "Off track"];
+  private states: StateEntry[] = parseStateEntries("");
   private theme: Theme = defaultTheme();
   private cardTitle = "";
   private prompts: Prompts = { general: [], fields: {} };
@@ -60,7 +60,7 @@ export class StatusTileEditor {
     this.render();
   }
 
-  setStates(states: string[]): void {
+  setStates(states: StateEntry[]): void {
     if (JSON.stringify(states) === JSON.stringify(this.states)) return;
     this.states = states;
     this.render();
@@ -89,9 +89,11 @@ export class StatusTileEditor {
   }
 
   private stateColour(index: number): string {
+    // a state with no colour of its own keeps that of the place it was
+    // first given, so removing "On track" does not turn "Off track" amber
     return (
       this.theme.legend[index] ??
-      DEFAULT_COLOURS[index % DEFAULT_COLOURS.length]
+      DEFAULT_COLOURS[(this.states[index]?.at ?? index) % DEFAULT_COLOURS.length]
     );
   }
 
@@ -111,14 +113,16 @@ export class StatusTileEditor {
     const body = el("div", "ltk-st-body");
     this.root.appendChild(body);
 
-    const idx = Math.min(this.env.data.stateIndex, this.states.length - 1);
-    const colour = this.stateColour(idx);
+    // -1: its state has been taken off the list. It still says what was
+    // recorded, in no state's colour, until somebody taps it on
+    const idx = stateAt(this.states, this.env.data);
+    const colour = idx < 0 ? "#8a8886" : this.stateColour(idx);
     const tile = helpName("tool.status.tile", el("div", "ltk-st-tile"));
     tile.style.background = colour;
     tile.style.color = textOn(colour);
     if (this.readOnly) tile.classList.add("ltk-readonly");
 
-    tile.appendChild(el("div", "ltk-st-state", this.states[idx]));
+    tile.appendChild(el("div", "ltk-st-state", idx < 0 ? (this.env.data.state?.label ?? "Not set") : this.states[idx].label));
 
     const hint = hintFor(this.prompts, "reason", "Tap ✎ to add the reason");
     const hasReason = this.env.data.reason.trim() !== "";
@@ -141,13 +145,13 @@ export class StatusTileEditor {
 
     if (this.env.meta.updated !== "") {
       tile.appendChild(
-        helpName("tool.status.updated", el("div", "ltk-st-updated", `Updated ${this.env.meta.updated.slice(0, 10)}`))
+        helpName("tool.status.updated", el("div", "ltk-st-updated", `Updated ${dayOf(this.env.meta.updated)}`))
       );
     }
 
     if (!this.readOnly) {
       tile.addEventListener("click", () => {
-        this.env.data.stateIndex = (idx + 1) % this.states.length;
+        this.stand((idx + 1) % this.states.length);
         this.commit();
       });
       const edit = helpName("tool.status.edit", el("button", "ltk-st-edit", "✎"));
@@ -160,6 +164,12 @@ export class StatusTileEditor {
       tile.appendChild(edit);
     }
     body.appendChild(tile);
+  }
+
+  private stand(at: number): void {
+    const s = this.states[at];
+    this.env.data.stateIndex = at;
+    this.env.data.state = { id: s.id, label: s.label };
   }
 
   private commit(): void {
@@ -184,6 +194,9 @@ export class StatusTileEditor {
           kind: "primary",
           onClick: () => {
             this.env.data.reason = ta.value.trim();
+            // a tile set before states had ids says which one from now on
+            const at = stateAt(this.states, this.env.data);
+            if (at >= 0) this.stand(at);
             dlg.close();
             this.commit();
           },

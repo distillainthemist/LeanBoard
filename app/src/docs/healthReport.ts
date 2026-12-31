@@ -11,6 +11,7 @@
 // filter would be a lie about the corpus. Capped, and the cap is
 // reported.
 
+import { todayIso } from "../../../shared/schema/id";
 import { unpublishedRow } from "./publishState";
 import type { DocAsk } from "./liveCheck";
 import { unmailedIn } from "./unmailed";
@@ -134,7 +135,7 @@ export function openControlHealth(opts: ControlHealthOpts): void {
     const blob = new Blob(["﻿" + csv], { type: "text/csv;charset=utf-8" });
     const a = el("a", "") as HTMLAnchorElement;
     a.href = URL.createObjectURL(blob);
-    a.download = `document-control-health-${new Date().toISOString().slice(0, 10)}.csv`;
+    a.download = `document-control-health-${todayIso()}.csv`;
     a.click();
     URL.revokeObjectURL(a.href);
   };

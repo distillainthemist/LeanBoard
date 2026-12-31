@@ -80,6 +80,12 @@ export interface FieldSpec {
   /** objectList: the rows are a picklist's OPTIONS, each with an id its
    *  readings are found by (shared/schema/optionReadings.ts). */
   optionIds?: boolean;
+  /** …and the column that holds its words, where that is not "label". */
+  wordsKey?: string;
+  /** objectList with ids: a row also keeps the place it stood at when it
+   *  was first given one (`at`). What was recorded before there were ids
+   *  recorded only a place (the status tile). */
+  keepsPlace?: boolean;
   /** csvChips: values offered as one-click chips while they are unused
    *  (report 9, 2026-12-08). With these the typing box takes a value of
    *  `otherMaxLength` characters at most, for one that is not offered. */
@@ -424,7 +430,11 @@ export const CARDS: CardSpec[] = [
         label: "States",
         kind: "objectList",
         help:
-          "The states, in cycle order, each colouring from the app's state palette (Settings → Branding). Colour Default = the toolkit green/amber/red by position. Empty = On track / At risk / Off track.",
+          "The states, in cycle order, each colouring from the app's state palette (Settings → Branding). Colour Default = the toolkit green/amber/red by position. A tile keeps its state when the list is added to, reordered or reworded.",
+        optionIds: true,
+        keepsPlace: true,
+        // nothing stored: the card's own three are what draws
+        defaultRows: [{ label: "On track" }, { label: "At risk" }, { label: "Off track" }],
         fields: [
           { key: "label", label: "State", kind: "text", placeholder: "On track" },
           { key: "palette", label: "Colour", kind: "paletteColor" },
@@ -776,7 +786,11 @@ export const CARDS: CardSpec[] = [
         callout: helpId("design.card.conditions.rows"),
         label: "Conditions",
         kind: "objectList",
-        help: "The rows: each condition with an optional prompt shown beneath.",
+        help: "The rows: each condition with an optional prompt shown beneath. Reword one and its marks stay with it.",
+        optionIds: true,
+        wordsKey: "name",
+        // nothing stored: the card's own four are what draws
+        defaultRows: [{ name: "Staffing" }, { name: "Equipment" }, { name: "Materials" }, { name: "Quality checks" }],
         fields: [
           {
             key: "name",

@@ -5,8 +5,9 @@
 // never triggers a full form re-render.
 
 import { newId } from "../../shared/schema/id";
-import { identityOf, idsOf, NamedThing, nameKey } from "../../shared/schema/namedIds";
+import { identityOf, idsOf, NamedThing, nameKey, retypedRows } from "../../shared/schema/namedIds";
 import { foundReadingsSay, lostReadingsSay, lostWords, optionIds, optionsWithIdentity, ReadingCell, takesWord } from "../../shared/schema/optionReadings";
+import { draggableRow } from "../../shared/ui/dragList";
 import { focusOnTopics, parseTopicFocus, serializeTopicFocus, TOPIC_PREFIX, TopicFocus } from "../../shared/schema/topicFocus";
 import { lostWordsList, LostWordsMenu } from "../../shared/ui/lostWords";
 import { buildTypeAhead } from "../../shared/ui/typeAhead";
@@ -56,6 +57,10 @@ export interface PlaceChoice {
 export interface OptionWordsContext {
   cells: ReadingCell[];
   menu: LostWordsMenu;
+  /** What is said of a lost word and of one answered, where they are not
+   *  a metric's readings (a condition's marks). */
+  lost?: (l: { word: string; count: number }) => string;
+  found?: (l: { word: string; count: number }, now: string) => string;
 }
 
 export interface BindingContext {
@@ -545,13 +550,15 @@ function objectListEditor(spec: FieldSpec, get: Get, set: Set, host: FieldHost):
   const cur = get();
   // a row that is WHICH option it is, whatever it is called: its id and
   // earlier words ride beside the cells, which alone are typed in
-  const ident = new Map<Record<string, string>, { id?: string; was?: string[] }>();
+  const ident = new Map<Record<string, string>, { id?: string; was?: string[]; at?: number }>();
+  // the column whose words name the row
+  const words = spec.wordsKey ?? "label";
   const rows: Record<string, string>[] = Array.isArray(cur)
     ? (cur as unknown[]).filter((r) => r && typeof r === "object").map((r) => {
         const src = r as Record<string, unknown>;
         const out: Record<string, string> = {};
         for (const f of fields) out[f.key] = asString(src[f.key]);
-        if (spec.optionIds) ident.set(out, identityOf(src));
+        if (spec.optionIds) ident.set(out, { ...identityOf(src), ...(typeof src.at === "number" ? { at: src.at } : {}) });
         return out;
       })
     : // a field that BECAME an objectList (StatusTile states) may hold a
@@ -563,7 +570,11 @@ function objectListEditor(spec: FieldSpec, get: Get, set: Set, host: FieldHost):
           .map((v) => v.trim())
           .filter((v) => v !== "")
           .map((v) => ({ [fields[0].key]: v }))
-      : [];
+      : // …or a legacy map of words to a second column (conditions and
+        // their prompts)
+        cur && typeof cur === "object" && fields.length > 1
+        ? Object.entries(cur as Record<string, unknown>).map(([k, v]) => ({ [fields[0].key]: k, [fields[1].key]: asString(v) }))
+        : [];
   // nothing stored: the card's own defaults are what draws, so they are
   // real rows (report 9, 2026-12-08). The first edit stores them all.
   const defaultRows = spec.defaultRows ?? [];
@@ -580,11 +591,45 @@ function objectListEditor(spec: FieldSpec, get: Get, set: Set, host: FieldHost):
 
   // the options as they stood when the pane opened: what they are called
   // now is laid over these, never over each letter typed
-  const asOption = (r: Record<string, string>) => ({ ...r, label: r.label ?? "", ...ident.get(r) });
+  const asOption = (r: Record<string, string>) => ({ ...r, label: r[words] ?? "", ...ident.get(r) });
   const before = spec.optionIds ? rows.map(asOption) : [];
-  if (spec.optionIds) optionIds(before).forEach((id, i) => ident.set(rows[i], { ...ident.get(rows[i]), id }));
-  const withIds = () =>
-    optionsWithIdentity(rows.map((r) => ({ ...asOption(r), ...cleanRows([r], fields)[0] })).filter((o) => o.label.trim() !== ""), before, () => newId("o"));
+  if (spec.optionIds)
+    optionIds(before).forEach((id, i) => {
+      const held = ident.get(rows[i]);
+      const first = spec.keepsPlace === true && !held?.id;
+      ident.set(rows[i], { ...held, id, ...(first ? { at: i } : {}) });
+    });
+  const startedAs = new Map(rows.map((r, i) => [r, i] as const));
+  const started = [...rows];
+  const fresh = new Map<Record<string, string>, string>();
+  /** Who each row is: its own, or, where the list was typed over to make
+   *  room for a line, the one whose words it now has. */
+  const whoIs = (): ReturnType<typeof ident.get>[] => {
+    if (!spec.optionIds) return rows.map(() => undefined);
+    const is = retypedRows(before.map((b) => ({ name: b.label })), rows.map((r) => ({ from: startedAs.get(r) ?? -1, name: r[words] ?? "" })));
+    return rows.map((r, i) => {
+      if (is[i] >= 0) return ident.get(started[is[i]]);
+      if (!startedAs.has(r)) return ident.get(r);
+      if (!fresh.has(r)) fresh.set(r, newId("o"));
+      return { id: fresh.get(r) };
+    });
+  };
+  const withIds = () => {
+    const who = whoIs();
+    return optionsWithIdentity(
+      rows.map((r, i) => ({ ...r, ...cleanRows([r], fields)[0], label: (r[words] ?? "").trim(), ...who[i] })).filter((o) => o.label !== ""),
+      before,
+      () => newId("o")
+    );
+  };
+  /** As stored: `label` was only the shared rule's name for the words. */
+  const toStore = () =>
+    withIds().map((o) => {
+      if (words === "label") return o;
+      const { label, ...rest } = o;
+      void label;
+      return rest;
+    });
   const notes = el("div", "ltk-lost-notes");
   const answered: { word: string; count: number; to: Record<string, string> }[] = [];
   const paintNotes = () => {
@@ -593,11 +638,11 @@ function objectListEditor(spec: FieldSpec, get: Get, set: Set, host: FieldHost):
     if (!spec.optionIds || !ctx) return;
     const lost = lostWordsList(
       lostWords(withIds(), ctx.cells).map((l) => ({
-        says: lostReadingsSay(l),
+        says: (ctx.lost ?? lostReadingsSay)(l),
         choices: rows
-          .filter((r) => (r.label ?? "").trim() !== "")
+          .filter((r) => (r[words] ?? "").trim() !== "")
           .map((r) => ({
-            label: r.label.trim(),
+            label: r[words].trim(),
             run: () => {
               ident.set(r, { ...ident.get(r), was: takesWord(asOption(r), l.word).was });
               answered.push({ ...l, to: r });
@@ -607,9 +652,9 @@ function objectListEditor(spec: FieldSpec, get: Get, set: Set, host: FieldHost):
       })),
       host.readOnly ? null : ctx.menu,
       answered
-        .filter((a) => rows.includes(a.to) && (a.to.label ?? "").trim() !== "")
+        .filter((a) => rows.includes(a.to) && (a.to[words] ?? "").trim() !== "")
         .map((a) => ({
-          says: foundReadingsSay(a, a.to.label.trim()),
+          says: (ctx.found ?? foundReadingsSay)(a, a.to[words].trim()),
           undo: () => {
             const held = ident.get(a.to);
             ident.set(a.to, { ...held, was: (held?.was ?? []).filter((w) => nameKey(w) !== nameKey(a.word)) });
@@ -623,7 +668,7 @@ function objectListEditor(spec: FieldSpec, get: Get, set: Set, host: FieldHost):
   const push = () => {
     // a new row is given its id once, and keeps it while it is typed
     if (spec.optionIds) for (const r of rows) if (!ident.get(r)?.id) ident.set(r, { ...ident.get(r), id: newId("o") });
-    const cleaned = spec.optionIds ? withIds() : cleanRows(rows, fields);
+    const cleaned = spec.optionIds ? toStore() : cleanRows(rows, fields);
     set(cleaned.length > 0 ? cleaned : undefined);
     paintNotes();
     host.onChanged();
@@ -633,6 +678,9 @@ function objectListEditor(spec: FieldSpec, get: Get, set: Set, host: FieldHost):
   const sync = () => {
     while (table.firstChild) table.removeChild(table.firstChild);
     const head = el("div", "ltk-cs-tr ltk-cs-th");
+    // a list whose rows have ids can be put in another order
+    const moves = spec.optionIds === true && !host.readOnly && rows.length > 1;
+    if (moves) head.appendChild(el("span", "ltk-cs-td ltk-cs-td-x", ""));
     // a longtext column has no header cell: it sits on its own line under
     // the row, labelled by its placeholder (SQDPC definitions, 2026-11-06)
     const short = fields.filter((f) => f.kind !== "longtext");
@@ -643,6 +691,15 @@ function objectListEditor(spec: FieldSpec, get: Get, set: Set, host: FieldHost):
 
     rows.forEach((row, i) => {
       const tr = el("div", "ltk-cs-tr");
+      if (moves) {
+        const handle = el("span", "ltk-cs-td ltk-cs-td-x ltk-cs-drag", "\u2261");
+        handle.title = "Drag to reorder";
+        tr.appendChild(handle);
+        draggableRow(tr, handle, `cs-rows-${spec.key}`, i, rows, () => {
+          sync();
+          push();
+        });
+      }
       for (const f of short) {
         const td = el("span", tdClass(f));
         if (f.kind === "color") {

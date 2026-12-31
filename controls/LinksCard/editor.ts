@@ -47,6 +47,10 @@ export class LinksEditor {
   /** The row being edited inline (by id), or "new" for the draft. */
   private editingId: string | null = null;
   private draft: LinkItem | null = null;
+  /** The open form, kept across repaints with what is typed in it: a
+   *  folder's contents arriving, or a colleague's change, emptied it
+   *  (review fault C11, 2027-01-01). */
+  private form: { id: string; el: HTMLElement } | null = null;
   private pinned: PinnedLink | null = null;
   private lister: FolderLister | null = null;
   /** Links whose contents are open (by url); the pinned folder is "pinned". */
@@ -121,6 +125,18 @@ export class LinksEditor {
   // ---- rendering ----
 
   private render(): void {
+    const typing = document.activeElement;
+    const at = typing instanceof HTMLInputElement && this.form?.el.contains(typing) ? { typing, from: typing.selectionStart, to: typing.selectionEnd } : null;
+    this.paint();
+    if (at?.typing.isConnected) {
+      at.typing.focus();
+      at.typing.setSelectionRange(at.from, at.to);
+    }
+  }
+
+  private paint(): void {
+    const forId = this.draft?.id ?? this.editingId;
+    if (this.form && this.form.id !== forId) this.form = null;
     clear(this.root);
     applyThemeVars(this.root, this.theme);
     renderTitleBar(this.root, this.cardTitle, this.prompts);
@@ -163,7 +179,7 @@ export class LinksEditor {
 
     const links = this.env.data.links;
     const editable = !this.readOnly;
-    if (links.length === 0 && this.draft === null) {
+    if (links.length === 0 && this.draft === null && this.form === null) {
       body.appendChild(el("div", "ltk-lk-empty", editable ? "No links yet — add the places this work's documents live." : "No links yet."));
     } else {
       const list = el("div", "ltk-lk-list");
@@ -185,6 +201,9 @@ export class LinksEditor {
         }
       }
       if (editable && this.draft !== null) list.appendChild(this.renderForm(this.draft, true));
+      // the link being edited was removed by someone else: the words typed
+      // stay, and Save puts it back
+      else if (editable && this.form && !this.form.el.isConnected && !list.contains(this.form.el)) list.appendChild(this.form.el);
       body.appendChild(list);
       if (links.length > 6) body.appendChild(el("div", "ltk-lk-more", `+${links.length - 6} more`));
     }
@@ -330,8 +349,10 @@ export class LinksEditor {
    *  itself), then title, note and group; Add / Save, Remove, Cancel.
    *  Edits work on a copy and land only on Save. */
   private renderForm(src: LinkItem, isNew: boolean): HTMLElement {
+    if (this.form?.id === src.id) return this.form.el;
     const l: LinkItem = { ...src };
     const form = el("div", "ltk-lk-form");
+    this.form = { id: src.id, el: form };
     const title = this.input(l.title, "Title", (v) => (l.title = v));
     const url = this.input(l.url, "https://… (paste the link)", (v) => {
       l.url = v.trim();

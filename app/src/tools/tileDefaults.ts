@@ -58,7 +58,7 @@ import {
   parseSubtitles,
 } from "../../../controls/SqdpcCard/types";
 import { StatusTileEditor } from "../../../controls/StatusTile/editor";
-import { parseStates, parseStatusTile } from "../../../controls/StatusTile/types";
+import { parseStateEntries, parseStatusTile } from "../../../controls/StatusTile/types";
 
 /** Tile aspect: BoardGrid scales to fit, so this only sets the proportions. */
 const WIDTH = 640;
@@ -132,7 +132,7 @@ const MOUNTERS: Record<string, Mounter> = {
   StatusTile: (host, onSnapshot) => {
     const ed = new StatusTileEditor(host, { onChange: noop, onSnapshot });
     ed.setTheme(theme);
-    ed.setStates(parseStates(""));
+    ed.setStates(parseStateEntries(""));
     ed.setEnvelope(parseStatusTile("").envelope);
   },
 

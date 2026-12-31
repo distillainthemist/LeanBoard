@@ -1018,7 +1018,7 @@ export class ActionBoardEditor {
       );
     } else {
       const dayW = this.ganttDayW;
-      const today = dayNum(new Date().toISOString().slice(0, 10));
+      const today = dayNum(todayIso());
       const startOf = (a: LtkAction) => dayNum(a.start !== "" ? a.start : a.due);
       const endOf = (a: LtkAction) => dayNum(a.due !== "" ? a.due : a.start);
       let minDay = Math.min(today, ...dated.map(startOf));
@@ -1366,7 +1366,7 @@ export class ActionBoardEditor {
       if (done) a.pdca = "closed";
       else alignPdca(a, "status");
       if (a.status === "done" && wasVerify && this.actor.whoId !== "") {
-        a.verified = { whoId: this.actor.whoId, who: this.actor.who, when: new Date().toISOString().slice(0, 10) };
+        a.verified = { whoId: this.actor.whoId, who: this.actor.who, when: todayIso() };
       }
       if (a.status !== "done") a.verified = undefined;
       // on an initiative that asks for endorsement, only an endorser's
