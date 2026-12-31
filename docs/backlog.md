@@ -24,8 +24,8 @@ have one fix, or a rule already on record.
 |---|---|---|
 | 1 | M10, endorsement: may an initiative's owner and sponsor see a confidential action that waits for their endorsement? Today they do not, so it can wait where only a super admin sees it. Proposed: yes, from when it waits | DECIDED (Ben, 2026-12-31, "Option 2", over my recommendation): they see it from the day it is raised. To settle while building: actions already raised, and an owner or sponsor changed later |
 | 2 | C6: a card changed from Carry to Shared: its content comes along? | DECIDED (Ben, 2026-12-31: "Bring the content along automatically"): the latest meeting's content becomes the shared content on Save, and back to Carry the next meeting starts from the shared content; the standard content is replaced; a line under the setting says so before Save. Clear cards as they are |
-| 3 | D6: granting edit access checks in a minor version of an approved document, which then reads "not published" | put to Ben 2026-12-31 |
-| 4 | S18: a Linked card's title, subtitle, prompts and Read only do nothing: made to work, or taken off its settings | |
+| 3 | D6: granting edit access checks in a minor version of an approved document, which then reads "not published" | DECIDED (Ben, 2026-12-31: "Recognise that only the access changed, no warning"): no warning, no "Publish now", and the document may move to a new template; the version readers see changes only when one is approved |
+| 4 | S18: a Linked card's title, subtitle, prompts and Read only do nothing: made to work, or taken off its settings | put to Ben 2026-12-31 |
 | 5 | S17: Site cadence > Time zone does nothing: take it away, or build it | |
 
 No decision needed (2026-12-31, from the code and the reviewers' reports):
