@@ -1174,3 +1174,56 @@ steps:
 6. Press the empty Skills matrix, add a category, then press it again.
 7. Adjust one meeting's layout, then press Reset to usual layout.
 expected: step 1 the new words are kept; step 2 the two actions are cancelled; step 3 the row has its new title and all it held; step 4 Plan, Lower and Upper limit read as on, and the Plan row is gone from the grid; step 5 a row without actions has no action button; step 6 the second press asks for a skill; step 7 it asks before the layout goes
+
+### UAT-RIT-094 — A card's settings change and its entries stay
+persona: owner
+modules: controls/CaptureCard/editor.ts controls/CaptureCard/fields.ts controls/CaptureCard/types.ts controls/CaptureList/editor.ts controls/CaptureRollup/editor.ts controls/CanvasCard/editor.ts controls/CardSettings/canvasFields.ts store/rollup.ts
+preconditions: a board with a Capture card of free rows (a text column and a picklist, three rows filled in), a Capture list with an entry, a Canvas with three filled fields, and a Capture rollup of the Capture card on another board
+steps:
+1. In the Capture card's settings set Rows to a fixed count of 2. Open the card, fill in the first row and save. Look at the rollup.
+2. Set Rows back to free rows and open the card.
+3. In its settings reword one picklist option that a row holds, and remove a column. Open that row, correct a word in its text and save. Put the column back.
+4. On the Capture list open an entry, empty one field and save.
+5. In the Canvas's settings remove the last field, then press ＋ Add field and give it a title. Open the card.
+expected: step 1 the card shows two rows and the rollup lists only those; step 2 the row filled in and the three old ones are all there; step 3 the row opens with the old option ticked, keeps it after the save, and shows the column's words again; step 4 the field is empty; step 5 the new field is empty
+
+### UAT-RIT-095 — A Fishbone cause edited while others work on the card
+persona: participant
+modules: controls/Fishbone/editor.ts cardRegistry.ts keepFresh.ts live/takeIn.ts
+preconditions: a Fishbone with two causes, open in two windows side by side
+steps:
+1. In the first window raise an action on a cause. Then open the other cause, change its words, press Confirmed, and wait a minute with the popup open. Save.
+2. Open a cause in the first window, change its words and press + under Votes. In the second window change the other cause and save. Wait five seconds, then save in the first.
+3. Open a cause and press beside the popup.
+expected: step 1 the words and the status are kept; step 2 both windows show both changes; step 3 the popup stays open
+
+### UAT-RIT-096 — Long and pasted rich text on a Canvas
+persona: owner
+modules: controls/CanvasCard/types.ts controls/CanvasCard/fieldDialog.ts controls/CanvasCard/editor.ts improvement/fieldInput.ts improvement/fieldCodec.ts improvement/initiativeForm.ts
+preconditions: a Canvas with a rich text field; an initiative template with a rich text field; a Word document of two or three pages with a picture in it
+steps:
+1. Copy the whole Word document and paste it into the field. Press outside it. Reload the card.
+2. Paste the document in several times more until a line in red shows under the field. Press outside it.
+3. Take words out until the line goes, then press outside it.
+4. Do step 2 in the initiative's Edit details and press Save.
+expected: step 1 all the words are there, to the last one, without the picture and with no strange letters; step 2 the line says how many characters it is over, and the words stay on the screen, not saved; step 3 it saves; step 4 it is not saved, and the message names the field and how much it is over
+
+### UAT-RIT-097 — A shared card on the board of a new meeting
+persona: owner
+modules: screens/board.ts store/tiles.ts screens/composer.ts
+preconditions: a ritual whose board has an Agenda card set to Shared, with items in it; the ritual lets a meeting's layout be adjusted
+steps:
+1. Start a new meeting. Read the Agenda card on the board, then open it.
+2. Add an item and go back to the board.
+3. Adjust this meeting's layout and read the card there.
+4. Close the meeting and open it from the schedule.
+expected: step 1 the board shows the same items as the opened card, never an empty card; step 2 the new item shows; step 3 the same items; step 4 the picture taken at close
+
+### UAT-RIT-098 — What could not be read or taken away is said
+persona: owner
+modules: store/instances.ts store/dv.ts store/series.ts screens/cardEditor.ts screens/composer.ts loading.ts
+preconditions: a closed meeting with an Agenda card; an SQDPC card with a mark; a browser whose connection can be cut (developer tools, Offline)
+steps:
+1. With the connection cut, open the closed meeting's Agenda card by its address. Turn the connection on and press Try again.
+2. On the SQDPC card, cut the connection and press the mark until it is empty. Turn the connection on and press Try again in the bar.
+expected: step 1 the card is not opened and the message says the meeting could not be read; after Try again it opens as a closed meeting's card, with nothing to add or change; step 2 a bar says it is not saved; after Try again the bar goes and the mark is still off after a reload
