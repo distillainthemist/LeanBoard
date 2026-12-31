@@ -265,15 +265,21 @@ export async function saveOccurrenceSettings(
   await writing("boards", patchBoard(boardGuid, { ben_occurrencesettings: settingsRaw }));
 }
 
+/** The id a copy will have: made once, so that a copy that stopped half
+ *  way is finished by the next try and not made twice. */
+export function replicaId(newTitle: string): string {
+  const slug = newTitle.toLowerCase().replace(/[^a-z0-9]+/g, "-").replace(/^-+|-+$/g, "");
+  return `board-${slug || "meeting"}-${Math.random().toString(36).slice(2, 6)}`;
+}
+
 /** Copy a board's design (settings + manifest) under a new board id. */
 export async function replicateBoard(
   srcBoardId: string,
-  newTitle: string
+  newTitle: string,
+  newBoardId = replicaId(newTitle)
 ): Promise<string> {
   const src = await getBoard(srcBoardId);
   if (!src) throw new Error(`unknown board ${srcBoardId}`);
-  const slug = newTitle.toLowerCase().replace(/[^a-z0-9]+/g, "-").replace(/^-+|-+$/g, "");
-  const newBoardId = `board-${slug || "meeting"}-${Math.random().toString(36).slice(2, 6)}`;
   let blobRaw = src.occurrenceSettingsRaw;
   try {
     const blob = JSON.parse(blobRaw) as Record<string, unknown>;

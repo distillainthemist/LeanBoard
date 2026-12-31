@@ -9,6 +9,7 @@ import { parseOrgTree } from "../../../shared/schema/meeting";
 import { el } from "../../../shared/ui/dom";
 import { branding, orgJson } from "../store/config";
 import { RosterPerson } from "../store/mappers";
+import { guardSave } from "../prompts";
 import { upsertPerson } from "../store/people";
 
 export async function promptForSite(me: RosterPerson): Promise<RosterPerson | null> {
@@ -80,6 +81,7 @@ export async function promptForSite(me: RosterPerson): Promise<RosterPerson | nu
     save.addEventListener("click", () => {
       if (site.value === "") return;
       save.disabled = true;
+      const saveWords = save.textContent;
       save.textContent = "Saving…";
       const updated: RosterPerson = {
         ...me,
@@ -87,9 +89,15 @@ export async function promptForSite(me: RosterPerson): Promise<RosterPerson | nu
         department: dept.value,
         area: area.value,
       };
-      void upsertPerson(updated).then(() => {
-        close();
-        resolve(updated);
+      const put = () =>
+        upsertPerson(updated).then(() => {
+          close();
+          resolve(updated);
+        });
+      void guardSave("your-place", "where you sit", put(), put, true).then((ok) => {
+        if (ok) return;
+        save.disabled = false;
+        save.textContent = saveWords;
       });
     });
 

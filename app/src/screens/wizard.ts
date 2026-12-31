@@ -178,7 +178,7 @@ export function mountWizard(parent: HTMLElement, editBoardId = ""): () => void {
       onDirectoryAdd: (p) => {
         // register the invitee as an app person — but never overwrite
         // someone who already has a roster row (site/role would reset)
-        void (async () => {
+        const put = async () => {
           if (await viewerPerson(p.whoId)) return;
           // joining the roster grants access — upsertPerson itself
           // syncs the access group (an admin who isn't a group owner
@@ -194,7 +194,8 @@ export function mountWizard(parent: HTMLElement, editBoardId = ""): () => void {
             role: "user",
             active: true,
           });
-        })();
+        };
+        void guardSave(`roster|${p.whoId}`, `${p.who} as a person of the app`, put(), put, true);
       },
       onSubmit: () => {
         // Done: persist anything outstanding, back to Settings → Rituals

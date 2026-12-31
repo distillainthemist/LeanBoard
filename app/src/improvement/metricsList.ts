@@ -12,7 +12,7 @@ import { helpButton, helpName } from "../help/help";
 import { helpShapes } from "../help/dot";
 import IMP_SHAPES from "../help/shapes/imp.generated.json";
 import { modalHelp } from "../priorities/dialogs";
-import { promptConfirm } from "../prompts";
+import { guardSave, promptConfirm } from "../prompts";
 import { listDrivers, saveDriver } from "../store/valueDrivers";
 import { listSpecSeries, putDriverSpec, seedDriverSpecIfEmpty } from "../store/driverSeries";
 import { DEFAULT_ROWS_CARD, EMPTY_SPEC_SERIES, SpecRows, specFor, SpecSeries } from "../../../shared/schema/specSeries";
@@ -645,20 +645,25 @@ export function renderMetricsList(o: MetricsListOpts): { refresh: () => void } {
         if (!parent) return;
         // promoted as a driver, its readings become the new driver's: asked first
         if (kindSel.value !== "leading" && o.beforeMerge && !(await o.beforeMerge(m, ""))) return;
+        // made once: a second try writes the same driver
         const n = newNode(o.site(), parent.id, m.name);
+        go.disabled = true;
         n.unit = m.unit;
         n.kind = kindSel.value === "leading" ? "leading" : "driver";
         n.cadence = parent.cadence;
         n.order = drivers.filter((d) => d.parentId === parent.id).length + 1;
         n.source = "initiative metric";
-        await saveDriver(n);
-        drivers.push(n);
-        m.driverId = n.id;
-        m.driverLink = n.kind === "leading" ? "leads" : "drives";
-        m.kind = "driver";
-        scrim.remove();
-        if (o.onLinked) await o.onLinked(m);
-        changed();
+        const put = async () => {
+          await saveDriver(n);
+          if (!drivers.includes(n)) drivers.push(n);
+          m.driverId = n.id;
+          m.driverLink = n.kind === "leading" ? "leads" : "drives";
+          m.kind = "driver";
+          scrim.remove();
+          if (o.onLinked) await o.onLinked(m);
+          changed();
+        };
+        if (!(await guardSave(`promote|${n.id}`, `“${m.name}” in the value driver tree`, put(), put, true))) go.disabled = false;
       })();
     });
     foot.append(cancel, go);

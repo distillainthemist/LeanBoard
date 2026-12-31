@@ -30,6 +30,7 @@ import { statusChip } from "../../../shared/ui/format";
 import { boardHash, boardUrl } from "../links";
 import { bootFail, showLoading } from "../loading";
 import { setLeaveGuard } from "../navGuard";
+import { savedPress } from "../savedPress";
 import { confirmRemoval, guardSave, promptConfirm, promptText, promptUnsaved } from "../prompts";
 import { newId } from "../../../shared/schema/id";
 import { nameKey, NamedThing, retyped } from "../../../shared/schema/namedIds";
@@ -49,6 +50,7 @@ import {
   isConfidentialBoard,
   listBoards,
   handSetCrews,
+  replicaId,
   replicateBoard,
   setBoardArchived,
 } from "../store/boards";
@@ -381,9 +383,9 @@ export function mountSettings(parent: HTMLElement, initialTab = ""): () => void 
         key: "valuedrivers",
         label: "Value drivers",
         // the site's driver tree (P9b) — lazy like Improvement
-        render: async (pane) => {
+        render: async (pane, ctx) => {
           const { renderValueDriversSettings } = await import("../improvement/vdt/settingsTab");
-          await renderValueDriversSettings(pane);
+          await renderValueDriversSettings(pane, ctx);
         },
       });
       tabs.push({
@@ -1371,10 +1373,32 @@ async function renderAccessControl(body: HTMLElement, me: RosterPerson): Promise
   // gate bans a static chain from the settings screen into src/docs)
   // saves keep the sync-owned fields from the row (write-through and
   // the owed flush write them behind this copy's back)
-  const { appDocsConfig, saveAppDocsConfigKeepingSync } = await import(
+  const { appDocsConfig, patchAppDocsConfig } = await import(
     "../docs/docsStore"
   );
   let cfg = await appDocsConfig();
+  /** One change over the configuration as it stands. What this page holds
+   *  changes when it has landed; a refusal is said, and `paint` puts the
+   *  row back to what is stored (2026-12-31: it said nothing, and the
+   *  change went with the next one that was not refused). */
+  const keepCfg = async (what: string, change: (c: typeof cfg) => void, paint: () => void): Promise<void> => {
+    const put = async () => {
+      cfg = await patchAppDocsConfig((c) => {
+        // The Entra "Temporary document editors" group is RETIRED (Ben,
+        // 2026-08-14): the SharePoint site group is the one enforcement
+        // road. Any stored link goes with the next save of this tab
+        c.editorsGroupId = "";
+        c.editorsGroupName = "";
+        change(c);
+      });
+      // membership answers are cached per session — a relink must land
+      // without a reload
+      const { invalidateAccessGates } = await import("../docs/accessGates");
+      invalidateAccessGates();
+      paint();
+    };
+    if (!(await guardSave(`access|${what}`, what, put(), put, true))) paint();
+  };
 
   // "Members…" (2026-10-28 report 3): the group's membership managed in
   // the app — the dialog needs a positioned host for its overlay
@@ -1384,7 +1408,7 @@ async function renderAccessControl(body: HTMLElement, me: RosterPerson): Promise
     label: string,
     hint: string,
     read: () => { id: string; name: string },
-    write: (id: string, name: string) => void,
+    write: (c: typeof cfg, id: string, name: string) => void,
     members?: "controllers" | "pool"
   ) => {
     const wrap = el("div", "app-settings-row app-access-grouprow");
@@ -1416,16 +1440,7 @@ async function renderAccessControl(body: HTMLElement, me: RosterPerson): Promise
       drop.style.display = g.id !== "" ? "" : "none";
       membersBtn.style.display = g.id !== "" && members !== undefined ? "" : "none";
     };
-    const save = async (id: string, name: string) => {
-      write(id, name);
-      await saveAppDocsConfigKeepingSync(cfg);
-      // membership answers are cached per session — a relink must land
-      // without a reload
-      const { invalidateAccessGates } = await import("../docs/accessGates");
-      invalidateAccessGates();
-      cfg = await appDocsConfig();
-      paint();
-    };
+    const save = (id: string, name: string) => keepCfg(`the ${label.toLowerCase()} group`, (c) => write(c, id, name), paint);
     choose.addEventListener("click", () => {
       void (async () => {
         const g = await pickOwnedGroup(card, me.whoId, {
@@ -1448,9 +1463,9 @@ async function renderAccessControl(body: HTMLElement, me: RosterPerson): Promise
     "Document controllers",
     "Full document admin — merges with the app's super/site-admin roles.",
     () => ({ id: cfg.controllersGroupId, name: cfg.controllersGroupName }),
-    (id, name) => {
-      cfg.controllersGroupId = id;
-      cfg.controllersGroupName = name;
+    (c, id, name) => {
+      c.controllersGroupId = id;
+      c.controllersGroupName = name;
     },
     "controllers"
   );
@@ -1458,19 +1473,12 @@ async function renderAccessControl(body: HTMLElement, me: RosterPerson): Promise
     "Document owners & approvers",
     "The eligibility pool: owner, approver and reviewer pickers select from its members. Rights on a document come from being named on it.",
     () => ({ id: cfg.ownersGroupId, name: cfg.ownersGroupName }),
-    (id, name) => {
-      cfg.ownersGroupId = id;
-      cfg.ownersGroupName = name;
+    (c, id, name) => {
+      c.ownersGroupId = id;
+      c.ownersGroupName = name;
     },
     "pool"
   );
-  // The Entra "Temporary document editors" group is RETIRED (Ben,
-  // 2026-08-14): the SharePoint site group is the one enforcement road
-  // (instant), the Entra route only ever propagated slowly. Any stored
-  // link self-clears with the next save of this tab.
-  cfg.editorsGroupId = "";
-  cfg.editorsGroupName = "";
-
   // the SHAREPOINT editors site group (5G3b): grants enforce through a
   // SITE group because its membership takes effect IMMEDIATELY — the
   // Entra route was measured propagating at "sign out and wait"
@@ -1490,14 +1498,8 @@ async function renderAccessControl(body: HTMLElement, me: RosterPerson): Promise
         : "Not set — grants cannot seat editors until this names a site group with Contribute on the standards library.";
   };
   spSave.addEventListener("click", () => {
-    void (async () => {
-      cfg.spEditorsGroup = spInput.value.trim();
-      await saveAppDocsConfigKeepingSync(cfg);
-      const { invalidateAccessGates } = await import("../docs/accessGates");
-      invalidateAccessGates();
-      cfg = await appDocsConfig();
-      paintSp();
-    })();
+    const to = spInput.value.trim();
+    void keepCfg("the SharePoint editors site group", (c) => (c.spEditorsGroup = to), paintSp);
   });
   paintSp();
   spRow.append(spText, el("span", "app-bar-gap"), spInput, spSave);
@@ -1532,12 +1534,8 @@ async function renderAccessControl(body: HTMLElement, me: RosterPerson): Promise
         : "Not set — documents can only be added from templates.";
   };
   stSave.addEventListener("click", () => {
-    void (async () => {
-      cfg.stagingLibrary = stInput.value.trim();
-      await saveAppDocsConfigKeepingSync(cfg);
-      cfg = await appDocsConfig();
-      paintSt();
-    })();
+    const to = stInput.value.trim();
+    void keepCfg("the upload staging library", (c) => (c.stagingLibrary = to), paintSt);
   });
   paintSt();
   stRow.append(stText, el("span", "app-bar-gap"), stInput, stSave);
@@ -1937,61 +1935,66 @@ function userRow(
   const siteAdmin = !canEdit && me.role === "siteadmin" && me.site !== "" && p.active;
   const canPlace = siteAdmin && p.site === "";
   const canSubPlace = editable || (siteAdmin && (p.site === "" || p.site === me.site));
-  // team: one of the teams under their area; no area, none to offer
-  const team = select(teamsForArea(teamLib, p.site, p.department, p.area), p.team);
-  team.disabled = !canSubPlace || p.area === "";
   const deptsOf = (siteName: string) => orgTree.find((x) => x.site === siteName)?.departments.map((d) => d.department) ?? [];
   const areasOf = (siteName: string, d: string) => orgTree.find((x) => x.site === siteName)?.departments.find((x) => x.department === d)?.areas ?? [];
-  const dept = select(deptsOf(p.site), p.department);
-  dept.disabled = !canSubPlace || p.site === "";
-  const area = select(areasOf(p.site, p.department), p.area);
-  area.disabled = !canSubPlace || p.department === "";
-  dept.addEventListener("change", () => {
-    if (dept.value !== p.department) {
-      p.area = "";
-      p.team = "";
-      rebuildSelect(area, areasOf(p.site, dept.value));
-      rebuildSelect(team, []);
-    }
-    p.department = dept.value;
-    area.disabled = !canSubPlace || p.department === "";
-    team.disabled = !canSubPlace || p.area === "";
-    void upsertPerson({ ...p });
-  });
-  area.addEventListener("change", () => {
-    // a team belongs to its area: a new area starts with none
-    if (area.value !== p.area) {
-      p.team = "";
-      rebuildSelect(team, teamsForArea(teamLib, p.site, p.department, area.value));
-    }
-    p.area = area.value;
-    team.disabled = !canSubPlace || p.area === "";
-    void upsertPerson({ ...p });
-  });
-  team.addEventListener("change", () => {
-    p.team = team.value;
-    void upsertPerson({ ...p });
-  });
-  // editable site (clearing department/area/crew when the site changes so
-  // a stale sub-placement can't outlive its site)
   const site = select(canPlace ? [me.site] : sites, p.site);
-  site.value = p.site;
-  site.disabled = !editable && !canPlace;
   if (canPlace) site.title = `Place ${p.who} in ${me.site}`;
-  site.addEventListener("change", () => {
-    if (site.value !== p.site) {
-      p.department = "";
-      p.area = "";
-      p.team = "";
-      rebuildSelect(dept, deptsOf(site.value));
-      rebuildSelect(area, []);
-      rebuildSelect(team, []);
-    }
-    p.site = site.value;
-    team.disabled = !canSubPlace || p.area === "";
+  const dept = select([], "");
+  const area = select([], "");
+  // team: one of the teams under their area; no area, none to offer
+  const team = select([], "");
+  const role = roleSelect(p.role);
+  const isSelf = p.whoId === me.whoId;
+  /** The controls as the roster holds this person: drawn at first, when a
+   *  change has landed, and when one was refused (2026-12-31: a refused
+   *  change stayed on the page as if it had been saved). */
+  const drawnActive = p.active;
+  const showStored = () => {
+    // revoked or restored in another window meanwhile: the whole row changes
+    if (p.active !== drawnActive) return onChanged();
+    const fill = (sel: HTMLSelectElement, opts: string[], v: string) => {
+      rebuildSelect(sel, v === "" || opts.includes(v) ? opts : [...opts, v]);
+      sel.value = v;
+    };
+    fill(site, canPlace ? [me.site] : sites, p.site);
+    fill(dept, deptsOf(p.site), p.department);
+    fill(area, areasOf(p.site, p.department), p.area);
+    fill(team, teamsForArea(teamLib, p.site, p.department, p.area), p.team);
+    role.value = p.role;
+    roleBadge.textContent = roleLabel(p.role);
+    roleBadge.className = `app-role-badge app-role-${p.role}`;
+    site.disabled = !editable && !canPlace;
     dept.disabled = !canSubPlace || p.site === "";
     area.disabled = !canSubPlace || p.department === "";
-    void upsertPerson({ ...p });
+    team.disabled = !canSubPlace || p.area === "";
+    role.disabled = !editable || isSelf; // no self-demotion footguns
+  };
+  // each change is laid over the person as the roster holds them NOW: a
+  // page opened before a role changed or access was revoked undid it
+  const press = savedPress<RosterPerson>({
+    key: `person|${p.whoId}`,
+    held: p,
+    fresh: () => viewerPerson(p.whoId),
+    // the group follows a role and an access; where a person sits is not its
+    // business, and a site admin who does not own it is not warned
+    write: (v) => upsertPerson(v, v.role !== p.role || v.active !== p.active ? syncWarn : undefined),
+    paint: showStored,
+  });
+  /** One change at a time: the row waits while it is saved. */
+  const save = (what: string, change: (v: RosterPerson) => void): Promise<boolean> => {
+    for (const c of [site, dept, area, team, role]) c.disabled = true;
+    return press(what, change);
+  };
+  const place = `${p.who}'s place`;
+  // (a changed site clears department, area and team, and so on down: a
+  // stale sub-placement can't outlive what it is under)
+  site.addEventListener("change", () => void save(place, (v) => Object.assign(v, { site: site.value, department: "", area: "", team: "" })));
+  dept.addEventListener("change", () => void save(place, (v) => Object.assign(v, { department: dept.value, area: "", team: "" })));
+  area.addEventListener("change", () => void save(place, (v) => Object.assign(v, { area: area.value, team: "" })));
+  team.addEventListener("change", () => void save(place, (v) => (v.team = team.value)));
+  role.addEventListener("change", () => {
+    const to = role.value || "user";
+    void save(`${p.who}'s role`, (v) => (v.role = to));
   });
   // access-group sync rides every roster write (inside upsertPerson); a
   // failure never blocks the edit — it surfaces on the person's CURRENT
@@ -2012,15 +2015,7 @@ function userRow(
       );
     }
   };
-  const role = roleSelect(p.role);
-  const isSelf = p.whoId === me.whoId;
-  role.disabled = !editable || isSelf; // no self-demotion footguns
-  role.addEventListener("change", () => {
-    p.role = role.value || "user";
-    roleBadge.textContent = roleLabel(p.role);
-    roleBadge.className = `app-role-badge app-role-${p.role}`;
-    void upsertPerson({ ...p }, syncWarn);
-  });
+  showStored();
   const roleCell = labelledControl("Role", role);
   if (isSelf && canEdit) {
     // say WHY it is disabled (Phase 5.3)
@@ -2037,15 +2032,18 @@ function userRow(
       `app-btn ${p.active ? "app-btn-danger" : ""}`,
       p.active ? "Revoke access…" : "Restore access"
     ) as HTMLButtonElement;
-    const flip = () => {
-      p.active = !p.active;
+    /** The row reads what the roster holds: it says Revoked only when
+     *  the write has landed. */
+    const setAccess = (on: boolean) => {
+      access.disabled = true;
+      access.textContent = on ? "Restoring…" : "Revoking…";
       // revoke leaves the group / restore rejoins (inside upsertPerson);
       // syncWarn re-finds the row the redraw below creates
-      void upsertPerson({ ...p }, syncWarn).then(onChanged);
+      void save(`${on ? "restoring" : "revoking"} the access of ${p.who}`, (v) => (v.active = on)).then(onChanged);
     };
     access.addEventListener("click", () => {
       if (!p.active) {
-        flip(); // restoring is the undo — no ceremony
+        setAccess(true); // restoring is the undo — no ceremony
         return;
       }
       const host = (r.closest(".app-settings-body") as HTMLElement) ?? r;
@@ -2059,7 +2057,7 @@ function userRow(
             kind: "danger",
             onClick: () => {
               dlg.close();
-              flip();
+              setAccess(false);
             },
           },
         ],
@@ -2276,7 +2274,9 @@ async function renderRequest(body: HTMLElement, me: RosterPerson): Promise<void>
       }
       await upsertPerson({ ...me, role: "superadmin" });
       note.textContent = "You are now the super admin. Reload to see the admin tabs.";
-    })();
+    })().catch((err) => {
+      note.textContent = `Not saved: ${err instanceof Error ? err.message : String(err)}`;
+    });
   });
   body.append(row("Setup code", code), row("", go), note);
 }
@@ -3016,6 +3016,15 @@ async function versionSection(): Promise<HTMLElement> {
   const mine = thisBuild();
   const me = parseBuild(mine);
   const note = el("div", "app-settings-note", "");
+  /** Save the policy and say so, or say that it was not. */
+  const keep = async (next: Parameters<typeof saveReleasePolicy>[0], said: string) => {
+    const put = async () => {
+      await saveReleasePolicy(next);
+      note.textContent = said;
+      await paint();
+    };
+    if (!(await guardSave("release-policy", "the release policy", put(), put, true))) note.textContent = "Not saved. Nothing has changed.";
+  };
   const when = (iso: string) => (iso === "" ? "" : new Date(iso).toLocaleString(undefined, { dateStyle: "medium", timeStyle: "short" }));
   const paint = async () => {
     clear(box);
@@ -3055,9 +3064,7 @@ async function versionSection(): Promise<HTMLElement> {
           confirmLabel: "Make current",
         });
         if (!ok) return;
-        await saveReleasePolicy({ ...policy, current: mine, recordedAt: new Date().toISOString(), recordedBy: currentViewer()?.name ?? "" });
-        note.textContent = `${buildLabel(mine)} is now the current build.`;
-        await paint();
+        await keep({ ...policy, current: mine, recordedAt: new Date().toISOString(), recordedBy: currentViewer()?.name ?? "" }, `${buildLabel(mine)} is now the current build.`);
       })();
     });
     const requireThis = el("button", "app-btn app-btn-danger", "Require this build") as HTMLButtonElement;
@@ -3075,19 +3082,13 @@ async function versionSection(): Promise<HTMLElement> {
         const next = { ...policy, minimum: mine };
         // a floor above the record makes this build current too
         if (cur === null || (me !== null && compareBuilds(me, cur) > 0)) Object.assign(next, { current: mine, recordedAt: new Date().toISOString(), recordedBy: currentViewer()?.name ?? "" });
-        await saveReleasePolicy(next);
-        note.textContent = `Builds older than ${buildLabel(mine)} are locked.`;
-        await paint();
+        await keep(next, `Builds older than ${buildLabel(mine)} are locked.`);
       })();
     });
     const clearMin = el("button", "app-btn", "Clear the minimum") as HTMLButtonElement;
     clearMin.disabled = policy.minimum === "";
     clearMin.addEventListener("click", () => {
-      void (async () => {
-        await saveReleasePolicy({ ...policy, minimum: "" });
-        note.textContent = "No minimum — older builds see the banner only.";
-        await paint();
-      })();
+      void keep({ ...policy, minimum: "" }, "No minimum — older builds see the banner only.");
     });
     actions.append(makeCurrent, requireThis, clearMin);
     box.append(lines, actions, note);
@@ -3131,12 +3132,14 @@ function cadenceSummary(blobRaw: string): string {
  *  calendar and lists. On the Branding tab (Ben, 2026-10-07): colours
  *  are brand, so they sit with the palettes; the Rituals tab reads them. */
 async function renderCategoriesSection(body: HTMLElement, isSuper: boolean): Promise<void> {
-  let cats = await meetingCategories();
+  const held = { cats: await meetingCategories() };
   body.appendChild(sectionTitle("Ritual categories"));
   const catBox = el("div", "app-org-tree");
   body.appendChild(catBox);
+  const press = savedPress({ key: "ritual-categories", held, write: (v) => saveMeetingCategories(v.cats), paint: () => drawCats() });
   const drawCats = () => {
     clear(catBox);
+    const cats = held.cats;
     const rowEl = el("div", "app-org-row");
     for (const c of cats) {
       const chip = el("span", "app-btn app-cat-chip");
@@ -3145,17 +3148,20 @@ async function renderCategoriesSection(body: HTMLElement, isSuper: boolean): Pro
       swatch.value = /^#[0-9a-fA-F]{6}$/.test(c.color) ? c.color : "#8a847a";
       swatch.disabled = !isSuper;
       swatch.title = "Category colour";
-      swatch.addEventListener("input", () => {
-        c.color = swatch.value;
-        void saveMeetingCategories(cats);
+      // "change": once, when the picker is left. "input" wrote every
+      // shade the pointer passed over, all at once, in any order
+      swatch.addEventListener("change", () => {
+        const to = swatch.value;
+        void press(`the colour of “${c.name}”`, (v) => {
+          for (const x of v.cats) if (x.name === c.name) x.color = to;
+        }, true);
       });
       chip.append(swatch, document.createTextNode(c.name));
       if (isSuper) {
         const x = removeBtn(() => {
           void confirmRemoval(`the category “${c.name}”`, "Rituals in it keep the name but lose its colour. This saves straight away.").then((ok) => {
             if (!ok) return;
-            cats = cats.filter((v) => v !== c);
-            void saveMeetingCategories(cats).then(drawCats);
+            void press(`removing the category “${c.name}”`, (v) => (v.cats = v.cats.filter((x) => x.name !== c.name)));
           });
         });
         chip.appendChild(x);
@@ -3167,8 +3173,7 @@ async function renderCategoriesSection(body: HTMLElement, isSuper: boolean): Pro
       catBox.appendChild(
         adder("Add category", (v) => {
           if (!cats.some((c) => c.name === v)) {
-            cats.push({ name: v, color: CATEGORY_PALETTE[cats.length % CATEGORY_PALETTE.length] });
-            void saveMeetingCategories(cats).then(drawCats);
+            void press(`the category “${v}”`, (h) => void h.cats.push({ name: v, color: CATEGORY_PALETTE[h.cats.length % CATEGORY_PALETTE.length] }));
           }
         })
       );
@@ -3388,8 +3393,12 @@ async function renderBoardsAdmin(body: HTMLElement, me: RosterPerson): Promise<v
               })) ?? ""
             ).trim();
             if (name === "") return;
-            const newId = await replicateBoard(b.boardId, name);
-            window.location.hash = `#/wizard/${newId}`;
+            const copyId = replicaId(name);
+            const put = async () => {
+              await replicateBoard(b.boardId, name, copyId);
+              window.location.hash = `#/wizard/${copyId}`;
+            };
+            void guardSave(`replicate|${copyId}`, `the copy of “${b.name}”`, put(), put, true);
           })();
         });
         actions.appendChild(helpName("set.rituals.card.replicate", rep));

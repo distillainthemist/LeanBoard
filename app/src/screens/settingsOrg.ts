@@ -17,6 +17,7 @@ import { draggableRow } from "../../../shared/ui/dragList";
 import { helpName } from "../help/help";
 import { CustomiseLevel, parseSiteCascadeSettings, serializeSiteCascadeSettings } from "../priorities/model";
 import { promptConfirm, promptText, promptUnsaved } from "../prompts";
+import { savedPress } from "../savedPress";
 import { APP_ROW, PersonRef, addSite, allSiteHubTabs, allSiteOwners, allSitePrioritySettings, allSiteTeams, archivedSites, companies, companyOwners, orgJson, rosterPatternLibrary, saveCompanies, saveCompanyOwners, saveSiteCompany, saveSiteDepartments, saveSiteHubTabs, saveSiteOrder, saveSiteOwners, saveSitePrioritySettingsJson, saveSiteTeams, setSiteArchived, siteCompanies } from "../store/config";
 import { RosterPerson } from "../store/mappers";
 import { listPeople } from "../store/people";
@@ -439,7 +440,7 @@ export async function renderOrg(
           if (!(await guardLeave())) return;
           await saveSiteOrder(list);
           await renderOrg(body, me, ctx);
-        })();
+        })().catch(failed("The order could not be saved"));
       });
     }
     head.appendChild(
@@ -481,7 +482,7 @@ export async function renderOrg(
           await setSiteArchived(site, true);
           await renderOrg(body, me, ctx);
           await pushOrg({ removed: [[site]] });
-        })();
+        })().catch(failed(`${site} could not be archived`));
       });
       head.appendChild(arch);
     }
@@ -491,24 +492,33 @@ export async function renderOrg(
     // which main hub tabs this site's people see (Ben, 2026-08-19)
     const tabsRow = helpName("set.org.tabs", el("div", "app-site-tabs"));
     tabsRow.appendChild(el("span", "app-site-tabs-label", "Hub tabs"));
-    const enabled = new Set(effectiveTabs(hubTabsBySite[site] ?? null));
-    for (const t of HUB_TABS) {
-      const chip = el("button", "app-site-tab" + (enabled.has(t.key) ? " app-site-tab-on" : ""), t.label) as HTMLButtonElement;
+    const heldTabs = { tabs: hubTabsBySite[site] ?? null };
+    const pressTab = savedPress({ key: `hub-tabs|${site}`, held: heldTabs, write: (v) => saveSiteHubTabs(site, v.tabs), paint: () => paintTabs() });
+    const chips = HUB_TABS.map((t) => {
+      const chip = el("button", "app-site-tab", t.label) as HTMLButtonElement;
       chip.type = "button";
       chip.disabled = !canEdit;
-      chip.title = canEdit ? (enabled.has(t.key) ? `Hide ${t.label} for ${site}` : `Show ${t.label} for ${site}`) : "";
       chip.addEventListener("click", () => {
-        if (enabled.has(t.key)) {
-          if (enabled.size === 1) return; // never lock a site out
-          enabled.delete(t.key);
-        } else enabled.add(t.key);
-        const next = [...enabled];
-        hubTabsBySite[site] = next.length === HUB_TABS.length ? null : next;
-        chip.classList.toggle("app-site-tab-on", enabled.has(t.key));
-        void saveSiteHubTabs(site, hubTabsBySite[site] ?? null);
+        const on = !effectiveTabs(heldTabs.tabs).includes(t.key);
+        void pressTab(`the Home tabs of ${site}`, (v) => {
+          const next = new Set(effectiveTabs(v.tabs));
+          if (on) next.add(t.key);
+          else if (next.size > 1) next.delete(t.key); // never lock a site out
+          v.tabs = next.size === HUB_TABS.length ? null : [...next];
+        });
       });
       tabsRow.appendChild(chip);
-    }
+      return { t, chip };
+    });
+    const paintTabs = () => {
+      hubTabsBySite[site] = heldTabs.tabs;
+      const enabled = new Set<string>(effectiveTabs(heldTabs.tabs));
+      for (const { t, chip } of chips) {
+        chip.classList.toggle("app-site-tab-on", enabled.has(t.key));
+        chip.title = canEdit ? (enabled.has(t.key) ? `Hide ${t.label} for ${site}` : `Show ${t.label} for ${site}`) : "";
+      }
+    };
+    paintTabs();
     card.appendChild(tabsRow);
 
     // cascade customisation: the deepest level that may accept a cascaded
@@ -517,7 +527,7 @@ export async function renderOrg(
     const cascRow = helpName("set.org.cascade", el("div", "app-site-tabs app-site-cascade"));
     cascRow.appendChild(el("span", "app-site-tabs-label", "Cascade customisation"));
     const cascSel = el("select", "app-input app-site-cascade-sel") as HTMLSelectElement;
-    const cascCur = parseSiteCascadeSettings(cascadeBySite[site] ?? "").customiseLevel;
+    const heldCasc = { level: parseSiteCascadeSettings(cascadeBySite[site] ?? "").customiseLevel };
     for (const [v, l] of [
       ["site", "Site only"],
       ["department", "Down to department"],
@@ -525,16 +535,20 @@ export async function renderOrg(
     ] as const) {
       const o = el("option", "", l) as HTMLOptionElement;
       o.value = v;
-      if (v === cascCur) o.selected = true;
       cascSel.appendChild(o);
     }
     cascSel.disabled = !canEdit;
     cascSel.title =
       "The deepest level that may accept a cascaded priority with its own wording (Accept & customise). Below it, cascades are adopted as-is.";
+    const paintCasc = () => {
+      cascSel.value = heldCasc.level;
+      cascadeBySite[site] = serializeSiteCascadeSettings({ customiseLevel: heldCasc.level });
+    };
+    paintCasc();
+    const pressCasc = savedPress({ key: `cascade|${site}`, held: heldCasc, write: (v) => saveSitePrioritySettingsJson(site, serializeSiteCascadeSettings({ customiseLevel: v.level })), paint: paintCasc });
     cascSel.addEventListener("change", () => {
-      const json = serializeSiteCascadeSettings({ customiseLevel: cascSel.value as CustomiseLevel });
-      cascadeBySite[site] = json;
-      void saveSitePrioritySettingsJson(site, json);
+      const to = cascSel.value as CustomiseLevel;
+      void pressCasc(`the cascade customisation of ${site}`, (v) => (v.level = to));
     });
     cascRow.appendChild(cascSel);
     card.appendChild(cascRow);
@@ -792,7 +806,7 @@ export async function renderOrg(
               await setSiteArchived(site, false);
               await renderOrg(body, me, ctx);
               await pushOrg({ restored: [[site]] });
-            })();
+            })().catch(failed(`${site} could not be restored`));
           });
           row.appendChild(restore);
         }
