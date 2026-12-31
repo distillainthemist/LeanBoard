@@ -497,7 +497,10 @@ workflow (the asset is replaced) and import again.
   carries its record (`meetingAt`, `meetingOf`), because two can share a
   minute. A schedule row's `time` is the RECORD'S own, its `iso` the
   planned minute the hub's links name: never use one for the other (a
-  ritual with check-ins keeps its planned times). A person's actions are found by rows of `ben_ltkactionperson`
+  ritual with check-ins keeps its planned times). A meeting's stored time
+  is LOCAL with a "Z" on it: compare it with now through `meetingTime`,
+  never `Date.parse`; day or night is `shiftAt`, never an hour written
+  here (2026-12-31). A person's actions are found by rows of `ben_ltkactionperson`
   (`rowsOfPerson`); the action's JSON is the truth, and only
   `upsertActions` changes who is on an action: a second place that did
   would leave the rows behind until the weekly check. `actionsForViewer`
@@ -1237,7 +1240,9 @@ workflow (the asset is replaced) and import again.
   `undefined`, and the old value comes back. Marks go through
   `applySeries`, never a service call of their own. A save a person makes
   by editing goes through `guardSave` (`prompts.ts`); a `console.warn` is
-  not telling anyone. A mounter calls its editor's `destroy()`: emptying
+  not telling anyone. An action a dialog hands over is saved by
+  `keepActions` (`actions/keepActions.ts`), and a copy of an action made to
+  be changed and saved is `copyOfRead`, never a bare spread. A mounter calls its editor's `destroy()`: emptying
   the host leaves listeners on the window. A list that is a flex column
   with a height limit gives its children `flex-shrink: 0`, or they are
   squeezed before it scrolls. "Show only approved" is `applyNonCurrent`

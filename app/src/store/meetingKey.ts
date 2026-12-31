@@ -10,25 +10,37 @@
 // one person starting the meeting and another its check-in made two
 // records, and the schedule showed one of them.
 
+import { shiftAt, Shifts } from "../../../shared/schema/recurrence";
+
 interface Meeting {
   when: string; // ISO, the ritual's own local time written as Z
   isAdhoc: boolean;
 }
 
-export function meetingKey(m: Meeting, shiftly: boolean): string {
+/** `shifts`: where the ritual's day divides in two (`shiftsOfSettings`);
+ *  null = one meeting a day. */
+export function meetingKey(m: Meeting, shifts: Shifts | null): string {
   if (m.isAdhoc) return `adhoc|${m.when.slice(0, 16)}`;
   const day = m.when.slice(0, 10);
-  if (!shiftly) return day;
-  const hour = Number(m.when.slice(11, 13));
-  return `${day}|${hour >= 6 && hour < 18 ? "D" : "N"}`;
+  if (shifts === null) return day;
+  return `${day}|${shiftAt(shifts, day, Number(m.when.slice(11, 13)), Number(m.when.slice(14, 16))) === "day" ? "D" : "N"}`;
 }
 
 /** The record already made of this meeting, whoever made it, and at
  *  whatever minute. `but`: a record that is not to count (the one being
  *  moved). */
-export function sameMeeting<T extends Meeting & { id: string }>(all: T[], m: Meeting, shiftly: boolean, but = ""): T | null {
-  const key = meetingKey(m, shiftly);
-  return all.find((i) => i.id !== but && meetingKey(i, shiftly) === key) ?? null;
+export function sameMeeting<T extends Meeting & { id: string }>(all: T[], m: Meeting, shifts: Shifts | null, but = ""): T | null {
+  const key = meetingKey(m, shifts);
+  return all.find((i) => i.id !== but && meetingKey(i, shifts) === key) ?? null;
+}
+
+/** The record of the meeting that was PLANNED for this place and is held
+ *  at another (moved, or started late): the place it left is not one to
+ *  start a meeting at. */
+export function meetingThatLeft<T extends Meeting & { id: string; planned?: string }>(all: T[], m: Meeting, shifts: Shifts | null): T | null {
+  if (m.isAdhoc) return null;
+  const key = meetingKey(m, shifts);
+  return all.find((i) => !i.isAdhoc && i.planned !== undefined && meetingKey({ when: i.planned, isAdhoc: false }, shifts) === key) ?? null;
 }
 
 /** A meeting's own place in an address: its time, for a person to read,
@@ -37,21 +49,17 @@ export function sameMeeting<T extends Meeting & { id: string }>(all: T[], m: Mee
 export const meetingAt = (m: { id: string; when: string }): string => (m.id === "" ? m.when.slice(0, 16) : `${m.when.slice(0, 16)}~${m.id}`);
 
 /** The record an address names: by its id, else (an older link, or one
- *  from the hub, which knows only the time) by its minute. */
-export function meetingOf<T extends { id: string; when: string }>(all: T[], at: string): T | undefined {
+ *  from the hub, which knows only the planned time) by its minute, else
+ *  the meeting that was planned for that time and has been moved. */
+export function meetingOf<T extends Meeting & { id: string; planned?: string }>(all: T[], at: string, shifts: Shifts | null): T | undefined {
   const [iso, id = ""] = at.split("~");
   if (iso === "") return undefined;
-  return (id === "" ? undefined : all.find((i) => i.id === id)) ?? all.find((i) => i.when.startsWith(iso.slice(0, 16)));
-}
-
-/** Whether a ritual runs two shifts a day, from its stored settings. */
-export function isShiftly(occurrenceSettingsRaw: string): boolean {
-  try {
-    const config = (JSON.parse(occurrenceSettingsRaw || "{}") as { config?: { category?: unknown } }).config;
-    return String(config?.category ?? "").trim().toLowerCase() === "shiftly";
-  } catch {
-    return false;
-  }
+  const m = { when: iso, isAdhoc: false };
+  return (
+    (id === "" ? undefined : all.find((i) => i.id === id)) ??
+    all.find((i) => i.when.startsWith(iso.slice(0, 16))) ??
+    (iso.length < 16 || sameMeeting(all, m, shifts) !== null ? undefined : (meetingThatLeft(all, m, shifts) ?? undefined))
+  );
 }
 
 /** A card's row within its meeting; "" = the living row. */

@@ -2,12 +2,12 @@
 // cards, boards and the viewer; upsert by action id (the alternate key's
 // purpose, emulated through the generated client).
 
-import { actionBelongsTo, actionSnapshot, actionVisibleTo, holdOpenUntilAllParts, keepOthersChanges, LtkAction, sameAction, mergeComments, mergeParts, stampCompletion, visibleSetFor, settleFromParts } from "../../../shared/schema/actions";
+import { actionBelongsTo, actionSnapshot, actionVisibleTo, holdOpenUntilAllParts, keepOthersChanges, LtkAction, sameAction, mergeComments, mergeParts, stampCompletion, visibleSetFor, settleFromParts, writtenOver } from "../../../shared/schema/actions";
 import { applyEndorsementRule } from "../../../shared/schema/actionEndorsement";
-import { ACTION_RULED_EVENT } from "../../../shared/ui/actionLinkProvider";
+import { ACTION_RULED_EVENT, ACTION_SAVED_EVENT } from "../../../shared/ui/actionLinkProvider";
 import { boardWhenUnstamped, homeBoardOf, homeCardOf, homeForStamp, PRIORITY_KEY_PREFIX } from "../../../shared/schema/actionLinks";
 import { bumpChange } from "./changes";
-import { whenSettled } from "./inflight";
+import { track, whenSettled } from "./inflight";
 import { Ben_ltkactionsService } from "../generated/services/Ben_ltkactionsService";
 import { allWhere, eq, firstWhere, odata, upsertWhere, writeKnown } from "./dv";
 import { actionFromRow as mapActionRow, actionToRow, parseManifest } from "./mappers";
@@ -26,6 +26,14 @@ const readIds = new Map<string, LtkAction>();
 function rememberRead(a: LtkAction, as: LtkAction = actionSnapshot(a)): void {
   readObjects.set(a, as);
   readIds.set(a.id, as);
+}
+/** A copy a screen makes to change, which goes on being compared with what
+ *  the ORIGINAL was read as. */
+export function copyOfRead(a: LtkAction, change: Partial<LtkAction>): LtkAction {
+  const copy = { ...a, ...change };
+  const was = readObjects.get(a);
+  if (was) readObjects.set(copy, was);
+  return copy;
 }
 const asRead = (a: LtkAction): LtkAction | undefined => readObjects.get(a) ?? readIds.get(a.id);
 function actionFromRow(row: Ben_ltkactions): LtkAction {
@@ -80,7 +88,7 @@ async function visible(rows: LtkAction[]): Promise<LtkAction[]> {
   // …and through here an action raised on a priority is keyed to the
   // organisation as it is called TODAY (store/places.ts)
   const book = rows.some((a) => a.instanceId.startsWith(PRIORITY_KEY_PREFIX)) ? await places() : null;
-  const actions = book === null ? rows : rows.map((a) => (actionKeyNow(a.instanceId, book) === a.instanceId ? a : { ...a, instanceId: actionKeyNow(a.instanceId, book) }));
+  const actions = book === null ? rows : rows.map((a) => (actionKeyNow(a.instanceId, book) === a.instanceId ? a : copyOfRead(a, { instanceId: actionKeyNow(a.instanceId, book) })));
   if (!actions.some((a) => a.confidential === true)) return actions;
   const v = await viewerContext();
   return actions.filter((a) => actionVisibleTo(a, v.whoId, v.superAdmin));
@@ -317,6 +325,115 @@ let travelling = 0;
 /** An action this window changed is on its way to the store. */
 export const actionsTravelling = (): boolean => travelling > 0;
 
+/** What one call of the write told. */
+interface Told {
+  wrote: number;
+  ruled: boolean;
+}
+
+/** What a save asks others for (where each assignee sits, their managers,
+ *  the initiative's endorsers), asked BEFORE the row is read and kept a
+ *  minute: asked between the read and the write, a shared action of
+ *  thirty people was open to being written over for more than a second. */
+async function askFirst(action: LtkAction, boardId?: string): Promise<void> {
+  await Promise.allSettled([
+    stampsFor(action, boardId ?? "", false),
+    action.status === "done" ? import("../actions/endorsement").then((m) => m.endorsementAtWrite(action)) : null,
+    action.confidential === true ? import("./people").then((m) => inBatches(action.assignees, 4, async (x) => void (await m.managerOf(x.whoId)))) : null,
+  ]);
+}
+
+/** One action written over its row as it stands. `base`: the action as
+ *  the screen was handed it (absent = this screen's word stands). `seen`:
+ *  the comments it was handed. */
+async function writeOne(action: LtkAction, base: LtkAction | undefined, seen: LtkAction["comments"], boardId: string | undefined, told: Told, tries = 0): Promise<void> {
+  const who = currentViewer();
+  await askFirst(action, boardId);
+  const read = () => firstWhere(Ben_ltkactionsService.getAll, eq("ben_actionid", action.id));
+  // the row as it stands NOW — read once: what others wrote since this
+  // screen loaded is merged in (comments since 2026-11-16, parts since
+  // 2026-11-17, everything this screen did not touch since 2026-12-25),
+  // and the endorsement backstop needs its status
+  let existing = await read();
+  // this read answers for the save before it, without waiting for its look
+  const last = looks.get(action.id);
+  looks.delete(action.id);
+  if (last && existing && Date.now() < last.until && last.tries < AGAIN_AT_MOST && writtenOver(last.before, last.wrote, mapActionRow(existing))) {
+    const redo: Told = { wrote: 0, ruled: false }; // no save of the caller's
+    await writeOne(actionSnapshot(last.wrote), last.before, last.before.comments, last.boardId, redo, last.tries + 1);
+    looks.delete(action.id);
+    existing = await read();
+  }
+  const rowNow = existing ? mapActionRow(existing) : null;
+  const before = rowNow ? actionSnapshot(rowNow) : null;
+  const was = rowNow ? peopleOn(rowNow) : [];
+  if (rowNow && base) keepOthersChanges(base, action, rowNow);
+  // ANY action raised on an initiative board belongs to that initiative
+  // (Ben, 2026-09-23) — stamped here, at the one write path, FROM THE
+  // ACTION'S OWN KEY: a personal key is never re-linked from the
+  // caller's board (action-link-review-2026-10-30, finding 6)
+  const home = homeForStamp(action.instanceId, boardId);
+  if (!action.initiativeId && home.startsWith("init-")) action.initiativeId = await initiativeIdForBoard(home);
+  // the key decides when it names a channel (a link made in the dialog
+  // moved the action — even from a card editor that passes ITS board)
+  const asked = stampedBoard(action.instanceId, boardId);
+  // …and a save that names no board, on a row with none, takes the
+  // board its own key names (2026-12-22, issue 2): a problem's dialog
+  // saved its actions with an empty board column, and the board never
+  // listed them
+  const stamped = boardWhenUnstamped(action.instanceId, asked, existing?.ben_boardid);
+  if (rowNow) {
+    // shared actions: lay only the parts THIS screen changed over the
+    // row's — two people ticking their own parts must not undo each other
+    action.assignees = mergeParts(rowNow.assignees, action.assignees, base?.assignees);
+    // comments are everyone's: this screen's over the row's own, so a
+    // save never drops what someone else wrote since it loaded
+    action.comments = mergeComments(rowNow.comments, action.comments, who?.objectId ?? "", undefined, undefined, seen);
+  }
+  // a shared action closes only when EVERY part is done (2026-11-17),
+  // the BACKSTOP — a road that closed it over outstanding parts is
+  // put back open, against the parts as they stand now
+  holdOpenUntilAllParts(action);
+  // every part done = done, the BACKSTOP (2026-10-06) — a road that
+  // marks parts without the rule still writes a closed action
+  settleFromParts(action, { reopen: false });
+  // endorsement, the BACKSTOP (2026-09-30): the dialog and the tick
+  // apply the rule themselves; a road that could not (a kanban drop, a
+  // screen opened before the rule was known, the last part of a shared
+  // action ticked from a stale screen) is put right here, against the
+  // status the row actually holds
+  if (who && who.objectId !== "" && (action.status === "done" || action.verified !== undefined)) {
+    const { endorsementAtWrite } = await import("../actions/endorsement");
+    const ctx = await endorsementAtWrite(action);
+    if (ctx?.on) {
+      const prior = rowNow ? rowNow.status : null;
+      if (applyEndorsementRule(action, prior, ctx, { whoId: who.objectId, who: who.name }, new Date().toISOString())) told.ruled = true;
+    }
+  }
+  // when it was completed, and each part (issues 2 and 10): stamped at
+  // the ONE write path, cleared on a reopen
+  stampCompletion(action);
+  await stampVisibility(action, stamped);
+  // where its assignees sit and where it was raised (programme E13,
+  // 2026-11-25): stamped at the ONE write path, so the organisation
+  // scope is the server's filter. A stamp that cannot be worked out
+  // (the roster did not answer) leaves the row's own as it was — a new
+  // row then reads as unstamped and is found the old way.
+  const orgs = await stampsFor(action, stamped ?? existing?.ben_boardid ?? home, existing === null).catch(() => null);
+  // taken as the row is built: an edit made while the write travels
+  // differs from it, and so is still to be saved
+  const written = actionSnapshot(action);
+  const fields = { ...actionToRow(action, stamped), ...(orgs ?? {}) };
+  const guid = await writeKnown(Ben_ltkactionsService, existing, (row) => row.ben_ltkactionid, fields);
+  // who is on it, as rows (2026-12-29): before the action counts as
+  // saved, so one that failed here is written again by "Try again"
+  await writePeople(action.id, guid, was, peopleOn(action));
+  rememberRead(action, written);
+  told.wrote += 1;
+  if (before) lookFor(action.id, { before, wrote: mapActionRow(fields as Ben_ltkactions), boardId, tries });
+  if (typeof window !== "undefined") window.dispatchEvent(new CustomEvent(ACTION_SAVED_EVENT, { detail: written }));
+}
+
 /** Upsert the emitted set — one row per action, keyed by action id.
  *  `onlyChanged`: the caller hands over its whole list because one of
  *  them changed (a card emits its set). Those it did not change since it
@@ -330,95 +447,123 @@ export async function upsertActions(
   boardId?: string,
   opts: { onlyChanged?: boolean } = {}
 ): Promise<number> {
-  let ruled = false;
-  let wrote = 0;
-  const who = currentViewer();
-  const saveOne = async (action: LtkAction): Promise<void> => {
-    const base = asRead(action);
-    if (opts.onlyChanged === true && base !== undefined && sameAction(base, action)) return;
-    // the row as it stands NOW — read once: what others wrote since this
-    // screen loaded is merged in (comments since 2026-11-16, parts since
-    // 2026-11-17, everything this screen did not touch since 2026-12-25),
-    // and the endorsement backstop needs its status
-    const existing = await firstWhere(Ben_ltkactionsService.getAll, eq("ben_actionid", action.id));
-    const rowNow = existing ? mapActionRow(existing) : null;
-    const was = rowNow ? peopleOn(rowNow) : [];
-    if (rowNow && base) keepOthersChanges(base, action, rowNow);
-    // ANY action raised on an initiative board belongs to that initiative
-    // (Ben, 2026-09-23) — stamped here, at the one write path, FROM THE
-    // ACTION'S OWN KEY: a personal key is never re-linked from the
-    // caller's board (action-link-review-2026-10-30, finding 6)
-    const home = homeForStamp(action.instanceId, boardId);
-    if (!action.initiativeId && home.startsWith("init-")) action.initiativeId = await initiativeIdForBoard(home);
-    // the key decides when it names a channel (a link made in the dialog
-    // moved the action — even from a card editor that passes ITS board)
-    const asked = stampedBoard(action.instanceId, boardId);
-    // …and a save that names no board, on a row with none, takes the
-    // board its own key names (2026-12-22, issue 2): a problem's dialog
-    // saved its actions with an empty board column, and the board never
-    // listed them
-    const stamped = boardWhenUnstamped(action.instanceId, asked, existing?.ben_boardid);
-    if (rowNow) {
-      // shared actions: lay only the parts THIS screen changed over the
-      // row's — two people ticking their own parts must not undo each other
-      action.assignees = mergeParts(rowNow.assignees, action.assignees, base?.assignees);
-      // comments are everyone's: this screen's over the row's own, so a
-      // save never drops what someone else wrote since it loaded
-      action.comments = mergeComments(rowNow.comments, action.comments, who?.objectId ?? "");
+  return await landing(async (told) => {
+    for (const action of actions) {
+      await inLane(action.id, async () => {
+        const base = asRead(action);
+        if (opts.onlyChanged === true && base !== undefined && sameAction(base, action)) return;
+        // an object with no reading of its own cannot say what it was
+        // handed: it takes no comment away
+        await writeOne(action, base, readObjects.get(action)?.comments ?? [], boardId, told);
+      });
     }
-    // a shared action closes only when EVERY part is done (2026-11-17),
-    // the BACKSTOP — a road that closed it over outstanding parts is
-    // put back open, against the parts as they stand now
-    holdOpenUntilAllParts(action);
-    // every part done = done, the BACKSTOP (2026-10-06) — a road that
-    // marks parts without the rule still writes a closed action
-    settleFromParts(action, { reopen: false });
-    // endorsement, the BACKSTOP (2026-09-30): the dialog and the tick
-    // apply the rule themselves; a road that could not (a kanban drop, a
-    // screen opened before the rule was known, the last part of a shared
-    // action ticked from a stale screen) is put right here, against the
-    // status the row actually holds
-    if (who && who.objectId !== "" && (action.status === "done" || action.verified !== undefined)) {
-      const { endorsementAtWrite } = await import("../actions/endorsement");
-      const ctx = await endorsementAtWrite(action);
-      if (ctx?.on) {
-        const prior = rowNow ? rowNow.status : null;
-        if (applyEndorsementRule(action, prior, ctx, { whoId: who.objectId, who: who.name }, new Date().toISOString())) ruled = true;
-      }
-    }
-    // when it was completed, and each part (issues 2 and 10): stamped at
-    // the ONE write path, cleared on a reopen
-    stampCompletion(action);
-    await stampVisibility(action, stamped);
-    // where its assignees sit and where it was raised (programme E13,
-    // 2026-11-25): stamped at the ONE write path, so the organisation
-    // scope is the server's filter. A stamp that cannot be worked out
-    // (the roster did not answer) leaves the row's own as it was — a new
-    // row then reads as unstamped and is found the old way.
-    const orgs = await stampsFor(action, stamped ?? existing?.ben_boardid ?? home, existing === null).catch(() => null);
-    // taken as the row is built: an edit made while the write travels
-    // differs from it, and so is still to be saved
-    const written = actionSnapshot(action);
-    const guid = await writeKnown(Ben_ltkactionsService, existing, (row) => row.ben_ltkactionid, { ...actionToRow(action, stamped), ...(orgs ?? {}) });
-    // who is on it, as rows (2026-12-29): before the action counts as
-    // saved, so one that failed here is written again by "Try again"
-    await writePeople(action.id, guid, was, peopleOn(action));
-    rememberRead(action, written);
-    wrote += 1;
-  };
+  });
+}
+
+/** Run writes of actions, and tell the rest of the app what they did. */
+async function landing(work: (told: Told) => Promise<void>): Promise<number> {
+  const told: Told = { wrote: 0, ruled: false };
   travelling++;
   try {
-    for (const action of actions) await inLane(action.id, () => saveOne(action));
+    await work(told);
   } finally {
     travelling--;
-    if (wrote > 0) bumpChange("actions");
+    if (told.wrote > 0) bumpChange("actions");
   }
   // the rule changed what the screen believes: open lists refresh
-  if (ruled && typeof window !== "undefined") {
+  if (told.ruled && typeof window !== "undefined") {
     window.dispatchEvent(new CustomEvent(ACTION_RULED_EVENT));
     window.dispatchEvent(new CustomEvent("ltk-actions-changed"));
   }
-  return wrote;
+  return told.wrote;
+}
+
+// ---- a save that was written over (2026-12-31) -------------------------------
+//
+// The SDK cannot refuse a late write, so two people's saves can cross
+// between one's read of the row and its write, and the later one puts back
+// what it read. As a card's save is (store/openCard.ts), each save of an
+// action is LOOKED FOR a moment later, all of them in one read; one that is
+// not there is made again over the row as it then stands. Left open, as
+// there: a person who closes the app within that moment.
+
+interface Look {
+  /** The row as the save read it. */
+  before: LtkAction;
+  /** What it wrote, as it is read back. */
+  wrote: LtkAction;
+  boardId: string | undefined;
+  tries: number;
+  /** When it is looked for: not before a save that crossed it can land. */
+  at: number;
+  /** From then on what the row holds is somebody's later change, and no
+   *  save that crossed this one. */
+  until: number;
+}
+const looks = new Map<string, Look>();
+let lookTimer: ReturnType<typeof setTimeout> | null = null;
+/** How soon after a save it is looked for; the rest is chance, so that a
+ *  room of people whose saves crossed do not cross again. */
+const LOOK_AFTER_MS = 1200;
+const LOOK_SPREAD_MS = 1200;
+const LOOK_UNTIL_MS = 20_000;
+/** A save is made again this many times running. */
+const AGAIN_AT_MOST = 8;
+
+function lookFor(id: string, look: Omit<Look, "at" | "until">): void {
+  looks.set(id, { ...look, at: Date.now() + LOOK_AFTER_MS + Math.random() * LOOK_SPREAD_MS, until: Date.now() + LOOK_UNTIL_MS });
+  nextLook();
+}
+
+/** Tests only: a table put back as it was looks like a save written over. */
+export function forgetLooks(): void {
+  looks.clear();
+}
+
+/** One timer, for the first that is due. */
+function nextLook(): void {
+  if (lookTimer !== null) return;
+  const next = Math.min(...[...looks.values()].map((l) => l.at));
+  if (next !== Infinity) lookTimer = setTimeout(() => void lookNow(), Math.max(50, next - Date.now()));
+}
+
+async function lookNow(): Promise<void> {
+  const due = [...looks].filter(([, l]) => l.at <= Date.now() + 100);
+  for (let i = 0; i < due.length; i += 12) {
+    const some = due.slice(i, i + 12);
+    const rows = await allWhere(Ben_ltkactionsService.getAll, some.map(([id]) => eq("ben_actionid", id)).join(" or ")).catch(() => null);
+    for (const [id, look] of some) {
+      if (looks.get(id) !== look) continue; // saved again since: that save looked
+      if (rows === null && Date.now() + 5000 < look.until) {
+        look.at = Date.now() + 5000; // no answer: asked again
+        continue;
+      }
+      const row = rows?.find((r) => r.ben_actionid === id);
+      if (!row || look.tries >= AGAIN_AT_MOST || !writtenOver(look.before, look.wrote, mapActionRow(row))) {
+        looks.delete(id);
+        continue;
+      }
+      look.at = Infinity; // in hand
+      const again = async () => {
+        await landing((told) =>
+          inLane(id, async () => {
+            // a save made here meanwhile has looked, and put it right
+            if (looks.get(id) !== look) return;
+            looks.delete(id);
+            await writeOne(actionSnapshot(look.wrote), look.before, look.before.comments, look.boardId, told, look.tries + 1).catch((err: unknown) => {
+              looks.set(id, look); // for "Try again"
+              throw err;
+            });
+          })
+        );
+        window.dispatchEvent(new CustomEvent("ltk-actions-changed"));
+      };
+      // the person was told it was saved: if it cannot be, that is said
+      void import("../prompts").then(({ guardSave }) => guardSave(`action|${id}`, `“${(look.wrote.description || look.wrote.issue || "an action").slice(0, 60)}”`, track(again()), () => track(again())));
+    }
+  }
+  lookTimer = null;
+  nextLook();
 }
 
 /** An initiative is CLOSED from the admin table (issue review

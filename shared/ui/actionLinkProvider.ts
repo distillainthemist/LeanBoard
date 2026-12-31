@@ -246,6 +246,11 @@ export function actionProblemRoad(): ActionProblemRoad | null {
  *  closing road that could not apply it itself) — open lists refresh. */
 export const ACTION_RULED_EVENT = "ltk-action-ruled";
 
+/** Fired when the write of an action has LANDED; its detail is the action
+ *  as it was written. What tells a person that something is done waits for
+ *  it (2026-12-31: "Completed." stood over a save that was refused). */
+export const ACTION_SAVED_EVENT = "ltk-action-saved";
+
 /** The day of the open ritual's next planned meeting (yyyy-mm-dd), "" on
  *  any other screen: the "Next meeting" quick due date (Ben, 2026-12-29). */
 let nextMeetingProvider: (() => Promise<string>) | null = null;

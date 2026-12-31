@@ -501,11 +501,11 @@ export function openHealthCheck(o: HealthCheckOpts): void {
       const add = btn("＋ Add action");
       add.addEventListener("click", () => {
         void (async () => {
-          const [{ openActionDialog }, { assigneePeople }, { listPeople, viewerPerson }, { upsertActions, ACTIONS_CHANGED_EVENT }] = await Promise.all([
+          const [{ openActionDialog }, { assigneePeople }, { listPeople, viewerPerson }, { keepActions }] = await Promise.all([
             import("../../../shared/ui/actionUi"),
             import("../../../shared/schema/people"),
             import("../store/people"),
-            import("../store/actions").then(async (m) => ({ upsertActions: m.upsertActions, ACTIONS_CHANGED_EVENT: (await import("../actions/quickAdd")).ACTIONS_CHANGED_EVENT })),
+            import("../actions/keepActions"),
           ]);
           const whoId = me?.objectId ?? "";
           const [person, roster] = await Promise.all([whoId !== "" ? viewerPerson(whoId).catch(() => null) : Promise.resolve(null), listPeople().catch(() => [])]);
@@ -519,13 +519,7 @@ export function openHealthCheck(o: HealthCheckOpts): void {
             action,
             people,
             isNew: true,
-            onCommit: (saved) => {
-              void (async () => {
-                await upsertActions([saved], o.actionBoardId);
-                window.dispatchEvent(new CustomEvent(ACTIONS_CHANGED_EVENT));
-                paint();
-              })();
-            },
+            onCommit: (saved) => void keepActions([saved], paint, o.actionBoardId),
           });
         })();
       });

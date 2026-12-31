@@ -11,6 +11,7 @@ import {
   parseExistingMeetings,
   SchedulerConfig,
   serializeColumns,
+  shiftsOfSettings,
   startAt,
   cadenceFromConfig,
 } from "../../../../shared/schema/recurrence";
@@ -23,6 +24,7 @@ const cfg = (config: Record<string, unknown>, until: Date, days = 21): Scheduler
   finalDate: until,
   daysPrior: days,
 });
+const SHIFTS = shiftsOfSettings('{"config":{"category":"shiftly","timeOfDay":"06:00"}}');
 const late = (rows: MeetingInstance[]) => rows.filter((r) => r.late).map((r) => r.iso);
 const day = (d: number) => new Date(2026, 11, d); // December 2026: the 7th is a Monday
 
@@ -75,19 +77,19 @@ describe("the words on a meeting's row", () => {
   });
 
   it("have one place, before the meeting is started and after", () => {
-    expect(wordsAt({ when: "2026-12-07T08:00:00Z", isAdhoc: false }, false)).toEqual({ date: "2026-12-07", shift: "-" });
-    expect(wordCell(row({}), "chair", "Sam", false)).toEqual({ key: "chair", date: "2026-12-07", shift: "-", value: "Sam" });
-    expect(wordCell(row({ recordId: "a", status: "existing", time: "08:20" }), "chair", "Sam", false).shift).toBe("-");
+    expect(wordsAt({ when: "2026-12-07T08:00:00Z", isAdhoc: false }, null)).toEqual({ date: "2026-12-07", shift: "-" });
+    expect(wordCell(row({}), "chair", "Sam", null)).toEqual({ key: "chair", date: "2026-12-07", shift: "-", value: "Sam" });
+    expect(wordCell(row({ recordId: "a", status: "existing", time: "08:20" }), "chair", "Sam", null).shift).toBe("-");
   });
 
   it("are apart for each shift and each ad-hoc meeting", () => {
-    expect(wordsAt({ when: "2026-12-07T06:00", isAdhoc: false }, true).shift).toBe("D");
-    expect(wordsAt({ when: "2026-12-07T18:00", isAdhoc: false }, true).shift).toBe("N");
-    expect(wordsAt({ when: "2026-12-07T10:15", isAdhoc: true }, false).shift).toBe("1015");
+    expect(wordsAt({ when: "2026-12-07T06:00", isAdhoc: false }, SHIFTS).shift).toBe("D");
+    expect(wordsAt({ when: "2026-12-07T18:00", isAdhoc: false }, SHIFTS).shift).toBe("N");
+    expect(wordsAt({ when: "2026-12-07T10:15", isAdhoc: true }, null).shift).toBe("1015");
   });
 
   it("show on their row and no other", () => {
-    const rows = withWords([row({}), row({ date: "2026-12-14", iso: "2026-12-14T08:00" })], [{ key: "chair", date: "2026-12-14", shift: "-", value: "Kim" }], false);
+    const rows = withWords([row({}), row({ date: "2026-12-14", iso: "2026-12-14T08:00" })], [{ key: "chair", date: "2026-12-14", shift: "-", value: "Kim" }], null);
     expect(rows.map((r) => r.values.chair ?? "")).toEqual(["", "Kim"]);
   });
 

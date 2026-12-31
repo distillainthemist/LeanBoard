@@ -30,7 +30,8 @@ import { dueMove, reasonChoices, recordDueMove } from "../../../shared/schema/re
 import { currentRescheduleSettings, rescheduleFields } from "../../../shared/ui/reschedulePrompt";
 import { todayIso } from "../../../shared/schema/id";
 import { dayLabel } from "../linkTitle";
-import { upsertActions } from "../store/actions";
+import { keepActions } from "../actions/keepActions";
+import { copyOfRead } from "../store/actions";
 import { mergeUserPrefs, userPrefsJson } from "../store/config";
 import { modal, field } from "../priorities/dialogs";
 import { Initiative } from "./initiativeModel";
@@ -273,16 +274,22 @@ export function mountGantt(opts: GanttOpts): () => void {
 
   /** `reason`: the answer given, "" when the move needed none. */
   const writeDates = async (a: LtkAction, start: string, due: string, reason: string) => {
-    const next: LtkAction = { ...a, start, due };
+    const next = copyOfRead(a, { start, due });
     recordDueMove(next, a.due, opts.actor, reason, new Date().toISOString());
-    await upsertActions([next]);
-    const local = opts.actions.find((x) => x.id === a.id);
-    if (local) {
-      local.start = start;
-      local.due = due;
-      local.history = next.history;
-    }
-    opts.onChanged();
+    // refused, the bar stands again where it was, and the foot of the
+    // window says the dates were not saved
+    let asked = false;
+    await keepActions([next], () => {
+      const local = opts.actions.find((x) => x.id === a.id);
+      if (local) {
+        local.start = start;
+        local.due = due;
+        local.history = next.history;
+      }
+      opts.onChanged();
+      if (asked) render(); // saved at a second try
+    });
+    asked = true;
   };
 
   /** The §2.3 dialog. Resolves true = moved, false = cancelled. */

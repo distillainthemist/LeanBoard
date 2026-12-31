@@ -19,7 +19,8 @@ import {
   takePendingWorkDoc,
 } from "../links";
 
-const NOW = Date.parse("2026-07-23T09:00:00Z");
+// nine in the morning where the person is: a meeting's time is local
+const NOW = new Date(2026, 6, 23, 9, 0).getTime();
 
 const HOST = {
   appId: "82469410-d9ad-45cf-bf87-da62f880f4e3",
@@ -127,6 +128,12 @@ describe("latestInstanceIso", () => {
       NOW
     );
     expect(iso).toBe("2026-07-23T06:00");
+  });
+
+  it("this morning's meeting is the latest from its own minute, wherever the person is", () => {
+    const records = [{ when: "2026-07-23T07:00:00Z" }, { when: "2026-07-22T07:00:00Z" }];
+    expect(latestInstanceIso(records, new Date(2026, 6, 23, 7, 5).getTime())).toBe("2026-07-23T07:00");
+    expect(latestInstanceIso(records, new Date(2026, 6, 23, 6, 55).getTime())).toBe("2026-07-22T07:00");
   });
 
   it("falls forward to the next meeting when none have happened", () => {

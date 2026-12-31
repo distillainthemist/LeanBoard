@@ -69,12 +69,6 @@ export async function tellOfComments(req: { action: LtkAction; comments: ActionC
   const ids = new Set(req.comments.map((c) => c.id ?? ""));
   const told = { who: to.map((r) => r.name), how: "Teams" };
   a.comments = a.comments.map((c) => (c.id !== undefined && ids.has(c.id) ? { ...c, told } : c));
-  try {
-    const { upsertActions } = await import("../store/actions");
-    await upsertActions([a]);
-    if (typeof window !== "undefined") window.dispatchEvent(new CustomEvent("ltk-actions-changed"));
-  } catch (err) {
-    console.warn("comment tell: the mark could not be saved", err);
-  }
+  await (await import("./keepActions")).keepActions([a]);
   if (missing.length > 0) await say(tellFailureWords("", missing));
 }

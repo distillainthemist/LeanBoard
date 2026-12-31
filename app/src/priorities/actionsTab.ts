@@ -15,7 +15,7 @@ import { defaultTheme } from "../../../shared/tokens";
 import { el } from "../../../shared/ui/dom";
 import type { Initiative } from "../improvement/initiativeModel";
 import type { RosterPerson } from "../store/mappers";
-import { upsertActions } from "../store/actions";
+import { keepActions } from "../actions/keepActions";
 import { changedSince, homesFor, initiativeOf, OWN_LABEL, snapshotOf, stampNew, tabActions } from "./actionsTabModel";
 
 export interface PriorityActionsOpts {
@@ -57,7 +57,7 @@ export function mountPriorityActions(o: PriorityActionsOpts): () => void {
   const mine = tabActions(o.own ? o.own.actions.filter(isOwn) : [], o.initiatives, o.actions);
   const homes = homesFor(o.initiatives, o.own?.canRaise ? ownKey : "");
   let seen = snapshotOf(mine);
-  let writing: Promise<void> = Promise.resolve();
+  let writing: Promise<unknown> = Promise.resolve();
 
   const editor = new ActionBoardEditor(o.host, {
     onChange: (now) => {
@@ -75,10 +75,7 @@ export function mountPriorityActions(o: PriorityActionsOpts): () => void {
       seen = snapshotOf(now);
       if (changed.length === 0) return;
       // one write after another: two quick edits must not race each other
-      writing = writing
-        .then(() => upsertActions(changed))
-        .then(o.onWritten)
-        .catch((err) => console.warn("priority actions: write failed", err));
+      writing = writing.then(() => keepActions(changed, o.onWritten));
     },
   });
   editor.setTheme(defaultTheme());

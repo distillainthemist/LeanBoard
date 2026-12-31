@@ -10,7 +10,7 @@ import { assigneePeople } from "../../../shared/schema/people";
 import { LTK_BASE_CSS } from "../../../shared/ui/baseCss";
 import { el, ensureStylesheet } from "../../../shared/ui/dom";
 import { openActionDialog } from "../../../shared/ui/actionUi";
-import { upsertActions } from "../store/actions";
+import { keepActions } from "../actions/keepActions";
 import type { LifecycleCtx } from "./lifecycle";
 import type { Priority } from "./model";
 
@@ -48,10 +48,10 @@ export function raisePriorityAction(ctx: LifecycleCtx, p: Priority, after?: () =
       // still on the priority (the dialog may have moved it to an
       // initiative through "Linked to"): it joins the screen's own list
       if (saved.instanceId === key && !ctx.own.all.includes(saved)) ctx.own.all.push(saved);
-      void upsertActions([saved])
-        .then(() => ctx.changed())
-        .then(() => after?.())
-        .catch((err) => console.warn("priority action: write failed", err));
+      void keepActions([saved], async () => {
+        await ctx.changed();
+        after?.();
+      });
     },
   });
 }

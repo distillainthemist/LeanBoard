@@ -92,6 +92,10 @@ export interface ExistingMeeting {
   minute: number; // scheduled minute (-1 when the record has no time)
   recordId: string;
   rescheduledTo: string; // "" when not rescheduled
+  /** The time it was PLANNED for (yyyy-mm-ddTHH:MM), when it is held at
+   *  another meeting's place in the schedule: moved to another day, or
+   *  started late. "" = it is where it was planned (2026-12-31). */
+  planned?: string;
   /** Created outside the cadence — rendered as its own flagged row. */
   adhoc: boolean;
   /** The record is closed (read-only; the meeting has been held). */
@@ -464,6 +468,43 @@ export function timeVaries(cfg: Pick<SchedulerConfig, "category" | "timeOfDay" |
   return d || w;
 }
 
+// ---- the two shifts of a day ----
+
+/** The minute of a day (yyyy-mm-dd) its DAY shift begins; it runs twelve
+ *  hours, and the rest is the night's. */
+export type Shifts = (day: string) => number;
+
+/** Where a ritual's days divide into two shifts; null = it does not run
+ *  by shift. Day is 06:00 to 18:00, as it has always been; a ritual whose
+ *  first shift starts BEFORE six has its day from that start (2026-12-31:
+ *  a 05:45 meeting was taken for the night's, so the night's row opened
+ *  the morning's record and the night's own could not be started). THE
+ *  one rule of day or night: meeting keys, row words and the schedule. */
+export function shiftsOf(cfg: Pick<SchedulerConfig, "category" | "timeOfDay" | "dayTimes" | "weekTimes">): Shifts | null {
+  if (cfg.category !== "shiftly") return null;
+  return (day) => {
+    const date = parseLocalDate(day);
+    const [h, m] = (date ? timeFor(cfg, date) : cfg.timeOfDay).split(":").map(Number);
+    return Math.min(6 * 60, h * 60 + m);
+  };
+}
+
+/** The same, from a ritual's stored settings. */
+export function shiftsOfSettings(occurrenceSettingsRaw: string): Shifts | null {
+  try {
+    const config = (JSON.parse(occurrenceSettingsRaw || "{}") as { config?: Record<string, unknown> } | null)?.config ?? {};
+    return shiftsOf(cadenceFromConfig(config, new Date(0)));
+  } catch {
+    return null;
+  }
+}
+
+/** Which shift a time of a day falls in. */
+export function shiftAt(shifts: Shifts, day: string, hour: number, minute: number): "day" | "night" {
+  const at = hour * 60 + minute - shifts(day);
+  return at >= 0 && at < 12 * 60 ? "day" : "night";
+}
+
 function slug(s: string): string {
   return s.toLowerCase().replace(/[^a-z0-9]+/g, "_").replace(/^_+|_+$/g, "");
 }
@@ -561,6 +602,7 @@ export function parseExistingMeetings(raw: string | null | undefined): ExistingM
         closed: o.closed === true,
         recordId: String(o.recordId ?? o.id ?? "").trim(),
         rescheduledTo: String(o.rescheduledDate ?? o.rescheduledTo ?? "").trim(),
+        planned: String(o.planned ?? "").trim(),
         values,
       });
     }
@@ -712,14 +754,14 @@ function recurrenceDates(cfg: SchedulerConfig, from: Date, to: Date): Date[] {
 function matchRecord(
   existing: ExistingMeeting[],
   date: string,
-  shift: "" | "day" | "night"
+  shift: "" | "day" | "night",
+  shifts: Shifts | null
 ): ExistingMeeting | undefined {
   return existing.find((e) => {
     if (e.date !== date) return false;
-    if (shift === "") return true;
+    if (shift === "" || shifts === null) return true;
     if (e.hour < 0) return true; // record has no time — accept on date
-    const recDay = e.hour >= 6 && e.hour < 18;
-    return (shift === "day") === recDay;
+    return shift === shiftAt(shifts, date, e.hour, Math.max(0, e.minute));
   });
 }
 
@@ -742,11 +784,32 @@ export function generateInstances(
   // (1st..5th occurrence of the weekday), daily/shiftly follows the weekday
   const topicFor = (date: Date): string => topicForCfg(cfg, date);
 
+  const shifts = shiftsOf(cfg);
+  /** A meeting's place in the schedule: its day, and its shift. */
+  const placeOf = (day: string, hour: number, minute: number): string =>
+    `${day}|${shifts === null || hour < 0 ? "" : shiftAt(shifts, day, hour, Math.max(0, minute))}`;
+  // the places meetings LEFT, moved to another or started late: such a
+  // meeting has its record, elsewhere, and is not planned here any more
+  const left = new Set<string>();
+  for (const e of existing) {
+    const m = /^(\S{10})T(\d{2}):(\d{2})/.exec(e.planned ?? "");
+    if (!m || e.adhoc || e.recordId === "") continue;
+    const from = placeOf(m[1], Number(m[2]), Number(m[3]));
+    if (from !== placeOf(e.date, e.hour, e.minute)) left.add(from);
+  }
+  /** What a meeting is about goes with it: the topic of the day it was
+   *  planned for, when it is held on another. */
+  const topicOf = (e: ExistingMeeting | undefined, date: Date | null): string => {
+    const day = parseLocalDate(e?.planned) ?? date;
+    return day ? topicFor(day) : "";
+  };
+
   const hasCheckIns = cfg.category === "daily" && (cfg.checkIns ?? []).length > 0;
   const out: MeetingInstance[] = [];
   const push = (date: Date, time: string, shift: "" | "day" | "night", crew: string, session = 0, label = "") => {
     const dIso = isoLocal(date);
-    const rec = matchRecord(existing.filter((e) => !e.adhoc), dIso, shift);
+    const rec = matchRecord(existing.filter((e) => !e.adhoc), dIso, shift, shifts);
+    if (left.has(`${dIso}|${shift}`) && !(rec && rec.recordId !== "")) return;
     // a team's own board: not this place's shift, and nothing was held
     if (only !== "" && hasRoster && crew.toLowerCase() !== only && !(rec && rec.recordId !== "")) return;
     const iso = `${dIso}T${time}`;
@@ -762,7 +825,7 @@ export function generateInstances(
       time: own ? `${String(rec.hour).padStart(2, "0")}:${String(Math.max(0, rec.minute)).padStart(2, "0")}` : time,
       crew,
       shift,
-      topic: topicFor(date),
+      topic: topicOf(rec, date),
       session,
       label,
       adhoc: false,
@@ -823,16 +886,20 @@ export function generateInstances(
   // record on a day the cadence does not name (moved there, or the
   // cadence changed since) had no row at all.
   const shown = new Set(out.map((r) => r.recordId));
-  const shiftOf = (hour: number): "day" | "night" => (hour >= 6 && hour < 18 ? "day" : "night");
+  // One moved past the last day listed has its row too (2026-12-31): with
+  // no days ahead shown, a meeting put off to Wednesday was nowhere until
+  // Wednesday.
   const strays = existing.filter((e) => {
     if (e.adhoc || e.recordId === "" || shown.has(e.recordId)) return false;
     const d = parseLocalDate(e.date);
-    return d !== null && d >= from && d <= to;
+    return d !== null && d >= from;
   });
 
-  // a meeting MOVED off its day leaves the day it was planned for empty.
-  // That day was held, elsewhere: it is not offered as one to start late.
+  // a meeting MOVED off its day before that was kept on its record
+  // (`planned`): the day nearest before it was held, elsewhere, and is
+  // not offered as one to start late.
   for (const e of strays) {
+    if ((e.planned ?? "") !== "") continue;
     const at = parseLocalDate(e.date)!.getTime();
     const apart = (r: MeetingInstance) => Math.abs(parseLocalDate(r.date)!.getTime() - at);
     const from = out
@@ -845,7 +912,7 @@ export function generateInstances(
   // ad-hoc records render as their own rows, outside the cadence
   for (const e of [...existing.filter((x) => x.adhoc && x.recordId !== ""), ...strays]) {
     const sameShift = (r: MeetingInstance): boolean =>
-      cfg.category !== "shiftly" || e.hour < 0 || (r.shift || shiftOf(Number(r.time.slice(0, 2)))) === shiftOf(e.hour);
+      shifts === null || e.hour < 0 || (r.shift || shiftAt(shifts, r.date, Number(r.time.slice(0, 2)), Number(r.time.slice(3, 5)))) === shiftAt(shifts, e.date, e.hour, Math.max(0, e.minute));
     const second = !e.adhoc && visible.some((r) => !r.adhoc && r.recordId !== "" && r.date === e.date && sameShift(r));
     const hh = e.hour >= 0 ? String(e.hour).padStart(2, "0") : "00";
     const mm = e.minute >= 0 ? String(e.minute).padStart(2, "0") : "00";
@@ -857,7 +924,7 @@ export function generateInstances(
       time: `${hh}:${mm}`,
       crew: "",
       shift: "",
-      topic: "",
+      topic: e.adhoc ? "" : topicOf(e, null),
       session: 0,
       label: "",
       adhoc: e.adhoc,

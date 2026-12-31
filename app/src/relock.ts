@@ -5,13 +5,20 @@
 // sweep spares the marked meeting so card navigation can't re-lock it
 // mid-edit. sessionStorage scope means an abandoned tab simply falls
 // back to the sweep on the next visit.
+import { meetingTime } from "./meetingTime";
 import { closeInstance, getInstance } from "./store/instances";
 
 const KEY = "leanboard.reopened";
 /** Meetings lock this long after their scheduled time — the ONE copy of
  *  the policy (the board sweep, read-only derivation and re-lock all
  *  import it). */
-export const STALE_MS = 24 * 3_600_000;
+const STALE_MS = 24 * 3_600_000;
+
+/** Is a meeting of this time a day past? Its time is the ritual's own
+ *  local one (meetingTime.ts). */
+export function dayPast(when: string, now = Date.now()): boolean {
+  return meetingTime(when) < now - STALE_MS;
+}
 
 /**
  * The product rule, derivable without a sweep: a meeting is read-only
@@ -27,9 +34,7 @@ export function effectivelyClosed(inst: {
   when: string;
 }): boolean {
   if (inst.id === reopenedForEditId()) return false;
-  return (
-    inst.status === "closed" || Date.parse(inst.when) < Date.now() - STALE_MS
-  );
+  return inst.status === "closed" || dayPast(inst.when);
 }
 
 export function markReopenedForEdit(instanceId: string): void {
@@ -63,7 +68,7 @@ export function relockOnLeave(boardId: string): void {
       if (
         inst &&
         inst.status === "open" &&
-        Date.parse(inst.when) < Date.now() - STALE_MS
+        dayPast(inst.when)
       ) {
         await closeInstance(inst);
       }

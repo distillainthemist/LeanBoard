@@ -9,9 +9,11 @@
 // the ritual travels as a launch parameter the host hands back through
 // the SDK context (queryParams).
 
+import { meetingTime } from "./meetingTime";
+
 /** What a shareable player URL needs, plus the launch parameters the
  *  player passed in. Pushed in by runtime.ts once the host answers —
- *  this module pulls in nothing, so links stay testable without the SDK. */
+ *  this module pulls in nothing of the SDK, so links stay testable. */
 export interface AppHost {
   appId: string;
   environmentId: string;
@@ -533,7 +535,7 @@ export function latestInstanceIso(
   let pick = "";
   let ahead = "";
   for (const inst of instances) {
-    const t = Date.parse(inst.when);
+    const t = meetingTime(inst.when);
     if (Number.isNaN(t)) continue;
     if (t <= now) {
       if (t > past) {

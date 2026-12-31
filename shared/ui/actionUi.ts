@@ -11,7 +11,7 @@ import { placePopup } from "./placePopup";
 import { restoreTick, tickStateOf, type TickState } from "../schema/actions";
 import { ActionComment, ActionPdca, ACTION_PDCA, alignPdca, commentAudience, toldLine, reopenAction, assigneesLabel, signedOffWords, canEditComment, cleanSupporters, COMMENT_EDIT_HOURS, duplicateAction, editComment, holdOpenUntilAllParts, isOverdue, isShared, LtkAction, partsOutstanding, tickPart, MAX_ASSIGNEES, mergeAssignees, newAction, newComment, partsLabel, partsTitle, settleFromParts, Supporter, supportLabel, PDCA_LABELS, PDCA_QUARTERS, pdcaOf } from "../schema/actions";
 import { ActionLink, applyLink, boardOnlyTarget, currentLink, isCardKeyed, linkChanges, linkLabel, LinkTarget, searchLinkTargets } from "../schema/actionLinks";
-import { ACTION_MOVED_EVENT, actionAttachments, ActionProblemMark, actionProblemRoad, actionCommentTeller, actionDirectory, ActionDirectoryRoad, ActionLinkContext, actionLinkProvider, actionMessenger, actionTeam, ActionTeamRoad, actionViewer, endorsementFor } from "./actionLinkProvider";
+import { ACTION_MOVED_EVENT, ACTION_SAVED_EVENT, actionAttachments, ActionProblemMark, actionProblemRoad, actionCommentTeller, actionDirectory, ActionDirectoryRoad, ActionLinkContext, actionLinkProvider, actionMessenger, actionTeam, ActionTeamRoad, actionViewer, endorsementFor } from "./actionLinkProvider";
 import { dueMove, dueMoves, isLaterMove, reasonChoices, recordDueMove, slipCount } from "../schema/reschedule";
 import { currentRescheduleSettings, rescheduleFields } from "./reschedulePrompt";
 import { nextMeetingDay } from "./actionLinkProvider";
@@ -1215,6 +1215,7 @@ export function completeCircle(
       const undo = (): boolean => {
         const was = takeTick(a.id);
         if (was === null) return false;
+        unsaid();
         restoreTick(a, was);
         paint();
         onToggled();
@@ -1236,7 +1237,7 @@ export function completeCircle(
         onToggled();
         if (did === "done") {
           keepTick(a.id, was);
-          offerUndo(where, a.status === "done" || a.status === "verify" ? "Completed." : "Your part is done.", undo);
+          sayWhenSaved(a.id, (w) => w.assignees.some((x) => x.whoId === who.whoId && x.done), (w) => offerUndo(where, w.status === "done" || w.status === "verify" ? "Completed." : "Your part is done.", undo));
         }
         return;
       }
@@ -1257,7 +1258,7 @@ export function completeCircle(
       onToggled();
       if (nowDone) {
         keepTick(a.id, was);
-        offerUndo(where, a.status === "verify" ? "Completed. It waits for endorsement." : "Completed.", undo);
+        sayWhenSaved(a.id, (w) => w.status === "done" || w.status === "verify", (w) => offerUndo(where, w.status === "verify" ? "Completed. It waits for endorsement." : "Completed.", undo));
       }
     });
   }
@@ -1275,6 +1276,25 @@ function takeTick(id: string): TickState | null {
   const t = tickedThisSitting.get(id);
   tickedThisSitting.delete(id);
   return t !== undefined && Date.now() - t.at < TICK_SITTING_MS ? t.was : null;
+}
+
+/** What a press did is SAID once its write has landed (2026-12-31: a
+ *  refused save still read "Completed."). A press since, or its undo,
+ *  takes the place of one that is waiting. */
+let unsaid: () => void = () => undefined;
+export function sayWhenSaved(id: string, holds: (written: LtkAction) => boolean, say: (written: LtkAction) => void): void {
+  unsaid();
+  const heard = (e: Event) => {
+    const written = (e as CustomEvent<LtkAction>).detail;
+    if (written.id !== id || !holds(written)) return;
+    unsaid();
+    say(written);
+  };
+  window.addEventListener(ACTION_SAVED_EVENT, heard);
+  unsaid = () => {
+    window.removeEventListener(ACTION_SAVED_EVENT, heard);
+    unsaid = () => undefined;
+  };
 }
 
 /** "Completed. Undo" — a line where the circle was pressed, for a few

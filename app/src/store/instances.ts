@@ -15,12 +15,14 @@ import {
   stampArchive,
 } from "./cards";
 import { allWhere, eachTogether, eq, firstWhere, settle } from "./dv";
-import { isShiftly, meetingKey, sameMeeting } from "./meetingKey";
+import { shiftsOfSettings } from "../../../shared/schema/recurrence";
+import { meetingKey, meetingThatLeft, sameMeeting } from "./meetingKey";
 import { moveWords } from "./meetingWords";
 import { parseManifest, serializeManifest } from "./mappers";
 import { manifestNow } from "./cardPlaces";
 import { finder } from "./placeRows";
 import { places } from "./places";
+import { PLANNED_FOR, plannedFor, withPlannedFor } from "./plannedFor";
 import { archiveSlots, isActionSurface, isLinkCard, lockedCard, seedPlan } from "./policies";
 
 export interface InstanceSummary {
@@ -29,6 +31,9 @@ export interface InstanceSummary {
   when: string; // ISO datetime
   status: "open" | "closed";
   isAdhoc: boolean;
+  /** The time it was planned for, where it is held at another
+   *  (plannedFor.ts). A list has it only from `listMeetings`. */
+  planned?: string;
   /** Per-instance board override manifest ("" = use the board's own). */
   manifestRaw: string;
 }
@@ -42,12 +47,14 @@ export type InstanceHead = Omit<InstanceSummary, "manifestRaw">;
 const HEAD = ["ben_ltkboardinstanceid", "ben_boardid", "ben_when", "ben_status", "ben_isadhoc"];
 
 function fromRow(row: Ben_ltkboardinstances): InstanceSummary {
+  const planned = plannedFor(row.ben_settingsjson ?? "");
   return {
     id: row.ben_ltkboardinstanceid,
     boardId: row.ben_boardid ?? "",
     when: row.ben_when ?? "",
     status: row.ben_status === "closed" ? "closed" : "open",
     isAdhoc: row.ben_isadhoc === true,
+    ...(planned !== "" ? { planned } : {}),
     manifestRaw: row.ben_manifestjson ?? "",
   };
 }
@@ -80,10 +87,27 @@ export async function listInstanceHeads(boardId: string): Promise<InstanceHead[]
   });
 }
 
+/** A board's meetings for its SCHEDULE: each that was moved, or started
+ *  late, with the time it was planned for. That is in the meeting's copy
+ *  of its settings, too large to bring for every meeting, so the few that
+ *  hold it are asked for beside the list. Without that answer the list
+ *  stands as it did before it was kept. */
+export async function listMeetings(boardId: string): Promise<InstanceHead[]> {
+  const [heads, moved] = await Promise.all([
+    listInstanceHeads(boardId),
+    allWhere(Ben_ltkboardinstancesService.getAll, `${eq("ben_boardid", boardId)} and contains(ben_settingsjson,'"${PLANNED_FOR}"')`, ["ben_ltkboardinstanceid", "ben_settingsjson"]).catch((err: unknown) => {
+      console.warn("the meetings that were moved could not be read", err);
+      return [];
+    }),
+  ]);
+  const at = new Map(moved.map((r) => [r.ben_ltkboardinstanceid, plannedFor(r.ben_settingsjson ?? "")]));
+  return heads.map((i) => ((at.get(i.id) ?? "") !== "" ? { ...i, planned: at.get(i.id) } : i));
+}
+
 /** One meeting with its layout, read now. null = it is gone; a refused
  *  read throws, so it is never taken for a meeting with no layout. */
 export async function readInstance(id: string): Promise<InstanceSummary | null> {
-  const row = await firstWhere(Ben_ltkboardinstancesService.getAll, `ben_ltkboardinstanceid eq ${id}`, [...HEAD, "ben_manifestjson"]);
+  const row = await firstWhere(Ben_ltkboardinstancesService.getAll, `ben_ltkboardinstanceid eq ${id}`, [...HEAD, "ben_settingsjson", "ben_manifestjson"]);
   return row ? withLayout(row) : null;
 }
 
@@ -104,18 +128,23 @@ export async function listInstances(boardId: string): Promise<InstanceSummary[]>
  * each got a record, and each wrote in their own. Two presses in the same
  * second are settled by Dataverse's key on `ben_meetingkey`: the second is
  * refused, looks again, and is given the first one's.
+ *
+ * `planned`: the time it was planned for, when it is started on a later
+ * day. A place in the schedule whose meeting was moved is answered with
+ * that meeting: the board that asked was opened before the move.
  */
 export async function createInstance(
   boardId: string,
   whenIso: string,
-  adhoc = false
+  adhoc = false,
+  planned = ""
 ): Promise<InstanceHead> {
-  const [heads, board] = await Promise.all([listInstanceHeads(boardId), getBoard(boardId)]);
+  const [heads, board] = await Promise.all([listMeetings(boardId), getBoard(boardId)]);
   if (!board) throw new Error(`unknown board ${boardId}`);
   const manifest = parseManifest(board.manifestRaw);
   const meeting = { when: whenIso, isAdhoc: adhoc };
-  const shiftly = isShiftly(board.occurrenceSettingsRaw);
-  const already = sameMeeting(heads, meeting, shiftly);
+  const shifts = shiftsOfSettings(board.occurrenceSettingsRaw);
+  const already = sameMeeting(heads, meeting, shifts) ?? meetingThatLeft(heads, planned !== "" ? { when: planned, isAdhoc: false } : meeting, shifts);
   if (already) return await seeded(already, manifest.slots);
 
   // the carry chain follows the scheduled cadence — ad-hoc records are
@@ -126,21 +155,24 @@ export async function createInstance(
   const sources = seedSources(boardId, manifest.slots, previous);
   sources.catch(() => undefined); // said below, where it is waited for
 
-  const result = await Ben_ltkboardinstancesService.create({
+  const away = planned !== "" && meetingKey({ when: planned, isAdhoc: false }, shifts) !== meetingKey(meeting, shifts);
+  const record = {
     ben_name: `${board.name} — ${whenIso.slice(0, 16).replace("T", " ")}`,
     ben_boardid: boardId,
-    ben_meetingkey: meetingKey(meeting, shiftly),
+    ben_meetingkey: meetingKey(meeting, shifts),
     ben_when: whenIso,
     ben_status: "open",
     ben_isadhoc: adhoc,
-    ben_settingsjson: board.occurrenceSettingsRaw,
+    ben_settingsjson: withPlannedFor(board.occurrenceSettingsRaw, away ? planned : ""),
     "ben_Board@odata.bind": `/ben_ltkboards(${board.id})`,
-  } as never);
+  };
+  let result = await Ben_ltkboardinstancesService.create(record as never);
   if (result.success === false) {
     // refused: somebody's press landed between our look and our write,
     // or something else is wrong, and only looking again tells which
-    const theirs = sameMeeting(await listInstanceHeads(boardId), meeting, shiftly);
+    const theirs = sameMeeting(await listInstanceHeads(boardId), meeting, shifts);
     if (theirs) return await seeded(theirs, manifest.slots);
+    if (await keyPutRight(boardId, meeting, shifts)) result = await Ben_ltkboardinstancesService.create(record as never);
   }
   const created = settle(result, "create");
   const instance = created.data ? fromRow(created.data) : null;
@@ -152,6 +184,19 @@ export async function createInstance(
     throw err;
   }
   return instance;
+}
+
+/** A ritual whose first shift starts before six kept its morning meetings
+ *  under the NIGHT's key until 2026-12-31, and its evening ones under the
+ *  day's: such a record stands in the way of the other shift's. It is
+ *  given its own key, and the write it refused can be made again. */
+async function keyPutRight(boardId: string, meeting: { when: string; isAdhoc: boolean }, shifts: ReturnType<typeof shiftsOfSettings>): Promise<boolean> {
+  const wanted = meetingKey(meeting, shifts);
+  const row = await firstWhere(Ben_ltkboardinstancesService.getAll, `${eq("ben_boardid", boardId)} and ${eq("ben_meetingkey", wanted)}`, HEAD);
+  const own = row ? meetingKey(fromRow(row), shifts) : wanted;
+  if (!row || own === wanted) return false;
+  settle(await Ben_ltkboardinstancesService.update(row.ben_ltkboardinstanceid, { ben_meetingkey: own }), "update");
+  return true;
 }
 
 /** A colleague's meeting, once its cards are there: the record is made
@@ -280,7 +325,9 @@ export async function closeInstance(head: InstanceHead): Promise<void> {
     return;
   }
   const manifest = parseManifest(board.manifestRaw);
-  await stampArchive(instance.id, instance.boardId, archiveSlots(manifest.slots));
+  // closed before (it has the layout kept then), it keeps every picture
+  // it has: a meeting put right weeks later took those of today
+  await stampArchive(instance.id, instance.boardId, archiveSlots(manifest.slots), instance.manifestRaw.trim() !== "");
   settle(
     await Ben_ltkboardinstancesService.update(instance.id, {
       ben_status: "closed",
@@ -324,20 +371,31 @@ export async function rescheduleInstance(
   instance: InstanceHead,
   whenIso: string
 ): Promise<void> {
-  const [board, heads] = await Promise.all([getBoard(instance.boardId), listInstanceHeads(instance.boardId)]);
-  const shiftly = isShiftly(board?.occurrenceSettingsRaw ?? "");
+  const [board, heads, row] = await Promise.all([
+    getBoard(instance.boardId),
+    listInstanceHeads(instance.boardId),
+    firstWhere(Ben_ltkboardinstancesService.getAll, `ben_ltkboardinstanceid eq ${instance.id}`, ["ben_ltkboardinstanceid", "ben_settingsjson"]),
+  ]);
+  const shifts = shiftsOfSettings(board?.occurrenceSettingsRaw ?? "");
   const to = { when: whenIso, isAdhoc: instance.isAdhoc };
-  if (sameMeeting(heads, to, shiftly, instance.id)) throw new MeetingTaken("That day already has a meeting with its own record.");
-  settle(
-    await Ben_ltkboardinstancesService.update(instance.id, {
-      ben_when: whenIso,
-      ben_meetingkey: meetingKey(to, shiftly),
-      ben_name: `${board?.name ?? instance.boardId} — ${whenIso.slice(0, 16).replace("T", " ")}`,
-    }),
-    "update"
-  );
+  if (sameMeeting(heads, to, shifts, instance.id)) throw new MeetingTaken("That day already has a meeting with its own record.");
+  // the time it was FIRST planned for stays with it, however often it is
+  // moved; put back in its place, it is where it was planned
+  const had = row?.ben_settingsjson ?? "";
+  const first = plannedFor(had) || instance.when.slice(0, 16);
+  const away = !instance.isAdhoc && meetingKey({ when: first, isAdhoc: false }, shifts) !== meetingKey(to, shifts);
+  const settings = withPlannedFor(had, away ? first : "");
+  const fields = {
+    ben_when: whenIso,
+    ben_meetingkey: meetingKey(to, shifts),
+    ben_name: `${board?.name ?? instance.boardId} — ${whenIso.slice(0, 16).replace("T", " ")}`,
+    ...(settings !== had ? { ben_settingsjson: settings } : {}),
+  };
+  const moved = await Ben_ltkboardinstancesService.update(instance.id, fields);
+  if (moved.success === false && (await keyPutRight(instance.boardId, to, shifts))) settle(await Ben_ltkboardinstancesService.update(instance.id, fields), "update");
+  else settle(moved, "update");
   // the words typed on its row go with it (2026-12-31)
-  await moveWords(instance.boardId, instance, to, shiftly);
+  await moveWords(instance.boardId, instance, to, shifts);
 }
 
 // ---- gate snapshots (initiative boards, P6e) --------------------------------
