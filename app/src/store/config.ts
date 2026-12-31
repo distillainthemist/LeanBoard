@@ -662,6 +662,15 @@ export async function saveSiteDepartments(site: string, departments: OrgDepartme
   );
 }
 
+/** A NEW site's row. Never a write over one that is there: its tree would
+ *  go (2026-12-31). Dataverse compares names without case or accents, so
+ *  "weipa" finds Weipa, and an archived site is found too. */
+export async function addSite(site: string, company: string): Promise<void> {
+  const there = await settingsNow(eq("ben_site", site));
+  if (there.length > 0) throw new Error(`There is already a site called “${there[0].ben_site}”${there[0].ben_isarchived === true ? ", archived" : ""}.`);
+  await writing("orgtree", putSettings(site, { ben_departments: serializeDepartments([]), ben_company: company }));
+}
+
 export async function userPrefsJson(whoId: string): Promise<string> {
   return (await userPrefsAndHelp(whoId)).prefs;
 }

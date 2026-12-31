@@ -15,7 +15,7 @@ import { byPath, orgOptions, orgPath } from "../../../shared/ui/orgOptions";
 import { helpName } from "../help/help";
 import { modal } from "../priorities/dialogs";
 import { progressNote, promptChoice, promptConfirm } from "../prompts";
-import { SiteOwners, allSiteOwners, allSiteTeams, companies, orgJson, saveCompanies, saveSiteCompany, saveSiteDepartments, saveSiteOwners, saveSiteTeams } from "../store/config";
+import { SiteOwners, addSite, allSiteOwners, allSiteTeams, companies, orgJson, saveCompanies, saveSiteDepartments, saveSiteOwners, saveSiteTeams } from "../store/config";
 import { PLACE_TABLES, PlaceTableKey } from "../store/placeRows";
 import { SiteTree, likeness, parseKept, putBack, takenOut } from "../store/placeTree";
 import { Counts, PassResult, Unplaced, heldAt, itsNow, keepPlaces, keepRetired, levelAll, moveEverything, placesSetUp, previewSetUp, renamePlaces, setArchived, setUp, unplaced } from "../store/placeWork";
@@ -62,6 +62,8 @@ export interface OrgPlaces {
   ready: boolean;
   /** "" when a place can be changed, else why not. */
   why: string;
+  /** One that is archived has this address: its name is not free. */
+  archivedAt: (at: OrgRef) => boolean;
   /** What is new on this page and not saved yet. */
   isNew: (at: OrgRef) => boolean;
   stage: (at: OrgRef, to: string) => void;
@@ -284,8 +286,7 @@ export async function orgPlaces(d: OrgPlacesDeps): Promise<OrgPlaces> {
     const at = b.address(p);
     if (p.level === "company") await saveCompanies([...(await companies()), p.name]);
     else if (p.level === "site") {
-      await saveSiteDepartments(p.name, []);
-      if (at.company !== "") await saveSiteCompany(p.name, at.company);
+      await addSite(p.name, at.company);
     } else {
       const live = b.children(p).filter((c) => !c.archived);
       const kept = parseKept(p.kept) ?? {
@@ -447,6 +448,7 @@ export async function orgPlaces(d: OrgPlacesDeps): Promise<OrgPlaces> {
   return {
     ready,
     why,
+    archivedAt: (at) => book?.named(asSaved(at), false)?.archived === true,
     isNew: (at) => !loadedKeys.has(orgKey(asSaved(at))) || orgKey(asShown(asSaved(at))) !== orgKey({ ...at, company: orgLevel(at) === "company" ? at.company : "" }),
     stage: (at, to) => void renames.push({ at: { ...orgRef(), ...at, company: "" }, to }),
     remove: (at) => remove(at).catch(async (e) => {

@@ -650,3 +650,14 @@ steps:
 1. Open the UAT tab as that person and pass one case.
 2. As a super admin open the run in Settings and read the progress by tester.
 expected: step 1 their cases are listed; step 2 the pass counts under that person
+
+### UAT-SET-054 — A name that is taken is refused, and nothing is written over
+persona: superadmin
+modules: screens/orgNames.ts screens/settingsOrg.ts screens/orgPlaces.ts screens/orgTeams.ts store/config.ts store/placeWork.ts
+preconditions: the organisation ids are set up; a site with two departments, an area and a team; an archived site with a department; an archived department in the first site
+steps:
+1. Settings → Organisation. Press "＋ Add site" and type the first site's name in other capitals. Then type the archived site's name.
+2. Rename the first site to the archived site's name. Then give it its own name in other capitals, and put it back.
+3. Add a department, an area and a team under a name that is there already, in other capitals. Add a department under the archived one's name.
+4. Expand the first site. Restore the archived site and expand it.
+expected: steps 1 to 3 each taken name is refused in words: the live ones as already there, the archived ones as archived and able to be restored; only a change of one's own capitals goes through; step 4 both sites have all they had

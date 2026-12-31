@@ -17,10 +17,11 @@ import { draggableRow } from "../../../shared/ui/dragList";
 import { helpName } from "../help/help";
 import { CustomiseLevel, parseSiteCascadeSettings, serializeSiteCascadeSettings } from "../priorities/model";
 import { promptConfirm, promptText, promptUnsaved } from "../prompts";
-import { APP_ROW, PersonRef, allSiteHubTabs, allSiteOwners, allSitePrioritySettings, allSiteTeams, archivedSites, companies, companyOwners, orgJson, rosterPatternLibrary, saveCompanies, saveCompanyOwners, saveSiteCompany, saveSiteDepartments, saveSiteHubTabs, saveSiteOrder, saveSiteOwners, saveSitePrioritySettingsJson, saveSiteTeams, setSiteArchived, siteCompanies } from "../store/config";
+import { APP_ROW, PersonRef, addSite, allSiteHubTabs, allSiteOwners, allSitePrioritySettings, allSiteTeams, archivedSites, companies, companyOwners, orgJson, rosterPatternLibrary, saveCompanies, saveCompanyOwners, saveSiteCompany, saveSiteDepartments, saveSiteHubTabs, saveSiteOrder, saveSiteOwners, saveSitePrioritySettingsJson, saveSiteTeams, setSiteArchived, siteCompanies } from "../store/config";
 import { RosterPerson } from "../store/mappers";
 import { listPeople } from "../store/people";
 import type { OrgDepartment } from "../../../shared/schema/meeting";
+import { nameProblem, sameName } from "./orgNames";
 import { orgPlaces } from "./orgPlaces";
 import { DirtyCtx, adder, editBtn, removeBtn } from "./settings";
 
@@ -190,13 +191,24 @@ export async function renderOrg(
     void renderOrg(body, me, ctx).then(() => say(`${what}: ${e instanceof Error ? e.message : String(e)}`));
   };
 
+  /** May this name be given? Said to the person when it may not. `from`:
+   *  what it is called now, for a rename. */
+  const mayBe = async (kind: "company" | "site" | "department" | "area", name: string, live: readonly string[], at: ReturnType<typeof orgRef>, from?: string): Promise<boolean> => {
+    const isArchived = (kind === "site" && archived.some((x) => sameName(x, name))) || places.archivedAt(at);
+    const problem = nameProblem({ kind, name, live, archived: isArchived, from });
+    if (problem === "") return true;
+    await promptConfirm({ title: "That name cannot be used", note: problem, confirmLabel: "Close", hideCancel: true });
+    return false;
+  };
+
   const renameSite = (site: string) => {
     void (async () => {
       const name = (
         (await promptText({ title: "Rename site", initial: site, confirmLabel: "Rename" })) ??
         ""
       ).trim();
-      if (name === "" || name === site || name === APP_ROW || sites.includes(name)) return;
+      if (name === "" || name === site || name === APP_ROW) return;
+      if (!(await mayBe("site", name, sites, orgRef("", name), site))) return;
       if (!(await guardLeave())) return;
       // the place first, then everything that names it (orgPlaces.ts)
       const words = await places.renameNow(orgRef("", site), name);
@@ -213,7 +225,8 @@ export async function renderOrg(
         (await promptText({ title: "Rename company", initial: company, confirmLabel: "Rename" })) ??
         ""
       ).trim();
-      if (name === "" || name === company || companyList.includes(name)) return;
+      if (name === "" || name === company) return;
+      if (!(await mayBe("company", name, companyList, orgRef(name), company))) return;
       if (!(await guardLeave())) return;
       const words = await places.renameNow(orgRef(company), name);
       await renderOrg(body, me, ctx);
@@ -231,14 +244,14 @@ export async function renderOrg(
           confirmLabel: "Add",
         })) ?? ""
       ).trim();
-      if (name === "" || name === APP_ROW || sites.includes(name)) return;
+      if (name === "" || name === APP_ROW) return;
+      if (!(await mayBe("site", name, sites, orgRef("", name)))) return;
       if (!(await guardLeave())) return;
-      await saveSiteDepartments(name, []);
-      await saveSiteCompany(name, company);
+      await addSite(name, company);
       await places.save(async () => undefined); // its place
       await renderOrg(body, me, ctx);
       await pushOrg({ restored: [[name]] });
-    })();
+    })().catch(failed("The site could not be added"));
   };
 
   const addCompanyFlow = () => {
@@ -247,12 +260,13 @@ export async function renderOrg(
         (await promptText({ title: "Add company", placeholder: "Company name", confirmLabel: "Add" })) ??
         ""
       ).trim();
-      if (name === "" || companyList.includes(name)) return;
+      if (name === "") return;
+      if (!(await mayBe("company", name, companyList, orgRef(name)))) return;
       if (!(await guardLeave())) return;
       await saveCompanies([...companyList, name]);
       await places.save(async () => undefined);
       await renderOrg(body, me, ctx);
-    })();
+    })().catch(failed("The company could not be added"));
   };
 
   // ---- deferred renames (cascade to people/boards at save) ----
@@ -269,7 +283,7 @@ export async function renderOrg(
         ""
       ).trim();
       if (name === "" || name === d.department) return;
-      if (node.departments.some((x) => x.department === name)) return;
+      if (!(await mayBe("department", name, node.departments.filter((x) => x !== d).map((x) => x.department), orgRef("", site, name), d.department))) return;
       if (!places.isNew(orgRef("", site, d.department))) places.stage(orgRef("", site, d.department), name);
       const owners = ownersBySite[site];
       if (owners.departments[d.department]) {
@@ -299,7 +313,8 @@ export async function renderOrg(
       const name = (
         (await promptText({ title: "Rename area", initial: a, confirmLabel: "Rename" })) ?? ""
       ).trim();
-      if (name === "" || name === a || d.areas.includes(name)) return;
+      if (name === "" || name === a) return;
+      if (!(await mayBe("area", name, d.areas.filter((x) => x !== a), orgRef("", site, d.department, name), a))) return;
       if (!places.isNew(orgRef("", site, d.department, a))) places.stage(orgRef("", site, d.department, a), name);
       const owners = ownersBySite[site];
       const oldKey = `${d.department}/${a}`;
@@ -356,6 +371,7 @@ export async function renderOrg(
       if (!places.isNew(at)) places.stage(at, newName);
     },
     isNew: (site, department, area, team) => places.isNew(orgRef("", site, department, area, team)),
+    archivedAt: (site, department, area, team) => places.archivedAt(orgRef("", site, department, area, team)),
     why: places.why,
     removePlace: (site, department, area, team) => void places.remove(orgRef("", site, department, area, team)),
     editBtn: pencil,
@@ -617,8 +633,11 @@ export async function renderOrg(
       if (d.areas.length === 0) areaBox.appendChild(el("div", "app-org-empty", "No areas"));
       if (canEdit) {
         const addA = adder("Add area", (v) => {
-          d.areas.push(v);
-          redraw();
+          void mayBe("area", v, d.areas, orgRef("", site, d.department, v)).then((ok) => {
+            if (!ok) return;
+            d.areas.push(v);
+            redraw();
+          });
         });
         addA.classList.add("app-area-adder");
         dc.appendChild(addA);
@@ -628,8 +647,11 @@ export async function renderOrg(
     if (canEdit) {
       deptList.appendChild(
         adder("Add department", (v) => {
-          node.departments.push({ department: v, areas: [] });
-          redraw();
+          void mayBe("department", v, node.departments.map((x) => x.department), orgRef("", site, v)).then((ok) => {
+            if (!ok) return;
+            node.departments.push({ department: v, areas: [] });
+            redraw();
+          });
         })
       );
     }

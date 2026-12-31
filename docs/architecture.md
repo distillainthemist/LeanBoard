@@ -1338,7 +1338,12 @@ rename: its open actions are stamped afresh (`queueRestamp`). A meeting's
 own layout and a person's preferences are not written by a rename: they
 are read in the names of today (`store/instances.ts`, `userPrefsAndHelp`). An address known only in part (a site everybody knows, a
 department nobody does) is brought to today's names as far down as it is
-known (`PlaceBook.known`), and stays unplaced. **Until the setup has run** (`ben_placessetat` on the
+known (`PlaceBook.known`), and stays unplaced. A name
+is free only where no live and no archived one has it, whatever the
+capitals (`screens/orgNames.ts`, asked at every add and rename;
+2026-12-31): Dataverse finds a site's row without looking at case, so a
+new site is made by `addSite` (`store/config.ts`), which refuses a row
+that is there, and `renamePlaces` refuses before it writes. **Until the setup has run** (`ben_placessetat` on the
 app's row) there are no places, every one of these does nothing, and
 renaming, moving and archiving are switched off. A place is archived,
 never deleted.

@@ -284,7 +284,8 @@ export async function keepPlaces(): Promise<void> {
 }
 
 /** RENAMES, in the order they were made; each names the place as it was
- *  called at that moment. The places first: from then on everyone sees
+ *  called at that moment. All are checked before one is written. The
+ *  places first: from then on everyone sees
  *  the new name, and the rest is bringing the copies level. */
 export async function renamePlaces(list: { at: OrgRef; to: string }[]): Promise<void> {
   let book = await placesAfresh();
@@ -294,6 +295,10 @@ export async function renamePlaces(list: { at: OrgRef; to: string }[]): Promise<
     if (p === null) throw new Error(`${steps(at).map((s) => s.name).join(" › ")} has no id`);
     const next = renamed(p, to);
     if (next === p) continue;
+    // two of one name under one parent, and a site's row can no longer be
+    // written (its name is its key): refused before anything is
+    const other = book.list.find((x) => x.id !== p.id && x.level === p.level && (p.level === "site" || x.parentId === p.parentId) && nameKey(x.name) === nameKey(next.name));
+    if (other) throw new Error(`there is already ${other.archived ? "an archived one" : "one"} called “${other.name}”`);
     wrote.set(p.id, next);
     book = withAll(book, [next]);
   }

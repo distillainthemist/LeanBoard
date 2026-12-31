@@ -11,6 +11,7 @@
 import { el } from "../../../shared/ui/dom";
 import { addTeam, removeTeam, renameTeam, TeamDef, TeamOwner, teamNameProblem, teamsAfterAreaRemoved, teamsAfterAreaRename, teamsAfterDepartmentRemoved, teamsAfterDepartmentRename, teamsOf, updateTeam } from "../../../shared/schema/teams";
 import { helpName } from "../help/help";
+import { nameProblem } from "./orgNames";
 import { promptConfirm, promptText } from "../prompts";
 
 export interface TeamListDeps {
@@ -34,6 +35,8 @@ export interface TeamListDeps {
   removeBtn: (onClick: () => void) => HTMLButtonElement;
   /** Added on this page and not saved yet: it can just go. */
   isNew: (team: string) => boolean;
+  /** One that is archived has this name: it is not free. */
+  archivedAt: (team: string) => boolean;
   /** Why a team that exists cannot be renamed or removed, "" when it can. */
   why: string;
   /** The × on a team that exists (screens/orgPlaces.ts). */
@@ -63,6 +66,7 @@ export function teamsEditor(o: {
   touched: Set<string>;
   ownerChip: (current: TeamOwner | undefined, canEdit: boolean, at: { site: string; department: string }, apply: (p: TeamOwner | null) => void) => HTMLElement;
   isNew: (site: string, department: string, area: string, team: string) => boolean;
+  archivedAt: (site: string, department: string, area: string, team: string) => boolean;
   why: string;
   removePlace: (site: string, department: string, area: string, team: string) => void;
   editBtn: TeamListDeps["editBtn"];
@@ -87,6 +91,7 @@ export function teamsEditor(o: {
         rosterWords: (t) => o.rosterWords(site, t),
         renamed: (from, to) => o.teamRenamed(site, department, area, from, to),
         isNew: (team) => o.isNew(site, department, area, team),
+        archivedAt: (team) => o.archivedAt(site, department, area, team),
         why: o.why,
         removePlace: (team) => o.removePlace(site, department, area, team),
         editBtn: o.editBtn,
@@ -103,6 +108,8 @@ export function teamsEditor(o: {
 export function buildTeamList(d: TeamListDeps): HTMLElement {
   const box = el("div", "app-team-list");
   const refuse = (problem: string) => void promptConfirm({ title: problem, confirmLabel: "Close", hideCancel: true });
+  const problemWith = (name: string, from = ""): string =>
+    teamNameProblem(d.teams(), d.department, d.area, name, from) || nameProblem({ kind: "team", name, live: [], archived: d.archivedAt(name), ...(from !== "" ? { from } : {}) });
   for (const t of teamsOf(d.teams(), d.department, d.area)) {
     const row = helpName("set.org.team", el("div", "app-team-row"));
     const isNew = d.isNew(t.team);
@@ -128,7 +135,7 @@ export function buildTeamList(d: TeamListDeps): HTMLElement {
           void (async () => {
             const name = ((await promptText({ title: "Rename team", initial: t.team, confirmLabel: "Rename" })) ?? "").trim();
             if (name === "" || name === t.team) return;
-            const problem = teamNameProblem(d.teams(), d.department, d.area, name, t.team);
+            const problem = problemWith(name, t.team);
             if (problem !== "") return refuse(problem);
             d.renamed(t.team, name); // everything there follows at the save
             d.setTeams(renameTeam(d.teams(), d.department, d.area, t.team, name));
@@ -170,7 +177,7 @@ export function buildTeamList(d: TeamListDeps): HTMLElement {
   }
   if (d.canEdit) {
     const add = d.adder("Add team", (v) => {
-      const problem = teamNameProblem(d.teams(), d.department, d.area, v);
+      const problem = problemWith(v);
       if (problem !== "") return refuse(problem);
       d.setTeams(addTeam(d.teams(), d.department, d.area, v));
       d.redraw();
