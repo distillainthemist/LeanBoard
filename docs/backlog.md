@@ -1494,7 +1494,7 @@ The test round:
 
 | # | Test | Result |
 |---|---|---|
-| 1 | Home and an action, on a computer (UAT-ACT-034) | put to Ben 2026-12-31, on v0.118.0-37-g2d59f985 |
+| 1 | Home and an action, on a computer (UAT-ACT-034) | put to Ben 2026-12-31, on v0.118.0-37-g2d59f985; HELD, the faults below come first (Ben, 2026-12-31) |
 | 2 | Cards (UAT-RIT-086) | |
 | 3 | A meeting's board and its setup (UAT-RIT-087) | |
 | 4 | Designing a board, and card settings (UAT-RIT-088) | |
@@ -1503,8 +1503,12 @@ The test round:
 | 7 | A phone (UAT-ACT-034, UAT-PRI-054) | |
 
 **Faults in the app itself, noticed while the words were written; read in
-the code, none fixed, to be put to Ben after the round.** C = I checked
-it in the code myself.
+the code, none fixed. Ben, 2026-12-31: hold the testing and go through
+these first.** 1 to 15 and 17 have since been checked in the code by me and
+all stand (17 not seen on a screen); of 16, not checked: the three ⓘ, the
+running order box and Advanced winning conditions. To decide, one at a
+time: 1 (put to Ben 2026-12-31), 2, 9, 13, 15. The rest have one clear fix,
+listed to Ben the same day.
 
 | # | Where | Fault | |
 |---|---|---|---|
