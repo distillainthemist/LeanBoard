@@ -57,6 +57,7 @@ export class FakeEl extends FakeNode {
     toggle: (c: string, on = !this.classes.includes(c)) => (on ? this.classList.add(c) : this.classList.remove(c), on),
   };
   className = "";
+  innerHTML = "";
   viewBox = { baseVal: { width: 0, height: 0 } };
   [k: string]: unknown;
   constructor(readonly tag: string) {

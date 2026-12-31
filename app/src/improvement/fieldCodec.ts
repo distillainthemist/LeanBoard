@@ -14,6 +14,7 @@ import {
   isEmptyValue,
   rangeLabel,
   richTextPlain,
+  richTextOver,
   sanitizeRichText,
   vBool,
   vChecklist,
@@ -182,6 +183,12 @@ export function plainFieldValue(kind: FieldKind, raw: string | undefined): strin
     default:
       return typeof v === "number" ? String(v) : vString(v);
   }
+}
+
+/** How many characters a field's value is over what is kept (0 = it fits).
+ *  The form refuses to save it; it is never cut. */
+export function fieldTooLong(kind: FieldKind, raw: string | undefined): number {
+  return kind === "richtext" ? richTextOver(raw ?? "") : 0;
 }
 
 /** Is a required field still unanswered? */

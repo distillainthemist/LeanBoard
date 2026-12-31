@@ -244,3 +244,37 @@ describe("saving a row changes only what the person changed", () => {
     expect(edit({ p: "Plant", d: "Pump" }, "Office")).toEqual({ p: "Office" });
   });
 });
+
+describe("rich text too long to keep", () => {
+  const LONG = `<p>${"word ".repeat(4100)}</p>`; // 20,507 characters
+  it("stays on the Canvas with what it is over, until it fits", async () => {
+    vi.useFakeTimers();
+    const host = box();
+    let saved: string | null = null;
+    const ed = new CanvasEditor(el(host), { onChange: (e) => (saved = e.data.values.r as string) });
+    ed.setConfig({ cols: 1, fields: [{ id: "r", type: "richtext", label: "Scope", w: 1, h: 3, hint: "", required: false, options: [], columns: [], bound: "" }] });
+    host.querySelector(".ltk-cv-value")!.click();
+    const s = host.querySelector(".ltk-cv-richedit")!;
+    const leave = () => {
+      host.focus();
+      s.fire("focusout");
+      vi.runAllTimers();
+    };
+    s.innerHTML = LONG;
+    leave();
+    expect(saved).toBeNull();
+    expect(host.querySelector(".ltk-cv-richedit")).toBe(s);
+    expect(host.textContent).toContain("507 characters too long");
+    expect(personIsBusy(host as unknown as Node)).toBe(true); // nothing is drawn over it
+    s.innerHTML = "<p>short</p>";
+    leave();
+    expect(saved).toBe("<p>short</p>");
+    vi.useRealTimers();
+  });
+  it("is not saved from an initiative's form either", async () => {
+    const { fieldTooLong } = await import("../improvement/fieldCodec");
+    expect(fieldTooLong("richtext", LONG)).toBe(507);
+    expect(fieldTooLong("richtext", "<p>short</p>")).toBe(0);
+    expect(fieldTooLong("longtext", LONG)).toBe(0);
+  });
+});

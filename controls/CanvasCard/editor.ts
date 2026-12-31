@@ -1052,14 +1052,15 @@ export class CanvasEditor {
 
     if (field.type === "richtext") {
       // rich text edits IN PLACE (2026-09-29): the toolbar over the
-      // surface; leaving the editor saves, Escape abandons
+      // surface; leaving the editor saves (words too long to keep
+      // stay where they are), Escape abandons
       const ed = buildRichTextEditor(value);
       const wrap = el("div", "ltk-cv-richinline");
       wrap.append(ed.bar, ed.surface);
       wrap.addEventListener("focusout", () => {
         setTimeout(() => {
           if (cancelled || !wrap.isConnected) return;
-          if (!wrap.contains(document.activeElement)) finish(true, ed.read());
+          if (!wrap.contains(document.activeElement) && !ed.tooLong()) finish(true, ed.read());
         }, 0);
       });
       wrap.addEventListener("keydown", (e) => {

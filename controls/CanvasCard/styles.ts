@@ -381,6 +381,7 @@ export const CANVAS_CSS = `
   padding: 8px 10px;
   outline: none;
 }
+.ltk-cv-toolong { flex: none; margin-top: 4px; color: #9a3412; font-size: 12px; }
 .ltk-cv-richedit:focus { border-color: var(--ltk-accent); }
 /* rich text edited in place: the toolbar over the surface, inside the
    field's own box (the surface scrolls; a one-row field grows to fit) */

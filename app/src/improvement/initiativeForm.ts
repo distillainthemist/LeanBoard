@@ -24,7 +24,7 @@ import { renderAlsoOrgs, InitOrg } from "./alsoOrgs";
 import type { ProcessTree } from "../processes/model";
 import { ProcessPicker, mountProcessPicker } from "../../../shared/ui/processPicker";
 import { fieldInput, FieldInputContext } from "./fieldInput";
-import { isFieldEmpty } from "./fieldCodec";
+import { fieldTooLong, isFieldEmpty } from "./fieldCodec";
 import { renderMetricsList } from "./metricsList";
 import { INITIATIVE_METRIC_CAP } from "../priorities/measures";
 import { pickOwner } from "../priorities/dialogs";
@@ -585,12 +585,13 @@ export function renderInitiativeForm(o: InitiativeFormOpts): InitiativeFormHandl
       const v = read();
       const model = validateNewInitiative({ title: v.title, org: v.org, metrics: v.metrics, singleAction: o.singleAction, roles: v.roles }, o.metricRule).map((m) => `${groupFor(m)}: ${m}`);
       const missing = o.fields.filter((cf) => cf.required && isFieldEmpty(cf.kind, v.fieldValues[cf.key]));
-      const msgs = [...model, ...missing.map((cf) => `Details: "${cf.label}" is needed.`)];
+      const long = o.fields.filter((cf) => fieldTooLong(cf.kind, v.fieldValues[cf.key]) > 0);
+      const msgs = [...model, ...missing.map((cf) => `Details: "${cf.label}" is needed.`), ...long.map((cf) => `Details: "${cf.label}" is ${fieldTooLong(cf.kind, v.fieldValues[cf.key]).toLocaleString()} characters too long.`)];
       err.textContent = msgs.join(" ");
       if (msgs.length > 0) {
         if (v.title === "") reveal(title);
         else if (model.some((m) => m.startsWith("Priorities"))) reveal(rolesBox);
-        else if (missing.length > 0) reveal(controls.get(missing[0].key) ?? null);
+        else if (missing.length + long.length > 0) reveal(controls.get([...missing, ...long][0].key) ?? null);
         else if (model.some((m) => m.startsWith("Metrics"))) reveal(body.querySelector(".app-im-metricslist"));
       }
       return msgs;

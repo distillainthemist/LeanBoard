@@ -14,6 +14,8 @@ import {
   parseCanvasConfig,
   placeFields,
   richTextPlain,
+  richTextOver,
+  RICHTEXT_MAX,
   sanitizeRichText,
   serializeCanvas,
   vChecklist,
@@ -177,8 +179,24 @@ describe("sanitizeRichText", () => {
     expect(sanitizeRichText(once)).toBe(once); // idempotent
   });
 
-  it("caps length and reports plain text", () => {
-    expect(sanitizeRichText("x".repeat(30000)).length).toBeLessThanOrEqual(20000 + 20);
+  it("cleans before it counts, and never cuts", () => {
+    // Word's styling is not the person's words: it used to use up the room
+    const para = (n: number) => `<p style="${"margin:0;".repeat(40)}">Paragraph ${n}</p>`;
+    const kept = sanitizeRichText(Array.from({ length: 100 }, (_, n) => para(n)).join(""));
+    expect(kept.endsWith("<p>Paragraph 99</p>")).toBe(true);
+    expect(richTextOver(kept)).toBe(0);
+    expect(sanitizeRichText("x".repeat(30000))).toHaveLength(30000);
+    expect(richTextOver("x".repeat(RICHTEXT_MAX + 12))).toBe(12);
+  });
+
+  it("leaves a picture out, and never keeps its code as words", () => {
+    const data = `data:image/png;base64,${"A".repeat(30000)}`;
+    expect(sanitizeRichText(`<p>before</p><img src="${data}"><p>after</p>`)).toBe("<p>before</p><p>after</p>");
+    expect(sanitizeRichText(`<p>a</p><img alt="x > y" src="${data}">b`)).toBe("<p>a</p>b");
+    expect(sanitizeRichText(`<p>a</p><img src="${data}`)).toBe("<p>a</p>"); // cut short by something else
+  });
+
+  it("reports plain text", () => {
     expect(richTextPlain("<p><b>Scope</b>: <i>all lines</i></p>")).toBe("Scope : all lines");
     expect(richTextPlain("<p><br></p>")).toBe("");
   });
