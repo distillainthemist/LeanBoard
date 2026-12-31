@@ -50,6 +50,24 @@ round for Ben.** All but S17 (the time zone, its own piece below).
 | Silent deletes | All through `removeRow` | tests |
 | Typed-in links | `screens/mayDesign.ts` for both; the living card asks the confidential question too | UAT-RIT-119 |
 
+WALKED on dev by me, 2027-01-01 (Test Ritual - Parent (copy), Refinery,
+Mining's drivers), as a super admin: UAT-RIT-114 steps 1, 2 (steps 3 to 5
+on the harness), 115 step 1 (2 and 3 on the harness), 116 (harness only),
+117 steps 1 to 3 without starting a next meeting, 118 steps 1 to 2 (the
+untitled one not seen), SET-056 steps 1 and 2, SET-057 step 1. The walk
+found and fixed: the line under "Each new meeting" did not show until the
+pane was drawn again; an open meeting kept its own copy while the card was
+Shared, and gave it back, out of date, on the way to Carry; four cards took
+their title bar for one line (the safety cross's key lay over its last row
+under a subtitle); a Linked card said "Not filled in this meeting"; a chosen
+site's name vanished under the mouse; two archived hierarchies. NOT seen on
+dev, for want of a second person or a broken connection: ACT-038, ACT-039,
+DOC-180, DOC-181, RIT-119, SET-058, SET-059, SET-056 step 3.
+
+On dev the Process area tags read "push owed, 1 step failed" and did before
+this: renaming "Mine" to "Mining" is refused because the set has another
+"Mining". The line blames term-store rights; it could say the name is taken.
+
 NOTICED, not built: a status code reworded on the safety cross, and an
 Embed card's commentary heading, let go of what was recorded the same way
 (read in the code by a reviewer, not run). A state with no colour of its

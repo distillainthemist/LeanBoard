@@ -633,7 +633,11 @@ export class CardSettingsEditor {
           : "On Save, the open meeting and the next one start from the shared content.";
       says.style.display = moves ? "" : "none";
     };
-    policy.addEventListener("change", paintSays);
+    policy.addEventListener("change", () => {
+      paintSays();
+      // it is the last line of the pane, often under its foot
+      if (says.style.display === "") says.scrollIntoView({ block: "nearest" });
+    });
     paintSays();
     grid.appendChild(says);
   }
