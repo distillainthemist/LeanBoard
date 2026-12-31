@@ -1296,6 +1296,15 @@ false and true again), for BOTH answers: a popup, and a switch to
 another window. Only a reliable signal earns a prompt that appears by
 itself.
 
+**A second road, put to Ben 2026-12-31, nothing built or proven:** a "Sign in
+to Power BI" button opens Power BI in a window LeanBoard opened itself, so
+its closing may be read off the window (`presentWindow.ts` keeps such a
+handle) with no guess from focus, and the reports then reload. It rests on
+two unknowns: whether a sign-in in Power BI's own window signs the cards in
+(to try by hand, no build: sign in at app.powerbi.com in another tab, then
+"Reload Power BI reports"), and whether the handle still tells after
+Microsoft's sign-in pages have been through that window.
+
 
 ## Record, released in v0.116.0: two people editing one card at the same time (Ben, 2026-12-21 and 29)
 
