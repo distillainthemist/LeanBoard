@@ -10,6 +10,7 @@ import { dump } from "../../harness/dataverseStub";
 import { APP_ROW, IMPROVEMENT_SETTINGS_MAX, saveImprovementSettingsJson } from "../store/config";
 import composer from "../screens/composer.ts?raw";
 import settings from "../screens/settings.ts?raw";
+import org from "../screens/settingsOrg.ts?raw";
 import template from "../improvement/templateWizard.ts?raw";
 import drivers from "../improvement/vdt/settingsTab.ts?raw";
 import schema from "../../../data/schema.mjs?raw";
@@ -22,6 +23,13 @@ describe("no save of a setting is left to itself", () => {
     // (the directory's "＋ Add" hands its refusal to a second function)
     expect(files[f].replace("void upsertPerson(person).then(\n        () => {", "").match(bare) ?? []).toEqual([]);
   });
+});
+
+it("a change carries its value, never the control's: Try again runs it when the control has been put back", () => {
+  for (const [f, src] of Object.entries({ settings, template, drivers, org })) {
+    const calls = src.match(/\b(?:press\w*|save|changeRole|changeField|sit)\([^\n]*=> [^\n]*\w+\.(?:value|checked)\b/g) ?? [];
+    expect(calls.filter((c) => !/reschedule|=> \(\w+\.value = /.test(c)), f).toEqual([]);
+  }
 });
 
 describe("the Improvement settings", () => {

@@ -1978,7 +1978,8 @@ function userRow(
     // the group follows a role and an access; where a person sits is not its
     // business, and a site admin who does not own it is not warned
     write: (v) => upsertPerson(v, v.role !== p.role || v.active !== p.active ? syncWarn : undefined),
-    paint: showStored,
+    // "Try again" can land when the list has been drawn afresh
+    paint: () => (r.isConnected ? showStored() : onChanged()),
   });
   /** One change at a time: the row waits while it is saved. */
   const save = (what: string, change: (v: RosterPerson) => void): Promise<boolean> => {
@@ -1988,10 +1989,11 @@ function userRow(
   const place = `${p.who}'s place`;
   // (a changed site clears department, area and team, and so on down: a
   // stale sub-placement can't outlive what it is under)
-  site.addEventListener("change", () => void save(place, (v) => Object.assign(v, { site: site.value, department: "", area: "", team: "" })));
-  dept.addEventListener("change", () => void save(place, (v) => Object.assign(v, { department: dept.value, area: "", team: "" })));
-  area.addEventListener("change", () => void save(place, (v) => Object.assign(v, { area: area.value, team: "" })));
-  team.addEventListener("change", () => void save(place, (v) => (v.team = team.value)));
+  const sit = (to: Partial<RosterPerson>) => void save(place, (v) => Object.assign(v, to));
+  site.addEventListener("change", () => sit({ site: site.value, department: "", area: "", team: "" }));
+  dept.addEventListener("change", () => sit({ department: dept.value, area: "", team: "" }));
+  area.addEventListener("change", () => sit({ area: area.value, team: "" }));
+  team.addEventListener("change", () => sit({ team: team.value }));
   role.addEventListener("change", () => {
     const to = role.value || "user";
     void save(`${p.who}'s role`, (v) => (v.role = to));

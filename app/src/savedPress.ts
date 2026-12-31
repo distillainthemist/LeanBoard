@@ -12,7 +12,9 @@ import { guardSave } from "./prompts";
 export type Press<T> = (
   what: string,
   /** The change, made on a copy. It finds what it changes by its key: the
-   *  objects the page was drawn from may have been replaced since. */
+   *  objects the page was drawn from may have been replaced since. The new
+   *  value is taken from the control BEFORE this is called: a refusal puts
+   *  the control back, and "Try again" would read the old one. */
   change: (next: T) => void,
   /** The control already shows the new value: nothing is drawn again when
    *  it lands. */
