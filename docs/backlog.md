@@ -136,14 +136,14 @@ Improvement break over four lines, and rows in Users have empty space; Start
 revision says others see the approved version "until you submit" (it is until
 it is approved).
 
-UAT-ACT-036 by Ben, 2026-12-31, steps 1 and 2: NOT passed. The action was
-saved, but no "Not saved" bar showed. The bar shows only when a write is
-REFUSED; the app hands the write to the Power Apps player and sets no time
-limit, so one the player holds shows nothing. Not known yet: whether the
-player held it until the connection came back, or the connection was not off.
-Ben is asked to repeat it, offline for a full minute.
+UAT-ACT-036 by Ben, 2026-12-31, steps 1 and 2: PASSED ("Pass - I just had to
+wait longer"). The first try showed no bar and the action was saved; offline
+for longer, the bar came. Steps 3 and 4 (the circle, the Gantt) not done.
+Noticed, not built: until the player gives up, a save that is waiting shows
+nothing, and closing the window then could lose it unsaid. A line after about
+10 seconds ("not saved yet, keep this window open") would close that.
 
-NOT seen on dev: anything with the connection off (UAT-ACT-036, HC-015,
+NOT seen on dev: the rest with the connection off (UAT-ACT-036 steps 3 and 4, HC-015,
 SET-055, refused saves and time-outs), text pasted from Word, two real people
 at one moment (UAT-ACT-035), linking a driver on an adjusted meeting, early
 shifts, an old meeting's pictures, renaming a row column (UAT-RIT-089 step 5),
