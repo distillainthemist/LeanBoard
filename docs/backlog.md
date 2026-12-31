@@ -2534,6 +2534,9 @@ rollup, Canvas card + studio design mode, Canvas rollup, universal
 ＋ Action in the focused editor, kebab into the title bar, Embed
 Present-in-window + ⧉ chip + "Not showing?" hint. Open items:
 
+- **Power BI embed on Windows: NEXT STEP (2026-12-31)** is one Windows PC
+  with two Edge policies set, in the cookbook section under "Checked again";
+  if the report renders, IT rolls them out and the rest of this item goes.
 - **Power BI embed on Windows (browser platform).** Diagnosis of record
   in `deployment-cookbook.md` → Power BI embed prerequisites. TO DO
   (Ben/IT): raise the Microsoft/Chromium report (player frame lacks

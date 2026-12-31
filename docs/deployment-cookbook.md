@@ -209,6 +209,22 @@ app's gift:
    works. NOT DNS/VPN/proxy. Our frame delegates `storage-access` and
    `local-network-access` (v0.45.2) — necessary, not sufficient.
 
+**Checked again 2026-12-31: a policy now fits this case, UNTESTED here.**
+`LocalNetworkAccessPermissionsPolicyDefaultEnabled` = 1 lets a frame inside
+a frame ask without being delegated the permission (Edge 146+ on Windows and
+macOS, a machine-wide setting, browser restart needed). Microsoft's Edge
+guidance pairs it with `LocalNetworkAccessAllowedForUrls`, which names the
+TOP-LEVEL site, here `https://apps.powerapps.com`. Google's policy list has a
+page of the same name; its versions were not readable. It keeps Windows single
+sign-on, which the levers below give up. Neither page names Windows sign-in,
+so prove it on ONE machine first. Microsoft has not fixed the player: on dev,
+2026-12-31, its frame allowed `geolocation; microphone; camera; fullscreen;
+clipboard-write` and no local network access. Pages: learn.microsoft.com
+/deployedge/ms-edge-local-network-access and /microsoft-edge-policies
+/localnetworkaccesspermissionspolicydefaultenabled.
+`LocalNetworkAccessRestrictionsEnabled`, named under (c), is OBSOLETE: it
+does nothing after Edge 144.
+
 **Levers:** (a) report to Microsoft/Chromium — the real fix (player
 delegation, or the broker path not being LNA-gated); (b) meeting-room /
 shared devices: policy `AADWebSiteSSOUsingThisProfileEnabled=Disabled`
