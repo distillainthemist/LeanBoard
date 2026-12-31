@@ -1174,3 +1174,13 @@ steps:
 6. Press the empty Skills matrix, add a category, then press it again.
 7. Adjust one meeting's layout, then press Reset to usual layout.
 expected: step 1 the new words are kept; step 2 the two actions are cancelled; step 3 the row has its new title and all it held; step 4 Plan, Lower and Upper limit read as on, and the Plan row is gone from the grid; step 5 a row without actions has no action button; step 6 the second press asks for a skill; step 7 it asks before the layout goes
+
+### UAT-RIT-110 — The card studio keeps the last edit
+persona: owner
+modules: screens/cardStudio.ts saver.ts
+preconditions: a board with an Agenda and a Canvas card
+steps:
+1. In the board's setup open the Agenda. Type an item on the left and press Ctrl+S (⌘S on a Mac) with the cursor still in the box. Open it again.
+2. Type in another item and press Escape at once.
+3. Do the same in a field of the Canvas card, with Save instead.
+expected: step 1 the item is there; step 2 it asks about the unsaved changes; step 3 the field has what you typed
