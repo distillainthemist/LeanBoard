@@ -192,16 +192,11 @@ export function openMakeInitiative(o: MakeInitiativeOpts): void {
           // its actions are the initiative's: each moves onto its board
           const ids = (now.problem?.actions ?? []).map((r) => r.id);
           if (ids.length > 0) {
-            const { actionsByIds, upsertActions } = await import("../store/actions");
+            const [{ actionsByIds }, { keepActions }] = await Promise.all([import("../store/actions"), import("../actions/keepActions")]);
             const acts = await actionsByIds(ids).catch(() => []);
             const target = { kind: "initiative" as const, id: made.id, boardId: made.boardId, title: made.title, detail: "", keywords: "", mine: true, near: true, cards: {} };
             for (const a of acts) applyLink(a, target, o.actor.whoId);
-            if (acts.length > 0) {
-              await upsertActions(acts).catch((e) => console.warn("problem → initiative: its actions did not move", e));
-              const { bumpChange } = await import("../store/changes");
-              bumpChange("actions");
-              window.dispatchEvent(new CustomEvent("ltk-actions-changed"));
-            }
+            if (acts.length > 0) await keepActions(acts);
           }
           close();
           o.onMade(made);

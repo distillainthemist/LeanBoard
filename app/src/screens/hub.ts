@@ -13,6 +13,7 @@ import {
 import type { PlanMount } from "../../../controls/LeanHub/types";
 import { boardChannelKey, LtkAction, parseActionsJson } from "../../../shared/schema/actions";
 import { priorityOfKey } from "../../../shared/schema/actionLinks";
+import { ACTION_SAVED_EVENT } from "../../../shared/ui/actionLinkProvider";
 import { effectiveTabs } from "../../../shared/schema/hubTabs";
 import { parseOrgTree } from "../../../shared/schema/meeting";
 import { parsePeople } from "../../../shared/schema/people";
@@ -344,6 +345,8 @@ export function mountHub(parent: HTMLElement): () => void {
         touched += 1; // a read travelling now is behind this change
         if (!hosted) {
           console.log("demo: actions", changed);
+          // nothing is written: what waits for the write is said at once
+          setTimeout(() => changed.forEach((a) => window.dispatchEvent(new CustomEvent(ACTION_SAVED_EVENT, { detail: a }))), 0);
           return;
         }
         const send = () => track(upsertActions(changed));

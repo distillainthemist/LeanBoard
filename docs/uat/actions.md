@@ -440,3 +440,33 @@ steps:
 3. On the phone, press "?" at the top of My day. Tap two markers, then "Close help".
 4. On the phone, open a card from a board and do the same with its "?". Then open Priorities and Documents.
 expected: step 1 each tab has a list of its own; step 2 the popup's own help, with what you typed still there after it; step 3 a tap on a marker opens its words, one at a time, and every button of the top bar fits; step 4 the card's help works, and "?" is greyed on Priorities and Documents, which have a phone layout of their own; going from Documents to Improvement or Actions turns it on again
+
+### UAT-ACT-035 — Two people tick their parts at the same moment
+persona: assignee
+modules: store/actions.ts shared/schema/actions.ts
+preconditions: two people signed in on two computers; one action shared by the two of them and nobody else, open on both screens
+steps:
+1. Count down and each press the circle at the same moment.
+2. Wait five seconds and look at the action on both screens.
+expected: step 2 both parts are done on both screens and the action is closed
+
+### UAT-ACT-036 — An action that could not be saved is not lost
+persona: assignee
+modules: actions/keepActions.ts actions/quickAdd.ts health/checkDialog.ts problems/problemActions.ts priorities/priorityActions.ts priorities/actionsTab.ts improvement/gantt.ts shared/ui/actionUi.ts
+preconditions: a connection you can turn off
+steps:
+1. Press ＋ Add action, fill the action in, turn the connection off and press Raise.
+2. Turn the connection on and press Try again in the bar at the foot of the window.
+3. Turn the connection off and press the circle of one of your actions. Turn it on and press Try again.
+4. On Improvement's Gantt, with the connection off, move an action's dates. Turn it on and press Try again.
+expected: step 1 the bar names the action as not saved; step 2 the bar goes and the action is in your list; step 3 "Completed." does not show while it is not saved, and shows once it is; step 4 the bar names the action, and the dates move once it is saved
+
+### UAT-ACT-037 — A comment written in your other window stays
+persona: assignee
+modules: shared/schema/actions.ts store/actions.ts
+preconditions: the app open in two windows as the same person, with one action's dialog open in the second
+steps:
+1. In the first window open the same action, add a comment and Save.
+2. In the second, where the comment does not show, change the due date and Save.
+3. Open the action again in either window. Delete the comment, Save, and open it once more.
+expected: step 3 the comment and the new date are both there, and after the delete the comment is gone

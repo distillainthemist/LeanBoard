@@ -2763,7 +2763,20 @@ one-shot copy of it.
   (`keepOthersChanges`, `shared/schema/actions.ts`); parts and comments
   keep their own merges, history is the union of both. Writes to one
   action go one at a time. It returns how many rows were written. The
-  hub sends the one action touched.
+  hub sends the one action touched. The SDK cannot refuse a late write, so
+  two people's saves of one action can cross: what a save needs from other
+  tables is asked BEFORE the row is read, and each save is looked for 1.2
+  to 2.4 s later, all in one read (`lookNow`, 2026-12-31). One that was
+  written over (`writtenOver`: what it changed stands again as it did
+  before) is made again over the row as it then stands, eight times at
+  most. Left open: a person who closes the app within that moment. A
+  comment of the viewer's own that is on the row and not on the screen is
+  taken as deleted only where the screen was handed it.
+- **Saving from a dialog** (`actions/keepActions.ts`, 2026-12-31). The
+  action dialog closes as Save is pressed, so a road that has no list to
+  save again hands the action to `keepActions`: refused, it is in the "Not
+  saved" bar. The store sends `ltk-action-saved` when a write LANDS;
+  "Completed." and "Your part is done." wait for it.
 - **Dates.** A removed `ben_start`, `ben_due` or `ben_verifiedat` is
   sent as `null`; `undefined` is not sent at all.
 - **Marks and readings** (`store/series.ts` `applySeries`). One batch at

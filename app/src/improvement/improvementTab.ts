@@ -34,7 +34,8 @@ import { loadCascade } from "../store/priorities";
 import { places } from "../store/places";
 import { listTemplates } from "../store/templates";
 import { appendInitiativeEvent, listInitiatives, saveInitiative } from "../store/initiatives";
-import { actionsForInitiatives, upsertActions } from "../store/actions";
+import { keepActions } from "../actions/keepActions";
+import { actionsForInitiatives } from "../store/actions";
 import { listBoards } from "../store/boards";
 import { rowsForInitiativeBoards } from "../store/cards";
 import { buildMetricState, loadMetricLasts, statusMetricsOf } from "./metricValues";
@@ -1023,7 +1024,9 @@ export function mountImprovement(parent: HTMLElement, _opts: ImprovementMountOpt
               if (owner) a.assignees = [{ whoId: owner.whoId, who: owner.who, done: false }];
               a.initiativeId = made.id;
               a.instanceId = `improvement:${made.id}`;
-              await upsertActions([a]);
+              // the initiative is made: an action refused is said on its
+              // own, or Create pressed again would make a second one
+              await keepActions([a]);
             }
             list = await listInitiatives();
             // the first initiative to call a priority its primary claims the

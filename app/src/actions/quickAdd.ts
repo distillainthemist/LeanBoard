@@ -12,8 +12,7 @@ import { newAction } from "../../../shared/schema/actions";
 import { assigneePeople } from "../../../shared/schema/people";
 import { currentViewer } from "../runtime";
 import { listPeople, viewerPerson } from "../store/people";
-import { upsertActions } from "../store/actions";
-import { bumpChange } from "../store/changes";
+import { keepActions } from "./keepActions";
 import { openBoardId } from "./openBoard";
 
 export const ACTIONS_CHANGED_EVENT = "ltk-actions-changed";
@@ -39,14 +38,7 @@ export async function openActionEditor(action: import("../../../shared/schema/ac
     action,
     people: assigneePeople(near, roster, "search"),
     isNew: false,
-    onCommit: () => {
-      void (async () => {
-        await upsertActions([action]);
-        bumpChange("actions");
-        window.dispatchEvent(new CustomEvent(ACTIONS_CHANGED_EVENT));
-        onSaved();
-      })();
-    },
+    onCommit: () => void keepActions([action], onSaved),
     // "Duplicate…" (issue 11, 2026-11-17): the copy is raised as a new
     // action with the source's home
     onDuplicate: (copy) =>
@@ -56,14 +48,7 @@ export async function openActionEditor(action: import("../../../shared/schema/ac
         people: assigneePeople(near, roster, "search"),
         isNew: true,
         prefill: true,
-        onCommit: () => {
-          void (async () => {
-            await upsertActions([copy]);
-            bumpChange("actions");
-            window.dispatchEvent(new CustomEvent(ACTIONS_CHANGED_EVENT));
-            onSaved();
-          })();
-        },
+        onCommit: () => void keepActions([copy], onSaved),
       }),
   });
 }
@@ -91,14 +76,8 @@ export async function openQuickAction(): Promise<void> {
     // the board on screen, known NOW — the link holds even if the list
     // is slow or does not carry this initiative (action-link-review-2026-10-30)
     openBoardId: openBoardId(window.location.hash) ?? undefined,
-    onCommit: (saved) => {
-      void (async () => {
-        // the store stamps the board (and the initiative, for an
-        // initiative board) from the key the link left
-        await upsertActions([saved]);
-        bumpChange("actions");
-        window.dispatchEvent(new CustomEvent(ACTIONS_CHANGED_EVENT));
-      })();
-    },
+    // the store stamps the board (and the initiative, for an
+    // initiative board) from the key the link left
+    onCommit: (saved) => void keepActions([saved]),
   });
 }

@@ -12,6 +12,7 @@ import { assigneePeople } from "../../../shared/schema/people";
 import { openActionDialog, pdcaDisc } from "../../../shared/ui/actionUi";
 import { LTK_BASE_CSS } from "../../../shared/ui/baseCss";
 import { clear, el, ensureStylesheet } from "../../../shared/ui/dom";
+import { keepActions } from "../actions/keepActions";
 import { ACTIONS_CHANGED_EVENT } from "../actions/quickAdd";
 import type { Initiative } from "../improvement/initiativeModel";
 import { openMenu } from "../menu";
@@ -90,6 +91,12 @@ export function mountPartActions(o: PartActionsMount): () => void {
     o.onChanged();
   };
 
+  /** The problem's list changed from a menu: refused, it is said. */
+  const keepList = (change: Parameters<typeof relink>[0]): void => {
+    const put = () => relink(change).then(load);
+    void guardSave(`problem-actions|${o.problem().id}`, `the actions of “${o.problem().title.slice(0, 60)}”`, put(), put);
+  };
+
   const edit = async (a: LtkAction) => {
     openActionDialog({
       host: dialogHost(),
@@ -97,7 +104,7 @@ export function mountPartActions(o: PartActionsMount): () => void {
       people: await people(),
       isNew: false,
       viewer: o.actor.whoId !== "" ? o.actor : undefined,
-      onCommit: () => void write(a).then(load).then(o.onChanged),
+      onCommit: () => void keepActions([a], () => load().then(o.onChanged)),
     });
   };
   let joining: Promise<unknown> = Promise.resolve();
@@ -150,8 +157,8 @@ export function mountPartActions(o: PartActionsMount): () => void {
           openMenu(
             more,
             [
-              { label: other === "countermeasure" ? "Move under Countermeasure" : "Move under Containment", run: () => void relink((list) => withAction(list, a.id, other)).then(load) },
-              { label: "Take off this problem", title: "The action itself stays, where it was raised", run: () => void relink((list) => withoutAction(list, a.id)).then(load) },
+              { label: other === "countermeasure" ? "Move under Countermeasure" : "Move under Containment", run: () => keepList((list) => withAction(list, a.id, other)) },
+              { label: "Take off this problem", title: "The action itself stays, where it was raised", run: () => keepList((list) => withoutAction(list, a.id)) },
             ],
             { align: "right" }
           );

@@ -1240,7 +1240,9 @@ workflow (the asset is replaced) and import again.
   `undefined`, and the old value comes back. Marks go through
   `applySeries`, never a service call of their own. A save a person makes
   by editing goes through `guardSave` (`prompts.ts`); a `console.warn` is
-  not telling anyone. A mounter calls its editor's `destroy()`: emptying
+  not telling anyone. An action a dialog hands over is saved by
+  `keepActions` (`actions/keepActions.ts`), and a copy of an action made to
+  be changed and saved is `copyOfRead`, never a bare spread. A mounter calls its editor's `destroy()`: emptying
   the host leaves listeners on the window. A list that is a flex column
   with a height limit gives its children `flex-shrink: 0`, or they are
   squeezed before it scrolls. "Show only approved" is `applyNonCurrent`
