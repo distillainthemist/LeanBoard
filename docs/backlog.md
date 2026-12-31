@@ -22,8 +22,8 @@ have one fix, or a rule already on record.
 
 | # | Decision for Ben | State |
 |---|---|---|
-| 1 | M10, endorsement: may an initiative's owner and sponsor see a confidential action that waits for their endorsement? Today they do not, so it can wait where only a super admin sees it. Proposed: yes, from when it waits | put to Ben 2026-12-31 |
-| 2 | C6: a card changed from Carry to Shared: its content comes along? | next |
+| 1 | M10, endorsement: may an initiative's owner and sponsor see a confidential action that waits for their endorsement? Today they do not, so it can wait where only a super admin sees it. Proposed: yes, from when it waits | DECIDED (Ben, 2026-12-31, "Option 2", over my recommendation): they see it from the day it is raised. To settle while building: actions already raised, and an owner or sponsor changed later |
+| 2 | C6: a card changed from Carry to Shared: its content comes along? | put to Ben 2026-12-31 |
 | 3 | D6: granting edit access checks in a minor version of an approved document, which then reads "not published" | |
 | 4 | S18: a Linked card's title, subtitle, prompts and Read only do nothing: made to work, or taken off its settings | |
 | 5 | S17: Site cadence > Time zone does nothing: take it away, or build it | |
