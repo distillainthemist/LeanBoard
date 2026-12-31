@@ -427,7 +427,7 @@ function prioritiesCardMounter(): CardMounter {
 
 // ---- shared plumbing ----
 
-function config(opts: CardMount): Record<string, unknown> {
+function config(opts: Pick<CardMount, "settings">): Record<string, unknown> {
   const c = opts.settings.config;
   return c && typeof c === "object" ? (c as Record<string, unknown>) : {};
 }
@@ -467,7 +467,7 @@ function promptsRaw(opts: CardMount): string {
 }
 
 /** Actions hidden: the card's own setting, or any design-time mount. */
-function actionsOff(opts: CardMount): boolean {
+function actionsOff(opts: Pick<CardMount, "settings" | "designTime">): boolean {
   return opts.designTime === true || config(opts).disableActions === true;
 }
 
@@ -491,7 +491,7 @@ function linkSourceBoard(settings: Record<string, unknown>): string {
   return typeof source.boardId === "string" ? source.boardId : "";
 }
 
-function stamped(opts: CardMount, actions: LtkAction[]): LtkAction[] {
+function stamped(opts: Pick<CardMount, "instanceKey">, actions: LtkAction[]): LtkAction[] {
   return actions.map((a) =>
     a.instanceId === "" ? { ...a, instanceId: opts.instanceKey } : a
   );
@@ -553,13 +553,16 @@ export function takesIn(
  * onManageActions callback, plus a live open-action badge count. Actions
  * persist through onActions and the editor's badges refresh via `refresh`.
  */
-function elementActions(
-  opts: CardMount,
+export function elementActions(
+  opts: Pick<CardMount, "actions" | "onActions" | "instanceKey" | "theme" | "people" | "readOnly" | "settings" | "designTime">,
   source: string,
   host: HTMLElement,
   refresh: () => void
 ) {
-  const actions = opts.actions.slice();
+  // the open card's OWN list, never a copy: one raised here was missing from
+  // the screen's list, so the next look drew the card again as if somebody
+  // else had raised it, and one raised from the title bar was missing here
+  const actions = opts.actions;
   const doneColor = opts.theme.legend[1] ?? "#107c10";
   const commit = () => {
     opts.onActions(stamped(opts, actions));
@@ -574,8 +577,6 @@ function elementActions(
       for (const a of open) a.status = "cancelled";
       commit();
     },
-    /** The card's actions as they now stand (two people on one card). */
-    take: (now: LtkAction[]) => void actions.splice(0, actions.length, ...now),
     badge: (sourceId: string) =>
       actions.filter(
         (a) =>
@@ -1627,9 +1628,8 @@ const REGISTRY: Record<string, CardMounter> = {
     editor.setReadOnly(opts.readOnly);
     editor.setDisableActions(opts.readOnly || actionsOff(opts));
     editor.setModel(modelOf());
-    takesIn(opts, s, (raw, actions) => {
+    takesIn(opts, s, (raw) => {
       env = parseFishbone(raw, parseCategoriesSetting(cfgRaw(opts, "categories"))).envelope;
-      mgr.take(actions);
       editor.setModel(modelOf());
     });
     return shutDown(opts, editor);
@@ -1672,10 +1672,9 @@ const REGISTRY: Record<string, CardMounter> = {
     if (mapType !== "" && opts.readOnly) env.data.mode = mode;
     editor.setModel(env.data, true);
     if (mapType !== "") editor.setMode(mode);
-    takesIn(opts, s, (raw, actions) => {
+    takesIn(opts, s, (raw) => {
       env = parseProcessMap(raw, mode).envelope;
       if (mapType !== "") env.data.mode = mode;
-      mgr.take(actions);
       editor.setModel(env.data);
     });
     return shutDown(opts, editor);

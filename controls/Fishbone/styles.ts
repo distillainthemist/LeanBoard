@@ -225,80 +225,24 @@ export const FISHBONE_CSS = `
 }
 
 /* ---------- dialog ---------- */
-.fb-overlay {
-  position: absolute;
-  inset: 0;
-  background: rgba(0, 0, 0, 0.35);
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  z-index: 10;
-}
-.fb-dialog {
-  width: 320px;
-  max-width: 90%;
-  background: #fff;
-  border-radius: 8px;
-  box-shadow: 0 8px 30px rgba(0, 0, 0, 0.25);
-  padding: 16px;
-  box-sizing: border-box;
-}
-.fb-dialog-title {
-  font-size: 14px;
-  font-weight: 700;
-  margin-bottom: 12px;
-  color: #1b1b1b;
-}
-.fb-dialog-titlerow { display: flex; align-items: center; gap: 8px; margin-bottom: 12px; }
-.fb-dialog-titlerow > .fb-dialog-title { flex: 1; min-width: 0; margin-bottom: 0; }
-.fb-dialog-titlerow > .app-help-btn { width: 36px; min-width: 36px; min-height: 36px; }
 .fb-field-label {
   font-size: 11px;
   font-weight: 600;
   color: #555;
   margin: 10px 0 4px;
 }
-.fb-input {
-  width: 100%;
-  box-sizing: border-box;
-  border: 1px solid #ccc;
-  border-radius: 4px;
-  padding: 6px 8px;
-  font-family: inherit;
-  font-size: 12px;
-}
-.fb-input:focus {
-  outline: none;
-  border-color: #0a5ca8;
-  box-shadow: 0 0 0 2px rgba(10, 92, 168, 0.15);
-}
-.fb-textarea {
-  resize: vertical;
-  min-height: 56px;
-}
-
 .fb-vote-row {
   display: flex;
   align-items: center;
   justify-content: center;
   gap: 6px;
 }
-.fb-char-count {
-  font-size: 11px;
-  color: #8a8a8a;
-  text-align: right;
-  margin-top: 3px;
-}
-.fb-char-count-max {
-  color: #d13438;
-  font-weight: 600;
-}
-.fb-vote-input {
+.fb-vote-row .fb-vote-input {
   width: 70px;
   text-align: center;
 }
 .fb-step {
-  width: 30px;
+  width: 36px;
   padding: 6px 0;
   font-weight: 700;
 }
@@ -326,42 +270,5 @@ export const FISHBONE_CSS = `
 }
 .fb-seg-btn.fb-seg-on {
   font-weight: 700;
-}
-
-.fb-dialog-footer {
-  display: flex;
-  justify-content: flex-end;
-  gap: 8px;
-  margin-top: 16px;
-}
-.fb-footer-left {
-  margin-right: auto;
-}
-.fb-btn {
-  padding: 6px 14px;
-  border: 1px solid #ccc;
-  border-radius: 4px;
-  background: #fff;
-  font-family: inherit;
-  font-size: 12px;
-  cursor: pointer;
-}
-.fb-btn:hover {
-  background: #f0f0f0;
-}
-.fb-btn-primary {
-  background: #0a5ca8;
-  border-color: #084a86;
-  color: #fff;
-}
-.fb-btn-primary:hover {
-  background: #084a86;
-}
-.fb-btn-danger {
-  border-color: #d13438;
-  color: #d13438;
-}
-.fb-btn-danger:hover {
-  background: #fde7e7;
 }
 `;

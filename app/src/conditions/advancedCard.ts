@@ -90,7 +90,7 @@ export function mountAdvancedConditions(opts: CardMount): () => void {
   editor.setPeople(opts.people); // the action assignee roster
   editor.setReadOnly(opts.readOnly);
   editor.setDisableActions(opts.designTime === true || config.disableActions === true);
-  editor.setActions(opts.actions.slice());
+  editor.setActions(opts.actions); // the open card's own list, never a copy
   show({});
 
   const readCells = async (): Promise<AdvCell[]> => {
@@ -108,7 +108,7 @@ export function mountAdvancedConditions(opts: CardMount): () => void {
     opts,
     s,
     (_raw, actions) => {
-      editor.takeIn(fresh, actions.slice());
+      editor.takeIn(fresh, actions);
       fresh = null;
     },
     { rows }
