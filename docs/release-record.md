@@ -132,6 +132,11 @@ text stood in `CLAUDE.md` until 2026-12-10 and is unchanged from it.
   WHAT WENT OUT UNSEEN: a real Power BI sign-in in the panel (dev has no
   real report). Claude saw the panel, both answers and the second visit on
   dev with a placeholder link; Ben has tested none of it.
+  THE WORKFLOW: green; three assets, `LeanBoardApp_v0.120.0.zip`,
+  `LeanBoardUtilitiesApp_v0.120.0.zip`, `LeanBoard_v0.120.0_managed.zip`,
+  each opened; the managed solution reads 0.120.0 and holds v0.119.0's two
+  tables; the app is the tag's and holds the panel. Dev holds the tag's
+  own build.
   v0.119.0 (2026-12-31, SOLUTION-CARRYING: two tables,
   `ben_ltktemplatetask` and `ben_ltktemplatedoc`; Utilities unchanged).
   Cut at Ben's word ("Yes, cut the release"). WHAT IT CARRIED.
