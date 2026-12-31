@@ -1508,8 +1508,10 @@ these first.** 1 to 15 and 17 have since been checked in the code by me and
 all stand (17 not seen on a screen); of 16, not checked: the three ⓘ, the
 running order box and Advanced winning conditions. To decide, one at a
 time: 1 DECIDED (Ben, 2026-12-31): "Remove it", the
-comment box goes from Start revision, the submit's own comment stays; 2 (put
-to Ben 2026-12-31), 9, 13, 15. The rest have one clear fix,
+comment box goes from Start revision, the submit's own comment stays; 2 DECIDED (Ben,
+2026-12-31): "Make them save", over my recommendation to remove them: a
+meeting row's own columns are kept with each meeting, planned ones too;
+9, 13, 15. The rest have one clear fix,
 listed to Ben the same day.
 
 | # | Where | Fault | |
