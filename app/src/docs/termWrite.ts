@@ -115,13 +115,16 @@ export async function pushOrgTerms(opts: { removed?: string[][]; restored?: stri
 
 /** After the Process tab saves: push the model; retire the terms of
  *  nodes just archived (their binding is on the node). */
-export async function pushProcessTerms(opts: { archived?: ProcessNode[] } = {}): Promise<WriteThroughOutcome> {
+export async function pushProcessTerms(opts: { archived?: ProcessNode[]; restored?: ProcessNode[] } = {}): Promise<WriteThroughOutcome> {
   const cfg = await appDocsConfig();
   if (cfg.processSetId === "") return none("Process area");
   const lines: string[] = [];
   const a = await processAdapter(cfg);
+  // a restored hierarchy's retired terms come back before the plan runs
+  const back = new Set((opts.restored ?? []).map((n) => n.termId).filter((t) => t !== ""));
+  for (const t of back) if (cfg.retiredTerms[cfg.processSetId]?.[t] !== undefined) await unretireTerm(cfg, cfg.processSetId, t, (l) => lines.push(l));
   const owed = cfg.termWritesOwed[cfg.processSetId]?.retire ?? [];
-  const retire = [...owed];
+  const retire = owed.filter((r) => !back.has(r.termId));
   for (const n of opts.archived ?? []) {
     if (n.termId !== "" && !retire.some((r) => r.termId === n.termId)) retire.push({ termId: n.termId, label: n.name });
   }

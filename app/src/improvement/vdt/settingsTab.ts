@@ -17,6 +17,7 @@ import { viewerPerson } from "../../store/people";
 import { parseOrgTree } from "../../../../shared/schema/meeting";
 import { nowIso } from "../../../../shared/schema/id";
 import { deleteDriverTree, listDrivers, saveDriver } from "../../store/valueDrivers";
+import { usesOfDrivers, usesWords } from "./driverUses";
 import { allSiteProcessRoots, listProcessNodes } from "../../store/processes";
 import { NO_PROCESS_FILTER, ProcessFilter, buildProcessTree, matchesProcessFilter } from "../../processes/model";
 import { mountProcessFilterBar, mountProcessPicker } from "../../../../shared/ui/processPicker";
@@ -543,22 +544,32 @@ export async function renderValueDriversSettings(body: HTMLElement, ctx: DirtyCt
     }
     const del = btn("Remove…", "app-btn app-btn-danger");
     del.addEventListener("click", () => {
-      const below = nodes.filter((x) => x.parentId === n.id).length;
-      void promptConfirm({
-        title: `Remove “${n.name}”?`,
-        note: below > 0 ? `Its ${below} driver${below === 1 ? "" : "s"} beneath go too. Formulas that reference it will need fixing.` : "Formulas that reference it will need fixing.",
-        confirmLabel: "Remove",
-        danger: true,
-      }).then(async (yes) => {
-        if (!yes) return;
-        const put = async () => {
-          await deleteDriverTree(nodes, n.id);
-          ctx.markClean();
-          selected = null;
-          await load();
-        };
-        void guardSave(`driver|${n.id}`, `removing “${n.name}”`, put(), put, true);
-      });
+      // it goes with everything beneath it, at every level
+      const goes = [n.id];
+      for (const id of goes) goes.push(...nodes.filter((x) => x.parentId === id).map((x) => x.id));
+      const below = goes.length - 1;
+      del.disabled = true;
+      void usesOfDrivers(goes)
+        .catch(() => null)
+        .then((uses) => {
+          del.disabled = false;
+          return promptConfirm({
+            title: `Remove “${n.name}”?`,
+            note: [below > 0 ? `The ${below === 1 ? "driver" : `${below} drivers`} beneath it ${below === 1 ? "goes" : "go"} too.` : "", usesWords(uses), "Formulas that reference it will need fixing."].filter((x) => x !== "").join(" "),
+            confirmLabel: "Remove",
+            danger: true,
+          });
+        })
+        .then(async (yes) => {
+          if (!yes) return;
+          const put = async () => {
+            await deleteDriverTree(nodes, n.id);
+            ctx.markClean();
+            selected = null;
+            await load();
+          };
+          void guardSave(`driver|${n.id}`, `removing “${n.name}”`, put(), put, true);
+        });
     });
     acts.appendChild(del);
     rail.appendChild(acts);

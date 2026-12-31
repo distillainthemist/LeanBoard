@@ -5,7 +5,7 @@
 import { Ben_ltkinitiativetemplatesService as InitiativetemplatesRows } from "../generated/services/Ben_ltkinitiativetemplatesService";
 import type { Ben_ltkinitiativetemplates } from "../generated/models/Ben_ltkinitiativetemplatesModel";
 import { Ben_ltkboardsService as BoardsRows } from "../generated/services/Ben_ltkboardsService";
-import { allWhere, eq, upsertWhere } from "./dv";
+import { allWhere, eq, removeRow, upsertWhere } from "./dv";
 import { getBoard } from "./boards";
 import { writing } from "./changes";
 import { parseTemplateMetricsBlob,
@@ -83,7 +83,7 @@ export async function saveTemplate(t: InitiativeTemplate): Promise<string> {
 }
 
 export async function deleteTemplate(rowId: string): Promise<void> {
-  await Ben_ltkinitiativetemplatesService.delete(rowId);
+  await removeRow(Ben_ltkinitiativetemplatesService, rowId);
 }
 
 /** Create (or refresh the name of) the template's board: a project-kind

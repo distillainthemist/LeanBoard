@@ -14,13 +14,13 @@ import { clear, el } from "../../../shared/ui/dom";
 import { openDialog } from "../../../shared/ui/dialog";
 import { helpName } from "../help/help";
 import { settingsSection } from "../settingsSection";
-import { confirmRemoval, promptText } from "../prompts";
+import { confirmRemoval, promptConfirm, promptText } from "../prompts";
 import { listProcessNodes, saveProcessNode, saveProcessNodes } from "../store/processes";
 import { archivedSites, orgJson } from "../store/config";
 import { parseOrgTree } from "../../../shared/schema/meeting";
 import { draggableRow } from "../../../shared/ui/dragList";
 import { mountCentralPicker } from "../../../shared/ui/processPicker";
-import { ProcessLevel, ProcessNode, ProcessTree, buildProcessTree, centralOf, liveChildren, newNodeId, nextOrder, processPathLabel, siteRootOf } from "./model";
+import { ProcessLevel, ProcessNode, ProcessTree, buildProcessTree, centralOf, liveChildren, liveRootOf, newNodeId, nextOrder, processPathLabel, siteRootOf, subtreeOf } from "./model";
 
 const btn = (label: string, cls = "app-btn"): HTMLButtonElement => {
   const b = el("button", cls, label) as HTMLButtonElement;
@@ -81,13 +81,13 @@ export async function renderProcessesSettings(body: HTMLElement, o: ProcessesSet
   /** Write-through (term-store-proposal §8): the Process area term set
    *  follows every save at once; `archived` names the nodes whose
    *  terms retire. The outcome reads under the tree. */
-  const write = async (fn: () => Promise<void>, archived: ProcessNode[] = []) => {
+  const write = async (fn: () => Promise<void>, archived: ProcessNode[] = [], restored: ProcessNode[] = []) => {
     try {
       status.textContent = "";
       await fn();
       await reload();
       pushNote.textContent = "Updating the Process area term set…";
-      const r = await import("../docs/termWrite").then((m) => m.pushProcessTerms({ archived })).catch((e) => ({ summary: `Term set: push failed — ${e instanceof Error ? e.message : String(e)}` }));
+      const r = await import("../docs/termWrite").then((m) => m.pushProcessTerms({ archived, restored })).catch((e) => ({ summary: `Term set: push failed — ${e instanceof Error ? e.message : String(e)}` }));
       pushNote.textContent = r.summary;
     } catch (e) {
       say(e);
@@ -101,7 +101,7 @@ export async function renderProcessesSettings(body: HTMLElement, o: ProcessesSet
     for (const s of sites) {
       const on = view.kind === "site" && view.site === s;
       const chip = btn(s, "app-site-tab" + (on ? " app-site-tab-on" : ""));
-      const root = siteRootOf(tree, s);
+      const root = liveRootOf(tree, s);
       chip.title = root === "" ? `${s} has no process hierarchy yet` : `${liveChildren(tree, root).length} area${liveChildren(tree, root).length === 1 ? "" : "s"}`;
       if (root === "") chip.classList.add("app-proc-tab-empty");
       chip.addEventListener("click", () => {
@@ -299,6 +299,19 @@ export async function renderProcessesSettings(body: HTMLElement, o: ProcessesSet
     const root = rootId === "" ? null : tree.byId.get(rootId) ?? null;
     const head = el("div", "app-proc-typehead");
     head.appendChild(el("span", "app-proc-typename", site));
+    if (root !== null && root.archived) {
+      // archived, it can be brought back: it was a dead end, with areas
+      // that could be added and never reached a document (2027-01-01)
+      head.appendChild(el("span", "app-field-hint", "Its process hierarchy is archived."));
+      if (canEditTree()) {
+        const back = helpName("set.process.restore", btn("Restore hierarchy", "app-btn"));
+        back.addEventListener("click", () => void restoreTree(root));
+        head.append(back);
+      }
+      treeHost.appendChild(head);
+      if (canEditTree()) paintStarter(site);
+      return;
+    }
     if (root === null) {
       head.appendChild(el("span", "app-field-hint", "No process hierarchy yet."));
       treeHost.appendChild(head);
@@ -327,7 +340,7 @@ export async function renderProcessesSettings(body: HTMLElement, o: ProcessesSet
    *  migration road for a site that carried a retired type. */
   const paintStarter = (site: string) => {
     const box = helpName("set.process.starter", el("div", "app-settings-note app-proc-starter"));
-    box.appendChild(el("div", "", `Start ${site}'s hierarchy:`));
+    box.appendChild(el("div", "", siteRootOf(tree, site) === "" ? `Start ${site}'s hierarchy:` : "Or start another:"));
     const row = el("div", "app-proc-starterrow");
     const empty = btn("Start empty");
     empty.title = "A root for the site with no areas yet";
@@ -354,7 +367,7 @@ export async function renderProcessesSettings(body: HTMLElement, o: ProcessesSet
           empty.disabled = true;
           status.textContent = `Cloning ${sel.selectedOptions[0]?.textContent ?? "the type"} for ${site}…`;
           const { migrateSiteFromType } = await import("./migrate");
-          const r = await migrateSiteFromType(site, sel.value);
+          const r = await migrateSiteFromType(site, sel.value).catch((e: unknown) => ({ error: `Nothing was started for ${site}: ${e instanceof Error ? e.message : String(e)} Try again.`, lines: [], again: undefined }));
           if (r.error !== "") {
             status.textContent = r.error;
             clone.disabled = false;
@@ -362,7 +375,18 @@ export async function renderProcessesSettings(body: HTMLElement, o: ProcessesSet
             return;
           }
           await write(async () => undefined);
-          status.textContent = r.lines.join(" ");
+          const tell = (o: Pick<typeof r, "lines" | "again">) => {
+            status.textContent = o.lines.join(" ");
+            const more = o.again;
+            if (more === undefined) return;
+            const retry = btn("Try the rest again", "app-btn");
+            retry.addEventListener("click", () => {
+              retry.disabled = true;
+              void more().then(tell, say);
+            });
+            status.append(" ", retry);
+          };
+          tell(r);
         })();
       });
       row.append(sel, clone);
@@ -442,15 +466,18 @@ export async function renderProcessesSettings(body: HTMLElement, o: ProcessesSet
     const kids = liveChildren(tree, n.nodeId).length;
     const ok = await confirmRemoval(`"${n.name}"`, `It is archived, not deleted: anything already naming it keeps the link, nothing new can pick it${kids > 0 ? `, and its ${kids} child${kids === 1 ? "" : "ren"} go with it` : ""}.`);
     if (!ok) return;
-    const all: ProcessNode[] = [];
-    const walk = (id: string) => {
-      const node = tree.byId.get(id);
-      if (!node) return;
-      all.push({ ...node, archived: true });
-      for (const k of tree.childrenOf.get(id) ?? []) walk(k.nodeId);
-    };
-    walk(n.nodeId);
+    // the node itself first: what is under one that is archived is out of
+    // use already, whatever is refused after it
+    const all = subtreeOf(tree, n.nodeId).map((x) => ({ ...x, archived: true }));
     await write(() => saveProcessNodes(all), all);
+  };
+  /** A site's whole hierarchy, back as it was archived. */
+  const restoreTree = async (root: ProcessNode) => {
+    const all = subtreeOf(tree, root.nodeId).filter((x) => x.archived).map((x) => ({ ...x, archived: false }));
+    const ok = await promptConfirm({ title: `Restore ${root.site}'s process hierarchy?`, note: `Its ${all.length - 1} areas, processes and sub-processes can be chosen again, with any that were archived one at a time before it.`, confirmLabel: "Restore" });
+    if (!ok) return;
+    // the root last: until it is back, nothing under it is in use
+    await write(() => saveProcessNodes([...all.slice(1), all[0]]), [], all);
   };
 
   // ---- the link dialog: a site node → one central node ---------------------------

@@ -135,6 +135,9 @@ covers: processes/settingsTab.ts
 ### set.process.starter — Starting a hierarchy
 Start empty and add areas yourself, or clone a central type. A clone arrives with its links to the central hierarchy already made.
 
+### set.process.restore — {label}
+Every area and process comes back, and so do their tags in SharePoint. Any that were archived one at a time before come back too.
+
 ### set.process.area — An area
 Press the arrow to see its processes, and their sub-processes. A change here saves at once.
 

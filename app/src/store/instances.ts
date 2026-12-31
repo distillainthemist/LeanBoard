@@ -14,7 +14,7 @@ import {
   rowsOfMeeting,
   stampArchive,
 } from "./cards";
-import { allWhere, eachTogether, eq, firstWhere, settle } from "./dv";
+import { allWhere, eachTogether, eq, firstWhere, removeRow, settle } from "./dv";
 import { shiftsOfSettings } from "../../../shared/schema/recurrence";
 import { meetingKey, meetingThatLeft, sameMeeting } from "./meetingKey";
 import { moveWords } from "./meetingWords";
@@ -224,13 +224,13 @@ async function seeded(head: InstanceHead, slots: ReturnType<typeof parseManifest
  *  may refuse this too, and "Reset this meeting" then puts it right. */
 async function dropHalfMade(instanceGuid: string): Promise<void> {
   await clearRows(instanceGuid).catch(() => undefined);
-  await Ben_ltkboardinstancesService.delete(instanceGuid).catch(() => undefined);
+  await removeRow(Ben_ltkboardinstancesService, instanceGuid).catch(() => undefined);
 }
 
 /** Every card row of one meeting, deleted. */
 async function clearRows(instanceGuid: string): Promise<void> {
   const rows = await allWhere(Ben_ltkcarddatasService.getAll, `_ben_instance_value eq ${instanceGuid}`, ["ben_ltkcarddataid"]);
-  await eachTogether(rows, async (row) => Ben_ltkcarddatasService.delete(row.ben_ltkcarddataid));
+  await eachTogether(rows, (row) => removeRow(Ben_ltkcarddatasService, row.ben_ltkcarddataid));
 }
 
 /** What a meeting's cards start from: the board's living rows and the

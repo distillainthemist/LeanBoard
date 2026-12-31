@@ -484,3 +484,12 @@ steps:
 6. As the action's assignee, change its words from Home. As E, look again.
 expected: step 1 the words name an initiative's owner and sponsor where it asks for endorsement; step 2 A and B see the action while it is still open, C does not; step 3 it waits for B and closes when endorsed; step 4 A no longer sees confidential actions there, and the new owner does; step 5 E sees the action; step 6 E still sees it, with the new words
 
+### UAT-ACT-039 — A save that is waiting says so
+persona: assignee
+modules: prompts.ts
+preconditions: the hosted app, on a card you may change
+steps:
+1. Turn the connection off. Change the card and wait ten seconds.
+2. Turn the connection on before a minute has passed.
+3. Do step 1 again, and leave the connection off until the line changes.
+expected: step 1 a line at the foot says the card is still being saved and to keep the window open; step 2 the line goes and the change is there after a reload; step 3 the line becomes "Not saved" with "Try again"

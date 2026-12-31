@@ -75,10 +75,7 @@ describe("the other deletes a person is told about", () => {
 describe("a store's delete", () => {
   const sources = import.meta.glob(["../store/*.ts", "../health/store.ts", "../uat/store.ts", "../docs/*[sS]tore.ts", "../docs/fieldUi/store.ts"], { query: "?raw", import: "default", eager: true }) as Record<string, string>;
   it("is asked for its answer", () => {
-    // these four take theirs from a settings screen that must say it first,
-    // and a meeting's own clearing up (listed for Ben, 2026-12-31)
-    const left = ["docs/docsStore.ts", "store/instances.ts", "store/templates.ts", "store/valueDrivers.ts"];
     const bare = Object.entries(sources).filter(([, src]) => /Service\.delete\(/.test(src)).map(([p]) => p.replace("../", ""));
-    expect(bare.sort()).toEqual(left);
+    expect(bare).toEqual([]);
   });
 });

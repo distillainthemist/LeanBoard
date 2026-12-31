@@ -44,6 +44,7 @@ import {
   liveRow,
 } from "../store/cards";
 import { openStored } from "../store/openCard";
+import { mayDesignBoard, NOT_YOUR_DESIGN } from "./mayDesign";
 import { liveCard, liveKey } from "../live/liveCard";
 import { TakeIn, takeIn } from "../live/takeIn";
 import type { CardScreen } from "../cardRegistry";
@@ -242,10 +243,11 @@ export function mountCardEditor(
       finish();
       return;
     }
-    // meeting-record cards of a confidential meeting are for its owner and
-    // participants only (live/template editing stays with the designer)
+    // a confidential meeting's cards are for its owner and participants
+    // only: its records, and its living ones too, which for a shared card
+    // are the same words (an initiative's board is held by the initiative)
     if (
-      !isLive &&
+      !(isLive && board.kind === "project") &&
       !canViewBoard(board.occurrenceSettingsRaw, currentViewer()?.objectId ?? "")
     ) {
       stopLoading();
@@ -256,6 +258,14 @@ export function mountCardEditor(
           "This meeting is confidential — only its owner and participants can view it."
         )
       );
+      finish();
+      return;
+    }
+
+    // …and a ritual's living card is its design: whoever may change that
+    if (isLive && board.kind !== "project" && !(await mayDesignBoard(board))) {
+      stopLoading();
+      wrap.appendChild(el("div", "app-board-note", NOT_YOUR_DESIGN));
       finish();
       return;
     }

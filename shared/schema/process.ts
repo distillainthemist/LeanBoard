@@ -135,6 +135,26 @@ export function siteRootOf(tree: ProcessTree, site: string): string {
   return hit === undefined ? "" : tree.siteRoots[hit];
 }
 
+/** …and the root of the tree the site WORKS with: "" too where its whole
+ *  hierarchy has been archived (2027-01-01). */
+export function liveRootOf(tree: ProcessTree, site: string): string {
+  const id = siteRootOf(tree, site);
+  return id !== "" && tree.byId.get(id)?.archived === true ? "" : id;
+}
+
+/** Nodes of a site that hang from no root: what a clone that stopped half
+ *  way left behind. No screen reaches them. */
+export function strandedNodes(tree: ProcessTree, site: string): ProcessNode[] {
+  const s = site.trim().toLowerCase();
+  return [...tree.byId.values()].filter((n) => n.level > 0 && !n.archived && s !== "" && n.site.trim().toLowerCase() === s && processPath(tree, n.nodeId)[0]?.level !== 0);
+}
+
+/** A node and everything under it. */
+export function subtreeOf(tree: ProcessTree, id: string): ProcessNode[] {
+  const n = tree.byId.get(id);
+  return n === undefined ? [] : [n, ...(tree.childrenOf.get(id) ?? []).flatMap((k) => subtreeOf(tree, k.nodeId))];
+}
+
 /** Every site's root — the map the pickers and filters take. */
 export function allSiteRoots(tree: ProcessTree): Record<string, string> {
   return { ...tree.siteRoots };

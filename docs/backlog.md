@@ -28,15 +28,32 @@ have one fix, or a rule already on record.
 | 4 | S18: a Linked card's title, subtitle, prompts and Read only do nothing: made to work, or taken off its settings | DECIDED (Ben, 2026-12-31: "Make title and subtitle work, remove the other two"): a typed title and subtitle show on the tile and the opened card, the source meeting still named beside it, empty = the source's name; Prompts and Read only go (a Linked card is always read-only, so that box never put anything at risk) |
 | 5 | S17: Site cadence > Time zone does nothing: take it away, or build it | DECIDED (Ben, 2027-01-01: "Option 2 - make it work", over my recommendation): "today", the lock and starting a meeting follow the SITE's clock. He was told it is a piece of its own with its own testing, not part of this round: see "Open: a site's own clock" |
 
-No decision needed (2026-12-31, from the code and the reviewers' reports):
-M10, escalation: architecture says the receiving board's owner is admitted;
-`escalationTargetOwners` reads `settings.config`, the pane writes
-`settings.board.source`. C8 and C5: "what a person can reword has an id", as
-metric options had in v0.117.0. C11, M7, S12, S14 (the latest result wins),
-S13 (an archived hierarchy can be restored, a clone tried again), S15 (the
-question counts what is linked), D7 (`bracket.ts`), the line for a waiting
-save, the silent deletes, and both typed-in links. D4 wants one read on dev
-first.
+**BUILT 2027-01-01, not released; to be walked on dev, then ONE test
+round for Ben.** All but S17 (the time zone, its own piece below).
+
+| Fault | What it does now | Test |
+|---|---|---|
+| M10 | An initiative that asks for endorsement shows its confidential actions to its owner and sponsor from the day they are raised: those named on it, else the site's for that role. Asked at the READ (`waitsForViewer`), so it holds for old actions and a new owner, and one replaced stops seeing them. The board above's owner is found by the Escalation viewer's Source, and a save from Home keeps them. Switching endorsement off closes what waits, seen or not | UAT-ACT-038 |
+| C6 | `store/policyMoved.ts`. One meeting's own layout is no longer asked "Each new meeting" | UAT-RIT-117 |
+| C8, C5 | Ids (`namedIds.ts`), a drag handle on both lists (and on a trend card's options), a list typed over to make room is understood (`retypedRows`), "It's now…" for marks left by an earlier rewording. A state taken off the list still shows, in grey | UAT-RIT-114, 115 |
+| C11 | The links form is kept through a repaint | UAT-RIT-116 |
+| S18 | Done. A tile shows no subtitle for ANY card, so a Linked card's shows when it is opened | UAT-RIT-118 |
+| M7 | `addDays` in `shared/schema/id.ts`: the same mistake was in seven files, not two. Dates taken as London's day fixed too | tests |
+| D4 | The status is read by its term's id, so the read on dev is not needed. Unread = no tag written | UAT-DOC-181 |
+| D6 | `onlyAccessSince`, from the document's history. Its source file is still not offered for download; the words no longer call it a revision | UAT-DOC-180 |
+| D7 | `refused` (`bracket.ts`) in both | tests |
+| S12 | A key met again in one check gets its criterion's in front. Checks already submitted keep the scores they have | UAT-SET-058 |
+| S13 | "Restore hierarchy"; a clone writes its root last, so it can be tried again; "Try the rest again" where rituals, initiatives or drivers did not move | UAT-SET-056 |
+| S14 | The latest result of each tester | UAT-SET-059 |
+| S15 | The question counts cards, initiatives and priorities | UAT-SET-057 |
+| A waiting save | A line after ten seconds, until it lands or fails | UAT-ACT-039 |
+| Silent deletes | All through `removeRow` | tests |
+| Typed-in links | `screens/mayDesign.ts` for both; the living card asks the confidential question too | UAT-RIT-119 |
+
+NOTICED, not built: a status code reworded on the safety cross, and an
+Embed card's commentary heading, let go of what was recorded the same way
+(read in the code by a reviewer, not run). A state with no colour of its
+own takes one by place, so a new first state is green.
 
 ## Open: a site's own clock (Ben, 2027-01-01: "Option 2 - make it work")
 

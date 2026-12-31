@@ -251,6 +251,11 @@ export function promptConfirm(opts: {
 // shell room it does not have.
 
 const unsaved = new Map<string, { what: string; retry: () => Promise<unknown>; why?: string }>();
+/** Saves that have had no answer for a while. With the connection gone the
+ *  player can hold one for a minute before it gives up, and until then
+ *  nothing was said: the window could be closed on it (2027-01-01). */
+const waiting = new Map<Promise<unknown>, string>();
+const WAITING_MS = 10_000;
 let unsavedBar: HTMLElement | null = null;
 
 const reasonOf = (e: unknown): string => (e instanceof Error ? e.message : String(e));
@@ -265,7 +270,15 @@ export function unsavedWords(what: string[]): string {
 function paintUnsaved(): void {
   unsavedBar?.remove();
   unsavedBar = null;
-  if (unsaved.size === 0) return;
+  if (unsaved.size === 0) {
+    if (waiting.size === 0) return;
+    const line = el("div", "app-notsaved app-notsaved-waiting");
+    line.setAttribute("role", "status");
+    line.appendChild(el("span", "app-notsaved-words", `Still saving ${unsavedWords([...waiting.values()])}. Keep this window open until this line goes.`));
+    document.body.appendChild(line);
+    unsavedBar = line;
+    return;
+  }
   const bar = el("div", "app-notsaved");
   bar.setAttribute("role", "alert");
   const again = el("button", "app-btn app-btn-primary", "Try again") as HTMLButtonElement;
@@ -301,12 +314,19 @@ function paintUnsaved(): void {
  *  copy. `sayWhy`: the bar gives the reason too, for a setting a person
  *  can do something about. Resolves true when it was saved. */
 export function guardSave(key: string, what: string, save: Promise<unknown>, retry: () => Promise<unknown>, sayWhy = false): Promise<boolean> {
+  const slow = setTimeout(() => {
+    waiting.set(save, what);
+    paintUnsaved();
+  }, WAITING_MS);
+  const answered = (): boolean => (clearTimeout(slow), waiting.delete(save));
   return save.then(
     () => {
-      if (unsaved.delete(key)) paintUnsaved();
+      const was = answered();
+      if (unsaved.delete(key) || was) paintUnsaved();
       return true;
     },
     (err: unknown) => {
+      answered();
       console.warn(`not saved: ${what}`, err);
       unsaved.set(key, { what, retry, ...(sayWhy ? { why: reasonOf(err) } : {}) });
       paintUnsaved();

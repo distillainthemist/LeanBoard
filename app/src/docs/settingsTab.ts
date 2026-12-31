@@ -237,8 +237,10 @@ export async function renderDocsSettings(body: HTMLElement, ctx: Ctx): Promise<v
     for (const lib of exposed) {
       await saveDocLibrary(lib);
     }
-    for (const rowId of removedRowIds.splice(0)) {
-      if (rowId !== "") await deleteDocLibrary(rowId);
+    // off the list once it is gone: one refused is tried by the next Save
+    while (removedRowIds.length > 0) {
+      if (removedRowIds[0] !== "") await deleteDocLibrary(removedRowIds[0]);
+      removedRowIds.shift();
     }
     removedLibs.clear();
     // re-read so row GUIDs exist for later deletes

@@ -1365,3 +1365,11 @@ steps:
 3. Turn on "Hide source caption" on the Card specific tab and Save. Open the card.
 expected: step 1 the tile and the opened card are headed by the source card's title, and the opened card names the board and the meeting beside it; step 2 there is no Prompts box and no Read only box, the tile has the typed title, and the opened card has the typed title with the board and the meeting beside it and the subtitle under it; step 3 the title stands alone with its subtitle
 
+### UAT-RIT-119 — A board's design on a typed address
+persona: participant
+modules: screens/mayDesign.ts screens/composer.ts screens/cardEditor.ts
+preconditions: a ritual you take part in and do not run; its board's address, which ends #/board/<id>
+steps:
+1. In the address, put setup in place of board and open it.
+2. Do the same as the ritual's owner.
+expected: step 1 the page says only the ritual's owner and its admins can change its board, and shows no cards; step 2 the designer opens

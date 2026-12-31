@@ -5460,6 +5460,8 @@ input.app-vg-in.app-vg-folded { background: #fff7e0; }
   display: flex; align-items: center; gap: 10px; flex-wrap: wrap; width: max-content; max-width: min(640px, calc(100vw - 24px)); box-sizing: border-box;
   padding: 10px 14px; border-radius: 10px; background: #fff; color: #26241f; border: 1px solid #b3261e; box-shadow: 0 8px 28px rgba(0, 0, 0, 0.28); font-size: 14px;
 }
+/* …and one that is taking its time: nothing is wrong yet */
+.app-notsaved-waiting { border-color: #c9c2b6; }
 .app-notsaved-words { flex: 1 1 auto; font-weight: 600; overflow-wrap: anywhere; }
 /* two people changed one thing (live/clashNotice.ts): the same place, and
    above the other where both stand */

@@ -206,16 +206,31 @@ export function progressByTester(run: UatRun, results: UatResult[]): { assignee:
   return run.assignees.map((a) => ({ assignee: a, progress: progressFor(casesForTester(run, a.email), results, a.email) }));
 }
 
+/** Each tester's LATEST result of each case: the one that counts, here as
+ *  in the store and the bars by tester. The earlier ones are the trail. A
+ *  case failed, put right and passed read as passed by tester, as failed
+ *  by persona, and was offered for a re-run (2027-01-01). */
+export function standingResults(results: UatResult[]): UatResult[] {
+  const out = new Map<string, UatResult>();
+  for (const r of results) {
+    const k = `${r.caseId}\n${r.testerEmail}`;
+    const prev = out.get(k);
+    if (prev === undefined || prev.at < r.at) out.set(k, r);
+  }
+  return [...out.values()];
+}
+
 /** Progress per persona over every tester who owes that persona —
  *  a case counts as tested when ANY of its testers recorded it; it
- *  counts as a fail when any of them failed it. */
+ *  counts as a fail when it stands failed for any of them. */
 export function progressByPersona(run: UatRun, results: UatResult[]): { persona: string; progress: UatProgress }[] {
   const personas = [...new Set(run.cases.map((c) => c.persona))];
+  const standing = standingResults(results);
   return personas.map((persona) => {
     const cases = run.cases.filter((c) => c.persona === persona);
     const p = emptyProgress(cases.length);
     for (const c of cases) {
-      const rs = results.filter((r) => r.caseId === c.id);
+      const rs = standing.filter((r) => r.caseId === c.id);
       if (rs.length === 0) continue;
       p.untested--;
       if (rs.some((r) => r.outcome === "fail")) p.fail++;
@@ -239,9 +254,10 @@ export function latestByCase(results: UatResult[], testerEmail: string): Map<str
   return out;
 }
 
-/** The cases a re-run takes: every case any tester failed or blocked. */
+/** The cases a re-run takes: every case that stands failed or blocked
+ *  for any tester. */
 export function failedCases(run: UatRun, results: UatResult[]): UatRunCase[] {
-  const bad = new Set(results.filter((r) => r.outcome === "fail" || r.outcome === "blocked").map((r) => r.caseId));
+  const bad = new Set(standingResults(results).filter((r) => r.outcome === "fail" || r.outcome === "blocked").map((r) => r.caseId));
   return run.cases.filter((c) => bad.has(c.id));
 }
 

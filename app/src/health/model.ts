@@ -248,9 +248,22 @@ export function serializeHealthSiteConfig(c: HealthSiteConfig): string {
   return JSON.stringify({ enabled: c.enabled, criteria: c.criteria });
 }
 
-/** The criteria a check on a site freezes: standard first, the site's own after. */
+/** The criteria a check on a site freezes: standard first, the site's own
+ *  after. A check keeps its answers under the questions' keys, and a key is
+ *  made from the words within ONE criterion: "Is there an owner?" asked
+ *  under two of them was one answer, and so were two long questions that
+ *  begin alike (2027-01-01). So a key met again is given its criterion's in
+ *  front, the same on every check; the first keeps its own. */
 export function criteriaFor(type: HealthType, standard: HealthStandard, site: HealthSiteConfig): HealthCriterion[] {
-  return [...standard.standard[type], ...site.criteria[type]];
+  const all = [...standard.standard[type], ...site.criteria[type]];
+  const taken = new Set<string>();
+  const keyOf = (c: HealthCriterion, q: HealthQuestion): string => {
+    let k = q.key;
+    for (let n = 1; taken.has(k); n++) k = `${c.key}/${q.key}${n > 1 ? `-${n}` : ""}`;
+    taken.add(k);
+    return k;
+  };
+  return all.map((c) => ({ ...c, questions: c.questions.map((q) => ({ ...q, key: keyOf(c, q) })) }));
 }
 
 /** Problems that block saving a definition. */

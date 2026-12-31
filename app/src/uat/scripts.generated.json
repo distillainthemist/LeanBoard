@@ -7524,6 +7524,25 @@
        "expected": "step 1 the tile and the opened card are headed by the source card's title, and the opened card names the board and the meeting beside it; step 2 there is no Prompts box and no Read only box, the tile has the typed title, and the opened card has the typed title with the board and the meeting beside it and the subtitle under it; step 3 the title stands alone with its subtitle",
        "hash": "c347b359",
        "changed": "2027-01-01"
+      },
+      {
+       "id": "UAT-RIT-119",
+       "title": "A board's design on a typed address",
+       "journey": "Journey 9 — The Capture list (issue review 2026-12-21, issue 1)",
+       "persona": "participant",
+       "modules": [
+        "screens/mayDesign.ts",
+        "screens/composer.ts",
+        "screens/cardEditor.ts"
+       ],
+       "preconditions": "a ritual you take part in and do not run; its board's address, which ends #/board/<id>",
+       "steps": [
+        "In the address, put setup in place of board and open it.",
+        "Do the same as the ritual's owner."
+       ],
+       "expected": "step 1 the page says only the ritual's owner and its admins can change its board, and shows no cards; step 2 the designer opens",
+       "hash": "0ab7899e",
+       "changed": "2027-01-01"
       }
      ]
     }
@@ -8486,6 +8505,24 @@
        ],
        "expected": "step 1 the words name an initiative's owner and sponsor where it asks for endorsement; step 2 A and B see the action while it is still open, C does not; step 3 it waits for B and closes when endorsed; step 4 A no longer sees confidential actions there, and the new owner does; step 5 E sees the action; step 6 E still sees it, with the new words",
        "hash": "3320c01c",
+       "changed": "2027-01-01"
+      },
+      {
+       "id": "UAT-ACT-039",
+       "title": "A save that is waiting says so",
+       "journey": "Journey — the personal plan (Ben, 2026-12-24)",
+       "persona": "assignee",
+       "modules": [
+        "prompts.ts"
+       ],
+       "preconditions": "the hosted app, on a card you may change",
+       "steps": [
+        "Turn the connection off. Change the card and wait ten seconds.",
+        "Turn the connection on before a minute has passed.",
+        "Do step 1 again, and leave the connection off until the line changes."
+       ],
+       "expected": "step 1 a line at the foot says the card is still being saved and to keep the window open; step 2 the line goes and the change is there after a reload; step 3 the line becomes \"Not saved\" with \"Try again\"",
+       "hash": "b81dc759",
        "changed": "2027-01-01"
       }
      ]
@@ -13053,6 +13090,82 @@
        "expected": "step 1 the row still reads the old role and Active, and a bar at the foot names what was not saved; step 2 both changes are made and the row reads Revoked; step 3 each goes back to what it was, with the bar; step 4 the colour is the last one you chose; step 5 the role you gave in the first window stays",
        "hash": "f275693a",
        "changed": "2026-12-31"
+      },
+      {
+       "id": "UAT-SET-056",
+       "title": "An archived process hierarchy comes back, and a clone can be tried again",
+       "journey": "Journey 11 — Document roles (issue review 2026-12-17)",
+       "persona": "siteadmin",
+       "modules": [
+        "processes/settingsTab.ts",
+        "processes/migrate.ts",
+        "shared/schema/process.ts",
+        "docs/termWrite.ts"
+       ],
+       "preconditions": "you are a site admin of a site with a process hierarchy that documents are tagged with",
+       "steps": [
+        "Settings → Process → your site. Press \"Archive hierarchy\" and answer yes. Read what the tab offers.",
+        "Press \"Restore hierarchy\" and answer yes. Read the tree and the line under it.",
+        "On a site with no hierarchy, choose a type and press \"Clone this type\". Turn the connection off part way. Read the line. Turn it on and press \"Clone this type\" again."
+       ],
+       "expected": "step 1 the tab says the hierarchy is archived, with \"Restore hierarchy\" and \"Or start another:\"; step 2 every area and process is back, and the line says the Process area tags were updated; step 3 the line says nothing was started and both buttons work again; the second try leaves one hierarchy with each area once",
+       "hash": "609680ea",
+       "changed": "2027-01-01"
+      },
+      {
+       "id": "UAT-SET-057",
+       "title": "Removing a value driver says what is linked to it",
+       "journey": "Journey 11 — Document roles (issue review 2026-12-17)",
+       "persona": "superadmin",
+       "modules": [
+        "improvement/vdt/settingsTab.ts",
+        "improvement/vdt/driverUses.ts",
+        "store/valueDrivers.ts"
+       ],
+       "preconditions": "a value driver with one driver beneath it; a trend card and an initiative's metric linked to one of them",
+       "steps": [
+        "Settings → Value drivers. Choose the upper driver, press \"Remove…\" and read the question. Cancel.",
+        "Do the same on a driver nothing is linked to."
+       ],
+       "expected": "step 1 the question says the driver beneath goes too, and that 1 card and 1 initiative take readings from it and will go back to their own; step 2 it names no cards and no initiatives",
+       "hash": "8f6f5ac9",
+       "changed": "2027-01-01"
+      },
+      {
+       "id": "UAT-SET-058",
+       "title": "Two health questions with the same words are answered apart",
+       "journey": "Journey 11 — Document roles (issue review 2026-12-17)",
+       "persona": "siteadmin",
+       "modules": [
+        "health/model.ts",
+        "health/checkDialog.ts"
+       ],
+       "preconditions": "a health check of one type with \"Is there an owner?\" under two of its criteria",
+       "steps": [
+        "Start a new check. Answer the question under the first criterion. Look at the second.",
+        "Answer the second another way, and submit. Open the check again."
+       ],
+       "expected": "step 1 the second is not answered; step 2 each criterion has its own answer and its own score",
+       "hash": "00185b58",
+       "changed": "2027-01-01"
+      },
+      {
+       "id": "UAT-SET-059",
+       "title": "A test that failed and later passed counts as passed",
+       "journey": "Journey 11 — Document roles (issue review 2026-12-17)",
+       "persona": "superadmin",
+       "modules": [
+        "uat/model.ts",
+        "uat/settingsTab.ts",
+        "uat/exportPdf.ts"
+       ],
+       "preconditions": "a test run with a case you failed and have since passed",
+       "steps": [
+        "Settings → User testing. Open the run. Compare the bars by tester and by persona, then the fails and blocks."
+       ],
+       "expected": "both bars count the case as passed; it is not among the fails, and \"Re-run the fails\" does not take it",
+       "hash": "ccc75fc8",
+       "changed": "2027-01-01"
       }
      ]
     }

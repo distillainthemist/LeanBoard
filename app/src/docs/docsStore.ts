@@ -4,7 +4,7 @@
 // state only — SharePoint columns are the record.
 
 import { Ben_ltkdoclibrariesService } from "../generated/services/Ben_ltkdoclibrariesService";
-import { allWhere, eq, firstWhere, upsertWhere } from "../store/dv";
+import { allWhere, eq, firstWhere, removeRow, upsertWhere } from "../store/dv";
 import {
   APP_LIST_ID,
   RESERVED_LIST_IDS,
@@ -246,7 +246,7 @@ export async function saveDocLibrary(lib: {
 
 /** Unexpose: the row is deleted outright — no orphans (plan proof). */
 export async function deleteDocLibrary(rowId: string): Promise<void> {
-  await Ben_ltkdoclibrariesService.delete(rowId);
+  await removeRow(Ben_ltkdoclibrariesService, rowId);
 }
 
 /**

@@ -673,3 +673,39 @@ steps:
 4. With the network on, choose a colour for a ritual category in Branding by dragging in the picker, close it, and reload the app.
 5. In two windows open Users. In the first change a person's role. In the second change that person's department.
 expected: step 1 the row still reads the old role and Active, and a bar at the foot names what was not saved; step 2 both changes are made and the row reads Revoked; step 3 each goes back to what it was, with the bar; step 4 the colour is the last one you chose; step 5 the role you gave in the first window stays
+
+### UAT-SET-056 — An archived process hierarchy comes back, and a clone can be tried again
+persona: siteadmin
+modules: processes/settingsTab.ts processes/migrate.ts shared/schema/process.ts docs/termWrite.ts
+preconditions: you are a site admin of a site with a process hierarchy that documents are tagged with
+steps:
+1. Settings → Process → your site. Press "Archive hierarchy" and answer yes. Read what the tab offers.
+2. Press "Restore hierarchy" and answer yes. Read the tree and the line under it.
+3. On a site with no hierarchy, choose a type and press "Clone this type". Turn the connection off part way. Read the line. Turn it on and press "Clone this type" again.
+expected: step 1 the tab says the hierarchy is archived, with "Restore hierarchy" and "Or start another:"; step 2 every area and process is back, and the line says the Process area tags were updated; step 3 the line says nothing was started and both buttons work again; the second try leaves one hierarchy with each area once
+
+### UAT-SET-057 — Removing a value driver says what is linked to it
+persona: superadmin
+modules: improvement/vdt/settingsTab.ts improvement/vdt/driverUses.ts store/valueDrivers.ts
+preconditions: a value driver with one driver beneath it; a trend card and an initiative's metric linked to one of them
+steps:
+1. Settings → Value drivers. Choose the upper driver, press "Remove…" and read the question. Cancel.
+2. Do the same on a driver nothing is linked to.
+expected: step 1 the question says the driver beneath goes too, and that 1 card and 1 initiative take readings from it and will go back to their own; step 2 it names no cards and no initiatives
+
+### UAT-SET-058 — Two health questions with the same words are answered apart
+persona: siteadmin
+modules: health/model.ts health/checkDialog.ts
+preconditions: a health check of one type with "Is there an owner?" under two of its criteria
+steps:
+1. Start a new check. Answer the question under the first criterion. Look at the second.
+2. Answer the second another way, and submit. Open the check again.
+expected: step 1 the second is not answered; step 2 each criterion has its own answer and its own score
+
+### UAT-SET-059 — A test that failed and later passed counts as passed
+persona: superadmin
+modules: uat/model.ts uat/settingsTab.ts uat/exportPdf.ts
+preconditions: a test run with a case you failed and have since passed
+steps:
+1. Settings → User testing. Open the run. Compare the bars by tester and by persona, then the fails and blocks.
+expected: both bars count the case as passed; it is not among the fails, and "Re-run the fails" does not take it

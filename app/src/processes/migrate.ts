@@ -7,7 +7,7 @@
 // left alone. The retired type on the site row is cleared at the end.
 
 import { listProcessNodes, saveProcessNodes, clearSiteProcessType, allSiteProcessTypes } from "../store/processes";
-import { buildProcessTree, cloneTypeForSite, repointedNodeId, siteRootOf } from "./model";
+import { buildProcessTree, cloneTypeForSite, liveRootOf, repointedNodeId, strandedNodes } from "./model";
 
 export interface MigrationOutcome {
   site: string;
@@ -17,6 +17,8 @@ export interface MigrationOutcome {
   drivers: number;
   lines: string[];
   error: string;
+  /** Something named on the type could not be moved: try the rest again. */
+  again?: () => Promise<MigrationOutcome>;
 }
 
 /** Sites that still carry a retired type and have no tree yet — what
@@ -26,7 +28,7 @@ export async function sitesAwaitingMigration(): Promise<{ site: string; typeId: 
   const tree = buildProcessTree(nodes);
   const out: { site: string; typeId: string; typeName: string }[] = [];
   for (const [site, typeId] of Object.entries(types)) {
-    if (typeId === "" || siteRootOf(tree, site) !== "") continue;
+    if (typeId === "" || liveRootOf(tree, site) !== "") continue;
     out.push({ site, typeId, typeName: tree.byId.get(typeId)?.name ?? typeId });
   }
   return out.sort((a, b) => a.site.localeCompare(b.site));
@@ -37,7 +39,7 @@ export async function sitesAwaitingMigration(): Promise<{ site: string; typeId: 
 export async function migrateSiteFromType(site: string, typeId: string): Promise<MigrationOutcome> {
   const out: MigrationOutcome = { site, nodes: 0, rituals: 0, initiatives: 0, drivers: 0, lines: [], error: "" };
   const tree = buildProcessTree(await listProcessNodes());
-  if (siteRootOf(tree, site) !== "") {
+  if (liveRootOf(tree, site) !== "") {
     out.error = `${site} already has a process hierarchy.`;
     return out;
   }
@@ -46,9 +48,25 @@ export async function migrateSiteFromType(site: string, typeId: string): Promise
     out.error = "The process type could not be read.";
     return out;
   }
-  await saveProcessNodes(nodes);
+  // the ROOT last: a site has a hierarchy once its root is there, so a
+  // clone refused half way can be tried again (2027-01-01; it was written
+  // first, and the site was left with a piece of a tree and "already has a
+  // process hierarchy"). What such a try left is put away before this one.
+  const left = strandedNodes(tree, site);
+  if (left.length > 0) await saveProcessNodes(left.map((n) => ({ ...n, archived: true })));
+  await saveProcessNodes([...nodes.slice(1), nodes[0]]);
   out.nodes = nodes.length;
   out.lines.push(`${nodes.length} node${nodes.length === 1 ? "" : "s"} created for ${site} from ${tree.byId.get(typeId)?.name ?? "the type"}.`);
+  await repointReferences(site, idMap, out);
+  // kept until everything has moved: it says what the site was assigned
+  if (out.again === undefined) await clearSiteProcessType(site).catch(() => undefined);
+  return out;
+}
+
+/** Move what named the type's nodes to the site's own. Asked again it moves
+ *  only what is left: a reference already moved names no central node. */
+async function repointReferences(site: string, idMap: Record<string, string>, out: MigrationOutcome): Promise<void> {
+  let stopped = false;
   const siteKey = site.trim().toLowerCase();
   // rituals: the column and the blob together
   try {
@@ -62,6 +80,7 @@ export async function migrateSiteFromType(site: string, typeId: string): Promise
     }
     out.lines.push(`${out.rituals} ritual${out.rituals === 1 ? "" : "s"} re-pointed.`);
   } catch (err) {
+    stopped = true;
     out.lines.push(`Rituals: ${err instanceof Error ? err.message : String(err)}`);
   }
   // initiatives
@@ -76,6 +95,7 @@ export async function migrateSiteFromType(site: string, typeId: string): Promise
     }
     out.lines.push(`${out.initiatives} initiative${out.initiatives === 1 ? "" : "s"} re-pointed.`);
   } catch (err) {
+    stopped = true;
     out.lines.push(`Initiatives: ${err instanceof Error ? err.message : String(err)}`);
   }
   // value drivers
@@ -90,8 +110,15 @@ export async function migrateSiteFromType(site: string, typeId: string): Promise
     }
     out.lines.push(`${out.drivers} value driver${out.drivers === 1 ? "" : "s"} re-pointed.`);
   } catch (err) {
+    stopped = true;
     out.lines.push(`Value drivers: ${err instanceof Error ? err.message : String(err)}`);
   }
-  await clearSiteProcessType(site).catch(() => undefined);
-  return out;
+  out.again = stopped
+    ? async () => {
+        const next: MigrationOutcome = { ...out, rituals: 0, initiatives: 0, drivers: 0, lines: [], again: undefined };
+        await repointReferences(site, idMap, next);
+        if (next.again === undefined) await clearSiteProcessType(site).catch(() => undefined);
+        return next;
+      }
+    : undefined;
 }

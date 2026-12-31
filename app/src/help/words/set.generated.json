@@ -196,12 +196,17 @@
   {
    "id": "set.process",
    "title": "Process",
-   "rev": "198aedf2",
+   "rev": "72120e05",
    "callouts": [
     {
      "id": "set.process.starter",
      "title": "Starting a hierarchy",
      "text": "Start empty and add areas yourself, or clone a central type. A clone arrives with its links to the central hierarchy already made."
+    },
+    {
+     "id": "set.process.restore",
+     "title": "{label}",
+     "text": "Every area and process comes back, and so do their tags in SharePoint. Any that were archived one at a time before come back too."
     },
     {
      "id": "set.process.area",

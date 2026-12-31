@@ -6,7 +6,7 @@ import { Ben_ltkvaluedriversService as ValuedriversRows } from "../generated/ser
 import type { Ben_ltkvaluedrivers } from "../generated/models/Ben_ltkvaluedriversModel";
 import { Ben_ltkvdtscenariosService as VdtscenariosRows } from "../generated/services/Ben_ltkvdtscenariosService";
 import type { Ben_ltkvdtscenarios } from "../generated/models/Ben_ltkvdtscenariosModel";
-import { allWhere, eq, firstWhere, settle, upsertWhere } from "./dv";
+import { allWhere, eq, firstWhere, removeRow, settle, upsertWhere } from "./dv";
 import { alike } from "../../../shared/schema/docMerge";
 import { driverCopy, levelDriver, mergeDriver } from "../improvement/vdt/driverMerge";
 import {
@@ -137,7 +137,7 @@ async function deleteSubtree(nodes: DriverNode[], id: string): Promise<void> {
   const kids = nodes.filter((n) => n.parentId === id);
   for (const k of kids) await deleteSubtree(nodes, k.id);
   const n = nodes.find((x) => x.id === id);
-  if (n?.rowId) await Ben_ltkvaluedriversService.delete(n.rowId);
+  if (n?.rowId) await removeRow(Ben_ltkvaluedriversService, n.rowId);
 }
 
 // ---- scenarios ----------------------------------------------------------------
@@ -184,5 +184,5 @@ export async function saveScenario(s: Scenario): Promise<string> {
 }
 
 export async function deleteScenario(rowId: string): Promise<void> {
-  await Ben_ltkvdtscenariosService.delete(rowId);
+  await removeRow(Ben_ltkvdtscenariosService, rowId);
 }

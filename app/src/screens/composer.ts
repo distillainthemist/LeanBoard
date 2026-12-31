@@ -34,6 +34,7 @@ import { getInstance, saveInstanceManifest } from "../store/instances";
 import { effectivelyClosed, relockOnLeave } from "../relock";
 import { openCardPicker } from "./cardPicker";
 import { openCardStudio } from "./cardStudio";
+import { mayDesignBoard, NOT_YOUR_DESIGN } from "./mayDesign";
 import {
   BoardManifest,
   BoardSummary,
@@ -101,6 +102,10 @@ export function mountComposer(
     const board = await getBoard(boardId);
     if (!board) {
       parent.appendChild(el("p", "app-missing", `Unknown board: ${boardId}`));
+      return;
+    }
+    if (!(await mayDesignBoard(board))) {
+      parent.appendChild(el("div", "app-board-note", NOT_YOUR_DESIGN));
       return;
     }
     if (freshFromWizard) {
