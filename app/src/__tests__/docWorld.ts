@@ -96,7 +96,7 @@ export const sp = {
       const status = /,Status\b/.test(uri);
       if (status && !w.versionStatus) return no("The field 'Status' does not exist.");
       const all = w.held === null ? w.versions : [...w.versions, w.held.copy];
-      return call("versions", () => ok({ value: [...all].reverse().map((x, i) => ({ VersionLabel: x.label, IsCurrentVersion: i === 0, CheckInComment: x.comment, Editor: { LookupValue: x.author }, OData__ModerationStatus: x.mod, ...(status ? { Status: { Label: "14", TermGuid: TERMS[x.status] } } : {}) })) }));
+      return call("versions", () => ok({ value: [...all].reverse().map((x, i) => ({ VersionLabel: x.label, IsCurrentVersion: i === 0, CheckInComment: x.comment, Editor: { LookupValue: x.author }, OData__x005f_ModerationStatus: x.mod, ...(status ? { Status: { Label: "14", TermGuid: TERMS[x.status] } } : {}) })) }));
     }
     return no(`not in this world: ${uri}`);
   },

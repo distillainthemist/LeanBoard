@@ -374,6 +374,29 @@ export interface DocVersion {
 
 let modCommentsRefused = false;
 
+/** Content approval's columns as a VERSION names them. In an item's version
+ *  history SharePoint codes the underscores inside a column's name, so
+ *  `_ModerationStatus` is not where it is on the item: asked for by the
+ *  item's name it is left out of the answer without a word, and every
+ *  version read as having no approval at all (seen on dev 2026-12-31: the
+ *  version readers had was called Superseded, and Cancel revision found
+ *  nothing to bring back). Both names are asked for. */
+const VERSION_MOD = ["OData__x005f_ModerationStatus", "OData__ModerationStatus"];
+const VERSION_MOD_WORDS = ["OData__x005f_ModerationComments", "OData__ModerationComments"];
+/** 0 approved · 1 rejected · 2 pending · 3 draft; null = it does not say. */
+export function versionApproval(v: Record<string, unknown>): number | null {
+  for (const k of VERSION_MOD) {
+    const n = v[k];
+    if (typeof n === "number") return n;
+    if (typeof n === "string" && /^\d+$/.test(n.trim())) return Number(n);
+  }
+  return null;
+}
+const versionWords = (v: Record<string, unknown>): string => {
+  for (const k of VERSION_MOD_WORDS) if (typeof v[k] === "string" && v[k] !== "") return v[k] as string;
+  return "";
+};
+
 /** SharePoint version history for one item (newest first). O3 asks for
  *  the editor too; a tenant refusing the expand falls back to the
  *  plain read rather than losing the history. */
@@ -389,8 +412,8 @@ export async function itemVersions(
 ): Promise<{ versions: DocVersion[]; error: string }> {
   const query = (expand: boolean, modComments: boolean) =>
     `_api/web/lists(guid'${listId}')/items(${itemId})/versions` +
-    `?$select=VersionLabel,VersionId,Created,CheckInComment,IsCurrentVersion,OData__ModerationStatus` +
-    (modComments ? `,OData__ModerationComments` : "") +
+    `?$select=VersionLabel,VersionId,Created,CheckInComment,IsCurrentVersion,${VERSION_MOD.join(",")}` +
+    (modComments ? `,${VERSION_MOD_WORDS.join(",")}` : "") +
     (expand ? `,Editor/LookupValue&$expand=Editor` : "") +
     `&$top=50`;
   // each refusal drops one thing: the approval comments, then the editor
@@ -417,9 +440,8 @@ export async function itemVersions(
           ? ((v.Editor as { LookupValue: string }).LookupValue)
           : "",
       versionId: typeof v.VersionId === "number" ? v.VersionId : 0,
-      modStatus:
-        typeof v.OData__ModerationStatus === "number" ? v.OData__ModerationStatus : null,
-      modComment: typeof v.OData__ModerationComments === "string" ? v.OData__ModerationComments : "",
+      modStatus: versionApproval(v),
+      modComment: versionWords(v),
     }));
   if (o.fillComments !== true) return { versions, error: "" };
   // a major with no words of its own: the FILE's versions may hold them
@@ -463,7 +485,7 @@ export async function versionStates(
   // a version names a column with its underscores coded
   const col = statusInternal.replace(/_/g, "_x005f_");
   const ask = (withStatus: boolean) =>
-    spRequest(site, "GET", `_api/web/lists(guid'${listId}')/items(${itemId})/versions?$select=VersionLabel,IsCurrentVersion,OData__ModerationStatus${withStatus ? `,${col}` : ""}&$top=500`);
+    spRequest(site, "GET", `_api/web/lists(guid'${listId}')/items(${itemId})/versions?$select=VersionLabel,IsCurrentVersion,${VERSION_MOD.join(",")}${withStatus ? `,${col}` : ""}&$top=500`);
   let r = await ask(col !== "");
   if (!r.ok && col !== "") r = await ask(false);
   if (!r.ok) return { versions: [], error: r.status !== "" ? r.status : "unread" };
@@ -484,7 +506,7 @@ export async function versionStates(
     versions: rows.map((v) => ({
       label: typeof v.VersionLabel === "string" ? v.VersionLabel : "",
       current: v.IsCurrentVersion === true,
-      modStatus: typeof v.OData__ModerationStatus === "number" ? v.OData__ModerationStatus : null,
+      modStatus: versionApproval(v),
       term: termOf(v[col] ?? v[statusInternal] ?? null),
     })),
     error: "",
