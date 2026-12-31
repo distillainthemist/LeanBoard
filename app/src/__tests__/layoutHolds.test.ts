@@ -25,3 +25,8 @@ describe("the bar over an open card", () => {
     expect(src).toContain('titleRow.append(el("span", "app-bar-gap"), saved, ...helpOwn, present, backBtn)');
   });
 });
+
+it("a card's settings, stacked on a narrow window: the preview may shrink, so it never covers Save", () => {
+  const at = css.indexOf(".app-studio-body { flex-direction: column; }");
+  expect(css.slice(at, at + 420)).toMatch(/\.app-studio-left \{ flex: 1 1 0; min-height: 0; \}/);
+});

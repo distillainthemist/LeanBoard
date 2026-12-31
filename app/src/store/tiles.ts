@@ -45,8 +45,9 @@ export function joinTiles(
     // neither this meeting's row nor a shared card's live row held a tile,
     // so nothing was ever saved here and the fallback art is generic
     // action / metrics / gantt cards keep their data in other tables — the
-    // document says nothing about them (2026-09-23)
-    const dataElsewhere = ["ActionBoard", "MetricsCard", "GanttCard", "EscalationViewer", "PrioritiesCard", "ProblemCard", "MessageCard"].includes(slot.cardType);
+    // document says nothing about them (2026-09-23); an embed shows a page
+    // and is never filled in
+    const dataElsewhere = ["ActionBoard", "MetricsCard", "GanttCard", "EscalationViewer", "PrioritiesCard", "ProblemCard", "MessageCard", "EmbedCard"].includes(slot.cardType);
     const noData = !dataElsewhere && own === "" && live === "";
     return {
       pos: slot.pos,

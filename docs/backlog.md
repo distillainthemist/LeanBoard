@@ -1320,6 +1320,12 @@ while building: only where two or more reports would ask; once a browser
 tab; not on a phone; "Not now" loads them as before; two minutes with nobody
 there counts as "Not now". Seen on the local page with stand-in reports: each
 loads once, the first keeps its state. NOT seen: a real sign-in in the panel.
+**Seen on dev, 2026-12-31** (two cards with a placeholder link): one report,
+no panel; two, the panel over Power BI's real Sign in page; "Not now" loads
+both. Three faults found there and fixed: Power BI's Sign in was drawn tiny in
+the panel; a report's tile read "Not filled in this meeting" behind the
+report; on a narrow window an Embed card's preview covered its settings and
+Save (UAT-RIT-113).
 
 
 ## Record, released in v0.116.0: two people editing one card at the same time (Ben, 2026-12-21 and 29)

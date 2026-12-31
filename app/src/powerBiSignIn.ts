@@ -15,7 +15,7 @@
 
 import { isPowerBiUrl } from "../../controls/EmbedCard/types";
 import { el } from "../../shared/ui/dom";
-import { placeFrame } from "./embedFrames";
+import { frameContentWidth, placeFrame, setFrameContentWidth } from "./embedFrames";
 import { embedReload } from "./embedReload";
 import { markDialog, trapFocus } from "./focusTrap";
 import { isPhoneWindow } from "./phone";
@@ -166,6 +166,10 @@ export function signInPanel(key: string, done: (signedIn: boolean) => void): () 
 
   const host = hostOf(key);
   if (host) host.dataset.raised = "1";
+  // a report is drawn 1280 wide and shrunk to its card, which made Power
+  // BI's own Sign in tiny: here at its natural size
+  const width = frameContentWidth(key);
+  setFrameContentWidth(key, 0);
   placeFrame(key, slot);
 
   let last = Date.now();
@@ -187,6 +191,7 @@ export function signInPanel(key: string, done: (signedIn: boolean) => void): () 
     document.removeEventListener("pointermove", stir);
     if (host) delete host.dataset.raised;
     placeFrame(key, null);
+    setFrameContentWidth(key, width);
     untrap();
     overlay.remove();
   };

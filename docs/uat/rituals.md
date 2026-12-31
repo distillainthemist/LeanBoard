@@ -827,7 +827,7 @@ expected: step 1 each Power BI tile shows Power BI's sign-in page, as before; st
 
 ### UAT-RIT-112 — A board asks once for a Power BI sign-in
 persona: participant
-modules: powerBiSignIn.ts embedReload.ts embedFrames.ts screens/board.ts
+modules: powerBiSignIn.ts embedReload.ts embedFrames.ts screens/board.ts store/tiles.ts
 preconditions: the hosted app on a computer; a meeting board with at least two Power BI cards that load on the board; a browser closed completely and opened again, so that Power BI asks for a sign-in
 steps:
 1. Open the board.
@@ -836,7 +836,15 @@ steps:
 4. Go Home and open the board again. Reload the page and open it once more.
 5. Close the browser completely, open the board again and press "Not now".
 6. Open a board with one Power BI card, from a fresh browser.
-expected: step 1 a panel "Sign in to Power BI" shows one report, live, and no other report has loaded behind it; step 2 the panel goes and every report shows, none asking for a sign-in; step 3 none asks, and the others do not load again as you come back; step 4 no panel; step 5 the reports load, each with its own sign-in; step 6 no panel
+expected: step 1 a panel "Sign in to Power BI" shows one report, live, with Power BI's own Sign in at a size to read and press, and no other report has loaded behind it; step 2 the panel goes and every report shows, none asking for a sign-in; step 3 none asks, and the others do not load again as you come back; step 4 no panel; step 5 the reports load, each with its own sign-in, and no report's tile reads "Not filled in this meeting"; step 6 no panel
+### UAT-RIT-113 — An Embed card's settings on a narrow window
+persona: owner
+modules: screens/cardStudio.ts style.css
+preconditions: a meeting whose board has an Embed card with a page in it; the browser window about half a screen wide
+steps:
+1. Open Edit meeting, the Meeting board step, and press the Embed card.
+2. Scroll the settings under the preview to the end and press Save.
+expected: step 1 the page takes the top half and the settings show under it, neither covering the other; step 2 every setting can be reached and Save closes the settings
 ### UAT-RIT-062 — Marks saved in order, a save that fails is said, and a card that is left is shut down
 persona: participant
 modules: store/series.ts store/cards.ts prompts.ts saver.ts cardRegistry.ts screens/cardEditor.ts controls/ProcessMap/editor.ts

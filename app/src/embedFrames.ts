@@ -38,6 +38,9 @@ export function setFrameContentWidth(key: string, px: number): void {
   if (entry) syncOne(entry);
 }
 
+/** The width asked for above, 0 where none is. */
+export const frameContentWidth = (key: string): number => widths.get(key) ?? 0;
+
 /** A frame belongs to a card, not a screen — both screens use this key. */
 export function frameKey(boardId: string, cardId: string): string {
   return `${boardId}|${cardId}`;

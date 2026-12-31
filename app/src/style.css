@@ -1731,7 +1731,10 @@ input[type="color"].app-color:disabled { opacity: 0.4; cursor: default; }
 /* narrow screens: the card sits above its properties */
 @media (max-width: 900px) {
   .app-studio-body { flex-direction: column; }
-  .app-studio-right { flex: 1 1 auto; width: auto; }
+  /* half each, and both may shrink: a page in an Embed card is as tall as
+     it likes, and covered the settings and Save (dev walk, 2026-12-31) */
+  .app-studio-left { flex: 1 1 0; min-height: 0; }
+  .app-studio-right { flex: 1 1 0; width: auto; }
 }
 
 /* ---- add-card picker ---- */

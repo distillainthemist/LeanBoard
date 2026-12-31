@@ -221,6 +221,12 @@ describe("joinTiles noData flag", () => {
     expect(tile.noData).toBe(false);
   });
 
+  it("never flags an embed: it shows a page and is not filled in", () => {
+    const embed = { ...slot, cardType: "EmbedCard" } as typeof slot;
+    const [tile] = joinTiles([embed], "i1", [], {});
+    expect(tile.noData).toBe(false);
+  });
+
   it("does not flag when only the catalog default is missing", () => {
     // no art AND no rows: still nothing recorded, so the flag stands
     const [tile] = joinTiles([slot], "i1", [], {});

@@ -5,6 +5,7 @@ import { describe, expect, it, vi } from "vitest";
 import { createHold } from "../powerBiSignIn";
 import { createReloader } from "../embedReload";
 import boardSrc from "../screens/board.ts?raw";
+import panelSrc from "../powerBiSignIn.ts?raw";
 
 const PBI = "https://app.powerbi.com/reportEmbed?reportId=";
 const world = (settled = false) => {
@@ -115,4 +116,11 @@ it("the board asks the hold on every road that loads or hides a tile's frame", (
   expect(watch).toContain("else if (!hold.hold(key, url, release)) placeFrame(key, null);");
   expect(watch).toContain("hold.drop(key, release);");
   expect(boardSrc).toContain("cleanups.push(() => hold.destroy());");
+});
+
+it("the report in the panel is at its natural size, and has its own width back after", () => {
+  const at = (t: string) => panelSrc.indexOf(t);
+  expect(at("const width = frameContentWidth(key);")).toBeGreaterThan(0);
+  expect(at("setFrameContentWidth(key, 0);")).toBeGreaterThan(at("const width = frameContentWidth(key);"));
+  expect(at("setFrameContentWidth(key, width);")).toBeGreaterThan(at("const close = () => {"));
 });

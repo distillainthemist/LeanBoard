@@ -454,7 +454,9 @@ model section) — the canvas/PCF sections there are historical.
   rest load. Measured in production: a sign-in in Power BI's own tab does
   not reach the cards, one inside a card does. Nothing is guessed from
   focus or `load`. The frame is LIFTED (`data-raised`), never moved in the
-  page. Kept for the tab (`sessionStorage`); never on a phone, nor once a
+  page, and is drawn at its natural size there (a tile draws it 1280 wide
+  and shrunk, which made Power BI's own Sign in tiny). Kept for the tab
+  (`sessionStorage`); never on a phone, nor once a
   Power BI card has been opened; after two minutes with nobody there it
   counts as "Not now", so a wall screen is not left behind it.
 - **Cross-board windows:** a **LinkCard** renders another board's card
