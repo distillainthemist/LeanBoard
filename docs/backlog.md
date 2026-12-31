@@ -1495,7 +1495,7 @@ the faults first:
 
 | # | Test | Result |
 |---|---|---|
-| 1 | A process map keeps its content, and its timeline (UAT-RIT-092) | |
+| 1 | A process map keeps its content, and its timeline (UAT-RIT-092) | put to Ben 2026-12-31, on v0.118.0-45-ga31f3a8e |
 | 2 | What is typed on a meeting's row (UAT-RIT-089) | |
 | 3 | A meeting started late (UAT-RIT-090) | |
 | 4 | A Read only card (UAT-RIT-091) | |
