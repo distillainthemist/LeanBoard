@@ -151,6 +151,10 @@ text stood in `CLAUDE.md` until 2026-12-10 and is unchanged from it.
   a real phone; and the steps listed as not done in `docs/backlog.md`.
   Ben tested the template round and the connection test (UAT-ACT-036
   steps 1 and 2); Claude walked the rest on dev.
+  THE WORKFLOW: green; three assets, `LeanBoardApp_v0.119.0.zip`,
+  `LeanBoardUtilitiesApp_v0.119.0.zip`, `LeanBoard_v0.119.0_managed.zip`,
+  each opened; the managed solution reads 0.119.0, holds the two new
+  tables and carries the tag's app. Dev holds the tag's own build.
   v0.118.0 (2026-12-30, app-only, no schema): DMS Version and Title. Every
   check-in the app makes writes the version's number, with the words a
   person typed in brackets, and the file's name without its extension,
