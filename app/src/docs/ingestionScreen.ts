@@ -66,7 +66,6 @@ import {
   fetchFields,
   fetchFileItemId,
   fetchFolderCounts,
-  fetchListModeration,
   fetchListRoot,
   fetchListRules,
   fetchRegionalSettings,
@@ -76,7 +75,7 @@ import {
   recycleFolder,
   validateUpdateListItem,
 } from "./sp";
-import { checkInStamped, notStampedWords } from "./versionStamp";
+import { checkInStamped, contentApproval, notStampedWords } from "./versionStamp";
 // help callouts (docs/help-callouts-plan-2026-12-17.md): the words are in docs/help/documents.md
 import { helpButton, helpName } from "../help/help";
 import { helpShapes } from "../help/dot";
@@ -1836,8 +1835,13 @@ export function openIngestionTask(o: IngestionScreenOpts): () => void {
             paintRun();
           },
         });
-        const [moderation, regional] = await Promise.all([fetchListModeration(ctx.site, dest.listId), fetchRegionalSettings(ctx.site)]);
-        const moderated = ((moderation.data ?? {}) as { EnableModeration?: unknown }).EnableModeration === true;
+        const [approval, regional] = await Promise.all([contentApproval(ctx.site, dest.listId), retryThrottled(() => fetchRegionalSettings(ctx.site))]);
+        // never guessed: taken for "no", every file landed hidden from
+        // readers and was logged as moved (2026-12-31)
+        if (approval.on === null) throw new Error(`SharePoint did not say whether ${libName(dest)} holds versions back until they are approved, so no file was ingested. Run it again in a few minutes`);
+        // …nor the date format, or a day and its month change places
+        if (!regional.ok) throw new Error("The site's date format could not be read, so no file was ingested. Run it again in a few minutes");
+        const moderated = approval.on;
         const localeId = Number(((regional.data ?? {}) as { LocaleId?: unknown }).LocaleId ?? 0) || 1033;
         const reviewInternal = ctx.internalForRole("nextReviewDate");
         const cadenceInternal = ctx.internalForRole("reviewCadence");

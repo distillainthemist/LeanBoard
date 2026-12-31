@@ -12,6 +12,8 @@
 // reported.
 
 import { unpublishedRow } from "./publishState";
+import type { DocAsk } from "./liveCheck";
+import { unmailedIn } from "./unmailed";
 import { clear, el } from "../../../shared/ui/dom";
 // help callouts (docs/help-callouts-plan-2026-12-17.md): the words are in docs/help/documents.md
 import { helpName } from "../help/help";
@@ -56,6 +58,7 @@ export interface ControlHealthOpts {
   };
   /** The screen's stage reading — one status vocabulary for the app. */
   stageOf: (row: DocRow) => ControlDoc["stage"];
+  stageOfTerm: DocAsk["stageOfTerm"];
   host: HTMLElement;
   /** Open a document from the report (the dialog closes first). */
   onOpenDoc: (row: DocRow) => void;
@@ -87,6 +90,8 @@ export function openControlHealth(opts: ControlHealthOpts): void {
   let truncated = false;
   const errors: string[] = [];
   const rowsById = new Map<string, DocRow>();
+  /** Each scanned library's status column, where it has one. */
+  const statusCols = new Map<string, string>();
 
   const dlg = openDialog({
     host: opts.host,
@@ -158,6 +163,8 @@ export function openControlHealth(opts: ControlHealthOpts): void {
         regulator: libRole("regulatorApproved", opts.roles.regulator),
       };
       const stampCol = libRole("dmsVersion", "");
+      // the column `stageOf` reads, where the library carries it
+      statusCols.set(lib.listId.toLowerCase(), carried.has(opts.roles.status) ? opts.roles.status : "");
       const approversCol = libRole("approvers", "");
       const reviewersCol = libRole("reviewers", "");
       const wanted = [
@@ -187,10 +194,11 @@ export function openControlHealth(opts: ControlHealthOpts): void {
         if (col === "" || !carried.has(col)) return null;
         const names = (row.values[col] ?? "").split(";").map((x) => x.trim()).filter((x) => x !== "");
         const emails = (row.values[`${col}#email`] ?? "").split(";").map((x) => x.trim().toLowerCase()).filter((x) => x !== "");
-        return names.length === 0 && emails.length === 0 ? null : { role, col, names, emails };
+        const unmailed = unmailedIn(row.values, col);
+        return names.length === 0 && emails.length === 0 ? null : { role, col, names, emails, ...(unmailed.length > 0 ? { unmailed } : {}) };
       };
       const viewXml = buildRenderViewXml({
-        fields: [...wanted, "CheckoutUser", ...(stampCol !== "" ? [VERSION_FIELD] : [])],
+        fields: [...wanted, "CheckoutUser", VERSION_FIELD],
         rowLimit: 100,
       });
       let next = "";
@@ -229,7 +237,8 @@ export function openControlHealth(opts: ControlHealthOpts): void {
             ...reviewOf(row, roles.review, localeId),
             checkedOutTo: row.checkoutName ?? "",
             unpublished: unpublishedRow(opts.stageOf(row), row.values["_ModerationStatus"] ?? ""),
-            ...(stampCol !== "" ? { stamp: row.values[stampCol] ?? "", version: row.values[VERSION_FIELD] ?? "" } : {}),
+            version: row.values[VERSION_FIELD] ?? "",
+            ...(stampCol !== "" ? { stamp: row.values[stampCol] ?? "" } : {}),
             uniqueId: row.uniqueId ?? "",
             // a feed-clipped JSON parses to null → [] — checks may
             // MISS on huge link lists, never false-positive
@@ -445,7 +454,15 @@ export function openControlHealth(opts: ControlHealthOpts): void {
             .filter((d) => d.people.length > 0)
             .map((d) => {
               const live = rowsById.get(docKey(d));
-              return { listId: d.listId, itemId: d.itemId, name: d.name, libName: d.libName, serverUrl: live?.serverUrl ?? "", readerFacing: d.stage === "approved", people: d.people };
+              return { listId: d.listId, itemId: d.itemId, name: d.name, libName: d.libName, serverUrl: live?.serverUrl ?? "", people: d.people, asked: {
+                site: opts.site,
+                listId: d.listId,
+                itemId: d.itemId,
+                statusInternal: statusCols.get(d.listId.toLowerCase()) ?? "",
+                stageOfTerm: opts.stageOfTerm,
+                offered: { stage: d.stage, version: d.version ?? "", held: false },
+                refresh: () => undefined,
+              } };
             })
             .filter((d) => d.serverUrl !== ""),
           onDone: (changed) => {

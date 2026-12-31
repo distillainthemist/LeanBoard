@@ -449,3 +449,44 @@ export async function itemVersions(
   }
   return { versions: fillVersionComments(versions, fileComments), error: "" };
 }
+
+/** Every version with what content approval and its own status say of
+ *  it, newest first: what Cancel revision chooses by
+ *  (cancelRevisionModel.ts). The status of a version is asked for by its
+ *  column; a site that refuses it leaves `term` null. */
+export async function versionStates(
+  site: string,
+  listId: string,
+  itemId: number,
+  statusInternal: string
+): Promise<{ versions: { label: string; current: boolean; modStatus: number | null; term: { id: string; label: string } | null }[]; error: string }> {
+  // a version names a column with its underscores coded
+  const col = statusInternal.replace(/_/g, "_x005f_");
+  const ask = (withStatus: boolean) =>
+    spRequest(site, "GET", `_api/web/lists(guid'${listId}')/items(${itemId})/versions?$select=VersionLabel,IsCurrentVersion,OData__ModerationStatus${withStatus ? `,${col}` : ""}&$top=500`);
+  let r = await ask(col !== "");
+  if (!r.ok && col !== "") r = await ask(false);
+  if (!r.ok) return { versions: [], error: r.status !== "" ? r.status : "unread" };
+  const rows = Array.isArray((r.data as { value?: unknown[] } | null)?.value) ? ((r.data as { value: unknown[] }).value as Record<string, unknown>[]) : [];
+  const termOf = (v: unknown): { id: string; label: string } | null => {
+    if (typeof v === "string" && v.trim() !== "") {
+      // "14;#Approved|<id>", or the name alone
+      const m = /^(?:\d+;#)?([^|]*)(?:\|([0-9a-f-]{36}))?$/i.exec(v.trim());
+      return m === null ? null : { id: (m[2] ?? "").toLowerCase(), label: m[1].trim() };
+    }
+    if (v === null || typeof v !== "object") return null;
+    const id = termIdsOf(v)[0] ?? "";
+    // a single term's label can be the number of a list entry: only its
+    // id is believed (docs/sharepoint-writes.md, 2026-12-30)
+    return id === "" ? null : { id, label: "" };
+  };
+  return {
+    versions: rows.map((v) => ({
+      label: typeof v.VersionLabel === "string" ? v.VersionLabel : "",
+      current: v.IsCurrentVersion === true,
+      modStatus: typeof v.OData__ModerationStatus === "number" ? v.OData__ModerationStatus : null,
+      term: termOf(v[col] ?? v[statusInternal] ?? null),
+    })),
+    error: "",
+  };
+}

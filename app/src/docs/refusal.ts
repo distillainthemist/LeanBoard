@@ -42,8 +42,11 @@ export function lockWords(o: { mine: boolean; shown: string; again: boolean }): 
  *   - "released": the step took it and has given it back;
  *   - "stuck": the step took it and the release was refused;
  *   - "held": the person held it before the step, and still does;
+ *   - "heldLate": as "held", and the write that gave no answer may still
+ *     have been saved in that check-out;
+ *   - "unsure": it could not be told whether it is still checked out;
  *   - "none": the step never held one. */
-export type AfterRefusal = "released" | "stuck" | "held" | "none";
+export type AfterRefusal = "released" | "stuck" | "held" | "heldLate" | "unsure" | "none";
 
 /** The whole line. `reason` is the lock's words, or "<what>: <why>". */
 export function refusalLine(reason: string, after: AfterRefusal): string {
@@ -51,5 +54,8 @@ export function refusalLine(reason: string, after: AfterRefusal): string {
   if (after === "released") return `Nothing was changed. ${r}`;
   if (after === "stuck") return `${r} It is still checked out to you. Use Check in or Discard from the document's menu.`;
   if (after === "held") return `${r} It was already checked out, and still is.`;
+  const full = /[.!?]$/.test(r) ? r : `${r}.`;
+  if (after === "heldLate") return `${full} It was already checked out, and still is. The change may have been saved in your check-out: open the document again and look.`;
+  if (after === "unsure") return `${full} LeanBoard could not tell whether the document is still checked out to you. Open it again and look.`;
   return r;
 }

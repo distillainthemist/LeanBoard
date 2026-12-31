@@ -59,7 +59,9 @@ import { foldWords, phoneFold } from "../phoneFold";
 import { identityReady, isSelf } from "../identity";
 import type { AccessRequest } from "./accessRequests";
 import { GRANT_COLUMN_HINT, alreadyGranted, isPending, presidesOver, requestWords, requestsWaitingOn } from "./requestsModel";
-import { unpublishedRow } from "./publishState";
+import { READER_FACING_STAGES, unpublishedRow } from "./publishState";
+import type { OfferedDoc } from "./liveCheck";
+import { unmailedIn } from "./unmailed";
 import { bareFavourite, favouriteRows } from "./favouriteRows";
 import {
   BasePermissions,
@@ -745,13 +747,29 @@ export function mountDocs(
      *  readStatusTerms; what termForStage resolves a write against. */
     const statusTermList: { id: string; label: string }[] = [];
 
-    const stageOfRow = (row: DocRow): LifecycleStage | "" => {
-      if (statusInternal === "") return "";
-      const label = (row.values[statusInternal] ?? "").split(";")[0].trim().toLowerCase();
-      if (label === "") return "";
-      const id = labelToId.get(label);
+    /** The stage of a status term: by its id, which never changes; by
+     *  its name only where the row carries no id (2026-12-31). */
+    const stageOfStatus = (termId: string, label: string): LifecycleStage | "" => {
+      const id = termId !== "" ? termId : labelToId.get(label.trim().toLowerCase());
       return id !== undefined ? stageOfTerm(siteDict, id) : "";
     };
+    const stageOfRow = (row: DocRow): LifecycleStage | "" => {
+      if (statusInternal === "") return "";
+      const label = (row.values[statusInternal] ?? "").split(";")[0].trim();
+      if (label === "") return "";
+      return stageOfStatus((row.values[`${statusInternal}#termid`] ?? "").split(";")[0].trim(), label);
+    };
+    /** What a step is offered on, taken the moment it is chosen: the step
+     *  asks SharePoint again just before it writes (liveCheck.ts). */
+    const askedOf = (row: DocRow): OfferedDoc => ({
+      site: app.siteUrl,
+      listId: row.listId,
+      itemId: row.id,
+      statusInternal: statusInternal !== "" && (byListId.get(row.listId)?.config.columns ?? []).some((c) => c.internal === statusInternal) ? statusInternal : "",
+      stageOfTerm: stageOfStatus,
+      offered: { stage: (row.values[statusInternal] ?? "").trim() === "" ? null : stageOfRow(row), version: (row.values[VERSION_FIELD] ?? "").trim(), held: isMine(row) },
+      refresh: () => void refreshRow(row),
+    });
     // ---- where a review round stands (2026-11-23) -----------------------
     // Read from the version history once the document's panel opens: a
     // reviewer who has finished is not offered "Review complete" again,
@@ -860,9 +878,10 @@ export function mountDocs(
     const runLifecycle = (row: DocRow, cmd: LifecycleCommandDef, fromTasks?: { unseen: boolean; onDone: () => void }) => {
       const target = termForStage(siteDict, cmd.to, statusTermList);
       if (target === null) return;
+      const asked = askedOf(row);
       // submit-for-review carries the reviewers picker: the submitter
       // may widen the circle, and the column is written before the move
-      let reviewersPicker: { internal: string; existing: { email: string; name: string }[] } | undefined;
+      let reviewersPicker: { internal: string; existing: { email: string; name: string }[]; unmailed: string[] } | undefined;
       if (cmd.key === "submitReview" && reviewersInternal !== "") {
         const names = (row.values[reviewersInternal] ?? "")
           .split(";")
@@ -874,6 +893,7 @@ export function mountDocs(
         reviewersPicker = {
           internal: reviewersInternal,
           existing: mails.map((email, i) => ({ email, name: names[i] ?? email })),
+          unmailed: unmailedIn(row.values, reviewersInternal),
         };
       }
       void import("./lifecycleCmds").then(async ({ openLifecycleCommand }) => {
@@ -965,6 +985,7 @@ export function mountDocs(
           site: app.siteUrl,
           listId: row.listId,
           row,
+          asked: { ...asked, refresh: () => { asked.refresh(); fromTasks?.onDone(); } },
           command: cmd,
           targetTerm: target,
           statusInternal,
@@ -1077,6 +1098,7 @@ export function mountDocs(
     const canRenameRow = (row: DocRow, lib: DocLibrary | null | undefined): boolean =>
       docAdmin() && lib != null && (lib.libType === "standard" || lib.libType === "working") && (row.checkoutName ?? "") === "" && !(lib.libType === "standard" && inCirculation(row));
     const openRenameRow = (row: DocRow) => {
+      const asked = askedOf(row);
       void (async () => {
         const lib = byListId.get(row.listId);
         if (lib === undefined) return;
@@ -1096,8 +1118,9 @@ export function mountDocs(
           host: dialogHost,
           site: app.siteUrl,
           row,
+          asked,
           actor: currentViewer()?.name ?? "",
-          readerFacing: lib.libType === "standard" && readerFacingRow(row),
+          publishes: (stage) => lib.libType === "standard" && READER_FACING_STAGES.has(stage),
           priorNames: { internal: prior, singleLine },
           onDone: (newName) => {
             status.textContent = `Renamed to “${newName}”.`;
@@ -1113,6 +1136,7 @@ export function mountDocs(
       return libInternal(lib, "effectiveDate", effectiveInternal);
     };
     const openCorrectDateRow = (row: DocRow) => {
+      const asked = askedOf(row);
       void (async () => {
         const lib = byListId.get(row.listId);
         const eff = correctDateCol(row, lib);
@@ -1136,6 +1160,7 @@ export function mountDocs(
           host: dialogHost,
           site: app.siteUrl,
           row,
+          asked,
           actor: currentViewer()?.name ?? "",
           label: labelOf(eff),
           effectiveInternal: eff,
@@ -1151,12 +1176,14 @@ export function mountDocs(
       })();
     };
     const openMarkReviewedRow = (row: DocRow) => {
+      const asked = askedOf(row);
       void import("./lifecycleCmds").then(async ({ openMarkReviewed }) => {
         const lib = byListId.get(row.listId);
         openMarkReviewed({
           site: app.siteUrl,
           listId: row.listId,
           row,
+          asked,
           reviewInternal,
           // a review re-affirms: effective refreshes, cadence follows
           // the importance mapping (Ben, 2026-08-10)
@@ -1205,14 +1232,14 @@ export function mountDocs(
       return g.isOwner || g.isAdmin;
     };
     const openCancelRevisionRow = (row: DocRow) => {
+      const asked = askedOf(row);
       void import("./lifecycleCmds").then(({ openCancelRevision }) => {
         openCancelRevision({
           site: app.siteUrl,
           row,
           host: dialogHost,
           listId: row.listId,
-          heldByMe: isMine(row),
-          heldByOther: (row.checkoutEmail ?? "") !== "" && !isMine(row) ? (row.checkoutName ?? row.checkoutEmail ?? "") : "",
+          asked,
           // the restore reverts the grant column; seats/ledger follow
           grantRelease: { emails: grantEmails(row) },
           onDone: () => void refreshRow(row),
@@ -1623,6 +1650,7 @@ export function mountDocs(
     };
 
     const openEditPropertiesRow = (row: DocRow) => {
+      const asked = askedOf(row);
       const lib = byListId.get(row.listId);
       if (lib === undefined) return;
       void import("./editProperties").then(({ openEditProperties }) => {
@@ -1632,13 +1660,14 @@ export function mountDocs(
           lib,
           dictBy,
           host: dialogHost,
-          heldByMe: isMine(row),
+          heldByMe: asked.offered.held,
+          asked,
           standards: libraries.filter((l) => l.libType === "standard"),
           // a quick edit on a reader-facing document publishes under
           // moderation (CA1) — a mid-circulation draft never does
           // …and a record lands published, whatever its status reads: an
           // edit left pending would hide it from readers (2026-12-24)
-          readerFacingStage: landsPublished(lib.libType) || ["approved", "superseded", "obsolete"].includes(stageOfRow(row)),
+          publishes: (stage) => landsPublished(lib.libType) || READER_FACING_STAGES.has(stage),
           // Part II S2: the manager's sub-headings section the form
           sections:
             siteDict.columns.length > 0 ? dialogSections(siteDict, lib.libType) : undefined,
@@ -2038,7 +2067,8 @@ export function mountDocs(
        *  the grant column may exist on standards alone. */
       const gateFieldsFor = (l: DocLibrary): string[] => {
         const carried = new Set(l.config.columns.map((c) => c.internal));
-        return gateFields.filter((f) => carried.has(f));
+        // the version too: a step chosen here is checked against it
+        return [...gateFields.filter((f) => carried.has(f)), VERSION_FIELD];
       };
       const labelsForStage = (stage: LifecycleStage): string[] => {
         const ids = new Set(termsForStage(siteDict, stage));
@@ -3838,12 +3868,14 @@ export function mountDocs(
                 ? `“${row.name}” was added and published — readers can see it now.`
                 : landed === "pending"
                   ? `“${row.name}” was added. SharePoint has not published it: readers will not see it yet.`
+                  : landed === "unsure"
+                  ? `“${row.name}” was added. LeanBoard could not tell whether readers can see it yet.`
                   : lib?.libType === "standard" && onlyApproved
                     ? `“${row.name}” was added as a draft — it shows in the register when “Show only approved” is unticked; Submit for review from its ⋯ menu when it is ready.`
                     : `“${row.name}” was added.`;
             // a refused publish: SharePoint's reason and a way to try
             // again, beside the line that says so (issue 3, 2026-12-21)
-            if (landed === "pending") {
+            if (landed === "pending" || landed === "unsure") {
               void import("./publishAgain").then(({ publishAgainBlock }) => {
                 status.appendChild(publishAgainBlock({ site: app.siteUrl, listId: row.listId, itemId: row.id, serverUrl: row.serverUrl, comment: pending?.comment ?? "Published" }, pending?.reason ?? "", () => void load(true)));
               });
@@ -5654,14 +5686,16 @@ export function mountDocs(
           row.listId,
           buildRenderViewXml({ idIn: [row.id], fields: optimistic, rowLimit: 1 })
         );
+        // a refused feed answers with its reason, it does not throw: the
+        // screen stayed on the old stage (2026-12-31)
+        if (page.error !== "") throw new Error(page.error);
         if (optimistic !== fields) fields.push(revEditorsInternal);
       } catch (e) {
-        if (optimistic === fields) throw e;
-        page = await renderListPage(
-          app.siteUrl,
-          row.listId,
-          buildRenderViewXml({ idIn: [row.id], fields, rowLimit: 1 })
-        );
+        // unread after all: the row stays as it was painted
+        page =
+          optimistic === fields
+            ? { rows: [], next: "", error: String(e) }
+            : await renderListPage(app.siteUrl, row.listId, buildRenderViewXml({ idIn: [row.id], fields, rowLimit: 1 }));
       }
       const fresh = page.rows[0];
       if (fresh !== undefined) {
@@ -5671,8 +5705,10 @@ export function mountDocs(
           if (f === "CheckoutUser") continue;
           row.values[f] = fresh.values[f] ?? "";
           const emailKey = `${f}#email`;
-          if (fresh.values[emailKey] !== undefined) row.values[emailKey] = fresh.values[emailKey];
-          else delete row.values[emailKey];
+          for (const key of [emailKey, `${f}#termid`, `${f}#nomail`]) {
+            if (fresh.values[key] !== undefined) row.values[key] = fresh.values[key];
+            else delete row.values[key];
+          }
         }
       }
       // superseded / obsolete / draft while "Show only approved" holds:
@@ -5837,6 +5873,7 @@ export function mountDocs(
         const res = await checkInStamped({ site: app.siteUrl, listId: row.listId, itemId: row.id, serverUrl: row.serverUrl, comment: text, words: text, major });
         if (!res.ok) {
           commandFailed("Check-in", res.status);
+          if (res.late !== undefined) await refreshRow(row);
           return;
         }
         await refreshRow(row);
@@ -7041,6 +7078,7 @@ export function mountDocs(
           dictBy,
           gather: (fields, cap, onCount) => gatherFiltered(libs, fields, cap, onCount),
           stageOf: stageOfRow,
+          stageOfTerm: stageOfStatus,
           isMine,
           siteOf: (row) => (scope.branch === null ? "none" : rowSite(row, scope.branch)),
           importanceInternal,
@@ -7508,6 +7546,7 @@ export function mountDocs(
                   regulator: internalForRole("regulatorApproved"),
                 },
                 stageOf: stageOfRow,
+                stageOfTerm: stageOfStatus,
                 host: dialogHost,
                 onOpenDoc: (row) => onRowOpen(row, { details: true }),
                 // open flags (issue 23) are a finding too

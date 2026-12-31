@@ -11,8 +11,13 @@ import { clear, el } from "../../../shared/ui/dom";
 import { openDialog } from "../../../shared/ui/dialog";
 import { poolPeopleSource, reviewerPeopleSource } from "./accessGates";
 import { docPeopleBox, landed } from "./peopleField";
-import { publishReaderFacing } from "./publish";
-import { checkOutFile, fetchListModeration, validateUpdateListItem } from "./sp";
+import { cannotPublishYet, publishForReaders } from "./publishStep";
+import { READER_FACING_STAGES } from "./publishState";
+import { newBracket, takeCheckOut } from "./bracket";
+import { timed } from "./late";
+import { OfferedDoc, stillAsOffered } from "./liveCheck";
+import { unmailedWords } from "./unmailed";
+import { validateUpdateListItem } from "./sp";
 import { checkInStamped, notStampedWords } from "./versionStamp";
 import { spErrorText, validateItemErrors } from "./model";
 
@@ -22,9 +27,10 @@ export interface ReassignDoc {
   name: string;
   libName: string;
   serverUrl: string;
-  /** Approved: a moderated library's check-in is published too. */
-  readerFacing: boolean;
-  people: { role: "owner" | "approvers" | "reviewers"; col: string; names: string[]; emails: string[] }[];
+  /** What the scan read of it: asked of SharePoint again before it is
+   *  changed (2026-12-31). */
+  asked: OfferedDoc;
+  people: { role: "owner" | "approvers" | "reviewers"; col: string; names: string[]; emails: string[]; unmailed?: string[] }[];
 }
 
 const ROLE_WORDS: Record<ReassignDoc["people"][number]["role"], string> = { owner: "Owner", approvers: "Approvers", reviewers: "Reviewers" };
@@ -158,19 +164,6 @@ export function openReplacePerson(opts: {
   paintPreview();
 
   const claims = (emails: string[]) => JSON.stringify(emails.map((e) => ({ Key: `i:0#.f|membership|${e}` })));
-  const moderationCache = new Map<string, Promise<boolean>>();
-  const moderated = (listId: string): Promise<boolean> => {
-    let hit = moderationCache.get(listId);
-    if (!hit) {
-      hit = fetchListModeration(opts.site, listId).then(
-        (mod) => mod.ok && ((mod.data ?? {}) as { EnableModeration?: unknown }).EnableModeration === true,
-        () => false
-      );
-      moderationCache.set(listId, hit);
-    }
-    return hit;
-  };
-
   const run = async () => {
     if (running || to === null) return;
     const from = fromSel.value;
@@ -181,6 +174,20 @@ export function openReplacePerson(opts: {
     goBtn.disabled = true;
     fromSel.disabled = true;
     clear(log);
+    // never a guess whether the new versions reach readers: asked for
+    // every library before the first document (2026-12-31)
+    status.textContent = "Looking at the libraries…";
+    const facing = new Map(docs.filter((d) => READER_FACING_STAGES.has(d.asked.offered.stage ?? "")).map((d) => [d.listId.toLowerCase(), d.libName]));
+    const cannot = await cannotPublishYet(opts.site, [...facing].map(([listId, name]) => ({ listId, name })));
+    if (cannot !== "") {
+      status.textContent = cannot;
+      status.classList.add("app-docs-addstatus-warn");
+      running = false;
+      fromSel.disabled = false;
+      paintPreview();
+      return;
+    }
+    status.classList.remove("app-docs-addstatus-warn");
     let failed = 0;
     for (let i = 0; i < docs.length; i++) {
       const d = docs[i];
@@ -210,25 +217,29 @@ export function openReplacePerson(opts: {
     const formValues: { FieldName: string; FieldValue: string }[] = [];
     for (const p of d.people) {
       if (!roles.has(p.role) || !p.emails.includes(from)) continue;
+      if ((p.unmailed ?? []).length > 0) return unmailedWords(ROLE_WORDS[p.role], p.unmailed ?? []);
       const next = [...new Set(p.emails.map((e) => (e === from ? dest.email : e)))];
       formValues.push({ FieldName: p.col, FieldValue: claims(next) });
     }
     if (formValues.length === 0) return "";
-    const out = await checkOutFile(opts.site, d.serverUrl);
-    const alreadyOut = !out.ok && /checked out/i.test(spErrorText(out.status));
-    if (!out.ok && !alreadyOut) return `check-out refused: ${spErrorText(out.status).slice(0, 120)}`;
-    if (alreadyOut) return "checked out by someone else — skipped";
-    const res = await validateUpdateListItem(opts.site, d.listId, d.itemId, formValues, false);
+    const still = await stillAsOffered(d.asked);
+    if (!still.ok) return still.words.replace(/ Close this and open it again\.$/, " It was left alone.");
+    const b = newBracket(opts.site, d.serverUrl);
+    const out = await takeCheckOut(b, { ask: d.asked, held: false, idle: () => dlg.root.isConnected });
+    if (!out.ok) return out.late === "unsure" ? out.why : /checked out/i.test(spErrorText(out.why)) ? "checked out by someone else — skipped" : `check-out refused: ${spErrorText(out.why).slice(0, 160)}`;
+    const res = await timed(validateUpdateListItem(opts.site, d.listId, d.itemId, formValues, false), "The write");
     const errs = validateItemErrors(res.data);
     if (!res.ok || errs.length > 0) {
       return `write refused: ${(errs.map((x) => `${x.field}: ${x.message}`).join("; ") || spErrorText(res.status)).slice(0, 160)} (left checked out)`;
     }
     const comment = `Role reassigned: ${from} → ${dest.email}`;
-    const cin = await checkInStamped({ site: opts.site, listId: d.listId, itemId: d.itemId, serverUrl: d.serverUrl, comment, words: "", major: false, publishes: d.readerFacing, quiet: true });
-    if (!cin.ok && !/not checked out/i.test(spErrorText(cin.status))) return `check-in refused: ${spErrorText(cin.status).slice(0, 120)}`;
-    if (d.readerFacing && (await moderated(d.listId))) {
-      const pub = await publishReaderFacing(opts.site, d.listId, d.itemId, d.serverUrl, comment);
-      if (!pub.ok) return `replaced, but the publish was refused — it awaits content approval (${pub.status.slice(0, 160)})`;
+    const publishes = READER_FACING_STAGES.has(still.live.stage);
+    const cin = await checkInStamped({ site: opts.site, listId: d.listId, itemId: d.itemId, serverUrl: d.serverUrl, comment, words: "", major: false, publishes, quiet: true });
+    if (cin.late === "unsure") return cin.status;
+    if (!cin.ok && (cin.late !== undefined || !/not checked out/i.test(spErrorText(cin.status)))) return `check-in refused: ${spErrorText(cin.status).slice(0, 120)} (left checked out)`;
+    if (publishes) {
+      const pub = await publishForReaders({ site: opts.site, listId: d.listId, itemId: d.itemId, serverUrl: d.serverUrl, comment });
+      if (pub.words !== "") return `replaced. ${pub.words} Open the document to publish it.${pub.reason !== "" ? ` (${pub.reason.slice(0, 160)})` : ""}`;
     }
     stampNote = cin.stamp !== "" ? notStampedWords(cin.stamp) : "";
     return "";

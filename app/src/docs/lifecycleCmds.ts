@@ -29,35 +29,40 @@ import {
 } from "./model";
 import { DocLibrary } from "./docsStore";
 import { buildRenderViewXml } from "./rows";
-import { renderListPage } from "./data";
+import { renderListPage, versionStates } from "./data";
 import { buildDocSearch } from "./docSearch";
 import { NotifyContext, handsOver, notToldWords } from "./notifyModel";
 import { attachNotifyPanel } from "./notifyPanel";
 import { DocRow, formatDayMonthYear } from "./rows";
-import { publishReaderFacing } from "./publish";
 import { publishAgainBlock } from "./publishAgain";
-import { NOT_PUBLISHED_WORDS, READER_FACING_STAGES } from "./publishState";
-import { newBracket, refused } from "./bracket";
+import { READER_FACING_STAGES } from "./publishState";
+import { PublishResult, publishForReaders } from "./publishStep";
+import { newBracket, refused, takeCheckOut } from "./bracket";
+import { Timed, timed } from "./late";
+import { OfferedDoc, readLive, stillAsOffered } from "./liveCheck";
+import { NOT_READ_WORDS } from "./liveCheckModel";
+import { unmailedWords } from "./unmailed";
+import { CancelPlan, VersionState, cancelPlan, planWords } from "./cancelRevisionModel";
 import { NO_SEATS, SeatOutcome, seatWords, waitingEmails } from "./reviewerSeatsModel";
 import { ApprovalStep, Person, behalfBase, behalfCard } from "./onBehalfModel";
 import { buildBehalf } from "./behalfSection";
 import {
-  checkOutFile,
   connectorPatchItem,
-  fetchFileVersions,
   fetchListItem,
-  fetchListModeration,
   fetchRegionalSettings,
   restoreFileVersion,
   undoCheckOut,
   validateUpdateListItem,
 } from "./sp";
-import { checkInStamped } from "./versionStamp";
+import { checkInStamped, contentApproval } from "./versionStamp";
 
 export interface LifecycleRunOpts {
   site: string;
   listId: string;
   row: DocRow;
+  /** What the person was offered this step on. The document is asked
+   *  again just before the check-out (liveCheck.ts, 2026-12-31). */
+  asked: OfferedDoc;
   command: LifecycleCommandDef;
   /** The term the command writes — resolved by the SCREEN from the
    *  lifecycle mapping, so this module never guesses. */
@@ -87,6 +92,9 @@ export interface LifecycleRunOpts {
   reviewersPicker?: {
     internal: string;
     existing: { email: string; name: string }[];
+    /** Reviewers SharePoint gives no address for: the column cannot be
+     *  written whole, so nobody can be added to it from here. */
+    unmailed: string[];
   };
   /** 5G3, the owner's Approve only: every edit-access grant on the
    *  document ends with the cycle it was granted for. The Revision
@@ -122,22 +130,6 @@ export interface LifecycleRunOpts {
    *  the tracked-changes line. */
   unseen?: { open: () => void; wordUrl: string };
 }
-
-type Sp = { ok: boolean; status: string; data: unknown };
-
-const timed = async (p: Promise<Sp>, what: string): Promise<Sp> => {
-  let clock = 0;
-  const timeout = new Promise<Sp>((resolve) => {
-    clock = window.setTimeout(
-      () =>
-        resolve({ ok: false, status: `${what} did not answer within 25 seconds`, data: null }),
-      25_000
-    );
-  });
-  const r = await Promise.race([p, timeout]);
-  window.clearTimeout(clock);
-  return r;
-};
 
 export function openLifecycleCommand(opts: LifecycleRunOpts): void {
   const { site, row, command } = opts;
@@ -465,21 +457,32 @@ export function openLifecycleCommand(opts: LifecycleRunOpts): void {
     return true;
   };
 
-  const fail = (what: string, why: string) => {
-    status.textContent = `${what}: ${spErrorText(why).slice(0, 300)}`;
-    status.classList.add("app-docs-addstatus-warn");
-    running = false;
-    sync();
-  };
   // a refusal INSIDE the check-out: a check-out this step took is given
   // back, so the step is all or nothing (bracket.ts)
   const bracket = newBracket(site, row.serverUrl);
-  const failIn = async (what: string, why: string, inBracket = true) => {
+  const failIn = async (what: string, why: string, inBracket = true, late?: Timed["late"] | "notLanded" | "unsure") => {
     status.textContent = "Putting it back as it was…";
-    status.textContent = await refused(bracket, what, why, inBracket);
+    status.textContent = await refused(bracket, what, why, inBracket, late);
     status.classList.add("app-docs-addstatus-warn");
     running = false;
     sync();
+    if (bracket.unsure) stopHere();
+  };
+  /** Nothing more can be done from this dialog: the document is not what
+   *  it was opened on, or what became of the step is not known. */
+  const stopHere = () => {
+    const closeBtn = closeButton();
+    if (closeBtn !== null) closeBtn.textContent = "Close";
+    goBtn.style.display = "none";
+    running = false;
+    opts.asked.refresh();
+  };
+  const stopped = (words: string, over = true) => {
+    status.textContent = words;
+    status.classList.add("app-docs-addstatus-warn");
+    running = false;
+    sync();
+    if (over) stopHere();
   };
 
   const run = async () => {
@@ -509,32 +512,33 @@ export function openLifecycleCommand(opts: LifecycleRunOpts): void {
       comment += " — regulator copy to follow";
     }
 
+    const rp = opts.reviewersPicker;
+    if (rp !== undefined && added.length > 0 && rp.unmailed.length > 0) {
+      return stopped(`Nothing was changed. ${unmailedWords("The reviewers", rp.unmailed)}`, false);
+    }
+
+    status.textContent = "Looking at the document as it is now…";
+    const still = await stillAsOffered(opts.asked, { reviewing: command.key === "reviewComplete", anyVersion: command.key === "revise" });
+    if (!still.ok) return stopped(still.words, still.words !== NOT_READ_WORDS);
+
     status.textContent = "Taking the check-out…";
-    const out = await timed(checkOutFile(site, row.serverUrl), "Check-out");
+    const out = await takeCheckOut(bracket, { ask: opts.asked, held: still.live.held, idle: () => !running && dlg.root.isConnected, say: (w) => (status.textContent = w), refresh: opts.asked.refresh });
     if (!out.ok) {
-      // held by the acting user from earlier work is fine — the
-      // sequence continues; held by someone else is a real refusal
-      const already = /checked out/i.test(spErrorText(out.status));
-      if (!already) {
-        // a freshly granted editor hitting Access denied is almost
-        // always GROUP PROPAGATION, not a broken grant — say so
-        const denied = /access denied|unauthorized/i.test(spErrorText(out.status));
-        const what =
-          opts.actingAsEditor === true && denied
-            ? "Could not check out — your editor access was granted but SharePoint may " +
-              "still be propagating the group membership (try again in a few minutes; " +
-              "if it persists, an admin should confirm the editors group has edit " +
-              "rights on this library)"
-            : "Could not check out";
-        return failIn(what, out.status, false);
-      }
-    } else {
-      bracket.took = true;
+      // a freshly granted editor hitting Access denied is almost
+      // always GROUP PROPAGATION, not a broken grant — say so
+      const denied = /access denied|unauthorized/i.test(spErrorText(out.why));
+      const what =
+        opts.actingAsEditor === true && denied
+          ? "Could not check out — your editor access was granted but SharePoint may " +
+            "still be propagating the group membership (try again in a few minutes; " +
+            "if it persists, an admin should confirm the editors group has edit " +
+            "rights on this library)"
+          : "Could not check out";
+      return failIn(what, out.why, false, out.late);
     }
 
     // additions to the reviewers column go in FIRST, under the same
     // check-out, claims-key format (the cookbook's person rule)
-    const rp = opts.reviewersPicker;
     if (rp !== undefined && added.length > 0) {
       status.textContent = "Adding reviewers…";
       const everyone = [...rp.existing, ...added];
@@ -559,7 +563,9 @@ export function openLifecycleCommand(opts: LifecycleRunOpts): void {
       if (!res.ok || errs.length > 0) {
         return failIn(
           "Adding reviewers was refused",
-          errs.map((e) => `${e.field}: ${e.message}`).join("; ") || res.status
+          errs.map((e) => `${e.field}: ${e.message}`).join("; ") || res.status,
+          true,
+          res.late
         );
       }
     }
@@ -576,7 +582,7 @@ export function openLifecycleCommand(opts: LifecycleRunOpts): void {
       "The status write"
     );
     if (!patch.ok) {
-      return failIn("The status write was refused", patch.status);
+      return failIn("The status write was refused", patch.status, true, patch.late);
     }
 
     // the successor link, in the same check-out as the status (DOC-041)
@@ -584,6 +590,8 @@ export function openLifecycleCommand(opts: LifecycleRunOpts): void {
     if (picked !== null && opts.successor !== undefined) {
       status.textContent = "Linking the successor…";
       const item = await timed(fetchListItem(site, opts.listId, row.id), "The links read");
+      // not read is not "none": the links it has would be written over
+      if (!item.ok) return failIn("The document's links could not be read", item.status);
       const raw = String(((item.data ?? {}) as Record<string, unknown>)[opts.successor.linksInternal] ?? "");
       const existing = parseDocLinks(raw) ?? [];
       const next = serializeDocLinks([...existing.filter((l) => l.rel !== "supersededBy"), picked]);
@@ -593,7 +601,7 @@ export function openLifecycleCommand(opts: LifecycleRunOpts): void {
       );
       const lerrs = validateItemErrors(lw.data);
       if (!lw.ok || lerrs.length > 0) {
-        return failIn("The successor link was refused", lerrs.map((e) => `${e.field}: ${e.message}`).join("; ") || lw.status);
+        return failIn("The successor link was refused", lerrs.map((e) => `${e.field}: ${e.message}`).join("; ") || lw.status, true, lw.late);
       }
     }
 
@@ -620,7 +628,9 @@ export function openLifecycleCommand(opts: LifecycleRunOpts): void {
       if (!cleared.ok || errs.length > 0) {
         return failIn(
           "Ending edit access was refused",
-          errs.map((e) => `${e.field}: ${e.message}`).join("; ") || cleared.status
+          errs.map((e) => `${e.field}: ${e.message}`).join("; ") || cleared.status,
+          true,
+          cleared.late
         );
       }
     }
@@ -637,6 +647,8 @@ export function openLifecycleCommand(opts: LifecycleRunOpts): void {
       if (d.effectiveInternal !== "" || d.reviewInternal !== "") {
         status.textContent = "Reading the site's date format…";
         const regional = await timed(fetchRegionalSettings(site), "The regional settings read");
+        // not read is not "American": the day and the month would change places
+        if (!regional.ok) return failIn("The site's date format could not be read", regional.status);
         const localeId =
           Number(((regional.data ?? {}) as { LocaleId?: unknown }).LocaleId ?? 0) || 1033;
         if (d.effectiveInternal !== "") {
@@ -665,7 +677,9 @@ export function openLifecycleCommand(opts: LifecycleRunOpts): void {
         if (!st.ok || stErrs.length > 0) {
           return failIn(
             "The date stamp was refused",
-            stErrs.map((e) => `${e.field}: ${e.message}`).join("; ") || st.status
+            stErrs.map((e) => `${e.field}: ${e.message}`).join("; ") || st.status,
+            true,
+            st.late
           );
         }
       }
@@ -682,12 +696,12 @@ export function openLifecycleCommand(opts: LifecycleRunOpts): void {
     }
 
     status.textContent = "Checking in…";
-    const cin = await timed(
-      checkInStamped({ site, listId: opts.listId, itemId: row.id, serverUrl: row.serverUrl, comment, words: note, major: command.major, publishes: READER_FACING_STAGES.has(command.to) }),
-      "Check-in"
-    );
-    if (!cin.ok && !/not checked out/i.test(spErrorText(cin.status))) {
-      return failIn("Check-in was refused", cin.status);
+    const readerFacing = READER_FACING_STAGES.has(command.to);
+    // its own time limit, and what became of one with no answer, are
+    // checkInStamped's
+    const cin = await checkInStamped({ site, listId: opts.listId, itemId: row.id, serverUrl: row.serverUrl, comment, words: note, major: command.major, publishes: readerFacing });
+    if (!cin.ok && (cin.late !== undefined || !/not checked out/i.test(spErrorText(cin.status)))) {
+      return failIn("Check-in was refused", cin.status, true, cin.late);
     }
 
     bracket.took = false; // checked in: nothing left to give back
@@ -791,25 +805,15 @@ export function openLifecycleCommand(opts: LifecycleRunOpts): void {
     // UI's own road (VULI _ModerationStatus = 0). Draft-bound
     // transitions (submit for review/approval) must NOT publish — a
     // published draft would undo the moderation wall mid-circulation.
-    const READER_FACING = READER_FACING_STAGES;
-    let pubRefused: string | null = null;
-    if (READER_FACING.has(command.to)) {
-      const mod = await fetchListModeration(site, opts.listId);
-      const moderated =
-        mod.ok &&
-        ((mod.data ?? {}) as { EnableModeration?: unknown }).EnableModeration === true;
-      if (moderated) {
-        status.textContent = "Publishing (content approval)…";
-        // the step's comment rides onto the published version
-        const pub = await timed(publishReaderFacing(site, opts.listId, row.id, row.serverUrl, comment), "The publish");
-        if (!pub.ok) {
-          // SharePoint's reason is KEPT and shown, with a way to try
-          // again (issue 3, 2026-12-21: the reason was thrown away and
-          // the step could not be retried)
-          pubRefused = pub.status;
-          warnings.push(NOT_PUBLISHED_WORDS);
-        }
-      }
+    let pub: PublishResult | null = null;
+    if (readerFacing) {
+      status.textContent = "Publishing (content approval)…";
+      // the step's comment rides onto the published version
+      pub = await publishForReaders({ site, listId: opts.listId, itemId: row.id, serverUrl: row.serverUrl, comment });
+      // SharePoint's reason is KEPT and shown, with a way to try again
+      // (issue 3, 2026-12-21: the reason was thrown away and the step
+      // could not be retried)
+      if (pub.words !== "") warnings.push(pub.words);
     }
 
     if (releasing && gr !== undefined) {
@@ -841,7 +845,7 @@ export function openLifecycleCommand(opts: LifecycleRunOpts): void {
       status.textContent = `${command.key === "approve" ? "Approved" : "Done"}. ${warnings.join(" ")}`;
       status.classList.add("app-docs-addstatus-warn");
       if (againBtn !== null) status.insertAdjacentElement("afterend", againBtn);
-      if (pubRefused !== null) status.insertAdjacentElement("afterend", publishAgainBlock({ site, listId: opts.listId, itemId: row.id, serverUrl: row.serverUrl, comment }, pubRefused, opts.onDone));
+      if (pub !== null && pub.words !== "") status.insertAdjacentElement("afterend", publishAgainBlock({ site, listId: opts.listId, itemId: row.id, serverUrl: row.serverUrl, comment }, pub.reason, opts.onDone));
       warnState();
       attachOffered();
       opts.onDone();
@@ -885,20 +889,18 @@ export function openLifecycleCommand(opts: LifecycleRunOpts): void {
 // ---- Cancel revision ---------------------------------------------------
 // Abandoning a revision AFTER circulation began: minor drafts are
 // checked in and cannot be un-published by a discard, so the last
-// approved MAJOR (N.0) is restored instead — content and status
+// version READERS WERE GIVEN is restored instead — content and status
 // together, with the abandoned drafts left in history where an audit
-// can read them (Ben, 2026-08-04).
+// can read them (Ben, 2026-08-04). Which one that is, is
+// cancelRevisionModel.ts: until 2026-12-31 it was the highest X.0,
+// approved or not.
 
 export interface CancelRevisionOpts {
   site: string;
   listId: string;
   row: DocRow;
+  asked: OfferedDoc;
   host: HTMLElement;
-  /** The holder's check-out (if the acting user's) is discarded first. */
-  heldByMe: boolean;
-  /** Who else holds it checked out ("" = nobody) — the restore cannot
-   *  proceed under someone else's check-out. */
-  heldByOther?: string;
   /** 5G3: grants die with the cycle they were granted for. The restore
    *  itself reverts the Revision editors column (the approved major
    *  predates the grant); memberships/ledger release afterwards. */
@@ -907,7 +909,7 @@ export interface CancelRevisionOpts {
 }
 
 export function openCancelRevision(opts: CancelRevisionOpts): void {
-  const { site, row } = opts;
+  const { site, row, asked } = opts;
   let running = false;
 
   const dlg = openDialog({
@@ -918,90 +920,125 @@ export function openCancelRevision(opts: CancelRevisionOpts): void {
       { label: "Cancel revision", kind: "danger", onClick: () => void run() },
     ],
   });
-  dlg.body.appendChild(
-    el(
-      "div",
-      "app-field-hint",
-      "Restores the last approved version — content and status together. The abandoned " +
-        "drafts stay in the version history."
-    )
-  );
+  const goBtn = dlg.root.querySelector(".ltk-btn-danger") as HTMLButtonElement;
+  const keepBtn = dlg.root.querySelector(".ltk-btn-secondary") as HTMLButtonElement;
+  goBtn.disabled = true;
+  const what = el("div", "app-field-hint", "Finding the last version readers were given…");
   const status = el("div", "app-docs-addstatus");
-  dlg.body.appendChild(status);
+  dlg.body.append(what, status);
 
-  const fail = (what: string, why: string) => {
-    status.textContent = `${what}: ${spErrorText(why).slice(0, 300)}`;
+  /** Nothing left to cancel, or to keep revising. */
+  const over = () => {
+    keepBtn.textContent = "Close";
+    goBtn.style.display = "none";
+    running = false;
+  };
+  const stop = (words: string, last = true) => {
+    status.textContent = words;
     status.classList.add("app-docs-addstatus-warn");
     running = false;
+    goBtn.disabled = false;
+    if (last) {
+      over();
+      asked.refresh();
+    }
+  };
+
+  /** The versions as SharePoint has them, and what a cancel does. */
+  const plan = async (held: boolean): Promise<{ plan: CancelPlan; why: string }> => {
+    const none = { kind: "none" } as const;
+    const [approval, read] = await Promise.all([contentApproval(site, opts.listId), versionStates(site, opts.listId, row.id, asked.statusInternal)]);
+    if (approval.on === null) return { plan: none, why: approval.why };
+    if (read.error !== "") return { plan: none, why: read.error };
+    const versions: VersionState[] = read.versions.map((v) => ({ label: v.label, current: v.current, modStatus: v.modStatus, stage: v.term === null ? null : asked.stageOfTerm(v.term.id, v.term.label) }));
+    // the present version's status is known from the document itself,
+    // unless what is read is the person's own check-out
+    const now = versions.find((v) => v.current);
+    if (!held && now !== undefined && now.stage === null) {
+      const { live, why } = await readLive(asked);
+      if (live === null) return { plan: none, why };
+      now.stage = live.stage;
+    }
+    return { plan: cancelPlan(versions, approval.on, held), why: "" };
+  };
+  let shown: CancelPlan | null = null;
+  const look = async () => {
+    const p = await plan(asked.offered.held);
+    if (!dlg.root.isConnected) return;
+    if (p.why !== "") {
+      what.textContent = "The document's versions could not be read, so nothing can be brought back yet. Close this and try again in a moment.";
+      return;
+    }
+    shown = p.plan;
+    what.textContent = planWords(p.plan, asked.offered.held);
+    goBtn.disabled = p.plan.kind === "none" || (p.plan.kind === "nothing" && !asked.offered.held);
+  };
+  void look().catch(() => {
+    what.textContent = "The document's versions could not be read. Close this and try again in a moment.";
+  });
+
+  const bracket = newBracket(site, row.serverUrl);
+  const failIn = async (step: string, why: string, inBracket = true, late?: Timed["late"] | "notLanded" | "unsure") => {
+    status.textContent = "Putting it back as it was…";
+    stop(await refused(bracket, step, why, inBracket, late), bracket.unsure);
   };
 
   const run = async () => {
-    if (running) return;
+    if (running || shown === null || goBtn.disabled) return;
+    const said = shown;
     running = true;
+    goBtn.disabled = true;
     status.classList.remove("app-docs-addstatus-warn");
 
-    if ((opts.heldByOther ?? "") !== "") {
-      return fail("Checked out elsewhere", `${opts.heldByOther} holds this document checked out — the revision can be cancelled once it is checked in or discarded.`);
+    status.textContent = "Looking at the document as it is now…";
+    const still = await stillAsOffered(asked);
+    if (!still.ok) return stop(still.words, still.words !== NOT_READ_WORDS);
+    const live = still.live;
+    if (live.holder !== "" && live.held !== true) {
+      return stop(`${live.holder} holds this document checked out. The revision can be cancelled once it is checked in or discarded.`);
     }
-    if (opts.heldByMe) {
+    // taken since this was opened: what they are doing in it is not said
+    // above, and would be lost
+    if (live.held === true && !asked.offered.held) return stop("You have checked this document out since you opened this. Check it in or discard the check-out first, then open this again.");
+    if (live.held === true) {
       status.textContent = "Discarding your check-out…";
       const undo = await timed(undoCheckOut(site, row.serverUrl), "Discard");
       if (!undo.ok && !/not checked out/i.test(spErrorText(undo.status))) {
-        return fail("Could not discard the check-out", undo.status);
+        const now = undo.late === true ? (await readLive(asked)).live : null;
+        if (now === null || now.held !== false) return stop(undo.late === true ? "SharePoint did not answer in time. Your check-out may still be there: open the document again and look." : `Your check-out could not be discarded: ${spErrorText(undo.status).slice(0, 300)}`, undo.late === true);
       }
     }
 
-    status.textContent = "Finding the last approved version…";
-    const vers = await timed(fetchFileVersions(site, row.serverUrl), "The version read");
-    const rows = Array.isArray((vers.data as { value?: unknown[] })?.value)
-      ? ((vers.data as { value: unknown[] }).value as Record<string, unknown>[])
-      : [];
-    const majors = rows
-      .map((v) => String(v.VersionLabel ?? ""))
-      .filter((l) => /^\d+\.0$/.test(l))
-      .sort((a, b) => Number(b.split(".")[0]) - Number(a.split(".")[0]));
-    if (majors.length === 0) {
-      return fail(
-        "Nothing to restore",
-        "This document has no approved (major) version in its history."
-      );
-    }
+    // read again: only now is what the person held out of the way
+    status.textContent = "Finding the last version readers were given…";
+    const p = await plan(false);
+    const undone = live.held === true ? " Your check-out was discarded." : "";
+    if (p.why !== "") return stop(`The document's versions could not be read, so nothing was brought back.${undone} Close this and try again.`);
+    if (p.plan.kind === "none") return stop(`${planWords(p.plan, false)}${undone}`);
+    if (p.plan.kind === "restore" && (said.kind !== "restore" || said.label !== p.plan.label)) return stop(`This document has changed since you opened this, so nothing was brought back.${undone} Close this and open it again.`);
 
-    // SharePoint restores a version only on a CHECKED-OUT file (residual
-    // issue 2, 2026-10-20: "You must first check out this document") —
-    // the bracket every other write uses: check out → restore → check in
-    // as a major → publish where content approval is on
-    status.textContent = "Checking out…";
-    const out = await timed(checkOutFile(site, row.serverUrl), "Check-out");
-    if (!out.ok && !/already checked out/i.test(spErrorText(out.status))) {
-      return fail("Could not check out for the restore", out.status);
-    }
-    status.textContent = `Restoring version ${majors[0]}…`;
-    const restored = await timed(
-      restoreFileVersion(site, row.serverUrl, majors[0]),
-      "The restore"
-    );
-    if (!restored.ok) {
-      await undoCheckOut(site, row.serverUrl).catch(() => undefined);
-      return fail("The restore was refused", restored.status);
-    }
-    status.textContent = "Checking in…";
-    const cin = await timed(
+    let pub: PublishResult = { words: "", reason: "" };
+    const target = p.plan.label;
+    const comment = `Revision cancelled — restored v${target}`;
+    if (p.plan.kind === "restore") {
+      // SharePoint restores a version only on a CHECKED-OUT file (residual
+      // issue 2, 2026-10-20: "You must first check out this document") —
+      // the bracket every other write uses: check out → restore → check in
+      // as a major → publish where content approval is on
+      status.textContent = "Checking out…";
+      const out = await takeCheckOut(bracket, { ask: asked, held: false, idle: () => !running && dlg.root.isConnected, say: (w) => (status.textContent = w), refresh: asked.refresh });
+      if (!out.ok) return failIn("Could not check out for the restore", out.why, false, out.late);
+      status.textContent = `Restoring version ${target}…`;
+      const restored = await timed(restoreFileVersion(site, row.serverUrl, target), "The restore");
+      if (!restored.ok) return failIn("The restore was refused", restored.status, true, restored.late);
+      status.textContent = "Checking in…";
       // the restore brought the old number back with the old content:
       // the version it becomes is a new one, and is stamped as such
-      checkInStamped({ site, listId: opts.listId, itemId: row.id, serverUrl: row.serverUrl, comment: `Revision cancelled — restored v${majors[0]}`, words: "", major: true }),
-      "Check-in"
-    );
-    if (!cin.ok) return fail("Restored, but the check-in was refused", cin.status);
-    const mod = await fetchListModeration(site, opts.listId);
-    if (mod.ok && ((mod.data ?? {}) as { EnableModeration?: unknown }).EnableModeration === true) {
+      const cin = await checkInStamped({ site, listId: opts.listId, itemId: row.id, serverUrl: row.serverUrl, comment, words: "", major: true });
+      if (!cin.ok) return failIn("The check-in was refused", cin.status, true, cin.late);
+      bracket.took = false;
       status.textContent = "Publishing (content approval)…";
-      const pub = await timed(publishReaderFacing(site, opts.listId, row.id, row.serverUrl, `Revision cancelled — restored v${majors[0]}`), "The publish");
-      if (!pub.ok) {
-        status.textContent = `Restored. ${NOT_PUBLISHED_WORDS}`;
-        status.classList.add("app-docs-addstatus-warn");
-        status.insertAdjacentElement("afterend", publishAgainBlock({ site, listId: opts.listId, itemId: row.id, serverUrl: row.serverUrl, comment: `Revision cancelled — restored v${majors[0]}` }, pub.status, opts.onDone));
-      }
+      pub = await publishForReaders({ site, listId: opts.listId, itemId: row.id, serverUrl: row.serverUrl, comment });
     }
 
     // the cycle is over: reviewers let in for it are let out
@@ -1013,28 +1050,28 @@ export function openCancelRevision(opts: CancelRevisionOpts): void {
     }
     // the restore reverted the grant COLUMN (the approved major
     // predates it); memberships and ledger entries release here
+    let warn = "";
     if (opts.grantRelease !== undefined && opts.grantRelease.emails.length > 0) {
       status.textContent = "Releasing editor access…";
       try {
         const { releaseGrants } = await import("./accessRequests");
-        const warn = await releaseGrants(row.uniqueId, opts.grantRelease.emails);
-        if (warn !== "") {
-          status.textContent = `Revision cancelled. ${warn}`;
-          status.classList.add("app-docs-addstatus-warn");
-          // done — nothing left to cancel or keep revising
-          const keepBtn = dlg.root.querySelector(".ltk-btn-secondary") as HTMLButtonElement | null;
-          if (keepBtn !== null) keepBtn.textContent = "Close";
-          const goBtn2 = dlg.root.querySelector(".ltk-btn-danger") as HTMLButtonElement | null;
-          if (goBtn2 !== null) goBtn2.style.display = "none";
-          running = false;
-          opts.onDone();
-          return;
-        }
+        warn = await releaseGrants(row.uniqueId, opts.grantRelease.emails);
       } catch {
         /* the orphaned-editors health check is the net */
       }
     }
 
+    // what is left to know keeps the dialog open: until 2026-12-31 it
+    // closed over its own "not published" warning
+    if (pub.words !== "" || warn !== "") {
+      status.textContent = [`Version ${target} is restored.`, pub.words, warn].filter((x) => x !== "").join(" ");
+      status.classList.add("app-docs-addstatus-warn");
+      if (pub.words !== "") status.insertAdjacentElement("afterend", publishAgainBlock({ site, listId: opts.listId, itemId: row.id, serverUrl: row.serverUrl, comment }, pub.reason, opts.onDone));
+      what.style.display = "none";
+      over();
+      opts.onDone();
+      return;
+    }
     dlg.close();
     opts.onDone();
   };
@@ -1061,6 +1098,7 @@ export interface MarkReviewedOpts {
   site: string;
   listId: string;
   row: DocRow;
+  asked: OfferedDoc;
   /** The next-review-date column's internal name. */
   reviewInternal: string;
   /** The full date bundle — effective refreshes at review too. */
@@ -1118,12 +1156,23 @@ export function openMarkReviewed(opts: MarkReviewedOpts): void {
   sync();
 
   const bracket = newBracket(site, row.serverUrl);
-  const failIn = async (what: string, why: string, inBracket = true) => {
+  /** Nothing more can be done from this dialog. */
+  const over = () => {
+    const closeBtn = dlg.root.querySelector(".ltk-btn-secondary") as HTMLButtonElement | null;
+    if (closeBtn !== null) closeBtn.textContent = "Close";
+    goBtn.style.display = "none";
+    running = false;
+  };
+  const failIn = async (what: string, why: string, inBracket = true, late?: Timed["late"] | "notLanded" | "unsure") => {
     status.textContent = "Putting it back as it was…";
-    status.textContent = await refused(bracket, what, why, inBracket);
+    status.textContent = await refused(bracket, what, why, inBracket, late);
     status.classList.add("app-docs-addstatus-warn");
     running = false;
     sync();
+    if (bracket.unsure) {
+      over();
+      opts.asked.refresh();
+    }
   };
 
   const run = async () => {
@@ -1132,16 +1181,25 @@ export function openMarkReviewed(opts: MarkReviewedOpts): void {
     sync();
     status.classList.remove("app-docs-addstatus-warn");
 
+    status.textContent = "Looking at the document as it is now…";
+    const still = await stillAsOffered(opts.asked);
+    if (!still.ok) {
+      status.textContent = still.words;
+      status.classList.add("app-docs-addstatus-warn");
+      running = false;
+      sync();
+      if (still.words !== NOT_READ_WORDS) over();
+      return;
+    }
+
     status.textContent = "Reading the site's date format…";
     const regional = await timed(fetchRegionalSettings(site), "The regional settings read");
+    if (!regional.ok) return failIn("The site's date format could not be read", regional.status, false);
     const localeId = Number(((regional.data ?? {}) as { LocaleId?: unknown }).LocaleId ?? 0) || 1033;
 
     status.textContent = "Taking the check-out…";
-    const out = await timed(checkOutFile(site, row.serverUrl), "Check-out");
-    if (!out.ok && !/checked out/i.test(spErrorText(out.status))) {
-      return failIn("Could not check out", out.status, false);
-    }
-    bracket.took = out.ok;
+    const out = await takeCheckOut(bracket, { ask: opts.asked, held: still.live.held, idle: () => !running && dlg.root.isConnected, say: (w) => (status.textContent = w), refresh: opts.asked.refresh });
+    if (!out.ok) return failIn("Could not check out", out.why, false, out.late);
 
     status.textContent = "Setting the review dates…";
     const stamps: { FieldName: string; FieldValue: string }[] = [
@@ -1164,38 +1222,35 @@ export function openMarkReviewed(opts: MarkReviewedOpts): void {
     if (!res.ok || errs.length > 0) {
       return failIn(
         "The date write was refused",
-        errs.map((e) => `${e.field}: ${e.message}`).join("; ") || res.status
+        errs.map((e) => `${e.field}: ${e.message}`).join("; ") || res.status,
+        true,
+        res.late
       );
     }
 
     status.textContent = "Checking in…";
     const extra = note.value.trim();
     const comment = extra !== "" ? `Periodic review — no changes — ${extra}` : "Periodic review — no changes";
-    const cin = await timed(checkInStamped({ site, listId: opts.listId, itemId: row.id, serverUrl: row.serverUrl, comment, words: extra, major: false, publishes: true }), "Check-in");
-    if (!cin.ok && !/not checked out/i.test(spErrorText(cin.status))) {
-      return failIn("Check-in was refused", cin.status);
+    const publishes = READER_FACING_STAGES.has(still.live.stage);
+    const cin = await checkInStamped({ site, listId: opts.listId, itemId: row.id, serverUrl: row.serverUrl, comment, words: extra, major: false, publishes });
+    if (!cin.ok && (cin.late !== undefined || !/not checked out/i.test(spErrorText(cin.status)))) {
+      return failIn("Check-in was refused", cin.status, true, cin.late);
     }
     bracket.took = false;
 
     // CA1: Mark reviewed only exists on an APPROVED document, so its
-    // minor check-in must publish on a moderated library — otherwise
+    // check-in must publish on a moderated library — otherwise
     // the review stamp sits PENDING behind an approval wall nobody
     // meant to raise (same rule as the quick property edit).
-    const mod = await timed(fetchListModeration(site, opts.listId), "The moderation read");
-    const moderated =
-      mod.ok && ((mod.data ?? {}) as { EnableModeration?: unknown }).EnableModeration === true;
-    if (moderated) {
+    if (publishes) {
       status.textContent = "Publishing (content approval)…";
-      const pub = await timed(publishReaderFacing(site, opts.listId, row.id, row.serverUrl, comment), "The publish");
-      if (!pub.ok) {
+      const pub = await publishForReaders({ site, listId: opts.listId, itemId: row.id, serverUrl: row.serverUrl, comment });
+      if (pub.words !== "") {
         // the review LANDED — pending is a warning, kept readable
-        status.textContent = `Reviewed. ${NOT_PUBLISHED_WORDS}`;
+        status.textContent = `Reviewed. ${pub.words}`;
         status.classList.add("app-docs-addstatus-warn");
-        status.insertAdjacentElement("afterend", publishAgainBlock({ site, listId: opts.listId, itemId: row.id, serverUrl: row.serverUrl, comment }, pub.status, opts.onDone));
-        const closeBtn = dlg.root.querySelector(".ltk-btn-secondary") as HTMLButtonElement | null;
-        if (closeBtn !== null) closeBtn.textContent = "Close";
-        goBtn.style.display = "none";
-        running = false;
+        status.insertAdjacentElement("afterend", publishAgainBlock({ site, listId: opts.listId, itemId: row.id, serverUrl: row.serverUrl, comment }, pub.reason, opts.onDone));
+        over();
         opts.onDone();
         return;
       }

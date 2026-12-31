@@ -14,7 +14,9 @@
 // write is a re-request, not corruption.
 
 import { isSelf } from "../identity";
-import { newBracket, refused } from "./bracket";
+import { newBracket, refused, takeCheckOut } from "./bracket";
+import { timed as timedSp } from "./late";
+import { unmailedIn, unmailedWords } from "./unmailed";
 import { el } from "../../../shared/ui/dom";
 import { openDialog } from "../../../shared/ui/dialog";
 import { Ben_ltkdoclibrariesService } from "../generated/services/Ben_ltkdoclibrariesService";
@@ -315,20 +317,12 @@ export async function releaseGrants(uniqueId: string, emails: string[]): Promise
         "remove them from the site group in SharePoint, or Access diagnostics will flag the drift.";
 }
 
-/** A tiny timeout wrapper matching lifecycleCmds' — a grant step that
- *  hangs must become a visible failure, not a stuck dialog. */
-type Sp = { ok: boolean; status: string; data: unknown };
-const timedSp = async (p: Promise<Sp>, what: string): Promise<Sp> => {
-  let clock = 0;
-  const timeout = new Promise<Sp>((resolve) => {
-    clock = window.setTimeout(
-      () => resolve({ ok: false, status: `${what} did not answer within 25 seconds`, data: null }),
-      25_000
-    );
-  });
-  const r = await Promise.race([p, timeout]);
-  window.clearTimeout(clock);
-  return r;
+/** The document, for a look at who holds it. */
+const holderAsk = (site: string, row: DocRow) => ({ ask: { site, listId: row.listId, itemId: row.id, statusInternal: "", stageOfTerm: () => "" as const }, held: null, shownFree: (row.checkoutName ?? "") === "" });
+/** Why the Revision editors column cannot be written whole; "" = it can. */
+const cannotWrite = (row: DocRow, internal: string): string => {
+  const bare = unmailedIn(row.values, internal);
+  return bare.length === 0 ? "" : unmailedWords("Revision editors", bare);
 };
 
 const claimsFor = (emails: string[]): string =>
@@ -401,12 +395,15 @@ export function openApproveRequest(opts: ApproveRequestOpts): void {
     goBtn.disabled = false;
   };
   const bracket = newBracket(site, row.serverUrl);
-  const failIn = async (what: string, why: string, inBracket = true) => {
+  const failIn = async (what: string, why: string, inBracket = true, late?: true | "notLanded" | "unsure") => {
     status.textContent = "Putting it back as it was…";
-    status.textContent = await refused(bracket, what, why, inBracket);
+    status.textContent = await refused(bracket, what, why, inBracket, late);
     status.classList.add("app-docs-addstatus-warn");
     running = false;
     goBtn.disabled = false;
+    if (!bracket.unsure) return;
+    doneState();
+    opts.onDone();
   };
 
   const go = async () => {
@@ -441,12 +438,11 @@ export function openApproveRequest(opts: ApproveRequestOpts): void {
       );
     }
 
+    const cannot = cannotWrite(row, opts.revEditorsInternal);
+    if (cannot !== "") return fail("Nothing was changed", cannot);
     status.textContent = "Taking the check-out…";
-    const out = await timedSp(checkOutFile(site, row.serverUrl), "Check-out");
-    if (!out.ok && !/checked out/i.test(spErrorText(out.status))) {
-      return failIn("Could not check out", out.status, false);
-    }
-    bracket.took = out.ok;
+    const out = await takeCheckOut(bracket, { ...holderAsk(site, row), idle: () => !running && dlg.root.isConnected, say: (w) => (status.textContent = w) });
+    if (!out.ok) return failIn("Could not check out", out.why, false, out.late);
 
     status.textContent = "Writing the grant…";
     const everyone = [
@@ -469,13 +465,14 @@ export function openApproveRequest(opts: ApproveRequestOpts): void {
     if (!wrote.ok || errs.length > 0) {
       return failIn(
         "The grant write was refused",
-        errs.map((e) => `${e.field}: ${e.message}`).join("; ") || wrote.status
+        errs.map((e) => `${e.field}: ${e.message}`).join("; ") || wrote.status,
+        true,
+        wrote.late
       );
     }
 
     status.textContent = "Checking in…";
-    const cin = await timedSp(
-      checkInStamped({
+    const cin = await checkInStamped({
         site,
         listId: row.listId,
         itemId: row.id,
@@ -484,11 +481,9 @@ export function openApproveRequest(opts: ApproveRequestOpts): void {
         // the reason is about the access, not about this version
         words: "",
         major: false,
-      }),
-      "Check-in"
-    );
-    if (!cin.ok && !/not checked out/i.test(spErrorText(cin.status))) {
-      return failIn("Check-in was refused", cin.status);
+      });
+    if (!cin.ok && (cin.late !== undefined || !/not checked out/i.test(spErrorText(cin.status)))) {
+      return failIn("Check-in was refused", cin.status, true, cin.late);
     }
     bracket.took = false;
 
@@ -592,10 +587,10 @@ export async function endOwnGrant(opts: {
   const { site, row } = opts;
   const me = opts.myEmail.trim().toLowerCase();
   const rest = opts.current.filter((e) => !isSelf(e, me));
-  const out = await timedSp(checkOutFile(site, row.serverUrl), "Check-out");
-  if (!out.ok && !/checked out/i.test(spErrorText(out.status))) {
-    return `Your edit access was not ended (check-out refused: ${spErrorText(out.status).slice(0, 160)}) — the owner can Revoke it.`;
-  }
+  const cannot = cannotWrite(row, opts.revEditorsInternal);
+  if (cannot !== "") return `Your edit access was not ended. ${cannot}`;
+  const out = await takeCheckOut(newBracket(site, row.serverUrl), holderAsk(site, row));
+  if (!out.ok) return `Your edit access was not ended (check-out refused: ${spErrorText(out.why).slice(0, 260)}) — the owner can Revoke it.`;
   const wrote = await timedSp(
     validateUpdateListItem(
       site,
@@ -617,8 +612,7 @@ export async function endOwnGrant(opts: {
       errs.map((e) => `${e.field}: ${e.message}`).join("; ") || spErrorText(wrote.status).slice(0, 160)
     }) — the owner can Revoke it.`;
   }
-  const cin = await timedSp(
-    checkInStamped({
+  const cin = await checkInStamped({
       site,
       listId: row.listId,
       itemId: row.id,
@@ -626,10 +620,8 @@ export async function endOwnGrant(opts: {
       comment: opts.comment ?? `Edit access ended — check-out discarded by ${opts.myName}`,
       words: "",
       major: false,
-    }),
-    "Check-in"
-  );
-  if (!cin.ok && !/not checked out/i.test(spErrorText(cin.status))) {
+    });
+  if (!cin.ok && (cin.late !== undefined || !/not checked out/i.test(spErrorText(cin.status)))) {
     return `Your edit access record was cleared but the check-in was refused: ${spErrorText(cin.status).slice(0, 160)}.`;
   }
   return releaseGrants(row.uniqueId, [opts.myEmail]).catch(
@@ -675,11 +667,17 @@ export function openRevokeAccess(opts: RevokeAccessOpts): void {
   const status = el("div", "app-docs-addstatus");
   dlg.body.appendChild(status);
   const bracket = newBracket(site, row.serverUrl);
-  const failIn = async (what: string, why: string, inBracket = true) => {
+  const failIn = async (what: string, why: string, inBracket = true, late?: true | "notLanded" | "unsure") => {
     status.textContent = "Putting it back as it was…";
-    status.textContent = await refused(bracket, what, why, inBracket);
+    status.textContent = await refused(bracket, what, why, inBracket, late);
     status.classList.add("app-docs-addstatus-warn");
     running = false;
+    if (!bracket.unsure) return;
+    const closeBtn = dlg.root.querySelector(".ltk-btn-secondary") as HTMLButtonElement | null;
+    if (closeBtn !== null) closeBtn.textContent = "Close";
+    const revokeBtn = dlg.root.querySelector(".ltk-btn-danger") as HTMLButtonElement | null;
+    if (revokeBtn !== null) revokeBtn.style.display = "none";
+    opts.onDone();
   };
 
   const go = async () => {
@@ -687,12 +685,17 @@ export function openRevokeAccess(opts: RevokeAccessOpts): void {
     running = true;
     status.classList.remove("app-docs-addstatus-warn");
 
-    status.textContent = "Taking the check-out…";
-    const out = await timedSp(checkOutFile(site, row.serverUrl), "Check-out");
-    if (!out.ok && !/checked out/i.test(spErrorText(out.status))) {
-      return failIn("Could not check out", out.status, false);
+    // everybody's access ended: nobody is left in the list to lose
+    const cannot = opts.remaining.length > 0 ? cannotWrite(row, opts.revEditorsInternal) : "";
+    if (cannot !== "") {
+      status.textContent = `Nothing was changed. ${cannot}`;
+      status.classList.add("app-docs-addstatus-warn");
+      running = false;
+      return;
     }
-    bracket.took = out.ok;
+    status.textContent = "Taking the check-out…";
+    const out = await takeCheckOut(bracket, { ...holderAsk(site, row), idle: () => !running && dlg.root.isConnected, say: (w) => (status.textContent = w) });
+    if (!out.ok) return failIn("Could not check out", out.why, false, out.late);
     status.textContent = "Clearing the grant…";
     const wrote = await timedSp(
       validateUpdateListItem(
@@ -713,16 +716,15 @@ export function openRevokeAccess(opts: RevokeAccessOpts): void {
     if (!wrote.ok || errs.length > 0) {
       return failIn(
         "The clear was refused",
-        errs.map((e) => `${e.field}: ${e.message}`).join("; ") || wrote.status
+        errs.map((e) => `${e.field}: ${e.message}`).join("; ") || wrote.status,
+        true,
+        wrote.late
       );
     }
     status.textContent = "Checking in…";
-    const cin = await timedSp(
-      checkInStamped({ site, listId: row.listId, itemId: row.id, serverUrl: row.serverUrl, comment: `Edit access revoked by ${opts.actorName}`, words: "", major: false }),
-      "Check-in"
-    );
-    if (!cin.ok && !/not checked out/i.test(spErrorText(cin.status))) {
-      return failIn("Check-in was refused", cin.status);
+    const cin = await checkInStamped({ site, listId: row.listId, itemId: row.id, serverUrl: row.serverUrl, comment: `Edit access revoked by ${opts.actorName}`, words: "", major: false });
+    if (!cin.ok && (cin.late !== undefined || !/not checked out/i.test(spErrorText(cin.status)))) {
+      return failIn("Check-in was refused", cin.status, true, cin.late);
     }
     bracket.took = false;
     status.textContent = "Releasing editor access…";

@@ -52,7 +52,10 @@ vi.mock("../docs/publish", () => ({
 }));
 vi.mock("../docs/versionStamp", () => ({
   notStampedWords: (w: string) => w,
+  UNSURE_CHECK_IN: "could not tell",
+  contentApproval: async () => (h.refuse.has("approval") ? { on: null, why: "429" } : { on: true, why: "" }),
   checkInStamped: async (o: { serverUrl: string; words: string; comment: string }) => {
+    if (h.refuse.has("lost")) return { ...no("could not tell"), stamp: "", late: "unsure" };
     if (!can("in")) return { ...no("check-in refused"), stamp: "" };
     const f = at(o.serverUrl)!;
     if (!h.refuse.has("version")) f.label = `${Math.floor(Number(f.label)) + 1}.0`;
@@ -365,6 +368,24 @@ describe("to the owner and out", () => {
     const { settlePublish } = await run();
     expect(await settlePublish(row(sent.rowId), CON)).toMatchObject({ ok: true, label: "4.0" });
     expect([live.label, live.pending]).toEqual(["4.0", false]);
+  });
+  it("SharePoint does not say whether versions wait for approval: never called published", async () => {
+    const { sent, live } = await toOwner();
+    h.refuse.add("publish");
+    await accept(sent);
+    h.refuse = new Set(["approval"]);
+    const { settlePublish } = await run();
+    expect(await settlePublish(row(sent.rowId), CON)).toMatchObject({ ok: false, label: "4.0" });
+    expect([row(sent.rowId).status, live.pending]).toEqual(["failed", true]);
+  });
+  it("a check-in that gave no answer is not undone, and the document decides afterwards", async () => {
+    const { sent } = await toOwner();
+    h.refuse.add("lost");
+    h.calls = [];
+    const r = await accept(sent);
+    expect(r).toMatchObject({ ok: false, label: "" });
+    expect(h.calls).not.toContain("undo");
+    expect(row(sent.rowId).status).toBe("failed");
   });
   it("a check-in that made no version is never called published", async () => {
     const { sent, live } = await toOwner();

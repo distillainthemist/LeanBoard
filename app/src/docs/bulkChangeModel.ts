@@ -129,6 +129,8 @@ export interface BulkDoc {
   /** "standard" documents have a lifecycle; "working" ones do not. */
   libType: string;
   stage: LifecycleStage | "";
+  /** The version it was at when it was read ("" = not known). */
+  version: string;
   /** Who holds the check-out ("" = nobody), and whether it is me. */
   checkedOutTo: string;
   checkedOutToMe: boolean;
@@ -192,6 +194,9 @@ const CIRCULATION: Partial<Record<LifecycleStage, string>> = {
   inOwnerApproval: "awaiting owner approval",
 };
 const READER_FACING = new Set<LifecycleStage | "">(["approved", "superseded", "obsolete"]);
+/** Is a change published? A record lands published, so its change is
+ *  too; a standard only at a reader-facing stage. */
+export const facesReaders = (libType: string, stage: LifecycleStage | ""): boolean => libType === "record" || (libType === "standard" && READER_FACING.has(stage));
 
 export const DRAFT_NOTE = "Being revised or not yet approved: this change is part of the draft, and is lost if the revision is cancelled.";
 
@@ -238,7 +243,7 @@ export function planDoc(doc: BulkDoc, changes: BulkChange[], ctx: PlanContext): 
   if (review !== null && review.due) notes.push("Its new review date is already past: it becomes due for review at once.");
   // a record lands published, so its change is published too (issue
   // review 2026-12-24, issue 8); a standard only at a reader-facing stage
-  return { doc, state: "change", reason: "", notes, writes, review, readerFacing: doc.libType === "record" || (doc.libType === "standard" && READER_FACING.has(doc.stage)) };
+  return { doc, state: "change", reason: "", notes, writes, review, readerFacing: facesReaders(doc.libType, doc.stage) };
 }
 
 // ---- words ---------------------------------------------------------------------

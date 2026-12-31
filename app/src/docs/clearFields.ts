@@ -42,3 +42,22 @@ export function clearedFields(fields: FieldAtSave[]): AddFieldValue[] {
     .filter((f) => f.empty && f.hadValue && f.seenFilled && !f.required && f.managed !== true)
     .map((f) => ({ internal: f.internal, kind: f.kind, clear: true, ...(f.multi === true ? { multi: true } : {}) }));
 }
+
+/** Did the person change this field since the form opened? A save writes
+ *  only those (Ben, 2026-12-31, "Fix the 35"): it wrote every field as
+ *  it was when the form opened, and so took back what somebody else had
+ *  changed meanwhile. */
+export function touchedField(read: AddFieldValue, initial: { text?: string; people?: { email: string }[]; term?: { termId: string }; terms?: { termId: string }[] } | undefined): boolean {
+  const ids = (list: { termId?: string }[]): string => list.map((t) => (t.termId ?? "").trim().toLowerCase()).filter((x) => x !== "").sort().join(";");
+  if (read.kind === "person") {
+    const mails = (list: { email: string }[] | undefined): string => (list ?? []).map((p) => p.email.trim().toLowerCase()).filter((x) => x !== "").sort().join(";");
+    return mails(read.people) !== mails(initial?.people);
+  }
+  if (read.kind === "taxonomy") {
+    const now = read.multi === true && read.terms !== undefined ? read.terms : [{ termId: read.termId ?? "" }];
+    const was = initial?.terms !== undefined && read.multi === true ? initial.terms : initial?.term !== undefined ? [initial.term] : [];
+    return ids(now) !== ids(was);
+  }
+  const text = (v: string | undefined): string => (v ?? "").replace(/\r\n?/g, "\n").trim();
+  return text(read.text) !== text(initial?.text);
+}

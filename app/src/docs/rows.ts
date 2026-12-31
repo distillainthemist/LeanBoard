@@ -477,6 +477,14 @@ export function parseRenderPage(raw: unknown, listId: string): RenderPage {
           // and the app compares with the SIGN-IN name (identity.ts)
           .map((s) => asMine(s));
         if (emails.length > 0) values[`${k}#email`] = emails.join(";");
+        // …and the names that came WITHOUT an address, under
+        // "<col>#nomail": a list holding one cannot be written whole
+        // (unmailed.ts, 2026-12-31)
+        const bare = v.flatMap((e) => {
+          const o = e && typeof e === "object" ? (e as Record<string, unknown>) : {};
+          return "email" in o || "id" in o ? (asStr(o.email).trim() === "" && o.Label === undefined && o.lookupValue === undefined && asStr(o.title).trim() !== "" ? [asStr(o.title).trim()] : []) : [];
+        });
+        if (bare.length > 0) values[`${k}#nomail`] = bare.join(";");
       }
     }
     // "Modified." carries ISO when DatesInUtc is set; display otherwise
