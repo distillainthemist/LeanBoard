@@ -44,6 +44,7 @@ import {
 } from "./types";
 import { CANVAS_CSS, CANVAS_STEP } from "./styles";
 import { fitScale } from "./fit";
+import { newFieldId } from "./draft";
 
 /** What ends a press. A right press may never report its own release. */
 const RELEASES = ["mouseup", "dragend", "contextmenu"] as const;
@@ -474,10 +475,7 @@ export class CanvasEditor {
   /** Design mode: append a new text field, select it (the inspector's
    *  bridge scrolls to — and focuses — its block). */
   private addField(): void {
-    const taken = new Set(this.config.fields.map((f) => f.id));
-    let n = this.config.fields.length + 1;
-    let id = `field_${n}`;
-    while (taken.has(id)) id = `field_${++n}`;
+    const id = newFieldId();
     const field: CanvasField = {
       id,
       type: "text",

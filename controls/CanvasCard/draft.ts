@@ -9,6 +9,7 @@ import {
   CanvasFieldType,
   DEFAULT_H,
 } from "./types";
+import { newId } from "../../shared/schema/id";
 
 export interface OptDraft {
   value: string;
@@ -37,6 +38,11 @@ export interface CanvasDraft {
   cols: number;
   fields: FieldDraft[];
 }
+
+/** The id of a field being ADDED: one no field ever had. A removed field's
+ *  words stay in every document under its id, and a number or a title used
+ *  again put them under the new field's question (2026-12-31). */
+export const newFieldId = (): string => newId("f_");
 
 export function slug(label: string): string {
   return label

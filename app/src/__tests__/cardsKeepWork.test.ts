@@ -10,6 +10,7 @@ vi.mock("../runtime", () => ({ currentViewer: () => ({ objectId: "u1", name: "On
 import { FishboneEditor } from "../../../controls/Fishbone/editor";
 import { CaptureEditor } from "../../../controls/CaptureCard/editor";
 import { CanvasEditor } from "../../../controls/CanvasCard/editor";
+import { canvasFieldsEditor } from "../../../controls/CardSettings/canvasFields";
 import { CaptureColumn, CaptureRow, parseColumns, parseRows } from "../../../controls/CaptureCard/types";
 import { CaptureListEditor } from "../../../controls/CaptureList/editor";
 import type { ListEntry } from "../../../controls/CaptureList/types";
@@ -276,5 +277,35 @@ describe("rich text too long to keep", () => {
     expect(fieldTooLong("richtext", LONG)).toBe(507);
     expect(fieldTooLong("richtext", "<p>short</p>")).toBe(0);
     expect(fieldTooLong("longtext", LONG)).toBe(0);
+  });
+});
+
+describe("a field added to a Canvas's layout", () => {
+  const field = (n: number, label: string) => ({ id: `field_${n}`, type: "text" as const, label, w: 1, h: 1, hint: "", required: false, options: [], columns: [], bound: "" });
+  const values = { field_1: "a", field_3: "the removed Budget field's words", budget: "and an older one's" };
+  it("on the canvas never takes an id a kept value may have", () => {
+    const host = box();
+    let ids: string[] = [];
+    const ed = new CanvasEditor(el(host), { onChange: () => undefined, onLayoutChange: (c) => (ids = c.fields.map((f) => f.id)) });
+    ed.setConfig({ cols: 1, fields: [field(1, "Aim"), field(2, "Scope")] });
+    ed.setEnvelope({ schema: "ltk/canvas@1", meta: { title: "", updated: "" }, data: { values } });
+    ed.setDesignMode(true);
+    button(host, /Add field/).click();
+    button(host, /Add field/).click();
+    expect(new Set(ids).size).toBe(4);
+    expect(ids.filter((id) => id in values)).toEqual(["field_1"]);
+  });
+  it("in the settings neither, whatever it is then called", () => {
+    let draft: unknown = { cols: 1, fields: [{ id: "field_1", label: "Aim" }] };
+    const host = box();
+    host.appendChild(canvasFieldsEditor({ key: "canvasJSON", label: "Fields", kind: "canvasFields" }, () => draft, (v) => (draft = v), { readOnly: false, onChanged: () => undefined } as never) as never);
+    button(host, /Add field/).click();
+    const label = host.querySelectorAll(".ltk-cs-col-label")[1];
+    label.value = "Budget";
+    label.fire("input");
+    const added = (draft as { fields: { id: string; label: string }[] }).fields[1];
+    expect(added.label).toBe("Budget");
+    expect(added.id).not.toBe("");
+    expect(added.id in values).toBe(false);
   });
 });
