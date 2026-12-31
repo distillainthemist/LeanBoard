@@ -26,7 +26,7 @@ have one fix, or a rule already on record.
 | 2 | C6: a card changed from Carry to Shared: its content comes along? | DECIDED (Ben, 2026-12-31: "Bring the content along automatically"): the latest meeting's content becomes the shared content on Save, and back to Carry the next meeting starts from the shared content; the standard content is replaced; a line under the setting says so before Save. Clear cards as they are |
 | 3 | D6: granting edit access checks in a minor version of an approved document, which then reads "not published" | DECIDED (Ben, 2026-12-31: "Recognise that only the access changed, no warning"): no warning, no "Publish now", and the document may move to a new template; the version readers see changes only when one is approved |
 | 4 | S18: a Linked card's title, subtitle, prompts and Read only do nothing: made to work, or taken off its settings | DECIDED (Ben, 2026-12-31: "Make title and subtitle work, remove the other two"): a typed title and subtitle show on the tile and the opened card, the source meeting still named beside it, empty = the source's name; Prompts and Read only go (a Linked card is always read-only, so that box never put anything at risk) |
-| 5 | S17: Site cadence > Time zone does nothing: take it away, or build it | put to Ben 2026-12-31 |
+| 5 | S17: Site cadence > Time zone does nothing: take it away, or build it | DECIDED (Ben, 2027-01-01: "Option 2 - make it work", over my recommendation): "today", the lock and starting a meeting follow the SITE's clock. He was told it is a piece of its own with its own testing, not part of this round: see "Open: a site's own clock" |
 
 No decision needed (2026-12-31, from the code and the reviewers' reports):
 M10, escalation: architecture says the receiving board's owner is admitted;
@@ -37,6 +37,29 @@ S13 (an archived hierarchy can be restored, a clone tried again), S15 (the
 question counts what is linked), D7 (`bracket.ts`), the line for a waiting
 save, the silent deletes, and both typed-in links. D4 wants one read on dev
 first.
+
+## Open: a site's own clock (Ben, 2027-01-01: "Option 2 - make it work")
+
+AFTER the reliability round; to be walked with Ben before it is built.
+NOTHING BUILT. What the code says (read 2027-01-01):
+
+- A meeting's time is stored as the ritual's own local time with a "Z",
+  so 07:00 reads 07:00 to everyone. Only comparing it with NOW uses the
+  viewer's own clock: `meetingTime.ts` (links' latest meeting, the lock in
+  `relock.ts`, `actions/nextMeeting.ts`), `generateInstances` and the kept
+  rows in `shared/schema/recurrence.ts`, `board.ts` (today, start, the days
+  ahead), `cardEditor.ts`, `MeetingScheduler/editor.ts`, and Home
+  (`LeanHub/editor.ts`, `types.ts`), which shows several sites at once.
+- `ben_timezone` is on the site's settings row and is read by nothing but
+  its own box; it may hold text that is not a zone.
+- `todayIso()` (`shared/schema/id.ts`) serves about 70 other places:
+  actions overdue, messages, health checks, metrics. Those are the
+  person's day, not a meeting's.
+
+To put to Ben: whether only meetings follow the site's clock (proposed) or
+due dates too; and whether a time says whose it is ("07:00 Brisbane") to
+someone in another zone. Taken as given: a site with no zone set works as
+today, by the viewer's clock.
 
 ## Released in v0.119.0 (2026-12-31)
 
