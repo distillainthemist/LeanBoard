@@ -609,3 +609,14 @@ steps:
 1. Open the driver's settings. Change one option's wording. Read under the options. Press Save driver.
 2. Open the tree's values, and the initiative's metric.
 expected: step 1 a line says how many past readings change; step 2 every reading is still there, under the new words, in both places
+
+### UAT-IMP-053 — A finance pack is imported as it reads
+persona: siteadmin
+modules: improvement/vdt/importPack.ts improvement/vdt/valuesTab.ts improvement/vdt/driverMerge.ts store/valueDrivers.ts
+preconditions: you may enter values on Home → Value drivers; two numeric drivers with no formula, one of them shown as a percent; an Excel sheet with a column of their names, then plan and forecast with thousands separators
+steps:
+1. Press "Import from finance pack…" and paste the rows from Excel. Read under the box.
+2. Change one figure to TBC and one to (500). Read under the box. Press Import, then Close.
+3. Open each driver.
+4. While this window stays open, a second person renames one of the drivers in Settings → Value drivers. Enter a plan figure on that driver here.
+expected: step 1 each driver is listed with the plan and forecast that will be stored, 2,000 as 2,000 and 85 on the percent driver as 85%; step 2 the TBC line is under "Will not be stored" with what was read, and (500) reads as -500; after Import what was stored is listed; step 3 the figures are those listed; step 4 the new name stays, and so does the figure

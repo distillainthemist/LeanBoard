@@ -13,7 +13,7 @@ import { helpButton, helpName, helpNone, helpSurface } from "../../help/help";
 import DRV_SHAPES from "../../help/shapes/drv.generated.json";
 import { showLoading } from "../../loading";
 import { currentViewer } from "../../runtime";
-import { promptConfirm } from "../../prompts";
+import { guardSave } from "../../prompts";
 import { appPalettes, improvementSettingsJson, orgJson, prioritySettingsJson } from "../../store/config";
 import { paletteMap } from "../../../../shared/palette";
 import { listPeople, viewerPerson } from "../../store/people";
@@ -30,6 +30,8 @@ import { parseImprovementSettings, roleFillersAt } from "../templateModel";
 import { CADENCE_LABELS, DriverNode, childrenOf, formatValue, isLeaf, pathOf, PLANNED_SERIES, Series, setValue, valueOf, isNumeric, stateOf } from "./model";
 import { computeTree, formulaInWords } from "./formula";
 import { renderTree, SERIES_LABELS, TreeHandle } from "./tree";
+import { packWords, readPack } from "./importPack";
+import { driverCopy } from "./driverMerge";
 import { renderSimulate } from "./simulate";
 import { listInitiatives } from "../../store/initiatives";
 import { Initiative } from "../initiativeModel";
@@ -237,7 +239,7 @@ export function mountValueDrivers(parent: HTMLElement): () => void {
       bar.appendChild(el("span", "app-cp-muted app-vd-readhint", canEdit() ? "Click a driver to enter its values." : "Click a driver to see its values."));
       if (canEdit()) {
         const imp = btn("Import from finance pack…", "app-btn app-vd-importbtn");
-        imp.title = "Paste rows of  driver name, baseline, plan, forecast";
+        imp.title = "Paste rows of: driver name, plan, forecast";
         imp.addEventListener("click", () => openImport());
         bar.appendChild(helpName("drv.values.import", imp));
       }
@@ -322,7 +324,7 @@ export function mountValueDrivers(parent: HTMLElement): () => void {
           csvName: `${n.name}-${period}`.replace(/[^a-z0-9]+/gi, "-").toLowerCase(),
           onSaved: () => {
             // the period's plan / forecast / actual re-fold from the buckets
-            void Promise.all([loadActuals(), refoldDriverPeriod(n, period, w, actor, saveDriver)]).then(() => {
+            void Promise.all([loadActuals(), guardSave(`driver|${n.id}`, `the ${period} figures of “${n.name}”`, refoldDriverPeriod(n, period, w, actor, saveDriver), () => saveDriver(n))]).then(() => {
               if (!dead) render();
             });
           },
@@ -382,6 +384,9 @@ export function mountValueDrivers(parent: HTMLElement): () => void {
       val.type = "number";
       val.step = "any";
       field(`Value (${n.unit || "number"})`, val);
+      const refused = el("div", "app-cp-err");
+      refused.setAttribute("role", "alert");
+      box.appendChild(refused);
       const recent = el("div", "app-vd-recent");
       box.appendChild(recent);
       void listDriverPoints(n.id, w.from, w.to).then((pts) => {
@@ -396,8 +401,15 @@ export function mountValueDrivers(parent: HTMLElement): () => void {
       save.addEventListener("click", () => {
         const v = Number(val.value);
         if (val.value.trim() === "" || !Number.isFinite(v) || date.value === "") return;
+        save.disabled = true;
         void (async () => {
-          await putDriverPoint(n.id, date.value, shift?.value.trim() || "-", n.format.percent ? v / 100 : v);
+          try {
+            await putDriverPoint(n.id, date.value, shift?.value.trim() || "-", n.format.percent ? v / 100 : v);
+          } catch (err) {
+            refused.textContent = `Not recorded: ${err instanceof Error ? err.message : String(err)}`;
+            save.disabled = false;
+            return;
+          }
           scrim.remove();
           await loadActuals();
           if (onDone) onDone();
@@ -411,61 +423,75 @@ export function mountValueDrivers(parent: HTMLElement): () => void {
       val.focus();
     };
 
-    /** Paste "name, baseline, plan, forecast" rows; matched by name. */
+    /** Paste "name, plan, forecast" rows (importPack.ts reads them). What
+     *  will be stored is listed as it is pasted; what cannot be read is
+     *  listed too, and is never stored. */
     const openImport = () => {
       const scrim = el("div", "app-modal-overlay");
-      const box = el("div", "app-modal");
+      const box = el("div", "app-modal app-modal-pinned");
       box.appendChild(el("div", "app-modal-title", `Import from finance pack — ${period}`));
-      box.appendChild(el("div", "app-modal-note", "One driver per line: name, plan, forecast (leave a value blank to keep it). A period value spreads over the driver's buckets. Names match the tree; computed and non-numeric drivers are skipped."));
+      box.appendChild(el("div", "app-modal-note", "One driver per line: name, plan, forecast. Paste it from Excel, or type it with commas. Leave a value blank to keep it. A period value spreads over the driver's buckets."));
+      const body = el("div", "app-cp-modal-body");
+      box.appendChild(body);
       const ta = el("textarea", "app-input") as HTMLTextAreaElement;
       ta.rows = 8;
-      ta.placeholder = "Saleable volume, 2000, 1950\nUnit margin, 5450,";
-      box.appendChild(ta);
-      const out = el("div", "app-cp-muted", "");
-      box.appendChild(out);
+      ta.placeholder = 'Saleable volume, "2,000", "1,950"\nUnit margin, 5450,';
+      const out = el("div", "app-vd-recent");
+      out.setAttribute("role", "status");
+      body.append(ta, out);
       const foot = el("div", "app-modal-footer");
-      const cancel = btn("Cancel", "app-link");
+      const cancel = btn("Close", "app-link");
       cancel.addEventListener("click", () => scrim.remove());
       const go = btn("Import", "app-btn app-btn-primary");
+      const say = (parts: { head: string; lines: string[] }[]) => {
+        clear(out);
+        for (const p of parts.filter((x) => x.lines.length > 0)) {
+          out.appendChild(el("div", "app-field-label", p.head));
+          for (const l of p.lines) out.appendChild(el("div", "app-cp-muted", l));
+        }
+      };
+      const preview = () => {
+        const r = readPack(ta.value, nodes);
+        go.disabled = r.rows.length === 0;
+        say([{ head: `Will be stored for ${period}`, lines: r.rows.map(packWords) }, { head: "Will not be stored", lines: r.problems }]);
+      };
+      ta.addEventListener("input", preview);
+      preview();
       go.addEventListener("click", () => {
         void (async () => {
-          const lines = ta.value.split(/\r?\n/).map((l) => l.trim()).filter((l) => l !== "");
-          let applied = 0;
-          const missed: string[] = [];
-          for (const line of lines) {
-            const [name, p, f] = line.split(/\t|,/).map((x) => x.trim());
-            const n = nodes.find((x) => x.name.toLowerCase() === (name ?? "").toLowerCase());
-            if (!n || !isLeaf(nodes, n) || !isNumeric(n)) {
-              missed.push(name ?? "");
-              continue;
-            }
-            const vals: [Series, string | undefined][] = [["plan", p], ["forecast", f]];
-            let changed = false;
-            let baselineChanged = false;
-            const w = windowFor();
-            for (const [s, raw] of vals) {
-              if (raw === undefined || raw === "") continue;
-              const v = Number(raw.replace(/[^0-9.\-eE]/g, ""));
-              if (!Number.isFinite(v)) continue;
-              if (s === "baseline") {
-                setValue(n, period, s, v, actor, nowIso());
-                baselineChanged = true;
-              } else if (s === "plan" || s === "forecast") await writePeriodSpread(n, period, w, s, v, actor, saveDriver); // a period plan / forecast spreads over the buckets
-              changed = true;
-            }
-            if (changed) {
-              if (baselineChanged) await saveDriver(n);
-              applied++;
+          const r = readPack(ta.value, nodes);
+          const w = windowFor();
+          const stored: string[] = [];
+          const refused: string[] = [];
+          go.disabled = ta.disabled = true;
+          for (const row of r.rows) {
+            const { values, history } = driverCopy(row.node);
+            try {
+              // a period plan / forecast spreads over the buckets
+              if (row.plan !== undefined) await writePeriodSpread(row.node, period, w, "plan", row.plan, actor, saveDriver);
+              if (row.forecast !== undefined) await writePeriodSpread(row.node, period, w, "forecast", row.forecast, actor, saveDriver);
+              stored.push(packWords(row));
+            } catch (err) {
+              console.warn("finance pack: a driver was not stored", err);
+              Object.assign(row.node, { values, history }); // the tree shows what is stored
+              refused.push(`${packWords(row)} (${err instanceof Error ? err.message : String(err)})`);
             }
           }
-          out.textContent = `${applied} driver${applied === 1 ? "" : "s"} updated${missed.length > 0 ? ` · not matched: ${missed.join(", ")}` : ""}`;
-          if (applied > 0) render();
+          go.disabled = refused.length === 0;
+          ta.disabled = false;
+          say([
+            { head: "Not saved. Press Import to try again.", lines: refused },
+            { head: `Stored for ${period}`, lines: stored },
+            { head: "Not stored", lines: r.problems },
+          ]);
+          if (stored.length > 0) render();
         })();
       });
       foot.append(cancel, go);
       box.appendChild(foot);
       scrim.appendChild(box);
-      wrap.appendChild(scrim);
+      document.body.appendChild(scrim);
+      ta.focus();
     };
 
     let simTeardown: (() => void) | null = null;
