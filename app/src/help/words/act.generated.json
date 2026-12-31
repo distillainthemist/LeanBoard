@@ -3,7 +3,7 @@
   {
    "id": "act.edit",
    "title": "An action",
-   "rev": "91bf0c41",
+   "rev": "98a733be",
    "callouts": [
     {
      "id": "act.edit.problem",
@@ -75,7 +75,7 @@
     {
      "id": "act.edit.confidential",
      "title": "{label}",
-     "text": "This hides the action from all but its people, the leaders of those assigned and super admins. A flag for support also shows it to the owner of the board above."
+     "text": "This hides the action from all but its people, the leaders of those assigned and super admins. A flag for support adds the owner of the board above, and endorsement adds the initiative's owner and sponsor."
     },
     {
      "id": "act.edit.pdca",

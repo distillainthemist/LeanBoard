@@ -33,7 +33,7 @@ The issue is the reason for the action. A new action does not need one.
 ### use shared.actionform
 
 ### act.edit.confidential — {label}
-This hides the action from all but its people, the leaders of those assigned and super admins. A flag for support also shows it to the owner of the board above.
+This hides the action from all but its people, the leaders of those assigned and super admins. A flag for support adds the owner of the board above, and endorsement adds the initiative's owner and sponsor.
 
 ### act.edit.pdca — {label}
 The state shows how far the action has got. Closed completes it, and an action On hold never counts as late.

@@ -470,3 +470,17 @@ steps:
 2. In the second, where the comment does not show, change the due date and Save.
 3. Open the action again in either window. Delete the comment, Save, and open it once more.
 expected: step 3 the comment and the new date are both there, and after the delete the comment is gone
+
+### UAT-ACT-038 — A confidential action reaches the person who must act on it
+persona: owner
+modules: store/actions.ts actions/endorsement.ts improvement/endorsers.ts shared/ui/actionUi.ts
+preconditions: the hosted app; an initiative with "Actions need endorsement" on, with an owner (A) and a sponsor (B), and a third person (C) on its team; a fourth person (D) who may raise actions on it; two rituals, where the second has an Escalation viewer whose Source is the first and an owner (E) who is not in the first
+steps:
+1. As D, raise a confidential action on the initiative's board, assigned to D. Rest on Confidential in the dialog and read what it says.
+2. As A, then as B, open the initiative's board. Then as C.
+3. As D, complete the action. As B, open Home and find it under what awaits endorsement; endorse it.
+4. Change the initiative's owner to someone else. As A, open the board again.
+5. On the first ritual, raise a confidential action and flag it for support. As E, open the second ritual's Escalation viewer.
+6. As the action's assignee, change its words from Home. As E, look again.
+expected: step 1 the words name an initiative's owner and sponsor where it asks for endorsement; step 2 A and B see the action while it is still open, C does not; step 3 it waits for B and closes when endorsed; step 4 A no longer sees confidential actions there, and the new owner does; step 5 E sees the action; step 6 E still sees it, with the new words
+

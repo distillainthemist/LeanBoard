@@ -20,6 +20,21 @@ export function endorserIds(i: Pick<Initiative, "roles" | "org">, standardRoles:
   return [...out];
 }
 
+/** The initiative's owner and sponsor: those named on it, and for a role
+ *  nobody holds there, the site's own (2027-01-01). Narrower than who MAY
+ *  endorse: these see its confidential actions, and a site's sponsor has
+ *  no call to see those of an initiative that has a sponsor of its own. */
+export function ownerAndSponsorIds(i: Pick<Initiative, "roles" | "org">, standardRoles: ReturnType<typeof parseImprovementSettings>["standardRoles"]): string[] {
+  const out = new Set<string>();
+  for (const key of ENDORSER_ROLES) {
+    const named = (i.roles[key] ?? []).filter((p) => p.whoId !== "");
+    const std = standardRoles.find((r) => r.key === key);
+    for (const p of named.length > 0 ? named : std ? roleFillersAt(std, i.org.site) : []) out.add(p.whoId);
+  }
+  out.delete("");
+  return [...out];
+}
+
 /** Endorsement applies: switched on, and not a single-action initiative. */
 export function endorsementOn(i: Pick<Initiative, "endorsement" | "singleAction">): boolean {
   return i.endorsement && !i.singleAction;

@@ -10,7 +10,7 @@ import { bumpChange } from "./changes";
 import { track, whenSettled } from "./inflight";
 import { Ben_ltkactionsService } from "../generated/services/Ben_ltkactionsService";
 import { allWhere, eq, firstWhere, odata, upsertWhere, writeKnown } from "./dv";
-import { actionFromRow as mapActionRow, actionToRow, parseManifest } from "./mappers";
+import { actionFromRow as mapActionRow, actionToRow, parseManifest, slotLinkSource } from "./mappers";
 import type { Ben_ltkactions } from "../generated/models/Ben_ltkactionsModel";
 
 /** Each action AS IT WAS READ, or last written, here (parts since
@@ -72,7 +72,8 @@ import { peopleOn } from "../actions/onAction";
 // ---- confidential actions (2026-09-16): ONE choke point for every read ----
 //
 // A confidential action is seen by its creator, its assignees, their direct
-// managers and super admins. Every read below passes through `visible`, so
+// managers and super admins, and where its initiative asks for endorsement
+// by that initiative's owner and sponsor (2027-01-01). Every read below passes through `visible`, so
 // every surface — boards, badges, the hub, the Gantt, roll-ups, tiles —
 // inherits it without knowing. App-level confidentiality, like initiatives:
 // the row stays readable through Dataverse itself.
@@ -91,7 +92,13 @@ async function visible(rows: LtkAction[]): Promise<LtkAction[]> {
   const actions = book === null ? rows : rows.map((a) => (actionKeyNow(a.instanceId, book) === a.instanceId ? a : copyOfRead(a, { instanceId: actionKeyNow(a.instanceId, book) })));
   if (!actions.some((a) => a.confidential === true)) return actions;
   const v = await viewerContext();
-  return actions.filter((a) => actionVisibleTo(a, v.whoId, v.superAdmin));
+  const seen = (a: LtkAction): boolean => actionVisibleTo(a, v.whoId, v.superAdmin);
+  // asked only when there is one to ask about: most reads hold none
+  const asks = (a: LtkAction): boolean => !seen(a) && (!!a.initiativeId || a.instanceId.startsWith("init-"));
+  if (v.whoId === "" || !actions.some(asks)) return actions.filter(seen);
+  const { waitsForViewer } = await import("../actions/endorsement");
+  const waits = await waitsForViewer();
+  return actions.filter((a) => seen(a) || (asks(a) && waits(a)));
 }
 
 export async function actionsForInstance(instanceId: string): Promise<LtkAction[]> {
@@ -295,7 +302,8 @@ async function escalationTargetOwners(boardId: string): Promise<string[]> {
   const out: string[] = [];
   for (const b of boards) {
     const slots = parseManifest(b.manifestRaw).slots;
-    const sources = slots.filter((s) => s.cardType === "EscalationViewer").some((s) => JSON.stringify((s.settings.config ?? {}) as Record<string, unknown>).includes(boardId));
+    // the board it reads (the pane's "Source"), or one it names
+    const sources = slots.filter((s) => s.cardType === "EscalationViewer").some((s) => slotLinkSource(s).boardId === boardId || JSON.stringify((s.settings.config ?? {}) as Record<string, unknown>).includes(boardId));
     if (!sources) continue;
     const owner = parseMeetingInfo(b.occurrenceSettingsRaw)?.owner?.whoId ?? "";
     if (owner !== "") out.push(owner);
@@ -413,7 +421,9 @@ async function writeOne(action: LtkAction, base: LtkAction | undefined, seen: Lt
   // when it was completed, and each part (issues 2 and 10): stamped at
   // the ONE write path, cleared on a reopen
   stampCompletion(action);
-  await stampVisibility(action, stamped);
+  // a save that names no board (the hub's) leaves the row's own standing:
+  // without it, the owner of the board above dropped out of the set
+  await stampVisibility(action, stamped ?? existing?.ben_boardid ?? home);
   // where its assignees sit and where it was raised (programme E13,
   // 2026-11-25): stamped at the ONE write path, so the organisation
   // scope is the server's filter. A stamp that cannot be worked out
@@ -615,7 +625,11 @@ export async function closeActionsById(ids: string[], comment?: (a: LtkAction) =
 /** Endorsement was switched OFF on an initiative: what was waiting for an
  *  endorser closes (Ben, 2026-09-30). Returns how many closed. */
 export async function closeAwaitingEndorsement(i: { id: string; boardId: string }): Promise<number> {
-  const waiting = (await actionsForInitiatives()).filter((a) => a.status === "verify" && actionBelongsTo(i, a));
+  // every one of them, those this person may not see too: the switch
+  // closes what waits, and one passed over would wait for nobody
+  await whenSettled();
+  const rows = await allWhere(Ben_ltkactionsService.getAll, `ben_status eq 'verify' and (${eq("ben_initiativeid", i.id)}${i.boardId === "" ? "" : ` or startswith(ben_instanceid,'${odata(i.boardId)}:')`})`);
+  const waiting = rows.map(actionFromRow).filter((a) => a.status === "verify" && actionBelongsTo(i, a));
   for (const a of waiting) {
     a.status = "done";
     a.pdca = "closed";

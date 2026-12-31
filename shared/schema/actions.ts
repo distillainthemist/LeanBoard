@@ -318,7 +318,8 @@ export interface LtkAction {
   /** The improvement initiative this action belongs to ("" = none). */
   initiativeId?: string;
   /** Confidential (2026-09-16): seen only by its creator, its assignees,
-   *  their direct managers (Office 365) and super admins. App-level
+   *  their direct managers (Office 365) and super admins, and by the owner
+   *  and sponsor of an initiative that asks for endorsement. App-level
    *  confidentiality — the row itself stays readable through Dataverse. */
   confidential?: boolean;
   /** The creator's whoId (set on first save). */

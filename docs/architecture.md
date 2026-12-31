@@ -1001,7 +1001,12 @@ initiative health check (`healthQuestions`, `__health`) was removed.
   `ben_visiblejson`): seen by the creator, the assignees, each
   assignee's DIRECT manager (Office 365 Users `Manager`, session-cached)
   and super admins; the visible set is computed at save and stored;
-  escalation admits the receiving board's owner. Enforced at the
+  escalation admits the owner of a board whose Escalation viewer reads
+  this one (its Source, or a board it names). Where the initiative asks
+  for endorsement its owner and sponsor see it from the day it is raised
+  (Ben, 2027-01-01): those named on it, else the site's for that role.
+  That half is asked at the READ (`waitsForViewer`), never stamped, so it
+  holds for old actions and a new owner. Enforced at the
   actions store's read choke point, so every surface inherits it —
   and roll-ups are therefore viewer-dependent. App-level like
   confidential initiatives and meetings: the rows stay readable

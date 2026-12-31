@@ -11,12 +11,17 @@ import { changeVersion } from "../store/changes";
 import { listInitiatives } from "../store/initiatives";
 import { viewerPerson } from "../store/people";
 import { parseImprovementSettings } from "../improvement/templateModel";
-import { endorsementOn, endorserIds } from "../improvement/endorsers";
+import { endorsementOn, endorserIds, ownerAndSponsorIds } from "../improvement/endorsers";
 import type { EndorseContext } from "../../../shared/schema/actionEndorsement";
 
+interface Standing extends EndorseContext {
+  /** The viewer is the initiative's owner or sponsor. */
+  leads: boolean;
+}
+
 interface Known {
-  byId: Map<string, EndorseContext>;
-  byBoard: Map<string, EndorseContext>;
+  byId: Map<string, Standing>;
+  byBoard: Map<string, Standing>;
 }
 
 async function load(): Promise<Known> {
@@ -30,7 +35,7 @@ async function load(): Promise<Known> {
   const scope = adminScopeFor(me?.role, me?.site);
   const known: Known = { byId: new Map(), byBoard: new Map() };
   for (const i of all) {
-    const ctx: EndorseContext = { on: endorsementOn(i), mine: adminOver(i, scope) || (whoId !== "" && endorserIds(i, imp.standardRoles).includes(whoId)) };
+    const ctx: Standing = { on: endorsementOn(i), mine: adminOver(i, scope) || (whoId !== "" && endorserIds(i, imp.standardRoles).includes(whoId)), leads: whoId !== "" && ownerAndSponsorIds(i, imp.standardRoles).includes(whoId) };
     known.byId.set(i.id, ctx);
     if (i.boardId !== "") known.byBoard.set(i.boardId, ctx);
   }
@@ -58,7 +63,7 @@ function ensure(): NonNullable<typeof cache> {
   return cache;
 }
 
-const pick = (k: Known, a: { initiativeId?: string; instanceId: string }): EndorseContext | null => {
+const pick = (k: Known, a: { initiativeId?: string; instanceId: string }): Standing | null => {
   if (a.initiativeId) return k.byId.get(a.initiativeId) ?? null;
   const board = a.instanceId.includes(":") ? a.instanceId.split(":")[0] : "";
   return board.startsWith("init-") ? (k.byBoard.get(board) ?? null) : null;
@@ -76,6 +81,23 @@ export async function endorsementAtWrite(a: { initiativeId?: string; instanceId:
     return pick(await ensure().loading, a);
   } catch {
     return null;
+  }
+}
+
+/** Does this action's completion wait for the VIEWER, as the initiative's
+ *  owner or sponsor? They see a confidential one from the day it is raised
+ *  (Ben, 2027-01-01). Asked at the READ, not stamped on the action, so it
+ *  holds for actions already raised and for an owner named since. An
+ *  answer that cannot be had is no. */
+export async function waitsForViewer(): Promise<(a: { initiativeId?: string; instanceId: string }) => boolean> {
+  try {
+    const known = await ensure().loading;
+    return (a) => {
+      const s = pick(known, a);
+      return s !== null && s.on && s.leads;
+    };
+  } catch {
+    return () => false;
   }
 }
 
