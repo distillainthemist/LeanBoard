@@ -150,7 +150,10 @@ button.app-link:disabled { cursor: default; opacity: 0.5; }
   display: flex;
   align-items: center;
   gap: 12px;
-  flex-wrap: wrap;
+  /* one row: the name and the date shorten. It wrapped, so the first
+     "saved 09:41" dropped the whole card 66 px from under the next press
+     (dev walk, 2026-12-31) */
+  flex-wrap: nowrap;
   /* rail width (48) + row gap (8) — aligned with the tabs and editor */
   padding: 0 56px;
   /* capped and centred WITH the focused card (1600 + two rails and
@@ -160,6 +163,17 @@ button.app-link:disabled { cursor: default; opacity: 0.5; }
   width: 100%;
   max-width: 1712px;
   align-self: center;
+}
+.app-card-titlerow > * { flex: 0 0 auto; white-space: nowrap; }
+.app-card-titlerow > .app-bar-gap { flex: 1 1 0; }
+.app-card-titlerow > .app-card-meeting { flex: 0 1 auto; min-width: 90px; overflow: hidden; text-overflow: ellipsis; }
+.app-card-titlerow > .app-card-meta { flex: 0 6 auto; min-width: 0; overflow: hidden; text-overflow: ellipsis; }
+/* no room for one row: two, always, so nothing comes or goes with a save */
+@media (max-width: 960px) {
+  .app-card-titlerow { flex-wrap: wrap; }
+  .app-card-titlerow > .app-bar-gap { flex-basis: 100%; height: 0; }
+  .app-card-titlerow > .app-card-meeting { max-width: 100%; }
+  .app-card-titlerow > .app-here, .app-card-titlerow > .app-board-status { order: 1; }
 }
 .app-card-meeting { font-size: 19px; font-weight: 800; letter-spacing: 0.01em; }
 /* the initiative's stage on the walk's title line (2026-10-08) */

@@ -1012,7 +1012,8 @@ steps:
 4. Go back to the board in the second window. Look at the first.
 5. Open the card in both again, and close the second window itself. Look at the first after three minutes.
 6. Open the card on a phone while it is open in a window.
-expected: step 1 within fifteen seconds each shows the other's initials; step 2 it names the person, and says "another window of yours" where it is you; step 3 the initials go grey in both, and dark again in the window that was left alone, within about ten seconds; step 4 the initials go within a few seconds; step 5 they have gone; step 6 the phone says "2 here", as a narrow window does
+7. In a window about 1,200 wide, change something on the card for the first time and watch the card and the buttons over it.
+expected: step 1 within fifteen seconds each shows the other's initials; step 2 it names the person, and says "another window of yours" where it is you; step 3 the initials go grey in both, and dark again in the window that was left alone, within about ten seconds; step 4 the initials go within a few seconds; step 5 they have gone; step 6 the phone says "2 here", as a narrow window does; step 7 "saved" and the time come in left of the buttons, and neither the card nor a button moves
 
 ### UAT-RIT-080 — What another person changes shows on your open card
 persona: participant

@@ -599,9 +599,14 @@ export function mountCardEditor(
       // walk position, then saved status and Back on the right
       const titleRow = el("div", "app-card-titlerow");
       const nameEl = el("span", "app-card-meeting", board.name);
+      nameEl.title = board.name;
       titleRow.appendChild(nameEl);
       const meta = occurrenceMeta(board, instance);
-      if (meta !== "") titleRow.appendChild(el("span", "app-card-meta", meta));
+      if (meta !== "") {
+        const metaEl = el("span", "app-card-meta", meta);
+        metaEl.title = meta;
+        titleRow.appendChild(metaEl);
+      }
       if (projectBoard) {
         // the initiative's stage pill where a meeting shows its occurrence
         // — loaded lazily, the walk never waits on it
@@ -650,7 +655,9 @@ export function mountCardEditor(
       });
       document.addEventListener("fullscreenchange", paintPresent);
       cleanups.push(() => document.removeEventListener("fullscreenchange", paintPresent));
-      titleRow.append(el("span", "app-bar-gap"), ...helpOwn, present, saved, backBtn);
+      // what comes and goes (who else is here, when it was saved) stands
+      // left of the buttons, which never move from under a press
+      titleRow.append(el("span", "app-bar-gap"), saved, ...helpOwn, present, backBtn);
       wrap.insertBefore(titleRow, walkRow);
 
       head.appendChild(strip);

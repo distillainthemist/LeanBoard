@@ -800,7 +800,7 @@ export class FishboneEditor {
     cap.textContent = this.style.effectLabel;
     g.appendChild(cap);
 
-    const problem = this.model.problem || "Click to set the problem…";
+    const problem = this.model.problem || (this.readOnly ? "" : "Click to set the problem…");
     const lines = this.wrapMeasured(problem, "fb-head-text", w - 28, 3);
     const lineH = 19;
     // Vertically centre the statement between the title and the box bottom.

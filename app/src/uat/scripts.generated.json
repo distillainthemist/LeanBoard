@@ -6749,11 +6749,12 @@
         "Leave both windows alone for a little over a minute, then move the mouse in one of them.",
         "Go back to the board in the second window. Look at the first.",
         "Open the card in both again, and close the second window itself. Look at the first after three minutes.",
-        "Open the card on a phone while it is open in a window."
+        "Open the card on a phone while it is open in a window.",
+        "In a window about 1,200 wide, change something on the card for the first time and watch the card and the buttons over it."
        ],
-       "expected": "step 1 within fifteen seconds each shows the other's initials; step 2 it names the person, and says \"another window of yours\" where it is you; step 3 the initials go grey in both, and dark again in the window that was left alone, within about ten seconds; step 4 the initials go within a few seconds; step 5 they have gone; step 6 the phone says \"2 here\", as a narrow window does",
-       "hash": "12123031",
-       "changed": "2026-12-29"
+       "expected": "step 1 within fifteen seconds each shows the other's initials; step 2 it names the person, and says \"another window of yours\" where it is you; step 3 the initials go grey in both, and dark again in the window that was left alone, within about ten seconds; step 4 the initials go within a few seconds; step 5 they have gone; step 6 the phone says \"2 here\", as a narrow window does; step 7 \"saved\" and the time come in left of the buttons, and neither the card nor a button moves",
+       "hash": "e1b7cd7c",
+       "changed": "2026-12-31"
       },
       {
        "id": "UAT-RIT-080",
