@@ -57,6 +57,10 @@ const shown = (n: Element): boolean => {
   const r = n.getBoundingClientRect();
   return r.width > 0 && r.height > 0;
 };
+/** A screen is on show when it has a size, or a child of it has: a board
+ *  names the page's outer element, which is `display: contents` and so
+ *  always measures nothing (Help was greyed on every board, 2026-12-31). */
+export const screenShown = (n: Element): boolean => shown(n) || Array.from(n.children).some(shown);
 /** In front: nothing (a popup, a scrim) lies over it. */
 function inFront(b: HTMLElement): boolean {
   if (!shown(b)) return false;
@@ -67,7 +71,7 @@ function inFront(b: HTMLElement): boolean {
 
 /** The screen on show that has callouts, or null. */
 function screenSurface(): HTMLElement | null {
-  const all = Array.from(document.querySelectorAll<HTMLElement>(`[${SURFACE}]`)).filter(shown);
+  const all = Array.from(document.querySelectorAll<HTMLElement>(`[${SURFACE}]`)).filter(screenShown);
   return all[all.length - 1] ?? null;
 }
 

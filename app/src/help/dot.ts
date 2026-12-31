@@ -43,8 +43,10 @@ function paint(): void {
   if (typeof document === "undefined") return;
   const bar = document.querySelector<HTMLElement>(".app-link-help");
   if (bar !== null) {
-    // the screen on show that has callouts, as help.ts finds it
-    const roots = Array.from(document.querySelectorAll<HTMLElement>("[data-help-surface]")).filter((n) => n.getBoundingClientRect().width > 0);
+    // the screen on show that has callouts, as help.ts finds it: a board's
+    // outer element measures nothing itself, its children do
+    const wide = (n: Element): boolean => n.getBoundingClientRect().width > 0;
+    const roots = Array.from(document.querySelectorAll<HTMLElement>("[data-help-surface]")).filter((n) => wide(n) || Array.from(n.children).some(wide));
     dot(bar, roots[roots.length - 1]?.getAttribute("data-help-surface") ?? "");
   }
   for (const b of Array.from(document.querySelectorAll<HTMLElement>("[data-help-for]"))) dot(b, b.getAttribute("data-help-for") ?? "");
