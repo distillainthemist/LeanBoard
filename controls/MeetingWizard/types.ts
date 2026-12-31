@@ -232,6 +232,8 @@ const MANAGED_CONFIG = [
   "topics",
   "dayTimes",
   "weekTimes",
+  "timeLabel",
+  "checkIns",
 ];
 
 function s(v: unknown): string {

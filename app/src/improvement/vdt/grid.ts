@@ -15,7 +15,8 @@ import { onLeaving } from "../../../../shared/ui/leaving";
 import { el, clear } from "../../../../shared/ui/dom";
 import { helpName } from "../../help/help";
 import { newId, todayIso } from "../../../../shared/schema/id";
-import { applySeries } from "../../store/series";
+import { guardSave } from "../../prompts";
+import { applySeries, retrySeries } from "../../store/series";
 import { loadGridCells } from "../../store/gridCells";
 import { readingOf } from "../../../../shared/schema/optionReadings";
 import { DEFAULT_ROWS_CARD, SPEC_LABELS, SPEC_SERIES_PREFIX, SpecRows } from "../../../../shared/schema/specSeries";
@@ -209,10 +210,10 @@ export function renderValueGrid(o: GridOpts): GridHandle {
     pending = { put: new Map(), del: new Map() };
     if (put.length === 0 && del.length === 0) return;
     flushing = flushing.then(async () => {
-      try {
-        await applySeries(src.boardId, src.cardId, put, del);
-      } catch (err) {
-        console.warn("grid save failed", err);
+      // "Done" takes this grid away with whatever it says: a refusal is
+      // told by the app's own bar, and "Try again" sends what the store kept
+      const saved = await guardSave(`series|${src.boardId}|${src.cardId}`, "the values you entered", applySeries(src.boardId, src.cardId, put, del), () => retrySeries(src.boardId, src.cardId));
+      if (!saved) {
         note.textContent = "Some values did not save — check the connection and try again.";
         return;
       }

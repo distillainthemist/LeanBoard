@@ -28,6 +28,7 @@ import {
 } from "../../../controls/CardSettings/types";
 import { paletteMap, titleStripColor } from "../../../shared/palette";
 import { assigneePeople } from "../../../shared/schema/people";
+import { appLeaving } from "../../../shared/ui/leaving";
 import { clear, el } from "../../../shared/ui/dom";
 import { cardMounter } from "../cardRegistry";
 import { appTheme } from "../cardHost";
@@ -129,6 +130,15 @@ export function openCardStudio(opts: StudioOptions): Promise<StudioResult> {
     let dirty = false;
     let saving = false;
 
+    /** What the card has not handed over yet, now: the words in a box being
+     *  typed in, and an edit still on the saver's delay (as cardEditor does
+     *  on leaving). Before anything decides by `dirty` or `pendingDoc`. */
+    const takeEdits = () => {
+      const at = document.activeElement;
+      if (at instanceof HTMLElement && cardHost.contains(at)) at.blur();
+      appLeaving();
+    };
+
     // ---- chrome ----
     const overlay = el("div", "app-studio-overlay");
     const panel = el("div", "app-studio-panel");
@@ -159,6 +169,7 @@ export function openCardStudio(opts: StudioOptions): Promise<StudioResult> {
       dup.addEventListener("click", () => {
         void (async () => {
           // duplicating copies what is SAVED, so settle the edit first
+          takeEdits();
           if (dirty) {
             const choice = await promptUnsaved();
             if (choice === "cancel") return;
@@ -319,6 +330,7 @@ export function openCardStudio(opts: StudioOptions): Promise<StudioResult> {
 
     const tryCancel = () => {
       void (async () => {
+        takeEdits();
         if (!dirty) return close("cancelled");
         const choice = await promptUnsaved();
         if (choice === "cancel") return;
@@ -329,6 +341,7 @@ export function openCardStudio(opts: StudioOptions): Promise<StudioResult> {
 
     const doSave = async (then: StudioResult = "saved") => {
       if (saving) return;
+      takeEdits();
       saving = true;
       saveBtn.disabled = true;
       cancelBtn.disabled = true;
@@ -388,6 +401,7 @@ export function openCardStudio(opts: StudioOptions): Promise<StudioResult> {
 
     /** (Re)mount the card with the CURRENT draft settings + buffered doc. */
     const mountCard = () => {
+      takeEdits(); // the roster and the colours can land while somebody types
       unmountCard();
       unmountCard = () => undefined;
       selectOnCard = null; // the mounter re-registers if it can

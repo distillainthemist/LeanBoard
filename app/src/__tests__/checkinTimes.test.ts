@@ -1,5 +1,6 @@
 // Check-in times on a daily ritual (2026-10-01): further occurrences on
 // the same day that share the day's one record.
+import wizardTypes from "../../../controls/MeetingWizard/types.ts?raw";
 import { describe, expect, it } from "vitest";
 import { cadenceFromConfig, generateInstances, occurrenceTitle, parseCheckIns, SchedulerConfig } from "../../../shared/schema/recurrence";
 import { emptyDraft, parseWizardDraft, serializeWizardDraft } from "../../../controls/MeetingWizard/types";
@@ -105,5 +106,25 @@ describe("the wizard", () => {
     const cfgOut = (JSON.parse(serializeWizardDraft(d)) as { config: Record<string, unknown> }).config;
     expect(cfgOut.checkIns).toBeUndefined();
     expect(cfgOut.timeLabel).toBeUndefined();
+  });
+  it("takes the last check-in and the label away, and lets the ones of a changed cadence go", () => {
+    const stored = JSON.stringify({ title: "Daily", config: { category: "daily", timeOfDay: "07:00", timeLabel: "Huddle", checkIns: [{ time: "14:30", label: "Later" }], daysPriorOfOld: 3 } });
+    const saved = (d: ReturnType<typeof parseWizardDraft>) => (JSON.parse(serializeWizardDraft(d)) as { config: Record<string, unknown> }).config;
+    const gone = parseWizardDraft(stored);
+    gone.checkIns = [];
+    gone.timeLabel = "";
+    expect(saved(gone)).toEqual({ category: "daily", timeOfDay: "07:00", daysPriorOfOld: 3 }); // what the wizard does not know stays
+    const weekly = parseWizardDraft(stored);
+    weekly.category = "weekly";
+    expect(Object.keys(saved(weekly))).not.toEqual(expect.arrayContaining(["checkIns"]));
+    expect(saved(weekly).timeLabel).toBeUndefined();
+  });
+  it("every setting the wizard writes is one it can take away again", () => {
+    // a key it writes and does not list as its own is ALSO carried as
+    // somebody else's, and comes back when the wizard drops it
+    const writes = [...new Set([...wizardTypes.matchAll(/^\s+(?:if \(.*\) )?config\.(\w+) =/gm)].map((m) => m[1]))];
+    expect(writes).toEqual(expect.arrayContaining(["category", "checkIns", "timeLabel", "dayTimes", "topics"]));
+    const all = parseWizardDraft(JSON.stringify({ config: Object.fromEntries(writes.map((k) => [k, "x"])) }));
+    expect(Object.keys(all.extraConfig)).toEqual([]);
   });
 });

@@ -4,6 +4,7 @@
 
 import { clear, el } from "../../../shared/ui/dom";
 import { bootFail } from "../loading";
+import { guardSave } from "../prompts";
 import { currentViewer, detectHost } from "../runtime";
 import { RosterPerson } from "../store/mappers";
 import {
@@ -79,7 +80,7 @@ export function mountPeople(parent: HTMLElement): () => void {
         } else {
           const addHit = el("button", "app-btn", "＋ Add") as HTMLButtonElement;
           addHit.addEventListener("click", () => {
-            void (async () => {
+            const put = async () => {
               await upsertPerson({
                 whoId: hit.objectId, // Entra object id = whoId, forever
                 who: hit.displayName,
@@ -94,7 +95,8 @@ export function mountPeople(parent: HTMLElement): () => void {
               clear(hitsBox);
               query.value = "";
               await refresh();
-            })();
+            };
+            void guardSave(`roster|${hit.objectId}`, hit.displayName, put(), put, true);
           });
           row.appendChild(addHit);
         }
@@ -144,7 +146,7 @@ export function mountPeople(parent: HTMLElement): () => void {
     add.addEventListener("click", () => {
       const who = name.value.trim();
       if (who === "") return;
-      void (async () => {
+      const put = async () => {
         await upsertPerson({
           // manual entries key on a slug until Entra search supplies the
           // object id; enriching later re-keys nothing (whoId is forever)
@@ -160,7 +162,8 @@ export function mountPeople(parent: HTMLElement): () => void {
         });
         [name, email, site, department].forEach((f) => (f.value = ""));
         await refresh();
-      })();
+      };
+      void guardSave(`roster|${who}`, who, put(), put, true);
     });
 
     await refresh();
@@ -187,7 +190,8 @@ function personRow(person: RosterPerson, refresh: () => Promise<void>): HTMLElem
   ) as HTMLButtonElement;
   if (!person.active) row.classList.add("app-people-inactive");
   toggle.addEventListener("click", () => {
-    void upsertPerson({ ...person, active: !person.active }).then(refresh);
+    const put = () => upsertPerson({ ...person, active: !person.active }).then(refresh);
+    void guardSave(`roster|${person.whoId}`, person.who, put(), put, true);
   });
   row.appendChild(toggle);
   return row;

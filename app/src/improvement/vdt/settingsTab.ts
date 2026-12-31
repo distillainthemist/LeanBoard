@@ -9,8 +9,10 @@
 import { el, clear } from "../../../../shared/ui/dom";
 import { settingsSection } from "../../settingsSection";
 import { currentViewer } from "../../runtime";
-import { promptConfirm } from "../../prompts";
-import { improvementSettingsJson, orgJson, saveImprovementSettingsJson } from "../../store/config";
+import { guardSave, promptConfirm, promptUnsaved } from "../../prompts";
+import { savedPress } from "../../savedPress";
+import type { DirtyCtx } from "../../screens/settings";
+import { improvementSettingsJson, improvementSettingsNow, orgJson, saveImprovementSettingsJson } from "../../store/config";
 import { viewerPerson } from "../../store/people";
 import { parseOrgTree } from "../../../../shared/schema/meeting";
 import { nowIso } from "../../../../shared/schema/id";
@@ -18,7 +20,7 @@ import { deleteDriverTree, listDrivers, saveDriver } from "../../store/valueDriv
 import { allSiteProcessRoots, listProcessNodes } from "../../store/processes";
 import { NO_PROCESS_FILTER, ProcessFilter, buildProcessTree, matchesProcessFilter } from "../../processes/model";
 import { mountProcessFilterBar, mountProcessPicker } from "../../../../shared/ui/processPicker";
-import { parseImprovementSettings, serializeImprovementSettings } from "../templateModel";
+import { ImprovementSettings, parseImprovementSettings, serializeImprovementSettings } from "../templateModel";
 import {
   AGGREGATE_LABELS,
   AGGREGATES,
@@ -62,7 +64,11 @@ function formulaFromNames(text: string, kids: DriverNode[]): string {
   return out;
 }
 
-export async function renderValueDriversSettings(body: HTMLElement): Promise<void> {
+/** The site and the driver last open here, for this sitting: Discard
+ *  draws the tab again, and the person stays where they were. */
+let lastAt: { site: string; driver: string | null } = { site: "", driver: null };
+
+export async function renderValueDriversSettings(body: HTMLElement, ctx: DirtyCtx): Promise<void> {
   clear(body);
   const viewer = currentViewer();
   const [treeRaw, impRaw, me, processNodes, siteRoots] = await Promise.all([orgJson(), improvementSettingsJson(), viewer ? viewerPerson(viewer.objectId).catch(() => null) : Promise.resolve(null), listProcessNodes().catch(() => []), allSiteProcessRoots().catch(() => ({}) as Record<string, string>)]);
@@ -74,7 +80,7 @@ export async function renderValueDriversSettings(body: HTMLElement): Promise<voi
   let processFilter: ProcessFilter = NO_PROCESS_FILTER;
   const dimSet = (): Set<string> => new Set(processFilter.value === "" ? [] : nodes.filter((n) => !matchesProcessFilter(processTree, n.processNodeId, processFilter)).map((n) => n.id));
   const imp = parseImprovementSettings(impRaw);
-  let site = sites.includes(me?.site ?? "") ? (me?.site ?? "") : (sites[0] ?? "");
+  let site = sites.includes(lastAt.site) ? lastAt.site : sites.includes(me?.site ?? "") ? (me?.site ?? "") : (sites[0] ?? "");
   const actor = { whoId: viewer?.objectId ?? "", who: me?.who ?? viewer?.name ?? "" };
 
   body.appendChild(settingsSection("Value drivers"));
@@ -104,9 +110,16 @@ export async function renderValueDriversSettings(body: HTMLElement): Promise<voi
     roleSel.appendChild(o);
   }
   roleSel.title = "Whose site fillers may edit values and adopt a forecast, besides superadmins";
+  const pressRole = savedPress<ImprovementSettings>({
+    key: "improvement-settings",
+    held: imp,
+    fresh: async () => parseImprovementSettings(await improvementSettingsNow()),
+    write: (v) => saveImprovementSettingsJson(serializeImprovementSettings(v)),
+    paint: () => (roleSel.value = imp.vdtEditorRole),
+  });
   roleSel.addEventListener("change", () => {
-    imp.vdtEditorRole = roleSel.value;
-    void saveImprovementSettingsJson(serializeImprovementSettings(imp));
+    const to = roleSel.value;
+    void pressRole("who may edit values", (v) => (v.vdtEditorRole = to));
   });
   top.append(el("span", "app-field-label", "Edit values / adopt"), roleSel);
   const procFilterHost = el("span", "app-vd-procfilter");
@@ -123,7 +136,7 @@ export async function renderValueDriversSettings(body: HTMLElement): Promise<voi
       selectClass: "app-input",
       onChange: (f) => {
         processFilter = f;
-        paint();
+        paintTree(); // the driver being edited beside it stays as it is
       },
     });
     if (!bar) {
@@ -144,8 +157,20 @@ export async function renderValueDriversSettings(body: HTMLElement): Promise<voi
   body.appendChild(split);
 
   let nodes: DriverNode[] = [];
-  let selected: string | null = null;
+  let selected: string | null = site === lastAt.site ? lastAt.driver : null;
   let tree: TreeHandle | null = null;
+
+  /** Before anything that draws the form again: what was typed in it is
+   *  saved, dropped on purpose, or the person stays (2026-12-31: pressing
+   *  another driver, an arrow or another tab dropped it unasked). */
+  const mayLeave = async (): Promise<boolean> => {
+    if (!ctx.isDirty()) return true;
+    const choice = await promptUnsaved();
+    if (choice === "cancel") return false;
+    if (choice === "save") return ctx.saveCurrent().then(() => true, () => false); // the bar says why
+    ctx.markClean();
+    return true;
+  };
 
   const load = async () => {
     nodes = await listDrivers(site);
@@ -154,6 +179,11 @@ export async function renderValueDriversSettings(body: HTMLElement): Promise<voi
   };
 
   const paint = () => {
+    lastAt = { site, driver: selected };
+    paintTree();
+    paintRail();
+  };
+  const paintTree = () => {
     tree?.destroy();
     tree = renderTree(nodes, {
       host: treeHost,
@@ -161,14 +191,16 @@ export async function renderValueDriversSettings(body: HTMLElement): Promise<voi
       selectedId: selected,
       dim: dimSet(),
       onSelect: (id) => {
-        selected = id;
-        paint();
+        void mayLeave().then((ok) => {
+          if (ok) selected = id;
+          if (ok) paint();
+        });
       },
     });
-    paintRail();
   };
 
   const addChild = async (parentId: string) => {
+    if (!(await mayLeave())) return;
     const n = newNode(site, parentId, parentId === "" ? "New measure" : "New driver");
     n.order = childrenOf(nodes, parentId).length + 1;
     const parent = nodes.find((x) => x.id === parentId);
@@ -177,14 +209,21 @@ export async function renderValueDriversSettings(body: HTMLElement): Promise<voi
       n.cadence = parent.cadence;
       n.processNodeId = parent.processNodeId; // a child sits under its parent's process until told otherwise
     }
-    await saveDriver(n);
-    nodes.push(n);
-    selected = n.id;
-    paint();
+    const put = async () => {
+      await saveDriver(n);
+      nodes.push(n);
+      selected = n.id;
+      paint();
+    };
+    void guardSave(`driver|${n.id}`, `“${n.name}”`, put(), put, true);
   };
 
+  let stopLook: (() => void) | null = null;
   const paintRail = () => {
     clear(rail);
+    stopLook?.();
+    stopLook = null;
+    ctx.registerSave(async () => undefined);
     const n = selected !== null ? (nodes.find((x) => x.id === selected) ?? null) : null;
     if (n === null) {
       rail.appendChild(el("div", "app-tw-preview-h", nodes.length === 0 ? "Start the tree" : "Select a driver"));
@@ -426,25 +465,45 @@ export async function renderValueDriversSettings(body: HTMLElement): Promise<voi
     // ---- actions ----
     const acts = el("div", "app-vd-railacts");
     const save = btn("Save driver", "app-btn app-btn-primary");
-    save.addEventListener("click", () => {
-      void (async () => {
-        // every option counts as something before the driver is saved
-        // (report 5, 2026-12-08): the box that lacks one is outlined
-        if (trkSel.value === "picklist" && optionsUnset(trkOptions).length > 0) {
-          optEditor.focusUnset();
-          return;
-        }
-        const d = readDraft();
-        const c = checkFormula(d, nodes.map((x) => (x.id === d.id ? d : x)));
-        if (!c.ok) {
-          paintCheck();
-          return;
-        }
-        Object.assign(n, d);
-        await saveDriver(n);
-        paint();
-      })();
+    ctx.registerSave(async () => {
+      // every option counts as something before the driver is saved
+      // (report 5, 2026-12-08): the box that lacks one is outlined
+      if (trkSel.value === "picklist" && optionsUnset(trkOptions).length > 0) {
+        optEditor.focusUnset();
+        throw new Error("Choose what each option counts as");
+      }
+      const d = readDraft();
+      const c = checkFormula(d, nodes.map((x) => (x.id === d.id ? d : x)));
+      if (!c.ok) {
+        paintCheck();
+        throw new Error("The formula does not work out: see under it");
+      }
+      await saveDriver(d); // the copy: the tree holds what is stored
+      Object.assign(n, d);
+      ctx.markClean();
+      paint();
     });
+    save.addEventListener("click", () => {
+      ctx.markDirty(); // the bar is where a refusal is said
+      void ctx.saveCurrent().catch(() => undefined);
+    });
+    // the bar and the question at leaving, from the moment something in the
+    // form differs from what it opened with. Watched, not listened for: an
+    // option is also added, dragged and answered from a menu
+    const asText = (): string => JSON.stringify(readDraft(), (k, v: unknown) => (k === "id" ? undefined : v));
+    const opened = asText();
+    const look = () => {
+      const differs = asText() !== opened;
+      if (differs && !ctx.isDirty()) ctx.markDirty();
+      else if (!differs && ctx.isDirty()) ctx.markClean();
+    };
+    for (const e of ["input", "change"] as const) rail.addEventListener(e, look);
+    const watch = new MutationObserver(look);
+    watch.observe(optHost, { childList: true, subtree: true });
+    stopLook = () => {
+      watch.disconnect();
+      for (const e of ["input", "change"] as const) rail.removeEventListener(e, look);
+    };
     acts.appendChild(save);
     if (n.kind === "driver") {
       const add = btn("＋ Add driver beneath");
@@ -461,13 +520,22 @@ export async function renderValueDriversSettings(body: HTMLElement): Promise<voi
       down.title = "Move down";
       down.disabled = idx >= sibs.length - 1;
       const swap = async (dir: -1 | 1) => {
-        const other = sibs[idx + dir];
-        if (!other) return;
-        sibs[idx] = other;
-        sibs[idx + dir] = n;
-        sibs.forEach((s, i) => (s.order = i + 1)); // distinct, in the new order
-        await Promise.all([saveDriver(n), saveDriver(other)]);
-        paint();
+        if (!sibs[idx + dir] || !(await mayLeave())) return;
+        const next = sibs.slice();
+        [next[idx], next[idx + dir]] = [next[idx + dir], next[idx]];
+        const put = async () => {
+          const were = next.map((s) => s.order);
+          next.forEach((s, i) => (s.order = i + 1)); // distinct, in the new order
+          try {
+            await Promise.all(next.filter((s, i) => s.order !== were[i]).map(saveDriver));
+          } catch (e) {
+            next.forEach((s, i) => (s.order = were[i]));
+            throw e;
+          } finally {
+            paint();
+          }
+        };
+        void guardSave(`driver-order|${n.parentId}`, "the order of the drivers", put(), put, true);
       };
       up.addEventListener("click", () => void swap(-1));
       down.addEventListener("click", () => void swap(1));
@@ -483,9 +551,13 @@ export async function renderValueDriversSettings(body: HTMLElement): Promise<voi
         danger: true,
       }).then(async (yes) => {
         if (!yes) return;
-        await deleteDriverTree(nodes, n.id);
-        selected = null;
-        await load();
+        const put = async () => {
+          await deleteDriverTree(nodes, n.id);
+          ctx.markClean();
+          selected = null;
+          await load();
+        };
+        void guardSave(`driver|${n.id}`, `removing “${n.name}”`, put(), put, true);
       });
     });
     acts.appendChild(del);
@@ -498,10 +570,17 @@ export async function renderValueDriversSettings(body: HTMLElement): Promise<voi
   };
 
   siteSel.addEventListener("change", () => {
-    site = siteSel.value;
-    selected = null;
-    paintProcFilter();
-    void load();
+    const to = siteSel.value;
+    void mayLeave().then((ok) => {
+      if (!ok) {
+        siteSel.value = site;
+        return;
+      }
+      site = to;
+      selected = null;
+      paintProcFilter();
+      return load();
+    });
   });
   await load();
 }

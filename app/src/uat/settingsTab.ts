@@ -10,7 +10,7 @@ import { buildTypeAhead } from "../../../shared/ui/typeAhead";
 import { openDialog } from "../../../shared/ui/dialog";
 import { statusChip } from "../../../shared/ui/format";
 import { settingsSection } from "../settingsSection";
-import { promptConfirm, promptText } from "../prompts";
+import { guardSave, promptConfirm, promptText } from "../prompts";
 import { listPeople } from "../store/people";
 import type { RosterPerson } from "../store/mappers";
 import { appLinkUrl } from "../links";
@@ -77,6 +77,9 @@ export async function renderUatSettings(body: HTMLElement): Promise<void> {
       link: `${appLinkUrl()}#/uat`,
     });
   };
+
+  /** A change of a run: refused, it is said and nothing here moves on. */
+  const keepRun = (run: UatRun, what: string, put: () => Promise<unknown>): Promise<boolean> => guardSave(`uat|${run.rowId}|${what}`, `${what} of “${run.name}”`, put(), put, true);
 
   const paint = async () => {
     clear(list);
@@ -162,22 +165,27 @@ export async function renderUatSettings(body: HTMLElement): Promise<void> {
     descBtn.addEventListener("click", () => {
       void promptText({ title: `Instructions — ${run.name}`, note: "What the testers need to know: the environment, test accounts, where to focus. Shown on their UAT tab.", initial: run.description, multiline: true, confirmLabel: "Save" }).then(async (v) => {
         if (v === null) return;
-        await updateDescription(run, v);
-        run.description = v;
-        status.textContent = "Instructions saved.";
-        await paintDetail(run, host);
+        const put = async () => {
+          await updateDescription(run, v);
+          run.description = v;
+          status.textContent = "Instructions saved.";
+          await paintDetail(run, host);
+        };
+        await keepRun(run, "the instructions", put);
       });
     });
     acts.appendChild(descBtn);
     const people = btn("Edit people…");
-    people.addEventListener("click", () => openPeople(run, async (assignees) => {
-      await updateAssignees(run, assignees);
-      const added = assignees.filter((a) => !run.assignees.some((b) => b.email === a.email));
-      run.assignees = assignees;
-      status.textContent = "People saved.";
-      await paint();
-      if (added.length > 0) await offerCards(run, added, "People saved. Tell the testers you added?");
-    }));
+    people.addEventListener("click", () => openPeople(run, (assignees) =>
+      keepRun(run, "the people", async () => {
+        await updateAssignees(run, assignees);
+        const added = assignees.filter((a) => !run.assignees.some((b) => b.email === a.email));
+        run.assignees = assignees;
+        status.textContent = "People saved.";
+        await paint();
+        if (added.length > 0) void offerCards(run, added, "People saved. Tell the testers you added?");
+      })
+    ));
     acts.appendChild(people);
     if (run.status === "running") {
       const close = btn("Close run…");
@@ -185,16 +193,18 @@ export async function renderUatSettings(body: HTMLElement): Promise<void> {
         void (async () => {
           const n = await promptText({ title: `Close “${run.name}”`, note: "A closing note — what the run concluded.", required: "A note is needed.", confirmLabel: "Close run" });
           if (n === null) return;
-          await closeRun(run, n);
-          status.textContent = `“${run.name}” closed.`;
-          await paint();
+          await keepRun(run, "closing the run", async () => {
+            await closeRun(run, n);
+            status.textContent = `“${run.name}” closed.`;
+            await paint();
+          });
         })();
       });
       acts.appendChild(close);
     } else {
       const reopen = btn("Reopen");
       reopen.addEventListener("click", () => {
-        void reopenRun(run).then(() => paint());
+        void keepRun(run, "reopening the run", () => reopenRun(run).then(() => paint()));
       });
       acts.appendChild(reopen);
     }
@@ -204,11 +214,13 @@ export async function renderUatSettings(body: HTMLElement): Promise<void> {
         void (async () => {
           const ok = await promptConfirm({ title: `Re-run ${bad.length} failed or blocked case${bad.length === 1 ? "" : "s"}?`, note: `A new run “${run.name} — re-run” with the same people and only those cases. The assignees get a Teams card.`, confirmLabel: "Start re-run" });
           if (!ok) return;
-          const id = await createRun({ name: `${run.name} — re-run`, description: run.description, components: run.components, environment: run.environment, assignees: run.assignees, cases: bad, scope: `re-run of ${run.name}` });
-          const made: UatRun = { ...run, rowId: id, name: `${run.name} — re-run`, cases: bad };
-          status.textContent = "Re-run started.";
-          await paint();
-          await offerCards(made, run.assignees, "Re-run started. Tell the testers?");
+          await keepRun(run, "starting the re-run", async () => {
+            const id = await createRun({ name: `${run.name} — re-run`, description: run.description, components: run.components, environment: run.environment, assignees: run.assignees, cases: bad, scope: `re-run of ${run.name}` });
+            const made: UatRun = { ...run, rowId: id, name: `${run.name} — re-run`, cases: bad };
+            status.textContent = "Re-run started.";
+            await paint();
+            void offerCards(made, run.assignees, "Re-run started. Tell the testers?");
+          });
         })();
       });
       acts.appendChild(rerun);
@@ -233,7 +245,7 @@ export async function renderUatSettings(body: HTMLElement): Promise<void> {
   };
 
   /** The people editor: search the roster, tick personas per person. */
-  const openPeople = (run: { assignees: UatAssignee[]; components: string[] }, onDone: (a: UatAssignee[]) => Promise<void>) => {
+  const openPeople = (run: { assignees: UatAssignee[]; components: string[] }, onDone: (a: UatAssignee[]) => Promise<boolean>) => {
     const dlgHost = el("div", "app-dlghost");
     body.appendChild(dlgHost);
     const chosen: UatAssignee[] = run.assignees.map((a) => ({ ...a, personas: [...a.personas] }));
@@ -245,7 +257,7 @@ export async function renderUatSettings(body: HTMLElement): Promise<void> {
       onClose: () => dlgHost.remove(),
       buttons: [
         { label: "Cancel", kind: "secondary", onClick: () => dlg.close() },
-        { label: "Save", kind: "primary", onClick: () => void onDone(chosen).then(() => dlg.close()) },
+        { label: "Save", kind: "primary", onClick: () => void onDone(chosen).then((ok) => { if (ok) dlg.close(); }) },
       ],
     });
     // the standing type-ahead (tranche 5, F5), over the roster the app
@@ -355,6 +367,7 @@ export async function renderUatSettings(body: HTMLElement): Promise<void> {
       openPeople(draft, async (a) => {
         draft.assignees = a;
         peopleLine.textContent = a.length === 0 ? "Nobody yet." : a.map((x) => `${x.name} (${x.personas.join(", ") || "all"})`).join(" · ");
+        return true;
       });
     });
     const st = el("div", "app-docs-addstatus");

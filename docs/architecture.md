@@ -520,7 +520,9 @@ model section) — the canvas/PCF sections there are historical.
   (`settings.driver` on the slot); linked cards read and write the
   driver's one series and take the driver's cadence, rows and
   targets (Option C: the driver owns targets, the card's level values
-  only seed an empty driver). Good/bad and picklist KPIs draw a
+  only seed an empty driver). The link is written where the card is, an
+  adjusted meeting's own layout or the board's (`store/slotSettings.ts`,
+  2026-12-31), and the card's readings are copied only once it has landed. Good/bad and picklist KPIs draw a
   category trend.
 - **A priority's primary initiative** (★ on the overlay's Initiatives
   tab, or auto-claimed by the first initiative naming the priority as
@@ -1241,6 +1243,11 @@ bar between them guards tab switches. What the two releases added
   A card that lived inside a section (`.app-access-card`, a
   `.app-dept-card`) takes a divider or the tinted-row look, never a
   second box.
+- **Every form in Settings has the bar and asks at every way out**, a
+  value driver's too (2026-12-31); the template wizard, a screen of its
+  own, has the same bar and leave guard. Its designer and the "Stage &
+  mandatory" pane beside it work on ONE layout (`DesignerLink`,
+  `screens/composer.ts`).
 - **Users** has one search box: the roster filters as you type;
   "Search directory & add" sends the same text to the directory
   (`directoryAddCard`), a hit's "＋ Add…" opens an inline placement row
@@ -1361,7 +1368,12 @@ rename: its open actions are stamped afresh (`queueRestamp`). A meeting's
 own layout and a person's preferences are not written by a rename: they
 are read in the names of today (`store/instances.ts`, `userPrefsAndHelp`). An address known only in part (a site everybody knows, a
 department nobody does) is brought to today's names as far down as it is
-known (`PlaceBook.known`), and stays unplaced. **Until the setup has run** (`ben_placessetat` on the
+known (`PlaceBook.known`), and stays unplaced. A name
+is free only where no live and no archived one has it, whatever the
+capitals (`screens/orgNames.ts`, asked at every add and rename;
+2026-12-31): Dataverse finds a site's row without looking at case, so a
+new site is made by `addSite` (`store/config.ts`), which refuses a row
+that is there, and `renamePlaces` refuses before it writes. **Until the setup has run** (`ben_placessetat` on the
 app's row) there are no places, every one of these does nothing, and
 renaming, moving and archiving are switched off. A place is archived,
 never deleted.
@@ -2833,6 +2845,12 @@ one-shot copy of it.
   of one initiative go in turn, and one that wrote a JSON column is
   looked for 1.5 s later. A field two people changed sends
   `ltk-initiative-clash` with the other's words.
+- **A value driver** (`store/valueDrivers.ts` `saveDriver`, 2026-12-31).
+  The same rule: the object carries the row it was read from, a save lays
+  what this copy changed over the row as it stands
+  (`improvement/vdt/driverMerge.ts`: field by field, a figure at a time)
+  and writes only the columns that then differ. A driver removed meanwhile
+  is refused, not made again.
 - **A Pareto's count** (`store/paretoCounts.ts`). A day's count is the SUM
   of its rows: `-` holds what was typed, and each window's ＋ presses are a
   row of its own (`+xyz` in `ben_shift`), so presses add up. Nothing can
@@ -2855,6 +2873,13 @@ one-shot copy of it.
   gone is no failure. `guardSave`
   (`prompts.ts`) names what was not saved in one bar at the foot of the
   window, with "Try again" and "Dismiss".
+- **A setting saved by the press that changes it** (`savedPress.ts`,
+  2026-12-31): Users, the hub tabs, Improvement's lists, ritual
+  categories. What the page holds changes when the write has LANDED; a
+  refusal puts the control back to what is stored and the bar gives the
+  reason. A person and the Improvement settings are read again first, and
+  the one change laid over them. The Improvement settings hold 8,000
+  characters: a change past that is refused in words before it is written.
 - **Leaving a card.** Every mounter in `cardRegistry.ts` calls its
   editor's `destroy()` (`shutDown`), so nothing it listened for on the
   window outlives it.

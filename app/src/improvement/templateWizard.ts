@@ -15,10 +15,13 @@ import { newId } from "../../../shared/schema/id";
 import { appTheme, editorHost } from "../cardHost";
 import { showLoading } from "../loading";
 import { currentViewer, detectHost } from "../runtime";
-import { confirmRemoval, guardSave, promptConfirm, promptText } from "../prompts";
+import { savedPress } from "../savedPress";
+import { confirmRemoval, guardSave, promptConfirm, promptText, promptUnsaved } from "../prompts";
 import { listPeople, viewerPerson } from "../store/people";
-import { archivedSites, companies, improvementSettingsJson, orgJson, saveImprovementSettingsJson, siteCompanies } from "../store/config";
-import { getBoard, saveManifest } from "../store/boards";
+import { archivedSites, companies, improvementSettingsJson, improvementSettingsNow, orgJson, saveImprovementSettingsJson, siteCompanies } from "../store/config";
+import { getBoard } from "../store/boards";
+import { setLeaveGuard } from "../navGuard";
+import type { DesignerLink } from "../screens/composer";
 import { parseManifest } from "../store/mappers";
 import { deleteTemplate, ensureTemplateBoard, getTemplate, listTemplates, saveTemplate } from "../store/templates";
 import { listInitiatives } from "../store/initiatives";
@@ -169,18 +172,64 @@ export function mountTemplateWizard(parent: HTMLElement, templateId: string): ()
     // the initiatives running on this template (issue 30, 2026-10-18
     // round: a placeholder zero said "no initiatives" for every template)
     const usage = (await listInitiatives().catch(() => [])).filter((i) => i.templateId === t.id && i.status === "active").length;
-    let dirty = false;
+    // a new template starts on the first configured method
+    if (t.method === "" && imp.methods.length > 0) t.method = imp.methods[0];
+
+    // ---- unsaved changes: the settings' own bar, and the question at any
+    // way out (2026-12-31: only the ✕ asked, and not about the name) ----
+    let saved = JSON.stringify(t);
+    const dirty = (): boolean => JSON.stringify(t) !== saved;
+    const saveBar = el("div", "app-save-bar");
+    const saveMsg = el("span", "app-save-bar-msg");
+    const discardBtn = el("button", "app-btn", "Discard") as HTMLButtonElement;
+    const saveBtn = el("button", "app-btn app-btn-primary", "Save now") as HTMLButtonElement;
+    saveBar.append(saveMsg, el("span", "app-bar-gap"), discardBtn, saveBtn);
+    parent.insertBefore(saveBar, host);
     const mark = () => {
-      dirty = true;
+      saveMsg.textContent = "You have unsaved changes.";
+      saveMsg.classList.remove("app-save-bar-failed");
+      saveBar.classList.toggle("app-save-bar-on", dirty());
     };
+    /** Save it, or say in the bar why it was not. */
+    const trySave = async (): Promise<boolean> => {
+      let why = validateTemplate(t)[0] ?? "";
+      if (why !== "") shell.goTo("review"); // which lists all of it, with links
+      else {
+        const text = JSON.stringify(t);
+        saveBtn.disabled = true;
+        try {
+          await saveTemplate(t);
+          saved = text;
+          mark();
+          return true;
+        } catch (e) {
+          console.warn("template not saved", e);
+          why = e instanceof Error ? e.message : String(e);
+        } finally {
+          saveBtn.disabled = false;
+        }
+      }
+      saveMsg.textContent = `Not saved. ${why}${/[.!?]$/.test(why) ? "" : "."}`;
+      saveMsg.classList.add("app-save-bar-failed");
+      saveBar.classList.add("app-save-bar-on");
+      return false;
+    };
+    saveBtn.addEventListener("click", () => void trySave());
+    discardBtn.addEventListener("click", () => {
+      Object.assign(t, JSON.parse(saved) as InitiativeTemplate);
+      mark();
+      shell.refresh();
+    });
 
     // ---- step 1: Basics ------------------------------------------------------------
     const basics = (form: HTMLElement) => {
-      form.appendChild(row("Name", textInput(t.name, (v) => (t.name = v), "e.g. A3 problem solving"), "How it reads in the template picker."));
+      form.appendChild(row("Name", textInput(t.name, (v) => {
+        t.name = v;
+        mark();
+      }, "e.g. A3 problem solving"), "How it reads in the template picker."));
       // the method list is app configuration (Settings → Improvement → Methods);
-      // a new template starts on the first configured method — a method
-      // since removed from Settings stays offered only on templates that use it
-      if (t.method === "" && imp.methods.length > 0) t.method = imp.methods[0];
+      // a method since removed from Settings stays offered only on templates
+      // that use it
       const methodOpts = [...imp.methods, ...(imp.methods.includes(t.method) || t.method === "" ? [] : [t.method])].map((m) => ({ value: m, label: m }));
       const methodSel = selectInput(t.method || methodOpts[0]?.value || "", methodOpts, (v) => {
         {
@@ -386,12 +435,14 @@ export function mountTemplateWizard(parent: HTMLElement, templateId: string): ()
     };
 
     let slotCountByStage: Record<string, number> = {};
+    /** The designer and the pane beside it, one layout between them. */
+    const board: DesignerLink = { changed: () => void refreshSlotCounts().then(() => (paneBox ? paintSlotsInto(paneBox) : undefined)) };
+    let paneBox: HTMLElement | null = null;
     const refreshSlotCounts = async () => {
       slotCountByStage = {};
       if (t.boardId === "") return;
-      const b = await getBoard(t.boardId);
-      if (!b) return;
-      for (const slot of parseManifest(b.manifestRaw).slots) {
+      const slots = board.manifest?.slots ?? parseManifest((await getBoard(t.boardId))?.manifestRaw ?? "").slots;
+      for (const slot of slots) {
         const f = slotFlags(slot.settings);
         slotCountByStage[f.stage] = (slotCountByStage[f.stage] ?? 0) + 1;
       }
@@ -672,6 +723,7 @@ export function mountTemplateWizard(parent: HTMLElement, templateId: string): ()
       split.appendChild(pane);
       const slotsBox = el("div", "app-tw-slots");
       pane.appendChild(slotsBox);
+      paneBox = slotsBox;
       if (designerDiv) {
         designerCol.appendChild(designerDiv);
       } else {
@@ -687,14 +739,23 @@ export function mountTemplateWizard(parent: HTMLElement, templateId: string): ()
             }
             const note = el("div", "app-board-note", "Creating the template board…");
             designerDiv!.appendChild(note);
-            t.boardId = await ensureTemplateBoard(t);
-            await saveTemplate(t); // the board id must survive an abandoned wizard
+            try {
+              const boardId = await ensureTemplateBoard(t);
+              await saveTemplate({ ...t, boardId }); // the board id must survive an abandoned wizard
+              t.boardId = boardId;
+              saved = JSON.stringify(t);
+              mark();
+            } catch (e) {
+              note.textContent = `The template board could not be made: ${e instanceof Error ? e.message : String(e)}. Go to another step and come back to try again.`;
+              designerDiv = null; // built afresh at the next visit
+              return;
+            }
             note.remove();
           }
           const stop = showLoading(designerDiv!);
           try {
             const { mountDesigner } = await import("../screens/composer");
-            designerCleanup = await mountDesigner(designerDiv!, t.boardId);
+            designerCleanup = await mountDesigner(designerDiv!, t.boardId, board);
           } finally {
             stop();
           }
@@ -706,45 +767,40 @@ export function mountTemplateWizard(parent: HTMLElement, templateId: string): ()
     };
 
     function paintSlotsInto(slotsBox: HTMLElement) {
-      void (async () => {
-        clear(slotsBox);
-        if (t.boardId === "") return;
-        const b = await getBoard(t.boardId);
-        if (!b) return;
-        const manifest = parseManifest(b.manifestRaw);
-        if (manifest.slots.length === 0) {
-          slotsBox.appendChild(el("div", "ltk-mw-help", "The board is empty — add cards above."));
-          return;
-        }
-        const stageOpts = [{ value: "", label: "Every stage" }, ...t.stages.map((st) => ({ value: st.id, label: st.name || st.id }))];
-        const keepCards = () => guardSave(`layout|${b.id}`, "this template's cards", saveManifest(b.id, manifest), () => saveManifest(b.id, manifest));
-        for (const slot of manifest.slots) {
-          const f = slotFlags(slot.settings);
-          const cardBox = el("div", "app-tw-slotcard");
-          cardBox.appendChild(el("div", "app-tw-slotcard-title", slot.title || cardLabel(slot.cardType)));
-          cardBox.appendChild(el("div", "ltk-mw-help", cardLabel(slot.cardType)));
-          cardBox.appendChild(
-            selectInput(f.stage, stageOpts, (v) => {
-              slot.settings = withSlotFlags(slot.settings, { ...slotFlags(slot.settings), stage: v });
-              void keepCards().then((ok) => (ok ? refreshSlotCounts() : undefined));
-            })
-          );
-          const isCharter = slot.cardType === "CanvasCard" && manifest.slots.filter((x) => x.cardType === "CanvasCard").indexOf(slot) === 0;
-          const md = el("div", "app-tw-inline");
-          const mdLabel = el("span", "ltk-mw-help", isCharter ? "charter — always" : f.mandatory ? "undeletable" : "optional");
-          md.append(
-            toggle(f.mandatory || isCharter, (v) => {
-              slot.settings = withSlotFlags(slot.settings, { ...slotFlags(slot.settings), mandatory: v });
-              if (!isCharter) mdLabel.textContent = v ? "undeletable" : "optional";
-              void keepCards();
-            }, isCharter ? "The charter is always mandatory" : ""),
-            mdLabel
-          );
-          if (isCharter) (md.firstChild as HTMLButtonElement).disabled = true;
-          cardBox.appendChild(md);
-          slotsBox.appendChild(cardBox);
-        }
-      })();
+      clear(slotsBox);
+      const manifest = board.manifest;
+      if (!manifest) return; // the designer is still reading the board
+      if (manifest.slots.length === 0) {
+        slotsBox.appendChild(el("div", "ltk-mw-help", "The board is empty — add cards above."));
+        return;
+      }
+      const stageOpts = [{ value: "", label: "Every stage" }, ...t.stages.map((st) => ({ value: st.id, label: st.name || st.id }))];
+      for (const slot of manifest.slots) {
+        const f = slotFlags(slot.settings);
+        const cardBox = el("div", "app-tw-slotcard");
+        cardBox.appendChild(el("div", "app-tw-slotcard-title", slot.title || cardLabel(slot.cardType)));
+        cardBox.appendChild(el("div", "ltk-mw-help", cardLabel(slot.cardType)));
+        cardBox.appendChild(
+          selectInput(f.stage, stageOpts, (v) => {
+            slot.settings = withSlotFlags(slot.settings, { ...slotFlags(slot.settings), stage: v });
+            void board.save!().then(refreshSlotCounts);
+          })
+        );
+        const isCharter = slot.cardType === "CanvasCard" && manifest.slots.filter((x) => x.cardType === "CanvasCard").indexOf(slot) === 0;
+        const md = el("div", "app-tw-inline");
+        const mdLabel = el("span", "ltk-mw-help", isCharter ? "charter — always" : f.mandatory ? "undeletable" : "optional");
+        md.append(
+          toggle(f.mandatory || isCharter, (v) => {
+            slot.settings = withSlotFlags(slot.settings, { ...slotFlags(slot.settings), mandatory: v });
+            if (!isCharter) mdLabel.textContent = v ? "undeletable" : "optional";
+            void board.save!();
+          }, isCharter ? "The charter is always mandatory" : ""),
+          mdLabel
+        );
+        if (isCharter) (md.firstChild as HTMLButtonElement).disabled = true;
+        cardBox.appendChild(md);
+        slotsBox.appendChild(cardBox);
+      }
     }
 
     // ---- step 7: Review ----------------------------------------------------------------
@@ -807,31 +863,29 @@ export function mountTemplateWizard(parent: HTMLElement, templateId: string): ()
       ],
       finalLabel: isNew ? "Create template" : "Save template",
       onFinal: () => {
-        void (async () => {
-          const errs = validateTemplate(t);
-          if (errs.length > 0) {
-            shell.goTo("review"); // the review lists what is unresolved, with links
-            return;
-          }
-          await saveTemplate(t);
-          dirty = false;
-          window.location.hash = "#/settings/improvement";
-        })();
+        void trySave().then((ok) => {
+          if (ok) window.location.hash = "#/settings/improvement";
+        });
       },
     });
     cleanups.push(() => shell.destroy());
     cleanups.push(() => designerCleanup?.());
 
-    // leave guard
-    cancel.addEventListener("click", (e) => {
-      if (!dirty) return;
-      e.preventDefault();
-      void promptConfirm({ title: "Discard changes?", note: "The template edits made here will be lost.", confirmLabel: "Discard", danger: true }).then((yes) => {
-        if (yes) {
-          dirty = false;
-          window.location.hash = "#/settings/improvement";
-        }
-      });
+    // leaving by any road (✕, the top bar, the browser's Back) asks
+    setLeaveGuard(async () => {
+      (document.activeElement as HTMLElement | null)?.blur(); // a box still being typed in counts
+      if (!dirty()) return true;
+      const choice = await promptUnsaved();
+      return choice === "discard" || (choice === "save" && (await trySave()));
+    });
+    const onBeforeUnload = (e: BeforeUnloadEvent) => {
+      if (dirty()) e.preventDefault();
+    };
+    window.addEventListener("beforeunload", onBeforeUnload);
+    cleanups.push(() => {
+      setLeaveGuard(null);
+      window.removeEventListener("beforeunload", onBeforeUnload);
+      saveBar.remove();
     });
   })().catch((err) => {
     stopLoading();
@@ -865,7 +919,20 @@ export async function renderImprovementSettings(body: HTMLElement, isSuper: bool
 
   // ---- app-level lists: methods + standard roles (Ben, 2026-08-19) ----
   const imp = parseImprovementSettings(await improvementSettingsJson());
-  const persist = () => void saveImprovementSettingsJson(serializeImprovementSettings(imp));
+  // each press is laid over the settings as they stand: the Value drivers
+  // tab, and another super admin, write the same value
+  const press = savedPress<ImprovementSettings>({
+    key: "improvement-settings",
+    held: imp,
+    fresh: async () => parseImprovementSettings(await improvementSettingsNow()),
+    write: async (v) => {
+      // the dialogs keep the due-date settings for a minute: forget that
+      // copy now and again as the write lands
+      dropRescheduleSettings();
+      await saveImprovementSettingsJson(serializeImprovementSettings(v)).finally(dropRescheduleSettings);
+    },
+    paint: () => undefined, // each list below draws itself
+  });
   const section = (title: string, note: string): HTMLElement => {
     const box = el("div", "app-pr-section");
     box.appendChild(el("h3", "app-pr-h3", title));
@@ -878,25 +945,20 @@ export async function renderImprovementSettings(body: HTMLElement, isSuper: bool
     const chips = el("div", "app-tw-methods");
     const paintMethods = () => {
       clear(chips);
-      imp.methods.forEach((m, i) => {
+      const order = imp.methods.slice();
+      order.forEach((m, i) => {
         const rowEl = el("div", "app-tw-method");
         const handle = el("span", "app-drag-handle app-tw-method-handle", "⠿");
         handle.title = "Drag to reorder";
         rowEl.appendChild(handle);
         rowEl.appendChild(el("span", "app-tw-method-name", m));
-        draggableRow(rowEl, handle, "imp-methods", i, imp.methods, () => {
-          persist();
-          paintMethods();
-        });
+        draggableRow(rowEl, handle, "imp-methods", i, order, () => void press("the order of the methods", (h) => (h.methods = order), false, paintMethods));
         const x = el("button", "app-org-x", "\u00d7") as HTMLButtonElement;
         x.type = "button";
         x.title = "Remove (existing templates keep their method)";
         x.addEventListener("click", () => {
           void confirmRemoval(`the method “${m}”`, "Templates that use it keep the name; the picker loses it. This saves straight away.").then((ok) => {
-            if (!ok) return;
-            imp.methods.splice(i, 1);
-            persist();
-            paintMethods();
+            if (ok) void press(`removing the method “${m}”`, (h) => (h.methods = h.methods.filter((x) => x !== m)), false, paintMethods);
           });
         });
         rowEl.appendChild(x);
@@ -909,10 +971,8 @@ export async function renderImprovementSettings(body: HTMLElement, isSuper: bool
       const commit = () => {
         const v = input.value.trim();
         if (v === "" || imp.methods.includes(v)) return;
-        imp.methods.push(v);
         input.value = "";
-        persist();
-        paintMethods();
+        void press(`the method “${v}”`, (h) => void h.methods.push(v), false, paintMethods);
       };
       input.addEventListener("keydown", (e) => {
         if (e.key === "Enter") commit();
@@ -929,7 +989,7 @@ export async function renderImprovementSettings(body: HTMLElement, isSuper: bool
     // ---- problem categories (cards proposal 2026-12-15, piece 3): one
     // list for the company; its editor is the problems' own, loaded here
     const pcBox = section("Problem categories", "One list for the whole company. A category that problems carry is retired, never deleted.");
-    void import("../problems/categoriesSettings").then((m) => m.mountProblemCategories(pcBox, imp, persist));
+    void import("../problems/categoriesSettings").then((m) => m.mountProblemCategories(pcBox, imp, press));
 
     // ---- due-date moves (Ben, 2026-11-16): who is asked why, and the
     // organisation's reasons — one list for every site, so moves compare
@@ -937,22 +997,17 @@ export async function renderImprovementSettings(body: HTMLElement, isSuper: bool
       "Due date changes",
       "Every move of an action's due date is kept on the action. When the date moves LATER the person moving it is asked why — in the action's dialog and on the Gantt alike; an earlier date is recorded without a question. The reasons below are offered to everyone, with “Other” (which needs a note) always last. Past moves keep the wording they were given."
     );
-    const persistMoves = () => {
-      // the dialogs keep the settings for a minute: forget that copy now
-      // and again as the write lands
-      dropRescheduleSettings();
-      void saveImprovementSettingsJson(serializeImprovementSettings(imp)).then(dropRescheduleSettings, dropRescheduleSettings);
-    };
     const polSel = el("select", "app-input app-tw-movepol") as HTMLSelectElement;
     for (const [v, l] of [["initiatives", "Initiative actions only"], ["all", "All actions"]] as const) {
       const o = el("option", undefined, l) as HTMLOptionElement;
       o.value = v;
       polSel.appendChild(o);
     }
-    polSel.value = imp.reschedule.policy;
+    const paintPolicy = () => (polSel.value = imp.reschedule.policy);
+    paintPolicy();
     polSel.addEventListener("change", () => {
-      imp.reschedule.policy = polSel.value === "all" ? "all" : "initiatives";
-      persistMoves();
+      const to = polSel.value === "all" ? "all" : "initiatives";
+      void press("who is asked for a reason", (h) => (h.reschedule.policy = to), true, paintPolicy);
     });
     dBox.appendChild(field("Ask for a reason on", polSel, "Initiative actions only: actions on rituals and boards move without a question. All actions: every action with a due date asks."));
     const reasonList = el("div", "app-tw-methods");
@@ -960,16 +1015,14 @@ export async function renderImprovementSettings(body: HTMLElement, isSuper: bool
       name.toLowerCase() === OTHER_REASON.toLowerCase() || imp.reschedule.reasons.some((r, ri) => ri !== except && r.toLowerCase() === name.toLowerCase());
     const paintReasons = () => {
       clear(reasonList);
-      imp.reschedule.reasons.forEach((r, i) => {
+      const order = imp.reschedule.reasons.slice();
+      order.forEach((r, i) => {
         const rowEl = el("div", "app-tw-method");
         const handle = el("span", "app-drag-handle app-tw-method-handle", "⠿");
         handle.title = "Drag to reorder";
         rowEl.appendChild(handle);
         rowEl.appendChild(el("span", "app-tw-method-name", r));
-        draggableRow(rowEl, handle, "imp-move-reasons", i, imp.reschedule.reasons, () => {
-          persistMoves();
-          paintReasons();
-        });
+        draggableRow(rowEl, handle, "imp-move-reasons", i, order, () => void press("the order of the reasons", (h) => (h.reschedule.reasons = order), false, paintReasons));
         const edit = el("button", "app-org-edit", "\u270e") as HTMLButtonElement;
         edit.type = "button";
         edit.title = "Rename (past moves keep the old wording)";
@@ -977,9 +1030,7 @@ export async function renderImprovementSettings(body: HTMLElement, isSuper: bool
           void promptText({ title: "Rename reason", initial: r, confirmLabel: "Rename" }).then((v) => {
             const name = (v ?? "").trim();
             if (name === "" || name === r || taken(name, i)) return;
-            imp.reschedule.reasons[i] = name;
-            persistMoves();
-            paintReasons();
+            void press(`the reason “${name}”`, (h) => (h.reschedule.reasons = h.reschedule.reasons.map((x) => (x === r ? name : x))), false, paintReasons);
           });
         });
         rowEl.appendChild(edit);
@@ -988,10 +1039,7 @@ export async function renderImprovementSettings(body: HTMLElement, isSuper: bool
         x.title = "Remove (past moves keep the reason)";
         x.addEventListener("click", () => {
           void confirmRemoval(`the reason “${r}”`, "It leaves the list people choose from; moves already recorded keep it. This saves straight away.").then((ok) => {
-            if (!ok) return;
-            imp.reschedule.reasons.splice(i, 1);
-            persistMoves();
-            paintReasons();
+            if (ok) void press(`removing the reason “${r}”`, (h) => (h.reschedule.reasons = h.reschedule.reasons.filter((x) => x !== r)), false, paintReasons);
           });
         });
         rowEl.appendChild(x);
@@ -1009,10 +1057,8 @@ export async function renderImprovementSettings(body: HTMLElement, isSuper: bool
       const commit = () => {
         const v = input.value.trim();
         if (v === "" || taken(v, -1)) return;
-        imp.reschedule.reasons = cleanReasons([...imp.reschedule.reasons, v]);
         input.value = "";
-        persistMoves();
-        paintReasons();
+        void press(`the reason “${v}”`, (h) => (h.reschedule.reasons = cleanReasons([...h.reschedule.reasons, v])), false, paintReasons);
       };
       input.addEventListener("keydown", (e) => {
         if (e.key === "Enter") commit();
@@ -1033,9 +1079,12 @@ export async function renderImprovementSettings(body: HTMLElement, isSuper: bool
     const [treeRaw, roster] = await Promise.all([orgJson(), listPeople()]);
     const siteNames = parseOrgTree(treeRaw).map((x) => x.site);
     const roleList = el("div", "app-tw-methods");
+    /** One change of one role, found by its key. */
+    const changeRole = (what: string, key: string, change: (r: ImprovementSettings["standardRoles"][number]) => void, shown = false) =>
+      void press(what, (h) => h.standardRoles.filter((r) => r.key === key).forEach(change), shown, paintRoles);
     const paintRoles = () => {
       clear(roleList);
-      imp.standardRoles.forEach((r, i) => {
+      imp.standardRoles.forEach((r) => {
         // the org editor's vocabulary: a dept-style card, pencil rename,
         // owner-style person chips per site
         const card = el("div", "app-dept-card");
@@ -1048,9 +1097,7 @@ export async function renderImprovementSettings(body: HTMLElement, isSuper: bool
           void promptText({ title: "Rename role", initial: r.label, confirmLabel: "Rename" }).then((v) => {
             const name = (v ?? "").trim();
             if (name === "" || name === r.label) return;
-            r.label = name;
-            persist();
-            paintRoles();
+            changeRole(`the role “${name}”`, r.key, (x) => (x.label = name));
           });
         });
         head.appendChild(edit);
@@ -1062,8 +1109,8 @@ export async function renderImprovementSettings(body: HTMLElement, isSuper: bool
         }
         tcSel.value = r.timeCommitment ? "on" : "off";
         tcSel.addEventListener("change", () => {
-          r.timeCommitment = tcSel.value === "on";
-          persist();
+          const on = tcSel.value === "on";
+          changeRole(`the time commitment of “${r.label}”`, r.key, (x) => (x.timeCommitment = on), true);
         });
         head.appendChild(tcSel);
         const x = el("button", "app-org-x", "\u00d7") as HTMLButtonElement;
@@ -1071,10 +1118,7 @@ export async function renderImprovementSettings(body: HTMLElement, isSuper: bool
         x.title = "Remove (templates that already added it keep it)";
         x.addEventListener("click", () => {
           void confirmRemoval(`the standard role “${r.label}”`, "Every initiative carries this role; its holders stay on their initiatives but the role leaves the list. This saves straight away.").then((ok) => {
-            if (!ok) return;
-            imp.standardRoles.splice(i, 1);
-            persist();
-            paintRoles();
+            if (ok) void press(`removing the role “${r.label}”`, (h) => (h.standardRoles = h.standardRoles.filter((x) => x.key !== r.key)), false, paintRoles);
           });
         });
         head.appendChild(x);
@@ -1084,15 +1128,16 @@ export async function renderImprovementSettings(body: HTMLElement, isSuper: bool
           const rowEl = el("div", "app-area-row");
           rowEl.appendChild(el("span", "app-area-name", site));
           const list = r.people[site] ?? [];
-          list.forEach((pers, pi) => {
+          list.forEach((pers) => {
             const chip = el("button", "app-owner", pers.who) as HTMLButtonElement;
             chip.type = "button";
             chip.title = `${pers.who} fills ${r.label} at ${site} — click to remove`;
             chip.addEventListener("click", () => {
-              list.splice(pi, 1);
-              if (list.length === 0) delete r.people[site];
-              persist();
-              paintRoles();
+              changeRole(`taking ${pers.who} off “${r.label}” at ${site}`, r.key, (x) => {
+                const left = (x.people[site] ?? []).filter((p) => p.whoId !== pers.whoId);
+                if (left.length > 0) x.people[site] = left;
+                else delete x.people[site];
+              });
             });
             rowEl.appendChild(chip);
           });
@@ -1102,11 +1147,10 @@ export async function renderImprovementSettings(body: HTMLElement, isSuper: bool
           add.addEventListener("click", () => {
             void pickOwner(body, roster, null).then((res) => {
               if (res === null || res === "clear") return;
-              const cur = r.people[site] ?? [];
-              if (cur.some((p) => p.whoId === res.whoId)) return;
-              r.people[site] = [...cur, { whoId: res.whoId, who: res.who }];
-              persist();
-              paintRoles();
+              if ((r.people[site] ?? []).some((p) => p.whoId === res.whoId)) return;
+              changeRole(`${res.who} as “${r.label}” at ${site}`, r.key, (x) => {
+                x.people[site] = [...(x.people[site] ?? []).filter((p) => p.whoId !== res.whoId), { whoId: res.whoId, who: res.who }];
+              });
             });
           });
           rowEl.appendChild(add);
@@ -1121,10 +1165,8 @@ export async function renderImprovementSettings(body: HTMLElement, isSuper: bool
       const commit = () => {
         const v = input.value.trim();
         if (v === "") return;
-        imp.standardRoles.push({ key: keyFor(v, [...imp.standardRoles.map((x) => x.key), "sponsor", "owner", "lead", "team", "support"]), label: v, standard: true, multi: true, timeCommitment: false, people: {} });
         input.value = "";
-        persist();
-        paintRoles();
+        void press(`the role “${v}”`, (h) => void h.standardRoles.push({ key: keyFor(v, [...h.standardRoles.map((x) => x.key), "sponsor", "owner", "lead", "team", "support"]), label: v, standard: true, multi: true, timeCommitment: false, people: {} }), false, paintRoles);
       };
       input.addEventListener("keydown", (e) => {
         if (e.key === "Enter") commit();
@@ -1141,9 +1183,11 @@ export async function renderImprovementSettings(body: HTMLElement, isSuper: bool
     const fBox = section("Standard fields", "Header fields EVERY initiative carries, whichever template it uses — the counterpart of standard roles. Templates add their own fields on top.");
     const KIND_OPTS = FIELD_KINDS;
     const fieldList = el("div", "app-tw-methods");
+    const changeField = (f: { key: string; label: string }, change: (x: ImprovementSettings["standardFields"][number]) => void, shown = false) =>
+      void press(`the field “${f.label}”`, (h) => h.standardFields.filter((x) => x.key === f.key).forEach(change), shown, paintFields);
     const paintFields = () => {
       clear(fieldList);
-      imp.standardFields.forEach((f, i) => {
+      imp.standardFields.forEach((f) => {
         const rowEl = el("div", "app-tw-method");
         rowEl.appendChild(el("span", "app-tw-method-name", f.label));
         const kind = el("select", "app-input app-tw-role-tc") as HTMLSelectElement;
@@ -1154,9 +1198,8 @@ export async function renderImprovementSettings(body: HTMLElement, isSuper: bool
         }
         kind.value = f.kind;
         kind.addEventListener("change", () => {
-          f.kind = kind.value as FieldKind;
-          persist();
-          paintFields();
+          const to = kind.value as FieldKind;
+          changeField(f, (x) => (x.kind = to));
         });
         rowEl.appendChild(kind);
         if (kindHasOptions(f.kind)) {
@@ -1164,8 +1207,8 @@ export async function renderImprovementSettings(body: HTMLElement, isSuper: bool
           opts.value = f.options.join(", ");
           opts.placeholder = "Option A, Option B";
           opts.addEventListener("change", () => {
-            f.options = opts.value.split(",").map((x) => x.trim()).filter((x) => x !== "");
-            persist();
+            const to = opts.value.split(",").map((x) => x.trim()).filter((x) => x !== "");
+            changeField(f, (x) => (x.options = to), true);
           });
           rowEl.appendChild(opts);
         }
@@ -1177,8 +1220,8 @@ export async function renderImprovementSettings(body: HTMLElement, isSuper: bool
         }
         req.value = f.required ? "yes" : "no";
         req.addEventListener("change", () => {
-          f.required = req.value === "yes";
-          persist();
+          const to = req.value === "yes";
+          changeField(f, (x) => (x.required = to), true);
         });
         rowEl.appendChild(req);
         const x = el("button", "app-org-x", "\u00d7") as HTMLButtonElement;
@@ -1187,11 +1230,11 @@ export async function renderImprovementSettings(body: HTMLElement, isSuper: bool
         x.addEventListener("click", () => {
           void confirmRemoval(`the standard field “${f.label}”`, "Every initiative's header loses this field. This saves straight away.").then((ok) => {
             if (!ok) return;
-            imp.standardFields.splice(i, 1);
-            // a built-in is seeded on read: remember the removal
-            if (isBuiltinField(f.key) && !imp.hiddenBuiltins.includes(f.key)) imp.hiddenBuiltins.push(f.key);
-            persist();
-            paintFields();
+            void press(`removing the field “${f.label}”`, (h) => {
+              h.standardFields = h.standardFields.filter((x) => x.key !== f.key);
+              // a built-in is seeded on read: remember the removal
+              if (isBuiltinField(f.key) && !h.hiddenBuiltins.includes(f.key)) h.hiddenBuiltins.push(f.key);
+            }, false, paintFields);
           });
         });
         rowEl.appendChild(x);
@@ -1203,10 +1246,10 @@ export async function renderImprovementSettings(body: HTMLElement, isSuper: bool
         const restore = el("button", "app-link", `Restore the built-in “${b.label}” field`) as HTMLButtonElement;
         restore.type = "button";
         restore.addEventListener("click", () => {
-          imp.hiddenBuiltins = imp.hiddenBuiltins.filter((k) => k !== b.key);
-          imp.standardFields = withBuiltinFields(imp.standardFields, imp.hiddenBuiltins);
-          persist();
-          paintFields();
+          void press(`the field “${b.label}”`, (h) => {
+            h.hiddenBuiltins = h.hiddenBuiltins.filter((k) => k !== b.key);
+            h.standardFields = withBuiltinFields(h.standardFields, h.hiddenBuiltins);
+          }, false, paintFields);
         });
         fieldList.appendChild(restore);
       }
@@ -1216,10 +1259,8 @@ export async function renderImprovementSettings(body: HTMLElement, isSuper: bool
       const commit = () => {
         const v = input.value.trim();
         if (v === "") return;
-        imp.standardFields.push({ key: keyFor(v, imp.standardFields.map((x) => x.key)), label: v, kind: "text", options: [], required: false });
         input.value = "";
-        persist();
-        paintFields();
+        void press(`the field “${v}”`, (h) => void h.standardFields.push({ key: keyFor(v, h.standardFields.map((x) => x.key)), label: v, kind: "text", options: [], required: false }), false, paintFields);
       };
       input.addEventListener("keydown", (e) => {
         if (e.key === "Enter") commit();
@@ -1261,18 +1302,17 @@ export async function renderImprovementSettings(body: HTMLElement, isSuper: bool
           entries.push({ label, run, disabled });
         };
         item("Duplicate", () => {
-          void (async () => {
-            const copy: InitiativeTemplate = { ...t, rowId: undefined, id: newId("tpl"), name: `${t.name} (copy)`, boardId: "", order: all.length + 1 };
+          const copy: InitiativeTemplate = { ...t, rowId: undefined, id: newId("tpl"), name: `${t.name} (copy)`, boardId: "", order: all.length + 1 };
+          const put = async () => {
             await saveTemplate(copy);
             window.location.hash = `#/template/${encodeURIComponent(copy.id)}`;
-          })();
+          };
+          void guardSave(`template|${copy.id}`, `the copy of “${t.name}”`, put(), put, true);
         });
         item(t.active ? "Retire" : "Restore", () => {
-          void (async () => {
-            t.active = !t.active;
-            await saveTemplate(t);
-            await renderImprovementSettings(body, isSuper);
-          })();
+          const next = { ...t, active: !t.active };
+          const put = () => saveTemplate(next).then(() => renderImprovementSettings(body, isSuper));
+          void guardSave(`template|${t.id}`, `${next.active ? "restoring" : "retiring"} “${t.name}”`, put(), put, true);
         });
         item("Delete", () => {
           // refused while any initiative, of any status, was cloned from
@@ -1283,9 +1323,10 @@ export async function renderImprovementSettings(body: HTMLElement, isSuper: bool
             return;
           }
           void promptConfirm({ title: `Delete ${t.name}?`, note: "No initiative uses it. Its template board stays as a project board you can remove from Rituals.", confirmLabel: "Delete", danger: true }).then(async (yes) => {
-            if (!yes || !t.rowId) return;
-            await deleteTemplate(t.rowId);
-            await renderImprovementSettings(body, isSuper);
+            const rowId = t.rowId;
+            if (!yes || !rowId) return;
+            const put = () => deleteTemplate(rowId).then(() => renderImprovementSettings(body, isSuper));
+            void guardSave(`template|${t.id}`, `deleting “${t.name}”`, put(), put, true);
           });
         });
         const menu = openMenu(more, entries);

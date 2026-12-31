@@ -236,6 +236,9 @@ export interface CardMount {
   sources: { instanceId: string; label: string }[];
   /** The signed-in viewer (EscalationViewer acknowledgements). */
   viewer: { whoId: string; who: string };
+  /** The open card alone passes it: the card writes its OWN settings (a
+   *  trend card's driver), where the card is (store/slotSettings.ts). */
+  patchSettings?: (patch: Record<string, unknown>) => Promise<void>;
   /** The open card alone passes it: how to show what others changed. */
   onScreen?: (screen: CardScreen) => void;
   /** Save the document + the freshest tile svg (debounced by the caller). */
@@ -965,6 +968,12 @@ const REGISTRY: Record<string, CardMounter> = {
      *  unlink (the mounted settings blob is a snapshot). */
     let slotLink: Record<string, unknown> | null | undefined = undefined;
     const settingsForLink = (): Record<string, unknown> => (slotLink === undefined ? opts.settings : { ...opts.settings, driver: slotLink ?? undefined });
+    /** The card linked, or unlinked, here and now. */
+    const relink = async (to: { site: string; driverId: string } | null): Promise<void> => {
+      slotLink = to ? { ...to } : null;
+      await resolveLink();
+      await reload();
+    };
     const editor = new KpiTrendEditor(opts.host, {
       onChange: (env2) => {
         edited = true;
@@ -1007,30 +1016,20 @@ const REGISTRY: Record<string, CardMounter> = {
           });
         })();
       },
-      ...(opts.designTime || opts.readOnly
+      ...(opts.designTime || opts.readOnly || !opts.patchSettings
         ? {}
         : {
             onLinkDriver: () => {
               void (async () => {
                 const { linkCardToDriver } = await import("./improvement/vdt/cardDriverLink");
-                const ok = await linkCardToDriver({ boardId: opts.boardId, cardId: opts.cardId, title: opts.title.split("\n")[0], unit: cfgStr(opts, "unit") || env.data.unit, level: level() });
-                if (!ok) return;
-                const b = await import("./store/boards").then((m) => m.getBoard(opts.boardId)).catch(() => null);
-                const sl = b ? (await import("./store/mappers")).parseManifest(b.manifestRaw).slots.find((x) => x.cardId === opts.cardId) : null;
-                slotLink = (sl?.settings.driver as Record<string, unknown> | undefined) ?? null;
-                await resolveLink();
-                await reload();
+                await linkCardToDriver({ boardId: opts.boardId, cardId: opts.cardId, title: opts.title.split("\n")[0], unit: cfgStr(opts, "unit") || env.data.unit, level: level(), save: opts.patchSettings!, linked: relink });
               })();
             },
             onUnlinkDriver: () => {
               void (async () => {
                 if (!link) return;
                 const { unlinkCardFromDriver } = await import("./improvement/vdt/cardDriverLink");
-                const ok = await unlinkCardFromDriver(opts.boardId, opts.cardId, link.name);
-                if (!ok) return;
-                slotLink = null;
-                await resolveLink();
-                await reload();
+                await unlinkCardFromDriver({ driverName: link.name, save: opts.patchSettings!, unlinked: () => relink(null) });
               })();
             },
           }),

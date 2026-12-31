@@ -247,8 +247,10 @@ export function promptConfirm(opts: {
 // and not in a module of its own because a new chunk's name costs the
 // shell room it does not have.
 
-const unsaved = new Map<string, { what: string; retry: () => Promise<unknown> }>();
+const unsaved = new Map<string, { what: string; retry: () => Promise<unknown>; why?: string }>();
 let unsavedBar: HTMLElement | null = null;
+
+const reasonOf = (e: unknown): string => (e instanceof Error ? e.message : String(e));
 
 /** "Winning conditions", "Winning conditions and Actions", "A, B and 2 more". */
 export function unsavedWords(what: string[]): string {
@@ -267,13 +269,18 @@ function paintUnsaved(): void {
   again.type = "button";
   const away = el("button", "app-link", "Dismiss") as HTMLButtonElement;
   away.type = "button";
-  bar.append(el("span", "app-notsaved-words", `Not saved: ${unsavedWords([...unsaved.values()].map((u) => u.what))}`), again, away);
+  const all = [...unsaved.values()];
+  const why = all.length === 1 ? (all[0].why ?? "").trim() : "";
+  bar.append(el("span", "app-notsaved-words", `Not saved: ${unsavedWords(all.map((u) => u.what))}${why !== "" ? `. ${why}${/[.!?]$/.test(why) ? "" : "."}` : ""}`), again, away);
   again.addEventListener("click", () => {
     again.disabled = true;
     again.textContent = "Saving…";
     void Promise.allSettled(
       [...unsaved.entries()].map(async ([key, u]) => {
-        await u.retry();
+        await u.retry().catch((e: unknown) => {
+          if (u.why !== undefined) u.why = reasonOf(e);
+          throw e;
+        });
         if (unsaved.get(key) === u) unsaved.delete(key);
       })
     ).then(paintUnsaved);
@@ -288,8 +295,9 @@ function paintUnsaved(): void {
 
 /** Watch a save. `key` names the thing saved, so a later save of it
  *  clears the bar; `retry` saves it as it stands THEN, never the old
- *  copy. Resolves true when it was saved. */
-export function guardSave(key: string, what: string, save: Promise<unknown>, retry: () => Promise<unknown>): Promise<boolean> {
+ *  copy. `sayWhy`: the bar gives the reason too, for a setting a person
+ *  can do something about. Resolves true when it was saved. */
+export function guardSave(key: string, what: string, save: Promise<unknown>, retry: () => Promise<unknown>, sayWhy = false): Promise<boolean> {
   return save.then(
     () => {
       if (unsaved.delete(key)) paintUnsaved();
@@ -297,7 +305,7 @@ export function guardSave(key: string, what: string, save: Promise<unknown>, ret
     },
     (err: unknown) => {
       console.warn(`not saved: ${what}`, err);
-      unsaved.set(key, { what, retry });
+      unsaved.set(key, { what, retry, ...(sayWhy ? { why: reasonOf(err) } : {}) });
       paintUnsaved();
       return false;
     }

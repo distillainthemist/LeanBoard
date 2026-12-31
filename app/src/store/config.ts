@@ -397,7 +397,18 @@ export async function improvementSettingsJson(): Promise<string> {
   return row?.ben_improvementsettings ?? "";
 }
 
+/** The same as it stands now, for a change to be laid over. */
+export async function improvementSettingsNow(): Promise<string> {
+  return (await settingsNow(eq("ben_site", APP_ROW)))[0]?.ben_improvementsettings ?? "";
+}
+
+/** What `ben_improvementsettings` holds (data/schema.mjs). Everybody who
+ *  fills a standard role at a site is in it, about 75 characters each. */
+export const IMPROVEMENT_SETTINGS_MAX = 8000;
+
 export async function saveImprovementSettingsJson(json: string): Promise<void> {
+  if (json.length > IMPROVEMENT_SETTINGS_MAX)
+    throw new Error(`There is no room left in the Improvement settings: they can hold ${IMPROVEMENT_SETTINGS_MAX.toLocaleString("en")} characters and this change needs ${json.length.toLocaleString("en")}. Take somebody off a standard role first`);
   await putSettings(APP_ROW, { ben_improvementsettings: json });
 }
 
@@ -660,6 +671,15 @@ export async function saveSiteDepartments(site: string, departments: OrgDepartme
     "orgtree",
     putSettings(site, { ben_departments: serializeDepartments(departments) })
   );
+}
+
+/** A NEW site's row. Never a write over one that is there: its tree would
+ *  go (2026-12-31). Dataverse compares names without case or accents, so
+ *  "weipa" finds Weipa, and an archived site is found too. */
+export async function addSite(site: string, company: string): Promise<void> {
+  const there = await settingsNow(eq("ben_site", site));
+  if (there.length > 0) throw new Error(`There is already a site called “${there[0].ben_site}”${there[0].ben_isarchived === true ? ", archived" : ""}.`);
+  await writing("orgtree", putSettings(site, { ben_departments: serializeDepartments([]), ben_company: company }));
 }
 
 export async function userPrefsJson(whoId: string): Promise<string> {

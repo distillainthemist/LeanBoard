@@ -609,3 +609,36 @@ steps:
 1. Open the driver's settings. Change one option's wording. Read under the options. Press Save driver.
 2. Open the tree's values, and the initiative's metric.
 expected: step 1 a line says how many past readings change; step 2 every reading is still there, under the new words, in both places
+
+### UAT-IMP-053 — A finance pack is imported as it reads
+persona: siteadmin
+modules: improvement/vdt/importPack.ts improvement/vdt/valuesTab.ts improvement/vdt/driverMerge.ts store/valueDrivers.ts
+preconditions: you may enter values on Home → Value drivers; two numeric drivers with no formula, one of them shown as a percent; an Excel sheet with a column of their names, then plan and forecast with thousands separators
+steps:
+1. Press "Import from finance pack…" and paste the rows from Excel. Read under the box.
+2. Change one figure to TBC and one to (500). Read under the box. Press Import, then Close.
+3. Open each driver.
+4. While this window stays open, a second person renames one of the drivers in Settings → Value drivers. Enter a plan figure on that driver here.
+expected: step 1 each driver is listed with the plan and forecast that will be stored, 2,000 as 2,000 and 85 on the percent driver as 85%; step 2 the TBC line is under "Will not be stored" with what was read, and (500) reads as -500; after Import what was stored is listed; step 3 the figures are those listed; step 4 the new name stays, and so does the figure
+
+### UAT-IMP-054 — A template's cards and their stages are kept together
+persona: superadmin
+modules: improvement/templateWizard.ts screens/composer.ts
+preconditions: a template with two or more stages and a board of two or more cards
+steps:
+1. Settings → Improvement → Edit the template, step "Initiative board". Add a card on the left and save it. Read the pane on the right.
+2. Choose a stage for the new card, and tick another as mandatory.
+3. Drag a card to another place. Read the pane. Go to another step and come back.
+4. Reload the app and open the step again.
+expected: step 1 the new card is in the pane at once; steps 2 to 4 every card stands where you put it, with the stage and the tick you gave it
+
+### UAT-IMP-055 — A template and a value driver ask before typed work goes
+persona: superadmin
+modules: improvement/templateWizard.ts improvement/vdt/settingsTab.ts screens/settings.ts
+preconditions: a template; a site with two value drivers
+steps:
+1. Edit the template and change its name only. Press Home, then Cancel. Press the browser's Back, then Cancel. Press Discard in the bar.
+2. Change the name again and press Save now. Press Home.
+3. Settings → Value drivers. Change a driver's definition, then press another driver, an arrow, the Site box and another tab, with Cancel each time.
+4. Press another driver and choose "Save changes". Go back to the first.
+expected: step 1 the bar shows as soon as the name differs, each way out asks, and Discard puts the name back; step 2 it is saved and Home opens with no question; step 3 each asks, and the words are still there after Cancel; step 4 the other driver opens, and the first has the new definition

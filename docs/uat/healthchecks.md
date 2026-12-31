@@ -143,3 +143,14 @@ steps:
 2. Add a criterion with no words and press Save now. Try to go to another tab and choose Save.
 3. Put the criterion right and save.
 expected: step 1 the check itself opens, read-only, with its own day and score; step 2 the bar reads "Not saved." with the reason, and you stay on the tab; step 3 it saves and the bar goes
+
+### UAT-HC-015 — A health check that could not be saved says so
+persona: siteadmin
+modules: health/checkDialog.ts health/checkSaver.ts
+preconditions: you may run a health check on a meeting; every question of today's draft but one is answered
+steps:
+1. Turn the device's network off. Answer the last question and press Submit.
+2. Press Close. Read the question and press Cancel.
+3. Turn the network on and press Submit. Press Close.
+4. Open the check again, answer a question and at once press an earlier check in the trend. Come back to today's.
+expected: step 1 the popup reads "Not saved:" with the reason, and never "Submitted"; step 2 it asks before closing, and your answers are still there; step 3 it reads "Submitted" with the score and closes with no question; step 4 the answer is there
