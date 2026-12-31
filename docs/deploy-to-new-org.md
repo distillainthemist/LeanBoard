@@ -291,7 +291,7 @@ a sequence of imports to perform.
 
 | Release | Schema change | Notes |
 |---|---|---|
-| next | `ben_ltktemplatetask` (new table, key `ben_taskno`), `ben_ltktemplatedoc` (new table, key `ben_rowkey`) | moving approved documents to a new template: one row a task, one a document in it. Additive and starts empty; SharePoint steps under "Moving documents to a new template" above; nothing shows until a library of type "Template changes" is exposed |
+| v0.119.0 | `ben_ltktemplatetask` (new table, key `ben_taskno`), `ben_ltktemplatedoc` (new table, key `ben_rowkey`) | moving approved documents to a new template: one row a task, one a document in it. Additive and starts empty; SharePoint steps under "Moving documents to a new template" above; nothing shows until a library of type "Template changes" is exposed |
 | v0.51.0 | `ben_ltkvaluedriver` (+ `ben_sourceurl`, `ben_trackingjson`), `ben_ltkvdtscenario`; `ben_pdca` on `ben_ltkaction` | value driver tree, KPI grid entry, PDCA on actions |
 | v0.53.0 | `ben_confidential`, `ben_createdby`, `ben_visiblejson` on `ben_ltkaction` | confidential actions; the Office 365 Users connection is used for the manager lookup — its connection reference must be satisfied at import |
 | v0.54.0 | `ben_alsoorgsjson` on `ben_ltkinitiative` | initiatives listed under several departments |

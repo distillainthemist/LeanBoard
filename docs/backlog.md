@@ -6,7 +6,22 @@ its decision date and enough context to pick it up cold. The phase plans
 stay the design detail; this is the queue.
 
 
-## Open: independent review and a walk on dev (2026-12-31)
+## Released in v0.119.0 (2026-12-31)
+
+**Moving documents to a new template, help on the whole app, 59 faults
+fixed.** SOLUTION-CARRYING; what it carried is in `release-record.md`, the
+decisions and the walks in the two records below and in "help callouts".
+What it LEFT:
+
+- **Owed by Ben in production:** the managed solution, the app, "Lock every
+  older build", and v0.117.0's and v0.118.0's steps if not done.
+- **To test in production:** text pasted from Word (UAT-RIT-100), two people
+  ticking at one moment (UAT-ACT-035), help on a phone, UAT-DOC-173.
+- **IT's approval of the AI models** before a real document is converted.
+- **Not built:** the 16 faults of the second group, the "Noticed" lists, and
+  a line for a save that is waiting (all in the record below).
+
+## Record, released in v0.119.0: independent review and a walk on dev (2026-12-31)
 
 Ben asked whether the faults found while writing the help called for an
 independent review, said yes to four reviewers, and gave leave to use the
@@ -169,7 +184,7 @@ UAT-RIT-089 steps 1 to 4 and 6 as expected, step 5 (rename a column) not
 done; UAT-RIT-090 steps 1 and 2 as expected, step 3 not done. UAT-RIT-087
 (help on a board) FAILS, H1.
 
-## Built, on dev, in test: moving approved documents to new templates (Ben, 2026-12-30)
+## Record, released in v0.119.0: moving approved documents to new templates (Ben, 2026-12-30)
 
 Ben's concept, `leanboard-template-modernisation-spec.md` (his Downloads,
 not in the repo), "developed with limited knowledge of the actual
@@ -1621,7 +1636,7 @@ board, the teams on a roster attending by one tick, and the "Crew" →
 the way: Site cadence and Health checks moving under the pointer, and
 renames not reaching a meeting's settings.
 
-## Open: help callouts (2026-12-17)
+## Record, released in v0.119.0: help callouts (2026-12-17)
 
 **ASKED FOR (Ben, 2026-12-31): "build out the help overlays for all other parts
 of the app." The release of the template work is held meanwhile. WALK

@@ -116,6 +116,41 @@ text stood in `CLAUDE.md` until 2026-12-10 and is unchanged from it.
   review's summary tiles and the task banner heading removed) is
   SOLUTION-CARRYING for the Utilities app only: prod imports the managed
   solution; the LeanBoard app is unchanged. No schema change.
+  v0.119.0 (2026-12-31, SOLUTION-CARRYING: two tables,
+  `ben_ltktemplatetask` and `ben_ltktemplatedoc`; Utilities unchanged).
+  Cut at Ben's word ("Yes, cut the release"). WHAT IT CARRIED.
+  **Approved documents move to a new template:** a controller's task, a
+  folder the converter works in, LeanBoard's own comparison of the
+  words, the owner's acceptance side by side, publishing with every
+  column kept (UAT-DOC-167 to 174). **Help on the whole app:** Home,
+  boards, every card, card settings, Documents, value drivers, nine
+  Settings tabs, and phones. **59 faults fixed:** 17 found while writing
+  the help, 35 of the 51 an independent review found, seven found on two
+  walks of dev. The worst, all in production until now: opening a process
+  map emptied it; a meeting's link opened the previous meeting; a shared
+  card was blank on the board; a document step could publish a draft
+  nobody had approved; a refused save of an action said nothing; a wide
+  value driver tree hid the driver's fields.
+  WHAT PEOPLE WILL NOTICE. A meeting locks 24 hours after its time (it
+  was about 34). A card set to "Read only" now locks: it did nothing
+  before. A value stream map has its line. A daily or shift meeting can
+  be started up to 12 hours late and any other up to 7 days, recorded on
+  the day it is held. Words typed in a meeting row's own columns are
+  kept. A document step refuses when the document changed since it was
+  opened. An archived organisation's name is refused. The finance import
+  refuses "Volume, 2,000" typed with a bare comma.
+  WHAT PRODUCTION DOES. Import the managed solution FIRST, then install
+  the app, then "Lock every older build": an older one still empties
+  process maps. v0.117.0's and v0.118.0's steps still stand if they are
+  not done; this solution holds their tables. Moving templates needs its
+  own SharePoint columns and library (`docs/deploy-to-new-org.md`); until
+  the library is exposed nothing of it shows. No REAL document goes
+  through the converter before IT approves the AI models.
+  WHAT WENT OUT UNSEEN: UAT-DOC-173; most cases with the connection off;
+  text pasted from Word; two people ticking at one moment (UAT-ACT-035);
+  a real phone; and the steps listed as not done in `docs/backlog.md`.
+  Ben tested the template round and the connection test (UAT-ACT-036
+  steps 1 and 2); Claude walked the rest on dev.
   v0.118.0 (2026-12-30, app-only, no schema): DMS Version and Title. Every
   check-in the app makes writes the version's number, with the words a
   person typed in brackets, and the file's name without its extension,
