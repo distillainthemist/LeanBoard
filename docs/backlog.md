@@ -5,6 +5,74 @@ its decision date and enough context to pick it up cold. The phase plans
 (`leanboard-phase5-plan.md`, `leanboard-standard-documents-plan.md`)
 stay the design detail; this is the queue.
 
+
+## Open: independent review and a walk on dev (2026-12-31)
+
+Ben asked whether the faults found while writing the help called for an
+independent review, said yes to four reviewers, and gave leave to use the
+dev app freely ("no data needs to be protected"). Dev opens in the built-in
+browser already signed in as Ben, so hosted behaviour CAN be checked there
+(native dropdowns: focus and type the first letter). Build: v0.118.0-45.
+NOTHING BELOW IS FIXED. "Dev" = seen on dev; "code" = read and agreed;
+"run" = the reviewer ran the real source; "claim" = the reviewer's reading
+only. The cards reviewer had not reported when this was written.
+
+| # | Fault | Proof |
+|---|---|---|
+| H1 | Help is greyed out on every meeting board: `help.ts` `shown()` measures `.app-screen-root`, which is `display: contents` and so 0 by 0. The composer passes the same kind of root | dev |
+| H2 | A meeting's link, and Settings > Rituals > Open, open the PREVIOUS meeting until about 10 h (AEST) to 13 h (NZDT) after the meeting's time: local time stored with a Z, compared with the real now (`links.ts` `latestInstanceIso`; since 2026-07-23) | dev, run |
+| H3 | The day-after lock falls 32 to 37 h after the meeting, same cause (`relock.ts`, `board.ts`) | run |
+| H4 | A Shared card's live tile is BLANK on the board in every meeting started after the card was added: `board.ts` `liveRenderer` takes the meeting's own row, kept empty for its picture, before the living one (since 2026-07-25). The content is safe | dev |
+| H5 | A meeting moved past the days shown ahead has no row, and its old day offers Start again: a second record | dev, run |
+| D1 | Approve, Mark reviewed and the other document steps act on the stage the list showed when it was drawn: an unapproved draft can be published as approved | run, code |
+| D2 | Cancel revision restores the highest N.0 without asking whether it was approved, and publishes it | run, code |
+| D3 | If the content approval setting cannot be read, the publish is skipped and the step says it is done; ingestion then bins the sources | run, code |
+| D4 | A tag proposal may be written on an approved document (the status label may read as a number) | run; needs one read on dev |
+| D5 | A step that times out says "Nothing was changed" when it may have landed | run |
+| D6 | Granting or ending edit access leaves an approved document "not published" | claim |
+| D7 | Two roads leave a document checked out after a refusal, one without saying | claim |
+| D8 | Edit properties writes back every field as it was when the form opened | claim |
+| D9 | Cancel revision closes over its own "not published" warning | run, code |
+| S1 | Template wizard: the board designer and the stage pane undo each other's saves | run |
+| S2 | Add site with an archived site's name (or other capitals) empties that site's departments | run, code |
+| S3 | Renaming a site to an archived site's name jams Organisation | run |
+| S4 | Finance pack import: "2,000" is stored as 2, "(500)" as 500, "n/a" as 0; percent drivers are 100 times out | run, code |
+| S5 | A meeting's last check-in, and the default time's label, cannot be removed | run, code |
+| S6 | Card studio can lose the last edit made just before Save or Escape | claim |
+| S7 | A health check says "Submitted" over a refused save | claim |
+| S8 | Many settings that save on the click say nothing when refused; Revoke access is the worst. Improvement settings hold 8,000 characters | claim |
+| S9 | Linking a value driver from a card on one adjusted meeting copies readings, then fails unsaid | claim |
+| S10 | A value driver's unsaved edits go without a question | claim |
+| S11 | Template wizard: only its X asks before leaving | claim |
+| S12 | Two health check questions with the same words in different criteria share one answer | run |
+| S13 | Archive hierarchy (Process) is a dead end; a clone that stops half way cannot be repeated | run in part |
+| S14 | A UAT case that failed and later passed still counts as failed | run, code |
+| S15 | Removing a value driver does not say what is linked to it | claim |
+| S16 | Two people on one value driver overwrite each other | claim |
+| S17 | Site cadence > Time zone does nothing | claim |
+| S18 | A Linked card ignores its title, subtitle, prompts and Read only | claim |
+| M3 | Shift rituals starting before 06:00: day and night records swap | run |
+| M5 | Correcting an old locked meeting replaces its pictures with today's | run, code |
+| M6 | Two people ticking a shared action about a second apart: one tick is lost | run |
+| M7 | The Sunday the clocks go forward is missing from schedules | run |
+| M8 | Add action, and four other roads, lose a refused action without a word | code |
+| M9 | A person's own recent comment is deleted by their other window | run |
+| M10 | Escalated confidential actions are hidden from the board owner they were escalated to; endorsement likewise | run in part |
+
+Smaller: Done in "Edit meeting" goes to Settings, not back to the board
+(dev); untitled cards show their type's code name in the board's design
+(dev); a late weekly meeting loses its week's topic (dev); the Process map
+has no Action button; `#/setup/<board>` has no role check and
+`#/edit/<board>/live/<card>` skips the confidential check, both typed by hand
+(claim); ingestion lands an unrecognised status as Approved; Add document can
+say "Not added" when it was; protected times without an end are dropped; the
+Priorities card ignores its board's area; and others in the reviewers' reports.
+
+Walked on dev by Claude, NOT by Ben: UAT-RIT-092 all steps as expected;
+UAT-RIT-089 steps 1 to 4 and 6 as expected, step 5 (rename a column) not
+done; UAT-RIT-090 steps 1 and 2 as expected, step 3 not done. UAT-RIT-087
+(help on a board) FAILS, H1.
+
 ## Built, on dev, in test: moving approved documents to new templates (Ben, 2026-12-30)
 
 Ben's concept, `leanboard-template-modernisation-spec.md` (his Downloads,
