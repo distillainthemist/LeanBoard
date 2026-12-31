@@ -61,6 +61,15 @@ describe("a Fishbone's cause, open while the card is shown afresh", () => {
   });
 });
 
+describe("a Read only Fishbone", () => {
+  it("leaves the tag to the card's own bar, where it covered ＋ Action", () => {
+    const host = box();
+    const ed = new FishboneEditor(el(host), { onChange: () => undefined });
+    ed.setReadOnly(true);
+    expect(host.textContent).not.toMatch(/read.only/i);
+  });
+});
+
 describe("the actions on a Fishbone's cause or a map's shape", () => {
   it("are the open card's own list, so each road sees what the other raised", () => {
     const list = [newAction({ source: "fishbone", sourceId: "k1" })];

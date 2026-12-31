@@ -1148,7 +1148,7 @@ steps:
 2. Start a new meeting on the board and open the card.
 3. Change the content in the design, start the next meeting and open the card.
 4. Untick Read only, save, and open the card again.
-expected: step 2 the card shows what the setup holds, reads "🔒 Read only" beside its title and cannot be changed; step 3 the new meeting has the new content; step 4 the card can be changed
+expected: step 2 the card shows what the setup holds, reads "🔒 Read only" beside its title, with no second tag over ＋ Action, and cannot be changed; step 3 the new meeting has the new content; step 4 the card can be changed
 
 ### UAT-RIT-092 — A value stream map shows its timeline
 persona: participant

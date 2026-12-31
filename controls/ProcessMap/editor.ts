@@ -109,7 +109,6 @@ export class ProcessMapEditor {
   private timelineLayer!: SVGGElement;
   private overlay!: SVGGElement;
   private hint!: HTMLDivElement;
-  private roBadge!: HTMLDivElement;
   private dlgHost?: HTMLElement;
   private main: HTMLDivElement | null = null;
   private titleBar: HTMLElement | null = null;
@@ -247,7 +246,6 @@ export class ProcessMapEditor {
     if (this.readOnly === ro) return;
     this.readOnly = ro;
     this.root.classList.toggle("pm-readonly", ro);
-    this.roBadge.style.display = ro ? "block" : "none";
     this.renderChrome();
     this.render();
   }
@@ -363,12 +361,6 @@ export class ProcessMapEditor {
     this.hint = document.createElement("div");
     this.hint.className = "pm-hint";
     this.stage.appendChild(this.hint);
-
-    this.roBadge = document.createElement("div");
-    this.roBadge.className = "pm-ro-badge";
-    this.roBadge.textContent = "Read-only";
-    this.roBadge.style.display = "none";
-    this.stage.appendChild(this.roBadge);
 
     // quiet floating zoom cluster, bottom-right of the stage
     const zoom = document.createElement("div");

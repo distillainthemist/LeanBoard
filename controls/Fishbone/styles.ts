@@ -18,21 +18,6 @@ export const FISHBONE_CSS = `
   position: relative;
 }
 
-/* ---------- read-only badge (floats over the stage) ---------- */
-.fb-ro-badge {
-  position: absolute;
-  top: 8px;
-  right: 10px;
-  z-index: 5;
-  padding: 2px 8px;
-  background: #ffe6cc;
-  color: #8a4b00;
-  border: 1px solid #f0b070;
-  border-radius: 10px;
-  font-size: 10px;
-  font-weight: 600;
-}
-
 /* ---------- stage / svg ---------- */
 .fb-stage {
   flex: 1 1 auto;
@@ -212,8 +197,7 @@ export const FISHBONE_CSS = `
 }
 
 /* tile mode (shared .ltk-tile contract): a board tile shows the diagram
-   only — the read-only badge and the ⊕ add affordances are authoring chrome */
-.ltk-tile .fb-ro-badge,
+   only — the ⊕ add affordances are authoring chrome */
 .ltk-tile .fb-add { display: none !important; }
 
 /* ---------- interactivity ---------- */

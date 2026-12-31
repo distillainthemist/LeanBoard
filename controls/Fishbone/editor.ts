@@ -116,7 +116,6 @@ const CHIP_GAP_X = 16; // gap between the bone anchor and the chip
 
 export class FishboneEditor {
   private root: HTMLDivElement;
-  private roBadge!: HTMLSpanElement;
   private stage!: HTMLDivElement;
   private svg!: SVGSVGElement;
   private scene!: SVGGElement;
@@ -238,7 +237,6 @@ export class FishboneEditor {
     if (this.readOnly === ro) return;
     this.readOnly = ro;
     this.root.classList.toggle("fb-readonly", ro);
-    this.roBadge.style.display = ro ? "" : "none";
     this.render();
   }
 
@@ -288,12 +286,6 @@ export class FishboneEditor {
   // ---------- DOM construction ----------
 
   private buildChrome(): void {
-    this.roBadge = document.createElement("span");
-    this.roBadge.className = "fb-ro-badge";
-    this.roBadge.textContent = "Read only";
-    this.roBadge.style.display = "none";
-    this.root.appendChild(this.roBadge);
-
     this.stage = document.createElement("div");
     this.stage.className = "fb-stage";
     this.root.appendChild(this.stage);

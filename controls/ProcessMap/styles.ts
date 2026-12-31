@@ -48,8 +48,7 @@ export const PROCESS_MAP_CSS = `
 /* tile mode (shared .ltk-tile contract): a board tile shows the map only —
    the palette, zoom cluster and read-only badge are authoring chrome */
 .ltk-tile .pm-palette,
-.ltk-tile .pm-zoom,
-.ltk-tile .pm-ro-badge { display: none !important; }
+.ltk-tile .pm-zoom { display: none !important; }
 
 /* ---------- main column ---------- */
 .pm-main { flex: 1 1 auto; display: flex; flex-direction: column; min-width: 0; }
@@ -93,18 +92,6 @@ export const PROCESS_MAP_CSS = `
   color: var(--ltk-muted);
   font-size: 13px;
   pointer-events: none;
-}
-.pm-ro-badge {
-  position: absolute;
-  top: 8px;
-  right: 10px;
-  z-index: 5;
-  padding: 2px 8px;
-  background: var(--ltk-hairline);
-  color: var(--ltk-muted);
-  border-radius: 10px;
-  font-size: 10px;
-  font-weight: 600;
 }
 
 /* ---------- nodes ---------- */
