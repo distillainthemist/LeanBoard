@@ -40,7 +40,8 @@ import { promptConfirm, promptUnsaved } from "../prompts";
 import { ensureLiveRow, liveRow } from "../store/cards";
 import { openStored } from "../store/openCard";
 import { appPalettes } from "../store/config";
-import { ManifestSlot } from "../store/mappers";
+import { ManifestSlot, slotPolicy } from "../store/mappers";
+import { policyMoved } from "../store/policyMoved";
 import { listPeople } from "../store/people";
 import { getBoard } from "../store/boards";
 import { parseMeetingInfo } from "../../../shared/schema/meeting";
@@ -124,6 +125,7 @@ export function openCardStudio(opts: StudioOptions): Promise<StudioResult> {
 
     // ---- buffers (nothing here reaches the store until Save) ----
     const draft = draftFromSlot(opts.slot);
+    const policyBefore = slotPolicy(opts.slot);
     // null = the document was never edited, so Save leaves the row alone
     let pendingDoc: string | null = opts.seedDoc ? (opts.standardDoc ?? "") : null;
     let pendingSvg = "";
@@ -351,6 +353,10 @@ export function openCardStudio(opts: StudioOptions): Promise<StudioResult> {
         await opts.persist(opts.slot);
         // what a card's own settings pane left to do once it is written
         for (const fn of afterSave) await fn();
+        // Carry and Shared keep their content in different records: changed
+        // from one to the other, it goes along. It replaces the standard
+        // content, typed in this sitting or not (the pane says so)
+        if (mode === "board" && !opts.isNew && (await policyMoved(opts.boardId, opts.slot, policyBefore))) pendingDoc = null;
         // the document is written only when this card HAS standard content
         // and the maker actually touched it (a read-only pane never emits)
         if (authorable && pendingDoc !== null) {
@@ -482,6 +488,7 @@ export function openCardStudio(opts: StudioOptions): Promise<StudioResult> {
     settingsEditor.setTheme(appTheme());
     settingsEditor.setChrome("", "");
     settingsEditor.setBoards(opts.boards);
+    settingsEditor.setMeetings(mode === "instance" ? "one" : opts.isNew ? "none" : "all");
     if (opts.slot.cardType === "KpiTrendCard") {
       // the readings a status picklist already has: its options editor
       // says which of them have a word that is no option (2026-12-29)

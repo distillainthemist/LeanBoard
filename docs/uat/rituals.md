@@ -1344,3 +1344,24 @@ steps:
 3. Press Add.
 expected: step 2 the address and the note stay as typed; step 3 the link is added with both
 
+### UAT-RIT-117 — A card changed between Carry and Shared brings its content along
+persona: siteadmin
+modules: store/policyMoved.ts screens/cardStudio.ts controls/CardSettings/editor.ts
+preconditions: a ritual with an open meeting and an earlier one; a card set to "Carry" whose latest meeting has content that differs from the standard content
+steps:
+1. Design the board and open the card's settings. Change "Each new meeting" to Shared and read the line under it. Save.
+2. Open the meeting and look at the card. Change something in it.
+3. In the settings change it back to Carry. Read the line, and Save. Open the same meeting, then start the next one.
+4. Adjust one meeting's layout and open the card's settings there.
+expected: step 1 the line says the latest meeting's content becomes the shared content and replaces the standard content; step 2 the card holds the latest meeting's content; step 3 the open meeting and the next one both hold the content with the change; step 4 "Each new meeting" is not asked, as one meeting starts no other
+
+### UAT-RIT-118 — A Linked card's own title and subtitle
+persona: siteadmin
+modules: cardRegistry.ts screens/board.ts controls/CardSettings/registry.ts controls/CardSettings/editor.ts
+preconditions: a ritual with a Linked card that has no title, showing a card of another ritual that has one
+steps:
+1. Look at the card's tile, then open the card in a meeting.
+2. Open its settings and read the Common tab. Type a title and a subtitle, and Save. Look at the tile, then open the card.
+3. Turn on "Hide source caption" on the Card specific tab and Save. Open the card.
+expected: step 1 the tile and the opened card are headed by the source card's title, and the opened card names the board and the meeting beside it; step 2 there is no Prompts box and no Read only box, the tile has the typed title, and the opened card has the typed title with the board and the meeting beside it and the subtitle under it; step 3 the title stands alone with its subtitle
+

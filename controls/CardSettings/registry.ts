@@ -112,6 +112,8 @@ export interface CardSpec {
   description: string;
   /** Card-specific config keys (settings config:{...}). May be empty. */
   config: FieldSpec[];
+  /** A window onto another card: no Prompts and no Read only to set. */
+  viewOnly?: true;
   /** Runtime-bound config keys the app supplies live (not edited here). */
   appBound: string[];
   /**
@@ -1270,6 +1272,7 @@ export const CARDS: CardSpec[] = [
     standardContent: "preview",
     standardContentNote:
       "This card shows another board's card — its content belongs to the source.",
+    viewOnly: true,
     label: "Linked card",
     group: "Reference",
     description:
@@ -1281,7 +1284,7 @@ export const CARDS: CardSpec[] = [
         label: "Hide source caption",
         kind: "boolean",
         help:
-          "The card's title names the meeting it comes from. Tick this to leave that out.",
+          "The card's title names the board and the meeting it comes from. Tick this to leave them out.",
       },
     ],
     appBound: [],

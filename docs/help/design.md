@@ -126,7 +126,7 @@ This colours the bar behind the title. Give related cards one colour, so people 
 Write one piece of guidance on each line. People read them from the ⓘ on the card, and some cards show them while empty.
 
 ### design.card.start — {label}
-Clear starts each meeting from the standard content. Carry starts it from a copy of the last meeting, and Shared keeps one content for all.
+Clear starts each meeting from the standard content. Carry copies the last meeting, Shared keeps one content for all, and a change between those two brings the content along.
 
 ### design.card.from — {label}
 The card shows the actions of the board you choose. It shows this board's own actions until you change it.
@@ -453,7 +453,7 @@ This sets the shapes and lanes that people draw with. Nobody can change it on th
 > Linked card.
 
 ### design.card.link.caption — {label}
-The card's title normally names the source card and its board, with a link to it. Turn this on to show this card's own title.
+The card's title normally names the source card and its board, with a link to it. Turn this on to leave out the board and the meeting.
 
 ### design.card.link.board — {label}
 This is the board that holds the card to show. Choose it first.

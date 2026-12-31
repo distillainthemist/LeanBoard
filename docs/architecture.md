@@ -1443,6 +1443,16 @@ before that stored only a place, so each state keeps the place it had
 when it was first given an id (`at`). A state taken off the list still
 shows, in grey, until someone taps the tile.
 
+**Carry and Shared bring their content along** (Ben, 2027-01-01). Shared
+is the board's living record, Carry each meeting's own. Saving a change
+from one to the other moves the content (`store/policyMoved.ts`): the
+newest meeting that holds something becomes the living record, over the
+standard content; back again, an open meeting's empty record is filled
+from it. Clear and Read only cards move nothing. One meeting's own layout
+is not asked "Each new meeting". A **Linked card** shows its own title
+and subtitle, else its source's title, with the board and the meeting
+beside it; it has no Prompts and no Read only to set (`viewOnly`).
+
 ### 3.12 The Advanced winning conditions card (2026-12-21, [advanced-conditions-plan-2026-12-21.md](advanced-conditions-plan-2026-12-21.md))
 
 A second winning conditions card, a NEW card type (`AdvancedConditions`)

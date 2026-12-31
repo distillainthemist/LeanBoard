@@ -189,6 +189,9 @@ export interface CardMount {
   binding?: import("../../controls/CanvasCard/types").CanvasBinding;
   /** The card's current actions from the central table. */
   actions: LtkAction[];
+  /** A Linked card says what it is called once its source is read: a tile
+   *  with no title of its own wears the source card's. */
+  onTitle?: (title: string) => void;
   /**
    * The app state palette (key → colour). Cards store palette
    * KEYS; mounters resolve them to colours here so controls keep taking
@@ -1870,9 +1873,12 @@ const REGISTRY: Record<string, CardMounter> = {
         // the title: what you are looking at, and which meeting it came from.
         const sourceName = target.slot.title || cardLabel(target.slot.cardType);
         const showSource = config(opts).hideCaption !== true;
-        const title = showSource
-          ? linkTitle(sourceName, target.boardName, target.instanceWhen)
-          : opts.title || sourceName;
+        // this card's own title and subtitle, else the source's title. An
+        // untitled card is handed its type's label, which is no title
+        const [typed, ...sub] = opts.title.split("\n");
+        const name = typed.trim() === "" || typed === cardLabel("LinkCard") ? sourceName : typed;
+        opts.onTitle?.(name);
+        const title = [showSource ? linkTitle(name, target.boardName, target.instanceWhen) : name, ...sub].join("\n");
         teardownInner = inner({
           host: innerHost,
           title,
@@ -2030,7 +2036,7 @@ export type TileMount = Pick<
 > &
   Pick<CardMount, "onEmbedFrame" | "embedPreload" | "palette" | "instanceTopic" | "rotation" | "binding"> &
   // an action surface's tile names where each action came from
-  Partial<Pick<CardMount, "sources">>;
+  Partial<Pick<CardMount, "sources" | "onTitle">>;
 
 /**
  * Mount a card as a BOARD TILE: the same editor, rendering the same data,

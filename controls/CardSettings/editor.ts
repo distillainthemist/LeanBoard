@@ -90,6 +90,11 @@ export class CardSettingsEditor {
   private rotation: RotationContext | null = null;
   private places: PlaceChoice[] | null = null;
   private optionWords: OptionWordsContext | null = null;
+  /** Whose settings these are: a board's, with its meetings; a new
+   *  card's, that no meeting has had; ONE meeting's own layout. */
+  private meetings: "all" | "none" | "one" = "none";
+  /** What each new meeting started from when the pane opened. */
+  private policyBefore = "";
   private bindings: BindingContext | null = null;
   /** Which properties tab is showing. */
   private tab = "Common";
@@ -112,6 +117,7 @@ export class CardSettingsEditor {
   setDraft(draft: SettingsDraft, typeLocked: boolean): void {
     this.draft = draft;
     this.typeLocked = typeLocked;
+    this.policyBefore = draft.board.policy;
     this.render();
   }
 
@@ -188,6 +194,13 @@ export class CardSettingsEditor {
   /** The organisation's places, for a card that names one. */
   setPlaces(places: PlaceChoice[]): void {
     this.places = places;
+    this.render();
+  }
+
+  /** …which decides whether "Each new meeting" is asked, and whether a
+   *  change of it says what happens to the content. */
+  setMeetings(which: "all" | "none" | "one"): void {
+    this.meetings = which;
     this.render();
   }
 
@@ -363,9 +376,12 @@ export class CardSettingsEditor {
     const fillCommon = (sec: HTMLElement): void => {
       const [titleSpec, subtitleSpec, promptsSpec, roSpec] = COMMON_FIELDS;
       const grid = el("div", "ltk-cs-grid");
+      // a window onto another board's card is always read-only and has
+      // nothing of its own to prompt for (Ben, 2027-01-01)
+      const windowOnly = spec.viewOnly === true;
       grid.appendChild(
         row(
-          titleSpec,
+          windowOnly ? { ...titleSpec, placeholder: "The source card's title", help: "Shown in place of the source card's own title. The meeting it comes from is still named beside it. Empty = the source card's title." } : titleSpec,
           () => this.draft.title,
           (v) => {
             this.draft.title = typeof v === "string" ? v : "";
@@ -394,28 +410,30 @@ export class CardSettingsEditor {
           )
         );
       }
-      grid.appendChild(
-        helpPut(
-          promptsSpec.callout,
-          renderPromptsField(
-            promptsSpec,
-            () => this.draft.prompts,
-            (v) => {
-              this.draft.prompts = v;
-            },
-            host
+      if (!windowOnly) {
+        grid.appendChild(
+          helpPut(
+            promptsSpec.callout,
+            renderPromptsField(
+              promptsSpec,
+              () => this.draft.prompts,
+              (v) => {
+                this.draft.prompts = v;
+              },
+              host
+            )
           )
-        )
-      );
-      grid.appendChild(
-        row(
-          roSpec,
-          () => this.draft.readOnly,
-          (v) => {
-            this.draft.readOnly = v === true;
-          }
-        )
-      );
+        );
+        grid.appendChild(
+          row(
+            roSpec,
+            () => this.draft.readOnly,
+            (v) => {
+              this.draft.readOnly = v === true;
+            }
+          )
+        );
+      }
       sec.appendChild(grid);
       // the per-card data policy lives here too (composer mode only) —
       // but only when this card HAS a choice to make: a series card, an
@@ -517,6 +535,8 @@ export class CardSettingsEditor {
     const spec = cardSpec(this.draft.cardType);
     if (spec?.seriesBacked) return "none";
     if (spec && spec.policies !== undefined && spec.policies.length === 0) return "none";
+    // one meeting's own layout starts no other meeting
+    if (this.meetings === "one") return "none";
     return "policy";
   }
 
@@ -599,6 +619,19 @@ export class CardSettingsEditor {
           "meeting still archives a picture of it at close."
       )
     );
+    const from = this.policyBefore || "carry";
+    const to = b.policy || "carry";
+    if (this.meetings === "all" && !this.draft.readOnly && from !== to && from !== "clear" && to !== "clear") {
+      grid.appendChild(
+        el(
+          "div",
+          "ltk-cs-note",
+          to === "shared"
+            ? "On Save, the latest meeting's content becomes the shared content. It replaces the standard content."
+            : "On Save, the open meeting and the next one start from the shared content."
+        )
+      );
+    }
   }
 
   /**

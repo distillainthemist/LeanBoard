@@ -461,6 +461,12 @@ async function renderBoard(
     }
     const teardown = mountTile(tile.cardType, {
       host,
+      onTitle: (title) => {
+        const card = host.closest(".ltk-bg-tile");
+        const chip = card?.querySelector(".ltk-bg-chip-title");
+        if (chip) chip.textContent = title;
+        card?.setAttribute("aria-label", title);
+      },
       title: slot.title || cardLabel(tile.cardType),
       boardId: board.boardId,
       cardId: tile.cardId,

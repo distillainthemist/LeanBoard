@@ -129,7 +129,7 @@
   {
    "id": "design.card",
    "title": "A card's settings",
-   "rev": "2b64b68d",
+   "rev": "4a02c7a1",
    "callouts": [
     {
      "id": "design.card.undo",
@@ -184,7 +184,7 @@
     {
      "id": "design.card.start",
      "title": "{label}",
-     "text": "Clear starts each meeting from the standard content. Carry starts it from a copy of the last meeting, and Shared keeps one content for all."
+     "text": "Clear starts each meeting from the standard content. Carry copies the last meeting, Shared keeps one content for all, and a change between those two brings the content along."
     },
     {
      "id": "design.card.from",
@@ -706,7 +706,7 @@
     {
      "id": "design.card.link.caption",
      "title": "{label}",
-     "text": "The card's title normally names the source card and its board, with a link to it. Turn this on to show this card's own title."
+     "text": "The card's title normally names the source card and its board, with a link to it. Turn this on to leave out the board and the meeting."
     },
     {
      "id": "design.card.link.board",
