@@ -349,7 +349,10 @@ export function openLifecycleCommand(opts: LifecycleRunOpts): void {
   if (standIn !== null) dlg.body.append(...standIn.els);
   const reasonLabel = el("div", "app-field-label", "Comment");
   if (command.needsReason) reasonLabel.appendChild(requiredMark());
-  dlg.body.append(reasonLabel, helpName("doc.step.comment", reason));
+  // starting a revision checks nothing in, so there is no version a comment
+  // could be kept with: it was asked for and lost until 2026-12-31 (Ben:
+  // "Remove it"). The submit asks, and keeps it
+  if (command.staysCheckedOut !== true) dlg.body.append(reasonLabel, helpName("doc.step.comment", reason));
   const status = el("div", "app-docs-addstatus");
   dlg.body.appendChild(status);
 

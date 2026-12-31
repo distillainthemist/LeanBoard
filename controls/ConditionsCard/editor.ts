@@ -227,13 +227,14 @@ export class ConditionsEditor {
     legend.appendChild(this.swatchItem(this.goodColor(), "Good"));
     legend.appendChild(this.swatchItem(this.issueColor(), "Issue"));
     if (!this.readOnly) {
+      const raise = this.disableActions ? "" : " · hold to raise an action";
       legend.appendChild(
         el(
           "span",
           "ltk-cn-hint",
           this.granularity === "shift"
-            ? "Tap a half to cycle (day ◤ / night ◢) · hold to raise an action"
-            : "Tap to cycle · hold to raise an action"
+            ? `Tap a half to cycle (day ◤ / night ◢)${raise}`
+            : `Tap to cycle${raise}`
         )
       );
     }

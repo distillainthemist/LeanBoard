@@ -3,7 +3,7 @@
   {
    "id": "design.board",
    "title": "Designing a board",
-   "rev": "e3e46c92",
+   "rev": "e6eedc95",
    "callouts": [
     {
      "id": "design.board.usual",
@@ -33,7 +33,7 @@
     {
      "id": "design.board.reset",
      "title": "{label}",
-     "text": "Press this to give the meeting the board's usual layout again. It happens at once and drops this meeting's own layout."
+     "text": "Press this to give the meeting the board's usual layout again. This meeting's own layout is lost, so the app asks first."
     },
     {
      "id": "design.board.done",
@@ -129,7 +129,7 @@
   {
    "id": "design.card",
    "title": "A card's settings",
-   "rev": "f51b1618",
+   "rev": "54e32332",
    "callouts": [
     {
      "id": "design.card.undo",
@@ -190,6 +190,11 @@
      "id": "design.card.from",
      "title": "{label}",
      "text": "The card shows the actions of the board you choose. It shows this board's own actions until you change it."
+    },
+    {
+     "id": "design.card.readonly",
+     "title": "{label}",
+     "text": "Nobody can change the card in a meeting. Its content comes from the board's setup, so fill it in here."
     },
     {
      "id": "design.card.causestatus",

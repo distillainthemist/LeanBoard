@@ -1613,15 +1613,7 @@ export function mountDocs(
         const [listId, id] = k.split(":");
         map.set(listId, [...(map.get(listId) ?? []), Number(id)]);
       }
-      query = "";
-      search.value = "";
-      filters = [];
-      dateFilters = [];
-      modifiedDays = 0;
-      modifiedFrom = "";
-      modifiedTo = "";
-      personFilters = [];
-      presentCols = [];
+      clearNarrowing();
       taskFilter = map;
       taskFilterN = keys.length;
       scopeLabel = `Flagged for review · ${keys.length}`;
@@ -2774,16 +2766,9 @@ export function mountDocs(
             // "show ALL my tasks" means all of them: any standing
             // query, column filter, folder pick or date window would
             // intersect tasks away (Ben, 2026-08-08)
-            query = "";
-            search.value = "";
-            filters = [];
-            dateFilters = [];
-            modifiedDays = 0;
-            modifiedFrom = "";
-            modifiedTo = "";
+            clearNarrowing();
             taskFilter = map;
             taskFilterN = uniq.size;
-            scopeLabel = "";
             closePanel();
             paintChips();
             paintTreeSelection();
@@ -3175,6 +3160,33 @@ export function mountDocs(
     let personFilters: { col: string; text: string }[] = (bootView?.people ?? []).map((p) => ({ ...p }));
     // a saved view from before issue 33 may still carry "has tags"
     let presentCols: string[] = [...(bootView?.present ?? [])].filter((c) => dictBy.get(c)?.role !== "tags");
+    /** Everything that narrows the register, off: the ONE list of them.
+     *  "Clear all filters" and "Show all in register" each had their own,
+     *  and left the ones added since on (2026-12-31). */
+    const clearNarrowing = () => {
+      query = "";
+      search.value = "";
+      filters = [];
+      dateFilters = [];
+      personFilters = [];
+      presentCols = [];
+      modifiedDays = 0;
+      modifiedFrom = "";
+      modifiedTo = "";
+      taskFilter = null;
+      taskFilterN = 0;
+      scopeLabel = "";
+    };
+    const narrowed = (): boolean =>
+      query.trim() !== "" ||
+      filters.length > 0 ||
+      dateFilters.length > 0 ||
+      personFilters.length > 0 ||
+      presentCols.length > 0 ||
+      modifiedDays > 0 ||
+      modifiedFrom !== "" ||
+      modifiedTo !== "" ||
+      taskFilter !== null;
     const setPersonFilter = (col: string, text: string) => {
       personFilters = personFilters.filter((p) => p.col !== col);
       if (text.trim() !== "") personFilters.push({ col, text: text.trim() });
@@ -5150,15 +5162,7 @@ export function mountDocs(
       }
       closeViewer?.();
       // the scope IS the question: every standing filter steps aside
-      query = "";
-      search.value = "";
-      filters = [];
-      dateFilters = [];
-      personFilters = [];
-      presentCols = [];
-      modifiedDays = 0;
-      modifiedFrom = "";
-      modifiedTo = "";
+      clearNarrowing();
       taskFilter = map;
       taskFilterN = [...map.values()].reduce((a, b) => a + b.length, 0);
       scopeLabel = `Linked to: ${from.name}`;
@@ -5481,15 +5485,10 @@ export function mountDocs(
     let bucket: WidthBucket = "full";
 
     const emptyExtra = (): HTMLElement | null => {
-      if (filters.length === 0 && modifiedDays === 0 && query.trim() === "") return null;
+      if (!narrowed()) return null;
       const b = el("button", "app-btn app-docs-clearfilters", "Clear all filters") as HTMLButtonElement;
       b.addEventListener("click", () => {
-        filters = [];
-        modifiedDays = 0;
-        modifiedFrom = "";
-        modifiedTo = "";
-        query = "";
-        search.value = "";
+        clearNarrowing();
         paintTreeSelection();
         paintChips();
         void load(true);
@@ -6210,7 +6209,7 @@ export function mountDocs(
       if (n === 0) {
         // an empty answer names the way out rather than dead-ending
         status.textContent =
-          (filters.length > 0 || query.trim() !== ""
+          (narrowed()
             ? "No documents match — clear filters or change the search."
             : "No documents here yet.") + timed;
         return;
@@ -7388,11 +7387,11 @@ export function mountDocs(
       );
       // ingestion (2026-10-09, Ben: "put it in the main page kebab"):
       // controllers start a bulk-drop task from here; everyone reaches
-      // open tasks through Document tasks
+      // open tasks through Ingestion tasks
       if (docAdmin() && ingestionLib !== null) {
         item(
           "New ingestion task…",
-          `A bulk drop: a folder in ${ingestionLib.config.title || ingestionLib.name}, a destination library and the people who prepare the files. Open tasks are under Document tasks.`,
+          `A bulk drop: a folder in ${ingestionLib.config.title || ingestionLib.name}, a destination library and the people who prepare the files. Open tasks are under Ingestion tasks.`,
           () => {
             void import("./ingestionScreen").then(({ openIngestionTaskEditor, openIngestionTask }) =>
               openIngestionTaskEditor({

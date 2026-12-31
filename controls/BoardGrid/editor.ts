@@ -157,6 +157,14 @@ export class BoardGridView {
     this.render();
   }
 
+  /** What a board without tiles says: it has no cards, or no meeting is
+   *  chosen yet (2026-12-31: it said the first for both). */
+  private emptyBoardText = ["No cards on this board yet", "Open board setup to add cards"];
+  setEmptyBoardText(lines: string[]): void {
+    this.emptyBoardText = lines;
+    if (this.tiles.length === 0) this.render();
+  }
+
   setEditMode(on: boolean): void {
     if (this.editMode !== on) {
       this.editMode = on;
@@ -250,7 +258,7 @@ export class BoardGridView {
         body,
         this.prompts.general.length > 0
           ? this.prompts.general
-          : ["No cards on this board yet", "Open board setup to add cards"]
+          : this.emptyBoardText
       );
       return;
     }
@@ -545,7 +553,7 @@ export class BoardGridView {
         nav.min = "1";
         nav.max = "99";
         nav.placeholder = "–";
-        nav.title = "Navigation order when running the meeting (empty = not in the flow)";
+        nav.title = "Its place in the running order. Left empty, it comes after the numbered ones.";
         nav.value = tile.nav > 0 ? String(tile.nav) : "";
         nav.addEventListener("change", () => {
           const n = Math.round(Number(nav.value));

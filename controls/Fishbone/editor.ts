@@ -59,6 +59,8 @@ export interface EditorOptions {
   onSnapshot?: (svgMarkup: string) => void;
   /** Open the toolkit's action management for a cause (LeanToolKit port). */
   onManageActions?: (causeId: string) => void;
+  /** A cause was deleted: its open actions go with it. */
+  onDeleted?: (causeId: string) => void;
   /** Open (non-cancelled) action count for a cause, drawn as a chip badge. */
   getActionBadge?: (causeId: string) => number;
 }
@@ -133,6 +135,7 @@ export class FishboneEditor {
   private onChange: (model: FishboneModel) => void;
   private onSnapshot?: (svgMarkup: string) => void;
   private onManageActions?: (causeId: string) => void;
+  private onDeleted?: (causeId: string) => void;
   private getActionBadge?: (causeId: string) => number;
   private measurer: SVGTextElement | null = null;
   private lastLayout: Layout | null = null;
@@ -153,6 +156,7 @@ export class FishboneEditor {
     this.onChange = opts.onChange;
     this.onSnapshot = opts.onSnapshot;
     this.onManageActions = opts.onManageActions;
+    this.onDeleted = opts.onDeleted;
     this.getActionBadge = opts.getActionBadge;
     ensureStylesInjected(container.ownerDocument || document);
     ensureStylesheet("ltk-base-css", LTK_BASE_CSS); // the shared title bar
@@ -1331,7 +1335,7 @@ export class FishboneEditor {
           n > 0 ? `Actions (${n})…` : "＋ Raise action…",
           "fb-btn",
           () => {
-            this.closeDialog(overlay);
+            keep(); // what was typed goes with it (2026-12-31)
             this.onManageActions!(existing.id);
           }
         );
@@ -1348,13 +1352,14 @@ export class FishboneEditor {
         this.model.causes = this.model.causes.filter((c) => c.id !== existing.id);
         this.closeDialog(overlay);
         this.commit();
+        this.onDeleted?.(existing.id);
       });
       del.classList.add("fb-footer-left");
       footer.appendChild(del);
     }
 
     const cancel = this.button("Cancel", "fb-btn", () => this.closeDialog(overlay));
-    const save = this.button("Save", "fb-btn fb-btn-primary", () => {
+    const keep = () => {
       const votes = Math.max(0, Math.round(parseInt(voteInput.value, 10) || 0));
       const text = ta.value.trim().slice(0, MAX_CAUSE_CHARS);
       if (editing && existing) {
@@ -1373,7 +1378,8 @@ export class FishboneEditor {
       }
       this.closeDialog(overlay);
       this.commit();
-    });
+    };
+    const save = this.button("Save", "fb-btn fb-btn-primary", keep);
     footer.appendChild(cancel);
     footer.appendChild(save);
     card.appendChild(footer);

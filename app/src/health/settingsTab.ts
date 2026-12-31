@@ -89,7 +89,12 @@ export async function renderHealthSettings(body: HTMLElement, me: RosterPerson, 
             sel.value = site;
             return;
           }
-          await ctx.saveCurrent();
+          try {
+            await ctx.saveCurrent();
+          } catch {
+            sel.value = site; // the bar says why
+            return;
+          }
         }
         site = sel.value;
         const d = await loadDefinitions(site);
@@ -450,7 +455,7 @@ export async function renderHealthSettings(body: HTMLElement, me: RosterPerson, 
           const open = btn("Open", "app-link");
           open.addEventListener("click", () => {
             void import("./checkDialog").then(({ openHealthCheck }) =>
-              openHealthCheck({ host: body, scope: c.scope, mayRun: false, isAdmin: true, onChanged: () => paintSection(host, type) })
+              openHealthCheck({ host: body, scope: c.scope, open: c.rowId, mayRun: false, isAdmin: true, onChanged: () => paintSection(host, type) })
             );
           });
           row.appendChild(open);

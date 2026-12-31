@@ -501,8 +501,12 @@ export class ParetoEditor {
           this.env.data.items = this.env.data.items.filter(
             (i) => i.id !== item.id
           );
+          // its open actions go with it, as on the other cards
+          const open = this.actions.filter((a) => a.context.sourceId === item.id && a.status !== "done" && a.status !== "cancelled");
+          for (const a of open) a.status = "cancelled";
           dlg.close();
           this.commit();
+          if (open.length > 0) this.cb.onActions?.(this.actions);
         },
       });
     }
@@ -514,20 +518,22 @@ export class ParetoEditor {
     buttons.push({
       label: item ? "Save" : "Add",
       kind: "primary" as const,
-      onClick: () => {
-        const text = label.value.trim();
-        const n = Math.max(0, Math.round(Number(count.value) || 0));
-        if (text === "") return;
-        if (item) {
-          item.label = text;
-          item.count = n;
-        } else {
-          this.env.data.items.push({ id: newId("p"), label: text, count: n });
-        }
-        dlg.close();
-        this.commit();
-      },
+      onClick: () => void keep(),
     });
+    const keep = (): boolean => {
+      const text = label.value.trim();
+      const n = Math.max(0, Math.round(Number(count.value) || 0));
+      if (text === "") return false;
+      if (item) {
+        item.label = text;
+        item.count = n;
+      } else {
+        this.env.data.items.push({ id: newId("p"), label: text, count: n });
+      }
+      dlg.close();
+      this.commit();
+      return true;
+    };
     const dlg = openDialog({
       host: this.root,
       title: item ? "Edit item" : "Add item",
@@ -553,8 +559,9 @@ export class ParetoEditor {
       );
       (actBtn as HTMLButtonElement).type = "button";
       actBtn.addEventListener("click", () => {
-        dlg.close();
-        this.manage(item.id, item.label);
+        // what was typed goes with it (2026-12-31)
+        if (keep()) this.manage(item.id, item.label);
+        else label.focus();
       });
       dlg.body.appendChild(helpName("tool.pareto.edit.action", actBtn));
     }

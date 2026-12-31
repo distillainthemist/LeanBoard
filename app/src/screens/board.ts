@@ -12,9 +12,11 @@ import { MeetingSchedulerView } from "../../../controls/MeetingScheduler/editor"
 import {
   cadenceFromConfig,
   generateInstances,
+  MeetingInstance,
   parseColumns as parseMeetingColumns,
   parseCrews,
   parseExistingMeetings,
+  startAt,
   startOfDay,
   topicForDate,
   topicThings,
@@ -69,7 +71,11 @@ import {
   rescheduleInstance,
   resetInstance,
 } from "../store/instances";
-import { meetingAt, meetingOf } from "../store/meetingKey";
+import { isShiftly, meetingAt, meetingOf } from "../store/meetingKey";
+import { moveWords, readWords, saveWord, withWords, wordCell, WORDS_CARD } from "../store/meetingWords";
+import { retrySeries } from "../store/series";
+import type { SeriesCell } from "../store/seriesMap";
+import { guardSave } from "../prompts";
 import { boundContent, embedPreloadEnabled, initiativeBinds, joinTiles, liveTilesEnabled, liveWanted, WORKING_FOLDER } from "../store/tiles";
 import { MenuEntry, MenuHandle, menuItem, openMenu } from "../menu";
 
@@ -407,6 +413,8 @@ async function renderBoard(
     onLayout: () => undefined, // edit mode arrives with the composer slice
   });
   if (board.kind === "project") gridView.setEmptyLineText("Nothing recorded yet");
+  // until a meeting is on the board, that is why it is empty
+  if (!standalone && !current) gridView.setEmptyBoardText(["No meeting chosen", "Choose one under Details & schedule"]);
   gridView.setTheme(appTheme());
   cleanups.push(() => {
     gridView.destroy();
@@ -814,6 +822,7 @@ async function renderBoard(
       }
       return out;
     });
+    gridView.setEmptyBoardText(["No cards on this board yet", "Open board setup to add cards"]);
     gridView.setColumnTitles(m.columnTitles);
     gridView.setTiles(tiles, parseColumns(m.grid, tiles));
     // a friendly date + chips, never "2026-07-31T07:00 — closed"
@@ -842,6 +851,12 @@ async function renderBoard(
   const today = startOfDay(new Date());
   // wizard toggle: participants may adjust a single meeting's board
   const instancesAdjustable = blob.instancesAdjustable === true;
+
+  // the words on a meeting's row (2026-12-31)
+  const category = cadenceFromConfig(config, today).category;
+  const shiftly = isShiftly(blobRaw);
+  const rowColumns = standalone ? [] : parseMeetingColumns(s("columns"));
+  let words: SeriesCell[] = [];
 
   /** "Tuesday 21 July at 06:00" from a scheduler iso. */
   const friendlyWhen = (iso: string): string => {
@@ -938,7 +953,8 @@ async function renderBoard(
     if (closes.has(onShow) && current?.id === onShow) renderTiles();
   };
 
-  const createAndSelect = async (whenIso: string, adhoc = false) => {
+  /** `planned`: the time it was planned for, when it is started on a later day. */
+  const createAndSelect = async (whenIso: string, adhoc = false, planned = "") => {
     // creating the record (plus its data-policy card rows) takes a
     // moment — overlay the whole split with the spinner + quote
     await orSay("This meeting could not be started", async () => {
@@ -946,6 +962,11 @@ async function renderBoard(
       try {
         // one somebody else started meanwhile comes back as it is
         const made = await createInstance(board.boardId, whenIso, adhoc);
+        // what was typed on the planned row goes with it
+        if (planned !== "" && rowColumns.length > 0) {
+          await moveWords(board.boardId, { when: planned, isAdhoc: false }, made, shiftly);
+          await rereadWords();
+        }
         // (a shared card's living row may have been made with it)
         const [live] = await Promise.all([liveRowsOf(board.boardId), fetchMeeting(made.id)]);
         liveRows = live;
@@ -969,9 +990,15 @@ async function renderBoard(
     onAddAdhoc: (iso) => {
       void createAndSelect(`${iso}:00Z`, true);
     },
+    onWords: (inst, key, value) => {
+      const cell = wordCell(inst, key, value, shiftly);
+      words = [...words.filter((w) => !(w.key === cell.key && w.date === cell.date && w.shift === cell.shift)), cell];
+      void guardSave(`words|${board.boardId}`, `the row of ${friendlyWhen(inst.iso)}`, saveWord(board.boardId, cell), () => retrySeries(board.boardId, WORDS_CARD));
+    },
     // the explicit + on an uncreated row — no confirmation needed
     onCreate: (inst) => {
-      void createAndSelect(`${inst.iso}:00Z`);
+      if (startAt(inst, category, new Date()) === inst.iso) void createAndSelect(`${inst.iso}:00Z`);
+      else askToStart(inst); // it changes the day: said first
     },
     onMenu: (inst, action) => {
       const rec = instances.find((i) => i.id === inst.recordId);
@@ -1059,6 +1086,7 @@ async function renderBoard(
                     return;
                   }
                   await rereadMeetings();
+                  await rereadWords(); // they went with it
                   if (left) return;
                   if (current?.id === rec.id) {
                     rememberSelection();
@@ -1095,10 +1123,16 @@ async function renderBoard(
         else void openMeeting(existing.id, () => showMeeting(existing.id));
         return;
       }
-      // no record yet: confirm before creating (accidental taps were a
-      // real source of stray instances in the pilot). Host the dialog
-      // inside the scheduler's themed root so the toolkit styles apply —
-      // which must be visible (a hidden pane would swallow the dialog)
+      askToStart(inst);
+    },
+  });
+  /** No record yet: confirm before creating (accidental taps were a real
+   *  source of stray instances in the pilot). The dialog is hosted inside
+   *  the scheduler's themed root so the toolkit styles apply, which must
+   *  be visible (a hidden pane would swallow the dialog). */
+  function askToStart(inst: MeetingInstance): void {
+      const at = startAt(inst, category, new Date());
+      const later = at !== inst.iso;
       if (scheduleHidden) {
         setScheduleHidden(false);
         reHideAfterCreate = true; // opened only to confirm the creation
@@ -1120,7 +1154,7 @@ async function renderBoard(
             kind: "primary",
             onClick: () => {
               dlg.close();
-              void createAndSelect(`${inst.iso}:00Z`);
+              void createAndSelect(`${at}:00Z`, false, later ? inst.iso : "");
             },
           },
         ],
@@ -1129,12 +1163,13 @@ async function renderBoard(
         el(
           "p",
           "",
-          `This meeting hasn't been opened yet. Create the record for ` +
-            `${friendlyWhen(inst.iso)} and the board will be ready to run.`
+          later
+            ? `It was planned for ${friendlyWhen(inst.iso)}. Started now, it is recorded as held today.`
+            : `This meeting hasn't been opened yet. Create the record for ` +
+                `${friendlyWhen(inst.iso)} and the board will be ready to run.`
         )
       );
-    },
-  });
+  }
   cleanups.push(() => schedulerView.destroy());
   // A MEETING's ⋮ is a button of the board's toolbar, at its right end
   // (Ben, at test 4 of the 2026-12-24 round), where an initiative's
@@ -1199,19 +1234,30 @@ async function renderBoard(
     // the window runs [today − daysPrior, today + daysAhead]: the engine
     // counts daysPrior back from finalDate, so the span widens by ahead
     const ahead = Math.max(0, Math.round(Number(config.daysAhead ?? 0)) || 0);
-    schedulerView.setInstances(
-      generateInstances(
-        {
-          ...cadenceFromConfig(config, today),
-          finalDate: new Date(today.getTime() + ahead * 86_400_000),
-          daysPrior: Number(config.daysPrior ?? 14) + ahead,
-        },
-        parseExistingMeetings(existingJson),
-        new Date()
-      ),
-      parseCrews(s("crewList"))
+    const rows = generateInstances(
+      {
+        ...cadenceFromConfig(config, today),
+        finalDate: new Date(today.getTime() + ahead * 86_400_000),
+        daysPrior: Number(config.daysPrior ?? 14) + ahead,
+      },
+      parseExistingMeetings(existingJson),
+      new Date()
     );
+    schedulerView.setInstances(withWords(rows, words, shiftly), parseCrews(s("crewList")));
+    return rows;
   };
+  /** Read again what the schedule's rows hold; nothing is asked of
+   *  Dataverse for a ritual without columns. */
+  const rereadWords = async (): Promise<void> => {
+    if (rowColumns.length === 0) return;
+    const days = refreshScheduler().map((r) => r.date).sort();
+    if (days.length > 0) words = await readWords(board.boardId, days[0], days[days.length - 1]);
+  };
+  const putAway = () => {
+    if (document.visibilityState === "hidden") schedulerView.keepWords();
+  };
+  document.addEventListener("visibilitychange", putAway);
+  cleanups.push(() => document.removeEventListener("visibilitychange", putAway));
 
   // the pane's title bar takes the ritual-category colour; a meeting
   // without a category stays white (the card's own background)
@@ -1331,11 +1377,12 @@ async function renderBoard(
   // the ritual's own link, whatever is selected (Ben, 2026-12-24)
   schedulerView.setMeetingLink(boardUrl(board.boardId));
   schedulerView.setMeetingInfo(parseMeetingInfo(blobRaw));
-  schedulerView.setColumns(parseMeetingColumns(s("columns")));
+  schedulerView.setColumns(rowColumns);
   // the viewer's roster crew defaults the schedule to their own meetings
   // …by their TEAM's place on the pattern this meeting follows (2026-12-15)
   const viewerId = currentViewer()?.objectId ?? "";
   schedulerView.setViewerCrew(viewerId === "" ? "" : (await memberPlaces(board.site, String(config.rosterPatternId ?? "")))(viewerId));
+  if (rowColumns.length > 0) await clock.timed("The words on its rows", rereadWords, { rows: () => words.length });
   refreshScheduler();
   if (selectIso !== "") {
     schedulerView.selectByIso(selectIso.split("~")[0], linked?.id ?? "");

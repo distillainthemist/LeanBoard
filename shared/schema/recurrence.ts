@@ -125,6 +125,9 @@ export interface MeetingInstance {
    *  (2026-12-29): made before Dataverse refused one. Nobody could open
    *  it; it has a row of its own now (Ben). */
   second?: true;
+  /** Its time has passed, nobody started it, and it can still be started
+   *  from the schedule (`lateFor`; Ben, 2026-12-31). */
+  late?: true;
   rescheduledTo: string;
   status: InstanceStatus;
   values: Record<string, string>; // custom-column values from the record
@@ -132,6 +135,25 @@ export interface MeetingInstance {
 
 /** Hide a missing (assumed didn't-happen) instance once it is this old. */
 export const STALE_MISS_DAYS = 7;
+
+/** How long after its time a meeting nobody started stays in the board's
+ *  schedule, with its Start button (Ben, 2026-12-31: "Keep it based on
+ *  interval - daily or shiftly 12 hours - others - up to 7 days. This
+ *  allows for rescheduled/pushed meetings"). In milliseconds. */
+export function lateFor(category: string): number {
+  return category === "daily" || category === "shiftly" ? 12 * 60 * 60 * 1000 : STALE_MISS_DAYS * 24 * 60 * 60 * 1000;
+}
+
+/** The time a meeting's record is given when it is started. The planned
+ *  one; but a weekly or longer ritual started on a LATER day is held that
+ *  day, and is recorded then (Ben's "pushed meetings", 2026-12-31): a
+ *  meeting locks a day after its time, so one started three days late
+ *  under its planned time was locked as it was made. */
+export function startAt(inst: { iso: string; date: string; late?: true }, category: string, now: Date): string {
+  if (inst.late !== true || category === "daily" || category === "shiftly" || inst.date === isoLocal(now)) return inst.iso;
+  const p = (v: number) => String(v).padStart(2, "0");
+  return `${isoLocal(now)}T${p(now.getHours())}:${p(now.getMinutes())}`;
+}
 
 // ---- date helpers (all local time) ----
 
@@ -482,9 +504,28 @@ export function parseColumns(raw: string | null | undefined): MeetingColumn[] {
     if (key === "" || seen.has(key)) continue;
     seen.add(key);
     out.push({ key, label });
-    if (out.length >= 8) break;
+    if (out.length >= MAX_COLUMNS) break;
   }
   return out;
+}
+
+/** The most columns a meeting's row has room for. */
+export const MAX_COLUMNS = 8;
+
+/** The columns as they are stored: plain labels, as ever, until one is
+ *  renamed. A renamed one keeps its key, and so the words under it. */
+export function serializeColumns(cols: MeetingColumn[]): string {
+  return cols.every((c) => c.key === slug(c.label)) ? cols.map((c) => c.label).join(",") : JSON.stringify(cols);
+}
+
+/** One more column: a key of its own, whatever a renamed one still holds. */
+export function addColumn(cols: MeetingColumn[], label: string): MeetingColumn[] {
+  const name = label.replace(/,/g, " ").trim();
+  if (name === "" || cols.length >= MAX_COLUMNS || cols.some((c) => c.label.toLowerCase() === name.toLowerCase())) return cols;
+  const base = slug(name) || "column";
+  let key = base;
+  for (let n = 2; cols.some((c) => c.key === key); n++) key = `${base}_${n}`;
+  return [...cols, { key, label: name }];
 }
 
 /**
@@ -766,6 +807,17 @@ export function generateInstances(
       new Date(`${inst.date}T${inst.time}:00`).getTime() >= staleCutoff
   );
 
+  const startOf = (r: { date: string; time: string }): number => new Date(`${r.date}T${r.time}:00`).getTime();
+  const limit = lateFor(cfg.category);
+  const todayIs = isoLocal(now);
+  const interval = cfg.category !== "daily" && cfg.category !== "shiftly";
+  for (const r of visible) {
+    if (r.status !== "missing" || now.getTime() - startOf(r) >= limit) continue;
+    // the ritual's next one has its day: that is the one to start
+    if (interval && out.some((n) => n.date > r.date && n.date <= todayIs)) continue;
+    r.late = true;
+  }
+
   // a record is never without a row (2026-12-29). Two of one meeting: the
   // cadence's row took the first, and the second was out of reach. A
   // record on a day the cadence does not name (moved there, or the
@@ -777,6 +829,18 @@ export function generateInstances(
     const d = parseLocalDate(e.date);
     return d !== null && d >= from && d <= to;
   });
+
+  // a meeting MOVED off its day leaves the day it was planned for empty.
+  // That day was held, elsewhere: it is not offered as one to start late.
+  for (const e of strays) {
+    const at = parseLocalDate(e.date)!.getTime();
+    const apart = (r: MeetingInstance) => Math.abs(parseLocalDate(r.date)!.getTime() - at);
+    const from = out
+      .filter((r) => r.recordId === "" && apart(r) <= STALE_MISS_DAYS * DAY_MS)
+      // pushed back is the common case: the day before it, then the day after
+      .sort((a, b) => Number(a.date > e.date) - Number(b.date > e.date) || apart(a) - apart(b))[0];
+    if (from) delete from.late;
+  }
 
   // ad-hoc records render as their own rows, outside the cadence
   for (const e of [...existing.filter((x) => x.adhoc && x.recordId !== ""), ...strays]) {

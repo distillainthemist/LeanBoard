@@ -26,6 +26,8 @@ export interface HealthCheckOpts {
   scope: HealthScope;
   /** May this person run (create / edit) a check on the scope? */
   mayRun: boolean;
+  /** The check to open on: one from before today (Recent checks). */
+  open?: string;
   /** Site or super admin — may void. */
   isAdmin: boolean;
   /** Where a captured action lands: a board's channel, else the
@@ -184,6 +186,7 @@ export function openHealthCheck(o: HealthCheckOpts): void {
         betterIf = check.betterIf;
         date = check.date;
       }
+      if (o.open !== undefined && o.open !== check?.rowId) viewing = (await getCheck(o.open)) ?? all.find((c) => c.rowId === o.open) ?? null;
       paint();
     } catch (e) {
       stopLoading?.();

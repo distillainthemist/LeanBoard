@@ -3,7 +3,7 @@
   {
    "id": "board.meeting",
    "title": "A meeting's board",
-   "rev": "490d18af",
+   "rev": "c7ce5dab",
    "callouts": [
     {
      "id": "board.meeting.when",
@@ -81,7 +81,7 @@
     {
      "id": "board.meeting.row.status",
      "title": "Its status",
-     "text": "Recorded means someone has started the meeting. Planned means nobody has started it yet.",
+     "text": "Recorded means someone has started the meeting, and Planned that it is still to come. Not started means its time has passed.",
      "at": "bottom"
     },
     {
@@ -93,8 +93,14 @@
     {
      "id": "board.meeting.row.start",
      "title": "{label}",
-     "text": "Press this to start the meeting. The app then makes its record and its cards.",
+     "text": "Press this to start the meeting. A daily or shift meeting can start up to 12 hours late, any other up to seven days.",
      "at": "right"
+    },
+    {
+     "id": "board.meeting.row.words",
+     "title": "Its details",
+     "text": "What you type here stays with this meeting, and moves with it. You can fill it in before the meeting starts.",
+     "at": "bottom"
     },
     {
      "id": "board.meeting.row.menu",
@@ -107,7 +113,7 @@
   {
    "id": "board.setup",
    "title": "Setting up a meeting",
-   "rev": "96aed750",
+   "rev": "957f0b89",
    "callouts": [
     {
      "id": "board.setup.steps",
@@ -239,6 +245,11 @@
      "id": "board.setup.byname",
      "title": "{label}",
      "text": "This adds a name alone, with no account behind it. That person cannot open a confidential meeting."
+    },
+    {
+     "id": "board.setup.columns",
+     "title": "{label}",
+     "text": "Each name becomes a box on every meeting's row, such as Topic or Chair. Press a name to change it; the words under it stay."
     },
     {
      "id": "board.setup.adjust",

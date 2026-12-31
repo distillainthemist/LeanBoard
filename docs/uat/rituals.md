@@ -1115,3 +1115,62 @@ steps:
 2. Press an empty place and press "?" in the popup that adds a card. Close it.
 3. Press a card and press "?" in its settings, on Common and on Card specific. Do it for three kinds of card.
 expected: step 1 the columns, a card, its number and its corner are marked; step 2 the popup's own help; step 3 Common reads the same on every kind, Card specific has that kind's settings, and each line says what the setting changes on the card
+
+### UAT-RIT-089 — What is typed on a meeting's row is kept
+persona: owner
+modules: store/meetingWords.ts screens/board.ts controls/MeetingScheduler/editor.ts controls/MeetingWizard/editor.ts
+preconditions: a ritual you own with a recorded meeting, a locked one and one still planned
+steps:
+1. Edit the meeting. On Meeting records add two Row columns, Topic and Chair, and save. Open the board with Details & schedule showing.
+2. Type a chair on the recorded meeting and on the planned one, pressing Tab after each. Reload the board.
+3. Start the planned meeting.
+4. Open its ⋮ and move it to another day.
+5. Edit the meeting again, press the name Chair and call it "Led by". Save and open the board.
+6. Look at the boxes of a locked meeting.
+expected: step 2 typing opens no meeting and starts none, and both names are there after the reload; step 3 its chair is still there; step 4 the chair went with it to the new day; step 5 the names stand under "Led by"; step 6 they can be read and not changed
+
+### UAT-RIT-090 — A meeting whose time has passed can still be started from its board
+persona: participant
+modules: shared/schema/recurrence.ts screens/board.ts controls/MeetingScheduler/editor.ts
+preconditions: a daily ritual whose time today has passed and which nobody started; a weekly ritual whose day was one to six days ago and which nobody started
+steps:
+1. Open the daily ritual's board and look at today in the schedule. Press Start.
+2. Open the weekly ritual's board and look at the day that passed. Press Start and read the question. Press Create record.
+3. Write something on one of its cards.
+expected: step 1 the row reads Not started and has a Start button, and the meeting starts under its planned time; step 2 the question gives the planned day and says it is recorded as held today, the record stands on today, and the planned day's row is gone; step 3 the card takes it, as the meeting is not locked
+
+### UAT-RIT-091 — A Read only card is read in a meeting and written in the setup
+persona: owner
+modules: screens/cardEditor.ts store/instances.ts store/policies.ts
+preconditions: a board you can design, with a card that has some content
+steps:
+1. In the board's design open the card's settings. Fill the card in on the left. On Common tick Read only and save.
+2. Start a new meeting on the board and open the card.
+3. Change the content in the design, start the next meeting and open the card.
+4. Untick Read only, save, and open the card again.
+expected: step 2 the card shows what the setup holds, reads "🔒 Read only" beside its title and cannot be changed; step 3 the new meeting has the new content; step 4 the card can be changed
+
+### UAT-RIT-092 — A value stream map shows its timeline
+persona: participant
+modules: controls/ProcessMap/editor.ts controls/ProcessMap/spans.ts
+preconditions: a Process map card set to Value stream map
+steps:
+1. Place a process with a C/T of 45 s, an inventory with a wait of 2 days, and a process with a C/T of 10 min, left to right.
+2. Read the line under the map.
+3. Go back to the board, reload and open the card again. Set the wait to 200 pcs.
+4. Choose Hide timeline in the card's ⋮. Reload the card, then show it again.
+expected: step 2 the line steps up for waiting and down for processing, and reads Waiting 2 days, Processing 10 min 45 s, Lead time 2 days 10 min; step 3 the map is as you left it, then the wait is left out and the line says one is not counted; step 4 it stays hidden after the reload and comes back
+
+### UAT-RIT-093 — Edits and entries on cards are not lost
+persona: owner
+modules: controls/Fishbone/editor.ts controls/ParetoCard/editor.ts controls/ProcessMap/editor.ts controls/CardSettings/captureColumns.ts controls/CardSettings/fields.ts controls/Raci/editor.ts controls/SkillsMatrix/editor.ts controls/BenefitEffort/editor.ts screens/composer.ts
+preconditions: a board with a Fishbone, a Pareto, a RACI, an empty Skills matrix, a KPI trend and a Capture card with two titled rows, both filled in
+steps:
+1. On the Fishbone open a cause, change its words and press its action button without saving. Raise an action. Do the same on the Pareto.
+2. Delete that cause and that category. Look at the board's actions.
+3. In the Capture card's settings change a row's title. Open the card.
+4. In the KPI trend's settings read the row ticks, untick the Plan row and save. Open the grid.
+5. Turn actions off on the RACI and open it.
+6. Press the empty Skills matrix, add a category, then press it again.
+7. Adjust one meeting's layout, then press Reset to usual layout.
+expected: step 1 the new words are kept; step 2 the two actions are cancelled; step 3 the row has its new title and all it held; step 4 Plan, Lower and Upper limit read as on, and the Plan row is gone from the grid; step 5 a row without actions has no action button; step 6 the second press asks for a skill; step 7 it asks before the layout goes

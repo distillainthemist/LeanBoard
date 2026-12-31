@@ -54,7 +54,7 @@ import { meetingAt } from "../store/meetingKey";
 import { parseManifest, slotLinkSource, slotPolicy } from "../store/mappers";
 import { initiativeBinds } from "../store/tiles";
 import { listPeople } from "../store/people";
-import { isActionSurface } from "../store/policies";
+import { isActionSurface, lockedCard } from "../store/policies";
 import { showLoading } from "../loading";
 import { acquireFrame, frameKey, placeFrame } from "../embedFrames";
 import { embedReload } from "../embedReload";
@@ -610,6 +610,10 @@ export function mountCardEditor(
       }
       if (instance && effectivelyClosed(instance)) {
         titleRow.appendChild(statusChip("🔒 Closed", "neutral"));
+      } else if (!templateRow && lockedCard(slot.settings)) {
+        const chip = statusChip("🔒 Read only", "neutral");
+        chip.title = "This card is changed in the board's setup, not in a meeting.";
+        titleRow.appendChild(chip);
       }
       if (seqIdx >= 0 && sequence.length > 1) {
         titleRow.appendChild(statusChip(`Card ${seqIdx + 1} of ${sequence.length}`, "neutral"));
@@ -716,6 +720,10 @@ export function mountCardEditor(
     const actionsDisabled =
       ((slot.settings.config ?? {}) as Record<string, unknown>).disableActions === true;
     const closedNow = instance ? effectivelyClosed(instance) : false;
+    // the card's own "Read only" (Common settings; a tick nothing read until
+    // 2026-12-31): in a meeting it stands as a closed meeting's card does.
+    // Its content is written in the board's setup
+    const locked = closedNow || (!templateRow && lockedCard(slot.settings));
     // not on a template row (a template must not accumulate meeting
     // actions) — an initiative's live row raises actions like any card
     if (!surface && !templateRow && !actionsDisabled) {
@@ -748,8 +756,8 @@ export function mountCardEditor(
               roster
             ),
             doneColor: theme.legend[1] ?? "#107c10",
-            readOnly: closedNow,
-            canRaise: !closedNow,
+            readOnly: locked,
+            canRaise: !locked,
             onChanged: () =>
               pushActions(
                 actions.map((a) => (a.instanceId === "" ? { ...a, instanceId: instanceKey } : a))
@@ -787,7 +795,7 @@ export function mountCardEditor(
         // a closed meeting presents its saved state — every card
         // read-only. Effective-closed also covers a >24h meeting whose
         // board nobody has visited (status still "open", never swept).
-        readOnly: instance ? effectivelyClosed(instance) : false,
+        readOnly: locked,
         settings: slot.settings,
         instanceKey,
         instanceWhen: instance?.when ?? "",

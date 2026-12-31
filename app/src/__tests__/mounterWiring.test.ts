@@ -134,3 +134,14 @@ describe("the state palette reaches every real mount", () => {
     expect(bodies.SqdpcCard, "SqdpcCard").toContain("pal(opts)");
   });
 });
+
+describe("a process map is loaded before its type is set", () => {
+  // the other way round, opening a card whose Map type is not "simple"
+  // saved the editor's own empty map over it (2026-07-18 to 2026-12-31)
+  it("setModel comes before setMode", () => {
+    const body = mounterBodies().ProcessMap;
+    const model = body.indexOf("editor.setModel(env.data, true)");
+    expect(model).toBeGreaterThan(0);
+    expect(body.indexOf("editor.setMode(mode)")).toBeGreaterThan(model);
+  });
+});

@@ -174,6 +174,16 @@ export const WIZARD_CSS = `
   border-radius: 999px;
 }
 .ltk-mw-chip-x:hover { color: var(--ltk-accent); }
+.ltk-mw-chip-name {
+  border: none;
+  background: none;
+  font: inherit;
+  color: var(--ltk-fg);
+  padding: 2px 0;
+  cursor: pointer;
+}
+.ltk-mw-chip-name:hover:not(:disabled) { color: var(--ltk-accent); }
+.ltk-mw-chip-name:disabled { cursor: default; }
 .ltk-mw-also { display: flex; flex-direction: column; gap: 8px; }
 .ltk-mw-alsoadd { display: flex; gap: 8px; align-items: center; flex-wrap: wrap; }
 .ltk-mw-alsoadd select { flex: 1; min-width: 140px; }

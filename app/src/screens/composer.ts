@@ -296,7 +296,18 @@ async function renderComposer(
   bar.append(status, archivedCount, el("span", "app-bar-gap"), colsSelect);
   if (target.onReset) {
     const resetBtn = helpName("design.board.reset", el("button", "app-btn", "Reset to usual layout"));
-    resetBtn.addEventListener("click", () => void target.onReset!());
+    // this meeting's own layout goes, so it is asked (2026-12-31)
+    resetBtn.addEventListener("click", () => {
+      void (async () => {
+        const { promptConfirm } = await import("../prompts");
+        const ok = await promptConfirm({
+          title: "Reset to the usual layout?",
+          note: "This meeting's own layout is lost. What was entered on its cards stays.",
+          confirmLabel: "Reset layout",
+        });
+        if (ok) await target.onReset!();
+      })();
+    });
     bar.appendChild(resetBtn);
   }
   if (target.doneHref !== "") {

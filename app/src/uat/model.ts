@@ -156,6 +156,15 @@ export function casesForTester(run: UatRun, email: string): UatRunCase[] {
   return run.cases.filter((c) => set.has(c.persona));
 }
 
+/** The address a run knows its tester by. A person can have two, and the
+ *  run holds the one they were picked with: their cases, their results and
+ *  the owner's count all go by it (2026-12-31: by the other one a tester
+ *  saw no cases). `isMe` says whether an address is theirs. */
+export function testerAddress(run: UatRun, email: string, isMe: (address: string) => boolean): string {
+  const e = email.trim().toLowerCase();
+  return (run.assignees.find((a) => a.email === e) ?? run.assignees.find((a) => a.email !== "" && isMe(a.email)))?.email ?? e;
+}
+
 /** Is this person on the run? */
 export function isAssignee(run: UatRun, email: string): boolean {
   const e = email.trim().toLowerCase();

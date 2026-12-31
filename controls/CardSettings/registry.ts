@@ -66,6 +66,10 @@ export interface FieldSpec {
    *  on the row that is drawn for it. `help` is the words behind its ⓘ. */
   callout?: string;
   placeholder?: string;
+  /** boolean: the card does this while nothing is stored, so the tick
+   *  SHOWS on, and unticking stores a no (2026-12-31: three rows read as
+   *  off while on, and could not be turned off). */
+  onByDefault?: true;
   options?: { value: string; label: string }[]; // enum
   /** place: the key each level's name is stored under. A level without
    *  one is not offered. */
@@ -219,11 +223,12 @@ export const COMMON_FIELDS: FieldSpec[] = [
   },
   {
     key: "readOnly",
+    callout: helpId("design.card.readonly"),
     label: "Read only",
     heading: "Display mode",
     kind: "boolean",
     // the heading already says "Display mode"; the help explains the effect
-    help: "Nobody can change this card during a meeting — it shows its content and nothing else.",
+    help: "Nobody can change this card in a meeting. Fill it in here, in the board's setup.",
   },
 ];
 
@@ -286,7 +291,7 @@ export const CARDS: CardSpec[] = [
         callout: helpId("design.card.causestatus"),
         label: "Show cause status",
         kind: "boolean",
-        help: "Show each cause's open/closed status on the chain.",
+        help: "Show on the chain whether each cause is a hypothesis, confirmed or rejected.",
       },
     ],
     appBound: ["instanceId", "peopleJSON"],
@@ -324,7 +329,7 @@ export const CARDS: CardSpec[] = [
         callout: helpId("design.card.causestatus"),
         label: "Show cause status",
         kind: "boolean",
-        help: "Show each cause's open/closed status on the tree.",
+        help: "Show on the tree whether each cause is a hypothesis, confirmed or rejected.",
       },
     ],
     appBound: ["instanceId", "peopleJSON"],
@@ -523,35 +528,38 @@ export const CARDS: CardSpec[] = [
         callout: helpId("design.card.trend.planrow"),
         label: "Plan row",
         kind: "boolean",
-        help: "The grid carries a Plan row (default on).",
+        onByDefault: true,
+        help: "The grid has a row for the plan.",
       },
       {
         key: "showForecast",
         callout: helpId("design.card.trend.forecastrow"),
         label: "Forecast row",
         kind: "boolean",
-        help: "The grid carries a Forecast row (default off).",
+        help: "The grid has a row for the forecast.",
       },
       {
         key: "showLsl",
         callout: helpId("design.card.trend.lowrow"),
         label: "Lower limit row",
         kind: "boolean",
-        help: "The grid carries a Lower limit row (default on).",
+        onByDefault: true,
+        help: "The grid has a row for the lower limit.",
       },
       {
         key: "showUsl",
         callout: helpId("design.card.trend.highrow"),
         label: "Upper limit row",
         kind: "boolean",
-        help: "The grid carries an Upper limit row (default on).",
+        onByDefault: true,
+        help: "The grid has a row for the upper limit.",
       },
       {
         key: "unit",
         callout: helpId("design.card.trend.unit"),
         label: "Unit",
         kind: "text",
-        help: "Shown after the latest value and the target.",
+        help: "Shown in the grid, and with the value on an action raised from a point.",
         placeholder: "e.g. %, units/hr",
       },
       {
@@ -1259,7 +1267,7 @@ export const CARDS: CardSpec[] = [
         label: "Hide source caption",
         kind: "boolean",
         help:
-          'By default a small "from board · card" caption shows under the title bar so viewers can trace the source.',
+          "The card's title names the meeting it comes from. Tick this to leave that out.",
       },
     ],
     appBound: [],

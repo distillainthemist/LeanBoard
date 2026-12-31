@@ -16,11 +16,12 @@ import {
 } from "./cards";
 import { allWhere, eachTogether, eq, firstWhere, settle } from "./dv";
 import { isShiftly, meetingKey, sameMeeting } from "./meetingKey";
+import { moveWords } from "./meetingWords";
 import { parseManifest, serializeManifest } from "./mappers";
 import { manifestNow } from "./cardPlaces";
 import { finder } from "./placeRows";
 import { places } from "./places";
-import { archiveSlots, isActionSurface, isLinkCard, seedPlan } from "./policies";
+import { archiveSlots, isActionSurface, isLinkCard, lockedCard, seedPlan } from "./policies";
 
 export interface InstanceSummary {
   id: string; // GUID
@@ -224,7 +225,10 @@ async function seedInstanceRows(
         await createInstanceRow(instance.id, boardId, plan.cardId, plan.cardType, "", "");
         return;
       }
-      const carried = plan.copyFromPrevious ? from.before.find((r) => r.cardId === plan.cardId) : undefined;
+      // a Read only card is changed in the setup and nowhere else, so each
+      // meeting takes it from there, never from the meeting before
+      const standard = lockedCard(slot.settings) && (template?.outputJson ?? "") !== "";
+      const carried = plan.copyFromPrevious && !standard ? from.before.find((r) => r.cardId === plan.cardId) : undefined;
       let outputJson = carried?.outputJson ?? "";
       let tileSvg = carried?.tileSvg ?? "";
       // standard content: the card's live (instance-less) row is its
@@ -332,6 +336,8 @@ export async function rescheduleInstance(
     }),
     "update"
   );
+  // the words typed on its row go with it (2026-12-31)
+  await moveWords(instance.boardId, instance, to, shiftly);
 }
 
 // ---- gate snapshots (initiative boards, P6e) --------------------------------

@@ -62,7 +62,7 @@ This is the topic the rotation gives this meeting.
 
 ### board.meeting.row.status — Its status
 at: bottom
-Recorded means someone has started the meeting. Planned means nobody has started it yet.
+Recorded means someone has started the meeting, and Planned that it is still to come. Not started means its time has passed.
 
 ### board.meeting.row.lock — Locked
 at: top
@@ -70,7 +70,11 @@ You can read a locked meeting but not change it. A meeting locks one day after i
 
 ### board.meeting.row.start — {label}
 at: right
-Press this to start the meeting. The app then makes its record and its cards.
+Press this to start the meeting. A daily or shift meeting can start up to 12 hours late, any other up to seven days.
+
+### board.meeting.row.words — Its details
+at: bottom
+What you type here stays with this meeting, and moves with it. You can fill it in before the meeting starts.
 
 ### board.meeting.row.menu — The meeting's ⋮
 at: right
@@ -170,6 +174,9 @@ Type a name to search the app and the directory. A person who is new to the app 
 This adds a name alone, with no account behind it. That person cannot open a confidential meeting.
 
 > Meeting records, Review and Meeting board.
+
+### board.setup.columns — {label}
+Each name becomes a box on every meeting's row, such as Topic or Chair. Press a name to change it; the words under it stay.
 
 ### board.setup.adjust — Adjusting one meeting
 With this on, an open meeting's ⋮ offers Adjust board layout. It changes the cards of that meeting alone.

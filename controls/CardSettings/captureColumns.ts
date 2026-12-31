@@ -9,6 +9,7 @@
 import { el } from "../../shared/ui/dom";
 import { checkItem } from "../../shared/ui/dialog";
 import { helpName } from "../../shared/ui/helpName";
+import { parseRows } from "../CaptureCard/types";
 import { FieldSpec } from "./registry";
 import { FieldHost, labelRow } from "./fields";
 
@@ -493,7 +494,36 @@ export function captureColumnsEditor(
 
 // ---- rows builder (Ben, 2026-08-30): the rowsJSON field's friendly face --
 // Emits the exact formats parseRows reads: "" (free), "N" (fixed untitled),
-// ["Label", …] (fixed titled) — nothing stored changes shape.
+// ["Label", …] (fixed titled). A title that is CHANGED keeps the row's key
+// ({key,label}), and so what was entered in the row: until 2026-12-31 the
+// title was the key, and a rename dropped the row's cells.
+
+/** A key no other row has: the title itself where it is free. */
+export function freeRowKey(rows: { key: string }[], label: string): string {
+  const name = label.trim();
+  if (name === "") return "";
+  let key = name;
+  for (let n = 2; rows.some((r) => r.key === key); n++) key = `${name} (${n})`;
+  return key;
+}
+
+/** The titled rows as `parseRows` reads them: a plain title while it is
+ *  its row's key, both once they differ. */
+export function serializeTitledRows(rows: { key: string; label: string }[]): string {
+  const out: (string | { key: string; label: string })[] = [];
+  const taken = rows.filter((r) => r.key !== "" && r.label.trim() !== "").map((r) => ({ key: r.key }));
+  for (const r of rows) {
+    const label = r.label.trim();
+    if (label === "") continue;
+    let key = r.key;
+    if (key === "") {
+      key = freeRowKey(taken, label);
+      taken.push({ key });
+    }
+    out.push(key === label ? label : { key, label });
+  }
+  return JSON.stringify(out);
+}
 
 export function captureRowsEditor(
   spec: { label: string; help?: string },
@@ -505,7 +535,7 @@ export function captureRowsEditor(
   const raw = String(get() ?? "").trim();
   let mode: "free" | "count" | "titled" = "free";
   let count = 5;
-  let labels: string[] = [];
+  let titles: { key: string; label: string }[] = [];
   if (/^\d+$/.test(raw)) {
     mode = "count";
     count = Math.max(1, Math.min(200, parseInt(raw, 10)));
@@ -514,18 +544,19 @@ export function captureRowsEditor(
       const data = JSON.parse(raw) as unknown;
       if (Array.isArray(data)) {
         mode = "titled";
-        labels = data.map((x) => (typeof x === "string" ? x : String((x as { label?: unknown; key?: unknown }).label ?? (x as { key?: unknown }).key ?? ""))).filter((x) => x !== "");
+        titles = parseRows(raw).headers.map((h) => ({ ...h }));
       }
     } catch {
       /* free */
     }
   }
-  if (mode === "titled" && labels.length === 0) labels = [""];
+  const blank = () => ({ key: "", label: "" });
+  if (mode === "titled" && titles.length === 0) titles = [blank()];
 
   const push = () => {
     if (mode === "free") set("");
     else if (mode === "count") set(String(Math.max(1, Math.min(200, count))));
-    else set(JSON.stringify(labels.map((l) => l.trim()).filter((l) => l !== "")));
+    else set(serializeTitledRows(titles));
     host.onChanged();
   };
 
@@ -539,7 +570,7 @@ export function captureRowsEditor(
       b.disabled = host.readOnly;
       b.addEventListener("click", () => {
         mode = key;
-        if (mode === "titled" && labels.length === 0) labels = [""];
+        if (mode === "titled" && titles.length === 0) titles = [blank()];
         paint();
         push();
       });
@@ -562,16 +593,20 @@ export function captureRowsEditor(
       });
       wrap.appendChild(fieldRowLike("Rows", n));
     } else if (mode === "titled") {
-      labels.forEach((label, idx) => {
+      titles.forEach((title, idx) => {
         const row = el("div", "ltk-cs-rowlabel");
         const input = el("input", "ltk-input ltk-cs-cell") as HTMLInputElement;
         input.type = "text";
-        input.value = label;
+        input.value = title.label;
         input.placeholder = `Row ${idx + 1} title`;
         input.disabled = host.readOnly;
         input.addEventListener("input", () => {
-          labels[idx] = input.value;
+          title.label = input.value;
           push();
+        });
+        // a new row's first title is its key from here on
+        input.addEventListener("change", () => {
+          if (title.key === "") title.key = freeRowKey(titles, title.label);
         });
         row.appendChild(input);
         if (!host.readOnly) {
@@ -579,8 +614,8 @@ export function captureRowsEditor(
           x.type = "button";
           x.title = "Remove row";
           x.addEventListener("click", () => {
-            labels.splice(idx, 1);
-            if (labels.length === 0) labels = [""];
+            titles.splice(idx, 1);
+            if (titles.length === 0) titles = [blank()];
             paint();
             push();
           });
@@ -592,7 +627,7 @@ export function captureRowsEditor(
         const add = el("button", "ltk-btn ltk-btn-secondary", "＋ Add row title") as HTMLButtonElement;
         add.type = "button";
         add.addEventListener("click", () => {
-          labels.push("");
+          titles.push(blank());
           paint();
           wrap.querySelector<HTMLInputElement>(".ltk-cs-rowlabel:last-of-type input")?.focus();
         });

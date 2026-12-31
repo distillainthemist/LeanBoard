@@ -16,6 +16,7 @@ import {
   progressByTester,
   progressFor,
   snapshotCases,
+  testerAddress,
 } from "../uat/model";
 
 const SAMPLE = `# Documents
@@ -130,4 +131,12 @@ describe("UAT runs", () => {
     expect(failIssueTitle({ id: "UAT-DOC-051", title: "Submit for review" })).toBe("UAT DOC-051: Submit for review");
     expect(failIssueDescription({ steps: ["a", "b"], expected: "e", preconditions: "p" })).toBe("Preconditions: p\n\nSteps:\n1. a\n2. b\n\nExpected: e\n\nWhat happened instead:\n");
   });
+});
+
+it("a tester is found by either of their addresses, and goes by the run's", () => {
+  const run = { assignees: [{ whoId: "a", email: "ann@x.com", name: "Ann", personas: [] }, { whoId: "b", email: "ben@x.com", name: "Ben", personas: [] }], cases: [] } as unknown as UatRun;
+  const ann = (a: string) => ["ann@x.com", "ann.smith@x.com"].includes(a);
+  expect(testerAddress(run, "Ann.Smith@x.com", ann)).toBe("ann@x.com");
+  expect(testerAddress(run, "ben@x.com", ann)).toBe("ben@x.com");
+  expect(testerAddress(run, "zoe@x.com", () => false)).toBe("zoe@x.com");
 });

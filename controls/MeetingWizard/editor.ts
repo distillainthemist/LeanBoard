@@ -42,7 +42,7 @@ import {
   topicsTyped,
   WizardDraft,
 } from "./types";
-import { cadenceLabel, parseIntervalWeeks } from "../../shared/schema/recurrence";
+import { addColumn, cadenceLabel, MAX_COLUMNS, MeetingColumn, parseColumns, parseIntervalWeeks, serializeColumns } from "../../shared/schema/recurrence";
 import { WIZARD_CSS } from "./styles";
 
 import { findWho, matchesWho } from "../../shared/schema/personMatch";
@@ -584,6 +584,79 @@ export class MeetingWizardView {
     if (this.pendingFocus === focusKey) {
       this.pendingFocus = "";
       setTimeout(() => adder.focus(), 0);
+    }
+    return wrap;
+  }
+
+  /** The row columns: a chip each. Pressing a name renames the column and
+   *  keeps its key, so the words typed under it stay (2026-12-31). */
+  private columnsInput(): HTMLElement {
+    const wrap = helpName("board.setup.columns", el("div", "ltk-mw-chips"));
+    const cols = parseColumns(this.draft.columns);
+    const keep = (next: MeetingColumn[]) => {
+      this.draft.columns = serializeColumns(next);
+      this.commit();
+      this.render();
+    };
+    const field = (value: string, done: (typed: string) => void): HTMLInputElement => {
+      const input = el("input", "ltk-mw-chip-add") as HTMLInputElement;
+      input.type = "text";
+      input.value = value;
+      input.disabled = this.readOnly;
+      let over = false;
+      const end = () => {
+        if (over) return;
+        over = true;
+        done(input.value.replace(/,/g, " ").trim());
+        over = !input.isConnected; // still on the page: nothing was taken
+      };
+      input.addEventListener("keydown", (e) => {
+        if (e.key !== "Enter" && e.key !== ",") return;
+        e.preventDefault();
+        this.pendingFocus = value === "" ? "columns" : ""; // keep the typing flow going
+        end();
+      });
+      input.addEventListener("blur", end);
+      return input;
+    };
+    for (const col of cols) {
+      const chip = el("span", "ltk-mw-chip");
+      const name = el("button", "ltk-mw-chip-name", col.label) as HTMLButtonElement;
+      name.type = "button";
+      name.title = "Rename";
+      name.disabled = this.readOnly;
+      name.addEventListener("click", () => {
+        const input = field(col.label, (typed) => {
+          const taken = cols.some((c) => c !== col && c.label.toLowerCase() === typed.toLowerCase());
+          if (typed === "" || typed === col.label || taken) this.render();
+          else keep(cols.map((c) => (c === col ? { ...c, label: typed } : c)));
+        });
+        chip.replaceChildren(input);
+        input.focus();
+        input.select();
+      });
+      chip.appendChild(name);
+      if (!this.readOnly) {
+        const x = el("button", "ltk-mw-chip-x", "×") as HTMLButtonElement;
+        x.type = "button";
+        x.title = `Remove ${col.label}`;
+        x.addEventListener("click", () => keep(cols.filter((c) => c !== col)));
+        chip.appendChild(x);
+      }
+      wrap.appendChild(chip);
+    }
+    if (cols.length < MAX_COLUMNS) {
+      const adder = field("", (typed) => {
+        const next = addColumn(cols, typed);
+        if (next !== cols) keep(next);
+        else adder.value = "";
+      });
+      adder.placeholder = cols.length === 0 ? "Topic, Chair, Notetaker" : "";
+      wrap.appendChild(adder);
+      if (this.pendingFocus === "columns") {
+        this.pendingFocus = "";
+        setTimeout(() => adder.focus(), 0);
+      }
     }
     return wrap;
   }
@@ -1440,13 +1513,8 @@ export class MeetingWizardView {
     body.appendChild(
       this.row(
         "Row columns",
-        this.chipsInput(
-          this.draft.columns,
-          (v) => (this.draft.columns = v),
-          "Topic, Chair, Notetaker",
-          "columns"
-        ),
-        "Text fields entered on each meeting row in the scheduler."
+        this.columnsInput(),
+        "Text boxes on each meeting's row in the schedule. Press a name to change it."
       )
     );
 
@@ -1522,7 +1590,7 @@ export class MeetingWizardView {
           .join(" · ")
       );
     }
-    add("Row columns", d.columns);
+    add("Row columns", parseColumns(d.columns).map((c) => c.label).join(", "));
     add(
       "Participants",
       d.participants
@@ -1534,7 +1602,7 @@ export class MeetingWizardView {
       el(
         "div",
         "ltk-mw-help",
-        "Create meeting emits the finished settings — the app saves the board and its scheduler card."
+        this.boardStepMount !== null ? "Going on to the Meeting board step saves a new meeting. Changes to one you already have are saved by Save now or Done." : "Nothing is saved until you press the button below."
       )
     );
   }

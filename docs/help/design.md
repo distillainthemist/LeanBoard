@@ -32,7 +32,7 @@ This counts the cards someone took off the board and kept. They wait under Add c
 Choose how many columns the board has. The cards move to fit, in the same order.
 
 ### design.board.reset — {label}
-Press this to give the meeting the board's usual layout again. It happens at once and drops this meeting's own layout.
+Press this to give the meeting the board's usual layout again. This meeting's own layout is lost, so the app asks first.
 
 ### design.board.done — {label}
 Press this to go back to the board. The layout is already safe.
@@ -132,6 +132,9 @@ Clear starts each meeting from the standard content. Carry starts it from a copy
 The card shows the actions of the board you choose. It shows this board's own actions until you change it.
 
 > Five whys and Fault tree.
+
+### design.card.readonly — {label}
+Nobody can change the card in a meeting. Its content comes from the board's setup, so fill it in here.
 
 ### design.card.causestatus — {label}
 Each cause then shows whether it is a hypothesis, confirmed or rejected. Turn it on when the team checks its causes.

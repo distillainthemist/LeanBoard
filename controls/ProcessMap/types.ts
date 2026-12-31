@@ -85,7 +85,9 @@ export interface PmModel {
   mode: MapMode;
   nodes: PmNode[];
   edges: PmEdge[];
-  showTimeline: boolean; // VSM lead-time ladder
+  /** The value stream's lead-time ladder is drawn unless this says not. It
+   *  replaces `showTimeline`, which nothing could turn on (2026-12-31). */
+  hideTimeline?: true;
   lanes: string[]; // swimlane row titles (used in swimlane mode)
 }
 
@@ -109,7 +111,6 @@ export function emptyModel(mode: MapMode = "simple"): PmModel {
     mode,
     nodes: [],
     edges: [],
-    showTimeline: false,
     lanes: DEFAULT_SWIMLANES.slice(),
   };
 }
@@ -200,11 +201,11 @@ export function sanitizeModel(data: unknown, fallbackMode: MapMode = "simple"): 
     mode?: unknown;
     nodes?: unknown;
     edges?: unknown;
-    showTimeline?: unknown;
+    hideTimeline?: unknown;
     lanes?: unknown;
   };
   if (isMode(src.mode)) model.mode = src.mode;
-  model.showTimeline = src.showTimeline === true;
+  if (src.hideTimeline === true) model.hideTimeline = true;
   if (Array.isArray(src.lanes)) {
     const lanes = src.lanes
       .map((v) => String(v ?? "").trim())

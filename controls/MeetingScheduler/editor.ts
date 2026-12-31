@@ -16,9 +16,11 @@ import { MeetingColumn, MeetingInstance } from "./types";
 import { MEETING_CSS } from "./styles";
 
 export interface MeetingViewCallbacks {
-  /** A row was selected (tapped) or its column values edited. `values` merges
-   *  the record's stored values with the in-card edits. */
-  onSelect: (instance: MeetingInstance, values: Record<string, string>) => void;
+  /** A row was selected (tapped). */
+  onSelect: (instance: MeetingInstance) => void;
+  /** The words of one column of a row were changed: to be saved. It opens
+   *  and starts nothing (Ben, 2026-12-31). */
+  onWords?: (instance: MeetingInstance, key: string, value: string) => void;
   /** The maker added an ad-hoc meeting at `iso` (yyyy-mm-ddTHH:MM). */
   onAddAdhoc?: (iso: string) => void;
   /** The + on an uncreated row — create this meeting's record. */
@@ -56,8 +58,8 @@ export class MeetingSchedulerView {
    *  the same minute (2026-12-29). */
   private selectedRecord = "";
   private columns: MeetingColumn[] = [];
-  // in-card edits to column values, by row then column key
-  private edits: Record<string, Record<string, string>> = {};
+  /** Words typed in a box still being typed in, by row and column. */
+  private readonly edits = new Map<string, { inst: MeetingInstance; key: string; value: string }>();
   /** The settings blob's meeting section (owner, purpose, org, people). */
   private meetingInfo: MeetingInfo | null = null;
   private aboutOpen = false;
@@ -189,8 +191,9 @@ export class MeetingSchedulerView {
 
   private visibleInstances(): MeetingInstance[] {
     // past occurrences that never got a record are assumed not to have
-    // happened — they only add noise
-    const held = this.instances.filter((i) => i.status !== "missing");
+    // happened — they only add noise. One that is only LATE stays, to be
+    // started (`lateFor` in recurrence.ts; Ben, 2026-12-31)
+    const held = this.instances.filter((i) => i.status !== "missing" || i.late === true);
     if (!this.crewFilterOn || !this.crewFilterAvailable()) return held;
     const mine = this.viewerCrew.toLowerCase();
     // crewless instances are for everyone — they stay
@@ -226,10 +229,11 @@ export class MeetingSchedulerView {
     this.selectedIso = target.iso;
     this.selectedRecord = target.recordId;
     this.render();
-    this.cb.onSelect(target, this.mergedValues(target));
+    this.cb.onSelect(target);
   }
 
   destroy(): void {
+    this.keepWords();
     this.root.remove();
   }
 
@@ -361,14 +365,19 @@ export class MeetingSchedulerView {
 
   // ---- helpers ----
 
-  /** The value to show for a column cell: an in-card edit over the record's. */
-  private valueFor(inst: MeetingInstance, key: string): string {
-    return this.edits[rowId(inst)]?.[key] ?? inst.values[key] ?? "";
-  }
-
-  /** Record values overlaid with in-card edits, for emitting on select. */
-  private mergedValues(inst: MeetingInstance): Record<string, string> {
-    return { ...inst.values, ...(this.edits[rowId(inst)] ?? {}) };
+  /** Hand over what was typed and not yet kept: when a box is left, when
+   *  the list is drawn again under it, when the screen is left, and when a
+   *  phone puts the app away. */
+  keepWords(): void {
+    const typed = [...this.edits.values()];
+    this.edits.clear();
+    for (const { inst, key, value } of typed) {
+      if (value === (inst.values[key] ?? "")) continue;
+      // a day's check-ins share its words: every row of the meeting has them
+      const all = this.instances.filter((i) => i === inst || (!inst.adhoc && !i.adhoc && i.date === inst.date && i.shift === inst.shift));
+      for (const i of all.length > 0 ? all : [inst]) i.values = { ...i.values, [key]: value };
+      this.cb.onWords?.(inst, key, value);
+    }
   }
 
   private crewColor(crew: string): string {
@@ -386,6 +395,7 @@ export class MeetingSchedulerView {
   // ---- rendering ----
 
   private render(): void {
+    this.keepWords();
     clear(this.root);
     applyThemeVars(this.root, this.theme);
     const bar = renderTitleBar(this.root, this.cardTitle, this.prompts);
@@ -594,8 +604,8 @@ export class MeetingSchedulerView {
       status.textContent = "● Recorded";
     } else if (inst.status === "missing") {
       status.classList.add("ltk-ms-status-missing");
-      status.textContent = "⚠ No record";
-      status.title = "This past meeting has no record.";
+      status.textContent = "○ Not started";
+      status.title = "Its time has passed and nobody has started it.";
     } else {
       status.classList.add("ltk-ms-status-planned");
       status.textContent = "○ Planned";
@@ -611,31 +621,37 @@ export class MeetingSchedulerView {
       this.selectedIso = inst.iso;
       this.selectedRecord = inst.recordId;
       this.render();
-      this.cb.onSelect(inst, this.mergedValues(inst));
+      this.cb.onSelect(inst);
     });
     content.appendChild(main);
 
-    // custom-column entry cells (topic, chair, notetaker…) — editing a value
-    // emits the row so the app can persist it; it does not re-select/re-render
+    // custom-column entry cells (topic, chair, notetaker…): kept when the
+    // box is left. A locked meeting's are read, not changed
     if (this.columns.length > 0) {
-      const cols = el("div", "ltk-ms-row-cols");
+      const cols = helpName("board.meeting.row.words", el("div", "ltk-ms-row-cols"));
       for (const col of this.columns) {
         const cell = el("div", "ltk-ms-col");
         cell.appendChild(el("span", "ltk-ms-col-label", col.label));
         const input = el("input", "ltk-ms-col-input") as HTMLInputElement;
         input.type = "text";
-        input.value = this.valueFor(inst, col.key);
-        input.placeholder = col.label;
-        input.disabled = this.readOnly;
+        input.value = inst.values[col.key] ?? "";
+        input.maxLength = 400; // what one entry holds
+        input.setAttribute("aria-label", `${col.label}, ${this.prettyDate(inst)}`);
+        input.dataset.words = `${inst.date}|${inst.shift}|${inst.adhoc ? inst.recordId : ""}|${col.key}`;
+        input.disabled = this.readOnly || inst.closed;
         // don't let a field interaction fall through to the row's select
         input.addEventListener("click", (e) => e.stopPropagation());
         input.addEventListener("pointerdown", (e) => e.stopPropagation());
         input.addEventListener("input", () => {
-          (this.edits[rowId(inst)] ??= {})[col.key] = input.value;
+          this.edits.set(`${rowId(inst)}|${col.key}`, { inst, key: col.key, value: input.value });
+          for (const other of Array.from(this.root.querySelectorAll<HTMLInputElement>(".ltk-ms-col-input"))) {
+            if (other !== input && other.dataset.words === input.dataset.words) other.value = input.value;
+          }
         });
-        input.addEventListener("change", () => {
-          this.cb.onSelect(inst, this.mergedValues(inst));
+        input.addEventListener("keydown", (e) => {
+          if (e.key === "Enter") input.blur();
         });
+        input.addEventListener("blur", () => this.keepWords());
         cell.appendChild(input);
         cols.appendChild(cell);
       }
@@ -645,7 +661,7 @@ export class MeetingSchedulerView {
     // row control on the right edge, full height: + creates an uncreated
     // current/future meeting; a created one gets the record kebab
     if (!this.readOnly) {
-      if (inst.recordId === "" && inst.status === "planned" && this.cb.onCreate) {
+      if (inst.recordId === "" && (inst.status === "planned" || inst.late === true) && this.cb.onCreate) {
         // a labelled Start button, not a bare glyph (Phase 2.5)
         const add = helpName("board.meeting.row.start", el("button", "ltk-ms-lead ltk-ms-start", "Start") as HTMLButtonElement);
         add.type = "button";

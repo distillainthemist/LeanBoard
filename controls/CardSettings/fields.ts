@@ -234,12 +234,13 @@ function enumEditor(spec: FieldSpec, get: Get, set: Set, host: FieldHost): HTMLE
 
 function booleanEditor(spec: FieldSpec, get: Get, set: Set, host: FieldHost): HTMLElement {
   const item = checkItem(spec.label);
-  item.box.checked = get() === true;
+  const usual = spec.onByDefault === true;
+  item.box.checked = typeof get() === "boolean" ? get() === true : usual;
   item.wrap.classList.toggle("ltk-check-on", item.box.checked);
   item.box.disabled = host.readOnly;
   item.box.addEventListener("change", () => {
-    // unchecked = unset, so a false boolean is omitted from the sparse blob
-    set(item.box.checked ? true : undefined);
+    // what the card does anyway is left out of the sparse blob
+    set(item.box.checked === usual ? undefined : item.box.checked);
     host.onChanged();
   });
   // the checkbox carries its own text, so any heading is a separate line

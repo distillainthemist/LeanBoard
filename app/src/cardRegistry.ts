@@ -285,7 +285,9 @@ function screenCardChrome(opts: CardMount): HTMLElement {
 function docsCardMounter(kind: "docs" | "health"): CardMounter {
   return (opts) => {
     let dead = false;
-    const inner = screenCardChrome(opts);
+    // these two draw their own title strip: a second one stood above it
+    // until 2026-12-31
+    const inner = opts.host;
     void import("./docs/docsCards").then((m) => {
       if (!dead) m.mountDocsCard(kind, { ...opts, host: inner });
     });
@@ -564,6 +566,14 @@ function elementActions(
     refresh();
   };
   return {
+    /** What they hung on was deleted: its open ones are cancelled, as the
+     *  other cards do (2026-12-31). */
+    cancel: (sourceId: string) => {
+      const open = actions.filter((a) => a.context.sourceId === sourceId && a.status !== "done" && a.status !== "cancelled");
+      if (open.length === 0) return;
+      for (const a of open) a.status = "cancelled";
+      commit();
+    },
     /** The card's actions as they now stand (two people on one card). */
     take: (now: LtkAction[]) => void actions.splice(0, actions.length, ...now),
     badge: (sourceId: string) =>
@@ -1608,6 +1618,7 @@ const REGISTRY: Record<string, CardMounter> = {
           causeId,
           env.data.causes.find((c) => c.id === causeId)?.text ?? ""
         ),
+      onDeleted: mgr.cancel,
       getActionBadge: mgr.badge,
     });
     editor.setTheme(opts.theme);
@@ -1648,13 +1659,19 @@ const REGISTRY: Record<string, CardMounter> = {
           nodeId,
           env.data.nodes.find((n) => n.id === nodeId)?.label ?? ""
         ),
+      onDeleted: mgr.cancel,
       getActionBadge: mgr.badge,
     });
     editor.setTheme(opts.theme);
     editor.setChrome(opts.title, promptsRaw(opts));
-    if (mapType !== "") editor.setMode(mode);
     editor.setReadOnly(opts.readOnly);
+    // the CONTENT first, then its type. Set the other way round, a type that
+    // was not "simple" was a change to the editor's own empty map, and that
+    // empty map was saved over the card each time it was opened (from
+    // 2026-07-18 to 2026-12-31). A card nobody may change is only shown so
+    if (mapType !== "" && opts.readOnly) env.data.mode = mode;
     editor.setModel(env.data, true);
+    if (mapType !== "") editor.setMode(mode);
     takesIn(opts, s, (raw, actions) => {
       env = parseProcessMap(raw, mode).envelope;
       if (mapType !== "") env.data.mode = mode;

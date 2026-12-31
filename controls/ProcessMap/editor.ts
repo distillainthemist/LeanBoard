@@ -24,6 +24,8 @@ import { SVG_NS, nodeBox, buildSymbol, buildLabel } from "./shapes";
 import { applyThemeVars, textOn, Theme } from "../../shared/tokens";
 import { fieldRow, openDialog, selectInput, textInput } from "../../shared/ui/dialog";
 import { parsePrompts, Prompts, renderTitleBar } from "../../shared/ui/chrome";
+import { renderKebab } from "../../shared/ui/menu";
+import { parseSpan, spanWords } from "./spans";
 import { ensureStylesheet } from "../../shared/ui/dom";
 import { helpId, helpName, helpPopup, helpPut } from "../../shared/ui/helpName";
 import { SnapshotScheduler } from "../../shared/export/png";
@@ -62,6 +64,8 @@ export interface EditorOptions {
   onSnapshot?: (svgMarkup: string) => void;
   /** Open the actions dialog for a kaizen burst (wrapper supplies the UI). */
   onManageActions?: (nodeId: string) => void;
+  /** A shape was deleted: its open actions go with it. */
+  onDeleted?: (nodeId: string) => void;
   /** Open-action count shown as a badge on kaizen bursts. */
   getActionBadge?: (nodeId: string) => number;
   /** Host for edit dialogs — the wrapper's card root, so overlays cover the whole card. */
@@ -126,6 +130,7 @@ export class ProcessMapEditor {
   private onChange: (model: PmModel) => void;
   private onSnapshot?: (svgMarkup: string) => void;
   private onManageActions?: (nodeId: string) => void;
+  private onDeleted?: (nodeId: string) => void;
   private getActionBadge?: (nodeId: string) => number;
   private readonly snapshots = new SnapshotScheduler(() => {
     if (this.model.nodes.length === 0) return;
@@ -156,6 +161,7 @@ export class ProcessMapEditor {
     this.onChange = opts.onChange;
     this.onSnapshot = opts.onSnapshot;
     this.onManageActions = opts.onManageActions;
+    this.onDeleted = opts.onDeleted;
     this.getActionBadge = opts.getActionBadge;
     this.dlgHost = opts.dialogHost;
     ensureStylesheet("ltk-base-css", LTK_BASE_CSS); // the shared title bar
@@ -178,6 +184,7 @@ export class ProcessMapEditor {
     if (model.mode === "sipoc") this.relayoutSipoc();
     if (model.mode === "swimlane") this.ensureSwimlanes();
     this.syncModeUi();
+    this.renderChrome(); // its ⋮ follows the kind of map
     this.render();
     if (fit) this.requestFit();
     this.scheduleSnapshot();
@@ -230,6 +237,10 @@ export class ProcessMapEditor {
     const bar = renderTitleBar(this.main, this.cardTitle, this.prompts);
     if (bar) this.main.insertBefore(bar, this.main.firstChild);
     this.titleBar = bar;
+    this.main.querySelector(":scope > .ltk-kebab")?.remove();
+    if (this.model.mode === "vsm" && !this.readOnly) {
+      renderKebab(this.main, [{ label: this.model.hideTimeline ? "Show timeline" : "Hide timeline", onClick: () => this.toggleTimeline() }]);
+    }
   }
 
   setReadOnly(ro: boolean): void {
@@ -237,14 +248,23 @@ export class ProcessMapEditor {
     this.readOnly = ro;
     this.root.classList.toggle("pm-readonly", ro);
     this.roBadge.style.display = ro ? "block" : "none";
+    this.renderChrome();
     this.render();
   }
 
-  /** Toggle the VSM lead-time ladder (kebab menu item on the wrapper). */
-  toggleTimeline(): void {
-    this.model.showTimeline = !this.model.showTimeline;
+  /** Hide or show the value stream's lead-time ladder (the card's ⋮). */
+  private toggleTimeline(): void {
+    if (this.model.hideTimeline) delete this.model.hideTimeline;
+    else this.model.hideTimeline = true;
+    this.renderChrome();
     this.render();
     this.commit();
+  }
+
+  /** The shapes the ladder is drawn from, left to right. */
+  private timelineNodes(): PmNode[] {
+    if (this.model.mode !== "vsm" || this.model.hideTimeline) return [];
+    return this.model.nodes.filter((n) => n.kind === "vsmProcess" || n.kind === "inventory").sort((a, b) => a.x - b.x);
   }
 
   setStyle(style: StyleConfig): void {
@@ -491,6 +511,7 @@ export class ProcessMapEditor {
     }
     this.selected = null;
     this.syncModeUi();
+    this.renderChrome();
     this.render();
     this.requestFit();
     this.commit();
@@ -953,10 +974,7 @@ export class ProcessMapEditor {
 
   private renderTimeline(): void {
     this.clear(this.timelineLayer);
-    if (this.model.mode !== "vsm" || !this.model.showTimeline) return;
-    const items = this.model.nodes
-      .filter((n) => n.kind === "vsmProcess" || n.kind === "inventory")
-      .sort((a, b) => a.x - b.x);
+    const items = this.timelineNodes();
     if (items.length === 0) return;
 
     let maxY = -Infinity;
@@ -973,6 +991,8 @@ export class ProcessMapEditor {
 
     let d = "";
     let prevLevel: number | null = null;
+    // in seconds: the boxes hold "45 s" and "2 days", and until 2026-12-31
+    // their numbers alone were added, 47
     let waitSum = 0;
     let procSum = 0;
     let unparsed = 0;
@@ -991,7 +1011,7 @@ export class ProcessMapEditor {
       prevLevel = level;
 
       const raw = n.kind === "inventory" ? n.metrics?.wait : n.metrics?.ct;
-      const num = parseLeadingNumber(raw);
+      const num = parseSpan(raw);
       if (num === null) {
         if (raw) unparsed++;
       } else if (n.kind === "inventory") {
@@ -1015,16 +1035,16 @@ export class ProcessMapEditor {
     this.timelineLayer.insertBefore(path, this.timelineLayer.firstChild);
 
     const totals = [
-      `Waiting: ${fmtNum(waitSum)}`,
-      `Processing: ${fmtNum(procSum)}`,
-      `Lead time: ${fmtNum(waitSum + procSum)}`,
+      `Waiting: ${spanWords(waitSum)}`,
+      `Processing: ${spanWords(procSum)}`,
+      `Lead time: ${spanWords(waitSum + procSum)}`,
     ].join("   ·   ");
     const tt = document.createElementNS(SVG_NS, "text");
     tt.setAttribute("class", "pm-tl-total");
     tt.setAttribute("x", String((minX + maxX) / 2));
     tt.setAttribute("y", String(lo + 34));
     tt.setAttribute("text-anchor", "middle");
-    tt.textContent = totals + (unparsed ? `   (${unparsed} value(s) not numeric)` : "");
+    tt.textContent = totals + (unparsed > 0 ? `   (${unparsed} not counted: not a time)` : "");
     this.timelineLayer.appendChild(tt);
   }
 
@@ -1258,6 +1278,7 @@ export class ProcessMapEditor {
 
   private deleteSelection(): void {
     if (!this.selected) return;
+    const gone = this.selected.type === "node" ? this.selected.id : "";
     if (this.selected.type === "node") {
       const id = this.selected.id;
       this.model.nodes = this.model.nodes.filter((n) => n.id !== id);
@@ -1270,6 +1291,7 @@ export class ProcessMapEditor {
     this.selected = null;
     this.render();
     this.commit();
+    if (gone !== "") this.onDeleted?.(gone);
   }
 
   // ---------- edit dialogs (the toolkit's shared modal) ----------
@@ -1354,28 +1376,29 @@ export class ProcessMapEditor {
         {
           label: "Save",
           kind: "primary",
-          onClick: () => {
-            n.label = label.value;
-            const d = detail.value.trim();
-            if (d === "") delete n.detail;
-            else n.detail = d;
-            const c = color.value();
-            if (c === "") delete n.color;
-            else n.color = c;
-            for (const m of metrics) {
-              if (!n.metrics) n.metrics = {};
-              const v = m.input.value.trim();
-              if (v === "") delete n.metrics[m.key];
-              else n.metrics[m.key] = v;
-            }
-            if (n.metrics && Object.keys(n.metrics).length === 0) delete n.metrics;
-            dlg.close();
-            this.render();
-            this.commit();
-          },
+          onClick: () => keep(),
         },
       ],
     });
+    const keep = () => {
+      n.label = label.value;
+      const d = detail.value.trim();
+      if (d === "") delete n.detail;
+      else n.detail = d;
+      const c = color.value();
+      if (c === "") delete n.color;
+      else n.color = c;
+      for (const m of metrics) {
+        if (!n.metrics) n.metrics = {};
+        const v = m.input.value.trim();
+        if (v === "") delete n.metrics[m.key];
+        else n.metrics[m.key] = v;
+      }
+      if (n.metrics && Object.keys(n.metrics).length === 0) delete n.metrics;
+      dlg.close();
+      this.render();
+      this.commit();
+    };
 
     const label = textInput(n.label, { placeholder: "Label" });
     dlg.body.appendChild(fieldRow("Label", label));
@@ -1400,7 +1423,7 @@ export class ProcessMapEditor {
       btn.className = "pm-dlg-actions";
       btn.textContent = count > 0 ? `Actions (${count})` : "＋ Add action";
       btn.addEventListener("click", () => {
-        dlg.close();
+        keep(); // what was typed goes with it (2026-12-31)
         this.onManageActions!(id);
       });
       dlg.body.appendChild(helpName("tool.process.edit.action", btn));
@@ -1553,7 +1576,7 @@ export class ProcessMapEditor {
         this.model.lanes.length * SWIM_LANE_H
       );
     }
-    if (this.model.mode === "vsm" && this.model.showTimeline && this.model.nodes.length > 0) {
+    if (this.timelineNodes().length > 0) {
       maxY += 110;
     }
     if (!Number.isFinite(minX)) return null;
@@ -1697,18 +1720,6 @@ function kindTitle(kind: NodeKind): string {
     if (item) return item.title;
   }
   return kind;
-}
-
-function parseLeadingNumber(raw: string | undefined): number | null {
-  if (!raw) return null;
-  const m = /-?\d+(\.\d+)?/.exec(raw);
-  if (!m) return null;
-  const n = Number(m[0]);
-  return Number.isFinite(n) ? n : null;
-}
-
-function fmtNum(n: number): string {
-  return String(Math.round(n * 100) / 100);
 }
 
 function escapeAttr(s: string): string {

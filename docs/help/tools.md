@@ -172,7 +172,7 @@ Let the group vote on the likely causes, then enter the count here. The cause sh
 same: tool.whys.cause.status
 
 ### tool.fishbone.edit.action — {label}
-Press this to raise an action on the cause, or to see the ones it has. Save your other changes first.
+Press this to save your changes and go to the cause's actions. Deleting the cause cancels its open actions.
 
 ## tool.benefit — Benefit and effort
 covers: controls/BenefitEffort/editor.ts
@@ -329,16 +329,16 @@ The detail is a second, smaller line under the shape.
 A colour can group shapes that belong together. The × goes back to the usual colour.
 
 ### tool.process.edit.cycle — {label}
-C/T is the cycle time: how long the step takes for one unit.
+C/T is the cycle time: how long the step takes for one unit. Give it a unit, such as 45 s, so the timeline can add it.
 
 ### tool.process.edit.changeover — {label}
 C/O is the changeover time: how long it takes to switch from one product to the next.
 
 ### tool.process.edit.wait — {label}
-This says how much stock waits here, or for how long. It shows under the triangle.
+This says how much stock waits here, or for how long. The timeline adds only a time, such as 2 days.
 
 ### tool.process.edit.action — {label}
-Press this to raise an action on the burst, or to see the ones it has. Save your other changes first.
+Press this to save your changes and go to the burst's actions. Deleting the burst cancels its open actions.
 
 ## tool.process.arrow — An arrow
 covers: controls/ProcessMap/editor.ts
@@ -388,7 +388,7 @@ A role with I hears about the work, and has no part in it.
 covers: controls/SkillsMatrix/editor.ts
 
 ### tool.skills.start — An empty matrix
-Press this to add a category. Then choose Add skill in the card's ⋮ menu.
+Press this to start. The app asks for a category first, then for the skills in it.
 
 ### tool.skills.person — A person
 Each column is one person. The names come from the board's people, not from this card.
@@ -499,7 +499,7 @@ covers: controls/ParetoCard/editor.ts
 This is the total for the whole period. A change to it goes onto the day of the meeting.
 
 ### tool.pareto.edit.action — {label}
-Press this to raise an action on the category, or to see the ones it has. Save your other changes first.
+Press this to save your changes and go to the category's actions. Deleting the category cancels its open actions.
 
 ## tool.status — The status tile
 covers: controls/StatusTile/editor.ts

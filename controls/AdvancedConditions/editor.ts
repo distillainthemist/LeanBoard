@@ -858,7 +858,7 @@ export class AdvancedConditionsEditor {
       legend.appendChild(item);
     }
     if (!this.readOnly && !tile) {
-      const hint = el("span", "ltk-ac-hint", this.longRun() ? "Press a day to open it" : "Tap the wide cell to mark · press a day to choose it · hold a cell to raise an action");
+      const hint = el("span", "ltk-ac-hint", this.longRun() ? "Press a day to open it" : `Tap the wide cell to mark · press a day to choose it${this.disableActions ? "" : " · hold a cell to raise an action"}`);
       hint.setAttribute(SCREEN_ONLY, "");
       legend.appendChild(hint);
     }

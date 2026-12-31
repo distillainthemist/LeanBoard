@@ -710,6 +710,7 @@ input[type="color"].app-cat-swatch {
 }
 .app-save-bar-on { display: flex; }
 .app-save-bar-msg { font-size: 13px; font-weight: 600; color: #92400e; }
+.app-save-bar-msg.app-save-bar-failed { color: #a4262c; }
 
 /* organisation hierarchy: company → site → department → area, one list */
 .app-org-tree {

@@ -13,7 +13,8 @@ import { helpName, helpSurface } from "../help/help";
 import uatShapes from "../help/shapes/uat.generated.json";
 import { currentViewer } from "../runtime";
 import { promptConfirm, promptText } from "../prompts";
-import { UAT_COMPONENTS, UAT_CONTEXT_KEYS, UatCase, UatResult, UatRun, UatRunCase, UatScripts, casesForTester, failIssueDescription, failIssueTitle, latestByCase, progressFor } from "./model";
+import { UAT_COMPONENTS, UAT_CONTEXT_KEYS, UatCase, UatResult, UatRun, UatRunCase, UatScripts, casesForTester, testerAddress,
+  failIssueDescription, failIssueTitle, latestByCase, progressFor } from "./model";
 import { clearResult, listResults, loadScripts, myOpenRuns, recordResult } from "./store";
 
 const btn = (label: string, cls = "app-btn"): HTMLButtonElement => {
@@ -56,6 +57,8 @@ export function mountUat(host: HTMLElement): () => void {
     const byId = new Map<string, UatCase & { component: string }>();
     for (const [key, comp] of Object.entries(scripts.components)) for (const j of comp.journeys) for (const c of j.cases) byId.set(c.id, { ...c, component: key });
     let run = runs[0];
+    /** The address this run knows them by. */
+    const asTester = () => testerAddress(run, myEmail, (a) => isSelf(a, myEmail));
     let results: UatResult[] = [];
     let openCase = "";
 
@@ -75,9 +78,9 @@ export function mountUat(host: HTMLElement): () => void {
     const paint = () => {
       clear(head);
       clear(bodyEl);
-      const mine = casesForTester(run, myEmail);
-      const latest = latestByCase(results, myEmail);
-      const p = progressFor(mine, results, myEmail);
+      const mine = casesForTester(run, asTester());
+      const latest = latestByCase(results, asTester());
+      const p = progressFor(mine, results, asTester());
       // the run picker, when several
       if (runs.length > 1) {
         const sel = el("select", "app-input app-uat-runsel") as HTMLSelectElement;
@@ -160,7 +163,7 @@ export function mountUat(host: HTMLElement): () => void {
         st.textContent = "Recording…";
         recording = true;
         try {
-          const made = await recordResult(run.rowId, c, outcome, note, issueId);
+          const made = await recordResult(run.rowId, c, outcome, note, issueId, asTester());
           results.push(made);
           openCase = "";
           paint();
@@ -205,8 +208,8 @@ export function mountUat(host: HTMLElement): () => void {
         undo.addEventListener("click", () => {
           void promptConfirm({ title: `Take back your ${r.outcome} on ${c.id}?`, note: r.issueId !== "" ? "The issue you raised stays — close it from My reports if it was wrong." : "", confirmLabel: "Take it back" }).then(async (ok) => {
             if (!ok) return;
-            await clearResult(results, c.id, myEmail);
-            results = results.filter((x) => !(x.caseId === c.id && x.testerEmail === myEmail));
+            await clearResult(results, c.id, asTester());
+            results = results.filter((x) => !(x.caseId === c.id && x.testerEmail === asTester()));
             paint();
           });
         });

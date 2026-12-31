@@ -2300,7 +2300,7 @@ export function openIngestionTaskEditor(o: IngestionEditorOpts): void {
     });
     const assigneesWrap = el("div", "app-ing-people");
     assigneesWrap.append(peopleBox, search.el);
-    field("Assignees", assigneesWrap, "They see the task in Document tasks and get a Teams message. The folder is open to everyone; assignment is who is asked.", helpId("doc.ingesttask.people"));
+    field("Assignees", assigneesWrap, "They see the task under Ingestion tasks, and you are offered a message to them when you save. The folder is open to everyone; assignment is who is asked.", helpId("doc.ingesttask.people"));
 
     // task defaults: the destination's columns as editors
     const defaultsBox = el("div", "app-ing-defaults");

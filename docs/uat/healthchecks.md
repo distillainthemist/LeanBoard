@@ -133,3 +133,13 @@ steps:
 1. Open it; Void… with a reason.
 2. Read the trend; open the void check from "n void"; Restore.
 expected: a void check leaves the trend and the recent list and stays on record marked void with who and why; Restore puts it back; a submitted check is never deleted
+
+### UAT-HC-014 — An older check opens, and a save that was refused says why
+persona: siteadmin
+modules: health/checkDialog.ts health/settingsTab.ts screens/settings.ts
+preconditions: a health check submitted before today on a scope with none today
+steps:
+1. In Settings → Health checks press Open on that check under Recent checks.
+2. Add a criterion with no words and press Save now. Try to go to another tab and choose Save.
+3. Put the criterion right and save.
+expected: step 1 the check itself opens, read-only, with its own day and score; step 2 the bar reads "Not saved." with the reason, and you stay on the tab; step 3 it saves and the bar goes

@@ -4371,6 +4371,27 @@
        "expected": "step 1 the list follows the view; step 2 the Filters pane stays open under help; step 3 with the details open, the next step, the properties and the versions are marked as well; step 4 each has a \"?\" of its own beside its ✕, and closing help leaves the popup as it was",
        "hash": "ada0efa0",
        "changed": "2026-12-31"
+      },
+      {
+       "id": "UAT-DOC-176",
+       "title": "Starting a revision asks for no comment, and clearing filters clears them all",
+       "journey": "Journey — issue review 2026-12-21",
+       "persona": "owner",
+       "modules": [
+        "docs/lifecycleCmds.ts",
+        "docs/docsScreen.ts",
+        "docs/docsCards.ts"
+       ],
+       "preconditions": "an approved document you own; at least one document task; a board with a Documents card that has a title",
+       "steps": [
+        "Press Start revision on the document.",
+        "In the register filter by an owner and by a date until nothing matches. Press Clear all filters.",
+        "Filter by an owner again. Open Document tasks and press \"Show all n in register\".",
+        "Open the board and look at the Documents card's title."
+       ],
+       "expected": "step 1 the popup has no Comment box, and submitting later still asks for one; step 2 the owner and the date are both off and the register is back; step 3 every task is listed, whoever owns it; step 4 the title is there once",
+       "hash": "0daf751b",
+       "changed": "2026-12-31"
       }
      ]
     }
@@ -4630,6 +4651,26 @@
        "expected": "a void check leaves the trend and the recent list and stays on record marked void with who and why; Restore puts it back; a submitted check is never deleted",
        "hash": "03a3896d",
        "changed": "2026-10-21"
+      },
+      {
+       "id": "UAT-HC-014",
+       "title": "An older check opens, and a save that was refused says why",
+       "journey": "Journey 2 — Running a check",
+       "persona": "siteadmin",
+       "modules": [
+        "health/checkDialog.ts",
+        "health/settingsTab.ts",
+        "screens/settings.ts"
+       ],
+       "preconditions": "a health check submitted before today on a scope with none today",
+       "steps": [
+        "In Settings → Health checks press Open on that check under Recent checks.",
+        "Add a criterion with no words and press Save now. Try to go to another tab and choose Save.",
+        "Put the criterion right and save."
+       ],
+       "expected": "step 1 the check itself opens, read-only, with its own day and score; step 2 the bar reads \"Not saved.\" with the reason, and you stay on the tab; step 3 it saves and the bar goes",
+       "hash": "ceac71cb",
+       "changed": "2026-12-31"
       }
      ]
     }
@@ -6829,6 +6870,121 @@
        ],
        "expected": "step 1 the columns, a card, its number and its corner are marked; step 2 the popup's own help; step 3 Common reads the same on every kind, Card specific has that kind's settings, and each line says what the setting changes on the card",
        "hash": "dc1f554e",
+       "changed": "2026-12-31"
+      },
+      {
+       "id": "UAT-RIT-089",
+       "title": "What is typed on a meeting's row is kept",
+       "journey": "Journey 9 — The Capture list (issue review 2026-12-21, issue 1)",
+       "persona": "owner",
+       "modules": [
+        "store/meetingWords.ts",
+        "screens/board.ts",
+        "controls/MeetingScheduler/editor.ts",
+        "controls/MeetingWizard/editor.ts"
+       ],
+       "preconditions": "a ritual you own with a recorded meeting, a locked one and one still planned",
+       "steps": [
+        "Edit the meeting. On Meeting records add two Row columns, Topic and Chair, and save. Open the board with Details & schedule showing.",
+        "Type a chair on the recorded meeting and on the planned one, pressing Tab after each. Reload the board.",
+        "Start the planned meeting.",
+        "Open its ⋮ and move it to another day.",
+        "Edit the meeting again, press the name Chair and call it \"Led by\". Save and open the board.",
+        "Look at the boxes of a locked meeting."
+       ],
+       "expected": "step 2 typing opens no meeting and starts none, and both names are there after the reload; step 3 its chair is still there; step 4 the chair went with it to the new day; step 5 the names stand under \"Led by\"; step 6 they can be read and not changed",
+       "hash": "8ff32830",
+       "changed": "2026-12-31"
+      },
+      {
+       "id": "UAT-RIT-090",
+       "title": "A meeting whose time has passed can still be started from its board",
+       "journey": "Journey 9 — The Capture list (issue review 2026-12-21, issue 1)",
+       "persona": "participant",
+       "modules": [
+        "shared/schema/recurrence.ts",
+        "screens/board.ts",
+        "controls/MeetingScheduler/editor.ts"
+       ],
+       "preconditions": "a daily ritual whose time today has passed and which nobody started; a weekly ritual whose day was one to six days ago and which nobody started",
+       "steps": [
+        "Open the daily ritual's board and look at today in the schedule. Press Start.",
+        "Open the weekly ritual's board and look at the day that passed. Press Start and read the question. Press Create record.",
+        "Write something on one of its cards."
+       ],
+       "expected": "step 1 the row reads Not started and has a Start button, and the meeting starts under its planned time; step 2 the question gives the planned day and says it is recorded as held today, the record stands on today, and the planned day's row is gone; step 3 the card takes it, as the meeting is not locked",
+       "hash": "e1dd6510",
+       "changed": "2026-12-31"
+      },
+      {
+       "id": "UAT-RIT-091",
+       "title": "A Read only card is read in a meeting and written in the setup",
+       "journey": "Journey 9 — The Capture list (issue review 2026-12-21, issue 1)",
+       "persona": "owner",
+       "modules": [
+        "screens/cardEditor.ts",
+        "store/instances.ts",
+        "store/policies.ts"
+       ],
+       "preconditions": "a board you can design, with a card that has some content",
+       "steps": [
+        "In the board's design open the card's settings. Fill the card in on the left. On Common tick Read only and save.",
+        "Start a new meeting on the board and open the card.",
+        "Change the content in the design, start the next meeting and open the card.",
+        "Untick Read only, save, and open the card again."
+       ],
+       "expected": "step 2 the card shows what the setup holds, reads \"🔒 Read only\" beside its title and cannot be changed; step 3 the new meeting has the new content; step 4 the card can be changed",
+       "hash": "3d261ee3",
+       "changed": "2026-12-31"
+      },
+      {
+       "id": "UAT-RIT-092",
+       "title": "A value stream map shows its timeline",
+       "journey": "Journey 9 — The Capture list (issue review 2026-12-21, issue 1)",
+       "persona": "participant",
+       "modules": [
+        "controls/ProcessMap/editor.ts",
+        "controls/ProcessMap/spans.ts"
+       ],
+       "preconditions": "a Process map card set to Value stream map",
+       "steps": [
+        "Place a process with a C/T of 45 s, an inventory with a wait of 2 days, and a process with a C/T of 10 min, left to right.",
+        "Read the line under the map.",
+        "Go back to the board, reload and open the card again. Set the wait to 200 pcs.",
+        "Choose Hide timeline in the card's ⋮. Reload the card, then show it again."
+       ],
+       "expected": "step 2 the line steps up for waiting and down for processing, and reads Waiting 2 days, Processing 10 min 45 s, Lead time 2 days 10 min; step 3 the map is as you left it, then the wait is left out and the line says one is not counted; step 4 it stays hidden after the reload and comes back",
+       "hash": "a0eb6bc4",
+       "changed": "2026-12-31"
+      },
+      {
+       "id": "UAT-RIT-093",
+       "title": "Edits and entries on cards are not lost",
+       "journey": "Journey 9 — The Capture list (issue review 2026-12-21, issue 1)",
+       "persona": "owner",
+       "modules": [
+        "controls/Fishbone/editor.ts",
+        "controls/ParetoCard/editor.ts",
+        "controls/ProcessMap/editor.ts",
+        "controls/CardSettings/captureColumns.ts",
+        "controls/CardSettings/fields.ts",
+        "controls/Raci/editor.ts",
+        "controls/SkillsMatrix/editor.ts",
+        "controls/BenefitEffort/editor.ts",
+        "screens/composer.ts"
+       ],
+       "preconditions": "a board with a Fishbone, a Pareto, a RACI, an empty Skills matrix, a KPI trend and a Capture card with two titled rows, both filled in",
+       "steps": [
+        "On the Fishbone open a cause, change its words and press its action button without saving. Raise an action. Do the same on the Pareto.",
+        "Delete that cause and that category. Look at the board's actions.",
+        "In the Capture card's settings change a row's title. Open the card.",
+        "In the KPI trend's settings read the row ticks, untick the Plan row and save. Open the grid.",
+        "Turn actions off on the RACI and open it.",
+        "Press the empty Skills matrix, add a category, then press it again.",
+        "Adjust one meeting's layout, then press Reset to usual layout."
+       ],
+       "expected": "step 1 the new words are kept; step 2 the two actions are cancelled; step 3 the row has its new title and all it held; step 4 Plan, Lower and Upper limit read as on, and the Plan row is gone from the grid; step 5 a row without actions has no action button; step 6 the second press asks for a skill; step 7 it asks before the layout goes",
+       "hash": "6f58c72b",
        "changed": "2026-12-31"
       }
      ]
@@ -12138,6 +12294,25 @@
        ],
        "expected": "step 1 Help is on for My profile, Rituals, Users, Organisation, Process, Site cadence, Health checks and Document interfaces, and greyed on the tabs only super admins see; steps 2 to 4 each has a list of its own; step 5 every screen with help is listed, your words show there, and the shipped ones come back",
        "hash": "6133b784",
+       "changed": "2026-12-31"
+      },
+      {
+       "id": "UAT-SET-053",
+       "title": "A tester with two addresses sees their cases",
+       "journey": "Journey 11 — Document roles (issue review 2026-12-17)",
+       "persona": "user",
+       "modules": [
+        "uat/uatTab.ts",
+        "uat/model.ts",
+        "uat/store.ts"
+       ],
+       "preconditions": "a person with two addresses, on a running UAT run under the one they do not sign in with",
+       "steps": [
+        "Open the UAT tab as that person and pass one case.",
+        "As a super admin open the run in Settings and read the progress by tester."
+       ],
+       "expected": "step 1 their cases are listed; step 2 the pass counts under that person",
+       "hash": "0c135415",
        "changed": "2026-12-31"
       }
      ]

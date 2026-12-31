@@ -146,6 +146,10 @@ export class SkillsMatrixEditor {
     return this.theme.legend[2] ?? "#d13438";
   }
 
+  private hasActions(personId: string): boolean {
+    return this.actions.some((a) => a.context.sourceId === personId && a.status !== "cancelled");
+  }
+
   private openActionCount(personId: string): number {
     return this.actions.filter(
       (a) =>
@@ -236,9 +240,9 @@ export class SkillsMatrixEditor {
     if (cats.length === 0 || cats.every((c) => c.skills.length === 0)) {
       const lines = this.prompts.general.length
         ? this.prompts.general
-        : ["No skills yet", "Add a category and skills to build the matrix."];
+        : ["No skills yet", cats.length === 0 ? "Add a category and skills to build the matrix." : "Add the first skill."];
       const ghost = renderGhost(body, this.readOnly ? lines.slice(0, 1) : lines);
-      if (!this.readOnly) helpName("tool.skills.start", ghost).addEventListener("click", () => this.editCategory(null));
+      if (!this.readOnly) helpName("tool.skills.start", ghost).addEventListener("click", () => this.editSkill(null, null)); // asks for a category first where there is none
       if (this.people.filter((p) => p.secondary !== true).length === 0 && !this.readOnly) {
         body.appendChild(
           el("div", "ltk-sk-hint", "Tip: feed the columns from the People (JSON) input.")
@@ -274,7 +278,7 @@ export class SkillsMatrixEditor {
     }
 
     // final Actions row (separated by a continuous rule): a button per person
-    if (people.length > 0) {
+    if (people.length > 0 && (!this.disableActions || people.some((p) => this.hasActions(p.whoId)))) {
       grid.appendChild(el("div", "ltk-sk-rule"));
       grid.appendChild(el("div", "ltk-sk-actlabel", "Actions"));
       for (const p of people) {
@@ -379,6 +383,8 @@ export class SkillsMatrixEditor {
   private renderActionCell(person: Person): HTMLElement {
     const cell = el("div", "ltk-sk-actcell");
     if (this.readOnly) return cell;
+    // nothing to read and nothing may be raised: no button
+    if (this.disableActions && !this.hasActions(person.whoId)) return cell;
     const open = this.openActionCount(person.whoId);
     const btn = helpName("tool.skills.action", el("button", "ltk-sk-actbtn", open > 0 ? `● ${open}` : "＋"));
     btn.type = "button";
@@ -652,9 +658,7 @@ export class SkillsMatrixEditor {
   }
 
   private openPersonActions(person: Person): void {
-    const live = this.actions.some((a) => a.context.sourceId === person.whoId && a.status !== "cancelled");
-    // nothing to view and nothing may be raised: the button does nothing
-    if (!live && this.disableActions) return;
+    if (this.disableActions && !this.hasActions(person.whoId)) return;
     openActionManager({
       host: this.root,
       title: person.who,

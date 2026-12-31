@@ -641,3 +641,12 @@ steps:
 4. Press the flag in the top bar to report something, then the "?" in the popup.
 5. Open Settings → Help. Find a callout of a card and a callout of Documents, and give one your own words. Open that screen's help. Take the words back.
 expected: step 1 Help is on for My profile, Rituals, Users, Organisation, Process, Site cadence, Health checks and Document interfaces, and greyed on the tabs only super admins see; steps 2 to 4 each has a list of its own; step 5 every screen with help is listed, your words show there, and the shipped ones come back
+
+### UAT-SET-053 — A tester with two addresses sees their cases
+persona: user
+modules: uat/uatTab.ts uat/model.ts uat/store.ts
+preconditions: a person with two addresses, on a running UAT run under the one they do not sign in with
+steps:
+1. Open the UAT tab as that person and pass one case.
+2. As a super admin open the run in Settings and read the progress by tester.
+expected: step 1 their cases are listed; step 2 the pass counts under that person

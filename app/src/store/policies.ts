@@ -59,6 +59,11 @@ export function isActionSurface(slot: ManifestSlot): boolean {
   return slot.cardType === "ActionBoard" || slot.cardType === "EscalationViewer";
 }
 
+/** The card's "Read only" setting: nobody changes it in a meeting. */
+export function lockedCard(settings: Record<string, unknown>): boolean {
+  return settings.readOnly === true;
+}
+
 /** LinkCard: no document of its own — a live window onto another board's
  *  card, with an empty instance row kept purely as the archive target. */
 export function isLinkCard(slot: ManifestSlot): boolean {

@@ -395,6 +395,7 @@ export class BenefitEffortEditor {
       open > 0 ? `Actions (${open})` : "＋ Add action to take forward"
     );
     actBtn.type = "button";
+    const shown = !this.disableActions || (item !== null && this.hasActions(item.id));
     actBtn.addEventListener("click", () => {
       const text = ta.value.trim();
       if (text === "") {
@@ -419,16 +420,19 @@ export class BenefitEffortEditor {
       this.commit();
       this.openItemActions(target);
     });
-    dlg.body.appendChild(helpName("tool.benefit.edit.action", actBtn));
+    // nothing to read and nothing may be raised: no button
+    if (shown) dlg.body.appendChild(helpName("tool.benefit.edit.action", actBtn));
 
     ta.focus();
   }
 
+  private hasActions(itemId: string): boolean {
+    return this.actions.some((a) => a.context.sourceId === itemId && a.status !== "cancelled");
+  }
+
   /** List + raise actions for an idea; when there are none, raise one directly. */
   private openItemActions(item: BenefitEffortItem): void {
-    const live = this.actions.some((a) => a.context.sourceId === item.id && a.status !== "cancelled");
-    // nothing to view and nothing may be raised: the button does nothing
-    if (!live && this.disableActions) return;
+    if (this.disableActions && !this.hasActions(item.id)) return;
     openActionManager({
       host: this.root,
       title: item.text || "Idea",

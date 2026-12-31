@@ -360,7 +360,7 @@ export function mountValueDrivers(parent: HTMLElement): () => void {
       const scrim = el("div", "app-modal-overlay");
       const box = el("div", "app-modal");
       box.appendChild(el("div", "app-modal-title", `Actual — ${n.name}`));
-      box.appendChild(el("div", "app-modal-note", `${CADENCE_LABELS[n.cadence]} · ${n.unit || "no unit"} · folds by ${n.aggregate}. The same series any linked KPI card records into.`));
+      box.appendChild(el("div", "app-modal-note", `${CADENCE_LABELS[n.cadence]} · ${n.unit || "no unit"} · folds by ${n.aggregate}. A trend card linked to this driver records the same values.`));
       const w = windowFor();
       const field = (label: string, control: HTMLElement) => {
         const f = el("div", "app-field");

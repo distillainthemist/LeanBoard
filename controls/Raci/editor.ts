@@ -158,6 +158,10 @@ export class RaciEditor {
     return letter ? this.defs().find((d) => d.letter === letter) : undefined;
   }
 
+  private hasActions(taskId: string): boolean {
+    return this.actions.some((a) => a.context.sourceId === taskId && a.status !== "cancelled");
+  }
+
   private openActionCount(taskId: string): number {
     return this.actions.filter(
       (a) =>
@@ -287,6 +291,8 @@ export class RaciEditor {
   private renderActionCell(task: RaciTask): HTMLElement {
     const cell = el("div", "ltk-ra-actcell");
     if (this.readOnly) return cell;
+    // nothing to read and nothing may be raised: no button
+    if (this.disableActions && !this.hasActions(task.id)) return cell;
     const open = this.openActionCount(task.id);
     const btn = helpName("tool.raci.action", el("button", "ltk-ra-actbtn", open > 0 ? `● ${open}` : "＋"));
     btn.type = "button";
@@ -450,9 +456,7 @@ export class RaciEditor {
 
   /** Manage the actions for a deliverable (list + raise); empty → raise now. */
   private openTaskActions(task: RaciTask): void {
-    const live = this.actions.some((a) => a.context.sourceId === task.id && a.status !== "cancelled");
-    // nothing to view and nothing may be raised: the button does nothing
-    if (!live && this.disableActions) return;
+    if (this.disableActions && !this.hasActions(task.id)) return;
     openActionManager({
       host: this.root,
       title: task.label || "Deliverable",

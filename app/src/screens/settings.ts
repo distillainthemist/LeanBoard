@@ -209,7 +209,10 @@ export function mountSettings(parent: HTMLElement, initialTab = ""): () => void 
               sel.value = viewAsRole() ?? "";
               return;
             }
-            if (choice === "save" && saveFn) await saveFn();
+            if (choice === "save" && !(await trySave())) {
+              sel.value = viewAsRole() ?? "";
+              return;
+            }
           }
           setViewAsRole((sel.value || null) as EmulatedRole | null);
           // no reload — an iframe reload loses the Power Apps host
@@ -255,8 +258,27 @@ export function mountSettings(parent: HTMLElement, initialTab = ""): () => void 
       },
       isDirty: () => dirty,
       saveCurrent: async () => {
-        if (saveFn) await saveFn();
+        if (!(await trySave())) throw new Error("not saved: the bar says why");
       },
+    };
+    /** Save the tab, or say in the bar why it was not (2026-12-31: a save
+     *  that was refused, by a wrong criterion or by Dataverse, stopped with
+     *  nothing said). False: it is still to be saved, so nobody leaves. */
+    const trySave = async (): Promise<boolean> => {
+      if (!saveFn) return true;
+      saveBtn.disabled = true;
+      try {
+        await saveFn();
+      } catch (e) {
+        console.warn("settings not saved", e);
+        const why = (e instanceof Error ? e.message : String(e)).trim();
+        saveMsg.textContent = `Not saved. ${why}${/[.!?]$/.test(why) ? "" : "."}`;
+        saveMsg.classList.add("app-save-bar-failed");
+        return false;
+      } finally {
+        saveBtn.disabled = false;
+      }
+      return !dirty; // a tab that says its own reason stays unsaved
     };
 
     const saveMsg = el("span", "app-save-bar-msg", "You have unsaved changes.");
@@ -264,9 +286,7 @@ export function mountSettings(parent: HTMLElement, initialTab = ""): () => void 
     const discardBtn = el("button", "app-btn", "Discard") as HTMLButtonElement;
     saveBar.append(saveMsg, el("span", "app-bar-gap"), discardBtn, saveBtn);
     saveBtn.addEventListener("click", () => {
-      void (async () => {
-        if (saveFn) await saveFn();
-      })();
+      void trySave();
     });
     discardBtn.addEventListener("click", () => {
       void (async () => {
@@ -276,6 +296,8 @@ export function mountSettings(parent: HTMLElement, initialTab = ""): () => void 
     });
 
     const paintSaveBar = () => {
+      saveMsg.textContent = "You have unsaved changes.";
+      saveMsg.classList.remove("app-save-bar-failed");
       saveBar.classList.toggle("app-save-bar-on", dirty);
       for (const btn of Array.from(tabsBar.querySelectorAll("button"))) {
         btn.classList.toggle(
@@ -462,7 +484,7 @@ export function mountSettings(parent: HTMLElement, initialTab = ""): () => void 
       if (dirty) {
         const choice = await promptUnsaved();
         if (choice === "cancel") return;
-        if (choice === "save" && saveFn) await saveFn();
+        if (choice === "save" && !(await trySave())) return;
       }
       resetDirty();
       current = key;
@@ -491,8 +513,7 @@ export function mountSettings(parent: HTMLElement, initialTab = ""): () => void 
       if (!dirty) return true;
       const choice = await promptUnsaved();
       if (choice === "cancel") return false;
-      if (choice === "save" && saveFn) await saveFn();
-      return true;
+      return choice !== "save" || (await trySave());
     });
 
     // safety net for a full reload / tab close while dirty (best-effort;
@@ -1986,7 +2007,7 @@ function userRow(
         el(
           "div",
           "app-settings-note app-user-syncwarn",
-          `Access-group sync failed${detail} — a group owner can run Sync now above.`
+          `Access-group sync failed${detail} — a group owner can run Sync now, under Access control.`
         )
       );
     }
@@ -2292,7 +2313,7 @@ async function renderSiteCadence(
     if (!ctx.isDirty()) return true;
     const choice = await promptUnsaved();
     if (choice === "cancel") return false;
-    if (choice === "save") await ctx.saveCurrent();
+    if (choice === "save") return ctx.saveCurrent().then(() => true, () => false); // the bar says why
     return true;
   };
 

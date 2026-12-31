@@ -167,6 +167,11 @@ model section) — the canvas/PCF sections there are historical.
   carried until changed — `c|row|field`. A value past the 400
   characters of `ben_value` is kept in `ben_valuejson`, in the table
   since v0.12.0 and first written by that card: `SeriesCell.long`.
+  A MEETING ROW'S WORDS (the ritual's "Row columns", 2026-12-31) are
+  entries here too, under the board and the card id `meeting-rows`: the
+  column's key, the meeting's day, and D, N, an ad-hoc meeting's HHMM or
+  "-" for its shift (`store/meetingWords.ts`). So a planned meeting has
+  them before it has a record, and a meeting that is moved takes them.
   A PICKLIST'S READING keeps its option's words in `ben_value` and its
   option's id there, `{"opt":id,"as":words}`, 2026-12-29:
   `shared/schema/optionReadings.ts`);

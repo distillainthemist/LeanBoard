@@ -449,7 +449,7 @@
   {
    "id": "tool.fishbone.edit",
    "title": "A cause",
-   "rev": "2025b0be",
+   "rev": "aa01f423",
    "callouts": [
     {
      "id": "tool.fishbone.edit.votes",
@@ -464,7 +464,7 @@
     {
      "id": "tool.fishbone.edit.action",
      "title": "{label}",
-     "text": "Press this to raise an action on the cause, or to see the ones it has. Save your other changes first."
+     "text": "Press this to save your changes and go to the cause's actions. Deleting the cause cancels its open actions."
     }
    ]
   },
@@ -882,7 +882,7 @@
   {
    "id": "tool.process.edit",
    "title": "A shape",
-   "rev": "331150bb",
+   "rev": "bb8b764d",
    "callouts": [
     {
      "id": "tool.process.edit.detail",
@@ -897,7 +897,7 @@
     {
      "id": "tool.process.edit.cycle",
      "title": "{label}",
-     "text": "C/T is the cycle time: how long the step takes for one unit."
+     "text": "C/T is the cycle time: how long the step takes for one unit. Give it a unit, such as 45 s, so the timeline can add it."
     },
     {
      "id": "tool.process.edit.changeover",
@@ -907,12 +907,12 @@
     {
      "id": "tool.process.edit.wait",
      "title": "{label}",
-     "text": "This says how much stock waits here, or for how long. It shows under the triangle."
+     "text": "This says how much stock waits here, or for how long. The timeline adds only a time, such as 2 days."
     },
     {
      "id": "tool.process.edit.action",
      "title": "{label}",
-     "text": "Press this to raise an action on the burst, or to see the ones it has. Save your other changes first."
+     "text": "Press this to save your changes and go to the burst's actions. Deleting the burst cancels its open actions."
     }
    ]
   },
@@ -1038,12 +1038,12 @@
   {
    "id": "tool.skills",
    "title": "The skills matrix",
-   "rev": "021e16c0",
+   "rev": "8be4a27a",
    "callouts": [
     {
      "id": "tool.skills.start",
      "title": "An empty matrix",
-     "text": "Press this to add a category. Then choose Add skill in the card's ⋮ menu."
+     "text": "Press this to start. The app asks for a category first, then for the skills in it."
     },
     {
      "id": "tool.skills.person",
@@ -1396,7 +1396,7 @@
   {
    "id": "tool.pareto.edit",
    "title": "A category",
-   "rev": "30a089e5",
+   "rev": "b99403e7",
    "callouts": [
     {
      "id": "tool.pareto.edit.count",
@@ -1406,7 +1406,7 @@
     {
      "id": "tool.pareto.edit.action",
      "title": "{label}",
-     "text": "Press this to raise an action on the category, or to see the ones it has. Save your other changes first."
+     "text": "Press this to save your changes and go to the category's actions. Deleting the category cancels its open actions."
     }
    ]
   },

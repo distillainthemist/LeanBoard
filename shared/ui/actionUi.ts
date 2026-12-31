@@ -2047,7 +2047,7 @@ function buildLinkField(o: ActionDialogOptions, body: () => HTMLElement, onTouch
 export function confidentialGlyph(a: LtkAction): HTMLElement | null {
   if (a.confidential !== true) return null;
   const g = el("span", "ltk-conf-glyph", "🔒");
-  g.title = "Confidential — seen only by whoever raised it, the people assigned, their leaders and super admins.";
+  g.title = "Confidential: seen only by its people, the leaders of those assigned and super admins. A flag for support also shows it to the owner of the board above.";
   return g;
 }
 
@@ -2102,7 +2102,7 @@ export function openActionDialog(o: ActionDialogOptions, carry?: Carry): void {
   helpName("act.edit.confidential", confChk.wrap);
   confChk.box.checked = action.confidential === true;
   confChk.wrap.classList.toggle("ltk-check-on", action.confidential === true);
-  confChk.wrap.title = "Seen only by whoever raised it, the people assigned, their leaders and super admins.";
+  confChk.wrap.title = "Seen only by its people, the leaders of those assigned and super admins. A flag for support also shows it to the owner of the board above.";
 
   const comments = buildCommentField(o);
 

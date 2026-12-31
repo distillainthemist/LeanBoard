@@ -87,7 +87,7 @@ describe("a piece one deleted and another worked on is kept", () => {
   });
   it("a shape a new line goes to comes back", () => {
     const n = (id: string) => ({ id, kind: "process", label: id, x: 0, y: 0 });
-    const b = { mode: "simple", nodes: [n("1"), n("2")], edges: [], showTimeline: false, lanes: ["A"] };
+    const b = { mode: "simple", nodes: [n("1"), n("2")], edges: [], lanes: ["A"] };
     const r = merge("ProcessMap", b, { ...b, nodes: [n("1")] }, { ...b, edges: [{ id: "e", from: "1", to: "2", kind: "flow" }] });
     expect(ids(r.data.nodes)).toEqual(["1", "2"]);
     expect(ids(r.data.edges)).toEqual(["e"]);
@@ -199,7 +199,7 @@ describe("the capture card's fixed rows and the canvas's fields", () => {
 
 describe("the lanes of a process map", () => {
   const n = (id: string, lane: number, y = lane * SWIM_LANE_H + 40) => ({ id, kind: "process", label: id, x: 0, y, lane });
-  const map = (lanes: string[], nodes: object[]) => ({ mode: "swimlane", nodes, edges: [], showTimeline: false, lanes });
+  const map = (lanes: string[], nodes: object[]) => ({ mode: "swimlane", nodes, edges: [], lanes });
   it("the height is the editor's own", () => {
     expect(mapEditor).toContain(`SWIM_LANE_H = ${SWIM_LANE_H}`);
   });

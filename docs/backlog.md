@@ -1490,17 +1490,26 @@ popup, a card's settings, a document, Settings, and a phone. NOT seen:
 most popups inside cards and in Documents, a document's details, the
 ingestion and template screens' help, anything on real SharePoint.
 
-The test round:
+The test round, the help and the faults below together (Ben, 2026-12-31),
+the faults first:
 
 | # | Test | Result |
 |---|---|---|
-| 1 | Home and an action, on a computer (UAT-ACT-034) | put to Ben 2026-12-31, on v0.118.0-37-g2d59f985; HELD, the faults below come first (Ben, 2026-12-31) |
-| 2 | Cards (UAT-RIT-086) | |
-| 3 | A meeting's board and its setup (UAT-RIT-087) | |
-| 4 | Designing a board, and card settings (UAT-RIT-088) | |
-| 5 | Documents (UAT-DOC-175) | |
-| 6 | Settings, value drivers, a report (UAT-SET-052) | |
-| 7 | A phone (UAT-ACT-034, UAT-PRI-054) | |
+| 1 | A process map keeps its content, and its timeline (UAT-RIT-092) | |
+| 2 | What is typed on a meeting's row (UAT-RIT-089) | |
+| 3 | A meeting started late (UAT-RIT-090) | |
+| 4 | A Read only card (UAT-RIT-091) | |
+| 5 | Edits and entries on cards (UAT-RIT-093) | |
+| 6 | Start revision, and clearing filters (UAT-DOC-176) | |
+| 7 | An older health check, and a refused save (UAT-HC-014) | |
+| 8 | Help: Home and an action, on a computer (UAT-ACT-034) | |
+| 9 | Help: cards (UAT-RIT-086) | |
+| 10 | Help: a meeting's board and its setup (UAT-RIT-087) | |
+| 11 | Help: designing a board, and card settings (UAT-RIT-088) | |
+| 12 | Help: Documents (UAT-DOC-175) | |
+| 13 | Help: Settings, value drivers, a report (UAT-SET-052) | |
+| 14 | Help: a phone (UAT-ACT-034, UAT-PRI-054) | |
+| | A tester with two addresses (UAT-SET-053): needs a second address, production | |
 
 **Faults in the app itself, noticed while the words were written; read in
 the code, none fixed. Ben, 2026-12-31: hold the testing and go through
@@ -1523,7 +1532,19 @@ hours - others - up to 7 days. This allows for rescheduled/pushed
 meetings": a planned meeting not started stays in the board's list, with
 its Start button, for that long after its time (it could already be started
 late from Home). WALK CLOSED, approved to build: all 17, one push, tested
-with the help. The rest have one clear fix,
+with the help. **BUILT the same day, all seventeen**, app-only. For the
+release note: Read only cards lock; existing value stream maps gain the
+line; a weekly or longer meeting started on a later day is recorded on
+that day (a meeting locks a day after its time, so under its planned time
+it was locked as it was made), and is offered until the ritual's next one
+has its day. The row words are entries of `ben_ltkcardseries`, no new table.
+
+**Found while building, FIXED: opening a Process map card whose Map type
+is Swimlane, SIPOC or Value stream saved an empty map over it.** Its type
+was set before its content was loaded. Since 2026-07-18; a card with the
+type unset or Simple was never touched. What was lost cannot be brought
+back by the app. **Found, NOT fixed:** the Process map card has no ＋ Action
+in its title bar, as every other card has. The rest have one clear fix,
 listed to Ben the same day.
 
 | # | Where | Fault | |

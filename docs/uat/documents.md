@@ -1909,3 +1909,14 @@ steps:
 3. Open a document and press "?". Open its details and press "?" again.
 4. Press Document tasks, then "?". Press "＋ Add document", then "?".
 expected: step 1 the list follows the view; step 2 the Filters pane stays open under help; step 3 with the details open, the next step, the properties and the versions are marked as well; step 4 each has a "?" of its own beside its ✕, and closing help leaves the popup as it was
+
+### UAT-DOC-176 — Starting a revision asks for no comment, and clearing filters clears them all
+persona: owner
+modules: docs/lifecycleCmds.ts docs/docsScreen.ts docs/docsCards.ts
+preconditions: an approved document you own; at least one document task; a board with a Documents card that has a title
+steps:
+1. Press Start revision on the document.
+2. In the register filter by an owner and by a date until nothing matches. Press Clear all filters.
+3. Filter by an owner again. Open Document tasks and press "Show all n in register".
+4. Open the board and look at the Documents card's title.
+expected: step 1 the popup has no Comment box, and submitting later still asks for one; step 2 the owner and the date are both off and the register is back; step 3 every task is listed, whoever owns it; step 4 the title is there once

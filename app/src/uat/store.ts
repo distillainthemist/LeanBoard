@@ -127,22 +127,23 @@ export async function listResults(runId: string): Promise<UatResult[]> {
 
 /** Record a tester's result for a case — a new row each time (the
  *  latest wins; the earlier ones are the trail). */
-export async function recordResult(runId: string, c: { id: string; title: string }, outcome: UatOutcome, note: string, issueId = ""): Promise<UatResult> {
+export async function recordResult(runId: string, c: { id: string; title: string }, outcome: UatOutcome, note: string, issueId = "", testerEmail = ""): Promise<UatResult> {
   const me = currentViewer();
+  const email = testerEmail !== "" ? testerEmail : (me?.email ?? "").toLowerCase();
   const at = nowIso();
   const r = await Ben_ltkuatresultsService.create({
     ben_name: `${c.id} · ${outcome} · ${me?.name ?? ""}`.slice(0, 290),
     ben_caseid: c.id,
     ben_outcome: outcome,
     ben_note: note,
-    ben_testeremail: (me?.email ?? "").toLowerCase(),
+    ben_testeremail: email,
     ben_testername: me?.name ?? "",
     ben_at: at,
     ben_issueid: issueId,
     "ben_Run@odata.bind": `/ben_ltkuatruns(${runId})`,
   } as Parameters<typeof Ben_ltkuatresultsService.create>[0]);
   if (r.success === false) fail("Could not record the result", r.error);
-  return { rowId: String((r.data as { ben_ltkuatresultid?: unknown } | undefined)?.ben_ltkuatresultid ?? ""), runId, caseId: c.id, outcome, note, testerEmail: (me?.email ?? "").toLowerCase(), testerName: me?.name ?? "", at, issueId };
+  return { rowId: String((r.data as { ben_ltkuatresultid?: unknown } | undefined)?.ben_ltkuatresultid ?? ""), runId, caseId: c.id, outcome, note, testerEmail: email, testerName: me?.name ?? "", at, issueId };
 }
 
 /** A tester takes a tick back: their results for the case go. */
