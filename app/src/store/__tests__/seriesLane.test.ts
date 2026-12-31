@@ -11,6 +11,7 @@ const wait = () => new Promise((r) => setTimeout(r, slow.shift() ?? 1));
 
 vi.mock("../dv", () => ({
   allWhere: vi.fn(async () => []),
+  removeRow: (service: { delete(id: string): Promise<unknown> }, id: string) => service.delete(id),
   odata: (v: string) => v,
   eq: (col: string, val: string) => `${col} eq '${val}'`,
   firstWhere: async (_g: unknown, filter: string) => {
