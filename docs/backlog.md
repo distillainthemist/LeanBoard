@@ -72,7 +72,15 @@ SEEN during test 4, not looked into (2027-01-01): the page stopped answering
 three times after the board's two placeholder Power BI cards had loaded, in
 a browser pane that was hidden, and answered again after a reload; not known
 whether it is the pane or the app. Ben, the same day: he has had some freezing
-that a reload fixes, "not related to the PowerBI necessarily". BEING LOOKED INTO. In "Details & schedule" an ad-hoc, locked
+that a reload fixes, "not related to the PowerBI necessarily".
+CAUSE NOT FOUND. Looked at the same day: seen a fourth time (the board's menu
+button did nothing), and not on the next two tries the same way. While it was
+stuck no page process was busy (3% at most), so it is not a loop; the Power
+Apps page around the app drew and ran its timers; a press on the page's own
+"i" and then Home worked without a reload. Read and ruled out: `press.ts` (a
+missed release is cleared by the next press). Not known whether the presses
+did not arrive or the picture was not drawn. NEXT: what Ben sees when it
+happens, where, in which browser, and whether it is in production too. In "Details & schedule" an ad-hoc, locked
 meeting's "Locked" runs under its menu button at a 1211-wide window.
 
 NOTICED, not built: a status code reworded on the safety cross, and an
