@@ -1,0 +1,60 @@
+# LeanBoard Issue Review: export of 2026-12-30
+
+Reviewed 2027-01-01. Four issues, exported from production at v0.118.0
+(issue 4 was raised at v0.114.0). The freezing Ben reported on
+2027-01-01 is not in the export and is carried here as item F.
+
+## Decision log
+
+| ID | Title | Type | Track proposed | Decision | Status |
+|----|-------|------|----------------|----------|--------|
+| fd0d3ee7-0304-f211-b017-7c1e528a7790 | Actions tab: "Awaiting your endorsement" for an administrator | Design gap | Fix | put to Ben 2027-01-01 | |
+| 3e4c96c2-0304-f211-b017-7c1e528a7790 | Cadence, Rituals view lists initiative boards | Defect | Fix | put to Ben 2027-01-01 | |
+| 298e21ff-ff03-f211-b017-7c1e528a7790 | Advanced winning conditions: interval, and numbers with targets | Enhancement, two parts | Design, two decisions | | |
+| 31be5d78-de03-f211-b017-7ced8da2c4f3 | Bulk change cannot clear MOS area | Design gap | Design, one decision | | |
+| F (not in the export) | Blank screen, or a spinner that never ends, until a reload | Defect | Fix | put to Ben 2027-01-01 | |
+
+## Causes, read in the code at c8285a99
+
+- **fd0d3ee7.** `actions/endorsement.ts` `load` sets `mine` for an
+  administrator as well as an endorser; `endorseQueue` in
+  `screens/hub.ts` lists on `mine`. Written so on 2026-09-30 and in
+  `docs/architecture.md`, so it is a change of design, decided by Ben in
+  the report itself. Repair proposed: the queue lists on `leads` (the
+  owner and sponsor; the site's own only where nobody holds the role),
+  the rule of 2027-01-01 for confidential actions. The right to endorse
+  stays as it is. An initiative with no owner, no sponsor and no site
+  filler is then in nobody's queue: its board still shows it.
+- **3e4c96c2.** `fetchHubData` in `screens/hub.ts` gives every board of
+  `listBoards()` to `setBoards`, twice (first paint and refresh). An
+  initiative's board is kind `project`; the calendar beside it already
+  keeps `kind === "meeting"`. The names of boards (`sourceLabels`) must go
+  on covering initiatives.
+- **31be5d78.** `changeProblem` in `docs/bulkChangeModel.ts` refuses a
+  change with no value; "a value is never cleared by set" was decided on
+  2026-11-25, "as in Edit properties". Edit properties has cleared an
+  emptied field since 2026-12-21 and this dialog was not brought along.
+  The write (`toWrite`) and the required-field skip (`planDoc`) already
+  handle an empty value. Not on the fix track: "None" is also what the
+  box reads before anything is chosen, so how clearing is asked for is a
+  choice.
+- **298e21ff.** An area's row marks by day or by shift only (`Grain`,
+  `controls/AdvancedConditions/types.ts`); a condition holds a state,
+  never a number. The plain card has every day, weekdays, weekly, shifts.
+- **F.** Two causes, each made to happen on 2027-01-01:
+  1. A tab of Home whose code cannot be fetched is left BLANK. The loads
+     in `screens/hub.ts` have no catch, and the tab is mounted once
+     (`extraHosts`, `controls/LeanHub/editor.ts`): leaving it and coming
+     back does not ask again. Done with the local copy, its server
+     stopped: blank, one attempt, an error in the console only. 130 of
+     the app's 156 `void import(` loads have no catch.
+  2. A save that is never answered holds every later read that waits for
+     saves (`whenSettled`, `store/inflight.ts`, no limit): the next
+     screen's spinner never ends. Shown with a throwaway test. Microsoft's
+     bridge (`DefaultPowerAppsBridge.js`) keeps no time limit either, so
+     a READ that is never answered does the same.
+  Also seen, not made to happen: `route()` in `main.ts` calls the old
+  screen's clean-up before it replaces it, so one that throws would stop
+  every later change of screen.
+  NOT KNOWN: which of these Ben met, or what loses the answer. The
+  presses without effect seen on dev in a hidden pane fit neither.

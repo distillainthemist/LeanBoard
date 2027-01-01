@@ -82,6 +82,9 @@ missed release is cleared by the next press). Not known whether the presses
 did not arrive or the picture was not drawn. NEXT: what Ben sees when it
 happens, where, in which browser, and whether it is in production too. In "Details & schedule" an ad-hoc, locked
 meeting's "Locked" runs under its menu button at a 1211-wide window.
+Ben, 2027-01-01: "it tended to be a blank screen, possibly some times a
+spinner that never finishes". Two causes that fit were then made to
+happen: [issue-review-2026-12-30.md](issue-review-2026-12-30.md), item F.
 
 NOTICED, not built: a status code reworded on the safety cross, and an
 Embed card's commentary heading, let go of what was recorded the same way
