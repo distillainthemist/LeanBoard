@@ -1396,3 +1396,17 @@ steps:
 6. Set Interval to "Weekdays only" and Save; open the card. Then back to Weekly.
 7. Open the second card's settings and read Interval. Open the card.
 expected: step 2 seven columns headed by each week's Monday, the month over the first and each new one, and the line reads "Week of ..." for the meeting's week; step 3 that week is marked, and the button comes back to the meeting's week; step 4 more weeks show and the arrow goes seven weeks back; step 5 Interval reads "Every day", is greyed and says why; with one mark it is Weekly again; step 6 the weekend has no column and the week's marks do not show as days'; back at Weekly they are all there; step 7 Interval is greyed at Every day, and the card and its marks are as they were
+
+### UAT-RIT-122 — A number with a target on an Advanced winning conditions card
+persona: owner
+modules: conditions/advancedSettings.ts controls/AdvancedConditions/types.ts controls/AdvancedConditions/editor.ts shared/schema/rag.ts
+preconditions: the weekly card of UAT-RIT-121; a meeting of this week
+steps:
+1. In the card's settings add a condition, "Plan attainment", and change Mark to Number. Give it the unit %, a target of 80 and a lower limit of 70. Then type 90 as the lower limit, read the line under it, and put 70 back. Save.
+2. Open the card in the meeting. Read the condition's line. Press its wide cell, type 84 and press Enter.
+3. Press it again and type 75; then 69; then 80.
+4. Choose last week, type 72.5 and Save. Rest on that week's small cell.
+5. Hold the wide cell.
+6. Empty a figure and Save.
+7. In the settings change the target to 90 and Save; open the card. Change the condition to Mark and back to Number.
+expected: step 1 the line says the target is below the lower limit; step 2 under the name "Target 80% · at least 70%", and the cell reads 84% on green; step 3 75% is amber, 69% is red, 80% is green; step 4 the small cell is amber with "!" and its tip says "72.5% (target 80%)"; step 5 the new action's issue names the condition, the figure and the target; step 6 the cell is empty again; step 7 every week is coloured by the new target, and the figures are still there after the change to Mark and back

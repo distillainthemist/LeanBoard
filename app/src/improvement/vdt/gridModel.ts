@@ -12,6 +12,7 @@
 //    location, CARRY-FORWARD: a column's spec is the latest spec point at
 //    or before its anchor, else the single level target on the metric/card.
 
+import { ragFor } from "../../../../shared/schema/rag";
 import { Aggregate, aggregateSeries, bucketKey, Cadence, DriverTracking, SeriesPoint, stateOf } from "./model";
 import { isSpecSeriesKey, SPEC_SERIES_KEYS, specAtDate, specKindOfKey, SpecKind as SharedSpecKind, SpecRows } from "../../../../shared/schema/specSeries";
 import { addBuckets as addBucketsShared, bucketSpan as bucketSpanShared, isoDate, parseDay, quarterLabel } from "../../../../shared/schema/buckets";
@@ -218,17 +219,8 @@ export interface GridActualPoint extends SeriesPoint {
   key: string;
 }
 
-/** Direction from the column's own limits (the metric rule: lower only →
- *  higher is better; upper only → lower; both → within). `plan` is the
- *  target. */
-export function ragFor(actual: number | null, plan: number | null, lsl: number | null, usl: number | null): "green" | "amber" | "red" | null {
-  if (actual === null) return null;
-  if ((usl !== null && actual > usl) || (lsl !== null && actual < lsl)) return "red";
-  if (plan === null) return null;
-  if (lsl !== null && usl !== null) return "green";
-  if (usl !== null && lsl === null) return actual <= plan ? "green" : "amber";
-  return actual >= plan ? "green" : "amber";
-}
+// a figure against its target: one rule for the whole app
+export { ragFor };
 
 /** Resolve every column: actuals folded at the cadence, spec carried
  *  forward, RAG per column. */

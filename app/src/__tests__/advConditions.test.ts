@@ -8,6 +8,13 @@ import {
   actionWords,
   addDaysIso,
   addPeriods,
+  figureKey,
+  figureOf,
+  figureWords,
+  judge,
+  limitsProblem,
+  newCondition,
+  targetWords,
   carriedPrefix,
   intervalOf,
   periodOf,
@@ -53,7 +60,7 @@ import {
   tableMinWidth,
 } from "../../../controls/AdvancedConditions/types";
 
-const cond = (id: string, name: string) => ({ id, name, prompt: "" });
+const cond = (id: string, name: string) => newCondition(id, name);
 const field = (id: string, over: Partial<AdvField> = {}): AdvField => ({ id, type: "text", label: id, hint: "", options: [], lines: 3, carry: false, ...over });
 
 const slide = (): AdvConfig =>
@@ -371,6 +378,38 @@ describe("the interval: days, weekdays or weeks (issue review 2026-12-30)", () =
     book.add(fieldWrite("r", f, "2026-12-28", "-", "the week's", "week")!.put);
     expect(readField(book, "r", f, "2027-01-04", "-", "week")).toMatchObject({ value: "the week's", own: false, since: { date: "2026-12-28" } });
     expect(fieldWrite("r", f, "2026-12-28", "-", "v", "week")!.put[0].key.startsWith(carriedPrefix("week"))).toBe(true);
+  });
+});
+
+describe("a number with a target (issue review 2026-12-30)", () => {
+  const n = (over: object) => parseAdvConfig({ conditions: [{ id: "p", name: "Plan", kind: "number", unit: "%", ...over }] }).conditions[0];
+  it("is judged by the metrics' own rule", () => {
+    const only = n({ target: 80 });
+    expect([84, 80, 79.9, 0].map((v) => judge(only, v))).toEqual(["green", "green", "amber", "amber"]);
+    const floor = n({ target: 80, low: 70 });
+    expect([80, 75, 70, 69].map((v) => judge(floor, v))).toEqual(["green", "amber", "amber", "red"]);
+    const ceiling = n({ target: 1, high: 3 });
+    expect([0, 1, 2, 3, 4].map((v) => judge(ceiling, v))).toEqual(["green", "green", "amber", "amber", "red"]);
+    expect(judge(n({}), 5)).toBeNull();
+  });
+  it("reads as it is meant to, and says what it is judged by", () => {
+    expect(figureWords(84.5, "%")).toBe("84.5%");
+    expect(figureWords(12, "t")).toBe("12 t");
+    expect(targetWords(n({ target: 80, low: 70 }))).toBe("Target 80% · at least 70%");
+    expect(targetWords(n({ high: 3, unit: "" }))).toBe("At most 3");
+    expect(targetWords(n({}))).toBe("");
+    expect(limitsProblem(n({ low: 90, high: 10 }))).toMatch(/above the upper/);
+    expect(limitsProblem(n({ target: 60, low: 70 }))).toMatch(/below the lower/);
+    expect(limitsProblem(n({ target: 80, low: 70, high: 90 }))).toBe("");
+  });
+  it("a stored condition from before is a mark, and a figure is never read from a mark nor a mark from a figure", () => {
+    expect(parseAdvConfig({ conditions: [{ id: "a", name: "A" }] }).conditions[0]).toEqual(newCondition("a", "A"));
+    expect(n({ target: "80" }).target).toBeNull();
+    expect(figureKey("r", "p")).not.toBe(markKey("r", "p"));
+    expect(figureKey("r", "p", "week")).not.toBe(figureKey("r", "p"));
+    expect(figureOf({ value: "0" })).toBe(0);
+    for (const v of ["", " ", "good", "1e999"]) expect(figureOf({ value: v })).toBeUndefined();
+    expect(figureOf(undefined)).toBeUndefined();
   });
 });
 

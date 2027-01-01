@@ -129,7 +129,7 @@
   {
    "id": "design.card",
    "title": "A card's settings",
-   "rev": "82aa232f",
+   "rev": "1b14b55e",
    "callouts": [
     {
      "id": "design.card.undo",
@@ -448,6 +448,16 @@
      "id": "design.card.adv.area.row",
      "title": "A roster or team",
      "text": "Tick a roster or a team to give it a row of its own. With none, the area has one row with one mark a day."
+    },
+    {
+     "id": "design.card.adv.kind",
+     "title": "Mark or number",
+     "text": "A mark is one of the card's states. A number is typed in, and its target gives it a colour."
+    },
+    {
+     "id": "design.card.adv.target",
+     "title": "The target",
+     "text": "A figure that meets the target is green, and one past a limit is red. Between the two it is amber."
     },
     {
      "id": "design.card.adv.interval",

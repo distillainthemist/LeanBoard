@@ -38,13 +38,16 @@ import {
   groupTitle,
   Interval,
   intervalOf,
+  limitsProblem,
   MAX_CONDITIONS,
   MAX_FIELDS,
   MAX_LINES,
   MAX_ROWS,
   mintId,
   needsDays,
+  newCondition,
   rowTitle,
+  UNIT_MAX,
 } from "../../../controls/AdvancedConditions/types";
 import { openMenu } from "../menu";
 import { helpName } from "../help/help";
@@ -151,14 +154,61 @@ export function mountAdvancedSettings(o: AdvSettingsMount): void {
       set,
       add: "＋ Condition",
       max: MAX_CONDITIONS,
-      make: (taken) => ({ id: mintId(taken), name: "", prompt: "" }),
+      make: (taken) => newCondition(mintId(taken)),
       draw: (c, patch) => {
         const line = el("div", "app-ac-cols");
         line.append(
           input(c.name, "Condition", "Condition", (v) => patch({ name: v })),
           input(c.prompt, "Description", "Description", (v) => patch({ prompt: v }), 200)
         );
-        return line;
+        const kind = helpName("design.card.adv.kind", el("select", "app-input app-ac-in app-ac-kind")) as HTMLSelectElement;
+        kind.setAttribute("aria-label", "Mark or number");
+        for (const [value, label] of [
+          ["mark", "Mark"],
+          ["number", "Number"],
+        ] as const) {
+          const op = el("option", undefined, label) as HTMLOptionElement;
+          op.value = value;
+          op.selected = c.kind === value;
+          kind.appendChild(op);
+        }
+        // a number's own settings appear with it
+        kind.addEventListener("change", () => patch({ kind: kind.value === "number" ? "number" : "mark" }, true));
+        line.appendChild(kind);
+        if (c.kind !== "number") return line;
+        const body = el("div", "app-ac-fieldedit");
+        const judged = helpName("design.card.adv.target", el("div", "app-ac-cols app-ac-judged"));
+        const wrong = el("div", "app-ac-gone");
+        const now: Pick<AdvCondition, "target" | "low" | "high"> = { target: c.target, low: c.low, high: c.high };
+        const say = () => {
+          wrong.textContent = limitsProblem(now);
+          wrong.style.display = wrong.textContent === "" ? "none" : "";
+        };
+        const figure = (key: "target" | "low" | "high", label: string): HTMLElement => {
+          const i = el("input", "app-input app-ac-in") as HTMLInputElement;
+          i.type = "number";
+          i.step = "any";
+          i.value = c[key] === null ? "" : String(c[key]);
+          i.setAttribute("aria-label", label);
+          i.addEventListener("input", () => {
+            if (i.validity.badInput) return; // "-" on the way to "-5"
+            now[key] = i.value.trim() === "" ? null : Number(i.value);
+            patch({ [key]: now[key] });
+            say();
+          });
+          const l = el("label", "app-ac-figurebox");
+          l.append(el("span", undefined, label), i);
+          return l;
+        };
+        const unit = el("label", "app-ac-figurebox");
+        unit.append(
+          el("span", undefined, "Unit"),
+          input(c.unit, "%", "Unit", (v) => patch({ unit: v }), UNIT_MAX)
+        );
+        judged.append(unit, figure("target", "Target"), figure("low", "Lower limit"), figure("high", "Upper limit"));
+        say();
+        body.append(line, judged, wrong);
+        return body;
       },
     });
 

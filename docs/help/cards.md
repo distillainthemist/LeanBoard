@@ -205,7 +205,7 @@ at: bottom
 same: card.conditions.shift
 
 ### card.advanced.mark — The wide cell
-You mark the condition here. Each press gives the next mark, and the press after the last mark clears it.
+Press it for the next mark; the press after the last one clears it. Where it holds a number, press it to type the figure.
 
 ### card.advanced.field — A field
 A field holds what people write for the day or shift. Press it to change it.

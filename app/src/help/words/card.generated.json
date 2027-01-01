@@ -481,7 +481,7 @@
   {
    "id": "card.advanced",
    "title": "Advanced winning conditions",
-   "rev": "5ddd86ed",
+   "rev": "f774f087",
    "callouts": [
     {
      "id": "card.advanced.step",
@@ -532,7 +532,7 @@
     {
      "id": "card.advanced.mark",
      "title": "The wide cell",
-     "text": "You mark the condition here. Each press gives the next mark, and the press after the last mark clears it."
+     "text": "Press it for the next mark; the press after the last one clears it. Where it holds a number, press it to type the figure."
     },
     {
      "id": "card.advanced.field",

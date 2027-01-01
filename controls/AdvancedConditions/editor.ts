@@ -17,6 +17,8 @@
 // entry of the dated series, handed in by `addCells` and handed back by
 // `onCells`.
 
+import { paintPaletteColor } from "../../shared/palette";
+import { NumberRag, RAG_PALETTE } from "../../shared/schema/rag";
 import { applyThemeVars, defaultTheme, textOn, Theme, tint } from "../../shared/tokens";
 import { LTK_BASE_CSS } from "../../shared/ui/baseCss";
 import { clear, el, ensureStylesheet } from "../../shared/ui/dom";
@@ -50,6 +52,12 @@ import {
   CellBook,
   cellId,
   cellShift,
+  figureKey,
+  figureOf,
+  figureWords,
+  hasKind,
+  judge,
+  targetWords,
   CellShift,
   COND_W,
   conditionsOf,
@@ -87,6 +95,12 @@ import {
   tableMinWidth,
   WIDE_W,
 } from "./types";
+
+/** What a figure's colour says, in a sign and in words: a colour never
+ *  stands alone. */
+const RAG_ICON: Record<NumberRag, string> = { green: "✓", amber: "!", red: "✕" };
+const RAG_WORDS: Record<NumberRag, string> = { green: "Target met", amber: "Target missed", red: "Past a limit" };
+const RAG_FALLBACK: Record<NumberRag, string> = { green: "#2e7d32", amber: "#c77800", red: "#c62828" };
 
 export interface AdvOptions {
   config: AdvConfig;
@@ -327,9 +341,26 @@ export class AdvancedConditionsEditor {
     return row.kind === "pattern" ? crewOn(this.rosters[row.id], date, shift) : "";
   }
 
-  private stateOf(row: AdvRow, cond: AdvCondition, date: string, shift: CellShift): StatusCode | undefined {
+  private figureAt(row: AdvRow, cond: AdvCondition, date: string, shift: CellShift): number | undefined {
+    return figureOf(this.book.get(figureKey(row.id, cond.id, this.interval), date, shift));
+  }
+
+  /** What a cell shows: the state marked, or a figure's own colour with
+   *  the sign that goes with it. */
+  private stateOf(row: AdvRow, cond: AdvCondition, date: string, shift: CellShift): Pick<StatusCode, "color" | "label" | "icon"> | undefined {
+    if (cond.kind === "number") {
+      const n = this.figureAt(row, cond, date, shift);
+      if (n === undefined) return undefined;
+      const rag = judge(cond, n);
+      const target = cond.target !== null ? ` (target ${figureWords(cond.target, cond.unit)})` : "";
+      return { color: rag ? this.ragColour(rag) : tint(this.theme.foreground, 0.85), label: `${figureWords(n, cond.unit)}${target}`, icon: rag ? RAG_ICON[rag] : "•" };
+    }
     const v = this.book.get(markKey(row.id, cond.id, this.interval), date, shift)?.value;
     return v ? this.codes.find((c) => c.code === v) : undefined;
+  }
+
+  private ragColour(rag: NumberRag): string {
+    return paintPaletteColor(this.palette, RAG_PALETTE[rag], RAG_FALLBACK[rag]);
   }
 
   private unratedTint(): string {
@@ -632,8 +663,9 @@ export class AdvancedConditionsEditor {
   private condCell(cond: AdvCondition): HTMLElement {
     const cell = el("div", "ltk-ac-cond");
     cell.appendChild(el("div", "ltk-ac-condname", cond.name));
-    if (cond.prompt !== "") cell.appendChild(el("div", "ltk-ac-condprompt", cond.prompt));
-    cell.title = cond.prompt !== "" ? `${cond.name}: ${cond.prompt}` : cond.name;
+    const under = [cond.kind === "number" ? targetWords(cond) : "", cond.prompt].filter((w) => w !== "").join(" · ");
+    if (under !== "") cell.appendChild(el("div", "ltk-ac-condprompt", under));
+    cell.title = under !== "" ? `${cond.name}: ${under}` : cond.name;
     return cell;
   }
 
@@ -696,6 +728,14 @@ export class AdvancedConditionsEditor {
     } else {
       cell.classList.add("ltk-ac-unset");
     }
+    if (cond.kind === "number") {
+      // the figure itself; empty, a sign that a figure goes here
+      const n = this.figureAt(row, cond, this.chosen.date, shift);
+      const text = n === undefined ? cond.unit || "#" : cond.unit === "%" ? `${n}%` : String(n);
+      cell.textContent = text;
+      cell.classList.add("ltk-ac-figure");
+      if (text.length > 4) cell.classList.add(text.length > 6 ? "ltk-ac-figure-longer" : "ltk-ac-figure-long");
+    }
     const when = slotWords(this.chosen.date, shift, this.interval);
     const can = this.editable();
     cell.title = `${cond.name} · ${when}${s ? ` — ${s.label}` : ""}${can ? "" : this.readOnly || tile ? "" : `\n${this.oldWords()}: read only`}`;
@@ -703,7 +743,9 @@ export class AdvancedConditionsEditor {
     if (tile) return cell;
     makeInteractive(cell, {
       onTap: () => {
-        if (can) this.cycle(row, cond, shift);
+        if (!can) return;
+        if (cond.kind === "number") this.figureDialog(g, row, cond, shift);
+        else this.cycle(row, cond, shift);
       },
       onLongPress: () => this.raiseAction(g, row, cond, this.chosen.date, shift),
     });
@@ -843,6 +885,56 @@ export class AdvancedConditionsEditor {
     }
   }
 
+  /** A figure is typed: Enter saves, and an empty box takes it away. */
+  private figureDialog(g: AdvGroup, row: AdvRow, cond: AdvCondition, shift: CellShift): void {
+    const date = this.chosen.date;
+    const input = el("input", "ltk-input") as HTMLInputElement;
+    input.type = "number";
+    input.step = "any";
+    input.inputMode = "decimal";
+    input.value = String(this.figureAt(row, cond, date, shift) ?? "");
+    input.setAttribute("aria-label", cond.unit !== "" ? `${cond.name}, ${cond.unit}` : cond.name);
+    const commit = () => {
+      // what is not a number reads as "" too: it is no wish to clear
+      if (input.validity?.badInput) return input.focus();
+      dlg.close();
+      this.saveFigure(row, cond, date, shift, input.value.trim() === "" ? undefined : Number(input.value));
+    };
+    const dlg = openDialog({
+      host: this.root,
+      title: [cond.name, groupTitle(g), this.rowName(row)].filter((x) => x !== "").join(" · "),
+      buttons: [
+        { label: "Cancel", kind: "secondary", onClick: () => dlg.close() },
+        { label: "Save", kind: "primary", onClick: commit },
+      ],
+    });
+    input.addEventListener("keydown", (e) => {
+      if (e.key !== "Enter") return;
+      e.preventDefault();
+      commit();
+    });
+    const line = el("div", "ltk-ac-lineedit");
+    line.appendChild(input);
+    if (cond.unit !== "") line.appendChild(el("span", undefined, cond.unit));
+    const about = [slotWords(date, shift, this.interval), targetWords(cond)].filter((w) => w !== "").join(" · ");
+    dlg.body.append(el("div", "ltk-ac-condprompt", about), line);
+    input.focus();
+    input.select();
+  }
+
+  private saveFigure(row: AdvRow, cond: AdvCondition, date: string, shift: CellShift, n: number | undefined): void {
+    const key = figureKey(row.id, cond.id, this.interval);
+    if (n === this.figureAt(row, cond, date, shift)) return;
+    if (n === undefined) {
+      this.book.remove(key, date, shift);
+      this.emit([], [{ key, date, shift, value: "" }]);
+      return;
+    }
+    const cell: AdvCell = { key, date, shift, value: String(n) };
+    this.book.put(cell);
+    this.emit([cell], []);
+  }
+
   private emit(put: AdvCell[], del: AdvCell[]): void {
     for (const c of [...put, ...del]) this.touched.add(cellId(c.key, c.date, c.shift));
     this.render();
@@ -852,8 +944,12 @@ export class AdvancedConditionsEditor {
 
   private raiseAction(g: AdvGroup, row: AdvRow, cond: AdvCondition, date: string, shift: CellShift): void {
     if (this.disableActions || this.readOnly) return;
-    const action = newAction({ source: "advconditions", sourceId: cellId(markKey(row.id, cond.id, this.interval), date, shift) });
-    action.issue = actionWords(groupTitle(g), this.rowName(row), this.crewOf(row, date, shift), cond.name, date, shift, this.interval);
+    const number = cond.kind === "number";
+    const key = number ? figureKey(row.id, cond.id, this.interval) : markKey(row.id, cond.id, this.interval);
+    // a number says what it was, and what it should have been
+    const figure = number ? this.stateOf(row, cond, date, shift)?.label : undefined;
+    const action = newAction({ source: "advconditions", sourceId: cellId(key, date, shift) });
+    action.issue = actionWords(groupTitle(g), this.rowName(row), this.crewOf(row, date, shift), figure ? `${cond.name} ${figure}` : cond.name, date, shift, this.interval);
     openActionDialog({
       host: this.root,
       action,
@@ -870,7 +966,10 @@ export class AdvancedConditionsEditor {
 
   private renderLegend(tile: boolean): HTMLElement {
     const legend = helpName("card.advanced.key", el("div", "ltk-ac-legend"));
-    for (const c of this.codes) {
+    const numbers = hasKind(this.cfg, "number");
+    const marks = hasKind(this.cfg, "mark") || !numbers;
+    const figures = (Object.keys(RAG_ICON) as NumberRag[]).map((rag) => ({ color: this.ragColour(rag), icon: RAG_ICON[rag], label: RAG_WORDS[rag], definition: undefined }));
+    for (const c of [...(marks ? this.codes : []), ...(numbers ? figures : [])]) {
       const item = el("span", "ltk-ac-legend-item");
       const sw = el("span", "ltk-ac-swatch", c.icon);
       sw.style.background = c.color;
@@ -881,7 +980,7 @@ export class AdvancedConditionsEditor {
       legend.appendChild(item);
     }
     if (!this.readOnly && !tile) {
-      const hint = el("span", "ltk-ac-hint", this.longRun() ? `Press a ${this.unit()} to open it` : `Tap the wide cell to mark · press a ${this.unit()} to choose it${this.disableActions ? "" : " · hold a cell to raise an action"}`);
+      const hint = el("span", "ltk-ac-hint", this.longRun() ? `Press a ${this.unit()} to open it` : `Tap the wide cell to ${numbers ? (marks ? "mark or type a figure" : "type a figure") : "mark"} · press a ${this.unit()} to choose it${this.disableActions ? "" : " · hold a cell to raise an action"}`);
       hint.setAttribute(SCREEN_ONLY, "");
       legend.appendChild(hint);
     }

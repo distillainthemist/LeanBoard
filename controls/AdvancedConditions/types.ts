@@ -21,6 +21,7 @@ import { Envelope, ParsedEnvelope, parseEnvelope, serializeEnvelope } from "../.
 import { crewOnShift, DAY_LABELS, MONTH_LABELS, parseLocalDate, parseRosterPattern, RosterBlock } from "../../shared/schema/recurrence";
 import { ListOption, parseListOptions } from "../CaptureCard/types";
 import type { CanvasValue } from "../CanvasCard/types";
+import { NumberRag, ragFor } from "../../shared/schema/rag";
 
 export const SCHEMA_ID = "ltk/advconditions@1";
 
@@ -89,7 +90,19 @@ export interface AdvCondition {
   name: string;
   /** The description shown under the name. */
   prompt: string;
+  /** A mark (the card's states), or a number judged against its target
+   *  (issue review 2026-12-30). */
+  kind: "mark" | "number";
+  /** kind "number": what follows the figure ("%", "t"), and what it is
+   *  judged by; null = none. */
+  unit: string;
+  target: number | null;
+  low: number | null;
+  high: number | null;
 }
+
+/** A condition with everything but its name at rest. */
+export const newCondition = (id: string, name = ""): AdvCondition => ({ id, name, prompt: "", kind: "mark", unit: "", target: null, low: null, high: null });
 
 export interface AdvField {
   id: string;
@@ -171,6 +184,7 @@ export const MAX_FIELDS = 8;
 export const MAX_LINES = 6;
 const NAME_MAX = 80;
 const PROMPT_MAX = 200;
+export const UNIT_MAX = 8;
 
 export function emptyAdvConfig(): AdvConfig {
   return { site: "", groups: [], interval: "day", condMode: "standard", conditions: [], fieldMode: "standard", fields: [] };
@@ -220,7 +234,17 @@ function parseConditionList(raw: unknown): AdvCondition[] {
     const o = item as Record<string, unknown>;
     const name = str(o.name);
     if (name === "") continue;
-    out.push({ id: idOf(o.id, taken, `c${out.length}`), name, prompt: str(o.prompt, PROMPT_MAX) });
+    const figure = (v: unknown): number | null => (typeof v === "number" && Number.isFinite(v) ? v : null);
+    out.push({
+      id: idOf(o.id, taken, `c${out.length}`),
+      name,
+      prompt: str(o.prompt, PROMPT_MAX),
+      kind: o.kind === "number" ? "number" : "mark",
+      unit: str(o.unit, UNIT_MAX),
+      target: figure(o.target),
+      low: figure(o.low),
+      high: figure(o.high),
+    });
   }
   return out;
 }
@@ -686,6 +710,55 @@ export function nextState(current: string | undefined, codes: { code: string }[]
   if (current === undefined || current === "") return codes[0]?.code;
   const i = codes.findIndex((c) => c.code === current);
   return i >= 0 && i < codes.length - 1 ? codes[i + 1].code : undefined;
+}
+
+// ---- numbers ------------------------------------------------------------
+
+/** A number condition's entries, apart from its marks: a condition changed
+ *  from one to the other keeps both. */
+// org-key-gate: ok — a series' key (kind, row id, condition id), not an organisation's key
+export const figureKey = (rowId: string, conditionId: string, interval: Interval = "day"): string => `${ofWeek(interval)}n|${rowId}|${conditionId}`;
+
+/** A figure as the series keeps it; undefined when it is not one. */
+export function figureOf(cell: Pick<AdvCell, "value"> | undefined): number | undefined {
+  const text = cell?.value.trim() ?? "";
+  const n = Number(text);
+  return text !== "" && Number.isFinite(n) ? n : undefined;
+}
+
+/** "84%", "12.5 t", "7". */
+export function figureWords(n: number, unit: string): string {
+  return unit === "" ? String(n) : unit === "%" ? `${n}%` : `${n} ${unit}`;
+}
+
+/** What a number is judged by: "Target 80% · at least 70%". "" = nothing. */
+export function targetWords(c: Pick<AdvCondition, "unit" | "target" | "low" | "high">): string {
+  return [
+    c.target !== null ? `Target ${figureWords(c.target, c.unit)}` : "",
+    c.low !== null ? `at least ${figureWords(c.low, c.unit)}` : "",
+    c.high !== null ? `at most ${figureWords(c.high, c.unit)}` : "",
+  ]
+    .filter((w) => w !== "")
+    .join(" · ")
+    .replace(/^at/, "At");
+}
+
+/** The colour of a figure, by the metrics' own rule (shared/schema/rag.ts). */
+export function judge(c: Pick<AdvCondition, "target" | "low" | "high">, n: number): NumberRag | null {
+  return ragFor(n, c.target, c.low, c.high);
+}
+
+/** Limits no figure could meet; "" = they can be. */
+export function limitsProblem(c: Pick<AdvCondition, "target" | "low" | "high">): string {
+  if (c.low !== null && c.high !== null && c.low > c.high) return "The lower limit is above the upper one.";
+  if (c.target !== null && c.low !== null && c.target < c.low) return "The target is below the lower limit.";
+  if (c.target !== null && c.high !== null && c.target > c.high) return "The target is above the upper limit.";
+  return "";
+}
+
+/** Has any row of the card a condition of this kind? */
+export function hasKind(cfg: AdvConfig, kind: AdvCondition["kind"]): boolean {
+  return cfg.groups.some((g) => g.rows.some((r) => conditionsOf(cfg, r).some((c) => c.kind === kind)));
 }
 
 // ---- field values -------------------------------------------------------

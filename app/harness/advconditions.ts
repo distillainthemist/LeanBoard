@@ -23,7 +23,7 @@ import { seed as seedSeries } from "./seriesStub";
 import { Ben_ltkboardsService } from "../src/generated/services/Ben_ltkboardsService";
 import { saveSiteDepartments, saveSiteSettings, saveSiteTeams, siteSettings } from "../src/store/config";
 import { mountAdvancedConditions } from "../src/conditions/advancedCard";
-import { addDaysIso, addPeriods, encodeValue, fieldKey, intervalOf, markKey, parseAdvConfig } from "../../controls/AdvancedConditions/types";
+import { addDaysIso, addPeriods, encodeValue, fieldKey, figureKey, intervalOf, markKey, parseAdvConfig } from "../../controls/AdvancedConditions/types";
 
 const q = new URLSearchParams(location.search);
 const host = document.getElementById("host")!;
@@ -71,6 +71,12 @@ const simple = {
 
 const weekly = {
   ...simple,
+  conditions: [
+    ...simple.conditions.slice(0, 2),
+    { id: "plan", name: "Plan attainment", prompt: "Jobs done of jobs planned", kind: "number", unit: "%", target: 80, low: 70 },
+    { id: "inj", name: "Spills", kind: "number", target: 1, high: 3 },
+    { id: "tonnes", name: "Tonnes moved", kind: "number", unit: "t" },
+  ],
   interval: q.has("weekdays") ? "weekday" : "week",
   fields: [{ id: "focus", type: "longtext", label: "Focus" }, limit],
 };
@@ -137,6 +143,12 @@ void (async () => {
           for (const shift of row.grain === "shift" ? ["D", "N"] : ["-"]) {
             // today's night has not happened yet at a morning meeting
             if (back === 0 && shift === "N" && !q.has("night")) continue;
+            if (c.kind === "number") {
+              const seen = ++n * 7;
+              if (back !== 0 || g.id !== "rod")
+                cells.push({ key: figureKey(row.id, c.id, interval), date, shift, value: String(c.id === "plan" ? 64 + (seen % 31) + (back % 3 ? 0.5 : 0) : c.id === "inj" ? seen % 5 : 1200 + seen * 13) });
+              continue;
+            }
             const v = pick(++n + back);
             if (v !== "") cells.push({ key: markKey(row.id, c.id, interval), date, shift, value: v });
           }

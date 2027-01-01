@@ -8,11 +8,11 @@ Reviewed 2027-01-01. Four issues, exported from production at v0.118.0
 
 | ID | Title | Type | Track proposed | Decision | Status |
 |----|-------|------|----------------|----------|--------|
-| fd0d3ee7-0304-f211-b017-7c1e528a7790 | Actions tab: "Awaiting your endorsement" for an administrator | Design gap | Fix | Build (Ben, 2027-01-01: "Yes, approve the three fixes as listed") | Planned |
-| 3e4c96c2-0304-f211-b017-7c1e528a7790 | Cadence, Rituals view lists initiative boards | Defect | Fix | Build (Ben, 2027-01-01: "Yes, approve the three fixes as listed") | Planned |
-| 298e21ff-ff03-f211-b017-7c1e528a7790 | Advanced winning conditions: interval, and numbers with targets | Enhancement, two parts | Design | Build: interval, option 1; numbers, option 1 (Ben, 2027-01-01) | Planned |
-| 31be5d78-de03-f211-b017-7ced8da2c4f3 | Bulk change cannot clear MOS area | Design gap | Design | Build, option 1 (Ben, 2027-01-01) | Planned |
-| F (not in the export) | Blank screen, or a spinner that never ends, until a reload | Defect | Fix | Build (Ben, 2027-01-01: "Yes, approve the three fixes as listed") | Planned |
+| fd0d3ee7-0304-f211-b017-7c1e528a7790 | Actions tab: "Awaiting your endorsement" for an administrator | Design gap | Fix | Build (Ben, 2027-01-01: "Yes, approve the three fixes as listed") | Built, in test |
+| 3e4c96c2-0304-f211-b017-7c1e528a7790 | Cadence, Rituals view lists initiative boards | Defect | Fix | Build (Ben, 2027-01-01: "Yes, approve the three fixes as listed") | Built, in test |
+| 298e21ff-ff03-f211-b017-7c1e528a7790 | Advanced winning conditions: interval, and numbers with targets | Enhancement, two parts | Design | Build: interval, option 1; numbers, option 1 (Ben, 2027-01-01) | Built, in test |
+| 31be5d78-de03-f211-b017-7ced8da2c4f3 | Bulk change cannot clear MOS area | Design gap | Design | Build, option 1 (Ben, 2027-01-01) | Built, in test |
+| F (not in the export) | Blank screen, or a spinner that never ends, until a reload | Defect | Fix | Build (Ben, 2027-01-01: "Yes, approve the three fixes as listed") | Built, in test |
 
 ## Causes, read in the code at c8285a99
 
@@ -96,3 +96,37 @@ Reviewed 2027-01-01. Four issues, exported from production at v0.118.0
 | 5 | 298e21ff, second part (numbers) |
 
 App only: no table or column.
+
+## Build, by tranche (all built 2027-01-01)
+
+### Tranches 1 and 2: fd0d3ee7, 3e4c96c2, F
+- **Built:** the endorsement list asks `waitsForViewer`; `ritualsOf` in `screens/hub.ts`; `loadInto` (`loading.ts`) under every tab of Home, every card with code of its own and a priority's tabs; a tab of Settings says when it could not load; a read given up after 60 s (`answered`), SharePoint's reads too; a write holds the reads 15 s from when it set out; `route()` and the leave question cannot jam.
+- **Differs from the decision:** the message for a lost connection is in plain words ("there was no answer. Check your connection, then try again."), without the line about the security role. Found while building and covered too: a Settings tab stood empty and did nothing when pressed again; Priorities, Improvement, Value drivers and Documents had no "Try again" where their DATA could not be read.
+- **Seen running:** a built copy with its server cut off and restored: the message, and "Try again" opening the tab; a read never answered ending at 60 s. **Not seen:** the same inside the Power Apps player.
+
+### Tranche 3: 31be5d78
+- **Built:** as decided. **Differs:** nothing.
+- **Seen running:** on the test page to the preview. **Not seen:** the write on SharePoint (the road is Edit properties' own, which clears there).
+
+### Tranche 4: 298e21ff, the interval
+- **Built:** as decided. **Differs:** the arrows with the fields hidden move seven weeks.
+- **Seen running:** on the test page.
+
+### Tranche 5: 298e21ff, numbers
+- **Built:** as decided; `ragFor` moved to `shared/schema/rag.ts` for both. **Differs:** the small cells carry the sign that goes with the colour (✓ ! ✕), and the key names them "Target met", "Target missed", "Past a limit"; a figure with nothing to judge it by is grey; the builder says when a target and its limits cannot agree.
+- **Seen running:** on the test page.
+
+Checks: 3,683 tests, every gate, both type checks.
+
+**Observed, not built:** a menu line or button whose code cannot be fetched still does nothing when pressed (about 115 places load code on a press).
+
+## The round on dev, and its one test walk
+
+| # | Test | Issue | Result |
+|---|------|-------|--------|
+| 1 | UAT-SET-060, a page that cannot load | F | |
+| 2 | UAT-DOC-182, a property is cleared in bulk | 31be5d78 | |
+| 3 | UAT-RIT-121, a weekly card | 298e21ff | |
+| 4 | UAT-RIT-122, a number with a target | 298e21ff | |
+| 5 | UAT-ACT-040, the endorsement list | fd0d3ee7 | |
+| 6 | UAT-RIT-120, the Rituals view | 3e4c96c2 | |

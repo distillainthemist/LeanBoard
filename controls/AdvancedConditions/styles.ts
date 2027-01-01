@@ -128,6 +128,10 @@ export const ADV_CONDITIONS_CSS = `
   border: 2px solid var(--ltk-fg);
   touch-action: none;
 }
+.ltk-ac-figure { font-size: 13px; font-weight: 700; overflow: hidden; white-space: nowrap; }
+.ltk-ac-figure-long { font-size: 11px; }
+.ltk-ac-figure-longer { font-size: 8.5px; }
+.ltk-ac-figure.ltk-ac-unset { font-weight: 400; color: var(--ltk-muted); }
 .ltk-ac-wide.ltk-ac-unset { border-style: dashed; border-color: var(--ltk-muted); }
 .ltk-ac-wide.ltk-ac-still { border: 1px solid var(--ltk-hairline); }
 .ltk-ac-wide:not(.ltk-ac-still):hover { filter: brightness(0.94); }

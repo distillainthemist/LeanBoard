@@ -282,6 +282,12 @@ Each block is one heading on the card. Drag it by its grip to change the order.
 ### design.card.adv.area.row — A roster or team
 Tick a roster or a team to give it a row of its own. With none, the area has one row with one mark a day.
 
+### design.card.adv.kind — Mark or number
+A mark is one of the card's states. A number is typed in, and its target gives it a colour.
+
+### design.card.adv.target — The target
+A figure that meets the target is green, and one past a limit is red. Between the two it is amber.
+
 ### design.card.adv.interval — The interval
 Choose what each column is: a day, a weekday or a week. A row that follows a roster needs every day.
 

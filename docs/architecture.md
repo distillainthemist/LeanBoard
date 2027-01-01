@@ -1492,6 +1492,11 @@ read of carried entries and nothing else. A value past 400 characters
 uses the table's long column (`SeriesCell.long`). No table or column
 was added.
 
+**A number condition** (2027-01-01, issue review 2026-12-30): `kind`
+"number" with a unit, a target and limits. Its colour is the metrics' own
+rule, `ragFor`, which lives in `shared/schema/rag.ts` for both. Its
+entries are `n|row|condition`, apart from the marks.
+
 **The interval** (2027-01-01, issue review 2026-12-30). One for the card:
 every day, weekdays, or weeks known by their Monday; `intervalOf` is what
 it runs by, every day while a row follows a roster or has a night mark
