@@ -367,7 +367,7 @@ covers: docs/bulkChange.ts docs/bulkChangeModel.ts
 The change is for every document that the register's filters match in these libraries.
 
 ### doc.bulk.change — A change
-Choose a property, then its new value. Where a document can hold several values, you can also add or remove one.
+Choose a property, then its new value. You can also clear it, or add and remove one of several values.
 
 ### doc.bulk.reason — Reason
 The reason goes into the history of every document you change.

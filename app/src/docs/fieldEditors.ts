@@ -86,6 +86,10 @@ export interface FieldEditorOpts {
    *  "this should come via approval workflows") — never a form field
    *  unless a caller says so. */
   includeStatus?: boolean;
+  /** What a pick-list reads before anything is chosen, where an empty
+   *  one is no answer (the bulk change); absent = "None", or "—" on a
+   *  required field. */
+  emptyWord?: string;
   /** internal → a term id: the taxonomy editor for that column offers
    *  only the subtree under it, the root included (an ingestion task
    *  constrained to a site, Ben 2026-10-29). */
@@ -265,7 +269,7 @@ export function buildFieldEditors(opts: FieldEditorOpts): BuiltEditor[] {
       const sel = el("select", "app-input") as HTMLSelectElement;
       // the empty choice says what it is on a field that may be blank
       // (issue 4, 2026-12-21: "—" did not read as "none")
-      const noneWord = f.required ? "—" : "None";
+      const noneWord = opts.emptyWord ?? (f.required ? "—" : "None");
       placeholder(sel, noneWord);
       const rootId = opts.termRoots?.[f.internal] ?? "";
       void fetchTermPaths(opts.site, setId).then((walk) => {
@@ -573,7 +577,7 @@ export function buildFieldEditors(opts: FieldEditorOpts): BuiltEditor[] {
       const sel = el("select", "app-input") as HTMLSelectElement;
       // explicit empty value, or "—" itself would be WRITTEN as the
       // chosen value — same defect as the taxonomy placeholder
-      placeholder(sel, "—");
+      placeholder(sel, opts.emptyWord ?? "—");
       for (const choice of f.choices) {
         const o = el("option", "", choice) as HTMLOptionElement;
         o.value = choice;

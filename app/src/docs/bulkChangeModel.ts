@@ -10,9 +10,11 @@
 //  - a property that holds SEVERAL values takes four operations — set,
 //    add, remove, replace one with another — because "one new value"
 //    would wipe the others; a single-valued property takes set only;
-//  - a value is never cleared by "set" (a blank writes nothing, as in
-//    Edit properties); "remove" may empty a property that is not
-//    required;
+//  - a value is never cleared by "set"; "remove" may empty a property
+//    that is not required. Since 2027-01-01 (issue review 2026-12-30) any
+//    property that is not required may be CLEARED, as an operation of its
+//    own: an empty value box is a choice not made yet, and one run can
+//    reach two thousand documents with no undo;
 //  - Importance IS offered: cadence and review date follow as in Edit
 //    properties, the effective (last reviewed) date is never written;
 //  - drafts are changed and marked; documents in circulation, checked
@@ -21,7 +23,7 @@
 import { LifecycleStage, addMonthsYmd } from "./model";
 import { dayWords } from "./controllerCmdsModel";
 
-export type BulkOp = "set" | "add" | "remove" | "replace";
+export type BulkOp = "set" | "add" | "remove" | "replace" | "clear";
 export type BulkKind = "taxonomy" | "person" | "choice" | "text";
 
 /** One value of a property: a term (key = its id), a person (key = the
@@ -40,7 +42,7 @@ export interface BulkChange {
   multi: boolean;
   op: BulkOp;
   /** set: the new value(s) · add: what is added · remove: what is taken
-   *  off · replace: what goes IN. */
+   *  off · replace: what goes IN · clear: none. */
   values: BulkValue[];
   /** replace only: what comes OUT. */
   from: BulkValue[];
@@ -51,11 +53,13 @@ export const OP_WORDS: Record<BulkOp, string> = {
   add: "Add",
   remove: "Remove",
   replace: "Replace one with another",
+  clear: "Clear",
 };
 
-/** The operations a property offers. */
-export function opsFor(multi: boolean): BulkOp[] {
-  return multi ? ["set", "add", "remove", "replace"] : ["set"];
+/** The operations a property offers. `mayClear` = some library it is in
+ *  does not require it. */
+export function opsFor(multi: boolean, mayClear = false): BulkOp[] {
+  return [...(multi ? (["set", "add", "remove", "replace"] as const) : (["set"] as const)), ...(mayClear ? (["clear"] as const) : [])];
 }
 
 const norm = (kind: BulkKind, key: string): string => (kind === "text" || kind === "choice" ? key.trim() : key.trim().toLowerCase());
@@ -66,6 +70,7 @@ const sameSet = (kind: BulkKind, a: BulkValue[], b: BulkValue[]): boolean => a.l
 /** Why a change cannot be previewed yet; "" = it can. */
 export function changeProblem(c: BulkChange): string {
   if (c.internal === "") return "Choose a property.";
+  if (c.op === "clear") return "";
   if (!opsFor(c.multi).includes(c.op)) return `${c.label}: holds one value, so it can only be set.`;
   if (c.values.length === 0) return `${c.label}: choose ${c.op === "remove" ? "what to remove" : c.op === "add" ? "what to add" : "the new value"}.`;
   if (c.op === "replace" && c.from.length === 0) return `${c.label}: choose the value to replace.`;
@@ -105,6 +110,8 @@ export function applyChange(c: BulkChange, current: BulkValue[]): Applied {
       const fresh = c.values.filter((v) => !has(c.kind, current, v));
       return fresh.length === 0 ? same("already has it") : { next: [...current, ...fresh], changed: true, why: "" };
     }
+    case "clear":
+      return current.length === 0 ? same("is empty already") : { next: [], changed: true, why: "" };
     case "remove": {
       const next = without(c.kind, current, c.values);
       return next.length === current.length ? same("does not have it") : { next, changed: true, why: "" };
@@ -258,6 +265,8 @@ export function changeWords(c: BulkChange): string {
       return `${c.label} set to ${names(c.values)}`;
     case "add":
       return `${c.label}: ${names(c.values)} added`;
+    case "clear":
+      return `${c.label} cleared`;
     case "remove":
       return `${c.label}: ${names(c.values)} removed`;
     case "replace":

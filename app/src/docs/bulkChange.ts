@@ -195,7 +195,7 @@ export function openBulkChange(opts: BulkChangeOpts): void {
     to: BuiltEditor | null;
   }
   const rows: Row[] = [];
-  const offerable: { internal: string; label: string; kind: BulkKind; multi: boolean }[] = [];
+  const offerable: { internal: string; label: string; kind: BulkKind; multi: boolean; mayClear: boolean }[] = [];
 
   const editorIn = (box: HTMLElement, f: SpField): BuiltEditor | null => {
     const built = buildFieldEditors({
@@ -206,6 +206,7 @@ export function openBulkChange(opts: BulkChangeOpts): void {
       dictBy: opts.dictBy,
       onChange: () => paintFoot(),
       sections: [{ heading: "", columns: [f.internal] }],
+      emptyWord: "Choose…", // nothing chosen yet; emptying is "Clear"
     });
     // the row has its own caption; the editor's label would say the
     // property's name a second time
@@ -223,7 +224,7 @@ export function openBulkChange(opts: BulkChangeOpts): void {
       r.op.style.display = "none";
       return;
     }
-    const ops = opsFor(o.multi);
+    const ops = opsFor(o.multi, o.mayClear);
     for (const k of ops) {
       const opt = el("option", "", OP_WORDS[k]) as HTMLOptionElement;
       opt.value = k;
@@ -233,7 +234,7 @@ export function openBulkChange(opts: BulkChangeOpts): void {
     r.op.value = ops.includes(was as BulkOp) ? was : ops[0];
     r.op.style.display = ops.length > 1 ? "" : "none";
     const f = fieldOf.get(o.internal);
-    if (f === undefined) return;
+    if (f === undefined || r.op.value === "clear") return paintFoot();
     if (r.op.value === "replace") {
       r.fromBox.appendChild(el("div", "app-bulk-cap", "Replace"));
       const a = el("div", "");
@@ -268,7 +269,11 @@ export function openBulkChange(opts: BulkChangeOpts): void {
     drop.type = "button";
     wrap.append(prop, op, fromBox, toBox, drop);
     const r: Row = { wrap, prop, op, fromBox, toBox, from: null, to: null };
-    prop.addEventListener("change", () => paintRow(r));
+    prop.addEventListener("change", () => {
+      // "Clear" was chosen for the property before this one
+      if (op.dataset.picked === "clear") delete op.dataset.picked;
+      paintRow(r);
+    });
     op.addEventListener("change", () => {
       op.dataset.picked = op.value;
       paintRow(r);
@@ -661,7 +666,8 @@ export function openBulkChange(opts: BulkChangeOpts): void {
         if (kind === null || kind === "date") continue;
         if (kind === "taxonomy" && (col.termSetId || f.termSetId) === "") continue;
         fieldOf.set(internal, f);
-        offerable.push({ internal, label: col.label !== "" ? col.label : f.title, kind, multi: f.type === "TaxonomyFieldTypeMulti" || f.type === "UserMulti" });
+        const mayClear = opts.libs.some((l) => offered.get(l.listId)?.has(internal) !== false && (libFields.get(l.listId) ?? []).some((x) => x.internal === internal && !x.required));
+        offerable.push({ internal, label: col.label !== "" ? col.label : f.title, kind, multi: f.type === "TaxonomyFieldTypeMulti" || f.type === "UserMulti", mayClear });
         break;
       }
     }

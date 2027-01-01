@@ -61,6 +61,19 @@ describe("one change on one document's values", () => {
     expect(opsFor(true)).toEqual(["set", "add", "remove", "replace"]);
     expect(changeProblem(change({ multi: false, op: "add" }))).toMatch(/can only be set/);
   });
+  it("any property may be cleared where it is not required, and only when that is asked for (2027-01-01)", () => {
+    expect(opsFor(false, true)).toEqual(["set", "clear"]);
+    expect(opsFor(true, true)).toEqual(["set", "add", "remove", "replace", "clear"]);
+    const gone = change({ multi: false, op: "clear", values: [] });
+    expect(changesProblem([gone])).toBe("");
+    // a value box left empty is not a clear
+    expect(changesProblem([change({ multi: false, values: [] })])).toMatch(/choose the new value/);
+    expect(applyChange(gone, [A])).toEqual({ next: [], changed: true, why: "" });
+    expect(applyChange(gone, [])).toEqual({ next: [], changed: false, why: "is empty already" });
+    expect(changeWords(gone)).toBe("Process area cleared");
+    expect(planDoc(doc(), [gone], ctx).writes[0]).toMatchObject({ before: [A, C], after: [] });
+    expect(planDoc(doc({ required: new Set(["Area"]) }), [gone], ctx).reason).toBe("Process area is required here and would be left empty.");
+  });
   it("says what a change still needs", () => {
     expect(changeProblem(change({ values: [] }))).toMatch(/choose the new value/);
     expect(changeProblem(change({ op: "replace", from: [] }))).toMatch(/choose the value to replace/);

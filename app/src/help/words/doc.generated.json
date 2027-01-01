@@ -575,7 +575,7 @@
   {
    "id": "doc.bulk",
    "title": "Change properties",
-   "rev": "0e0fcb4f",
+   "rev": "456f2b33",
    "callouts": [
     {
      "id": "doc.bulk.scope",
@@ -585,7 +585,7 @@
     {
      "id": "doc.bulk.change",
      "title": "A change",
-     "text": "Choose a property, then its new value. Where a document can hold several values, you can also add or remove one."
+     "text": "Choose a property, then its new value. You can also clear it, or add and remove one of several values."
     },
     {
      "id": "doc.bulk.reason",

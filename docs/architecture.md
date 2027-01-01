@@ -2163,7 +2163,11 @@ Key concepts (details: [leanboard-standard-documents-plan.md](leanboard-standard
   **Document tasks** is one large panel; a task row's buttons open the
   command's own dialog (`runLifecycle(row, cmd, fromTasks)`), which
   then says the document has not been opened; a command that lands
-  while the panel is open re-reads its list (`tasksPanelReload`).
+  while the panel is open re-reads its list (`tasksPanelReload`). In a
+  bulk change, since 2027-01-01, a property some library does not require
+  may be CLEARED, an
+  operation of its own ("Clear"): an empty value box reads "Choose…" and
+  is no answer.
 - **Issue statuses and the answers CSV** (2026-11-26, R3 of the
   2026-11-25 round): `issues/status.ts` is the ONE list of statuses,
   their words, which are open, the desk's filters and the CSV's words

@@ -1106,7 +1106,7 @@ steps:
 4. Give a reason and press Preview.
 5. Open "Skipped". Untick one document. Press Back, then Preview again.
 6. Press Close.
-expected: step 1 "Change properties…" is in the menu for a controller (and a super admin) only; step 2 the dialog says it works on every document the current filters match, naming the libraries; Preview is greyed with "Choose a property."; the list of properties is the one the Edit properties form shows for that library — a column hidden in Settings → Documents → Document columns (SharePoint's own "Image Tags", for one) is NOT in it — and it has no status, no document id, no name and no date; step 3 a several-valued property offers Set to, Add, Remove and Replace one with another — a single-valued one offers no choice of operation; Preview stays greyed and its tooltip says what is still needed, the reason last; step 4 the count line reads "N of N documents will change, M are skipped." with an estimate and "the tab has to stay open"; each document is a row with a tick, its library and stage, and the present value struck through beside the new one — only the replaced value moves, its other values stay; the DRAFT is listed to change and marked "Being revised or not yet approved: this change is part of the draft, and is lost if the revision is cancelled."; step 5 the skipped list gives each document's reason — "It is in review.", "Checked out to <name>.", "… does not have “<value>”."; the button counts the ticked documents; Back keeps the property, the values and the reason; step 6 NOTHING was written — every document is as it was
+expected: step 1 "Change properties…" is in the menu for a controller (and a super admin) only; step 2 the dialog says it works on every document the current filters match, naming the libraries; Preview is greyed with "Choose a property."; the list of properties is the one the Edit properties form shows for that library — a column hidden in Settings → Documents → Document columns (SharePoint's own "Image Tags", for one) is NOT in it — and it has no status, no document id, no name and no date; step 3 a several-valued property offers Set to, Add, Remove, Replace one with another and, where it is not required, Clear — a single-valued one offers Set to and Clear, and no choice at all where it is required; Preview stays greyed and its tooltip says what is still needed, the reason last; step 4 the count line reads "N of N documents will change, M are skipped." with an estimate and "the tab has to stay open"; each document is a row with a tick, its library and stage, and the present value struck through beside the new one — only the replaced value moves, its other values stay; the DRAFT is listed to change and marked "Being revised or not yet approved: this change is part of the draft, and is lost if the revision is cancelled."; step 5 the skipped list gives each document's reason — "It is in review.", "Checked out to <name>.", "… does not have “<value>”."; the button counts the ticked documents; Back keeps the property, the values and the reason; step 6 NOTHING was written — every document is as it was
 
 ### UAT-DOC-110 — Change properties: the run, a document that fails, and the report
 persona: controller
@@ -1977,3 +1977,15 @@ steps:
 2. Open the approved document and read its version. Open the draft and read its tags.
 expected: step 1 the approved document's tag is listed under "To tag at next revision"; step 2 the approved document's version has not changed, and the draft has its tag
 
+
+### UAT-DOC-182 — Change properties: a property is cleared
+persona: controller
+modules: docs/bulkChange.ts docs/bulkChangeModel.ts docs/fieldEditors.ts
+preconditions: a document controller; three approved documents, two with a MOS area and one without, in a library that does not require it; a document with two tags
+steps:
+1. Filter to the three. "Change properties…", choose MOS area. Read the value box. Type a reason and read the Preview button.
+2. Choose Clear in place of Set to. Press Preview.
+3. Run it. Open one document's properties and its version history.
+4. Choose Clear, then change the property to another one.
+5. Filter to the document with two tags; choose Tags, Clear, and run it.
+expected: step 1 the box reads "Choose…", not "None", and Preview stays greyed until a value is chosen; step 2 the value box goes and Preview can be pressed; the two documents show their MOS area struck through beside "nothing", and the third is under Skipped, "MOS area: is empty already"; step 3 MOS area is blank, every other property is as it was, and the new version's comment reads "Bulk change by <you>: MOS area cleared. Reason: <reason>"; step 4 the operation is back at Set to; step 5 both tags are gone
