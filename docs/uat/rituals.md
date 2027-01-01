@@ -1411,3 +1411,28 @@ steps:
 6. Empty a figure and Save.
 7. In the settings change the target to 90 and Save; open the card. Change the condition to Mark and back to Number.
 expected: step 1 the line says the target is below the lower limit; step 2 under the name "Target 80% · at least 70%", and the cell reads 84% on green; step 3 75% is amber, 69% is red, 80% is green; step 4 the small cell is amber with "!" and its tip says "72.5% (target 80%)"; step 5 the new action's issue names the condition, the figure and the target; step 6 the cell is empty again; step 7 every week is coloured by the new target, and the figures are still there after the change to Mark and back
+
+### UAT-RIT-123 — Another site's meeting on Home and on its board
+persona: owner
+modules: shared/schema/siteClock.ts controls/LeanHub/types.ts controls/LeanHub/editor.ts screens/hub.ts screens/board.ts screens/cardEditor.ts linkTitle.ts
+preconditions: a daily ritual you own at a site whose time zone is set (UAT-SET-061) to one that reads another time than yours now; a second ritual of yours at a site on your own time; a card linked to a card of the first ritual with the source in its title
+steps:
+1. Home → My day. Read the first ritual's row, and the order of the rows.
+2. Cadence, this week. Find both rituals. Rest on a block of the first.
+3. Press that block.
+4. Open a card of that meeting and read its heading.
+5. Open the linked card's board and read the linked card's title.
+6. In Settings → Site cadence put the site's zone to your own, save, and look at My day again.
+expected: step 1 the row reads the site's time and name ("07:00 Bell Bay") with your own under it ("06:00 yours", and its day where that is another), and stands among the rows by your time; the second ritual shows its time alone; step 2 the block stands at your time and reads the site's; its tip gives both; the second ritual has not moved; step 3 the board opens on that meeting, its heading giving the site's time, the site and your time; step 4 the same in the card's heading; step 5 the title names the source meeting's own time; step 6 the row shows one time
+
+### UAT-RIT-124 — A meeting goes by its site's clock
+persona: owner
+modules: shared/schema/siteClock.ts relock.ts links.ts store/boards.ts store/config.ts screens/board.ts screens/composer.ts actions/nextMeeting.ts controls/MeetingScheduler/editor.ts
+preconditions: a daily ritual of yours at a site, whose time has passed today on your clock and was not started; you can change the site's time zone
+steps:
+1. Set the site's time zone to one some hours behind yours, so that the meeting's time has not come there. Save. Open the board.
+2. Set it to one some hours ahead of yours. Save. Open the board again.
+3. On the board press ⋮, "＋ Ad-hoc meeting", with a zone where it is already tomorrow or still yesterday. Read the date offered, and Cancel.
+4. Raise an action on one of the meeting's cards and read the "Next meeting" due date.
+5. Take the site's time zone away and save. Open the board.
+expected: step 1 today's meeting stands as planned, still to come; step 2 it has passed, and can be started late within its twelve hours there; step 3 the date offered is the site's; step 4 it is the next planned day there; step 5 everything goes by your own clock again. No meeting already held has changed its time at any step

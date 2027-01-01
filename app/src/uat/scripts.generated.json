@@ -7638,6 +7638,61 @@
        "expected": "step 1 the line says the target is below the lower limit; step 2 under the name \"Target 80% · at least 70%\", and the cell reads 84% on green; step 3 75% is amber, 69% is red, 80% is green; step 4 the small cell is amber with \"!\" and its tip says \"72.5% (target 80%)\"; step 5 the new action's issue names the condition, the figure and the target; step 6 the cell is empty again; step 7 every week is coloured by the new target, and the figures are still there after the change to Mark and back",
        "hash": "79e841ef",
        "changed": "2027-01-01"
+      },
+      {
+       "id": "UAT-RIT-123",
+       "title": "Another site's meeting on Home and on its board",
+       "journey": "Journey 9 — The Capture list (issue review 2026-12-21, issue 1)",
+       "persona": "owner",
+       "modules": [
+        "shared/schema/siteClock.ts",
+        "controls/LeanHub/types.ts",
+        "controls/LeanHub/editor.ts",
+        "screens/hub.ts",
+        "screens/board.ts",
+        "screens/cardEditor.ts",
+        "linkTitle.ts"
+       ],
+       "preconditions": "a daily ritual you own at a site whose time zone is set (UAT-SET-061) to one that reads another time than yours now; a second ritual of yours at a site on your own time; a card linked to a card of the first ritual with the source in its title",
+       "steps": [
+        "Home → My day. Read the first ritual's row, and the order of the rows.",
+        "Cadence, this week. Find both rituals. Rest on a block of the first.",
+        "Press that block.",
+        "Open a card of that meeting and read its heading.",
+        "Open the linked card's board and read the linked card's title.",
+        "In Settings → Site cadence put the site's zone to your own, save, and look at My day again."
+       ],
+       "expected": "step 1 the row reads the site's time and name (\"07:00 Bell Bay\") with your own under it (\"06:00 yours\", and its day where that is another), and stands among the rows by your time; the second ritual shows its time alone; step 2 the block stands at your time and reads the site's; its tip gives both; the second ritual has not moved; step 3 the board opens on that meeting, its heading giving the site's time, the site and your time; step 4 the same in the card's heading; step 5 the title names the source meeting's own time; step 6 the row shows one time",
+       "hash": "f5c5bc3d",
+       "changed": "2027-01-01"
+      },
+      {
+       "id": "UAT-RIT-124",
+       "title": "A meeting goes by its site's clock",
+       "journey": "Journey 9 — The Capture list (issue review 2026-12-21, issue 1)",
+       "persona": "owner",
+       "modules": [
+        "shared/schema/siteClock.ts",
+        "relock.ts",
+        "links.ts",
+        "store/boards.ts",
+        "store/config.ts",
+        "screens/board.ts",
+        "screens/composer.ts",
+        "actions/nextMeeting.ts",
+        "controls/MeetingScheduler/editor.ts"
+       ],
+       "preconditions": "a daily ritual of yours at a site, whose time has passed today on your clock and was not started; you can change the site's time zone",
+       "steps": [
+        "Set the site's time zone to one some hours behind yours, so that the meeting's time has not come there. Save. Open the board.",
+        "Set it to one some hours ahead of yours. Save. Open the board again.",
+        "On the board press ⋮, \"＋ Ad-hoc meeting\", with a zone where it is already tomorrow or still yesterday. Read the date offered, and Cancel.",
+        "Raise an action on one of the meeting's cards and read the \"Next meeting\" due date.",
+        "Take the site's time zone away and save. Open the board."
+       ],
+       "expected": "step 1 today's meeting stands as planned, still to come; step 2 it has passed, and can be started late within its twelve hours there; step 3 the date offered is the site's; step 4 it is the next planned day there; step 5 everything goes by your own clock again. No meeting already held has changed its time at any step",
+       "hash": "6bafe2dd",
+       "changed": "2027-01-01"
       }
      ]
     }
@@ -13305,6 +13360,28 @@
        ],
        "expected": "step 1 the tab says it could not load and to check the connection, with \"Try again\" under it: it is not blank, and no spinner turns for more than about a minute; step 2 it says the same again; step 3 the tab opens without the app being reloaded; step 4 the same in Settings",
        "hash": "0571a69d",
+       "changed": "2027-01-01"
+      },
+      {
+       "id": "UAT-SET-061",
+       "title": "A site's time zone is chosen from a list",
+       "journey": "Journey 11 — Document roles (issue review 2026-12-17)",
+       "persona": "siteadmin",
+       "modules": [
+        "screens/zoneBox.ts",
+        "screens/settings.ts",
+        "shared/schema/siteClock.ts"
+       ],
+       "preconditions": "you are a site admin; your site has no time zone, or an old one typed by hand",
+       "steps": [
+        "Settings → Site cadence. Read the line under the Time zone box.",
+        "Click in the box, type part of a city's name (hob) and pick the zone found.",
+        "Type words that are no zone (EST) and click elsewhere on the page.",
+        "Save now. Leave the tab and come back.",
+        "Empty the box and click elsewhere. Then press Discard."
+       ],
+       "expected": "step 1 with none it says that meetings go by each person's own clock; an old entry that names no zone is quoted, and it says to choose one; step 2 each option shows the time there now, the box takes the zone's name and the line reads \"Now\" and the time there; step 3 the list says no time zone matches, and the box goes back to the zone chosen; step 4 the zone is as saved; step 5 the line says none is chosen and the unsaved bar shows; Discard brings the zone back",
+       "hash": "c3c8468d",
        "changed": "2027-01-01"
       }
      ]

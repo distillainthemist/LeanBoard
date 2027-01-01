@@ -3,7 +3,7 @@
   {
    "id": "home.myday",
    "title": "My day",
-   "rev": "dcdf33d9",
+   "rev": "98555283",
    "callouts": [
     {
      "id": "home.myday.tabs",
@@ -25,7 +25,7 @@
     {
      "id": "home.myday.meeting",
      "title": "A meeting",
-     "text": "Each row is one meeting that you own or take part in today. Its button opens the board."
+     "text": "Each row is a meeting you own or take part in today. A site on another clock shows its own time, with yours under it."
     },
     {
      "id": "home.myday.actions",
@@ -76,7 +76,7 @@
   {
    "id": "home.cadence",
    "title": "Cadence",
-   "rev": "8942902a",
+   "rev": "40c697e6",
    "callouts": [
     {
      "id": "home.cadence.scope",
@@ -96,7 +96,7 @@
     {
      "id": "home.cadence.meeting",
      "title": "A meeting",
-     "text": "Each block is one meeting, at the time it starts. Press it to open its board.",
+     "text": "Each block is one meeting, placed when it starts for you. Press it to open its board.",
      "at": "top"
     },
     {

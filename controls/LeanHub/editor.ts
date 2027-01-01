@@ -842,11 +842,11 @@ export class LeanHubView {
       // occurrence chips, lane-split when they share a start time
       const dayIso = isoLocal(day);
       const todays = instances
-        .filter((i) => i.date === dayIso)
-        .sort((a, b) => (a.time < b.time ? -1 : 1));
+        .filter((i) => i.here.date === dayIso)
+        .sort((a, b) => (a.here.time < b.here.time ? -1 : 1));
       const lanes = new Map<string, HubInstance[]>();
       for (const inst of todays) {
-        const key = inst.time;
+        const key = inst.here.time;
         lanes.set(key, [...(lanes.get(key) ?? []), inst]);
       }
       for (const [time, group] of lanes) {
@@ -863,13 +863,13 @@ export class LeanHubView {
           const accent = inst.barColor !== "" ? inst.barColor : (this.boardColors[inst.boardId] ?? "");
           if (accent !== "") chip.style.borderLeftColor = accent;
           const line1 = el("div", "ltk-lh-chip-title", occurrenceTitle(inst.title, inst.label));
-          const meta: string[] = [inst.time];
+          const meta: string[] = [inst.clock ? `${inst.time} ${inst.clock.site}` : inst.time];
           if (inst.session > 0 && inst.label === "") meta.push("Check-in");
           if (inst.shift !== "") meta.push(inst.shift === "day" ? "Day" : "Night");
           if (inst.crew !== "") meta.push(inst.crew); // the place on shift, by its own name
           if (inst.topic !== "") meta.push(inst.topic);
           chip.append(line1, el("div", "ltk-lh-chip-meta", meta.join(" · ")));
-          chip.title = `${occurrenceTitle(inst.title, inst.label)} — ${meta.join(" · ")}`;
+          chip.title = `${occurrenceTitle(inst.title, inst.label)} — ${[meta[0], ...(inst.clock ? [inst.clock.yours] : []), ...meta.slice(1)].join(" · ")}`;
           chip.addEventListener("click", () => this.cb.onSelectMeeting(inst));
           col.appendChild(chip);
         });
@@ -908,7 +908,7 @@ export class LeanHubView {
     // short list of rows — the week grid stays on Cadence. Category
     // colour rides a border plus the meta TEXT, never colour alone.
     const agenda = el("div", "ltk-lh-agenda");
-    const ordered = [...instances].sort((a, b) => (a.time < b.time ? -1 : 1));
+    const ordered = [...instances].sort((a, b) => (a.here.time < b.here.time ? -1 : 1));
     if (ordered.length === 0) {
       agenda.appendChild(el("div", "ltk-lh-agenda-empty", "Nothing else scheduled today."));
     }
@@ -930,7 +930,12 @@ export class LeanHubView {
       const open = el("button", "ltk-lh-btn ltk-lh-agenda-open", "Open board") as HTMLButtonElement;
       open.type = "button";
       open.addEventListener("click", () => this.cb.onSelectMeeting(inst));
-      row.append(el("span", "ltk-lh-agenda-time", inst.time), main, open);
+      const time = el("span", "ltk-lh-agenda-time", inst.time);
+      if (inst.clock) {
+        time.append(` ${inst.clock.site}`, el("span", "ltk-lh-agenda-yours", inst.clock.yours));
+        agenda.classList.add("ltk-lh-agenda-clocks"); // every row's names stay in line
+      }
+      row.append(time, main, open);
       agenda.appendChild(row);
     }
     left.appendChild(agenda);

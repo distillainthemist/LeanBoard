@@ -39,7 +39,7 @@ afterEach(() => vi.useRealTimers());
 describe("a meeting locks a day after its time", () => {
   const locked = (when: string, now: Date) => {
     vi.useFakeTimers({ now });
-    return effectivelyClosed({ id: "a", status: "open", when });
+    return effectivelyClosed({ id: "a", status: "open", when }, "");
   };
   it("by the clock on the wall where it is held", () => {
     expect(locked("2027-01-04T07:00:00Z", new Date(2027, 0, 5, 6, 59))).toBe(false);

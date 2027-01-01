@@ -1,6 +1,7 @@
 // The REAL hub (screens/hub.ts) over the in-memory Dataverse: what the
 // Actions tab does when the person comes back to it (2026-12-29).
 //   ?n=40       how many of the viewer's own actions
+//   ?zone=Pacific/Auckland   the site's own clock (2027-01-01)
 //   #/actions   the tab to open on
 // `colleague(i, { words, due })` changes a row as someone else would, with
 // nothing told to this window; `someone(table, words, patch)` does it to a
@@ -17,6 +18,7 @@ import { upsertActions } from "../src/store/actions";
 import { newAction } from "../../shared/schema/actions";
 import { setActionViewerProvider } from "../../shared/ui/actionLinkProvider";
 import { saveMeetingBoard } from "../src/store/boards";
+import { saveSiteSettings } from "../src/store/config";
 import { saveDriver } from "../src/store/valueDrivers";
 import { newNode } from "../src/improvement/vdt/model";
 import { seed } from "./prioritiesSeed";
@@ -48,12 +50,14 @@ void (async () => {
     make("Priya's task", day(3), { whoId: "u2", who: "Priya Deol" }),
   ]);
   // a meeting every day at 08:00, and a value driver tree of three
+  const zone = new URLSearchParams(location.search).get("zone") ?? "";
+  if (zone !== "") await saveSiteSettings("Weipa", { timezone: zone, accent: "", rosterPatternsJson: "[]" });
   await saveMeetingBoard(
     "mt-1",
     JSON.stringify({
       cardType: "MeetingScheduler",
       title: "Morning huddle",
-      config: { category: "daily", daysOfWeek: "Mon,Tue,Wed,Thu,Fri,Sat,Sun", timeOfDay: "23:30", daysPrior: 7, columns: "Chair" },
+      config: { category: "daily", daysOfWeek: "Mon,Tue,Wed,Thu,Fri,Sat,Sun", timeOfDay: new URLSearchParams(location.search).get("at") ?? "23:30", daysPrior: 7, columns: "Chair" },
       meeting: { purpose: "Start the day", org: { site: "Weipa", department: "Mining", area: "" }, owner: { whoId: "u1", who: "O'Brien, Ben" }, participants: [{ whoId: "u1", who: "O'Brien, Ben" }] },
     })
   );

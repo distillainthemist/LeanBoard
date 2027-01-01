@@ -3,6 +3,7 @@
 // meeting being looked at. Only on a meeting's board or one of its cards.
 
 import { nextPlannedDay } from "../../../shared/schema/recurrence";
+import { nowAt } from "../../../shared/schema/siteClock";
 import { meetingTime } from "../meetingTime";
 import { getBoard } from "../store/boards";
 import { getInstance } from "../store/instances";
@@ -32,5 +33,5 @@ export async function nextMeeting(): Promise<string> {
   const when = await whenOf(openMeeting(window.location.hash));
   if (when === null) return "";
   const open = when === "" ? NaN : meetingTime(when);
-  return nextPlannedDay(board.occurrenceSettingsRaw, new Date(Math.max(Date.now(), Number.isNaN(open) ? 0 : open)));
+  return nextPlannedDay(board.occurrenceSettingsRaw, new Date(Math.max(nowAt(board.zone).getTime(), Number.isNaN(open) ? 0 : open)));
 }

@@ -4,6 +4,7 @@
 // join, and close-meeting (shared-card SVG archive). Hosted-only; the dev
 // server shows a banner.
 
+import { clockWords, nowAt } from "../../../shared/schema/siteClock";
 import { markGateSnapshots, snapStateWords } from "../improvement/gateSnapshots";
 import { BoardGridView } from "../../../controls/BoardGrid/editor";
 import { isPhoneWindow } from "../phone";
@@ -171,7 +172,7 @@ async function renderBoard(
   const stale = instances.filter(
     (i) =>
       i.status === "open" &&
-      dayPast(i.when) &&
+      dayPast(i.when, board.zone) &&
       i.id !== reopened
   );
   // They close BEHIND the board (2026-12-29; it waited for each, card by
@@ -204,7 +205,7 @@ async function renderBoard(
   // "#/board/<id>/latest" — a shared link resolves to the ritual's most
   // recent meeting here, at open time, so the link never goes stale
   const selectIso =
-    deepLinkIso === LATEST ? latestInstanceIso(instances) : deepLinkIso;
+    deepLinkIso === LATEST ? latestInstanceIso(instances, nowAt(board.zone).getTime()) : deepLinkIso;
   // ---- one meeting at a time (2026-12-29) ----
   // A board read every meeting's cards to show one. It reads the living
   // rows, and a meeting's own when it is opened; what was opened is kept
@@ -849,7 +850,7 @@ async function renderBoard(
     // a friendly date + chips, never "2026-07-31T07:00 — closed"
     // (design review Phase 2.1)
     clear(status);
-    if (!standalone) status.appendChild(document.createTextNode(friendlyWhen(current.when)));
+    if (!standalone) status.appendChild(document.createTextNode(`${friendlyWhen(current.when)}${clockWords(current.when, board.zone, board.site)}`));
     if (current.status === "closed") {
       status.appendChild(statusChip("🔒 Closed — archived snapshots", "neutral"));
     }
@@ -869,7 +870,8 @@ async function renderBoard(
     : {};
   const config = (blob.config ?? {}) as Record<string, unknown>;
   const s = (k: string) => String(config[k] ?? "");
-  const today = startOfDay(new Date());
+  // the day it is where the ritual is held (siteClock.ts)
+  const today = startOfDay(nowAt(board.zone));
   // wizard toggle: participants may adjust a single meeting's board
   const instancesAdjustable = blob.instancesAdjustable === true;
 
@@ -1018,7 +1020,7 @@ async function renderBoard(
     },
     // the explicit + on an uncreated row — no confirmation needed
     onCreate: (inst) => {
-      if (startAt(inst, category, new Date()) === inst.iso) void createAndSelect(`${inst.iso}:00Z`);
+      if (startAt(inst, category, nowAt(board.zone)) === inst.iso) void createAndSelect(`${inst.iso}:00Z`);
       else askToStart(inst); // it changes the day: said first
     },
     onMenu: (inst, action) => {
@@ -1145,12 +1147,13 @@ async function renderBoard(
       askToStart(inst);
     },
   });
+  schedulerView.setZone(board.zone);
   /** No record yet: confirm before creating (accidental taps were a real
    *  source of stray instances in the pilot). The dialog is hosted inside
    *  the scheduler's themed root so the toolkit styles apply, which must
    *  be visible (a hidden pane would swallow the dialog). */
   function askToStart(inst: MeetingInstance): void {
-      const at = startAt(inst, category, new Date());
+      const at = startAt(inst, category, nowAt(board.zone));
       const later = at !== inst.iso;
       if (scheduleHidden) {
         setScheduleHidden(false);
@@ -1261,7 +1264,7 @@ async function renderBoard(
         daysPrior: Number(config.daysPrior ?? 14) + ahead,
       },
       parseExistingMeetings(existingJson),
-      new Date()
+      nowAt(board.zone)
     );
     schedulerView.setInstances(withWords(rows, words, shifts), parseCrews(s("crewList")));
     return rows;

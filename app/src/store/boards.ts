@@ -5,7 +5,7 @@ import { Ben_ltkboardsService as BoardsRows } from "../generated/services/Ben_lt
 import { allWhere, eq, firstWhere, upsertWhere, settle } from "./dv";
 import { memoRead, writing } from "./changes";
 import { BoardManifest, BoardSummary, boardFromRow, parseManifest, serializeManifest } from "./mappers";
-import { allSiteTeams, rosterPatternLibrary } from "./config";
+import { allSiteTeams, rosterPatternLibrary, siteZones } from "./config";
 import { teamMembers } from "./people";
 import { coveredTeams, followSitePatternInBlob, placeOnPattern, storedParticipantCrews, withMemberPlaces, withTeamMembers } from "../../../shared/schema/teamRosters";
 import { parseMeetingInfo } from "../../../shared/schema/meeting";
@@ -14,6 +14,14 @@ import { placed } from "./placed";
 
 // the rows sit at places: read and written through the one door
 const Ben_ltkboardsService = placed(BoardsRows, "boards");
+
+/** A board as every screen gets it: its roster and its site's clock are
+ *  put on here, as it is read. */
+async function asRead(b: BoardSummary): Promise<BoardSummary> {
+  // settings that cannot be read leave it on the person's own clock
+  const [read, zones] = await Promise.all([followingRoster(b), siteZones().catch(() => ({}) as Record<string, string>)]);
+  return { ...read, zone: zones[b.site] ?? "" };
+}
 
 /** A rostered meeting FOLLOWS its site's roster pattern (2026-12-15,
  *  cards proposal piece 1, stage 4a): its stored copy of the pattern,
@@ -111,7 +119,7 @@ export async function listBoards(includeArchived = false): Promise<BoardSummary[
     undefined,
     ["ben_name asc"]
   );
-  return Promise.all(rows.map((r) => followingRoster(boardFromRow(r))));
+  return Promise.all(rows.map((r) => asRead(boardFromRow(r))));
 }
 
 /** One board's columns written, and the answer looked at: a refused
@@ -129,7 +137,7 @@ export async function setBoardArchived(boardGuid: string, archived: boolean): Pr
 export async function getBoard(boardId: string): Promise<BoardSummary | null> {
   // cached 60s; every board write here bumps "boards"
   const row = await memoRead("boards", boardId, () => firstWhere(Ben_ltkboardsService.getAll, eq("ben_boardid", boardId)));
-  return row ? followingRoster(boardFromRow(row)) : null;
+  return row ? asRead(boardFromRow(row)) : null;
 }
 
 /**

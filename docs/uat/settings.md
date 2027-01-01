@@ -720,3 +720,15 @@ steps:
 3. Turn the network on, wait a few seconds and press Try again.
 4. Open Settings. Turn the network off and press a tab of Settings you have not opened. Turn it on and press Try again.
 expected: step 1 the tab says it could not load and to check the connection, with "Try again" under it: it is not blank, and no spinner turns for more than about a minute; step 2 it says the same again; step 3 the tab opens without the app being reloaded; step 4 the same in Settings
+
+### UAT-SET-061 — A site's time zone is chosen from a list
+persona: siteadmin
+modules: screens/zoneBox.ts screens/settings.ts shared/schema/siteClock.ts
+preconditions: you are a site admin; your site has no time zone, or an old one typed by hand
+steps:
+1. Settings → Site cadence. Read the line under the Time zone box.
+2. Click in the box, type part of a city's name (hob) and pick the zone found.
+3. Type words that are no zone (EST) and click elsewhere on the page.
+4. Save now. Leave the tab and come back.
+5. Empty the box and click elsewhere. Then press Discard.
+expected: step 1 with none it says that meetings go by each person's own clock; an old entry that names no zone is quoted, and it says to choose one; step 2 each option shows the time there now, the box takes the zone's name and the line reads "Now" and the time there; step 3 the list says no time zone matches, and the box goes back to the zone chosen; step 4 the zone is as saved; step 5 the line says none is chosen and the unsaved bar shows; Discard brings the zone back

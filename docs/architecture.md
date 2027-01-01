@@ -130,6 +130,17 @@ model section) — the canvas/PCF sections there are historical.
   tile opens the full card editor for that card type. This exists
   because a grid of N live components was unbuildable and unaffordable;
   the snapshot repaints when the card saves.
+- **A site's own clock** (2027-01-01). `ben_ltksitesettings.ben_timezone`
+  (a zone's name, chosen from the browser's list in Site cadence) says by
+  which clock the meetings of that site's rituals are past, to come, late,
+  locked and today's. `shared/schema/siteClock.ts` holds the rule: `nowAt(zone)`
+  is the present with the site's wall clock in its LOCAL fields, which is how
+  the meeting rules build their dates. A board carries its `zone` from the one
+  read (`store/boards.ts`, `siteZones` in `store/config.ts`), never stored on
+  it. Home is on the person's clock: `projectInstances` places a meeting by
+  `here` and keeps `time` and `iso` the site's. Due dates, messages, health
+  checks and metrics are the person's day. No zone, or words that name none:
+  the person's own clock.
 - **Data model (Dataverse):** `ben_ltkboard` (board manifest JSON,
   people, occurrence settings; `ben_boardkind` meeting | project) →
   `ben_ltkboardinstance` (one per meeting occurrence; project boards

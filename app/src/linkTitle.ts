@@ -5,6 +5,8 @@
 // height on every board and reading as chrome. It belongs in the title: what
 // you are looking at, which board it came from, and which occurrence.
 
+import { meetingTime } from "./meetingTime";
+
 /** "27 Jul" — a yyyy-mm-dd day, as a person would write it. */
 export function dayLabel(day: string): string {
   const t = Date.parse(`${day}T00:00:00`);
@@ -12,9 +14,11 @@ export function dayLabel(day: string): string {
   return new Date(t).toLocaleDateString(undefined, { day: "numeric", month: "short" });
 }
 
-/** "Fri 25 Jul, 06:00" — the occurrence a linked card is showing. */
+/** "Fri 25 Jul, 06:00" — the occurrence a linked card is showing, at the
+ *  time it is stored under: its "Z" says nothing (meetingTime.ts), and was
+ *  read as London's until 2027-01-01, so 07:30 stood as 5:30 pm. */
 export function whenLabel(iso: string): string {
-  const t = Date.parse(iso);
+  const t = meetingTime(iso);
   if (!Number.isFinite(t)) return "";
   return new Date(t).toLocaleString(undefined, {
     weekday: "short",

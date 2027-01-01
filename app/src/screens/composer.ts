@@ -198,7 +198,7 @@ export function mountInstanceComposer(
     }
     // a closed (or >24h unswept) meeting is immutable — a bookmarked
     // #/adjust URL must not write an override onto the archived record
-    if (effectivelyClosed(instance)) {
+    if (effectivelyClosed(instance, board.zone)) {
       parent.appendChild(
         el(
           "div",

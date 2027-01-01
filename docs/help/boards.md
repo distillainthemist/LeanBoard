@@ -16,7 +16,7 @@ covers: screens/board.ts controls/MeetingScheduler/editor.ts controls/BoardGrid/
 > toolbar: a name here on a shared button does nothing there.
 
 ### board.meeting.when — The meeting on show
-This is the day and time of the meeting whose cards you see. A lock beside it marks a closed meeting.
+This is the day and time of the meeting whose cards you see, with your own time where the site's clock differs. A lock beside it marks a closed meeting.
 
 ### board.meeting.health — The health check
 The health check scores how well the meeting works. A number on the button is the latest score, out of 5.

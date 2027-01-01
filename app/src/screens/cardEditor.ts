@@ -6,6 +6,7 @@
 // boardId:cardId). Action surfaces (ActionBoard / EscalationViewer) have
 // no document row — the actions table IS their data.
 
+import { clockWords, nowAt } from "../../../shared/schema/siteClock";
 import { cardLabel } from "../../../controls/CardSettings/registry";
 import { cardHelp } from "../cardHelp";
 import { helpName } from "../help/help";
@@ -67,14 +68,14 @@ import { changeStamp, changeVersion, READINGS_TOPIC, whenWritten } from "../stor
  * occurrence. Decorative: any parse failure returns what it has.
  */
 function occurrenceMeta(
-  board: { occurrenceSettingsRaw: string },
+  board: { occurrenceSettingsRaw: string; zone: string; site: string },
   instance: { id: string; when: string; isAdhoc: boolean } | null
 ): string {
   if (!instance || instance.when === "") return "";
   const parts: string[] = [];
   const day = new Date(`${instance.when.slice(0, 10)}T00:00:00`);
   parts.push(
-    `${day.toLocaleDateString(undefined, { weekday: "long", day: "numeric", month: "long" })} · ${instance.when.slice(11, 16)}`
+    `${day.toLocaleDateString(undefined, { weekday: "long", day: "numeric", month: "long" })} · ${instance.when.slice(11, 16)}${clockWords(instance.when, board.zone, board.site)}`
   );
   try {
     const blobRaw = board.occurrenceSettingsRaw;
@@ -88,7 +89,7 @@ function occurrenceMeta(
       parseExistingMeetings(
         JSON.stringify([{ date: instance.when, recordId: instance.id, adhoc: instance.isAdhoc }])
       ),
-      new Date()
+      nowAt(board.zone)
     );
     const mine = rows.find((r) => r.recordId === instance.id);
     if (mine) {
@@ -633,7 +634,7 @@ export function mountCardEditor(
           })
         ).catch(() => undefined);
       }
-      if (instance && effectivelyClosed(instance)) {
+      if (instance && effectivelyClosed(instance, board.zone)) {
         titleRow.appendChild(statusChip("🔒 Closed", "neutral"));
       } else if (!templateRow && lockedCard(slot.settings)) {
         const chip = statusChip("🔒 Read only", "neutral");
@@ -694,7 +695,7 @@ export function mountCardEditor(
     // who else has it open, and what they change (two people on one card).
     // Not for a closed meeting, which nobody can change
     const live =
-      instance && effectivelyClosed(instance)
+      instance && effectivelyClosed(instance, board.zone)
         ? null
         : liveCard({
             key: liveKey(slot.cardType, boardId, cardId, rowGuid),
@@ -746,7 +747,7 @@ export function mountCardEditor(
     // accumulate meeting actions), not when the card disables actions.
     const actionsDisabled =
       ((slot.settings.config ?? {}) as Record<string, unknown>).disableActions === true;
-    const closedNow = instance ? effectivelyClosed(instance) : false;
+    const closedNow = instance ? effectivelyClosed(instance, board.zone) : false;
     // the card's own "Read only" (Common settings; a tick nothing read until
     // 2026-12-31): in a meeting it stands as a closed meeting's card does.
     // Its content is written in the board's setup

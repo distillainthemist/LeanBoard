@@ -3,12 +3,12 @@
   {
    "id": "board.meeting",
    "title": "A meeting's board",
-   "rev": "c7ce5dab",
+   "rev": "38139ad5",
    "callouts": [
     {
      "id": "board.meeting.when",
      "title": "The meeting on show",
-     "text": "This is the day and time of the meeting whose cards you see. A lock beside it marks a closed meeting."
+     "text": "This is the day and time of the meeting whose cards you see, with your own time where the site's clock differs. A lock beside it marks a closed meeting."
     },
     {
      "id": "board.meeting.health",

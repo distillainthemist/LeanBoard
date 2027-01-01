@@ -10,12 +10,15 @@
 import {
   cadenceFromConfig,
   generateInstances,
+  isoLocal,
   MeetingInstance,
   parseDaysOfWeek,
   SchedulerConfig,
   startOfDay,
 } from "../../shared/schema/recurrence";
 import { MeetingInfo, OrgSite, parseMeetingInfo, meetingInOrg } from "../../shared/schema/meeting";
+import { addDays } from "../../shared/schema/id";
+import { Here, hereOf, isZone, yoursWords } from "../../shared/schema/siteClock";
 
 /** One meeting definition on the calendar: a board + its scheduler blob. */
 export interface HubMeeting {
@@ -24,6 +27,9 @@ export interface HubMeeting {
   /** The card's title-strip colour — colours the calendar chip. */
   barColor: string;
   info: MeetingInfo | null;
+  /** Its own site, and that site's zone, "" = none (siteClock.ts). */
+  site: string;
+  zone: string;
   /** Cadence pieces (window-independent); finalDate/daysPrior set per view. */
   cadence: Omit<SchedulerConfig, "finalDate" | "daysPrior">;
 }
@@ -33,6 +39,13 @@ export interface HubInstance extends MeetingInstance {
   boardId: string;
   title: string;
   barColor: string;
+  /** When it is for the PERSON, who sees it there on Home (Ben,
+   *  2027-01-01). `date`, `time` and `iso` stay the site's: they are what
+   *  opens the meeting, and the time it is called by. */
+  here: Here;
+  /** Where the two clocks differ then: whose time `time` is, and the
+   *  person's own in words ("06:00 yours"). Else absent. */
+  clock?: { site: string; yours: string };
 }
 
 export interface ProtectedTime {
@@ -122,7 +135,7 @@ function asStr(v: unknown): string {
   return typeof v === "string" ? v.trim() : "";
 }
 
-/** meetingsJSON: [{boardId, settingsJSON}] — settingsJSON string or object. */
+/** meetingsJSON: [{boardId, settingsJSON, site, zone}] — settingsJSON string or object. */
 /**
  * The group label for an action's source (design review Phase 1.4): the
  * host-supplied label map first; then Personal/Other semantics; then a
@@ -184,6 +197,8 @@ export function parseHubMeetings(raw: string | null | undefined): HubMeeting[] {
       title: asStr(blob.title) !== "" ? asStr(blob.title) : boardId,
       barColor: asStr(theme.titlebar),
       info: parseMeetingInfo(blobRaw),
+      site: asStr(o.site),
+      zone: asStr(o.zone),
       cadence: cadenceFromConfig(config, today),
     });
   }
@@ -201,11 +216,18 @@ export function projectInstances(
 ): HubInstance[] {
   const DAY_MS = 24 * 60 * 60 * 1000;
   const days = Math.max(0, Math.round((to.getTime() - from.getTime()) / DAY_MS));
+  const [first, last] = [isoLocal(from), isoLocal(to)];
   const out: HubInstance[] = [];
   for (const m of meetings) {
-    const cfg: SchedulerConfig = { ...m.cadence, finalDate: to, daysPrior: days };
+    // a site's Monday can be the person's Sunday: a day more each way is
+    // asked for, and what falls outside on THEIR clock is left out
+    const more = isZone(m.zone) ? 1 : 0;
+    const cfg: SchedulerConfig = { ...m.cadence, finalDate: addDays(to, more), daysPrior: days + 2 * more };
     for (const inst of generateInstances(cfg, [], new Date(0))) {
-      out.push({ ...inst, boardId: m.boardId, title: m.title, barColor: m.barColor });
+      const moved = hereOf(inst.iso, m.zone);
+      const here = moved ?? { date: inst.date, time: inst.time };
+      if (here.date < first || here.date > last) continue;
+      out.push({ ...inst, boardId: m.boardId, title: m.title, barColor: m.barColor, here, ...(moved ? { clock: { site: m.site, yours: yoursWords(inst.iso, moved) } } : {}) });
     }
   }
   return out;

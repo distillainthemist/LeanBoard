@@ -5,7 +5,9 @@
 // sweep spares the marked meeting so card navigation can't re-lock it
 // mid-edit. sessionStorage scope means an abandoned tab simply falls
 // back to the sweep on the next visit.
+import { nowAt } from "../../shared/schema/siteClock";
 import { meetingTime } from "./meetingTime";
+import { getBoard } from "./store/boards";
 import { closeInstance, getInstance } from "./store/instances";
 
 const KEY = "leanboard.reopened";
@@ -14,10 +16,10 @@ const KEY = "leanboard.reopened";
  *  import it). */
 const STALE_MS = 24 * 3_600_000;
 
-/** Is a meeting of this time a day past? Its time is the ritual's own
- *  local one (meetingTime.ts). */
-export function dayPast(when: string, now = Date.now()): boolean {
-  return meetingTime(when) < now - STALE_MS;
+/** Is a meeting of this time a day past, on its site's clock? Its time is
+ *  the ritual's own (meetingTime.ts); `zone` is the board's, "" = none. */
+export function dayPast(when: string, zone: string, now = Date.now()): boolean {
+  return meetingTime(when) < nowAt(zone, now).getTime() - STALE_MS;
 }
 
 /**
@@ -32,9 +34,9 @@ export function effectivelyClosed(inst: {
   id: string;
   status: string;
   when: string;
-}): boolean {
+}, zone: string): boolean {
   if (inst.id === reopenedForEditId()) return false;
-  return inst.status === "closed" || dayPast(inst.when);
+  return inst.status === "closed" || dayPast(inst.when, zone);
 }
 
 export function markReopenedForEdit(instanceId: string): void {
@@ -64,11 +66,11 @@ export function relockOnLeave(boardId: string): void {
   sessionStorage.removeItem(KEY);
   void (async () => {
     try {
-      const inst = await getInstance(id);
+      const [inst, board] = await Promise.all([getInstance(id), getBoard(boardId)]);
       if (
         inst &&
         inst.status === "open" &&
-        dayPast(inst.when)
+        dayPast(inst.when, board?.zone ?? "")
       ) {
         await closeInstance(inst);
       }

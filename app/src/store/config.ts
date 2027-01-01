@@ -593,6 +593,17 @@ export interface SiteRosterPattern {
 /** Named roster patterns for every real site, with their full setup.
  *  Cached (60 s, topic "rosters"): every board read asks, since a
  *  rostered meeting follows its site's pattern (2026-12-15). */
+/** Each site's time zone, as Settings holds it (a site without one is left
+ *  out). Whether the words name a zone is siteClock.ts's to say. */
+export async function siteZones(): Promise<Record<string, string>> {
+  const out: Record<string, string> = {};
+  for (const r of await settingsRows()) {
+    const zone = (r.ben_timezone ?? "").trim();
+    if (r.ben_site && r.ben_site !== APP_ROW && zone !== "") out[r.ben_site] = zone;
+  }
+  return out;
+}
+
 export function rosterPatternLibrary(): Promise<Record<string, SiteRosterPattern[]>> {
   return memoRead("rosters", "all", rosterPatternLibraryUncached);
 }

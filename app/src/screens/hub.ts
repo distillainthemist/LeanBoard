@@ -193,7 +193,7 @@ async function fetchHubData(
     meetingsRaw: JSON.stringify(
       ritualsOf(boards)
         .filter((b) => b.occurrenceSettingsRaw.trim() !== "")
-        .map((b) => ({ boardId: b.boardId, settingsJSON: b.occurrenceSettingsRaw }))
+        .map((b) => ({ boardId: b.boardId, settingsJSON: b.occurrenceSettingsRaw, site: b.site, zone: b.zone }))
     ),
     peopleRaw: JSON.stringify(
       // the viewer's SITE is the working circle (Ben, 2026-09-01): its

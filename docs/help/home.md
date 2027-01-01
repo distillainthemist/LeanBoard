@@ -25,7 +25,7 @@ at: right
 This counts the items that wait for you on that tab.
 
 ### home.myday.meeting — A meeting
-Each row is one meeting that you own or take part in today. Its button opens the board.
+Each row is a meeting you own or take part in today. A site on another clock shows its own time, with yours under it.
 
 ### home.myday.actions — {label}
 These are your actions that are late, due today or due this week. An action on hold does not show here.
@@ -49,7 +49,7 @@ Choose a week, a day or Rituals. Rituals lists the rituals in place of the calen
 
 ### home.cadence.meeting — A meeting
 at: top
-Each block is one meeting, at the time it starts. Press it to open its board.
+Each block is one meeting, placed when it starts for you. Press it to open its board.
 
 ### home.cadence.protected — Protected time
 at: left

@@ -5,6 +5,7 @@
 // moment it ships in a client bundle, so the empty-org window is the
 // only thing that makes it safe.
 
+import { zoneBox } from "./zoneBox";
 import { LOCKED_HOVER, PAIRED_NOTE, UNPAIRED_NOTE, poolBox } from "../docs/groupRule";
 import {
   defaultPalette,
@@ -2433,16 +2434,10 @@ async function renderSiteCadence(
 
     // --- site settings ---
     pane.appendChild(sectionTitle("Site settings"));
-    const tz = el("input", "app-input") as HTMLInputElement;
-    tz.placeholder = "e.g. Australia/Brisbane";
-    tz.value = s.timezone;
-    tz.setAttribute("list", "app-tz-list");
-    tz.disabled = !canEdit;
-    ensureTzDatalist();
-    tz.addEventListener("input", () => ctx.markDirty());
+    const tz = zoneBox(s.timezone, canEdit, () => ctx.markDirty());
     const accentGroup = accentToggle(s.accent, () => ctx.markDirty());
     pane.append(
-      field("Time zone", tz, "IANA zone \u2014 sets how occurrence times display"),
+      field("Time zone", tz.el),
       field("Accent colour", accentGroup.el, "Overrides the app accent for this site")
     );
 
@@ -2708,7 +2703,7 @@ async function renderSiteCadence(
     if (canEdit) {
       ctx.registerSave(async () => {
         await saveSiteSettings(currentSite, {
-          timezone: tz.value.trim(),
+          timezone: tz.value(),
           accent: accentGroup.value(),
           rosterPatternsJson: JSON.stringify(
             patterns
@@ -2803,20 +2798,6 @@ export function adder(placeholder: string, onAdd: (v: string) => void): HTMLElem
   });
   r.append(input, b);
   return r;
-}
-
-function ensureTzDatalist(): void {
-  if (document.getElementById("app-tz-list")) return;
-  const dl = document.createElement("datalist");
-  dl.id = "app-tz-list";
-  const zones =
-    typeof Intl.supportedValuesOf === "function" ? Intl.supportedValuesOf("timeZone") : [];
-  for (const z of zones) {
-    const o = document.createElement("option");
-    o.value = z;
-    dl.appendChild(o);
-  }
-  document.body.appendChild(dl);
 }
 
 // ---- Branding (super admins) ----

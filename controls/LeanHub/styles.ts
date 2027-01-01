@@ -257,6 +257,8 @@ export const LEANHUB_CSS = `
   font-variant-numeric: tabular-nums; font-weight: 700; font-size: 14px;
   flex: 0 0 auto; width: 48px;
 }
+.ltk-lh-agenda-clocks .ltk-lh-agenda-time { width: 116px; }
+.ltk-lh-agenda-yours { display: block; font-weight: 400; font-size: 12px; color: var(--ltk-muted); }
 .ltk-lh-agenda-main { flex: 1; min-width: 0; }
 .ltk-lh-agenda-name { font-size: 14px; font-weight: 600; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .ltk-lh-agenda-meta { font-size: 12px; color: var(--ltk-muted); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }

@@ -10,7 +10,7 @@ import { copyText } from "../../shared/ui/clipboard";
 import { clear, el, ensureStylesheet } from "../../shared/ui/dom";
 import { helpName } from "../../shared/ui/helpName";
 import { parsePrompts, Prompts, renderGhost, renderTitleBar } from "../../shared/ui/chrome";
-import { todayIso } from "../../shared/schema/id";
+import { todayAt } from "../../shared/schema/siteClock";
 import { MeetingInfo } from "../../shared/schema/meeting";
 import { MeetingColumn, MeetingInstance } from "./types";
 import { MEETING_CSS } from "./styles";
@@ -73,6 +73,7 @@ export class MeetingSchedulerView {
   /** The host draws the pane's menu itself (the app's board: its ⋮ is a
    *  button of the board's own toolbar, Ben, 2026-12-24). */
   private hostMenu = false;
+  private zone = "";
   /** Whether the selected meeting may diverge from its ritual layout. */
   private canAdjustLayout = false;
 
@@ -139,6 +140,11 @@ export class MeetingSchedulerView {
   /** The host has a menu of its own for the pane's operations, so the
    *  title row draws no ⋮ (Ben, 2026-12-24: "move the overall kebab up as
    *  a button"). It asks `canAddAdhoc` and calls `startAdhoc`. */
+  /** The zone of the ritual's site, "" = none: whose day "today" is. */
+  setZone(zone: string): void {
+    this.zone = zone;
+  }
+
   setHostMenu(on: boolean): void {
     if (on === this.hostMenu) return;
     this.hostMenu = on;
@@ -244,7 +250,7 @@ export class MeetingSchedulerView {
     wrap.appendChild(el("span", "ltk-ms-adhoclabel", "Ad-hoc meeting"));
     const date = el("input", "ltk-ms-adhocfield") as HTMLInputElement;
     date.type = "date";
-    date.value = todayIso();
+    date.value = todayAt(this.zone);
     const time = el("input", "ltk-ms-adhocfield") as HTMLInputElement;
     time.type = "time";
     time.value = "09:00";
@@ -455,7 +461,7 @@ export class MeetingSchedulerView {
       body.appendChild(strip);
     }
 
-    const today = todayIso();
+    const today = todayAt(this.zone);
     const visible = this.visibleInstances();
     const list = el("div", "ltk-ms-list");
     for (const inst of visible) {

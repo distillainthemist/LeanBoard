@@ -28,6 +28,10 @@ export interface BoardSummary {
    *  from the blob's meeting.processNodeId on save. */
   processNodeId: string;
   isArchived: boolean;
+  /** The zone of the ritual's own site, "" = none: what its meetings'
+   *  clock is (shared/schema/siteClock.ts). Put on by the one read path
+   *  (store/boards.ts), never stored. */
+  zone: string;
   occurrenceSettingsRaw: string;
   manifestRaw: string;
   peopleRaw: string;
@@ -47,6 +51,7 @@ export function boardFromRow(row: Ben_ltkboards): BoardSummary {
     isTemplate: row.ben_istemplate === true,
     processNodeId: row.ben_processnodeid ?? "",
     isArchived: row.ben_isarchived === true,
+    zone: "",
     occurrenceSettingsRaw: row.ben_occurrencesettings ?? "",
     manifestRaw: row.ben_manifestjson ?? "",
     peopleRaw: row.ben_peoplejson ?? "",

@@ -509,7 +509,12 @@ workflow (the asset is replaced) and import again.
   ritual with check-ins keeps its planned times). A meeting's stored time
   is LOCAL with a "Z" on it: compare it with now through `meetingTime`,
   never `Date.parse`; day or night is `shiftAt`, never an hour written
-  here (2026-12-31). A person's actions are found by rows of `ben_ltkactionperson`
+  here (2026-12-31).
+  NOW, for a meeting, is its SITE'S (Ben, 2027-01-01): `nowAt(board.zone)`
+  (`shared/schema/siteClock.ts`), never `new Date()`. Home alone places a
+  meeting by the person's clock (`inst.here`), and a meeting's time shown
+  to somebody on another clock has theirs beside it. What is not a meeting
+  (due dates, messages, health checks, metrics) keeps the person's today. A person's actions are found by rows of `ben_ltkactionperson`
   (`rowsOfPerson`); the action's JSON is the truth, and only
   `upsertActions` changes who is on an action: a second place that did
   would leave the rows behind until the weekly check. `actionsForViewer`
