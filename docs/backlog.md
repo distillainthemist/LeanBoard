@@ -163,6 +163,13 @@ one once started; any other day, the closest meeting THAT HAS BEEN STARTED.
 Decision 1, put to him 2027-01-02: may the closest be one nobody has started?
 DECIDED (Ben, 2027-01-02: "Only started meetings, go ahead and build it").
 Taken as given: an action's link never asks to start a meeting.
+BUILT 2027-01-02 (`store/openingMeeting.ts`, UAT-RIT-125). Two things settled
+while building: between a shift's meeting and one started ahead for the next,
+the nearer opens; a daily meeting nobody started is offered for its twelve
+hours (`lateFor`), then the closest one held opens. FOUND and mended with it:
+a meeting older than the schedule's days (14 unless set) had no row, so its
+board opened on nothing; a quarterly board was empty from two weeks after its
+meeting.
 
 What changes with decision 1 as proposed, all by the ritual's own site:
 today's meeting and the days ahead (`board.ts`), past or still to start and

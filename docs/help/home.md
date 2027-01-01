@@ -62,7 +62,7 @@ Each row is one ritual. Press its name to open its board.
 
 ### home.cadence.ritual.link — {label}
 at: right
-Press this to copy a link to the ritual's latest meeting. You can then send it to someone.
+Press this to copy a link to the ritual. It opens that day's meeting, or the closest one that was started.
 
 ## home.actions — Actions
 covers: controls/LeanHub/editor.ts plan/planView.ts plan/model.ts

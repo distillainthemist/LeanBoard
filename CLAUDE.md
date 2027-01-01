@@ -510,6 +510,11 @@ workflow (the asset is replaced) and import again.
   is LOCAL with a "Z" on it: compare it with now through `meetingTime`,
   never `Date.parse`; day or night is `shiftAt`, never an hour written
   here (2026-12-31).
+  WHICH meeting a board opens on when nothing named one is `openingMeeting`
+  (`store/openingMeeting.ts`; Ben, 2027-01-02) and nowhere else: the day's
+  (by shift, the shift it is), else the closest that was STARTED. A door
+  that only shows links to `STARTED`, not `LATEST`, and asks nobody to
+  start a meeting.
   NOW, for a meeting, is its SITE'S (Ben, 2027-01-01): `nowAt(board.zone)`
   (`shared/schema/siteClock.ts`), never `new Date()`. Home alone places a
   meeting by the person's clock (`inst.here`), and a meeting's time shown

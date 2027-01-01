@@ -23,7 +23,7 @@ import { helpName } from "../../shared/ui/helpName";
 import { frameKey, setFrameContentWidth } from "./embedFrames";
 import { embedReload } from "./embedReload";
 import { cardLabel } from "../../controls/CardSettings/registry";
-import { boardHash } from "./links";
+import { boardHash, STARTED } from "./links";
 import { dayLabel, linkTitle, whenLabel } from "./linkTitle";
 import { loadLinkTarget } from "./store/linkCard";
 import { saver } from "./saver";
@@ -1910,7 +1910,7 @@ const REGISTRY: Record<string, CardMounter> = {
         // leave the overlay stranded over another screen.
         if (showSource && opts.designTime !== true) {
           const jump = helpName("card.linked.open", el("a", "app-linkcard-jump", "Open ↗") as HTMLAnchorElement);
-          jump.href = boardHash(srcBoardId, target.instanceWhen);
+          jump.href = boardHash(srcBoardId, target.instanceWhen || STARTED); // to look, not to start one
           jump.title = `Open ${target.boardName}${
             target.instanceWhen !== "" ? ` — ${whenLabel(target.instanceWhen)}` : ""
           }`;

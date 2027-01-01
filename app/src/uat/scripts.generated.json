@@ -1,5 +1,5 @@
 {
- "generatedAt": "2027-01-01",
+ "generatedAt": "2027-01-02",
  "releases": [
   {
    "tag": "v0.121.0",
@@ -7212,6 +7212,7 @@
        "modules": [
         "links.ts",
         "meetingTime.ts",
+        "store/openingMeeting.ts",
         "relock.ts",
         "screens/board.ts"
        ],
@@ -7222,8 +7223,8 @@
         "In the schedule choose yesterday's meeting and open one of its cards."
        ],
        "expected": "steps 1 and 2 the board opens on today's meeting; step 3 yesterday's row reads Locked and the card cannot be changed, as its time was more than 24 hours ago",
-       "hash": "b096d4fb",
-       "changed": "2026-12-31"
+       "hash": "274348ed",
+       "changed": "2027-01-02"
       },
       {
        "id": "UAT-RIT-095",
@@ -7693,6 +7694,30 @@
        "expected": "step 1 today's meeting stands as planned, still to come; step 2 it has passed, and can be started late within its twelve hours there; step 3 the date offered is the site's; step 4 it is the next planned day there; step 5 everything goes by your own clock again. No meeting already held has changed its time at any step",
        "hash": "6bafe2dd",
        "changed": "2027-01-01"
+      },
+      {
+       "id": "UAT-RIT-125",
+       "title": "A board opens on the day's meeting, or the closest one started",
+       "journey": "Journey 9 — The Capture list (issue review 2026-12-21, issue 1)",
+       "persona": "owner",
+       "modules": [
+        "store/openingMeeting.ts",
+        "links.ts",
+        "screens/board.ts",
+        "actions/actionLink.ts",
+        "cardRegistry.ts"
+       ],
+       "preconditions": "a daily ritual of yours with today's meeting not started; a weekly ritual of yours with its last meeting held, whose next one is now nearer than the last; a monthly or quarterly ritual last held more than two weeks ago; an action raised on a card of the daily ritual",
+       "steps": [
+        "Before the daily ritual's time, press Open on it in Settings → Rituals. Press \"Create record\", go Home, and press Open again.",
+        "Press Open on the weekly ritual.",
+        "In its schedule press Start on the next meeting. Go Home and press Open again.",
+        "Press Open on the monthly or quarterly ritual.",
+        "On a day whose daily meeting nobody has started, open the action's own link."
+       ],
+       "expected": "step 1 you are asked \"Start this meeting?\" for today's; the second time the board opens on today's meeting, though its time has not come; step 2 the last meeting held opens and nothing is asked; step 3 the next meeting opens; step 4 its last meeting opens, however long ago it was, and not an empty board; step 5 the action opens over the last meeting held and nobody is asked to start one",
+       "hash": "3f4f90de",
+       "changed": "2027-01-02"
       }
      ]
     }

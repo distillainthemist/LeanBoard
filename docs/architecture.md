@@ -879,7 +879,7 @@ initiative health check (`healthQuestions`, `__health`) was removed.
   hub and is HELD (`launchHolder`); the hub's mount takes it, once,
   and hands it to `openLinkedAction`, which reads the action
   (`actionsByIds`, so confidentiality is the store's rule), goes to
-  the action's home (`homeHashOf`: its board at the latest meeting,
+  the action's home (`homeHashOf`: its board at the meeting `openingMeeting` gives, never one to start,
   `#/priorities`, else it stays on the hub) and opens it with
   `openActionEditor`, the dialog every card uses. The link carries the
   id ALONE: the home is read from the action, so a link survives a

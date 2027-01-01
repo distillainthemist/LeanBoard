@@ -1199,7 +1199,7 @@ expected: step 1 the new words are kept; step 2 the two actions are cancelled; s
 
 ### UAT-RIT-094 — A ritual's link opens today's meeting, and yesterday's is locked
 persona: participant
-modules: links.ts meetingTime.ts relock.ts screens/board.ts
+modules: links.ts meetingTime.ts store/openingMeeting.ts relock.ts screens/board.ts
 preconditions: a daily ritual with a recorded meeting yesterday and one today whose time passed less than an hour ago; do it in the morning
 steps:
 1. Copy the ritual's link from the board's ⋮, close the player and open the link.
@@ -1436,3 +1436,15 @@ steps:
 4. Raise an action on one of the meeting's cards and read the "Next meeting" due date.
 5. Take the site's time zone away and save. Open the board.
 expected: step 1 today's meeting stands as planned, still to come; step 2 it has passed, and can be started late within its twelve hours there; step 3 the date offered is the site's; step 4 it is the next planned day there; step 5 everything goes by your own clock again. No meeting already held has changed its time at any step
+
+### UAT-RIT-125 — A board opens on the day's meeting, or the closest one started
+persona: owner
+modules: store/openingMeeting.ts links.ts screens/board.ts actions/actionLink.ts cardRegistry.ts
+preconditions: a daily ritual of yours with today's meeting not started; a weekly ritual of yours with its last meeting held, whose next one is now nearer than the last; a monthly or quarterly ritual last held more than two weeks ago; an action raised on a card of the daily ritual
+steps:
+1. Before the daily ritual's time, press Open on it in Settings → Rituals. Press "Create record", go Home, and press Open again.
+2. Press Open on the weekly ritual.
+3. In its schedule press Start on the next meeting. Go Home and press Open again.
+4. Press Open on the monthly or quarterly ritual.
+5. On a day whose daily meeting nobody has started, open the action's own link.
+expected: step 1 you are asked "Start this meeting?" for today's; the second time the board opens on today's meeting, though its time has not come; step 2 the last meeting held opens and nothing is asked; step 3 the next meeting opens; step 4 its last meeting opens, however long ago it was, and not an empty board; step 5 the action opens over the last meeting held and nobody is asked to start one

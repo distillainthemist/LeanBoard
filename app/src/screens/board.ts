@@ -16,7 +16,6 @@ import {
   MeetingInstance,
   parseColumns as parseMeetingColumns,
   parseCrews,
-  parseExistingMeetings,
   shiftsOfSettings,
   startAt,
   startOfDay,
@@ -32,7 +31,8 @@ import { helpShapes } from "../help/dot";
 import BOARD_SHAPES from "../help/shapes/board.generated.json";
 import IMP_SHAPES from "../help/shapes/imp.generated.json";
 import { statusChip } from "../../../shared/ui/format";
-import { boardUrl, LATEST, latestInstanceIso } from "../links";
+import { boardUrl, LATEST, STARTED } from "../links";
+import { existingOf, openingMeeting } from "../store/openingMeeting";
 import { bootFail, routeAgain, showLoading } from "../loading";
 import { appTheme } from "../cardHost";
 import { currentViewer, detectHost } from "../runtime";
@@ -202,10 +202,13 @@ async function renderBoard(
     }
     return run;
   };
-  // "#/board/<id>/latest" — a shared link resolves to the ritual's most
-  // recent meeting here, at open time, so the link never goes stale
+  // "#/board/<id>/latest" — a shared link names no meeting: which one it
+  // is, is settled here, at open time (`openingMeeting`), so the link
+  // never goes stale. STARTED is the same, and asks nobody to start one
   const selectIso =
-    deepLinkIso === LATEST ? latestInstanceIso(instances, nowAt(board.zone).getTime()) : deepLinkIso;
+    deepLinkIso === LATEST || deepLinkIso === STARTED
+      ? openingMeeting(instances, board.occurrenceSettingsRaw, nowAt(board.zone), deepLinkIso === LATEST && board.kind === "meeting" && !board.isTemplate)
+      : deepLinkIso;
   // ---- one meeting at a time (2026-12-29) ----
   // A board read every meeting's cards to show one. It reads the living
   // rows, and a meeting's own when it is opened; what was opened is kept
@@ -1197,7 +1200,7 @@ async function renderBoard(
   // (Ben, at test 4 of the 2026-12-24 round), where an initiative's
   // board has its own. It holds what the pane's title row held, and
   // "Edit meeting" for whoever may change the ritual. The link it copies
-  // is the ritual's: it opens the meeting at its latest occurrence.
+  // is the ritual's: `openingMeeting` says which meeting it opens.
   if (board.kind === "meeting" && !board.isTemplate) {
     schedulerView.setHostMenu(true);
     const more = helpName("board.meeting.more", el("button", "app-btn app-cp-more", "⋮") as HTMLButtonElement);
@@ -1245,15 +1248,6 @@ async function renderBoard(
   }
 
   const refreshScheduler = () => {
-    const existingJson = JSON.stringify(
-      instances.map((i) => ({
-        date: i.when,
-        recordId: i.id,
-        planned: i.planned ?? "",
-        adhoc: i.isAdhoc,
-        closed: i.status === "closed",
-      }))
-    );
     // the window runs [today − daysPrior, today + daysAhead]: the engine
     // counts daysPrior back from finalDate, so the span widens by ahead
     const ahead = Math.max(0, Math.round(Number(config.daysAhead ?? 0)) || 0);
@@ -1263,7 +1257,7 @@ async function renderBoard(
         finalDate: addDays(today, ahead),
         daysPrior: Number(config.daysPrior ?? 14) + ahead,
       },
-      parseExistingMeetings(existingJson),
+      existingOf(instances),
       nowAt(board.zone)
     );
     schedulerView.setInstances(withWords(rows, words, shifts), parseCrews(s("crewList")));
@@ -1409,10 +1403,15 @@ async function renderBoard(
   refreshScheduler();
   if (selectIso !== "") {
     schedulerView.selectByIso(selectIso.split("~")[0], linked?.id ?? "");
-    // a meeting older than the schedule window has no row to select — show
-    // the schedule rather than leaving the viewer on an empty board
-    // (one being read is on its way)
-    if (!current && wantedId === "") setScheduleHidden(false);
+    // a meeting older than the schedule's days has no row to select: it is
+    // opened all the same (2027-01-02; a quarterly ritual's board stood
+    // empty from two weeks after its meeting). With none to open, show
+    // the schedule rather than an empty board (one being read is on its way)
+    if (!current && wantedId === "") {
+      if (linked && opened.has(linked.id)) showMeeting(linked.id);
+      else if (linked) void openMeeting(linked.id, () => showMeeting(linked.id));
+      else setScheduleHidden(false);
+    }
   }
   applyLiveMode(); // covers the no-instance-selected case
   clock.drawn();

@@ -633,7 +633,7 @@ export class LeanHubView {
   private copyLinkButton(link: string, row: HTMLElement): HTMLElement {
     const btn = helpName("home.cadence.ritual.link", el("button", "ltk-lh-boardlink", "Copy link") as HTMLButtonElement);
     btn.type = "button";
-    btn.title = "Copy a link that opens the latest meeting";
+    btn.title = "Copy a link to this ritual";
     btn.addEventListener("click", () => {
       void copyText(link).then((ok) => {
         if (!ok) {

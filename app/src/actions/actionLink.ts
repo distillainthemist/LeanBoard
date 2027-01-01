@@ -21,14 +21,15 @@
 // weigh on (the first build of this did, and broke the chunk ceiling).
 
 import { homeBoardOf, PRIORITY_KEY_PREFIX } from "../../../shared/schema/actionLinks";
-import { boardHash } from "../links";
+import { boardHash, STARTED } from "../links";
 
-/** Where an action lives, as a route: its board at the latest meeting,
- *  the Priorities tab for an action on a priority, else the hub (a
+/** Where an action lives, as a route: its board at the meeting
+ *  `openingMeeting` gives (never one to start: the action's dialog opens
+ *  over it), the Priorities tab for an action on a priority, else the hub (a
  *  personal action, and the legacy keys that name no board). Pure. */
 export function homeHashOf(instanceId: string): string {
   const board = homeBoardOf(instanceId);
-  if (board !== "") return boardHash(board);
+  if (board !== "") return boardHash(board, STARTED);
   return instanceId.startsWith(PRIORITY_KEY_PREFIX) ? "#/priorities" : "#/";
 }
 

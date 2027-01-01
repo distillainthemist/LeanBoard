@@ -35,7 +35,7 @@ Each card is one ritual, with its site, its timing and its owner. The colour sho
 
 ### set.rituals.card.copy — {label}
 at: bottom
-Press this to copy a link that opens the latest meeting. It works in a message or a calendar invite.
+Press this to copy a link to the ritual. It opens that day's meeting, or the closest one that was started.
 
 ### set.rituals.card.replicate — {label}
 at: bottom

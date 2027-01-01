@@ -15,7 +15,7 @@ import { hoursShown, parseHubMeetings, projectInstances } from "../../../control
 import { clockWords, hereOf, isZone, momentOf, nowAt, todayAt, yoursWords } from "../../../shared/schema/siteClock";
 import { isoLocal } from "../../../shared/schema/recurrence";
 import { whenLabel } from "../linkTitle";
-import { latestInstanceIso } from "../links";
+import { openingMeeting } from "../store/openingMeeting";
 import { dayPast, effectivelyClosed } from "../relock";
 import { zoneLine, zonesFor } from "../screens/zoneBox";
 
@@ -71,10 +71,14 @@ describe("a meeting goes by its site's clock", () => {
     expect(dayPast("2027-01-01T07:00:00Z", HOBART, at("2027-01-01T20:01:00Z"))).toBe(true);
     expect(dayPast("2027-01-01T07:00:00Z", BRISBANE, at("2027-01-01T20:01:00Z"))).toBe(false);
   });
-  it("is the latest from its time there", () => {
-    const held = [{ when: "2027-01-01T07:00:00Z" }, { when: "2027-01-02T07:00:00Z" }];
-    expect(latestInstanceIso(held, nowAt(HOBART, at("2027-01-01T20:01:00Z")).getTime())).toBe("2027-01-02T07:00");
-    expect(latestInstanceIso(held, nowAt(BRISBANE, at("2027-01-01T20:01:00Z")).getTime())).toBe("2027-01-01T07:00");
+  it("is the one a board opens on through its day there", () => {
+    const held = [
+      { id: "fri", when: "2027-01-01T07:00:00Z", isAdhoc: false },
+      { id: "sat", when: "2027-01-02T07:00:00Z", isAdhoc: false },
+    ];
+    // 13:30Z on the 1st: half past midnight in Hobart, 23:30 in Brisbane
+    expect(openingMeeting(held, "", nowAt(HOBART, at("2027-01-01T13:30:00Z")), true)).toBe("2027-01-02T07:00~sat");
+    expect(openingMeeting(held, "", nowAt(BRISBANE, at("2027-01-01T13:30:00Z")), true)).toBe("2027-01-01T07:00~fri");
   });
   it("closed in the record is closed on any clock", () => {
     vi.stubGlobal("sessionStorage", { getItem: () => null });

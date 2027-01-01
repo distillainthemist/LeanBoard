@@ -76,7 +76,7 @@
   {
    "id": "home.cadence",
    "title": "Cadence",
-   "rev": "40c697e6",
+   "rev": "23490c60",
    "callouts": [
     {
      "id": "home.cadence.scope",
@@ -113,7 +113,7 @@
     {
      "id": "home.cadence.ritual.link",
      "title": "{label}",
-     "text": "Press this to copy a link to the ritual's latest meeting. You can then send it to someone.",
+     "text": "Press this to copy a link to the ritual. It opens that day's meeting, or the closest one that was started.",
      "at": "right"
     }
    ]

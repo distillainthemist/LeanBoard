@@ -1,6 +1,6 @@
 // Shareable deep links. A ritual's link points at the "latest" token
 // rather than a fixed occurrence, so a URL pasted into Teams or an email
-// keeps opening the ritual's most recent meeting instead of going stale.
+// keeps opening the ritual's meeting of the day instead of going stale.
 //
 // Inside Power Apps the address bar shows the storage-proxy URL of the
 // iframe the app runs in — it carries a per-publish token, so it dies at
@@ -9,7 +9,6 @@
 // the ritual travels as a launch parameter the host hands back through
 // the SDK context (queryParams).
 
-import { meetingTime } from "./meetingTime";
 
 /** What a shareable player URL needs, plus the launch parameters the
  *  player passed in. Pushed in by runtime.ts once the host answers —
@@ -35,6 +34,10 @@ export function setAppHost(info: AppHost | null): void {
 
 /** Route token in place of an occurrence iso: resolve when the board opens. */
 export const LATEST = "latest";
+/** The same for a door that only shows (an action's link, a linked card's
+ *  source): a meeting somebody has started, and nobody is asked to start
+ *  one (`store/openingMeeting.ts`). */
+export const STARTED = "started";
 
 /** Player query parameter naming the ritual to open on launch. */
 export const LAUNCH_PARAM = "ritual";
@@ -518,37 +521,6 @@ function targetFor(param: (name: string) => string): string {
   }
   const boardId = param(LAUNCH_PARAM);
   return boardId === "" ? "" : boardHash(boardId, param(AT_PARAM));
-}
-
-/**
- * The occurrence a "latest" link lands on: the most recent record at or
- * before now, otherwise the next one ahead (a ritual whose first meeting
- * is still to come). "" when the ritual has no records at all — the board
- * then opens with the schedule showing, which is the only way to start one.
- */
-export function latestInstanceIso(
-  instances: { when: string }[],
-  now: number = Date.now()
-): string {
-  let past = Number.NEGATIVE_INFINITY;
-  let future = Number.POSITIVE_INFINITY;
-  let pick = "";
-  let ahead = "";
-  for (const inst of instances) {
-    const t = meetingTime(inst.when);
-    if (Number.isNaN(t)) continue;
-    if (t <= now) {
-      if (t > past) {
-        past = t;
-        pick = inst.when;
-      }
-    } else if (t < future) {
-      future = t;
-      ahead = inst.when;
-    }
-  }
-  const when = pick !== "" ? pick : ahead;
-  return when === "" ? "" : when.slice(0, 16);
 }
 
 // ---- a link read from a scanned QR code (field-interface plan, stage 7) --

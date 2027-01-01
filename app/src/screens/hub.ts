@@ -582,7 +582,7 @@ export function mountHub(parent: HTMLElement): () => void {
         },
         "Rituals"
       );
-      // each ritual carries a shareable link to its latest meeting
+      // each ritual carries a shareable link (openingMeeting says which meeting opens)
       view.setBoardLink((boardId) => boardUrl(boardId));
       // ritual-category colours code the calendar chips + directory rows
       view.setBoardColors(

@@ -30,7 +30,7 @@
   {
    "id": "set.rituals",
    "title": "Rituals",
-   "rev": "fbcf1e2d",
+   "rev": "b02089ac",
    "callouts": [
     {
      "id": "set.rituals.archived",
@@ -45,7 +45,7 @@
     {
      "id": "set.rituals.card.copy",
      "title": "{label}",
-     "text": "Press this to copy a link that opens the latest meeting. It works in a message or a calendar invite.",
+     "text": "Press this to copy a link to the ritual. It opens that day's meeting, or the closest one that was started.",
      "at": "bottom"
     },
     {

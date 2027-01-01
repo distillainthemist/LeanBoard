@@ -3347,7 +3347,7 @@ async function renderBoardsAdmin(body: HTMLElement, me: RosterPerson): Promise<v
       actions.appendChild(open);
       // the same link, for pasting into a channel or a calendar invite
       const copy = el("button", "app-btn", "Copy link") as HTMLButtonElement;
-      copy.title = "Copy a link that opens the latest meeting";
+      copy.title = "Copy a link to this ritual";
       copy.addEventListener("click", () => {
         const link = boardUrl(b.boardId);
         void copyText(link).then((ok) => {
