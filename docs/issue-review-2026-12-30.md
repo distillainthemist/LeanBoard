@@ -10,7 +10,7 @@ Reviewed 2027-01-01. Four issues, exported from production at v0.118.0
 |----|-------|------|----------------|----------|--------|
 | fd0d3ee7-0304-f211-b017-7c1e528a7790 | Actions tab: "Awaiting your endorsement" for an administrator | Design gap | Fix | Build (Ben, 2027-01-01: "Yes, approve the three fixes as listed") | Planned |
 | 3e4c96c2-0304-f211-b017-7c1e528a7790 | Cadence, Rituals view lists initiative boards | Defect | Fix | Build (Ben, 2027-01-01: "Yes, approve the three fixes as listed") | Planned |
-| 298e21ff-ff03-f211-b017-7c1e528a7790 | Advanced winning conditions: interval, and numbers with targets | Enhancement, two parts | Design, two decisions | | |
+| 298e21ff-ff03-f211-b017-7c1e528a7790 | Advanced winning conditions: interval, and numbers with targets | Enhancement, two parts | Design | Interval: build, option 1 (Ben, 2027-01-01). Numbers: to decide | Planned in part |
 | 31be5d78-de03-f211-b017-7ced8da2c4f3 | Bulk change cannot clear MOS area | Design gap | Design | Build, option 1 (Ben, 2027-01-01) | Planned |
 | F (not in the export) | Blank screen, or a spinner that never ends, until a reload | Defect | Fix | Build (Ben, 2027-01-01: "Yes, approve the three fixes as listed") | Planned |
 
@@ -68,3 +68,11 @@ Reviewed 2027-01-01. Four issues, exported from production at v0.118.0
 - **Out of scope:** an undo; Edit properties, which keeps "None".
 - **Data / schema impact:** none.
 - **Test cases:** the reported scenario (filter, MOS area, Clear, reason, Preview, run); a property picked and no value chosen keeps Preview grey; tags cleared whole; a required property.
+
+### [298e21ff-ff03-f211-b017-7c1e528a7790] Advanced winning conditions, first part: the interval
+- **Options offered:** (1) one interval for the card; (2) follow the ritual's own rhythm, no setting; (3) an interval for each row; (4) do nothing, use the regular card.
+- **Decided:** option 1. Ben, 2027-01-01: "Option 1". The recommendation.
+- **Change:** a card setting: every day (as now), weekdays only, weekly. Locked to every day, saying why, while any row follows a roster or has day and night marks. Weekly: seven weeks headed by Monday's date, opening on the meeting's week, all seven markable; one set of capture fields a week; "Hide fields" shows as many more weeks as fit. Weekly entries are kept under keys of their own, so a daily mark never reads as a week's; a card switched in use hides the other interval's marks and keeps them.
+- **Out of scope:** monthly; an interval for each row.
+- **Data / schema impact:** none: the dated series as it is.
+- **Test cases:** the reported scenario (a weekly site board, rows with no roster, weekly marks across seven weeks); a roster row locks it; switching a card in use and back; weekdays skip the weekend; an existing card unchanged.
