@@ -120,10 +120,26 @@ NOTHING BUILT. What the code says (read 2027-01-01):
   actions overdue, messages, health checks, metrics. Those are the
   person's day, not a meeting's.
 
-To put to Ben: whether only meetings follow the site's clock (proposed) or
-due dates too; and whether a time says whose it is ("07:00 Brisbane") to
-someone in another zone. Taken as given: a site with no zone set works as
-today, by the viewer's clock.
+THE WALK (begun 2027-01-01, one decision a message):
+
+| # | Decision for Ben | State |
+|---|---|---|
+| 1 | What follows the site's clock: meetings only, a ritual's whole board, or due dates everywhere. Proposed: meetings only | put to Ben 2027-01-01 |
+| 2 | How another site's meeting time shows to someone in another zone: named, converted, or as now | |
+| 3 | Home, which shows several sites at once: whose "today" | |
+
+What changes with decision 1 as proposed, all by the ritual's own site:
+today's meeting and the days ahead (`board.ts`), past or still to start and
+how long one not started is kept (`generateInstances`), the 24-hour lock
+(`relock.ts`), the meeting a link opens (`links.ts`), "Next meeting" as a
+due date (`nextMeeting.ts`), the scheduler's "today", and the time WRITTEN
+on a weekly meeting started late (`startAt`, which stamps the viewer's own
+hour today). Cards already take the meeting's own date (`instanceDay`).
+Taken as given, to be said and not asked: a ritual's site is its first one,
+not those it is also shown in; no site, no zone, or text that is no zone =
+the viewer's clock, as now; the box becomes a choice from the list, with
+the time there now beside it, since a zone typed while the setting did
+nothing will begin to count.
 
 ## Released in v0.119.0 (2026-12-31)
 
