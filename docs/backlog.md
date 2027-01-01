@@ -155,6 +155,13 @@ and not mended: a board opened from Rituals or by its link opens the latest
 meeting whose time HAS COME, so a 07:00 meeting started at 06:42 is passed
 over until 07:00 and the meeting before it opens. Seen on dev 2027-01-02. The
 rule cannot be "the newest record": one made for a day ahead would then open.
+TO BE FIXED BEFORE THE RELEASE (Ben, 2027-01-02: "No, fix the early start").
+His idea: on the day of a meeting open that day's; for weekly and longer, the
+CLOSEST meeting, the next one once it is nearer. Refinement put to him: on the
+day, that day's, started or not; a shift ritual, the shift it is, or the next
+one once started; any other day, the closest meeting THAT HAS BEEN STARTED.
+Decision 1, put to him 2027-01-02: may the closest be one nobody has started?
+Proposed: no. Taken as given: an action's link never asks to start a meeting.
 
 What changes with decision 1 as proposed, all by the ritual's own site:
 today's meeting and the days ahead (`board.ts`), past or still to start and
