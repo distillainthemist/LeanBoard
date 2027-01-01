@@ -11,7 +11,7 @@ Reviewed 2027-01-01. Four issues, exported from production at v0.118.0
 | fd0d3ee7-0304-f211-b017-7c1e528a7790 | Actions tab: "Awaiting your endorsement" for an administrator | Design gap | Fix | Build (Ben, 2027-01-01: "Yes, approve the three fixes as listed") | Planned |
 | 3e4c96c2-0304-f211-b017-7c1e528a7790 | Cadence, Rituals view lists initiative boards | Defect | Fix | Build (Ben, 2027-01-01: "Yes, approve the three fixes as listed") | Planned |
 | 298e21ff-ff03-f211-b017-7c1e528a7790 | Advanced winning conditions: interval, and numbers with targets | Enhancement, two parts | Design, two decisions | | |
-| 31be5d78-de03-f211-b017-7ced8da2c4f3 | Bulk change cannot clear MOS area | Design gap | Design, one decision | | |
+| 31be5d78-de03-f211-b017-7ced8da2c4f3 | Bulk change cannot clear MOS area | Design gap | Design | Build, option 1 (Ben, 2027-01-01) | Planned |
 | F (not in the export) | Blank screen, or a spinner that never ends, until a reload | Defect | Fix | Build (Ben, 2027-01-01: "Yes, approve the three fixes as listed") | Planned |
 
 ## Causes, read in the code at c8285a99
@@ -58,3 +58,13 @@ Reviewed 2027-01-01. Four issues, exported from production at v0.118.0
   every later change of screen.
   NOT KNOWN: which of these Ben met, or what loses the answer. The
   presses without effect seen on dev in a hidden pane fit neither.
+
+## Design decisions
+
+### [31be5d78-de03-f211-b017-7ced8da2c4f3] Bulk change cannot clear MOS area
+- **Options offered:** (1) a "Clear" choice beside "Set to"; (2) "None" becomes a real choice in the value's list; (3) let "None" through as it is; (4) do nothing.
+- **Decided:** option 1. Ben, 2027-01-01: "Option 1". The recommendation.
+- **Change:** every property that is not required offers "Clear" as an operation, single-valued ones too (they then show the operation box); the value box starts at "Choose…", not "None", in this dialog only. The preview shows the old value against "nothing"; the version comment reads "MOS Area cleared". A document that requires the property is skipped, as now.
+- **Out of scope:** an undo; Edit properties, which keeps "None".
+- **Data / schema impact:** none.
+- **Test cases:** the reported scenario (filter, MOS area, Clear, reason, Preview, run); a property picked and no value chosen keeps Preview grey; tags cleared whole; a required property.
