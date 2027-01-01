@@ -122,11 +122,14 @@ Checks: 3,683 tests, every gate, both type checks.
 
 ## The round on dev, and its one test walk
 
+- **On dev:** build of `89ea1603`, pushed 2027-01-01.
+- **Looked at there by Claude before the walk:** every tab of Home opens; the Rituals list shows six rituals and no initiative; a bulk Clear of Management Process run on one approved document: the property is gone, v13.0 published, "Management Process cleared. Reason: ..." in its history. The player itself is white for about 25 seconds while it starts on an old version: that is before the app runs.
+
 | # | Test | Issue | Result |
 |---|------|-------|--------|
-| 1 | UAT-SET-060, a page that cannot load | F | |
-| 2 | UAT-DOC-182, a property is cleared in bulk | 31be5d78 | |
+| 1 | UAT-SET-060, a page that cannot load | F | put to Ben 2027-01-01 |
+| 2 | UAT-DOC-182, a property is cleared in bulk | 31be5d78 | steps 1 to 3 run on dev by Claude, as expected; to Ben |
 | 3 | UAT-RIT-121, a weekly card | 298e21ff | |
 | 4 | UAT-RIT-122, a number with a target | 298e21ff | |
 | 5 | UAT-ACT-040, the endorsement list | fd0d3ee7 | |
-| 6 | UAT-RIT-120, the Rituals view | 3e4c96c2 | |
+| 6 | UAT-RIT-120, the Rituals view | 3e4c96c2 | the list seen on dev by Claude, as expected; to Ben |
