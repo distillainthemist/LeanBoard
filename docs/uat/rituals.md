@@ -1423,7 +1423,7 @@ steps:
 4. Open a card of that meeting and read its heading.
 5. Open the linked card's board and read the linked card's title.
 6. In Settings → Site cadence put the site's zone to your own, save, and look at My day again.
-expected: step 1 the row reads the site's time and name ("07:00 Bell Bay") with your own under it ("06:00 yours", and its day where that is another), and stands among the rows by your time; the second ritual shows its time alone; step 2 the block stands at your time and reads the site's; its tip gives both; the second ritual has not moved; step 3 the board opens on that meeting, its heading giving the site's time, the site and your time; step 4 the same in the card's heading; step 5 the title names the source meeting's own time; step 6 the row shows one time
+expected: step 1 the row reads the site's time and name ("07:00 Bell Bay") with your own under it ("06:00 yours", and its day where that is another), and stands among the rows by your time; the second ritual shows its time alone; step 2 the block stands at your time and reads the site's; its tip gives both, and a meeting that falls before or after the hours you normally see is still there, with the hours stretched to it; the second ritual has not moved; step 3 the board opens on that meeting, its heading giving the site's time, the site and your time; step 4 the same in the card's heading; step 5 the title names the source meeting's own time; step 6 the row shows one time
 
 ### UAT-RIT-124 — A meeting goes by its site's clock
 persona: owner

@@ -234,6 +234,18 @@ export function projectInstances(
 }
 
 /**
+ * The hours the calendar draws: the person's own (`dayStart`, `dayEnd`),
+ * stretched to take in a meeting their clock has moved out of them. At 07:00
+ * in Auckland it is 04:00 in Brisbane, and the meeting left the week without
+ * a word (found on dev, 2027-01-01). A meeting on the person's own clock
+ * stretches nothing, as before.
+ */
+export function hoursShown(instances: HubInstance[], prefs: { dayStart: number; dayEnd: number }): { dayStart: number; dayEnd: number } {
+  const hours = instances.filter((i) => i.clock).map((i) => Number(i.here.time.slice(0, 2)));
+  return { dayStart: Math.min(prefs.dayStart, ...hours), dayEnd: Math.max(prefs.dayEnd, ...hours.map((h) => h + 1)) };
+}
+
+/**
  * Person scope: the owner (attends everything) or a participant —
  * crew-linked participants only when their crew is on shift.
  */

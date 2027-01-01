@@ -11,7 +11,7 @@ vi.hoisted(() => {
 vi.mock("@microsoft/power-apps/data", () => import("../../harness/dataverseStub"));
 vi.mock("../runtime", () => ({ currentViewer: () => ({ objectId: "u1", name: "One" }) }));
 
-import { parseHubMeetings, projectInstances } from "../../../controls/LeanHub/types";
+import { hoursShown, parseHubMeetings, projectInstances } from "../../../controls/LeanHub/types";
 import { clockWords, hereOf, isZone, momentOf, nowAt, todayAt, yoursWords } from "../../../shared/schema/siteClock";
 import { isoLocal } from "../../../shared/schema/recurrence";
 import { whenLabel } from "../linkTitle";
@@ -105,6 +105,14 @@ describe("Home", () => {
         expect(r.here.date >= "2027-01-04" && r.here.date <= "2027-01-10").toBe(true);
       }
     });
+  it("draws the hours a moved meeting falls in, and stretches for no other", () => {
+    const own = { dayStart: 6, dayEnd: 18 };
+    const row = (time: string, moved: boolean) => ({ ...projectInstances(daily(""), from, from)[0], here: { date: "2027-01-04", time }, ...(moved ? { clock: { site: "Far", yours: "" } } : {}) });
+    expect(hoursShown([row("04:30", true), row("09:00", true)], own)).toEqual({ dayStart: 4, dayEnd: 18 });
+    expect(hoursShown([row("23:30", true)], own)).toEqual({ dayStart: 6, dayEnd: 24 });
+    expect(hoursShown([row("04:30", false), row("19:00", false)], own)).toEqual(own);
+    expect(hoursShown([], own)).toEqual(own);
+  });
   it("moves nothing for a site with no zone", () => {
     const rows = projectInstances(daily(""), from, to);
     expect(rows.length).toBe(7);

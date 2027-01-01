@@ -40,6 +40,7 @@ import {
   meetingMatchesOrg,
   placeInTree,
   OrgScope,
+  hoursShown,
   projectInstances,
   ProtectedTime,
   ScopeKind,
@@ -782,7 +783,7 @@ export class LeanHubView {
 
   /** The day/week time grid (shared by Cadence and My day). */
   private buildGrid(days: Date[], instances: HubInstance[]): HTMLElement {
-    const { dayStart, dayEnd } = this.prefs;
+    const { dayStart, dayEnd } = hoursShown(instances, this.prefs);
     const gridH = (dayEnd - dayStart) * HOUR_PX;
     const grid = el("div", `ltk-lh-grid${days.length === 1 ? " ltk-lh-grid-day" : ""}`);
     grid.style.gridTemplateColumns = `56px repeat(${days.length}, 1fr)`;
