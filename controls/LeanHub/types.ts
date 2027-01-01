@@ -249,6 +249,23 @@ export function meetingMatchesOrg(meeting: HubMeeting, scope: OrgScope): boolean
 }
 
 /**
+ * A remembered place as the organisation is NOW: a site that is not there
+ * any more (renamed, archived) is none, and so is a department or an area
+ * below it. The box of a place that is no option reads "All sites", while
+ * the list went on filtering by the name remembered: an empty one, with
+ * nothing to say why (issue review 2026-12-30). A tree not read yet says
+ * nothing about any place.
+ */
+export function placeInTree(org: OrgScope, tree: OrgSite[]): OrgScope {
+  if (tree.length === 0) return org;
+  const site = tree.find((s) => s.site === org.site);
+  if (!site) return { site: "", department: "", area: "" };
+  const dept = site.departments.find((d) => d.department === org.department);
+  if (!dept) return { site: site.site, department: "", area: "" };
+  return { site: site.site, department: dept.department, area: dept.areas.includes(org.area) ? org.area : "" };
+}
+
+/**
  * An org tree derived from the meetings themselves — the fallback when no
  * orgJSON is supplied. Sites → their departments → their areas, as seen in
  * the meeting identities.

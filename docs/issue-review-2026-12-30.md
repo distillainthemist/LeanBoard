@@ -118,14 +118,16 @@ App only: no table or column.
 
 Checks: 3,683 tests, every gate, both type checks.
 
-**Found at test 6, older than this round, put to Ben 2027-01-01:** the
+**Found at test 6, older than this round, FIXED in it (Ben, 2027-01-01:
+"Yes, fix the saved-site fault now"; `placeInTree`,
+`controls/LeanHub/types.ts`, for Cadence and the Actions tab):** the
 Cadence tab's site box reads "All sites" when the site a person's
 preferences remember is not in the organisation any more, while the list
-and the calendar still filter by the remembered name
+and the calendar still filtered by the remembered name
 (`select`, `controls/LeanHub/editor.ts`: a value that is no option is
 drawn as the first one). On dev the Rituals view then says "No rituals
 match this scope"; until this round the initiatives hid that. Choosing
-"All sites" by hand puts it right until the app is opened again. Proposed
+"All sites" by hand puts it right until the app is opened again. The
 repair: a remembered place that is not there is taken as none.
 
 **Seen once, not made to happen again:** typing a target straight after the

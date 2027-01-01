@@ -38,6 +38,7 @@ import {
   instanceForPerson,
   meetingForPerson,
   meetingMatchesOrg,
+  placeInTree,
   OrgScope,
   projectInstances,
   ProtectedTime,
@@ -255,7 +256,7 @@ export class LeanHubView {
     // the Actions tab always opens on ME (Ben, 2026-09-23) — a scope picked
     // during the session is kept until the app reloads; the org default
     // still follows the viewer's placement
-    if (!this.actScopeTouched) this.actScope = { kind: "person", person: "", org: { ...prefs.org } };
+    if (!this.actScopeTouched) this.actScope = { kind: "person", person: "", org: this.placed(prefs.org) };
     if (JSON.stringify(prefs) === JSON.stringify(this.prefs)) return;
     this.prefs = prefs;
     if (!this.scopeTouched) {
@@ -263,15 +264,26 @@ export class LeanHubView {
       // an unset person pref means "me", whichever order inputs arrive in
       this.scopePerson =
         prefs.person !== "" ? prefs.person : this.viewerId;
-      this.scopeOrg = { ...prefs.org };
+      this.scopeOrg = this.placed(prefs.org);
       this.view = prefs.view;
     }
     this.render();
   }
 
+  /** A place as the organisation has it now: the boxes show no other. */
+  private placed(org: OrgScope): OrgScope {
+    return { ...placeInTree(org, this.orgTree) };
+  }
+
   setOrgTree(tree: OrgSite[]): void {
     if (JSON.stringify(tree) === JSON.stringify(this.orgTree)) return;
     this.orgTree = tree;
+    // the preferences may have come first, and a site can go while the
+    // hub is open. The actions' scope is a new one only where it differs:
+    // its rows are read for it
+    this.scopeOrg = this.placed(this.scopeOrg);
+    const org = this.placed(this.actScope.org);
+    if (JSON.stringify(org) !== JSON.stringify(this.actScope.org)) this.actScope = { ...this.actScope, org };
     this.render();
   }
 
@@ -700,7 +712,7 @@ export class LeanHubView {
           if (this.scopeKind === "person") {
             this.scopePerson = this.prefs.person !== "" ? this.prefs.person : this.viewerId;
           } else {
-            this.scopeOrg = { ...this.prefs.org };
+            this.scopeOrg = this.placed(this.prefs.org);
           }
           this.render();
         }
@@ -1016,7 +1028,7 @@ export class LeanHubView {
     const bar = el("div", "ltk-lh-bar ltk-lh-actbar");
     bar.appendChild(
       helpName("home.actions.scope", this.select(this.actScope.kind, [{ value: "person", label: "Person" }, { value: "org", label: "Organisation" }], (v) => {
-        this.changeActScope(v === "org" ? { kind: "org", person: "", org: { ...(this.prefs.actions?.org ?? this.prefs.org) } } : { kind: "person", person: "", org: this.actScope.org });
+        this.changeActScope(v === "org" ? { kind: "org", person: "", org: this.placed(this.prefs.actions?.org ?? this.prefs.org) } : { kind: "person", person: "", org: this.actScope.org });
       }))
     );
     if (this.actScope.kind === "person") {

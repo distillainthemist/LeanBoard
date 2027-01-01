@@ -7578,10 +7578,11 @@
        "preconditions": "at least one ritual and one initiative with a board",
        "steps": [
         "Open Home, Cadence, and choose Rituals. Read the list with the scope on yourself, then on your organisation.",
-        "Press a ritual's name; come back and press \"Copy link\" on it."
+        "Press a ritual's name; come back and press \"Copy link\" on it.",
+        "Where your preferences hold a site that has since been renamed or archived: reopen the app, open Cadence and choose Organisation, then Rituals."
        ],
-       "expected": "step 1 only rituals are listed, no initiative's board in either scope; step 2 the ritual's board opens and its link is copied, as before",
-       "hash": "1ce0357e",
+       "expected": "step 1 only rituals are listed, no initiative's board in either scope; step 2 the ritual's board opens and its link is copied, as before; step 3 the box reads \"All sites\" and every site's rituals are listed, not \"No rituals match this scope.\"",
+       "hash": "dbf2ffe7",
        "changed": "2027-01-01"
       },
       {

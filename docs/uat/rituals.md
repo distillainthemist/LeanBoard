@@ -1381,7 +1381,8 @@ preconditions: at least one ritual and one initiative with a board
 steps:
 1. Open Home, Cadence, and choose Rituals. Read the list with the scope on yourself, then on your organisation.
 2. Press a ritual's name; come back and press "Copy link" on it.
-expected: step 1 only rituals are listed, no initiative's board in either scope; step 2 the ritual's board opens and its link is copied, as before
+3. Where your preferences hold a site that has since been renamed or archived: reopen the app, open Cadence and choose Organisation, then Rituals.
+expected: step 1 only rituals are listed, no initiative's board in either scope; step 2 the ritual's board opens and its link is copied, as before; step 3 the box reads "All sites" and every site's rituals are listed, not "No rituals match this scope."
 
 ### UAT-RIT-121 — A weekly Advanced winning conditions card
 persona: owner
