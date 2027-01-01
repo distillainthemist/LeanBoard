@@ -126,7 +126,7 @@ THE WALK (begun 2027-01-01, one decision a message):
 |---|---|---|
 | 1 | What follows the site's clock: meetings only, a ritual's whole board, or due dates everywhere. Proposed: meetings only | DECIDED (Ben, 2027-01-01: "1"): meetings only. Due dates, messages, health checks and metrics stay by the person's own day |
 | 2 | How another site's meeting time shows to someone in another zone: the site's time and the person's own beside it, the site's time named, converted, or as now. Proposed: the first, only where the two clocks differ | DECIDED (Ben, 2027-01-01: "1"): "07:00 Bell Bay · 06:00 yours" on My day and the board's heading, only where the clocks differ at that meeting; a calendar block shows "07:00 Bell Bay" with the person's own in its tip; the schedule list as now |
-| 3 | Home, which shows several sites at once: whose "today", and where a far meeting sits on the calendar and in My day's order. Proposed: by the person's own clock, in every view; `projectInstances` then reads a day either side of the days drawn | put to Ben 2027-01-01 |
+| 3 | Home, which shows several sites at once: whose "today", and where a far meeting sits on the calendar and in My day's order. Proposed: by the person's own clock, in every view; `projectInstances` then reads a day either side of the days drawn | DECIDED (Ben, 2027-01-01: "1"): the person's own clock, everywhere on Home. THE WALK IS CLOSED; building |
 
 What changes with decision 1 as proposed, all by the ritual's own site:
 today's meeting and the days ahead (`board.ts`), past or still to start and
