@@ -150,6 +150,12 @@ draws no frame until asked; not proved.
 | 2 | UAT-RIT-123, Home, the board, a card, a linked card | PASSED (Ben, 2027-01-01). Step 5 by Claude on dev (Ben had no linked card): a linked card's title read "Fri 1 Jan, 07:30", the source meeting's own time, in the card settings' preview. Step 6 done by Claude too: the zone still stood at Auckland after Ben's pass, and when set to Brisbane it saved, My day showed one time, and it held over a reload |
 | 3 | UAT-RIT-124, past, to come, late and next by the site's clock | PASSED (Ben, 2027-01-02: "pass next"). But dev showed afterwards no meeting started on 1 January and Mining still on Brisbane, so steps 2 and 4 had not reached it; why is not known. Claude then ran the steps on dev, 2027-01-02 about 06:40 here: Brisbane, today's 07:00 "Planned"; Auckland (09:39), "Not started", Start recorded it at 07:00 on 2 January; Los Angeles (Friday 12:40), Friday is "Today" and "Not started", the ad-hoc date offered is 01/01/2027, the recorded one still 07:00; the box emptied and saved, one time in the heading, 2 January recorded at 07:00. THE ROUND IS CLOSED. The 24-hour lock by the site's clock: automated tests only. Mining is back to no zone. Seen first by Claude with Los Angeles (03:38 Friday there, 21:38 here): "Next meeting" gives 1 January |
 
+FOUND on that run, older than this build (`latestInstanceIso`, `links.ts`)
+and not mended: a board opened from Rituals or by its link opens the latest
+meeting whose time HAS COME, so a 07:00 meeting started at 06:42 is passed
+over until 07:00 and the meeting before it opens. Seen on dev 2027-01-02. The
+rule cannot be "the newest record": one made for a day ahead would then open.
+
 What changes with decision 1 as proposed, all by the ritual's own site:
 today's meeting and the days ahead (`board.ts`), past or still to start and
 how long one not started is kept (`generateInstances`), the 24-hour lock
