@@ -129,7 +129,7 @@ Checks: 3,683 tests, every gate, both type checks.
 |---|------|-------|--------|
 | 1 | UAT-SET-060, a page that cannot load | F | Pass (Ben, 2027-01-01), steps 1 to 3; step 4, the same in Settings, was not put to him: not confirmed |
 | 2 | UAT-DOC-182, a property is cleared in bulk | 31be5d78 | Pass (Ben, 2027-01-01), the five steps; steps 1 to 3 run on dev by Claude too |
-| 3 | UAT-RIT-121, a weekly card | 298e21ff | put to Ben 2027-01-01 |
+| 3 | UAT-RIT-121, a weekly card | 298e21ff | Pass, run on dev by Claude at Ben's request (2027-01-01, "Can you test this for me please."): steps 1 to 6 on Test Ritual - Parent (copy); the lock of step 7 on Test Ritual - Parent, for a roster with nights and one without. NOT confirmed there: a rostered card's OLD marks, as no dev board has one |
 | 4 | UAT-RIT-122, a number with a target | 298e21ff | |
 | 5 | UAT-ACT-040, the endorsement list | fd0d3ee7 | |
 | 6 | UAT-RIT-120, the Rituals view | 3e4c96c2 | the list seen on dev by Claude, as expected; to Ben |
