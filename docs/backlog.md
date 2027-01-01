@@ -137,8 +137,9 @@ that walk and mended: a meeting moved to 04:00 fell outside the calendar's
 visible hours and left the week without a word; the hours now stretch to one
 the clock has moved (`hoursShown`), and to no other, so a meeting on the
 person's own clock outside their hours is still not drawn, as before.
-NOT looked at on dev: a card's heading, a linked card's title, starting late,
-"Next meeting", the ad-hoc date, the lock.
+NOT looked at on dev by Claude: a card's heading (Ben's test 2 covers it),
+starting late, the ad-hoc date, the lock. Left on dev: an agenda item "Site
+clock check" in Test Ritual - Parent, 1 January.
 Also seen: a press lost in the hidden pane came right after a screen drew,
 and none was lost once a picture had been taken first. Likely the tool, which
 draws no frame until asked; not proved.
@@ -146,8 +147,8 @@ draws no frame until asked; not proved.
 | Test | Case | State |
 |---|---|---|
 | 1 | UAT-SET-061, the zone chosen from a list | PASSED (Ben, 2027-01-01) |
-| 2 | UAT-RIT-123, Home, the board, a card, a linked card | PASSED (Ben, 2027-01-01) but for step 5, the linked card's title: he had no linked card. Claude to look at it on dev |
-| 3 | UAT-RIT-124, past, to come, late and next by the site's clock | |
+| 2 | UAT-RIT-123, Home, the board, a card, a linked card | PASSED (Ben, 2027-01-01). Step 5 by Claude on dev (Ben had no linked card): a linked card's title read "Fri 1 Jan, 07:30", the source meeting's own time, in the card settings' preview. Step 6 done by Claude too: the zone still stood at Auckland after Ben's pass, and when set to Brisbane it saved, My day showed one time, and it held over a reload |
+| 3 | UAT-RIT-124, past, to come, late and next by the site's clock | put to Ben 2027-01-01. Seen first by Claude with Los Angeles (03:38 Friday there, 21:38 here): "Next meeting" gives 1 January |
 
 What changes with decision 1 as proposed, all by the ritual's own site:
 today's meeting and the days ahead (`board.ts`), past or still to start and
