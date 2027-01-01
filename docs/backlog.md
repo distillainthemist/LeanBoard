@@ -125,8 +125,8 @@ THE WALK (begun 2027-01-01, one decision a message):
 | # | Decision for Ben | State |
 |---|---|---|
 | 1 | What follows the site's clock: meetings only, a ritual's whole board, or due dates everywhere. Proposed: meetings only | DECIDED (Ben, 2027-01-01: "1"): meetings only. Due dates, messages, health checks and metrics stay by the person's own day |
-| 2 | How another site's meeting time shows to someone in another zone: named, converted, or as now | |
-| 3 | Home, which shows several sites at once: whose "today" | |
+| 2 | How another site's meeting time shows to someone in another zone: the site's time and the person's own beside it, the site's time named, converted, or as now. Proposed: the first, only where the two clocks differ | put to Ben 2027-01-01 |
+| 3 | Home, which shows several sites at once: whose "today", and where a far meeting sits on the calendar and in My day's order | |
 
 What changes with decision 1 as proposed, all by the ritual's own site:
 today's meeting and the days ahead (`board.ts`), past or still to start and
@@ -135,6 +135,10 @@ how long one not started is kept (`generateInstances`), the 24-hour lock
 due date (`nextMeeting.ts`), the scheduler's "today", and the time WRITTEN
 on a weekly meeting started late (`startAt`, which stamps the viewer's own
 hour today). Cards already take the meeting's own date (`instanceDay`).
+FOUND while reading for decision 2, a fault today and to be mended in this
+build: `whenLabel` (`linkTitle.ts`) parses the stored time as London's, so a
+linked card names a 07:30 source meeting as 5:30 pm in Brisbane (read in the
+code, not seen in the app).
 Taken as given, to be said and not asked: a ritual's site is its first one,
 not those it is also shown in; no site, no zone, or text that is no zone =
 the viewer's clock, as now; the box becomes a choice from the list, with
