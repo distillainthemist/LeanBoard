@@ -116,6 +116,34 @@ text stood in `CLAUDE.md` until 2026-12-10 and is unchanged from it.
   review's summary tiles and the task banner heading removed) is
   SOLUTION-CARRYING for the Utilities app only: prod imports the managed
   solution; the LeanBoard app is unchanged. No schema change.
+  v0.121.0 (2027-01-01, app-only, no schema; Utilities unchanged). Cut at
+  Ben's word ("Yes, test in prod, cut the release"). WHAT IT CARRIED.
+  **The reliability round** (the rest of the independent review's faults
+  that are one app's to mend, `docs/backlog.md`): a confidential action
+  reaches the initiative's owner and sponsor from the day it is raised,
+  and the owner of the board above; Carry and Shared bring a card's
+  content along; reworded, moved and removed rows keep what was recorded;
+  a day is a calendar day over a change of clocks; a tag is never written
+  on an approved document; an access change is not an unpublished version;
+  a refused step gives its check-out back; health questions, archived
+  hierarchies, test results and refused deletes put right; "Still saving"
+  after ten seconds; a board's design asks who opens it; a Linked card's
+  title and subtitle work. **The issue round of 2026-12-30**
+  (`docs/issue-review-2026-12-30.md`): a tab, card or page that cannot load
+  says so, with "Try again", and nothing waits for good on a lost answer;
+  a bulk change can CLEAR a property; an Advanced winning conditions card
+  runs by days, weekdays or weeks, and takes numbers with a target;
+  "Awaiting your endorsement" is the owner's and sponsor's; the Rituals
+  view lists rituals; a remembered site that is gone is taken as none.
+  WHAT PRODUCTION DOES. Install the app. v0.119.0's steps still stand if
+  they are not done, its managed solution first; this release's managed
+  solution holds the same tables.
+  WHAT WENT OUT UNSEEN, for Ben to test in production: UAT-ACT-040 (the
+  endorsement list), UAT-SET-058 (health questions), UAT-DOC-180 (edit
+  access), UAT-ACT-038 (confidential actions). In part: UAT-SET-060 in
+  Settings, an old rostered card's marks (UAT-RIT-121 step 7), the tip and
+  the hold of UAT-RIT-122, "Copy link" of UAT-RIT-120, RIT-119, SET-056
+  step 3, SET-059.
   v0.120.0 (2026-12-31, app-only, no schema; Utilities unchanged). Cut at
   Ben's word ("Yes, cut the release, then start on reliability"). WHAT IT
   CARRIED. **One Power BI sign-in for a board:** where two or more cards

@@ -8,11 +8,11 @@ Reviewed 2027-01-01. Four issues, exported from production at v0.118.0
 
 | ID | Title | Type | Track proposed | Decision | Status |
 |----|-------|------|----------------|----------|--------|
-| fd0d3ee7-0304-f211-b017-7c1e528a7790 | Actions tab: "Awaiting your endorsement" for an administrator | Design gap | Fix | Build (Ben, 2027-01-01: "Yes, approve the three fixes as listed") | Built, in test |
-| 3e4c96c2-0304-f211-b017-7c1e528a7790 | Cadence, Rituals view lists initiative boards | Defect | Fix | Build (Ben, 2027-01-01: "Yes, approve the three fixes as listed") | Built, in test |
-| 298e21ff-ff03-f211-b017-7c1e528a7790 | Advanced winning conditions: interval, and numbers with targets | Enhancement, two parts | Design | Build: interval, option 1; numbers, option 1 (Ben, 2027-01-01) | Built, in test |
-| 31be5d78-de03-f211-b017-7ced8da2c4f3 | Bulk change cannot clear MOS area | Design gap | Design | Build, option 1 (Ben, 2027-01-01) | Built, in test |
-| F (not in the export) | Blank screen, or a spinner that never ends, until a reload | Defect | Fix | Build (Ben, 2027-01-01: "Yes, approve the three fixes as listed") | Built, in test |
+| fd0d3ee7-0304-f211-b017-7c1e528a7790 | Actions tab: "Awaiting your endorsement" for an administrator | Design gap | Fix | Build (Ben, 2027-01-01: "Yes, approve the three fixes as listed") | Released in v0.121.0 |
+| 3e4c96c2-0304-f211-b017-7c1e528a7790 | Cadence, Rituals view lists initiative boards | Defect | Fix | Build (Ben, 2027-01-01: "Yes, approve the three fixes as listed") | Released in v0.121.0 |
+| 298e21ff-ff03-f211-b017-7c1e528a7790 | Advanced winning conditions: interval, and numbers with targets | Enhancement, two parts | Design | Build: interval, option 1; numbers, option 1 (Ben, 2027-01-01) | Released in v0.121.0 |
+| 31be5d78-de03-f211-b017-7ced8da2c4f3 | Bulk change cannot clear MOS area | Design gap | Design | Build, option 1 (Ben, 2027-01-01) | Released in v0.121.0 |
+| F (not in the export) | Blank screen, or a spinner that never ends, until a reload | Defect | Fix | Build (Ben, 2027-01-01: "Yes, approve the three fixes as listed") | Released in v0.121.0 |
 
 ## Causes, read in the code at c8285a99
 
@@ -148,5 +148,23 @@ code takes the cursor. Taken to be the browser tool.
 | 2 | UAT-DOC-182, a property is cleared in bulk | 31be5d78 | Pass (Ben, 2027-01-01), the five steps; steps 1 to 3 run on dev by Claude too |
 | 3 | UAT-RIT-121, a weekly card | 298e21ff | Pass, run on dev by Claude at Ben's request (2027-01-01, "Can you test this for me please."): steps 1 to 6 on Test Ritual - Parent (copy); the lock of step 7 on Test Ritual - Parent, for a roster with nights and one without. NOT confirmed there: a rostered card's OLD marks, as no dev board has one |
 | 4 | UAT-RIT-122, a number with a target | 298e21ff | Pass, run on dev by Claude at Ben's request (2027-01-01, "Yes, run this one too please"): steps 1 to 5 and 7. NOT seen on dev: the tip's words in step 5 and the hold of step 6 (the browser tool shows no tips and cannot hold); both seen on the test page |
-| 5 | UAT-ACT-040, the endorsement list | fd0d3ee7 | put to Ben 2027-01-01, with the proposal to test it in production: an action only waits once somebody who may not endorse completes it, and dev has one person |
+| 5 | UAT-ACT-040, the endorsement list | fd0d3ee7 | **NOT TESTED on dev**, his word: "Yes, test in prod, cut the release" (Ben, 2027-01-01) |
 | 6 | UAT-RIT-120, the Rituals view | 3e4c96c2 | Pass, run on dev by Claude (2027-01-01): person, Mining and All sites list rituals only, and one opens from the list; "Copy link" not pressed. See the fault below |
+
+## Close-out (2027-01-01)
+
+Released as **v0.121.0** at Ben's word ("Yes, test in prod, cut the
+release"), with the reliability round. App-only. The answers for the
+reporters: [issue-resolutions-2026-12-30.csv](issue-resolutions-2026-12-30.csv), 4 rows.
+
+| ID | Final status | Tested (Y/N, how) | Deviation from decision |
+|----|--------------|-------------------|-------------------------|
+| fd0d3ee7 | **Resolved, NOT TESTED** | **N.** To production unseen at Ben's word; the rule has an automated test | None |
+| 3e4c96c2 | Resolved | Y: test 6, by Claude on dev. N: "Copy link" | A remembered site that is gone is taken as none (Ben, at the test) |
+| 298e21ff | Resolved | Y: tests 3 and 4, by Claude on dev at Ben's request. N: an old rostered card's marks; the tip and the hold, seen on the test page | The small cells carry a sign with the colour; a figure with nothing to judge it by is grey |
+| 31be5d78 | Resolved | Y: test 2, by Ben | None |
+| F | Two causes mended | Y: test 1, by Ben. N: in Settings. Not known: which cause he met | Settings tabs, and a screen's own data, covered too |
+
+**Exception for Ben before the file is imported:** row fd0d3ee7 is built
+and never seen hosted. It is his own report; import it once the list reads
+right in production.

@@ -6,13 +6,24 @@ its decision date and enough context to pick it up cold. The phase plans
 stay the design detail; this is the queue.
 
 
+## Released in v0.121.0 (2027-01-01)
+
+**The reliability round and the issue round of 2026-12-30.** App-only, no
+schema; the release record has it all. What it LEFT: **to test in
+production by Ben:** UAT-ACT-040, UAT-SET-058, UAT-DOC-180, UAT-ACT-038;
+when he can, an old Advanced winning conditions card that follows a roster
+(its marks as they were), RIT-119, SET-056 step 3, SET-059. **Still
+open:** presses without effect, seen on dev in a hidden pane only; a menu
+line whose code cannot be fetched does nothing when pressed (about 115
+places). NEXT: "a site's own clock", to be walked before it is built.
+
 ## Released in v0.120.0 (2026-12-31)
 
 **One Power BI sign-in for a board, and two faults.** App-only, no schema.
 What it LEFT: **to test in production by Ben**, a real sign-in in the panel
 (UAT-RIT-112); its record is in "one Power BI sign-in for a board" below.
 
-## Open: reliability (Ben, 2026-12-31: "Yes, cut the release, then start on reliability")
+## Released in v0.121.0: reliability (Ben, 2026-12-31: "Yes, cut the release, then start on reliability")
 
 The second group of the independent review (15 faults: D4, D6, D7, S12 to
 S15, S17, S18, M7, M10, C5, C6, C8, C11; C9 is built), the line for a save
@@ -28,7 +39,7 @@ have one fix, or a rule already on record.
 | 4 | S18: a Linked card's title, subtitle, prompts and Read only do nothing: made to work, or taken off its settings | DECIDED (Ben, 2026-12-31: "Make title and subtitle work, remove the other two"): a typed title and subtitle show on the tile and the opened card, the source meeting still named beside it, empty = the source's name; Prompts and Read only go (a Linked card is always read-only, so that box never put anything at risk) |
 | 5 | S17: Site cadence > Time zone does nothing: take it away, or build it | DECIDED (Ben, 2027-01-01: "Option 2 - make it work", over my recommendation): "today", the lock and starting a meeting follow the SITE's clock. He was told it is a piece of its own with its own testing, not part of this round: see "Open: a site's own clock" |
 
-**BUILT and walked on dev 2027-01-01, not released; ONE test round for
+**BUILT and walked on dev 2027-01-01, RELEASED in v0.121.0; ONE test round for
 Ben: test 1 (UAT-ACT-039) PASSED 2027-01-01; test 2 (UAT-DOC-181) PASSED 2027-01-01; test 3 (UAT-SET-058) NOT TESTED on dev, his word: test it in production; test 4 (UAT-RIT-117) PASSED, run on dev by me at his request 2027-01-01, all four steps; test 5 (UAT-DOC-180) NOT TESTED on dev, his word: test it in production; test 6 (UAT-ACT-038) NOT TESTED on dev, his word: test it in production. The round is closed.** All but S17 (the time zone, its own piece below).
 
 | Fault | What it does now | Test |
