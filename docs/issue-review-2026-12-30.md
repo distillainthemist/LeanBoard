@@ -154,7 +154,8 @@ code takes the cursor. Taken to be the browser tool.
 ## Close-out (2027-01-01)
 
 Released as **v0.121.0** at Ben's word ("Yes, test in prod, cut the
-release"), with the reliability round. App-only. The answers for the
+release"), with the reliability round. App-only. Release run
+53106954938 green, three assets opened. The answers for the
 reporters: [issue-resolutions-2026-12-30.csv](issue-resolutions-2026-12-30.csv), 4 rows.
 
 | ID | Final status | Tested (Y/N, how) | Deviation from decision |

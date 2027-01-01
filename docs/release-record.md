@@ -144,6 +144,12 @@ text stood in `CLAUDE.md` until 2026-12-10 and is unchanged from it.
   Settings, an old rostered card's marks (UAT-RIT-121 step 7), the tip and
   the hold of UAT-RIT-122, "Copy link" of UAT-RIT-120, RIT-119, SET-056
   step 3, SET-059.
+  THE WORKFLOW: green (run 53106954938); three assets,
+  `LeanBoardApp_v0.121.0.zip`, `LeanBoardUtilitiesApp_v0.121.0.zip`,
+  `LeanBoard_v0.121.0_managed.zip`, each opened; the managed solution reads
+  0.121.0 and holds v0.119.0's two tables; the app is the tag's. Dev holds
+  the tag's own build (its first push was refused with a 502, the second
+  landed).
   v0.120.0 (2026-12-31, app-only, no schema; Utilities unchanged). Cut at
   Ben's word ("Yes, cut the release, then start on reliability"). WHAT IT
   CARRIED. **One Power BI sign-in for a board:** where two or more cards
