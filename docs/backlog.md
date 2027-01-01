@@ -124,7 +124,7 @@ THE WALK (begun 2027-01-01, one decision a message):
 
 | # | Decision for Ben | State |
 |---|---|---|
-| 1 | What follows the site's clock: meetings only, a ritual's whole board, or due dates everywhere. Proposed: meetings only | put to Ben 2027-01-01 |
+| 1 | What follows the site's clock: meetings only, a ritual's whole board, or due dates everywhere. Proposed: meetings only | DECIDED (Ben, 2027-01-01: "1"): meetings only. Due dates, messages, health checks and metrics stay by the person's own day |
 | 2 | How another site's meeting time shows to someone in another zone: named, converted, or as now | |
 | 3 | Home, which shows several sites at once: whose "today" | |
 
