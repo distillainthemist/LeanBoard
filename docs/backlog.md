@@ -126,7 +126,28 @@ THE WALK (begun 2027-01-01, one decision a message):
 |---|---|---|
 | 1 | What follows the site's clock: meetings only, a ritual's whole board, or due dates everywhere. Proposed: meetings only | DECIDED (Ben, 2027-01-01: "1"): meetings only. Due dates, messages, health checks and metrics stay by the person's own day |
 | 2 | How another site's meeting time shows to someone in another zone: the site's time and the person's own beside it, the site's time named, converted, or as now. Proposed: the first, only where the two clocks differ | DECIDED (Ben, 2027-01-01: "1"): "07:00 Bell Bay · 06:00 yours" on My day and the board's heading, only where the clocks differ at that meeting; a calendar block shows "07:00 Bell Bay" with the person's own in its tip; the schedule list as now |
-| 3 | Home, which shows several sites at once: whose "today", and where a far meeting sits on the calendar and in My day's order. Proposed: by the person's own clock, in every view; `projectInstances` then reads a day either side of the days drawn | DECIDED (Ben, 2027-01-01: "1"): the person's own clock, everywhere on Home. THE WALK IS CLOSED; BUILT 2027-01-01, `shared/schema/siteClock.ts`; not yet tested on dev |
+| 3 | Home, which shows several sites at once: whose "today", and where a far meeting sits on the calendar and in My day's order. Proposed: by the person's own clock, in every view; `projectInstances` then reads a day either side of the days drawn | DECIDED (Ben, 2027-01-01: "1"): the person's own clock, everywhere on Home. THE WALK IS CLOSED; BUILT 2027-01-01, `shared/schema/siteClock.ts`; on dev, the test round below |
+
+ON DEV since 2027-01-01 (`efb73bb5`), walked there by Claude before Ben's
+tests, with the site Mining set to Auckland, then Kiritimati, then put back
+to none: the zone chosen, saved and emptied; My day with both times, sorted
+by the person's own, other sites unmoved; the week; a board's heading; the
+schedule's "Today" on the site's Saturday while it was Friday here. FOUND on
+that walk and mended: a meeting moved to 04:00 fell outside the calendar's
+visible hours and left the week without a word; the hours now stretch to one
+the clock has moved (`hoursShown`), and to no other, so a meeting on the
+person's own clock outside their hours is still not drawn, as before.
+NOT looked at on dev: a card's heading, a linked card's title, starting late,
+"Next meeting", the ad-hoc date, the lock.
+Also seen: a press lost in the hidden pane came right after a screen drew,
+and none was lost once a picture had been taken first. Likely the tool, which
+draws no frame until asked; not proved.
+
+| Test | Case | State |
+|---|---|---|
+| 1 | UAT-SET-061, the zone chosen from a list | put to Ben 2027-01-01 |
+| 2 | UAT-RIT-123, Home, the board, a card, a linked card | |
+| 3 | UAT-RIT-124, past, to come, late and next by the site's clock | |
 
 What changes with decision 1 as proposed, all by the ritual's own site:
 today's meeting and the days ahead (`board.ts`), past or still to start and
