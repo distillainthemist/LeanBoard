@@ -145,8 +145,8 @@ draws no frame until asked; not proved.
 
 | Test | Case | State |
 |---|---|---|
-| 1 | UAT-SET-061, the zone chosen from a list | put to Ben 2027-01-01 |
-| 2 | UAT-RIT-123, Home, the board, a card, a linked card | |
+| 1 | UAT-SET-061, the zone chosen from a list | PASSED (Ben, 2027-01-01) |
+| 2 | UAT-RIT-123, Home, the board, a card, a linked card | put to Ben 2027-01-01 |
 | 3 | UAT-RIT-124, past, to come, late and next by the site's clock | |
 
 What changes with decision 1 as proposed, all by the ritual's own site:
