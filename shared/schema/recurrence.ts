@@ -900,7 +900,11 @@ export function generateInstances(
   // not offered as one to start late.
   for (const e of strays) {
     if ((e.planned ?? "") !== "") continue;
-    const at = parseLocalDate(e.date)!.getTime();
+    const day = parseLocalDate(e.date)!;
+    // past the last day listed, on a day of the ritual's own: that day's
+    // meeting, started ahead, and nothing was moved (2027-01-02)
+    if (day > to && recurrenceDates(cfg, day, day).length > 0) continue;
+    const at = day.getTime();
     const apart = (r: MeetingInstance) => Math.abs(parseLocalDate(r.date)!.getTime() - at);
     const from = out
       .filter((r) => r.recordId === "" && apart(r) <= STALE_MISS_DAYS * DAY_MS)

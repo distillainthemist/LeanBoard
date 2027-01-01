@@ -1,5 +1,6 @@
 import { describe, expect, it } from "vitest";
-import { openingMeeting } from "../store/openingMeeting";
+import { cadenceFromConfig, generateInstances } from "../../../shared/schema/recurrence";
+import { existingOf, openingMeeting } from "../store/openingMeeting";
 
 // Ben, 2027-01-02: "if you're opening up the day of an instance, that's
 // what you should default to"; weekly and longer, the closest; "Only
@@ -28,6 +29,10 @@ describe("a daily ritual opens on the day's meeting", () => {
   });
   it("tomorrow's, started ahead, never takes today", () => {
     expect(open(daily, [rec("2027-01-02T07:00"), rec("2027-01-03T07:00")], "2027-01-02T23:00")).toBe("2027-01-02T07:00");
+  });
+  it("tomorrow's, started ahead, does not hide today's that is still to start", () => {
+    // seen on dev: taken for today's, moved to tomorrow
+    for (const now of ["2027-01-01T06:30", "2027-01-01T11:03"]) expect(open(daily, [rec("2027-01-02T07:00")], now)).toBe("2027-01-01T07:00");
   });
   it("a day without one: the closest started", () => {
     expect(open(weekdays, [rec("2027-01-01T07:00")], "2027-01-03T20:00")).toBe("2027-01-01T07:00");
@@ -73,6 +78,18 @@ describe("a ritual by shift opens on the shift it is", () => {
   it("this shift's not started is the one to start, not the last one held", () => {
     expect(open(shifts, [night], "2027-01-02T07:05")).toBe("2027-01-02T07:00");
     expect(open(shifts, [], "2027-01-02T02:00")).toBe("2027-01-01T19:00");
+  });
+});
+
+describe("the schedule itself, with no days ahead shown", () => {
+  const rows = (held: ReturnType<typeof rec>[]) =>
+    generateInstances({ ...cadenceFromConfig({ category: "weekly", daysOfWeek: "1", timeOfDay: "10:00" }, at("2027-01-04T00:00")), finalDate: at("2027-01-05T00:00"), daysPrior: 7 }, existingOf(held), at("2027-01-05T09:00"));
+  const monday = (held: ReturnType<typeof rec>[]) => rows(held).find((r) => r.date === "2027-01-04")!;
+  it("next week's started ahead leaves this week's to be started late", () => {
+    expect(monday([rec("2027-01-11T10:00")]).late).toBe(true);
+  });
+  it("one on a day the cadence does not name is still this week's, moved", () => {
+    expect(monday([rec("2027-01-06T10:00")]).late).toBeUndefined();
   });
 });
 

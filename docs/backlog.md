@@ -170,6 +170,11 @@ hours (`lateFor`), then the closest one held opens. FOUND and mended with it:
 a meeting older than the schedule's days (14 unless set) had no row, so its
 board opened on nothing; a quarterly board was empty from two weeks after its
 meeting.
+WALKED ON DEV by Claude, 2027-01-02, 06:52 to 07:03, and one fault found there
+and mended: with tomorrow's meeting started ahead, today's that nobody had
+started was not offered, because the schedule took the one ahead for today's,
+moved (`generateInstances`); in the schedule itself, where no days ahead are
+shown, today's lost its Start the same way.
 
 What changes with decision 1 as proposed, all by the ritual's own site:
 today's meeting and the days ahead (`board.ts`), past or still to start and
