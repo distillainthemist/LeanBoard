@@ -29,7 +29,7 @@ have one fix, or a rule already on record.
 | 5 | S17: Site cadence > Time zone does nothing: take it away, or build it | DECIDED (Ben, 2027-01-01: "Option 2 - make it work", over my recommendation): "today", the lock and starting a meeting follow the SITE's clock. He was told it is a piece of its own with its own testing, not part of this round: see "Open: a site's own clock" |
 
 **BUILT and walked on dev 2027-01-01, not released; ONE test round for
-Ben: test 1 (UAT-ACT-039) PASSED 2027-01-01; test 2 (UAT-DOC-181) PASSED 2027-01-01; test 3 (UAT-SET-058) NOT TESTED on dev, his word: test it in production; test 4 (UAT-RIT-117) PASSED, run on dev by me at his request 2027-01-01, all four steps; test 5 (UAT-DOC-180) NOT TESTED on dev, his word: test it in production; test 6 (UAT-ACT-038) put to him 2027-01-01.** All but S17 (the time zone, its own piece below).
+Ben: test 1 (UAT-ACT-039) PASSED 2027-01-01; test 2 (UAT-DOC-181) PASSED 2027-01-01; test 3 (UAT-SET-058) NOT TESTED on dev, his word: test it in production; test 4 (UAT-RIT-117) PASSED, run on dev by me at his request 2027-01-01, all four steps; test 5 (UAT-DOC-180) NOT TESTED on dev, his word: test it in production; test 6 (UAT-ACT-038) NOT TESTED on dev, his word: test it in production. The round is closed.** All but S17 (the time zone, its own piece below).
 
 | Fault | What it does now | Test |
 |---|---|---|
@@ -71,7 +71,8 @@ and the set has a "Mining" already (taken to be why; not tried otherwise). The l
 SEEN during test 4, not looked into (2027-01-01): the page stopped answering
 three times after the board's two placeholder Power BI cards had loaded, in
 a browser pane that was hidden, and answered again after a reload; not known
-whether it is the pane or the app. In "Details & schedule" an ad-hoc, locked
+whether it is the pane or the app. Ben, the same day: he has had some freezing
+that a reload fixes, "not related to the PowerBI necessarily". BEING LOOKED INTO. In "Details & schedule" an ad-hoc, locked
 meeting's "Locked" runs under its menu button at a 1211-wide window.
 
 NOTICED, not built: a status code reworded on the safety cross, and an
