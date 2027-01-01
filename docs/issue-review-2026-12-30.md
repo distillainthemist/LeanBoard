@@ -128,7 +128,8 @@ and the calendar still filtered by the remembered name
 drawn as the first one). On dev the Rituals view then says "No rituals
 match this scope"; until this round the initiatives hid that. Choosing
 "All sites" by hand puts it right until the app is opened again. The
-repair: a remembered place that is not there is taken as none.
+repair: a remembered place that is not there is taken as none. Seen on dev, build of `9471b3fa`, with
+the same saved preferences: seven rituals at once.
 
 **Seen once, not made to happen again:** typing a target straight after the
 unit left the target empty; two quick repeats kept it, and nothing in the
@@ -147,5 +148,5 @@ code takes the cursor. Taken to be the browser tool.
 | 2 | UAT-DOC-182, a property is cleared in bulk | 31be5d78 | Pass (Ben, 2027-01-01), the five steps; steps 1 to 3 run on dev by Claude too |
 | 3 | UAT-RIT-121, a weekly card | 298e21ff | Pass, run on dev by Claude at Ben's request (2027-01-01, "Can you test this for me please."): steps 1 to 6 on Test Ritual - Parent (copy); the lock of step 7 on Test Ritual - Parent, for a roster with nights and one without. NOT confirmed there: a rostered card's OLD marks, as no dev board has one |
 | 4 | UAT-RIT-122, a number with a target | 298e21ff | Pass, run on dev by Claude at Ben's request (2027-01-01, "Yes, run this one too please"): steps 1 to 5 and 7. NOT seen on dev: the tip's words in step 5 and the hold of step 6 (the browser tool shows no tips and cannot hold); both seen on the test page |
-| 5 | UAT-ACT-040, the endorsement list | fd0d3ee7 | |
+| 5 | UAT-ACT-040, the endorsement list | fd0d3ee7 | put to Ben 2027-01-01, with the proposal to test it in production: an action only waits once somebody who may not endorse completes it, and dev has one person |
 | 6 | UAT-RIT-120, the Rituals view | 3e4c96c2 | Pass, run on dev by Claude (2027-01-01): person, Mining and All sites list rituals only, and one opens from the list; "Copy link" not pressed. See the fault below |
