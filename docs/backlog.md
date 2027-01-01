@@ -176,6 +176,19 @@ started was not offered, because the schedule took the one ahead for today's,
 moved (`generateInstances`); in the schedule itself, where no days ahead are
 shown, today's lost its Start the same way.
 
+| UAT-RIT-125 | Seen on dev by Claude, 2027-01-02 |
+|---|---|
+| A daily meeting started before its time | 06:52: today's 07:00 opens, live (Test Ritual Junior) |
+| Today's, not started | "Start this meeting?" for today's (Junior, Mining on Honolulu's clock for the look), after the mend; "Not now" pressed |
+| Weekly, between two, the next not started | the last held opens, nothing asked (Test Meeting) |
+| The next started ahead and nearer | the board moves on to it (Test Meeting New Baord, 4 January started; left on dev) |
+| By shift, the morning after a night shift | 06:57 on Saturday: Friday's 19:00 opens (Bottling line standup) |
+| A linked card's "Open" | the source board opens, nothing asked; no unstarted meeting was due there, so the "never asks" half is tests only |
+| A last meeting older than the schedule's days | NOT seen: no ritual on dev has one. Tests cover the choice, not the board's opening of it |
+| An action's own link | NOT seen; tests only |
+
+Ben's test: put to him 2027-01-02.
+
 What changes with decision 1 as proposed, all by the ritual's own site:
 today's meeting and the days ahead (`board.ts`), past or still to start and
 how long one not started is kept (`generateInstances`), the 24-hour lock
