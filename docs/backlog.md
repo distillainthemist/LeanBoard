@@ -29,7 +29,7 @@ have one fix, or a rule already on record.
 | 5 | S17: Site cadence > Time zone does nothing: take it away, or build it | DECIDED (Ben, 2027-01-01: "Option 2 - make it work", over my recommendation): "today", the lock and starting a meeting follow the SITE's clock. He was told it is a piece of its own with its own testing, not part of this round: see "Open: a site's own clock" |
 
 **BUILT and walked on dev 2027-01-01, not released; ONE test round for
-Ben: test 1 (UAT-ACT-039) PASSED 2027-01-01; test 2 (UAT-DOC-181) put to him 2027-01-01.** All but S17 (the time zone, its own piece below).
+Ben: test 1 (UAT-ACT-039) PASSED 2027-01-01; test 2 (UAT-DOC-181) PASSED 2027-01-01; test 3 (UAT-SET-058) put to him 2027-01-01.** All but S17 (the time zone, its own piece below).
 
 | Fault | What it does now | Test |
 |---|---|---|
