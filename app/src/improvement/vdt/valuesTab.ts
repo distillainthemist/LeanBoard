@@ -11,7 +11,7 @@ import { el, clear } from "../../../../shared/ui/dom";
 import { helpShapes } from "../../help/dot";
 import { helpButton, helpName, helpNone, helpSurface } from "../../help/help";
 import DRV_SHAPES from "../../help/shapes/drv.generated.json";
-import { showLoading } from "../../loading";
+import { bootFail, routeAgain, showLoading } from "../../loading";
 import { currentViewer } from "../../runtime";
 import { guardSave } from "../../prompts";
 import { appPalettes, improvementSettingsJson, orgJson, prioritySettingsJson } from "../../store/config";
@@ -552,10 +552,7 @@ export function mountValueDrivers(parent: HTMLElement): () => void {
         },
       })
     );
-  })().catch((err) => {
-    stopLoading();
-    wrap.appendChild(el("div", "app-board-note", `Value drivers could not load: ${err instanceof Error ? err.message : String(err)}`));
-  });
+  })().catch(bootFail(wrap, "Value drivers", routeAgain));
 
   return () => {
     dead = true;

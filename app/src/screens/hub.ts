@@ -59,7 +59,7 @@ import { helpSeen, helpShapes } from "../help/dot";
 import { helpNone, helpSurface } from "../help/help";
 import actShapes from "../help/shapes/act.generated.json";
 import homeShapes from "../help/shapes/home.generated.json";
-import { bootFail, showLoading } from "../loading";
+import { bootFail, loadInto, routeAgain, showLoading } from "../loading";
 
 /** Everything one hub paint needs — the result of one boot round. */
 interface HubData {
@@ -126,6 +126,10 @@ async function priorityLabels(actions: LtkAction[]): Promise<Record<string, stri
   return out;
 }
 
+/** The boards that are RITUALS: an initiative's board is a board too, and
+ *  the Rituals view listed every one (issue review 2026-12-30). */
+export const ritualsOf = <B extends { kind: string }>(boards: B[]): B[] => boards.filter((b) => b.kind === "meeting");
+
 async function fetchHubData(
   viewer: {
     objectId: string;
@@ -187,8 +191,8 @@ async function fetchHubData(
     viewerId,
     site,
     meetingsRaw: JSON.stringify(
-      boards
-        .filter((b) => b.kind === "meeting" && b.occurrenceSettingsRaw.trim() !== "")
+      ritualsOf(boards)
+        .filter((b) => b.occurrenceSettingsRaw.trim() !== "")
         .map((b) => ({ boardId: b.boardId, settingsJSON: b.occurrenceSettingsRaw }))
     ),
     peopleRaw: JSON.stringify(
@@ -452,20 +456,14 @@ export function mountHub(parent: HTMLElement): () => void {
     // Priorities (the cascade) rides the same way — dynamic import, so
     // the priorities screen never enters the hub's chunk.
     const mountPrioritiesTab = (tabHost: HTMLElement) => {
-      void import("../priorities/prioritiesScreen").then(({ mountPriorities }) => {
-        cleanups.push(mountPriorities(tabHost, { embedded: true }));
-      });
+      loadInto(tabHost, "Priorities", () => import("../priorities/prioritiesScreen"), ({ mountPriorities }) => void (dead || cleanups.push(mountPriorities(tabHost, { embedded: true }))));
     };
     const mountImprovementTab = (tabHost: HTMLElement) => {
-      void import("../improvement/improvementTab").then(({ mountImprovement }) => {
-        cleanups.push(mountImprovement(tabHost, { embedded: true }));
-      });
+      loadInto(tabHost, "Improvement", () => import("../improvement/improvementTab"), ({ mountImprovement }) => void (dead || cleanups.push(mountImprovement(tabHost, { embedded: true }))));
     };
     // the value driver tree's values / simulation (P9c) — same lazy road
     const mountDriversTab = (tabHost: HTMLElement) => {
-      void import("../improvement/vdt/valuesTab").then(({ mountValueDrivers }) => {
-        cleanups.push(mountValueDrivers(tabHost));
-      });
+      loadInto(tabHost, "Value drivers", () => import("../improvement/vdt/valuesTab"), ({ mountValueDrivers }) => void (dead || cleanups.push(mountValueDrivers(tabHost))));
     };
     // the UAT tab (uat-proposal-2026-10.md §4) rides as an extra tab for
     // people assigned to an open run — looked up after the hub paints
@@ -479,9 +477,7 @@ export function mountHub(parent: HTMLElement): () => void {
     ];
     const mountDocsTab = (key: string, tabHost: HTMLElement) => {
       if (key === "uat") {
-        void import("../uat/uatTab").then(({ mountUat }) => {
-          cleanups.push(mountUat(tabHost));
-        });
+        loadInto(tabHost, "UAT", () => import("../uat/uatTab"), ({ mountUat }) => void (dead || cleanups.push(mountUat(tabHost))));
         return;
       }
       if (key === "priorities") {
@@ -496,7 +492,8 @@ export function mountHub(parent: HTMLElement): () => void {
         mountDriversTab(tabHost);
         return;
       }
-      void import("../docs/docsScreen").then(({ mountDocs }) => {
+      loadInto(tabHost, "Documents", () => import("../docs/docsScreen"), ({ mountDocs }) => {
+        if (dead) return;
         cleanups.push(
           mountDocs(tabHost, "", {
             embedded: true,
@@ -572,7 +569,7 @@ export function mountHub(parent: HTMLElement): () => void {
       const colorByCategory = Object.fromEntries(
         categories.filter((c) => c.color !== "").map((c) => [c.name, c.color])
       );
-      const allBoards = visibleBoards;
+      const allBoards = ritualsOf(visibleBoards);
       const dir = allBoards.map((b) => ({
         boardId: b.boardId,
         name: b.name,
@@ -637,20 +634,18 @@ export function mountHub(parent: HTMLElement): () => void {
   };
   // a refused Dataverse call now surfaces as an error (dv.ts settle) —
   // without this catch it would strand the loading spinner forever
-  void boot().catch(bootFail(host, "The hub"));
+  void boot().catch(bootFail(host, "Home", routeAgain));
 
   // an action captured from the top bar (or saved anywhere else) lands in
   // My actions without a reload
   // the endorser's queue: actions waiting on THIS viewer, whoever they
-  // are assigned to (2026-09-30)
+  // are assigned to (2026-09-30). On this viewer as the initiative's OWNER
+  // or SPONSOR: an administrator may endorse any of them, and was listed
+  // every one of them until 2027-01-01 (issue review 2026-12-30). They do
+  // it from the initiative's board
   const endorseQueue = async (): Promise<LtkAction[]> => {
-    const [waiting, { endorsementAtWrite }] = await Promise.all([actionsAwaitingEndorsement(), import("../actions/endorsement")]);
-    const mine: LtkAction[] = [];
-    for (const a of waiting) {
-      const ctx = await endorsementAtWrite(a);
-      if (ctx?.on && ctx.mine) mine.push(a);
-    }
-    return mine;
+    const [waiting, { waitsForViewer }] = await Promise.all([actionsAwaitingEndorsement(), import("../actions/endorsement")]);
+    return waiting.filter(await waitsForViewer());
   };
   const feedEndorseQueue = async () => {
     try {
@@ -690,8 +685,9 @@ export function mountHub(parent: HTMLElement): () => void {
     view.setProtectedTimes(parseProtectedTimes(fresh.protectedRaw));
     view.setSourceLabels(fresh.sourceLabels);
     const colors = Object.fromEntries(fresh.categories.filter((c) => c.color !== "").map((c) => [c.name, c.color]));
+    const rituals = ritualsOf(fresh.visibleBoards);
     view.setBoards(
-      fresh.visibleBoards.map((b) => ({
+      rituals.map((b) => ({
         boardId: b.boardId,
         name: b.name,
         meta: [b.category, b.site, b.department].filter(Boolean).join(" · "),
@@ -703,7 +699,7 @@ export function mountHub(parent: HTMLElement): () => void {
     );
     view.setBoardColors(
       Object.fromEntries(
-        fresh.visibleBoards.filter((b) => (colors[b.category] ?? "") !== "").map((b) => [b.boardId, colors[b.category]])
+        rituals.filter((b) => (colors[b.category] ?? "") !== "").map((b) => [b.boardId, colors[b.category]])
       )
     );
   };

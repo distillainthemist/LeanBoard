@@ -142,7 +142,9 @@ button.app-link:disabled { cursor: default; opacity: 0.5; }
   border-radius: 6px;
 }
 
-.app-missing { padding: 24px; }
+.app-missing { padding: 24px; margin: 0; font: inherit; white-space: pre-wrap; overflow-wrap: anywhere; }
+/* under the words, as wide as its own: a column stretched it */
+.app-tryagain { align-self: flex-start; margin: 0 24px 24px; }
 
 /* card editor meeting walk: title line, tabs, rails below */
 .app-card-titlerow {

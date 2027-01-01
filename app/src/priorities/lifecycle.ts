@@ -8,6 +8,7 @@
 // Actions tabs state that plainly; `Add initiative` is shown disabled so
 // the overlay keeps its one solid primary in the right place.
 
+import { loadInto } from "../loading";
 import type { AdminScope } from "../improvement/initiativeModel";
 import { el, clear } from "../../../shared/ui/dom";
 import type { RosterPerson } from "../store/mappers";
@@ -1135,7 +1136,7 @@ export function openPriorityOverlay(ctx: LifecycleCtx, p: Priority, adoptedAt: O
     attachChip.textContent = `📎 ${attachCount}`;
     attachChip.title = attachCount > 0 ? `${attachCount} attachment${attachCount === 1 ? "" : "s"} and links — on the Details tab` : "Attachments and links — on the Details tab";
   };
-  void import("../attachments/prioritySlot").then(({ mountPriorityAttachments }) => {
+  loadInto(attachBox, "Attachments and links", () => import("../attachments/prioritySlot"), ({ mountPriorityAttachments }) => {
     if (!scrim.isConnected) return;
     attachHandle = mountPriorityAttachments(attachBox, p.id, ctx.actor(), ctx.canManage(p.org), (n) => {
       attachCount = n;
@@ -1856,7 +1857,7 @@ export function openPriorityOverlay(ctx: LifecycleCtx, p: Priority, adoptedAt: O
       // below until "Convert measures" is run in Settings → Priorities.
       const host = el("div", "app-ms");
       body.appendChild(host);
-      void import("./measuresTab").then((m) => {
+      loadInto(host, "Metrics", () => import("./measuresTab"), (m) => {
         if (!host.isConnected) return;
         m.mountMeasures({
           host,
@@ -1893,7 +1894,7 @@ export function openPriorityOverlay(ctx: LifecycleCtx, p: Priority, adoptedAt: O
         body.appendChild(head);
         const host = el("div", "app-cp-ov-ownmetrics");
         body.appendChild(host);
-        void import("./ownMetricsTab").then((m) => {
+        loadInto(host, "The metrics", () => import("./ownMetricsTab"), (m) => {
           if (!host.isConnected) return;
           m.mountOwnMetrics({
             host,
@@ -1974,7 +1975,7 @@ export function openPriorityOverlay(ctx: LifecycleCtx, p: Priority, adoptedAt: O
       const host = el("div", "app-cp-ov-charter");
       body.appendChild(host);
       const g = ctx.ganttFor(live);
-      void import("./updatesTab").then((m) => {
+      loadInto(host, "Updates", () => import("./updatesTab"), (m) => {
         if (!host.isConnected) return;
         m.mountPriorityUpdates({
           host,
@@ -2005,7 +2006,7 @@ export function openPriorityOverlay(ctx: LifecycleCtx, p: Priority, adoptedAt: O
       } else {
         const host = el("div", "app-cp-ov-gantthost app-cp-ov-actionshost");
         body.appendChild(host);
-        void import("./actionsTab").then((m) => {
+        loadInto(host, "Actions", () => import("./actionsTab"), (m) => {
           if (!host.isConnected) return;
           m.mountPriorityActions({
             host,

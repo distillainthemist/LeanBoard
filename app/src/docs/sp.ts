@@ -12,6 +12,7 @@
 // drive surface and format=pdf (Phase 0 probes, 6/6).
 
 import { inTime } from "../inTime";
+import { answered } from "../store/reads";
 import { claimAddresses, rewriteClaims, unknownAddresses } from "../logins";
 import { signInNameOf } from "../store/people";
 import { getClient } from "@microsoft/power-apps/data";
@@ -85,8 +86,12 @@ export async function spRequest(
     kind === "feed" || kind === "count"
       ? (uri.match(/guid'([^']+)'/)?.[1] ?? "").slice(0, 8)
       : uri.replace(/\?.*$/, "").split("/").filter((s) => s !== "").slice(-2).join("/").slice(0, 48);
+  // a READ that is never answered is given up (store/reads.ts); a write is
+  // its caller's to wait for (docs/late.ts), and a file may be long
+  const isRead = (method === "GET" && !/\$value/i.test(uri)) || /\/RenderListDataAsStream/.test(uri);
+  const inTimeIfRead = <T>(p: Promise<T>): Promise<T> => (isRead ? answered(p) : p);
   try {
-    const r = (await client.executeAsync<object, unknown>({
+    const r = (await inTimeIfRead(client.executeAsync<object, unknown>({
       connectorOperation: {
         tableName: "documents",
         operationName: "HttpRequest",
@@ -112,7 +117,7 @@ export async function spRequest(
           },
         },
       },
-    })) as { success?: boolean; data?: unknown; error?: unknown };
+    }))) as { success?: boolean; data?: unknown; error?: unknown };
     if (r && r.success === false) {
       // the status line clips long errors — the console keeps the whole
       // thing for diagnosis (connector errors nest the SP odata.error)

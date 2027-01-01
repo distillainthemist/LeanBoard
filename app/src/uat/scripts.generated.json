@@ -7543,6 +7543,24 @@
        "expected": "step 1 the page says only the ritual's owner and its admins can change its board, and shows no cards; step 2 the designer opens",
        "hash": "0ab7899e",
        "changed": "2027-01-01"
+      },
+      {
+       "id": "UAT-RIT-120",
+       "title": "The Rituals view lists rituals only",
+       "journey": "Journey 9 — The Capture list (issue review 2026-12-21, issue 1)",
+       "persona": "participant",
+       "modules": [
+        "screens/hub.ts",
+        "controls/LeanHub/editor.ts"
+       ],
+       "preconditions": "at least one ritual and one initiative with a board",
+       "steps": [
+        "Open Home, Cadence, and choose Rituals. Read the list with the scope on yourself, then on your organisation.",
+        "Press a ritual's name; come back and press \"Copy link\" on it."
+       ],
+       "expected": "step 1 only rituals are listed, no initiative's board in either scope; step 2 the ritual's board opens and its link is copied, as before",
+       "hash": "1ce0357e",
+       "changed": "2027-01-01"
       }
      ]
     }
@@ -8505,6 +8523,25 @@
        ],
        "expected": "step 1 the words name an initiative's owner and sponsor where it asks for endorsement; step 2 A and B see the action while it is still open, C does not; step 3 it waits for B and closes when endorsed; step 4 A no longer sees confidential actions there, and the new owner does; step 5 E sees the action; step 6 E still sees it, with the new words",
        "hash": "3320c01c",
+       "changed": "2027-01-01"
+      },
+      {
+       "id": "UAT-ACT-040",
+       "title": "\"Awaiting your endorsement\" lists what waits for you",
+       "journey": "Journey — the personal plan (Ben, 2026-12-24)",
+       "persona": "superadmin",
+       "modules": [
+        "screens/hub.ts",
+        "actions/endorsement.ts",
+        "improvement/endorsers.ts"
+       ],
+       "preconditions": "a super admin; initiative X with \"Actions need endorsement\" on, whose owner and sponsor are other people; initiative Y with it on, which you own; an action on each, completed by someone who may not endorse",
+       "steps": [
+        "Open Home, Actions. Read \"Awaiting your endorsement\".",
+        "Open X's board and read its band. Endorse the action there."
+       ],
+       "expected": "step 1 Y's action is listed and X's is not; step 2 X's board still says an action awaits endorsement, and an administrator can endorse it or send it back there",
+       "hash": "27afe5f9",
        "changed": "2027-01-01"
       },
       {
@@ -13165,6 +13202,32 @@
        ],
        "expected": "both bars count the case as passed; it is not among the fails, and \"Re-run the fails\" does not take it",
        "hash": "ccc75fc8",
+       "changed": "2027-01-01"
+      },
+      {
+       "id": "UAT-SET-060",
+       "title": "A page that cannot load says so, and can be asked again",
+       "journey": "Journey 11 — Document roles (issue review 2026-12-17)",
+       "persona": "user",
+       "modules": [
+        "loading.ts",
+        "main.ts",
+        "screens/hub.ts",
+        "screens/settings.ts",
+        "store/inflight.ts",
+        "store/reads.ts",
+        "store/dv.ts",
+        "cardRegistry.ts"
+       ],
+       "preconditions": "the hosted app, just opened; a tab of Home you have not opened since (Value drivers, say)",
+       "steps": [
+        "Turn the computer's network off. Press the tab.",
+        "Press Try again with the network still off.",
+        "Turn the network on, wait a few seconds and press Try again.",
+        "Open Settings. Turn the network off and press a tab of Settings you have not opened. Turn it on and press Try again."
+       ],
+       "expected": "step 1 the tab says it could not load and to check the connection, with \"Try again\" under it: it is not blank, and no spinner turns for more than about a minute; step 2 it says the same again; step 3 the tab opens without the app being reloaded; step 4 the same in Settings",
+       "hash": "0571a69d",
        "changed": "2027-01-01"
       }
      ]

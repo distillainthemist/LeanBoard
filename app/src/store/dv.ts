@@ -4,7 +4,7 @@
 // alternate keys, so the store queries by the key column then creates or
 // updates).
 
-import { readEnded, readStarted } from "./reads";
+import { answered, readEnded, readStarted } from "./reads";
 
 export interface ListResult<T> {
   /** The SDK's IOperationResult flag. A REFUSED call resolves with
@@ -100,7 +100,7 @@ export async function firstWhere<T>(
   // own loading" is read from here
   readStarted();
   try {
-    const result = settle(await getAll({ filter, top: 1, select }), "read");
+    const result = settle(await answered(getAll({ filter, top: 1, select })), "read");
     return result.data?.[0] ?? null;
   } finally {
     readEnded();
@@ -122,7 +122,7 @@ export async function allWhere<T>(
   readStarted();
   try {
     for (;;) {
-      const result = settle(await getAll({ filter, select, orderBy, maxPageSize: READ_PAGE_SIZE, ...(skipToken ? { skipToken } : {}) }), "read");
+      const result = settle(await answered(getAll({ filter, select, orderBy, maxPageSize: READ_PAGE_SIZE, ...(skipToken ? { skipToken } : {}) })), "read");
       const page = result.data ?? [];
       out.push(...page);
       const next = result.skipToken;

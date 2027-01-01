@@ -8,6 +8,7 @@ import { ACTION_RULED_EVENT, ACTION_SAVED_EVENT } from "../../../shared/ui/actio
 import { boardWhenUnstamped, homeBoardOf, homeCardOf, homeForStamp, PRIORITY_KEY_PREFIX } from "../../../shared/schema/actionLinks";
 import { bumpChange } from "./changes";
 import { track, whenSettled } from "./inflight";
+import { answered } from "./reads";
 import { Ben_ltkactionsService } from "../generated/services/Ben_ltkactionsService";
 import { allWhere, eq, firstWhere, odata, upsertWhere, writeKnown } from "./dv";
 import { actionFromRow as mapActionRow, actionToRow, parseManifest, slotLinkSource } from "./mappers";
@@ -249,7 +250,7 @@ export async function openActions(onPage?: (soFar: LtkAction[]) => void): Promis
   const out: LtkAction[] = [];
   let skipToken: string | undefined;
   for (;;) {
-    const result = await Ben_ltkactionsService.getAll({ filter: OPEN_ACTIONS, maxPageSize: SCOPE_PAGE, ...(skipToken ? { skipToken } : {}) });
+    const result = await answered(Ben_ltkactionsService.getAll({ filter: OPEN_ACTIONS, maxPageSize: SCOPE_PAGE, ...(skipToken ? { skipToken } : {}) }));
     if (result.success === false) throw new Error(result.error?.message ?? "the actions could not be read");
     const page = result.data ?? [];
     out.push(...(await visible(page.map(actionFromRow))));

@@ -31,7 +31,7 @@ import { textOn } from "../../../shared/tokens";
 import { prioritiesSnapshotSvg } from "./snapshotSvg";
 export { prioritiesSnapshotSvg };
 import { todayIso } from "../../../shared/schema/id";
-import { showLoading } from "../loading";
+import { bootFail, routeAgain, showLoading } from "../loading";
 import { promptChoice, promptConfirm } from "../prompts";
 import { currentViewer } from "../runtime";
 import {
@@ -2431,12 +2431,7 @@ export function mountPriorities(parent: HTMLElement, opts: PrioritiesMountOpts =
         /* the tab itself is the landing */
       }
     }
-  })().catch((err) => {
-    stopLoading();
-    wrap.appendChild(
-      el("div", "app-board-note", `Priorities could not load: ${err instanceof Error ? err.message : String(err)}`)
-    );
-  });
+  })().catch(bootFail(wrap, "Priorities", routeAgain));
 
   return () => {
     dead = true;

@@ -479,6 +479,11 @@ export function mountSettings(parent: HTMLElement, initialTab = ""): () => void 
       body.appendChild(pane);
       try {
         await tabByKey(key).render(pane, ctxFor(gen));
+      } catch (err) {
+        // said in the tab: it stood empty, and pressing it again did
+        // nothing, being the one open (issue review 2026-12-30)
+        pane.replaceChildren();
+        bootFail(pane, tabByKey(key).label, () => void mountTab(key))(err);
       } finally {
         if (gen === mountGen) stop();
       }

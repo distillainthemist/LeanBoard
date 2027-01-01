@@ -76,7 +76,7 @@
   {
    "id": "home.cadence",
    "title": "Cadence",
-   "rev": "ea803cad",
+   "rev": "8942902a",
    "callouts": [
     {
      "id": "home.cadence.scope",
@@ -91,7 +91,7 @@
     {
      "id": "home.cadence.view",
      "title": "The view",
-     "text": "Choose a week, a day or Rituals. Rituals lists the boards in place of the calendar."
+     "text": "Choose a week, a day or Rituals. Rituals lists the rituals in place of the calendar."
     },
     {
      "id": "home.cadence.meeting",

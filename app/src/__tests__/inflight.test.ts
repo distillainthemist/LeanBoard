@@ -31,6 +31,21 @@ describe("inflight", () => {
     await expect(whenSettled()).resolves.toBeUndefined();
     expect(inflightCount()).toBe(0);
   });
+  it("a write that is never answered holds the reads only so long, counted from when it set out (2027-01-01)", async () => {
+    let answer: () => void = () => undefined;
+    track(new Promise<void>((r) => (answer = r)));
+    const t0 = Date.now();
+    await whenSettled(60);
+    expect(Date.now() - t0).toBeGreaterThanOrEqual(50);
+    // the next screen does not wait its time out again
+    const t1 = Date.now();
+    await whenSettled(60);
+    expect(Date.now() - t1).toBeLessThan(30);
+    expect(inflightCount()).toBe(1);
+    answer();
+    await tick();
+    expect(inflightCount()).toBe(0);
+  });
   it("resolves at once when nothing is travelling", async () => {
     await expect(whenSettled()).resolves.toBeUndefined();
   });

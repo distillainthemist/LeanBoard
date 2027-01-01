@@ -5,21 +5,36 @@
 // behind. Writers `track` their promise; a mounting screen awaits
 // `whenSettled` before it reads. Pure bookkeeping.
 
-const inflight = new Set<Promise<unknown>>();
+/** Each write on its way, and when it set out. */
+const inflight = new Map<Promise<unknown>, number>();
+
+/** How long a write holds up the reads, counted from when IT set out.
+ *  The player keeps no clock: a write whose answer is lost is never
+ *  answered, and until 2027-01-01 every later screen then waited behind
+ *  its spinner until the app was reloaded (issue review 2026-12-30). By
+ *  now the foot of the window says "Still saving" (prompts.ts). */
+export const WRITE_HOLDS_MS = 15_000;
 
 /** Register a write; the same promise is returned. */
 export function track<T>(p: Promise<T>): Promise<T> {
-  inflight.add(p);
+  inflight.set(p, Date.now());
   const done = () => inflight.delete(p);
   p.then(done, done);
   return p;
 }
 
 /** Resolves once every write registered so far has settled (a write that
- *  starts while waiting is waited for too). Never rejects. */
-export async function whenSettled(): Promise<void> {
-  while (inflight.size > 0) {
-    await Promise.allSettled([...inflight]);
+ *  starts while waiting is waited for too), or has had its time. Never
+ *  rejects. */
+export async function whenSettled(holdsMs = WRITE_HOLDS_MS): Promise<void> {
+  for (;;) {
+    const now = Date.now();
+    const fresh = [...inflight].filter(([, since]) => now - since < holdsMs);
+    if (fresh.length === 0) return;
+    const left = Math.max(...fresh.map(([, since]) => since + holdsMs - now));
+    let clock: ReturnType<typeof setTimeout> | undefined;
+    await Promise.race([Promise.allSettled(fresh.map(([p]) => p)), new Promise((r) => (clock = setTimeout(r, left)))]);
+    clearTimeout(clock);
   }
 }
 

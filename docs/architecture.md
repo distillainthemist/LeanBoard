@@ -1054,8 +1054,11 @@ initiative health check (`healthQuestions`, `__health`) was removed.
   waiting (`closeAwaitingEndorsement`). With endorsement off, or off
   an initiative, nothing is enforced — a board's voluntary Verify
   column works as it always did. The queue shows on the board's band
-  (count, Review), in the hub's Actions tab ("Awaiting your
-  endorsement") and in the board's Verify column. No schema change.
+  (count, Review) and in the board's Verify column; the hub's Actions tab
+  ("Awaiting your endorsement") lists only what waits for the viewer as
+  the initiative's owner or sponsor (`waitsForViewer`; the site's own
+  only where nobody holds the role): an administrator endorses from the
+  board (2027-01-01, issue review 2026-12-30). No schema change.
 - **Hub edits in another scope were not being saved** until
   2026-09-30: a row edited in a person's or an organisation's scope
   sent the viewer's own list to the store, never the row itself.
@@ -1117,6 +1120,12 @@ initiative health check (`healthQuestions`, `__health`) was removed.
   that landed mid-write was kept stale for a minute — a charter's
   LINKED fields read the initiative through such an entry (card rows
   are never memoised), so the overview showed them one edit behind.
+- **Nothing waits for good** (2027-01-01). A read not answered in 60 s is
+  refused (`answered`, `store/reads.ts`: every read of `store/dv.ts`, and
+  SharePoint's reads in `docs/sp.ts`); a write not answered holds the
+  reads for 15 s from when it set out. `loadInto` (`loading.ts`) mounts
+  what loads its code on demand and says, with "Try again", what could
+  not load. `route()` lets go of a screen's clean-up before running it.
 - **Writes in flight** (`store/inflight.ts`): writers `track` their
   promise — every card save, action save and initiative save — and a
   mounting screen `await whenSettled()` before it reads (the board

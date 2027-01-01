@@ -17,7 +17,7 @@ import { helpShapes } from "../help/dot";
 import IMP_SHAPES from "../help/shapes/imp.generated.json";
 import { modalHelp } from "../priorities/dialogs";
 import { isPhoneWindow } from "../phone";
-import { showLoading } from "../loading";
+import { bootFail, routeAgain, showLoading } from "../loading";
 import { currentViewer } from "../runtime";
 import { boardHash, boardUrl, improvementViewUrl, takePendingImprovementView } from "../links";
 import { decodeImprovementView, encodeImprovementView, fitImprovementView } from "./viewLink";
@@ -1121,10 +1121,7 @@ export function mountImprovement(parent: HTMLElement, _opts: ImprovementMountOpt
       const original = list.find((x) => x.id === takeDuplicate());
       if (original) openCreate(undefined, original);
     }
-  })().catch((err) => {
-    stopLoading();
-    wrap.appendChild(el("div", "app-board-note", `Improvement could not load: ${err instanceof Error ? err.message : String(err)}`));
-  });
+  })().catch(bootFail(wrap, "Improvement", routeAgain));
 
   return () => {
     dead = true;

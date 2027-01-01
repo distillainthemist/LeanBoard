@@ -32,7 +32,7 @@ import BOARD_SHAPES from "../help/shapes/board.generated.json";
 import IMP_SHAPES from "../help/shapes/imp.generated.json";
 import { statusChip } from "../../../shared/ui/format";
 import { boardUrl, LATEST, latestInstanceIso } from "../links";
-import { bootFail, showLoading } from "../loading";
+import { bootFail, routeAgain, showLoading } from "../loading";
 import { appTheme } from "../cardHost";
 import { currentViewer, detectHost } from "../runtime";
 import { paletteMap, resolvePaletteColor, titleStripColor } from "../../../shared/palette";
@@ -138,7 +138,7 @@ export function mountBoard(
       return;
     }
     await renderBoard(parent, board, iso, cleanups, stopLoading, clock);
-  })().catch(bootFail(parent, "The board"));
+  })().catch(bootFail(parent, "The board", routeAgain));
   return () => cleanups.forEach((fn) => fn());
 }
 
@@ -1377,7 +1377,7 @@ async function renderBoard(
           setScheduleHidden(!scheduleHidden);
           if (!scheduleHidden) setTimeout(() => handle.revealActive(), 60);
         });
-      });
+      }).catch(bootFail(paneHost, "The initiative's details", routeAgain));
       // the charter's bound fields read/write the initiative header
       // a bound field's write repaints the header pane only — the card
       // re-renders itself (Ben, 2026-09-15: no whole-card reload)

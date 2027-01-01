@@ -1373,3 +1373,12 @@ steps:
 1. In the address, put setup in place of board and open it.
 2. Do the same as the ritual's owner.
 expected: step 1 the page says only the ritual's owner and its admins can change its board, and shows no cards; step 2 the designer opens
+
+### UAT-RIT-120 — The Rituals view lists rituals only
+persona: participant
+modules: screens/hub.ts controls/LeanHub/editor.ts
+preconditions: at least one ritual and one initiative with a board
+steps:
+1. Open Home, Cadence, and choose Rituals. Read the list with the scope on yourself, then on your organisation.
+2. Press a ritual's name; come back and press "Copy link" on it.
+expected: step 1 only rituals are listed, no initiative's board in either scope; step 2 the ritual's board opens and its link is copied, as before

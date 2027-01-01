@@ -4,6 +4,7 @@
 
 import type { Ben_ltkcarddatas } from "../generated/models/Ben_ltkcarddatasModel";
 import { whenSettled } from "./inflight";
+import { answered } from "./reads";
 import { Ben_ltkcarddatasService } from "../generated/services/Ben_ltkcarddatasService";
 import { allWhere, eachTogether, eq, firstWhere, settle } from "./dv";
 import { rowKey } from "./meetingKey";
@@ -151,7 +152,7 @@ export async function ensureLiveRow(
 /** One row by its GUID — the rollup write-back's fresh read. null = gone. */
 export async function cardRowById(rowGuid: string): Promise<CardRow | null> {
   await whenSettled();
-  const result = await Ben_ltkcarddatasService.get(rowGuid);
+  const result = await answered(Ben_ltkcarddatasService.get(rowGuid));
   if (result.success === false) {
     throw new Error(`Dataverse read failed: ${result.error?.message ?? "unknown error"}`);
   }
@@ -162,7 +163,7 @@ export async function cardRowById(rowGuid: string): Promise<CardRow | null> {
  *  save is laid over (store/openCard.ts). null = the record is gone. It
  *  never waits for writes to settle: it is part of one. */
 export async function storedDocument(rowGuid: string): Promise<string | null> {
-  const result = await Ben_ltkcarddatasService.get(rowGuid, { select: ["ben_ltkcarddataid", "ben_outputjson"] });
+  const result = await answered(Ben_ltkcarddatasService.get(rowGuid, { select: ["ben_ltkcarddataid", "ben_outputjson"] }));
   if (result.success === false) {
     throw new Error(`Dataverse read failed: ${result.error?.message ?? "unknown error"}`);
   }

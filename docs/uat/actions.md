@@ -484,6 +484,15 @@ steps:
 6. As the action's assignee, change its words from Home. As E, look again.
 expected: step 1 the words name an initiative's owner and sponsor where it asks for endorsement; step 2 A and B see the action while it is still open, C does not; step 3 it waits for B and closes when endorsed; step 4 A no longer sees confidential actions there, and the new owner does; step 5 E sees the action; step 6 E still sees it, with the new words
 
+### UAT-ACT-040 — "Awaiting your endorsement" lists what waits for you
+persona: superadmin
+modules: screens/hub.ts actions/endorsement.ts improvement/endorsers.ts
+preconditions: a super admin; initiative X with "Actions need endorsement" on, whose owner and sponsor are other people; initiative Y with it on, which you own; an action on each, completed by someone who may not endorse
+steps:
+1. Open Home, Actions. Read "Awaiting your endorsement".
+2. Open X's board and read its band. Endorse the action there.
+expected: step 1 Y's action is listed and X's is not; step 2 X's board still says an action awaits endorsement, and an administrator can endorse it or send it back there
+
 ### UAT-ACT-039 — A save that is waiting says so
 persona: assignee
 modules: prompts.ts

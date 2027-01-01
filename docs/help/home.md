@@ -45,7 +45,7 @@ Choose whether the calendar shows one person's meetings or an organisation's. Th
 Type a name to see that person's meetings. Empty the box to see everyone's.
 
 ### home.cadence.view — The view
-Choose a week, a day or Rituals. Rituals lists the boards in place of the calendar.
+Choose a week, a day or Rituals. Rituals lists the rituals in place of the calendar.
 
 ### home.cadence.meeting — A meeting
 at: top

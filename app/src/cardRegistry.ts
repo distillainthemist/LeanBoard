@@ -5,6 +5,7 @@
 // full emitted set goes to onActions (new actions stamped with this
 // card's instanceKey), the current set from the central table feeds in.
 
+import { loadInto } from "./loading";
 import { boardChannelKey, LtkAction } from "../../shared/schema/actions";
 import { surfaceBoard } from "./tileActions";
 import { Person } from "../../shared/schema/people";
@@ -295,7 +296,7 @@ function docsCardMounter(kind: "docs" | "health"): CardMounter {
     // these two draw their own title strip: a second one stood above it
     // until 2026-12-31
     const inner = opts.host;
-    void import("./docs/docsCards").then((m) => {
+    loadInto(inner, "This card", () => import("./docs/docsCards"), (m) => {
       if (!dead) m.mountDocsCard(kind, { ...opts, host: inner });
     });
     return () => {
@@ -311,7 +312,7 @@ function ganttCardMounter(): CardMounter {
     let dead = false;
     let inner: (() => void) | null = null;
     const chromed = screenCardChrome(opts);
-    void import("./improvement/ganttCard").then((m) => {
+    loadInto(chromed, "This card", () => import("./improvement/ganttCard"), (m) => {
       if (!dead) inner = m.mountGanttCard({ ...opts, host: chromed });
     });
     return () => {
@@ -329,7 +330,7 @@ function problemCardMounter(): CardMounter {
     let dead = false;
     let inner: (() => void) | null = null;
     const chromed = screenCardChrome(opts);
-    void import("./problems/problemCard").then((m) => {
+    loadInto(chromed, "This card", () => import("./problems/problemCard"), (m) => {
       if (!dead) inner = m.mountProblemCard({ ...opts, host: chromed });
     });
     return () => {
@@ -347,7 +348,7 @@ function messageCardMounter(): CardMounter {
     let dead = false;
     let inner: (() => void) | null = null;
     const chromed = screenCardChrome(opts);
-    void import("./messages/messageCard").then((m) => {
+    loadInto(chromed, "This card", () => import("./messages/messageCard"), (m) => {
       if (!dead) inner = m.mountMessageCard({ ...opts, host: chromed });
     });
     return () => {
@@ -367,7 +368,7 @@ function advancedConditionsMounter(): CardMounter {
   return (opts) => {
     let dead = false;
     let inner: (() => void) | null = null;
-    void import("./conditions/advancedCard").then((m) => {
+    loadInto(opts.host, "This card", () => import("./conditions/advancedCard"), (m) => {
       if (!dead) inner = m.mountAdvancedConditions(opts);
     });
     return () => {
@@ -385,7 +386,7 @@ function captureListMounter(): CardMounter {
   return (opts) => {
     let dead = false;
     let inner: (() => void) | null = null;
-    void import("./capture/listCard").then((m) => {
+    loadInto(opts.host, "This card", () => import("./capture/listCard"), (m) => {
       if (!dead) inner = m.mountCaptureList(opts);
     });
     return () => {
@@ -403,7 +404,7 @@ function metricsCardMounter(): CardMounter {
     let dead = false;
     let inner: (() => void) | null = null;
     const chromed = screenCardChrome(opts);
-    void import("./improvement/metricsCard").then((m) => {
+    loadInto(chromed, "This card", () => import("./improvement/metricsCard"), (m) => {
       if (!dead) inner = m.mountMetricsCard({ ...opts, host: chromed });
     });
     return () => {
@@ -421,7 +422,7 @@ function prioritiesCardMounter(): CardMounter {
     let dead = false;
     let inner: (() => void) | null = null;
     const chromed = screenCardChrome(opts);
-    void import("./priorities/prioritiesCard").then((m) => {
+    loadInto(chromed, "This card", () => import("./priorities/prioritiesCard"), (m) => {
       if (!dead) inner = m.mountPrioritiesCard({ ...opts, host: chromed });
     });
     return () => {

@@ -301,8 +301,16 @@ let routeToken = 0;
 // blanking the whole app (host-side failures stay debuggable).
 function route(): void {
   const token = ++routeToken;
-  cleanup();
+  // the old screen's clean-up is let go of BEFORE it is run: one that
+  // throws was kept and thrown by every later route, and no screen ever
+  // changed again (issue review 2026-12-30)
+  const leave = cleanup;
   cleanup = () => undefined;
+  try {
+    leave();
+  } catch (err) {
+    console.error("a screen did not close cleanly", err);
+  }
   setLeaveGuard(null); // the outgoing screen's guard never outlives it
   clear(outlet);
   // every route mounts into its OWN root. Screens fetch before painting
@@ -447,7 +455,9 @@ async function onHashChange(): Promise<void> {
     if (guard) {
       if (guardBusy) return; // one prompt at a time
       guardBusy = true;
-      const ok = await guard();
+      // a guard that fails keeps the person where they are, and is asked
+      // again the next time: left busy, no link worked any more
+      const ok = await guard().catch((err: unknown) => (console.error("the leave question failed", err), false));
       guardBusy = false;
       if (!ok) {
         suppressNext = true;

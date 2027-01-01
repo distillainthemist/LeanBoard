@@ -290,6 +290,15 @@ workflow (the asset is replaced) and import again.
   registers with `onLeaving` (`shared/ui/leaving.ts`), or a phone locked
   within half a second loses it. Never `whenSettled` inside a function a tracked write calls —
   it would wait for itself (2026-10-01).
+- **Nothing waits for good, and no place stands empty** (2027-01-01;
+  the blank screen and the endless spinner, issue review 2026-12-30). The
+  player keeps no clock: an answer that is lost never comes. A read goes
+  through `store/dv.ts`, or is wrapped in `answered` (`store/reads.ts`,
+  60 s); a write holds the reads 15 s from when it set out
+  (`WRITE_HOLDS_MS`). A tab, card or page whose code loads on demand is
+  mounted with `loadInto` (`loading.ts`), never `void import(…).then(mount)`;
+  a screen's boot ends in `bootFail(host, what, again)`, with `routeAgain`
+  for a whole screen.
 - **A launched view must survive a second mount.** The landing-route
   hub can front a tab from the last-tab preference and read a launch
   payload before the launch re-routes and mounts the hub again; a

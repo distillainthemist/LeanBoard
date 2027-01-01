@@ -86,7 +86,8 @@ export async function endorsementAtWrite(a: { initiativeId?: string; instanceId:
 
 /** Does this action's completion wait for the VIEWER, as the initiative's
  *  owner or sponsor? They see a confidential one from the day it is raised
- *  (Ben, 2027-01-01). Asked at the READ, not stamped on the action, so it
+ *  (Ben, 2027-01-01), and "Awaiting your endorsement" lists what waits for
+ *  them: an administrator MAY endorse, but nothing waits for one. Asked at the READ, not stamped on the action, so it
  *  holds for actions already raised and for an owner named since. An
  *  answer that cannot be had is no. */
 export async function waitsForViewer(): Promise<(a: { initiativeId?: string; instanceId: string }) => boolean> {

@@ -709,3 +709,14 @@ preconditions: a test run with a case you failed and have since passed
 steps:
 1. Settings → User testing. Open the run. Compare the bars by tester and by persona, then the fails and blocks.
 expected: both bars count the case as passed; it is not among the fails, and "Re-run the fails" does not take it
+
+### UAT-SET-060 — A page that cannot load says so, and can be asked again
+persona: user
+modules: loading.ts main.ts screens/hub.ts screens/settings.ts store/inflight.ts store/reads.ts store/dv.ts cardRegistry.ts
+preconditions: the hosted app, just opened; a tab of Home you have not opened since (Value drivers, say)
+steps:
+1. Turn the computer's network off. Press the tab.
+2. Press Try again with the network still off.
+3. Turn the network on, wait a few seconds and press Try again.
+4. Open Settings. Turn the network off and press a tab of Settings you have not opened. Turn it on and press Try again.
+expected: step 1 the tab says it could not load and to check the connection, with "Try again" under it: it is not blank, and no spinner turns for more than about a minute; step 2 it says the same again; step 3 the tab opens without the app being reloaded; step 4 the same in Settings

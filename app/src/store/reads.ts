@@ -13,6 +13,15 @@
 // is the rule and carries the tests. `inflight.ts` is the same idea for
 // WRITES.
 
+import { inTime } from "../inTime";
+
+/** A read that has had no answer for this long is given up: the player
+ *  keeps no clock of its own, so one whose answer is lost left its screen
+ *  behind a spinner for good (issue review 2026-12-30). Long, because a
+ *  slow connection is not a lost one. Each PAGE has its own. */
+export const READ_MS = 60_000;
+export const answered = <T>(p: Promise<T>): Promise<T> => inTime(p, READ_MS);
+
 const clock = (): number => (typeof performance !== "undefined" && typeof performance.now === "function" ? performance.now() : Date.now());
 
 let travelling = 0;
@@ -28,7 +37,8 @@ export function readEnded(): void {
   if (travelling === 0) quietSince = clock();
 }
 /** Count a read that does not go through store/dv.ts. */
-export function trackRead<T>(p: Promise<T>): Promise<T> {
+export function trackRead<T>(asked: Promise<T>): Promise<T> {
+  const p = answered(asked);
   readStarted();
   p.then(readEnded, readEnded);
   return p;

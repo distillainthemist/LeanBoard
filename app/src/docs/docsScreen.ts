@@ -21,7 +21,7 @@ import { placePopup } from "../../../shared/ui/placePopup";
 import { MenuEntry, MenuHandle, MenuItem, closeMenus, openMenu, openPopover } from "../menu";
 import { statusChip as tonePill } from "../../../shared/ui/format";
 import { draggableRow } from "../../../shared/ui/dragList";
-import { showLoading } from "../loading";
+import { bootFail, routeAgain, showLoading } from "../loading";
 import { detectHost } from "../runtime";
 import { paletteMap } from "../../../shared/palette";
 import { appPalettes } from "../store/config";
@@ -7690,7 +7690,7 @@ export function mountDocs(
       mountDocs(parent, "", { ...opts, bootNote: `The view “${failed.name || "shared view"}” could not be applied (${why}) — showing the plain register.` });
       return;
     }
-    wrap.appendChild(el("div", "app-settings-note", `Documents could not open: ${why}`));
+    bootFail(wrap, "Documents", routeAgain)(e);
   });
 
   return () => {
