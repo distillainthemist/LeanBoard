@@ -161,7 +161,8 @@ CLOSEST meeting, the next one once it is nearer. Refinement put to him: on the
 day, that day's, started or not; a shift ritual, the shift it is, or the next
 one once started; any other day, the closest meeting THAT HAS BEEN STARTED.
 Decision 1, put to him 2027-01-02: may the closest be one nobody has started?
-Proposed: no. Taken as given: an action's link never asks to start a meeting.
+DECIDED (Ben, 2027-01-02: "Only started meetings, go ahead and build it").
+Taken as given: an action's link never asks to start a meeting.
 
 What changes with decision 1 as proposed, all by the ritual's own site:
 today's meeting and the days ahead (`board.ts`), past or still to start and
