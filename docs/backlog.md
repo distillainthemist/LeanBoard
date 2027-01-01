@@ -146,7 +146,7 @@ draws no frame until asked; not proved.
 | Test | Case | State |
 |---|---|---|
 | 1 | UAT-SET-061, the zone chosen from a list | PASSED (Ben, 2027-01-01) |
-| 2 | UAT-RIT-123, Home, the board, a card, a linked card | put to Ben 2027-01-01 |
+| 2 | UAT-RIT-123, Home, the board, a card, a linked card | PASSED (Ben, 2027-01-01) but for step 5, the linked card's title: he had no linked card. Claude to look at it on dev |
 | 3 | UAT-RIT-124, past, to come, late and next by the site's clock | |
 
 What changes with decision 1 as proposed, all by the ritual's own site:
