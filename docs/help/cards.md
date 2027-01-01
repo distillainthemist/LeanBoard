@@ -177,13 +177,13 @@ The key gives the colours of a good mark and an issue. An empty cell has no mark
 covers: controls/AdvancedConditions/editor.ts conditions/advancedCard.ts
 
 ### card.advanced.step — The arrows
-The arrows move back and forward one day or shift. With the fields hidden, they move one week.
+The arrows move back and forward one day or shift, or one week on a weekly card. With the fields hidden, they move further.
 
 ### card.advanced.back — {label}
 Press this to go back to the day and shift of the meeting.
 
 ### card.advanced.old — An older day
-You can change the last seven days. An older day is for reading only.
+You can change the last seven columns. An older one is for reading only.
 
 ### card.advanced.history — {label}
 Press this to switch between the fields and the last seven days.
@@ -192,13 +192,13 @@ Press this to switch between the fields and the last seven days.
 Press this to hide the fields or bring them back. Without them, the card has room for more days.
 
 ### card.advanced.day — A day
-Each heading is one day. Press it to show that day.
+Each heading is one day, or one week by its Monday. Press it to show that day or week.
 
 ### card.advanced.crew — Who is on
 This shows the shift these lines cover, and the crew on it.
 
 ### card.advanced.cell — A small cell
-Each small cell is one day's mark. Press it to show that day, or hold it to raise an action.
+Each small cell is the mark of one day or week. Press it to show that one, or hold it to raise an action.
 
 ### card.advanced.split — Day and night
 at: bottom

@@ -10,6 +10,8 @@
 //   ?ro=1        a closed meeting: read-only
 //   ?simple=1    one standard list, no rosters, no fields
 //   ?specific=1  specific fields for each row
+//   ?weekly=1    a weekly site card: no rosters, a mark a week, fields
+//   ?weekdays=1  the same, weekdays only
 //   ?empty=1     not set up yet
 //   ?settings=1  the builder, beside the card it sets up
 import "../src/style.css";
@@ -21,7 +23,7 @@ import { seed as seedSeries } from "./seriesStub";
 import { Ben_ltkboardsService } from "../src/generated/services/Ben_ltkboardsService";
 import { saveSiteDepartments, saveSiteSettings, saveSiteTeams, siteSettings } from "../src/store/config";
 import { mountAdvancedConditions } from "../src/conditions/advancedCard";
-import { addDaysIso, encodeValue, fieldKey, markKey, parseAdvConfig } from "../../controls/AdvancedConditions/types";
+import { addDaysIso, addPeriods, encodeValue, fieldKey, intervalOf, markKey, parseAdvConfig } from "../../controls/AdvancedConditions/types";
 
 const q = new URLSearchParams(location.search);
 const host = document.getElementById("host")!;
@@ -66,6 +68,13 @@ const simple = {
     { id: "rod", department: "Carbon", area: "Rodding Room", rows: [] },
   ],
 };
+
+const weekly = {
+  ...simple,
+  interval: q.has("weekdays") ? "weekday" : "week",
+  fields: [{ id: "focus", type: "longtext", label: "Focus" }, limit],
+};
+const setup = q.has("weekly") || q.has("weekdays") ? weekly : q.has("simple") ? simple : slide;
 
 const codes = [
   { code: "good", label: "Good", color: "good", icon: "✓" },
@@ -114,7 +123,8 @@ void (async () => {
   });
 
   // ---- entries: marks over ten days, and a few field values ----
-  const cfg = parseAdvConfig(q.has("simple") ? simple : slide);
+  const cfg = parseAdvConfig(setup);
+  const interval = intervalOf(cfg);
   const cells: { key: string; date: string; shift: string; value: string; long?: string }[] = [];
   const pick = (n: number) => (n % 7 === 0 ? "issue" : n % 5 === 0 ? "watch" : n % 9 === 8 ? "" : "good");
   let n = 0;
@@ -123,12 +133,12 @@ void (async () => {
       const conds = cfg.condMode === "standard" ? cfg.conditions : row.conditions;
       for (const c of conds) {
         for (let back = 0; back < 40; back++) {
-          const date = addDaysIso(DAY, -back);
+          const date = addPeriods(interval, DAY, -back);
           for (const shift of row.grain === "shift" ? ["D", "N"] : ["-"]) {
             // today's night has not happened yet at a morning meeting
             if (back === 0 && shift === "N" && !q.has("night")) continue;
             const v = pick(++n + back);
-            if (v !== "") cells.push({ key: markKey(row.id, c.id), date, shift, value: v });
+            if (v !== "") cells.push({ key: markKey(row.id, c.id, interval), date, shift, value: v });
           }
         }
       }
@@ -150,7 +160,7 @@ void (async () => {
   seedSeries(BOARD, CARD, cells);
 
   const settings: Record<string, unknown> = { config: { statusCodes: codes } };
-  if (!q.has("empty")) settings.advConditions = q.has("simple") ? simple : slide;
+  if (!q.has("empty")) settings.advConditions = setup;
   const base = {
     title: "Our winning conditions",
     boardId: BOARD,
@@ -186,7 +196,7 @@ void (async () => {
     pair.append(left, right);
     let unmount = mountAdvancedConditions({ ...base, host: left, designTime: true, readOnly: true } as never);
     const { mountAdvancedSettings } = await import("../src/conditions/advancedSettings");
-    const draft = parseAdvConfig(q.has("empty") ? { site: "Weipa" } : slide);
+    const draft = parseAdvConfig(q.has("empty") ? { site: "Weipa" } : setup);
     let timer: ReturnType<typeof setTimeout> | null = null;
     mountAdvancedSettings({
       host: right,

@@ -1492,7 +1492,15 @@ read of carried entries and nothing else. A value past 400 characters
 uses the table's long column (`SeriesCell.long`). No table or column
 was added.
 
-**What is read, and when.** The five weeks ending on the meeting's
+**The interval** (2027-01-01, issue review 2026-12-30). One for the card:
+every day, weekdays, or weeks known by their Monday; `intervalOf` is what
+it runs by, every day while a row follows a roster or has a night mark
+(`needsDays`). Every step is counted in columns (`periodOf`,
+`addPeriods`, `periodRun`). A week's entries have keys of their own, a
+"w" before the prefix: under its Monday's date they would otherwise be
+that Monday's.
+
+**What is read, and when.** The 35 columns (five weeks of days) ending on the meeting's
 date, in the board's one coalesced series read; every carried entry
 before them, only where a field is carried; the site's roster patterns
 and teams, both cached; earlier weeks only when the person steps back

@@ -129,7 +129,7 @@
   {
    "id": "design.card",
    "title": "A card's settings",
-   "rev": "4a02c7a1",
+   "rev": "82aa232f",
    "callouts": [
     {
      "id": "design.card.undo",
@@ -448,6 +448,11 @@
      "id": "design.card.adv.area.row",
      "title": "A roster or team",
      "text": "Tick a roster or a team to give it a row of its own. With none, the area has one row with one mark a day."
+    },
+    {
+     "id": "design.card.adv.interval",
+     "title": "The interval",
+     "text": "Choose what each column is: a day, a weekday or a week. A row that follows a roster needs every day."
     },
     {
      "id": "design.card.adv.area.marks",

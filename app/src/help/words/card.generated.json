@@ -481,12 +481,12 @@
   {
    "id": "card.advanced",
    "title": "Advanced winning conditions",
-   "rev": "7b9c4e8f",
+   "rev": "5ddd86ed",
    "callouts": [
     {
      "id": "card.advanced.step",
      "title": "The arrows",
-     "text": "The arrows move back and forward one day or shift. With the fields hidden, they move one week."
+     "text": "The arrows move back and forward one day or shift, or one week on a weekly card. With the fields hidden, they move further."
     },
     {
      "id": "card.advanced.back",
@@ -496,7 +496,7 @@
     {
      "id": "card.advanced.old",
      "title": "An older day",
-     "text": "You can change the last seven days. An older day is for reading only."
+     "text": "You can change the last seven columns. An older one is for reading only."
     },
     {
      "id": "card.advanced.history",
@@ -511,7 +511,7 @@
     {
      "id": "card.advanced.day",
      "title": "A day",
-     "text": "Each heading is one day. Press it to show that day."
+     "text": "Each heading is one day, or one week by its Monday. Press it to show that day or week."
     },
     {
      "id": "card.advanced.crew",
@@ -521,7 +521,7 @@
     {
      "id": "card.advanced.cell",
      "title": "A small cell",
-     "text": "Each small cell is one day's mark. Press it to show that day, or hold it to raise an action."
+     "text": "Each small cell is the mark of one day or week. Press it to show that one, or hold it to raise an action."
     },
     {
      "id": "card.advanced.split",

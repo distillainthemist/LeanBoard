@@ -282,6 +282,9 @@ Each block is one heading on the card. Drag it by its grip to change the order.
 ### design.card.adv.area.row — A roster or team
 Tick a roster or a team to give it a row of its own. With none, the area has one row with one mark a day.
 
+### design.card.adv.interval — The interval
+Choose what each column is: a day, a weekday or a week. A row that follows a roster needs every day.
+
 ### design.card.adv.area.marks — Its marks
 This row takes one mark a day, or one for the day and one for the night.
 

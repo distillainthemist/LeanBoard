@@ -6,8 +6,8 @@
 //
 // What is read, and when:
 //
-//  - the marks and field values of the five weeks ending on the
-//    meeting's date, in the board's ONE coalesced series read;
+//  - the marks and field values of the 35 columns ending on the
+//    meeting's (five weeks of days; 35 weeks on a weekly card), in the board's ONE coalesced series read;
 //  - every carried field's entries before that (one read, by their key
 //    prefix; only where a field is carried);
 //  - the site's roster patterns and teams, both cached, for the crew on
@@ -21,7 +21,7 @@ import { takesIn, type CardMount } from "../cardRegistry";
 import { cellsMark, liveRows } from "../live/rows";
 import { AdvancedConditionsEditor } from "../../../controls/AdvancedConditions/editor";
 import { cardDayStart, hasCarried, rowRosters, withLiveGrains } from "../../../controls/AdvancedConditions/rosters";
-import { addDaysIso, ADV_SETTINGS_KEY, AdvCell, AdvConfig, CARRIED_PREFIX, LONG_RUN_MAX, openingSlot, parseAdvConfig, parseAdvDoc, RowRoster, serializeAdvDoc, stepsByShift } from "../../../controls/AdvancedConditions/types";
+import { addDaysIso, addPeriods, ADV_SETTINGS_KEY, AdvCell, AdvConfig, carriedPrefix, intervalOf, LONG_RUN_MAX, openingSlot, parseAdvConfig, parseAdvDoc, RowRoster, serializeAdvDoc, stepsByShift } from "../../../controls/AdvancedConditions/types";
 import { parseStatusCodes, resolveStatusCodes } from "../../../controls/SqdpcCard/types";
 import { defaultPalette, paletteMap } from "../../../shared/palette";
 import { nowIso, todayIso } from "../../../shared/schema/id";
@@ -45,8 +45,11 @@ export function mountAdvancedConditions(opts: CardMount): () => void {
   const anchor = instanceDay(opts.instanceWhen);
   const doc = parseAdvDoc("").envelope;
   let cfg: AdvConfig = parseAdvConfig(opts.settings[ADV_SETTINGS_KEY]);
-  /** The earliest day handed to the card. */
-  let loadedFrom = addDaysIso(anchor, -(LONG_RUN_MAX - 1));
+  /** What one column is: days, weekdays or weeks. A card that follows a
+   *  roster is always days, so the rosters' read never changes it. */
+  const interval = intervalOf(cfg);
+  /** The earliest day handed to the card: the longest run it can show. */
+  let loadedFrom = addPeriods(interval, anchor, -(LONG_RUN_MAX - 1));
   let reading: Promise<void> = Promise.resolve();
 
   const windowCells = async (from: string, to: string): Promise<AdvCell[]> => (await listSeries(opts.boardId, opts.cardId, from, to)) as AdvCell[];
@@ -64,7 +67,7 @@ export function mountAdvancedConditions(opts: CardMount): () => void {
       // one read at a time, each for the weeks not yet handed in
       reading = reading.then(async () => {
         if (dead || from >= loadedFrom) return;
-        const newFrom = addDaysIso(from, -(LONG_RUN_MAX - 8));
+        const newFrom = addPeriods(interval, from, -(LONG_RUN_MAX - 8));
         try {
           const cells = await windowCells(newFrom, addDaysIso(loadedFrom, -1));
           loadedFrom = newFrom;
@@ -97,7 +100,7 @@ export function mountAdvancedConditions(opts: CardMount): () => void {
     const from = loadedFrom;
     const [cells, carried] = await Promise.all([
       windowCells(from, anchor),
-      hasCarried(cfg) ? (listSeriesByPrefix(opts.boardId, opts.cardId, CARRIED_PREFIX, addDaysIso(from, -1)) as Promise<AdvCell[]>) : Promise.resolve([] as AdvCell[]),
+      hasCarried(cfg) ? (listSeriesByPrefix(opts.boardId, opts.cardId, carriedPrefix(interval), addDaysIso(from, -1)) as Promise<AdvCell[]>) : Promise.resolve([] as AdvCell[]),
     ]);
     return [...carried, ...cells];
   };

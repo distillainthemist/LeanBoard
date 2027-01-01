@@ -1382,3 +1382,17 @@ steps:
 1. Open Home, Cadence, and choose Rituals. Read the list with the scope on yourself, then on your organisation.
 2. Press a ritual's name; come back and press "Copy link" on it.
 expected: step 1 only rituals are listed, no initiative's board in either scope; step 2 the ritual's board opens and its link is copied, as before
+
+### UAT-RIT-121 — A weekly Advanced winning conditions card
+persona: owner
+modules: conditions/advancedSettings.ts conditions/advancedCard.ts controls/AdvancedConditions/types.ts controls/AdvancedConditions/editor.ts
+preconditions: a weekly ritual you own; an Advanced winning conditions card on its board with two areas, none following a roster, two conditions and a capture field; a second such card with an area whose team follows a roster, marked over some days
+steps:
+1. Open the first card's settings. Under Interval choose Weekly, and Save.
+2. Open a meeting and the card. Read the headings and the heading line. Mark a condition; fill in the field.
+3. Press a heading three weeks back and mark it. Press "This meeting".
+4. Press "Hide fields", then the left arrow.
+5. In the settings, add a row by hand to an area and give it "Day and night". Read Interval. Set it back to one mark.
+6. Set Interval to "Weekdays only" and Save; open the card. Then back to Weekly.
+7. Open the second card's settings and read Interval. Open the card.
+expected: step 2 seven columns headed by each week's Monday, the month over the first and each new one, and the line reads "Week of ..." for the meeting's week; step 3 that week is marked, and the button comes back to the meeting's week; step 4 more weeks show and the arrow goes seven weeks back; step 5 Interval reads "Every day", is greyed and says why; with one mark it is Weekly again; step 6 the weekend has no column and the week's marks do not show as days'; back at Weekly they are all there; step 7 Interval is greyed at Every day, and the card and its marks are as they were

@@ -7,6 +7,11 @@ import { describe, expect, it } from "vitest";
 import {
   actionWords,
   addDaysIso,
+  addPeriods,
+  carriedPrefix,
+  intervalOf,
+  periodOf,
+  periodRun,
   AdvConfig,
   AdvField,
   CellBook,
@@ -315,6 +320,57 @@ describe("the chosen day and shift", () => {
     expect(slotWords("2026-12-21", "N")).toBe("Mon 21 Dec, night");
     expect(slotWords("2026-12-21", "D")).toBe("Mon 21 Dec, day");
     expect(slotWords("2026-12-21", "-")).toBe("Mon 21 Dec");
+  });
+});
+
+describe("the interval: days, weekdays or weeks (issue review 2026-12-30)", () => {
+  const plain = (over: object = {}) => parseAdvConfig({ interval: "week", conditions: [cond("a", "A")], groups: [{ id: "g", department: "Carbon", rows: [] }], ...over });
+  it("is the card's choice, and every day while a row needs its days", () => {
+    expect(intervalOf(parseAdvConfig({}))).toBe("day");
+    expect(intervalOf(parseAdvConfig({ interval: "fortnight" }))).toBe("day");
+    expect(intervalOf(plain())).toBe("week");
+    // a team with no roster does not need them
+    expect(intervalOf(plain({ groups: [{ id: "g", rows: [{ id: "r", kind: "team", team: "Days" }] }] }))).toBe("week");
+    const rostered = plain({ groups: [{ id: "g", rows: [{ id: "r", kind: "pattern", pattern: "p" }] }] });
+    expect(intervalOf(rostered)).toBe("day");
+    expect(rostered.interval).toBe("week"); // kept for when no row does
+    expect(intervalOf(plain({ groups: [{ id: "g", rows: [{ id: "r", kind: "hand", grain: "shift" }] }] }))).toBe("day");
+  });
+  it("a week is known by its Monday, across a month and a year", () => {
+    expect(periodOf("week", "2027-01-05")).toBe("2027-01-04");
+    expect(periodOf("week", "2027-01-04")).toBe("2027-01-04");
+    expect(periodOf("week", "2027-01-03")).toBe("2026-12-28");
+    const run = periodRun("week", "2027-01-05", 7);
+    expect(run.map((d) => d.date)).toEqual(["2026-11-23", "2026-11-30", "2026-12-07", "2026-12-14", "2026-12-21", "2026-12-28", "2027-01-04"]);
+    expect(run.map((d) => d.over)).toEqual(["Nov", "", "Dec", "", "", "", "Jan"]);
+    expect(run[6].title).toBe("Week of 4 Jan");
+  });
+  it("weekdays pass over the weekend; a weekend's meeting is its Friday's", () => {
+    expect(periodOf("weekday", "2027-01-02")).toBe("2027-01-01");
+    expect(periodOf("weekday", "2027-01-03")).toBe("2027-01-01");
+    expect(periodRun("weekday", "2027-01-05", 7).map((d) => d.date)).toEqual(["2026-12-28", "2026-12-29", "2026-12-30", "2026-12-31", "2027-01-01", "2027-01-04", "2027-01-05"]);
+    expect(addPeriods("weekday", "2027-01-01", 1)).toBe("2027-01-04");
+    expect(addPeriods("weekday", "2027-01-04", -1)).toBe("2027-01-01");
+  });
+  it("steps, follows and stays changeable by its own columns", () => {
+    const last = lastSlot("2027-01-04", false);
+    expect(stepSlot({ date: "2027-01-04", shift: "D" }, -1, false, last, "week").date).toBe("2026-12-28");
+    expect(stepSlot({ date: "2027-01-04", shift: "D" }, 1, false, last, "week").date).toBe("2027-01-04");
+    expect(dayEditable("2026-11-23", "2027-01-04", "week")).toBe(true);
+    expect(dayEditable("2026-11-16", "2027-01-04", "week")).toBe(false);
+    expect(runEndFor("2027-01-04", "2026-11-16", "2027-01-04", 7, "week")).toBe("2026-12-28");
+    expect(actionWords("Carbon", "", "", "Plan kept", "2027-01-04", "-", "week")).toBe("Carbon · Plan kept · Week of 4 Jan");
+  });
+  it("a week's entries never read as a day's, nor a day's as a week's; days and weekdays are the same entries", () => {
+    expect(markKey("r", "a", "week")).not.toBe(markKey("r", "a", "day"));
+    expect(markKey("r", "a", "weekday")).toBe(markKey("r", "a", "day"));
+    const book = new CellBook();
+    const f = field("x", { carry: true });
+    book.add(fieldWrite("r", f, "2027-01-04", "-", "the day's")!.put);
+    expect(readField(book, "r", f, "2027-01-04", "-", "week").value).toBeUndefined();
+    book.add(fieldWrite("r", f, "2026-12-28", "-", "the week's", "week")!.put);
+    expect(readField(book, "r", f, "2027-01-04", "-", "week")).toMatchObject({ value: "the week's", own: false, since: { date: "2026-12-28" } });
+    expect(fieldWrite("r", f, "2026-12-28", "-", "v", "week")!.put[0].key.startsWith(carriedPrefix("week"))).toBe(true);
   });
 });
 

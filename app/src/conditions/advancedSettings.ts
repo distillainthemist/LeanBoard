@@ -36,11 +36,14 @@ import {
   fieldsToSpecific,
   fieldsToStandard,
   groupTitle,
+  Interval,
+  intervalOf,
   MAX_CONDITIONS,
   MAX_FIELDS,
   MAX_LINES,
   MAX_ROWS,
   mintId,
+  needsDays,
   rowTitle,
 } from "../../../controls/AdvancedConditions/types";
 import { openMenu } from "../menu";
@@ -281,6 +284,7 @@ export function mountAdvancedSettings(o: AdvSettingsMount): void {
     draggableRow(card, handle, "app-ac-groups", index, order, () => commit({ ...cfg, groups: order.slice() }));
     if (tree && !inOrganisation(g, tree.departments)) card.appendChild(el("div", "app-ac-gone", "No longer in Organisation. Its history stays on the card."));
 
+    const unit = intervalOf(cfg) === "week" ? "week" : "day";
     const choices = choicesFor(g);
     const rows = el("div", "app-ac-rows");
     for (const c of choices) {
@@ -306,7 +310,7 @@ export function mountAdvancedSettings(o: AdvSettingsMount): void {
         const grain = helpName("design.card.adv.area.marks", el("select", "app-input app-ac-in")) as HTMLSelectElement;
         grain.setAttribute("aria-label", "Marks");
         for (const [value, label] of [
-          ["day", "One mark a day"],
+          ["day", `One mark a ${unit}`],
           ["shift", "Day and night"],
         ] as const) {
           const op = el("option", undefined, label) as HTMLOptionElement;
@@ -314,7 +318,7 @@ export function mountAdvancedSettings(o: AdvSettingsMount): void {
           op.selected = row.grain === value;
           grain.appendChild(op);
         }
-        grain.addEventListener("change", () => commit(patchRow(cfg, g.id, row.id, { grain: grain.value === "shift" ? "shift" : "day" }), false));
+        grain.addEventListener("change", () => commit(patchRow(cfg, g.id, row.id, { grain: grain.value === "shift" ? "shift" : "day" })));
         line.append(
           input(row.name, "Row made by hand", "Row name", (v) => commit(patchRow(cfg, g.id, row.id, { name: v.trim() }), false)),
           grain,
@@ -332,7 +336,7 @@ export function mountAdvancedSettings(o: AdvSettingsMount): void {
         rows.appendChild(line);
       }
     }
-    if (g.rows.length === 1 && g.rows[0].kind === "whole") rows.appendChild(el("div", "app-cp-muted app-ac-plain", "One row, one mark a day"));
+    if (g.rows.length === 1 && g.rows[0].kind === "whole") rows.appendChild(el("div", "app-cp-muted app-ac-plain", `One row, one mark a ${unit}`));
     card.appendChild(rows);
     if (g.rows.length < MAX_ROWS || g.rows.some((r) => r.kind === "whole")) {
       card.appendChild(helpName("design.card.adv.area.hand", button("app-link app-ac-add", "＋ Row by hand", () => commit(addHandRow(cfg, g.id, "", "day")))));
@@ -404,6 +408,28 @@ export function mountAdvancedSettings(o: AdvSettingsMount): void {
     const list = el("div", "app-ac-groups");
     cfg.groups.forEach((g, i) => list.appendChild(groupCard(g, i, order)));
     box.appendChild(list);
+
+    // ---- the interval: one for the card ----
+    box.appendChild(el("div", "app-studio-section app-ac-section", "Interval"));
+    const held = needsDays(cfg);
+    const every = helpName("design.card.adv.interval", el("select", "app-input app-ac-in")) as HTMLSelectElement;
+    every.setAttribute("aria-label", "Interval");
+    for (const [value, label] of [
+      ["day", "Every day"],
+      ["weekday", "Weekdays only"],
+      ["week", "Weekly"],
+    ] as [Interval, string][]) {
+      const op = el("option", undefined, label) as HTMLOptionElement;
+      op.value = value;
+      op.selected = intervalOf(cfg) === value;
+      every.appendChild(op);
+    }
+    every.disabled = held;
+    every.addEventListener("change", () => commit({ ...cfg, interval: every.value as Interval }));
+    const line = el("div", "app-ac-interval");
+    line.appendChild(every);
+    box.appendChild(line);
+    if (held) line.appendChild(el("span", "app-cp-muted", "Every day, while a row follows a roster or has day and night marks."));
 
     // ---- conditions ----
     box.appendChild(el("div", "app-studio-section app-ac-section", "Conditions"));

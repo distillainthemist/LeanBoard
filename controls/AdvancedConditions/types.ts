@@ -114,6 +114,11 @@ export type RowKind = "pattern" | "team" | "whole" | "hand";
 /** One mark a day, or a day half and a night half. */
 export type Grain = "day" | "shift";
 
+/** What one column of the card is (issue review 2026-12-30): a day, a
+ *  weekday, or a week, known by its Monday. One for the whole card. */
+export type Interval = "day" | "weekday" | "week";
+const INTERVALS: Interval[] = ["day", "weekday", "week"];
+
 export interface AdvRow {
   id: string;
   kind: RowKind;
@@ -149,6 +154,8 @@ export interface AdvConfig {
   /** The site the areas are of (the board's own when the card was set up). */
   site: string;
   groups: AdvGroup[];
+  /** As chosen; what the card runs by is `intervalOf`. */
+  interval: Interval;
   condMode: ListMode;
   /** The standard list. */
   conditions: AdvCondition[];
@@ -166,7 +173,7 @@ const NAME_MAX = 80;
 const PROMPT_MAX = 200;
 
 export function emptyAdvConfig(): AdvConfig {
-  return { site: "", groups: [], condMode: "standard", conditions: [], fieldMode: "standard", fields: [] };
+  return { site: "", groups: [], interval: "day", condMode: "standard", conditions: [], fieldMode: "standard", fields: [] };
 }
 
 const str = (v: unknown, max = NAME_MAX): string => (typeof v === "string" ? v.trim().slice(0, max) : "");
@@ -292,6 +299,7 @@ export function parseAdvConfig(raw: unknown): AdvConfig {
   return {
     site: str(o.site, 120),
     groups,
+    interval: INTERVALS.includes(o.interval as Interval) ? (o.interval as Interval) : "day",
     condMode: o.condMode === "specific" ? "specific" : "standard",
     conditions: parseConditionList(o.conditions),
     fieldMode: o.fieldMode === "specific" ? "specific" : "standard",
@@ -312,6 +320,18 @@ export function rowIdsOf(cfg: AdvConfig): Set<string> {
 /** Has the card anything to show? */
 export function isSetUp(cfg: AdvConfig): boolean {
   return cfg.groups.length > 0;
+}
+
+/** Has a row that needs its DAYS: one that follows a roster (whose crew is
+ *  on is a matter of the day), or one with a day and a night mark. */
+export function needsDays(cfg: AdvConfig): boolean {
+  return cfg.groups.some((g) => g.rows.some((r) => r.kind === "pattern" || r.grain === "shift"));
+}
+
+/** What one column is: the card's choice, and every day while a row needs
+ *  its days. The choice is kept for when none does. */
+export function intervalOf(cfg: AdvConfig): Interval {
+  return needsDays(cfg) ? "day" : cfg.interval;
 }
 
 /** The conditions a row is rated on. */
@@ -391,13 +411,17 @@ export function daysApart(a: string, b: string): number {
 }
 
 export interface DayCol {
+  /** A week's Monday. */
   date: string;
   /** "Mon". */
   weekday: string;
   /** "21". */
   day: string;
-  /** "Mon 21 Dec". */
+  /** "Mon 21 Dec"; "Week of 21 Dec". */
   title: string;
+  /** Said over the number in place of the weekday's letter: a week's
+   *  month, where it is a new one. */
+  over?: string;
 }
 
 /** "Mon 21 Dec". */
@@ -417,9 +441,51 @@ export function dayRun(end: string, n: number): DayCol[] {
   return out;
 }
 
-/** The days a mark is made over, and the fewest a long run shows. */
+/** The column a day falls in: itself; the Friday before a weekend; its
+ *  week's Monday. */
+export function periodOf(interval: Interval, iso: string): string {
+  const d = parseLocalDate(iso);
+  if (!d || interval === "day") return iso;
+  const dow = d.getDay();
+  if (interval === "week") return addDaysIso(iso, -((dow + 6) % 7));
+  return dow === 6 ? addDaysIso(iso, -1) : dow === 0 ? addDaysIso(iso, -2) : iso;
+}
+
+/** `n` columns on from the one `iso` falls in (back, when negative). */
+export function addPeriods(interval: Interval, iso: string, n: number): string {
+  if (interval === "day") return addDaysIso(iso, n);
+  let at = periodOf(interval, iso);
+  if (interval === "week") return addDaysIso(at, n * 7);
+  for (let left = Math.abs(n); left > 0; left--) {
+    at = addDaysIso(at, n < 0 ? -1 : 1);
+    while ([0, 6].includes(parseLocalDate(at)?.getDay() ?? 1)) at = addDaysIso(at, n < 0 ? -1 : 1);
+  }
+  return at;
+}
+
+/** "Mon 21 Dec", or "Week of 21 Dec". */
+export function periodTitle(interval: Interval, iso: string): string {
+  return interval === "week" ? `Week of ${dayTitle(iso).replace(/^\S+ /, "")}` : dayTitle(iso);
+}
+
+/** `n` columns ending on the one `end` falls in, oldest first. */
+export function periodRun(interval: Interval, end: string, n: number): DayCol[] {
+  if (interval === "day") return dayRun(end, n);
+  const out: DayCol[] = [];
+  let date = addPeriods(interval, end, -(n - 1));
+  let month = "";
+  for (let i = 0; i < n; i++, date = addPeriods(interval, date, 1)) {
+    const [weekday, day, mon] = dayTitle(date).split(" ");
+    out.push({ date, weekday, day, title: periodTitle(interval, date), ...(interval === "week" ? { over: mon === month ? "" : mon } : {}) });
+    month = mon;
+  }
+  return out;
+}
+
+/** The columns a mark is made over, and the fewest a long run shows. */
 export const RUN_DAYS = 7;
-/** The most days of history with the fields hidden: five weeks. */
+/** The most columns of history with the fields hidden: five weeks of
+ *  days. */
 export const LONG_RUN_MAX = 35;
 
 /** The day and shift the card's fields and wide cells show. A card with
@@ -473,9 +539,9 @@ const slotOrder = (s: Slot): string => `${s.date}${s.shift === "N" ? "1" : "0"}`
 
 /** One step back (-1) or on (+1): day, night, next day where the card
  *  steps by shift; a day at a time otherwise. Never past `last`. */
-export function stepSlot(slot: Slot, dir: -1 | 1, byShift: boolean, last: Slot): Slot {
+export function stepSlot(slot: Slot, dir: -1 | 1, byShift: boolean, last: Slot, interval: Interval = "day"): Slot {
   let next: Slot;
-  if (!byShift) next = { date: addDaysIso(slot.date, dir), shift: "D" };
+  if (!byShift) next = { date: addPeriods(interval, slot.date, dir), shift: "D" };
   else if (dir === 1) next = slot.shift === "D" ? { date: slot.date, shift: "N" } : { date: addDaysIso(slot.date, 1), shift: "D" };
   else next = slot.shift === "N" ? { date: slot.date, shift: "D" } : { date: addDaysIso(slot.date, -1), shift: "N" };
   return slotOrder(next) > slotOrder(last) ? slot : next;
@@ -490,18 +556,18 @@ export function lastSlot(anchor: string, byShift: boolean): Slot {
 /** Where the run of days ends once the chosen day has moved: the run
  *  follows when the day passes either edge, and never runs past the
  *  meeting's date. */
-export function runEndFor(runEnd: string, chosen: string, anchor: string, days = RUN_DAYS): string {
-  const start = addDaysIso(runEnd, -(days - 1));
+export function runEndFor(runEnd: string, chosen: string, anchor: string, days = RUN_DAYS, interval: Interval = "day"): string {
+  const start = addPeriods(interval, runEnd, -(days - 1));
   let end = runEnd;
-  if (chosen < start) end = addDaysIso(chosen, days - 1);
+  if (chosen < start) end = addPeriods(interval, chosen, days - 1);
   else if (chosen > runEnd) end = chosen;
   return end > anchor ? anchor : end;
 }
 
-/** May a mark or a field of this day be changed? Within the 7 days
- *  ending on the meeting's date (plan, point 8). */
-export function dayEditable(date: string, anchor: string): boolean {
-  return date <= anchor && date >= addDaysIso(anchor, -(RUN_DAYS - 1));
+/** May a mark or a field of this column be changed? Within the 7 ending
+ *  on the meeting's own (plan, point 8). */
+export function dayEditable(date: string, anchor: string, interval: Interval = "day"): boolean {
+  return date <= anchor && date >= addPeriods(interval, anchor, -(RUN_DAYS - 1));
 }
 
 /** "HH:MM" as minutes; null when unreadable. */
@@ -532,8 +598,8 @@ export function openingSlot(when: string, dayStart: string, byShift: boolean, to
 }
 
 /** "Mon 21 Dec", and ", day" or ", night" for a row with both. */
-export function slotWords(date: string, shift: CellShift): string {
-  return dayTitle(date) + (shift === "D" ? ", day" : shift === "N" ? ", night" : "");
+export function slotWords(date: string, shift: CellShift, interval: Interval = "day"): string {
+  return periodTitle(interval, date) + (shift === "D" ? ", day" : shift === "N" ? ", night" : "");
 }
 
 // ---- the crew on shift --------------------------------------------------
@@ -574,10 +640,10 @@ export function crewOn(roster: RowRoster | undefined, date: string, shift: CellS
 
 /** The words an action raised from a cell carries (plan, D4): the area,
  *  the roster, the crew on shift, the condition, the day and the shift. */
-export function actionWords(groupName: string, rowName: string, crew: string, condition: string, date: string, shift: CellShift): string {
+export function actionWords(groupName: string, rowName: string, crew: string, condition: string, date: string, shift: CellShift, interval: Interval = "day"): string {
   const parts = [groupName, rowName];
   if (crew !== "" && crew.toLowerCase() !== rowName.toLowerCase()) parts.push(crew);
-  parts.push(condition, slotWords(date, shift));
+  parts.push(condition, slotWords(date, shift, interval));
   return parts.filter((p) => p.trim() !== "").join(" · ");
 }
 
@@ -594,16 +660,22 @@ export interface AdvCell {
   long?: string;
 }
 
+/** A WEEK's entries have keys of their own: kept under its Monday, they
+ *  would otherwise be that Monday's, and a card changed from days to
+ *  weeks would show each Monday's mark as its week's. Days and weekdays
+ *  are the same entries. */
+const ofWeek = (interval: Interval): string => (interval === "week" ? "w" : "");
+
 // org-key-gate: ok — a series' key (kind, row id, condition or field id), not an organisation's key
-export const markKey = (rowId: string, conditionId: string): string => `m|${rowId}|${conditionId}`;
+export const markKey = (rowId: string, conditionId: string, interval: Interval = "day"): string => `${ofWeek(interval)}m|${rowId}|${conditionId}`;
 
 /** A field's key. A carried field's entries sit under their own prefix,
  *  so the look back before the window reads those and nothing else. */
 // org-key-gate: ok — a series' key (kind, row id, field id), not an organisation's key
-export const fieldKey = (rowId: string, fieldId: string, carry: boolean): string => `${carry ? "c" : "f"}|${rowId}|${fieldId}`;
+export const fieldKey = (rowId: string, fieldId: string, carry: boolean, interval: Interval = "day"): string => `${ofWeek(interval)}${carry ? "c" : "f"}|${rowId}|${fieldId}`;
 
 /** The prefix every carried field's entries share. */
-export const CARRIED_PREFIX = "c|";
+export const carriedPrefix = (interval: Interval): string => `${ofWeek(interval)}c|`;
 
 /** One entry's place in the card's map of entries. */
 export const cellId = (key: string, date: string, shift: string): string => `${key}@${date}@${shift}`;
@@ -726,8 +798,8 @@ export interface FieldReading {
  *  entry; else, for a carried field, the latest before it — unless that
  *  is a deliberate blank. An entry is found under either key, so a field
  *  switched between blank and carried keeps what it held. */
-export function readField(book: CellBook, rowId: string, field: Pick<AdvField, "id" | "carry">, date: string, shift: CellShift): FieldReading {
-  const keys = [fieldKey(rowId, field.id, true), fieldKey(rowId, field.id, false)];
+export function readField(book: CellBook, rowId: string, field: Pick<AdvField, "id" | "carry">, date: string, shift: CellShift, interval: Interval = "day"): FieldReading {
+  const keys = [fieldKey(rowId, field.id, true, interval), fieldKey(rowId, field.id, false, interval)];
   for (const key of keys) {
     const own = book.get(key, date, shift);
     if (own) return { value: decodeCell(own).value, own: true };
@@ -747,9 +819,9 @@ export function readField(book: CellBook, rowId: string, field: Pick<AdvField, "
 /** What saving a field's value writes and removes. A carried field's
  *  blank is KEPT, as a deliberate blank; another field's is removed.
  *  null = the value is too long to keep. */
-export function fieldWrite(rowId: string, field: Pick<AdvField, "id" | "carry">, date: string, shift: CellShift, value: AdvValue): { put: AdvCell[]; del: AdvCell[] } | null {
-  const key = fieldKey(rowId, field.id, field.carry);
-  const other = fieldKey(rowId, field.id, !field.carry);
+export function fieldWrite(rowId: string, field: Pick<AdvField, "id" | "carry">, date: string, shift: CellShift, value: AdvValue, interval: Interval = "day"): { put: AdvCell[]; del: AdvCell[] } | null {
+  const key = fieldKey(rowId, field.id, field.carry, interval);
+  const other = fieldKey(rowId, field.id, !field.carry, interval);
   // an entry left under the other key (the field was switched) goes, or
   // it would be read in place of this one
   const del: AdvCell[] = [{ key: other, date, shift, value: "" }];
