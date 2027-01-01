@@ -10,7 +10,7 @@ Reviewed 2027-01-01. Four issues, exported from production at v0.118.0
 |----|-------|------|----------------|----------|--------|
 | fd0d3ee7-0304-f211-b017-7c1e528a7790 | Actions tab: "Awaiting your endorsement" for an administrator | Design gap | Fix | Build (Ben, 2027-01-01: "Yes, approve the three fixes as listed") | Planned |
 | 3e4c96c2-0304-f211-b017-7c1e528a7790 | Cadence, Rituals view lists initiative boards | Defect | Fix | Build (Ben, 2027-01-01: "Yes, approve the three fixes as listed") | Planned |
-| 298e21ff-ff03-f211-b017-7c1e528a7790 | Advanced winning conditions: interval, and numbers with targets | Enhancement, two parts | Design | Interval: build, option 1 (Ben, 2027-01-01). Numbers: to decide | Planned in part |
+| 298e21ff-ff03-f211-b017-7c1e528a7790 | Advanced winning conditions: interval, and numbers with targets | Enhancement, two parts | Design | Build: interval, option 1; numbers, option 1 (Ben, 2027-01-01) | Planned |
 | 31be5d78-de03-f211-b017-7ced8da2c4f3 | Bulk change cannot clear MOS area | Design gap | Design | Build, option 1 (Ben, 2027-01-01) | Planned |
 | F (not in the export) | Blank screen, or a spinner that never ends, until a reload | Defect | Fix | Build (Ben, 2027-01-01: "Yes, approve the three fixes as listed") | Planned |
 
@@ -76,3 +76,23 @@ Reviewed 2027-01-01. Four issues, exported from production at v0.118.0
 - **Out of scope:** monthly; an interval for each row.
 - **Data / schema impact:** none: the dated series as it is.
 - **Test cases:** the reported scenario (a weekly site board, rows with no roster, weekly marks across seven weeks); a roster row locks it; switching a card in use and back; weekdays skip the weekend; an existing card unchanged.
+
+### [298e21ff-ff03-f211-b017-7c1e528a7790] Advanced winning conditions, second part: numbers with targets
+- **Options offered:** (1) a number condition judged by the metrics' rule; (2) up to four ranges of the maker's own, each tied to a state; (3) a link to an existing metric; (4) do nothing, a Metrics list card beside it.
+- **Decided:** option 1. Ben, 2027-01-01: "Option 1". The recommendation.
+- **Change:** a condition is a Mark or a Number. A number has a unit, a target and optional lower and upper limits, judged by the metrics' own rule (`ragFor`, `improvement/vdt/gridModel.ts`): past a limit red, target met green, between amber. The large cell takes the figure and shows it on its colour; a history cell shows the colour, and the figure on hover or when pressed. An action raised from the cell carries the figure and the target. A changed target recolours past periods.
+- **Out of scope:** ranges of the maker's own; a link to a metric.
+- **Data / schema impact:** none: the figure is the entry's value in the dated series.
+- **Test cases:** the reported scenario (a percentage with a target of 80: 84, 80, 75); with a lower limit of 70, 69 is red; an upper limit only; an emptied figure; a condition switched from Mark to Number and back.
+
+## Tranches and order
+
+| Tranche | Issues |
+|---|---|
+| 1 | fd0d3ee7 (endorsement list), 3e4c96c2 (Rituals view) |
+| 2 | F (blank screen, endless spinner) |
+| 3 | 31be5d78 (bulk Clear) |
+| 4 | 298e21ff, first part (interval) |
+| 5 | 298e21ff, second part (numbers) |
+
+App only: no table or column.
