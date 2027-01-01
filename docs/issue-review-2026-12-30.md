@@ -8,11 +8,11 @@ Reviewed 2027-01-01. Four issues, exported from production at v0.118.0
 
 | ID | Title | Type | Track proposed | Decision | Status |
 |----|-------|------|----------------|----------|--------|
-| fd0d3ee7-0304-f211-b017-7c1e528a7790 | Actions tab: "Awaiting your endorsement" for an administrator | Design gap | Fix | put to Ben 2027-01-01 | |
-| 3e4c96c2-0304-f211-b017-7c1e528a7790 | Cadence, Rituals view lists initiative boards | Defect | Fix | put to Ben 2027-01-01 | |
+| fd0d3ee7-0304-f211-b017-7c1e528a7790 | Actions tab: "Awaiting your endorsement" for an administrator | Design gap | Fix | Build (Ben, 2027-01-01: "Yes, approve the three fixes as listed") | Planned |
+| 3e4c96c2-0304-f211-b017-7c1e528a7790 | Cadence, Rituals view lists initiative boards | Defect | Fix | Build (Ben, 2027-01-01: "Yes, approve the three fixes as listed") | Planned |
 | 298e21ff-ff03-f211-b017-7c1e528a7790 | Advanced winning conditions: interval, and numbers with targets | Enhancement, two parts | Design, two decisions | | |
 | 31be5d78-de03-f211-b017-7ced8da2c4f3 | Bulk change cannot clear MOS area | Design gap | Design, one decision | | |
-| F (not in the export) | Blank screen, or a spinner that never ends, until a reload | Defect | Fix | put to Ben 2027-01-01 | |
+| F (not in the export) | Blank screen, or a spinner that never ends, until a reload | Defect | Fix | Build (Ben, 2027-01-01: "Yes, approve the three fixes as listed") | Planned |
 
 ## Causes, read in the code at c8285a99
 
