@@ -68,6 +68,14 @@ R7 was done on 2026-12-29 (the hub asks for open actions and a week of closed
 ones): the lists that still call it undecided are out of date. Not measured on
 dev or in production yet; Home's load readout has a line "Names of cards".
 
+3,734 tests, both type checks and the seven gates pass (2027-01-02). Home on the
+test page with 102 boards, 100 of them given a made-up 15 KB layout: the boards
+came to 58 KB and the three layouts to 46, where the old read was 1,581; the
+cards were named, one of them on an initiative's board. The layouts follow the
+person's actions, one more turn of a request, beside Home's other reads. NEXT:
+with `lost-work`, merge after v0.122.0, push to dev, read Home's load readout
+before and after.
+
 ## Released in v0.121.0: reliability (Ben, 2026-12-31: "Yes, cut the release, then start on reliability")
 
 The second group of the independent review (15 faults: D4, D6, D7, S12 to
