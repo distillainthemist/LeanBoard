@@ -42,6 +42,14 @@ moving from card to card by the tabs was taken for no move, so no guard was
 asked. Not covered: the window closed on words too long to keep. Test case:
 UAT-RIT-126.
 
+3,726 tests, both type checks and the seven gates pass (2027-01-02). Seen in a
+real browser on the test pages: words kept when the card was taken away with
+the cursor in the box; the question, Cancel, and "Leave without them"; Archive
+after a new title, which came through on the archived card; Escape closing one
+question. NOT seen: the browser's own Back, which needs the app itself (the
+address rule has a check on the code only). NEXT: merge after v0.122.0, push to
+dev, walk UAT-RIT-126 there, then put it to Ben.
+
 ## Released in v0.121.0: reliability (Ben, 2026-12-31: "Yes, cut the release, then start on reliability")
 
 The second group of the independent review (15 faults: D4, D6, D7, S12 to
