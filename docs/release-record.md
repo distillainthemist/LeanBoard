@@ -116,6 +116,27 @@ text stood in `CLAUDE.md` until 2026-12-10 and is unchanged from it.
   review's summary tiles and the task banner heading removed) is
   SOLUTION-CARRYING for the Utilities app only: prod imports the managed
   solution; the LeanBoard app is unchanged. No schema change.
+  v0.122.0 (2027-01-02, app-only, no schema; Utilities unchanged). Cut at
+  Ben's word ("Pass, cut the release"). WHAT IT CARRIED. **A site's own
+  clock** (`shared/schema/siteClock.ts`): a meeting is past, to come, late,
+  locked and "next" by its site's time zone, chosen from a list in Settings,
+  Site cadence; Home goes by the person's own clock, and a meeting's time
+  has the person's beside it where the two differ; a linked card's title
+  names its source meeting's own time. Due dates, messages, health checks
+  and metrics stay by the person's day. **Which meeting a board opens on**
+  (`store/openingMeeting.ts`): the day's (by shift, the shift it is), else
+  the closest one that was started; an action's link never asks to start
+  one; a board whose last meeting is older than the schedule's days opens
+  on it and not empty; with a later meeting started ahead, today's can
+  still be started.
+  WHAT PRODUCTION DOES. BEFORE installing, look at each site's time zone in
+  Settings, Site cadence: one typed while the setting did nothing begins to
+  count. Then install the app. v0.119.0's steps still stand if they are not
+  done, its managed solution first; this release's managed solution holds
+  the same tables.
+  WHAT WENT OUT UNSEEN, automated tests only: the 24-hour lock by the site's
+  clock; an action's link on a day whose meeting nobody has started; a board
+  whose last meeting is older than the schedule's days.
   v0.121.0 (2027-01-01, app-only, no schema; Utilities unchanged). Cut at
   Ben's word ("Yes, test in prod, cut the release"). WHAT IT CARRIED.
   **The reliability round** (the rest of the independent review's faults

@@ -6,6 +6,15 @@ its decision date and enough context to pick it up cold. The phase plans
 stay the design detail; this is the queue.
 
 
+## Released in v0.122.0 (2027-01-02)
+
+**A site's own clock, and which meeting a board opens on.** App-only, no
+schema; the release record has it all. What it LEFT: production's time zone
+boxes are looked at BEFORE the install; three things are held by automated
+tests only (the record names them). NEXT: the branches `lost-work` and
+`board-lists` (the second holds the first) merged, on dev, walked there
+(UAT-RIT-126, Home's load before and after), then one test for Ben.
+
 ## Released in v0.121.0 (2027-01-01)
 
 **The reliability round and the issue round of 2026-12-30.** App-only, no
@@ -193,7 +202,7 @@ which somebody had started since the morning (Claude had not), and no longer
 on Thursday 31 December, as the rule says from 12:58 on. Ben has not said he
 ran it. Bottling line standup opens on Friday's 19:00 on a Saturday, asking
 nothing: it does not meet at weekends.
-LEFT: an action's own link, put to Ben 2027-01-02 with "Fix it" of Bottling
+PASSED (Ben, 2027-01-02: "Pass"): an action's own link, put to him with "Fix it" of Bottling
 line standup (the link is only in a sent message, so Claude cannot open one).
 That shows the link lands on the right meeting; that it never asks to start
 one needs a ritual whose meeting of the day nobody has started, and every one
