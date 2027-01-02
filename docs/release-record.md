@@ -116,6 +116,24 @@ text stood in `CLAUDE.md` until 2026-12-10 and is unchanged from it.
   review's summary tiles and the task banner heading removed) is
   SOLUTION-CARRYING for the Utilities app only: prod imports the managed
   solution; the LeanBoard app is unchanged. No schema change.
+  v0.123.1 (2027-01-02, app-only, no schema; Utilities unchanged). Cut at
+  Ben's word ("Pass, merge it and cut the release"). WHAT IT CARRIED, three
+  faults. **Ingestion**: a file whose status is not one the app knows is not
+  ready, and its warning sign names the status; it was published as Approved
+  (`landingStatus` in `docs/ingestionModel.ts`). **Edit meeting**: Done and ✕
+  go back to where it was opened from, a board with the same meeting open
+  (`editMeetingHash`, `afterEditMeeting` in `screens/ritualScope.ts`).
+  **Rich text too long to keep**: the browser asks before the window closes
+  on it, which v0.123.0 left unasked.
+  WHAT PRODUCTION DOES. Install the app. It holds all of v0.123.0, so that
+  one need not be installed first; what v0.122.0 and v0.119.0 ask still
+  stands where it is not done. This release's managed solution holds the same
+  tables.
+  WHAT WAS SEEN ON DEV: the browser's question and the words kept after
+  staying (Ben, 2027-01-02); Edit meeting's way back; a file with a deleted
+  status, made ready by choosing another or clearing it. WHAT WENT OUT UNSEEN:
+  an ingestion run after such a file was mended; Done from Settings (✕ was
+  seen). A phone's browser does not reliably ask before it closes.
   v0.123.0 (2027-01-02, app-only, no schema; Utilities unchanged). Cut at
   Ben's word ("Pass, cut the release"). WHAT IT CARRIED. **Work that could
   still be lost**: words still in a Canvas box are kept however the card is

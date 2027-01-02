@@ -6,9 +6,9 @@ its decision date and enough context to pick it up cold. The phase plans
 stay the design detail; this is the queue.
 
 
-## Open: three faults (Ben, 2027-01-02: "Yes, fix those three faults")
+## Released in v0.123.1: three faults (Ben, 2027-01-02: "Yes, fix those three faults")
 
-On the branch `three-faults`, from v0.123.0. App-only, no schema.
+App-only, no schema. Production's steps are in `docs/release-record.md`.
 
 | Fault | What it does now | Test |
 |---|---|---|
@@ -21,9 +21,9 @@ build v0.123.0-2-g79d81d2d. Walked there by Claude: RIT-060 step 3, the board's
 own two ways out and Settings' (29 December still open after both); DOC-183
 steps 1 to 4, with a throwaway status added and deleted again, but no run was
 made. The term manager let that status be deleted while a file carried it: its
-count comes from search, which lags. RIT-126 step 6 NOT seen: the built-in
+count comes from search, which lags. RIT-126 step 6 passed by Ben, 2027-01-02, on a computer; the built-in
 browser shows no such question (the app's frame is not sandboxed, so nothing
-there forbids it); put to Ben 2027-01-02. Left on dev: an owner on one file of
+there forbids it). Left on dev: an owner on one file of
 "Legacy SOPs Packaging". Noticed, not built: the warning sign's words need two
 presses by finger, the first shows and hides them (read in the code).
 
