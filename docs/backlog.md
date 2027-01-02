@@ -11,9 +11,9 @@ stay the design detail; this is the queue.
 **A site's own clock, and which meeting a board opens on.** App-only, no
 schema; the release record has it all. What it LEFT: production's time zone
 boxes are looked at BEFORE the install; three things are held by automated
-tests only (the record names them). NEXT: the branches `lost-work` and
-`board-lists` (the second holds the first) merged, on dev, walked there
-(UAT-RIT-126, Home's load before and after), then one test for Ben.
+tests only (the record names them). Since then, on
+`main` and on dev, not released: the lost-work gaps and the light list of
+boards, both below. NEXT: Ben's one test of them, on a phone.
 
 ## Released in v0.121.0 (2027-01-01)
 
@@ -34,7 +34,7 @@ What it LEFT: **to test in production by Ben**, a real sign-in in the panel
 
 ## Open: work that could still be lost (Ben, 2027-01-02: "Yes, start on the four lost-work gaps")
 
-On the branch `lost-work`, NOT on dev and not in v0.122.0 until he says so.
+Merged into `main` and put on dev 2027-01-02 (Ben: "Yes, merge both branches and push to dev"); not released.
 Checked in the code first: two of the four, offered to him from the lists
 below, were already closed.
 
@@ -55,14 +55,21 @@ UAT-RIT-126.
 real browser on the test pages: words kept when the card was taken away with
 the cursor in the box; the question, Cancel, and "Leave without them"; Archive
 after a new title, which came through on the archived card; Escape closing one
-question. NOT seen: the browser's own Back, which needs the app itself (the
-address rule has a check on the code only). NEXT: merge after v0.122.0, push to
-dev, walk UAT-RIT-126 there, then put it to Ben.
+question. Walked on dev 2027-01-02, build v0.122.0-6-gb919f8c0, all five steps of
+UAT-RIT-126 on Test Ritual Junior: the browser's own Back kept the words in a
+text and in a rich text field; 3,110 characters too many was said under the
+field and asked about at another card's tab, at the browser's Back and at "Back
+to board"; Cancel kept the words, "Leave without them" put back the saved ones;
+an archived Pareto kept its new title and came back with it. Only RICH text has
+a limit: a plain text field kept 23,800 characters. NOT seen: a phone locked
+with the cursor still in the box. NEXT: that one test, put to Ben 2027-01-02.
+Left on dev by the walk: a "Rich notes" field on Junior's Canvas, and its
+Pareto titled "Pareto kept".
 
 ## Open: the list of boards without the layouts (Ben, 2027-01-02: "Can we address the listing boards loads every board's full layout?")
 
-R5 of the data review. On the branch `board-lists` (on top of `lost-work`), NOT
-on dev. `listBoards` names its columns; `boardLayouts` reads the layouts asked
+R5 of the data review. Merged into `main` with `lost-work` and put on dev
+2027-01-02; not released. `listBoards` names its columns; `boardLayouts` reads the layouts asked
 for. By caller:
 
 | Where | Read before | Reads now |
@@ -81,9 +88,14 @@ dev or in production yet; Home's load readout has a line "Names of cards".
 test page with 102 boards, 100 of them given a made-up 15 KB layout: the boards
 came to 58 KB and the three layouts to 46, where the old read was 1,581; the
 cards were named, one of them on an initiative's board. The layouts follow the
-person's actions, one more turn of a request, beside Home's other reads. NEXT:
-with `lost-work`, merge after v0.122.0, push to dev, read Home's load readout
-before and after.
+person's actions, one more turn of a request, beside Home's other reads. Read on
+dev 2027-01-02, 15 boards: Home opened in 0.2 and 0.4 s before, 0.4 to 0.6 s
+after (four readings). Every read took the same time in most of them, so this
+is the connection, not the size: dev is too small to show a gain, and NONE is
+claimed. "Names of cards" read 2 layouts in 0.0 to 0.1 s. Seen right there: the
+Rituals list, Improvement, Priorities, the cards' names on the Actions tab, an
+action's "Linked to". NEXT: production's own readout (UAT-SET-046) before and
+after the release that carries it.
 
 ## Released in v0.121.0: reliability (Ben, 2026-12-31: "Yes, cut the release, then start on reliability")
 

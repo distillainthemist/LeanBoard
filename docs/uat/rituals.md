@@ -1457,6 +1457,6 @@ steps:
 1. In the meeting open the Canvas. Type a few words in the rich text field and, with the cursor still in it, press the browser's Back. Open the card again.
 2. Paste the long text into the field. Press the second card's tab, then Cancel.
 3. Press "Back to board", then "Leave without them". Open the card again.
-4. In "Edit board" open the second card, change its title and press "Archive card", then "Archive card" in the question, then "Save changes".
+4. In the board's ⋮ press "Edit meeting", go to "Meeting board" and open the second card. Change its title and press "Archive card", then "Archive card" in the question, then "Save changes".
 5. Press "+ Add card" and bring it back from Archived.
 expected: step 1 the words are there; step 2 the field says how many characters are too long, a question "These words are not saved" is asked, and after Cancel the card and the words are still there; step 3 the same question is asked, the board opens, and the field holds what it held after step 1; step 4 you are asked about the unsaved changes before the card goes; step 5 it comes back with the new title

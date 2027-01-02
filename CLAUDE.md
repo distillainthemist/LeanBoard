@@ -489,7 +489,8 @@ workflow (the asset is replaced) and import again.
   `rowsOfMeeting`, `readInstance`), never every row of the board. A list
   of meetings is `InstanceHead[]`, a type WITHOUT the layout: never add
   the layout back to it as "", which reads as "this meeting has none" and
-  gets written over. The settings rows are one shared read
+  gets written over. A list of BOARDS is the same, `BoardHead[]`: a screen
+  that needs layouts asks `boardLayouts` for those boards (2027-01-02). The settings rows are one shared read
   (`settingsRows`, light columns; `putSettings` to write); a value that
   is read to be changed and written back is read afresh (`settingsNow`),
   and a Settings tab drops the copy when it opens. Many metrics are read
