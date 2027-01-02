@@ -133,6 +133,10 @@ text stood in `CLAUDE.md` until 2026-12-10 and is unchanged from it.
   WHAT WAS SEEN ON DEV: UAT-RIT-126 whole, and the phone locked with the
   cursor in the box (Ben, 2027-01-02). WHAT WENT OUT UNSEEN: the window closed
   on words too long to keep, which nothing asks about; the gain in speed.
+  THE WORKFLOW: green (run 53259346835); three assets,
+  `LeanBoardApp_v0.123.0.zip`, `LeanBoardUtilitiesApp_v0.123.0.zip`,
+  `LeanBoard_v0.123.0_managed.zip`, each opened and stamped with the tag; the
+  managed solution reads 0.123.0. Dev holds the tag's own build.
   v0.122.0 (2027-01-02, app-only, no schema; Utilities unchanged). Cut at
   Ben's word ("Pass, cut the release"). WHAT IT CARRIED. **A site's own
   clock** (`shared/schema/siteClock.ts`): a meeting is past, to come, late,
