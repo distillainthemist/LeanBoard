@@ -46,7 +46,7 @@ import {
   reopenedForEditId,
 } from "../relock";
 import { viewerPerson } from "../store/people";
-import { ritualStanding } from "./ritualScope";
+import { editMeetingHash, ritualStanding } from "./ritualScope";
 import { BoardSummary, parseManifest, slotLinkSource } from "../store/mappers";
 import { isActionSurface } from "../store/policies";
 import { cardLabel } from "../../../controls/CardSettings/registry";
@@ -1209,7 +1209,7 @@ async function renderBoard(
     more.setAttribute("aria-label", "More for this meeting");
     more.addEventListener("click", () => {
       const entries: MenuEntry[] = [];
-      if (mayEditMeeting) entries.push({ label: "Edit meeting", title: "Change this meeting: its cadence, people and cards", run: () => void (window.location.hash = `#/wizard/${board.boardId}`) });
+      if (mayEditMeeting) entries.push({ label: "Edit meeting", title: "Change this meeting: its cadence, people and cards", run: () => void (window.location.hash = editMeetingHash(board.boardId, window.location.hash)) });
       if (schedulerView.canAddAdhoc()) {
         entries.push({
           label: "＋ Ad-hoc meeting",

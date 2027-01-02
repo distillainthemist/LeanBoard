@@ -802,12 +802,12 @@ preconditions: a meeting at your site that you do not own, with at least two pas
 steps:
 1. As a site admin of the meeting's site, open the meeting's board. Read its toolbar and the head of "Details & schedule".
 2. Press ⋮ at the right end of the toolbar. Read the menu.
-3. Press "Edit meeting". Press Cancel in the wizard.
+3. Select an earlier meeting. Press ⋮ and "Edit meeting", then ✕. Press ⋮ and "Edit meeting" again, go to the last step and press Done. Open the same meeting from Settings → Rituals with Edit meeting, and press ✕.
 4. Open the board again and select an occurrence that is not the latest. Press ⋮ and "🔗 Copy link to this meeting". Close the player and open the link.
 5. Press "Hide details & schedule". Press ⋮ and "＋ Ad-hoc meeting".
 6. As the meeting's owner, press ⋮. As a participant, press ⋮. As the site admin of the other site, press ⋮.
 7. Open an initiative's board. Open the meeting's board on a phone and press ⋮.
-expected: step 1 the toolbar ends with a ⋮ button, right of "Hide details & schedule"; "Details & schedule" has no ⋮ of its own beside its title, and there is no "Edit meeting" button in the toolbar; step 2 the menu holds "Edit meeting", "＋ Ad-hoc meeting" and "🔗 Copy link to this meeting"; step 3 the wizard opens for THIS meeting; Cancel lands on Settings → Rituals; step 4 the row reads "✓ Link copied"; the link opens the meeting's board at its latest occurrence, not the one that was selected; step 5 the pane comes back and shows the ad-hoc meeting's date and time boxes; step 6 the owner has "Edit meeting"; a participant and the other site's admin have the menu without it; step 7 an initiative's board keeps its own ⋮, unchanged; on a phone the ⋮ is in the toolbar and its menu is the same
+expected: step 1 the toolbar ends with a ⋮ button, right of "Hide details & schedule"; "Details & schedule" has no ⋮ of its own beside its title, and there is no "Edit meeting" button in the toolbar; step 2 the menu holds "Edit meeting", "＋ Ad-hoc meeting" and "🔗 Copy link to this meeting"; step 3 the wizard opens for THIS meeting; ✕ and Done both go back to its board, with the earlier meeting still open; from Settings, ✕ goes back to Settings → Rituals; step 4 the row reads "✓ Link copied"; the link opens the meeting's board at its latest occurrence, not the one that was selected; step 5 the pane comes back and shows the ad-hoc meeting's date and time boxes; step 6 the owner has "Edit meeting"; a participant and the other site's admin have the menu without it; step 7 an initiative's board keeps its own ⋮, unchanged; on a phone the ⋮ is in the toolbar and its menu is the same
 
 ### UAT-RIT-061 — One Power BI sign-in for a board
 persona: participant
@@ -1459,4 +1459,5 @@ steps:
 3. Press "Back to board", then "Leave without them". Open the card again.
 4. In the board's ⋮ press "Edit meeting", go to "Meeting board" and open the second card. Change its title and press "Archive card", then "Archive card" in the question, then "Save changes".
 5. Press "+ Add card" and bring it back from Archived.
-expected: step 1 the words are there; step 2 the field says how many characters are too long, a question "These words are not saved" is asked, and after Cancel the card and the words are still there; step 3 the same question is asked, the board opens, and the field holds what it held after step 1; step 4 you are asked about the unsaved changes before the card goes; step 5 it comes back with the new title
+6. On a computer, paste the long text into the rich text field again. Close the browser tab, then choose to stay. Shorten the text until the line under the field goes, and close the tab again.
+expected: step 1 the words are there; step 2 the field says how many characters are too long, a question "These words are not saved" is asked, and after Cancel the card and the words are still there; step 3 the same question is asked, the board opens, and the field holds what it held after step 1; step 4 you are asked about the unsaved changes before the card goes; step 5 it comes back with the new title; step 6 the browser asks before it closes, in its own words, and the text is still there after you stay; once it fits, the tab closes and nothing is asked

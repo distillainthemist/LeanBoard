@@ -2002,7 +2002,8 @@ Key concepts (details: [leanboard-standard-documents-plan.md](leanboard-standard
   (2026-11-22). Since the 2026-10-18 round: a **status
   column in the grid** decides the landing (approved / superseded /
   obsolete land as published majors with that status, anything else as
-  a draft minor), an edited task re-reads its row before writing (no
+  a draft minor; a blank is Approved, and a status that is not on the
+  list makes the file not ready, `landingStatus`, 2027-01-02), an edited task re-reads its row before writing (no
   stale copy over a newer one), the Management of change column can be
   required, and a **"Flag for review" column** after the name column
   raises a document flag on the file that follows it into the

@@ -90,7 +90,7 @@ covers: screens/wizard.ts controls/MeetingWizard/editor.ts
 Press a step to go to it. The later steps open once the meeting has a title.
 
 ### board.setup.leave — Leave the setup
-This goes back to the list of meetings in Settings. The app keeps a new meeting only once you reach the Meeting board step.
+This goes back to the board, or to Settings if you opened the setup there. The app keeps a new meeting only once you reach the Meeting board step.
 
 > Basics.
 
@@ -188,7 +188,7 @@ Read your choices through here. A field you left empty has no line.
 This step saves a new meeting, then opens its board to design. A new board starts with an Agenda and an Actions card.
 
 ### board.setup.done — {label}
-Press this to save the setup and go back to Settings.
+Press this to save the setup. You go back to the board, or to Settings if you came from there.
 
 ## board.health — A health check
 covers: health/checkDialog.ts

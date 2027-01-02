@@ -292,12 +292,21 @@ export function buildRichTextEditor(initial: CanvasValue | undefined): RichTextE
   // words that are not saved
   const note = el("div", "ltk-cv-toolong");
   note.setAttribute("role", "alert");
+  // the window closed or reloaded on them: the browser asks, in its own
+  // words (2027-01-02). Held only while the line stands on the page
+  const holdWindow = (e: BeforeUnloadEvent): void => {
+    if (note.isConnected) e.preventDefault();
+    else window.removeEventListener("beforeunload", holdWindow); // the card has gone
+  };
   const tooLong = (): boolean => {
     const over = richTextOver(read() ?? "");
-    if (over === 0) note.remove();
-    else {
+    if (over === 0) {
+      note.remove();
+      window.removeEventListener("beforeunload", holdWindow);
+    } else {
       note.textContent = richTooLongWords(over);
       if (!note.isConnected) surface.after(note);
+      window.addEventListener("beforeunload", holdWindow); // once, however often it is said
     }
     return over > 0;
   };

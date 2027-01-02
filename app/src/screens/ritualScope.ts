@@ -41,3 +41,28 @@ export function ritualStanding(v: RitualViewer, r: RitualPlace): RitualStanding 
 export function sharedRitualNote(primarySite: string): string {
   return primarySite.trim() !== "" ? `Also at your site, from ${primarySite.trim()}` : "Also at your site, from another site";
 }
+
+// ---- the way into "Edit meeting", and back ---------------------------------
+// The address carries the board it was opened from (2027-01-02: Done and ✕
+// went to Settings from a board too). In the address, so a reload keeps it
+// and nothing is left behind for the next time it is opened from Settings.
+
+const RITUALS = "#/settings/boards";
+
+/** The address of a meeting's setup, opened from `board`, its board's own. */
+export function editMeetingHash(boardId: string, board: string): string {
+  return `#/wizard/${boardId}/${encodeURIComponent(board)}`;
+}
+
+/** Where Done and ✕ go: that board, the meeting that was open with it, else
+ *  the list of rituals. Only ever this ritual's own board. */
+export function afterEditMeeting(boardId: string, from = ""): string {
+  let to = "";
+  try {
+    to = decodeURIComponent(from);
+  } catch {
+    /* typed by hand */
+  }
+  const own = `#/board/${boardId}`;
+  return boardId !== "" && (to === own || to.startsWith(`${own}/`)) ? to : RITUALS;
+}

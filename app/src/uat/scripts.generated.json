@@ -1900,6 +1900,27 @@
        "changed": "2026-10-19"
       },
       {
+       "id": "UAT-DOC-183",
+       "title": "A file with a status nobody knows is not ingested as Approved",
+       "journey": "Journey 9 — Ingestion",
+       "persona": "controller",
+       "modules": [
+        "docs/ingestionScreen.ts",
+        "docs/ingestionModel.ts",
+        "docs/ingestionDraft.ts"
+       ],
+       "preconditions": "an open ingestion task with two files ready to go; the status column in its grid; a status in the term store that no document needs",
+       "steps": [
+        "Give one file that status and press Save changes. In the term store, delete the status. Close the task, reload the app and open the task.",
+        "Point at the warning sign of the file.",
+        "Choose Obsolete for the file, and press Save changes.",
+        "Clear the file's status instead, and press Save changes."
+       ],
+       "expected": "step 1 the file has a warning sign and \"Run ingestion\" is grey; step 2 the sign says the status is not on the list and names it; step 3 the sign turns to a tick before the save, and the run is offered after it; step 4 the same, and the run's question counts the file as approved",
+       "hash": "e6e3388f",
+       "changed": "2027-01-02"
+      },
+      {
        "id": "UAT-DOC-066",
        "title": "Flag a file during ingestion",
        "journey": "Journey 9 — Ingestion",
@@ -6429,15 +6450,15 @@
        "steps": [
         "As a site admin of the meeting's site, open the meeting's board. Read its toolbar and the head of \"Details & schedule\".",
         "Press ⋮ at the right end of the toolbar. Read the menu.",
-        "Press \"Edit meeting\". Press Cancel in the wizard.",
+        "Select an earlier meeting. Press ⋮ and \"Edit meeting\", then ✕. Press ⋮ and \"Edit meeting\" again, go to the last step and press Done. Open the same meeting from Settings → Rituals with Edit meeting, and press ✕.",
         "Open the board again and select an occurrence that is not the latest. Press ⋮ and \"🔗 Copy link to this meeting\". Close the player and open the link.",
         "Press \"Hide details & schedule\". Press ⋮ and \"＋ Ad-hoc meeting\".",
         "As the meeting's owner, press ⋮. As a participant, press ⋮. As the site admin of the other site, press ⋮.",
         "Open an initiative's board. Open the meeting's board on a phone and press ⋮."
        ],
-       "expected": "step 1 the toolbar ends with a ⋮ button, right of \"Hide details & schedule\"; \"Details & schedule\" has no ⋮ of its own beside its title, and there is no \"Edit meeting\" button in the toolbar; step 2 the menu holds \"Edit meeting\", \"＋ Ad-hoc meeting\" and \"🔗 Copy link to this meeting\"; step 3 the wizard opens for THIS meeting; Cancel lands on Settings → Rituals; step 4 the row reads \"✓ Link copied\"; the link opens the meeting's board at its latest occurrence, not the one that was selected; step 5 the pane comes back and shows the ad-hoc meeting's date and time boxes; step 6 the owner has \"Edit meeting\"; a participant and the other site's admin have the menu without it; step 7 an initiative's board keeps its own ⋮, unchanged; on a phone the ⋮ is in the toolbar and its menu is the same",
-       "hash": "209e1602",
-       "changed": "2026-12-24"
+       "expected": "step 1 the toolbar ends with a ⋮ button, right of \"Hide details & schedule\"; \"Details & schedule\" has no ⋮ of its own beside its title, and there is no \"Edit meeting\" button in the toolbar; step 2 the menu holds \"Edit meeting\", \"＋ Ad-hoc meeting\" and \"🔗 Copy link to this meeting\"; step 3 the wizard opens for THIS meeting; ✕ and Done both go back to its board, with the earlier meeting still open; from Settings, ✕ goes back to Settings → Rituals; step 4 the row reads \"✓ Link copied\"; the link opens the meeting's board at its latest occurrence, not the one that was selected; step 5 the pane comes back and shows the ad-hoc meeting's date and time boxes; step 6 the owner has \"Edit meeting\"; a participant and the other site's admin have the menu without it; step 7 an initiative's board keeps its own ⋮, unchanged; on a phone the ⋮ is in the toolbar and its menu is the same",
+       "hash": "23a4bf6a",
+       "changed": "2027-01-02"
       },
       {
        "id": "UAT-RIT-061",
@@ -7745,10 +7766,11 @@
         "Paste the long text into the field. Press the second card's tab, then Cancel.",
         "Press \"Back to board\", then \"Leave without them\". Open the card again.",
         "In the board's ⋮ press \"Edit meeting\", go to \"Meeting board\" and open the second card. Change its title and press \"Archive card\", then \"Archive card\" in the question, then \"Save changes\".",
-        "Press \"+ Add card\" and bring it back from Archived."
+        "Press \"+ Add card\" and bring it back from Archived.",
+        "On a computer, paste the long text into the rich text field again. Close the browser tab, then choose to stay. Shorten the text until the line under the field goes, and close the tab again."
        ],
-       "expected": "step 1 the words are there; step 2 the field says how many characters are too long, a question \"These words are not saved\" is asked, and after Cancel the card and the words are still there; step 3 the same question is asked, the board opens, and the field holds what it held after step 1; step 4 you are asked about the unsaved changes before the card goes; step 5 it comes back with the new title",
-       "hash": "a8db73cd",
+       "expected": "step 1 the words are there; step 2 the field says how many characters are too long, a question \"These words are not saved\" is asked, and after Cancel the card and the words are still there; step 3 the same question is asked, the board opens, and the field holds what it held after step 1; step 4 you are asked about the unsaved changes before the card goes; step 5 it comes back with the new title; step 6 the browser asks before it closes, in its own words, and the text is still there after you stay; once it fits, the tab closes and nothing is asked",
+       "hash": "16cfc693",
        "changed": "2027-01-02"
       }
      ]

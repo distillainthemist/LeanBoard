@@ -5,7 +5,7 @@
 // no SharePoint, no SDK — tested in node.
 
 import { isSelf } from "../identity";
-import { AddFieldValue, sanitizeFileName } from "./model";
+import { AddFieldValue, labelKey, sanitizeFileName } from "./model";
 
 export type IngestionStatus = "open" | "running" | "closed";
 
@@ -324,6 +324,21 @@ export function closedTasksForPanel(all: IngestionTask[], viewerEmail: string, i
  *  whose register value is blank, by label. */
 export function missingFor(values: Record<string, string>, required: { internal: string; label: string }[]): string[] {
   return required.filter((r) => (values[r.internal] ?? "").trim() === "").map((r) => r.label);
+}
+
+/** The status a file lands with. Blank: no term, and the run lands it as
+ *  Approved. A value the status list does not hold is `unknown`, and the
+ *  file is not ready: until 2027-01-02 it was published as Approved. Found
+ *  by the term's id, else by a name only ONE status has. */
+export function landingStatus(values: Record<string, string>, internal: string, terms: { id: string; label: string }[]): { term: { id: string; label: string } | null; unknown: string } {
+  const name = (values[internal] ?? "").split(";")[0].trim();
+  // a list that could not be read judges nothing: the run refuses by itself
+  if (name === "" || terms.length === 0) return { term: null, unknown: "" };
+  const id = (values[`${internal}#termid`] ?? "").split(";")[0].trim().toLowerCase();
+  const byId = id === "" ? undefined : terms.find((t) => t.id.toLowerCase() === id);
+  const named = terms.filter((t) => labelKey(t.label) === labelKey(name));
+  const term = byId ?? (named.length === 1 ? named[0] : null);
+  return { term, unknown: term === null ? name : "" };
 }
 
 /** The defaults that would fill a file's blanks (what "Fill blanks from

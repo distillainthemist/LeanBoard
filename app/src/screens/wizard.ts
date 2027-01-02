@@ -2,7 +2,8 @@
 // the board designer embedded as its final "Meeting board" step. Create
 // mode saves the ritual on entering that step (so the designer has a
 // real board to edit — Agenda + Actions are already seeded); Done
-// returns to Settings → Rituals. Edit mode tracks unsaved changes with
+// returns to the board it was opened from, else to Settings → Rituals
+// (`afterEditMeeting`). Edit mode tracks unsaved changes with
 // the same amber bar + save/discard guard as Settings.
 
 import { afterPress, watchPresses } from "../press";
@@ -28,7 +29,7 @@ import { setLeaveGuard } from "../navGuard";
 import { guardSave, promptUnsaved } from "../prompts";
 import { effectivePerson } from "../viewAs";
 import { getBoard } from "../store/boards";
-import { ritualStanding } from "./ritualScope";
+import { afterEditMeeting, ritualStanding } from "./ritualScope";
 
 // help callouts: the dot on Help needs to know this screen
 helpShapes(BOARD_SHAPES);
@@ -38,14 +39,15 @@ function mintBoardId(title: string): string {
   return `board-${slug || "meeting"}-${Math.random().toString(36).slice(2, 6)}`;
 }
 
-export function mountWizard(parent: HTMLElement, editBoardId = ""): () => void {
+export function mountWizard(parent: HTMLElement, editBoardId = "", from = ""): () => void {
+  const back = afterEditMeeting(editBoardId, from);
   const host = editorHost(parent);
-  // cancel (top-right of the wizard's title bar) → back to Rituals;
+  // cancel (top-right of the wizard's title bar) → back to where it was opened;
   // the leave guard still prompts if there are unsaved changes
   host.style.position = "relative";
   const cancel = helpName("board.setup.leave", el("a", "app-wizard-cancel", "✕") as HTMLAnchorElement);
-  cancel.href = "#/settings/boards";
-  cancel.title = "Cancel and return to Rituals";
+  cancel.href = back;
+  cancel.title = back.startsWith("#/board/") ? "Cancel and return to the board" : "Cancel and return to Rituals";
   host.appendChild(cancel);
   let view: MeetingWizardView | null = null;
   let designerCleanup: (() => void) | null = null;
@@ -201,14 +203,14 @@ export function mountWizard(parent: HTMLElement, editBoardId = ""): () => void {
         void guardSave(`roster|${p.whoId}`, `${p.who} as a person of the app`, put(), put, true);
       },
       onSubmit: () => {
-        // Done: persist anything outstanding, back to Settings → Rituals
+        // Done: persist anything outstanding, then back to where it was opened
         if (!hosted) {
           console.log("demo: create meeting", outputJson);
           return;
         }
         void (async () => {
           if ((dirty || boardId === "") && !(await trySave())) return;
-          window.location.hash = "#/settings/boards";
+          window.location.hash = back;
         })();
       },
     });

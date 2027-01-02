@@ -60,6 +60,8 @@ export function effectiveValues(saved: Record<string, string>, row: Map<string, 
   for (const [internal, v] of row) {
     out[internal] = draftDisplay(v);
     if (v.kind === "date") out[`${internal}.`] = v.text ?? "";
+    // the ids beside the names are the NEW terms' too, never the saved ones'
+    if (v.kind === "taxonomy") out[`${internal}#termid`] = v.clear === true ? "" : taxonomyTermsOf(v).map((t) => t.termId).join(";");
   }
   return out;
 }

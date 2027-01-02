@@ -113,7 +113,7 @@
   {
    "id": "board.setup",
    "title": "Setting up a meeting",
-   "rev": "957f0b89",
+   "rev": "1581a4c7",
    "callouts": [
     {
      "id": "board.setup.steps",
@@ -123,7 +123,7 @@
     {
      "id": "board.setup.leave",
      "title": "Leave the setup",
-     "text": "This goes back to the list of meetings in Settings. The app keeps a new meeting only once you reach the Meeting board step."
+     "text": "This goes back to the board, or to Settings if you opened the setup there. The app keeps a new meeting only once you reach the Meeting board step."
     },
     {
      "id": "board.setup.title",
@@ -269,7 +269,7 @@
     {
      "id": "board.setup.done",
      "title": "{label}",
-     "text": "Press this to save the setup and go back to Settings."
+     "text": "Press this to save the setup. You go back to the board, or to Settings if you came from there."
     }
    ]
   },

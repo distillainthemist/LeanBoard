@@ -635,6 +635,17 @@ steps:
 2. Open each in the destination.
 expected: Approved and Superseded land as published majors with that status; Draft lands as a minor with the draft status; each file's version comment names the ingestion
 
+### UAT-DOC-183 — A file with a status nobody knows is not ingested as Approved
+persona: controller
+modules: docs/ingestionScreen.ts docs/ingestionModel.ts docs/ingestionDraft.ts
+preconditions: an open ingestion task with two files ready to go; the status column in its grid; a status in the term store that no document needs
+steps:
+1. Give one file that status and press Save changes. In the term store, delete the status. Close the task, reload the app and open the task.
+2. Point at the warning sign of the file.
+3. Choose Obsolete for the file, and press Save changes.
+4. Clear the file's status instead, and press Save changes.
+expected: step 1 the file has a warning sign and "Run ingestion" is grey; step 2 the sign says the status is not on the list and names it; step 3 the sign turns to a tick before the save, and the run is offered after it; step 4 the same, and the run's question counts the file as approved
+
 ### UAT-DOC-066 — Flag a file during ingestion
 persona: author
 modules: docs/ingestionScreen.ts docs/docFlags.ts

@@ -84,7 +84,7 @@ import { helpId, helpPopup, helpPut } from "../../../shared/ui/helpName";
 import { buildFieldEditors, editorKind } from "./fieldEditors";
 import { POOL_ROLES } from "./accessGates";
 import type { ParsedSheet, SheetColumn, SheetFile } from "./sheetRoundTrip";
-import { currentTermLabels, savedTerm, savedTerms, IngestionAssignee, IngestionTask, RunLogEntry, blanksToFill, compareByFolderThenName, dirOf, duplicateNames, folderGroups, folderLabel, ingestComment, labelsOutsideRoot, latestByFile, logSummary, missingFor, subFolderOf, taskFolderName } from "./ingestionModel";
+import { currentTermLabels, savedTerm, savedTerms, IngestionAssignee, IngestionTask, RunLogEntry, blanksToFill, compareByFolderThenName, dirOf, duplicateNames, folderGroups, folderLabel, ingestComment, landingStatus, labelsOutsideRoot, latestByFile, logSummary, missingFor, subFolderOf, taskFolderName } from "./ingestionModel";
 
 /** The most files one task lists (sub-folders included); past it the
  *  status line says to split the task. */
@@ -735,13 +735,17 @@ export function openIngestionTask(o: IngestionScreenOpts): () => void {
     // files sharing a name anywhere in the task (sub-folders, 2026-11-01)
     // would collide on the flat landing: not ready until one is renamed
     let dupes = new Set<string>();
-    const isReady = (r: DocRow) => missingFor(r.values, required).length === 0 && !dupes.has(r.uniqueId);
+    const unknownStatus = (values: Record<string, string>) => (statusInternal === "" ? "" : landingStatus(values, statusInternal, statusTerms).unknown);
+    const isReady = (r: DocRow) => missingFor(r.values, required).length === 0 && !dupes.has(r.uniqueId) && unknownStatus(r.values) === "";
     const allReadySaved = () => rows.length > 0 && rows.every(isReady);
     /** A glyph at the end of the frozen Document cell (Ben, 2026-10-09:
      *  a right-frozen column was clunky): ✓ ready, ⚠ with what is missing
      *  and the last refusal in the tooltip. */
     const readyMark = (row: DocRow): HTMLElement => {
-      const missing = missingFor(effectiveValues(row.values, draft.get(row.uniqueId)), required);
+      const values = effectiveValues(row.values, draft.get(row.uniqueId));
+      const missing = missingFor(values, required);
+      const unknown = unknownStatus(values);
+      if (unknown !== "") missing.push(`a status from the list — “${unknown}” is not on it; choose another, or clear it to land as Approved`);
       if (dupes.has(row.uniqueId)) missing.push("a unique name — another file in this task has the same name; rename one with Name on ingestion");
       const last = lastLog.get(row.name);
       const refused = last && last.outcome === "refused" ? `\nLast run: ${last.detail}` : "";
@@ -1423,7 +1427,7 @@ export function openIngestionTask(o: IngestionScreenOpts): () => void {
       if (runBtn) {
         const allReady = rows.length > 0 && ready === rows.length;
         runBtn.disabled = !allReady || running || dirtyRows(draft).length > 0;
-        runBtn.title = rows.length === 0 ? "No files in the folder yet" : allReady ? "Copy every file into the destination as approved version 1" : `${rows.length - ready} file${rows.length - ready === 1 ? " is" : "s are"} not ready — missing details or a shared name; see the ⚠ marks`;
+        runBtn.title = rows.length === 0 ? "No files in the folder yet" : allReady ? "Copy every file into the destination as approved version 1" : `${rows.length - ready} file${rows.length - ready === 1 ? " is" : "s are"} not ready — missing details, a shared name or an unknown status; see the ⚠ marks`;
       }
       paintDirty();
     };
@@ -1765,8 +1769,10 @@ export function openIngestionTask(o: IngestionScreenOpts): () => void {
        *  any other stage (draft, in review) lands as a minor, unpublished. */
       const landing = (row: DocRow): { term: { id: string; label: string } | null; publish: boolean; stage: string } => {
         if (statusInternal === "" || approved === null) return { term: null, publish: true, stage: "approved" };
-        const chosen = (row.values[statusInternal] ?? "").split(";")[0].trim().toLowerCase();
-        const term = chosen === "" ? approved : (statusTerms.find((t) => t.label.trim().toLowerCase() === chosen) ?? approved);
+        const chosen = landingStatus(row.values, statusInternal, statusTerms);
+        // such a file is not ready, so none comes here: never Approved by guess
+        if (chosen.unknown !== "") return { term: null, publish: false, stage: chosen.unknown };
+        const term = chosen.term ?? approved;
         const stage = stageOfTerm(ctx.cellCtx.dict, term.id) || (term.id === approved.id ? "approved" : "");
         const publish = stage === "approved" || stage === "superseded" || stage === "obsolete";
         return { term, publish, stage: stage || term.label };

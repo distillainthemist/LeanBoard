@@ -403,7 +403,7 @@ function route(): void {
         mount = () => mountBoards(screenRoot);
       } else if (parts[0] === "wizard") {
         const { mountWizard } = await import("./screens/wizard");
-        mount = () => mountWizard(screenRoot, parts[1] ?? "");
+        mount = () => mountWizard(screenRoot, parts[1] ?? "", parts[2]);
       } else if (parts[0] === "template") {
         // Improvement: the initiative template wizard (design review 11a)
         const { mountTemplateWizard } = await import("./improvement/templateWizard");

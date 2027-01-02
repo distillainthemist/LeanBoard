@@ -6,6 +6,19 @@ its decision date and enough context to pick it up cold. The phase plans
 stay the design detail; this is the queue.
 
 
+## Open: three faults (Ben, 2027-01-02: "Yes, fix those three faults")
+
+On the branch `three-faults`, from v0.123.0. App-only, no schema.
+
+| Fault | What it does now | Test |
+|---|---|---|
+| Ingestion published a file as Approved where its status was not one the app knew | The file is not ready: its warning sign names the status, and Run waits until another is chosen or it is cleared. Found by the term's id, then by a name only one status has (`landingStatus`) | UAT-DOC-183 |
+| Done and ✕ in Edit meeting went to Settings from a board too | Both go back to the board, with the meeting that was open. The address carries it (`editMeetingHash`, `afterEditMeeting`) | UAT-RIT-060 step 3 |
+| The window closed on rich text too long to save, and nothing asked | The browser asks, in its own words, while the line under the field stands (`buildRichTextEditor`). A phone never asks: its browser does not offer it | UAT-RIT-126 step 6 |
+
+Ben is defining the larger pieces himself meanwhile: standard tasks first was
+my suggestion, then the SOP sign-off.
+
 ## Released in v0.123.0 (2027-01-02)
 
 **Work that could still be lost, and the list of boards without the
@@ -465,11 +478,10 @@ picklists in a Canvas mini table are not wired to their parent. (Archive,
 silent deletes and long rich text stood here too: see "work that could still
 be lost", 2027-01-02.)
 
-Smaller: Done in "Edit meeting" goes to Settings, not back to the board
-(dev); a late weekly meeting loses its week's topic (dev); the Process map
+Smaller: a late weekly meeting loses its week's topic (dev); the Process map
 has no Action button; `#/setup/<board>` has no role check and
 `#/edit/<board>/live/<card>` skips the confidential check, both typed by hand
-(claim); ingestion lands an unrecognised status as Approved; Add document can
+(claim; both mended in v0.121.0); Add document can
 say "Not added" when it was; protected times without an end are dropped; the
 Priorities card ignores its board's area; and others in the reviewers' reports.
 

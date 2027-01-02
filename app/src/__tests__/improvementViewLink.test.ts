@@ -71,7 +71,7 @@ describe("“Edit meeting” on a meeting's board (issue 1)", () => {
   it("the board asks that rule with what it already read, and the entry opens the wizard for this meeting", () => {
     expect(board).toMatch(/mayEditMeeting = ritualStanding\(\{ role: viewerRow\?\.role \?\? "user", site: viewerRow\?\.site \?\? "", whoId \}, \{ site: board\.site, ownerId: info\?\.owner\?\.whoId \?\? "", alsoSites: [^\n]*\) === "manage";/);
     expect(board).toContain('if (mayEditMeeting) entries.push({ label: "Edit meeting"');
-    expect(board).toContain("window.location.hash = `#/wizard/${board.boardId}`");
+    expect(board).toContain("window.location.hash = editMeetingHash(board.boardId, window.location.hash)");
   });
   // Ben, at test 4: "move the overall kebab up as a button, and have edit
   // meeting within that. And the copy link to the meeting should link to
