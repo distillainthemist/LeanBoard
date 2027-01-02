@@ -37,6 +37,10 @@ export interface BoardSummary {
   peopleRaw: string;
 }
 
+/** A board as a LIST brings it: without its layout, which can be a
+ *  megabyte (`boardLayouts`, store/boards.ts, reads those asked for). */
+export type BoardHead = Omit<BoardSummary, "manifestRaw" | "peopleRaw">;
+
 export function boardFromRow(row: Ben_ltkboards): BoardSummary {
   return {
     id: row.ben_ltkboardid,

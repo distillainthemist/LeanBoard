@@ -32,6 +32,59 @@ places). NEXT: "a site's own clock", to be walked before it is built.
 What it LEFT: **to test in production by Ben**, a real sign-in in the panel
 (UAT-RIT-112); its record is in "one Power BI sign-in for a board" below.
 
+## Open: work that could still be lost (Ben, 2027-01-02: "Yes, start on the four lost-work gaps")
+
+On the branch `lost-work`, NOT on dev and not in v0.122.0 until he says so.
+Checked in the code first: two of the four, offered to him from the lists
+below, were already closed.
+
+| Gap | Found | Done |
+|---|---|---|
+| A save that waits says nothing | Closed already, in v0.121.0 | Nothing |
+| A refused delete says nothing | Closed already: each of the four goes through `removeRow` (v0.119.0) and is told (v0.121.0) | Nothing |
+| Archive in the card setup drops edits | True. Save, Cancel, Escape and Duplicate all asked | It asks as Duplicate does, and archives only once the save has landed |
+| Long rich text is lost on leaving | True, and WIDER: a Canvas box handed its words over on a timer, so words of ANY length went where the card closed first (the browser's Back, Escape in the setup) | Words are handed over as the card goes; too long, every way out asks |
+
+Mended on the way: Escape over a question in the card setup opened a second
+one; a settings change redrew the card over words too long to keep; Back after
+moving from card to card by the tabs was taken for no move, so no guard was
+asked. Not covered: the window closed on words too long to keep. Test case:
+UAT-RIT-126.
+
+3,726 tests, both type checks and the seven gates pass (2027-01-02). Seen in a
+real browser on the test pages: words kept when the card was taken away with
+the cursor in the box; the question, Cancel, and "Leave without them"; Archive
+after a new title, which came through on the archived card; Escape closing one
+question. NOT seen: the browser's own Back, which needs the app itself (the
+address rule has a check on the code only). NEXT: merge after v0.122.0, push to
+dev, walk UAT-RIT-126 there, then put it to Ben.
+
+## Open: the list of boards without the layouts (Ben, 2027-01-02: "Can we address the listing boards loads every board's full layout?")
+
+R5 of the data review. On the branch `board-lists` (on top of `lost-work`), NOT
+on dev. `listBoards` names its columns; `boardLayouts` reads the layouts asked
+for. By caller:
+
+| Where | Read before | Reads now |
+|---|---|---|
+| Home | every layout | none in the list; then those of the boards its actions sit on |
+| Settings → Rituals, a site's roster, the rituals list, moving a process | every layout | none |
+| Improvement, Priorities, an initiative's status | every layout | the initiatives' boards |
+| An action dialog's links | every layout, and a second whole list for one name | every layout once a minute; the one board by itself |
+| Edit board, a pillar's topics, where a driver is used, an escalated confidential action | every layout | the same: they look across every board |
+
+R7 was done on 2026-12-29 (the hub asks for open actions and a week of closed
+ones): the lists that still call it undecided are out of date. Not measured on
+dev or in production yet; Home's load readout has a line "Names of cards".
+
+3,734 tests, both type checks and the seven gates pass (2027-01-02). Home on the
+test page with 102 boards, 100 of them given a made-up 15 KB layout: the boards
+came to 58 KB and the three layouts to 46, where the old read was 1,581; the
+cards were named, one of them on an initiative's board. The layouts follow the
+person's actions, one more turn of a request, beside Home's other reads. NEXT:
+with `lost-work`, merge after v0.122.0, push to dev, read Home's load readout
+before and after.
+
 ## Released in v0.121.0: reliability (Ben, 2026-12-31: "Yes, cut the release, then start on reliability")
 
 The second group of the independent review (15 faults: D4, D6, D7, S12 to
@@ -378,6 +431,8 @@ for longer, the bar came. Steps 3 and 4 (the circle, the Gantt) not done.
 Noticed, not built: until the player gives up, a save that is waiting shows
 nothing, and closing the window then could lose it unsaid. A line after about
 10 seconds ("not saved yet, keep this window open") would close that.
+BUILT 2027-01-01, released in v0.121.0: "Still saving … Keep this window open
+until this line goes" (`prompts.ts` `guardSave`).
 
 NOT seen on dev: the rest with the connection off (UAT-ACT-036 steps 3 and 4, HC-015,
 SET-055, refused saves and time-outs), text pasted from Word, two real people
@@ -387,10 +442,10 @@ and the steps named above as not done.
 
 Noticed and NOT fixed: the 8,000 characters of the Improvement settings need a
 wider column (solution-carrying); Edit details copies readings into a driver
-before Save; Archive in the card studio drops unsaved edits; deletes still
-silent for templates, driver trees, scenarios and document libraries; rich
-text over the limit is lost if the person leaves the card; dependent
-picklists in a Canvas mini table are not wired to their parent.
+before Save; dependent
+picklists in a Canvas mini table are not wired to their parent. (Archive,
+silent deletes and long rich text stood here too: see "work that could still
+be lost", 2027-01-02.)
 
 Smaller: Done in "Edit meeting" goes to Settings, not back to the board
 (dev); a late weekly meeting loses its week's topic (dev); the Process map
@@ -670,7 +725,8 @@ in the two records below. What it LEFT:
   organisations. No rename there before that. Then UAT-RIT-084.
 - **Production may go straight to this release.** The checks owed under
   v0.116.0, v0.115.0 and v0.113.0, below, still stand.
-- **Not decided:** the data review's step 3 (R3, R5, R7, S4, S5).
+- **Not decided:** the data review's step 3 (R3, S4, S5; R7 was done
+  2026-12-29, R5 is built 2027-01-02).
 
 ## Record, released in v0.117.0: the Canvas keeps the cursor (Ben, 2026-12-29: "Yes, fix the Canvas cursor fault")
 
@@ -928,7 +984,8 @@ decisions and the test round are in the record below. What it LEFT:
 - **Production may go straight to this release:** its managed solution
   holds v0.115.0's table, columns and keys too. The checks owed under
   v0.115.0 and v0.113.0, below, still stand.
-- **Not decided:** the data review's step 3 (R3, R5, R7, S4, S5).
+- **Not decided:** the data review's step 3 (R3, S4, S5; R7 was done
+  2026-12-29, R5 is built 2027-01-02).
 
 ## Released in v0.115.0 (2026-12-29)
 
@@ -945,7 +1002,8 @@ carried is in `release-record.md`. What it LEFT:
 - **Still owed from v0.113.0:** issue 8, issue 11 and the Power BI
   reload (below), before rows 8 and 11 of
   `issue-resolutions-2026-12-24.csv` are imported.
-- **Not decided:** the data review's step 3 (R3, R5, R7, S4, S5). A
+- **Not decided:** the data review's step 3 (R3, S4, S5; R7 was done
+  2026-12-29, R5 is built 2027-01-02). A
   board's first two rounds of reads could go together, about 0.2 s on
   dev: not proposed until production is measured.
 - **Not known:** the exported solution lists a key's columns by name

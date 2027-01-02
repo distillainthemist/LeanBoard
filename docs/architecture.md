@@ -2972,7 +2972,23 @@ one-shot copy of it.
 - **Rich text** is cleaned (`sanitizeRichText`, pictures left out) and only
   then measured (`richTextOver`, 20,000 characters kept). It is never cut:
   the editor says how much is over, saves nothing and keeps the words on
-  the screen; an initiative's form refuses to save.
+  the screen; an initiative's form refuses to save. Every way out of the
+  card asks first (`mayLeaveLongWords`, `prompts.ts`): the walk's tabs, the
+  card setup's Save, Cancel, Duplicate and Archive, and, by the leave guard
+  held only while the words stand there, the router. Closing the window
+  asks nothing.
+- **A Canvas box still being typed in** is on the list of what waits
+  (`onLeaving`, in `beginInlineEdit`): a card taken away by the browser's
+  Back never left its box, and its words went (2027-01-02). An open card's
+  clean-up also leaves the box first, for the cards that write on blur.
+- **A list of boards has no layouts** (`listBoards`, `store/boards.ts`,
+  2027-01-02; its type is `BoardHead`). `boardLayouts` reads them: of the
+  boards named, of the initiatives' boards (the metrics' readings), or of
+  all (where a card is picked from any board, or counted across them). Home
+  reads the layouts of the boards its actions sit on, to name their cards.
+- **The address on show** is `hashShown` (`navGuard.ts`). A screen that
+  moves on by `pushState` calls `setHashShown`, or the router takes its
+  Back for no move and asks nobody.
 - **A refused save.** Dataverse resolves a refused write with
   `success: false`; each of the writes above throws on it. A refused
   DELETE is dropped by the generated service, so a store deletes through

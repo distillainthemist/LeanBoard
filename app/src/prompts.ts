@@ -241,6 +241,15 @@ export function promptConfirm(opts: {
   });
 }
 
+/** Words too long to keep stand in their box unsaved, and say so there
+ *  (`.ltk-cv-toolong`). Whatever takes the card away asks here first
+ *  (2027-01-02). True: none, or the person lets them go. */
+export async function mayLeaveLongWords(card: ParentNode): Promise<boolean> {
+  const note = card.querySelector(".ltk-cv-toolong");
+  if (!note) return true;
+  return promptConfirm({ title: "These words are not saved", note: `${(note.textContent ?? "").replace(/^Not saved: this/, "The text")} If you leave now, what you changed in it is lost.`, confirmLabel: "Leave without them", danger: true });
+}
+
 // ---- work that was not saved (2026-12-25) ------------------------------------
 // A refused or failed save used to leave a line in the browser's console
 // and nothing on the screen: a card said "saved" and the work was gone.

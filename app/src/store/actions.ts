@@ -299,10 +299,11 @@ export async function openActionsInOrg(tokens: string[]): Promise<{ assigned: Lt
  *  decision 4, 2026-09-16). */
 async function escalationTargetOwners(boardId: string): Promise<string[]> {
   if (boardId === "") return [];
-  const boards = await memoRead("boards", "all", () => import("./boards").then((m) => m.listBoards())).catch(() => []);
+  const [boards, layouts] = await memoRead("boards", "all", () => import("./boards").then((m) => Promise.all([m.listBoards(), m.boardLayouts("all")]))).catch(() => [[], []]);
+  const layoutOf = new Map(layouts.map((l) => [l.boardId, l.manifestRaw]));
   const out: string[] = [];
   for (const b of boards) {
-    const slots = parseManifest(b.manifestRaw).slots;
+    const slots = parseManifest(layoutOf.get(b.boardId) ?? "").slots;
     // the board it reads (the pane's "Source"), or one it names
     const sources = slots.filter((s) => s.cardType === "EscalationViewer").some((s) => slotLinkSource(s).boardId === boardId || JSON.stringify((s.settings.config ?? {}) as Record<string, unknown>).includes(boardId));
     if (!sources) continue;

@@ -12,6 +12,7 @@ import { hintFor, parsePrompts, Prompts, renderTitleBar } from "../../shared/ui/
 import { renderKebab } from "../../shared/ui/menu";
 import { openDialog } from "../../shared/ui/dialog";
 import { helpName } from "../../shared/ui/helpName";
+import { onLeaving } from "../../shared/ui/leaving";
 import { htmlToPng, htmlToSvg, PICTURE_ONLY, saveSvg, SCREEN_ONLY, SnapshotScheduler } from "../../shared/export/png";
 import { newId, nowIso } from "../../shared/schema/id";
 import { Person } from "../../shared/schema/people";
@@ -1019,12 +1020,21 @@ export class CanvasEditor {
       // once: Enter saves, and taking the box off the page then blurs it
       if (done) return;
       done = true;
+      stopLeaving();
       delete area.dataset.editing;
       if (commit) port.set(next); // shows it again
       else this.repaint(field.id);
     };
-    /** A picture made while somebody types shows what is held, not a box. */
-    const place = (editor: HTMLElement) => {
+    let stopLeaving: () => void = () => undefined;
+    /** A picture made while somebody types shows what is held, not a box.
+     *  The card can go while the words are still in the box (2027-01-02):
+     *  they are handed over then, where they `fit`, and not on a timer
+     *  that runs once the card is gone. */
+    const place = (editor: HTMLElement, read: () => CanvasValue | undefined, fits: () => boolean = () => true) => {
+      stopLeaving = onLeaving(() => {
+        if (!editor.isConnected) stopLeaving();
+        else if (fits()) finish(true, read());
+      });
       editor.setAttribute(SCREEN_ONLY, "");
       const picture = el("div");
       picture.setAttribute(PICTURE_ONLY, "");
@@ -1067,7 +1077,7 @@ export class CanvasEditor {
         cancelled = true;
         finish(false, undefined);
       });
-      place(wrap);
+      place(wrap, ed.read, () => !ed.tooLong());
       ed.surface.focus();
       return;
     }
@@ -1080,7 +1090,7 @@ export class CanvasEditor {
         if (!cancelled) finish(true, read());
       });
       wireKeys(ta, read);
-      place(ta);
+      place(ta, read);
       ta.focus();
       return;
     }
@@ -1112,7 +1122,7 @@ export class CanvasEditor {
       wireKeys(start, read);
       wireKeys(end, read);
       row.append(start, end);
-      place(row);
+      place(row, read);
       start.focus();
       return;
     }
@@ -1149,7 +1159,7 @@ export class CanvasEditor {
       if (!cancelled) finish(true, read());
     });
     wireKeys(input, read);
-    place(input);
+    place(input, read);
     input.focus();
   }
 

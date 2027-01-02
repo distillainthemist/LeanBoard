@@ -1448,3 +1448,15 @@ steps:
 4. Press Open on the monthly or quarterly ritual.
 5. On a day whose daily meeting nobody has started, open the action's own link.
 expected: step 1 you are asked "Start this meeting?" for today's; the second time the board opens on today's meeting, though its time has not come; step 2 the last meeting held opens and nothing is asked; step 3 the next meeting opens; step 4 its last meeting opens, however long ago it was, and not an empty board; step 5 the action opens over the last meeting held and nobody is asked to start one
+
+### UAT-RIT-126 — Words in a card are kept as it is left, and edits before it is archived
+persona: owner
+modules: controls/CanvasCard/editor.ts prompts.ts navGuard.ts screens/cardEditor.ts screens/cardStudio.ts
+preconditions: a ritual of yours with a started meeting, holding a Canvas card with a rich text field, and a second card; a document of more than 20,000 characters to paste from
+steps:
+1. In the meeting open the Canvas. Type a few words in the rich text field and, with the cursor still in it, press the browser's Back. Open the card again.
+2. Paste the long text into the field. Press the second card's tab, then Cancel.
+3. Press "Back to board", then "Leave without them". Open the card again.
+4. In "Edit board" open the second card, change its title and press "Archive card", then "Archive card" in the question, then "Save changes".
+5. Press "+ Add card" and bring it back from Archived.
+expected: step 1 the words are there; step 2 the field says how many characters are too long, a question "These words are not saved" is asked, and after Cancel the card and the words are still there; step 3 the same question is asked, the board opens, and the field holds what it held after step 1; step 4 you are asked about the unsaved changes before the card goes; step 5 it comes back with the new title

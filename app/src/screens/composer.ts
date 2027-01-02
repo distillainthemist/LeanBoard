@@ -23,7 +23,7 @@ import { helpShapes } from "../help/dot";
 import DESIGN_SHAPES from "../help/shapes/design.generated.json";
 import { bootFail } from "../loading";
 import { detectHost } from "../runtime";
-import { getBoard, listBoards, saveManifest } from "../store/boards";
+import { getBoard, boardLayouts, saveManifest } from "../store/boards";
 import { appPalettes } from "../store/config";
 import { guardSave } from "../prompts";
 import { CardRow, liveRow, liveRowsOf, rowsOfMeeting } from "../store/cards";
@@ -278,7 +278,7 @@ async function renderComposer(
     ...(s.cardType === "CaptureCard" ? captureCardMeta(s.settings) : {}),
     ...(s.cardType === "CanvasCard" ? canvasCardMeta(s.settings) : {}),
   });
-  const boardRefs: BoardRef[] = (await listBoards()).map((b) => ({
+  const boardRefs: BoardRef[] = (await boardLayouts("all")).map((b) => ({
     boardId: b.boardId,
     name: b.name,
     cards:

@@ -4,7 +4,7 @@
 // and nothing had said so.
 
 import { listInitiatives } from "../../store/initiatives";
-import { listBoards } from "../../store/boards";
+import { boardLayouts } from "../../store/boards";
 import { loadCascade } from "../../store/priorities";
 import { parseManifest } from "../../store/mappers";
 
@@ -24,7 +24,7 @@ export function namesDriver(settings: unknown, ids: ReadonlySet<string>): boolea
 
 export async function usesOfDrivers(driverIds: string[]): Promise<DriverUses> {
   const ids = new Set(driverIds.filter((x) => x !== ""));
-  const [boards, initiatives, cascade] = await Promise.all([listBoards(), listInitiatives(), loadCascade("")]);
+  const [boards, initiatives, cascade] = await Promise.all([boardLayouts("all"), listInitiatives(), loadCascade("")]);
   return {
     cards: boards.flatMap((b) => parseManifest(b.manifestRaw).slots).filter((s) => namesDriver(s.settings, ids)).length,
     initiatives: initiatives.filter((i) => namesDriver(i.metrics, ids)).length,
