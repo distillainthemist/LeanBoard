@@ -6,14 +6,20 @@ its decision date and enough context to pick it up cold. The phase plans
 stay the design detail; this is the queue.
 
 
+## Released in v0.123.0 (2027-01-02)
+
+**Work that could still be lost, and the list of boards without the
+layouts.** App-only, no schema; the release record has it all. What it LEFT:
+production's load figure on Home, before and after the install (UAT-SET-046).
+NEXT, offered and not answered: the standard tasks design.
+
 ## Released in v0.122.0 (2027-01-02)
 
 **A site's own clock, and which meeting a board opens on.** App-only, no
 schema; the release record has it all. What it LEFT: production's time zone
 boxes are looked at BEFORE the install; three things are held by automated
-tests only (the record names them). Since then, on
-`main` and on dev, not released: the lost-work gaps and the light list of
-boards, both below. NEXT: Ben's one test of them, on a phone.
+tests only (the record names them). Going
+straight to v0.123.0 needs the same look at the time zone boxes first.
 
 ## Released in v0.121.0 (2027-01-01)
 
@@ -32,9 +38,9 @@ places). NEXT: "a site's own clock", to be walked before it is built.
 What it LEFT: **to test in production by Ben**, a real sign-in in the panel
 (UAT-RIT-112); its record is in "one Power BI sign-in for a board" below.
 
-## Open: work that could still be lost (Ben, 2027-01-02: "Yes, start on the four lost-work gaps")
+## Released in v0.123.0: work that could still be lost (Ben, 2027-01-02: "Yes, start on the four lost-work gaps")
 
-Merged into `main` and put on dev 2027-01-02 (Ben: "Yes, merge both branches and push to dev"); not released.
+Merged into `main` and put on dev 2027-01-02 (Ben: "Yes, merge both branches and push to dev").
 Checked in the code first: two of the four, offered to him from the lists
 below, were already closed.
 
@@ -61,15 +67,15 @@ text and in a rich text field; 3,110 characters too many was said under the
 field and asked about at another card's tab, at the browser's Back and at "Back
 to board"; Cancel kept the words, "Leave without them" put back the saved ones;
 an archived Pareto kept its new title and came back with it. Only RICH text has
-a limit: a plain text field kept 23,800 characters. NOT seen: a phone locked
-with the cursor still in the box. NEXT: that one test, put to Ben 2027-01-02.
+a limit: a plain text field kept 23,800 characters. A phone locked with
+the cursor still in the box: PASSED by Ben, 2027-01-02.
 Left on dev by the walk: a "Rich notes" field on Junior's Canvas, and its
 Pareto titled "Pareto kept".
 
-## Open: the list of boards without the layouts (Ben, 2027-01-02: "Can we address the listing boards loads every board's full layout?")
+## Released in v0.123.0: the list of boards without the layouts (Ben, 2027-01-02: "Can we address the listing boards loads every board's full layout?")
 
 R5 of the data review. Merged into `main` with `lost-work` and put on dev
-2027-01-02; not released. `listBoards` names its columns; `boardLayouts` reads the layouts asked
+2027-01-02. `listBoards` names its columns; `boardLayouts` reads the layouts asked
 for. By caller:
 
 | Where | Read before | Reads now |

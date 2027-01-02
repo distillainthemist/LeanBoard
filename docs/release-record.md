@@ -116,6 +116,23 @@ text stood in `CLAUDE.md` until 2026-12-10 and is unchanged from it.
   review's summary tiles and the task banner heading removed) is
   SOLUTION-CARRYING for the Utilities app only: prod imports the managed
   solution; the LeanBoard app is unchanged. No schema change.
+  v0.123.0 (2027-01-02, app-only, no schema; Utilities unchanged). Cut at
+  Ben's word ("Pass, cut the release"). WHAT IT CARRIED. **Work that could
+  still be lost**: words still in a Canvas box are kept however the card is
+  left (the browser's Back, a phone locked); rich text too long to keep is
+  asked about at every way out, where it was dropped in silence; a card's
+  unsaved edits are asked about before it is archived. **The list of boards
+  without the layouts** (`listBoards`, `boardLayouts` in `store/boards.ts`):
+  Home, Rituals, Improvement, Priorities and an action's links read only the
+  layouts they need.
+  WHAT PRODUCTION DOES. Install the app. Before and after, note the load
+  figure on Home (UAT-SET-046): dev, with 15 boards, shows no gain, so none is
+  claimed. What v0.122.0 asks still stands if it was not installed (each
+  site's time zone looked at FIRST), and v0.119.0's steps before that; this
+  release's managed solution holds the same tables.
+  WHAT WAS SEEN ON DEV: UAT-RIT-126 whole, and the phone locked with the
+  cursor in the box (Ben, 2027-01-02). WHAT WENT OUT UNSEEN: the window closed
+  on words too long to keep, which nothing asks about; the gain in speed.
   v0.122.0 (2027-01-02, app-only, no schema; Utilities unchanged). Cut at
   Ben's word ("Pass, cut the release"). WHAT IT CARRIED. **A site's own
   clock** (`shared/schema/siteClock.ts`): a meeting is past, to come, late,
