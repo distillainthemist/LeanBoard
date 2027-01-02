@@ -36,7 +36,7 @@ import { listTemplates } from "../store/templates";
 import { appendInitiativeEvent, listInitiatives, saveInitiative } from "../store/initiatives";
 import { keepActions } from "../actions/keepActions";
 import { actionsForInitiatives } from "../store/actions";
-import { listBoards } from "../store/boards";
+import { boardLayouts } from "../store/boards";
 import { rowsForInitiativeBoards } from "../store/cards";
 import { buildMetricState, loadMetricLasts, statusMetricsOf } from "./metricValues";
 import { actionCountsFor, PriorityState, statusColour, StatusResult } from "./status";
@@ -102,7 +102,7 @@ export function mountImprovement(parent: HTMLElement, _opts: ImprovementMountOpt
       improvementSettingsJson(),
       prioritySettingsJson(),
       actionsForInitiatives().catch(() => []),
-      listBoards().catch(() => []),
+      boardLayouts("initiatives").catch(() => []),
       rowsForInitiativeBoards().catch(() => []),
       appPalettes(),
       // the priorities' statements, for the row meta line (all companies;
@@ -1072,7 +1072,7 @@ export function mountImprovement(parent: HTMLElement, _opts: ImprovementMountOpt
           const [metrics, acts, cascadeNow] = await Promise.all([
             metricsMoved
               ? (async () => {
-                  const [inits, boards, rows] = await Promise.all([listInitiatives(), listBoards(), rowsForInitiativeBoards()]);
+                  const [inits, boards, rows] = await Promise.all([listInitiatives(), boardLayouts("initiatives"), rowsForInitiativeBoards()]);
                   return { inits, state: buildMetricState(inits, boards, rows, await loadMetricLasts(inits, boards).catch(() => new Map())) };
                 })()
               : null,

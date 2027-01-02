@@ -15,7 +15,7 @@ export interface StatusInputs {
 
 export async function loadStatusInputs(initiatives: Initiative[]): Promise<StatusInputs> {
   const [boards, rows, settingsRaw] = await Promise.all([
-    import("../store/boards").then((m) => m.listBoards()).catch(() => []),
+    import("../store/boards").then((m) => m.boardLayouts("initiatives")).catch(() => []),
     import("../store/cards").then((m) => m.rowsForInitiativeBoards()).catch(() => []),
     import("../store/config").then((m) => m.prioritySettingsJson()).catch(() => ""),
   ]);

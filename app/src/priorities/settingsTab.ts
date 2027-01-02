@@ -213,9 +213,9 @@ async function renderPillars(body: HTMLElement, ctx: DirtyCtx, saves: (() => Pro
         currentPeriod,
         mintId: () => newId("pl"),
         rotatingCards: async () => {
-          const [{ listBoards }, { parseManifest }] = await Promise.all([import("../store/boards"), import("../store/mappers")]);
+          const [{ boardLayouts }, { parseManifest }] = await Promise.all([import("../store/boards"), import("../store/mappers")]);
           const out: { board: string; ids: string[] }[] = [];
-          for (const b of await listBoards()) {
+          for (const b of await boardLayouts("all")) {
             for (const slot of parseManifest(b.manifestRaw).slots) {
               const raw = (slot.settings as Record<string, unknown> | undefined)?.prTopicMap;
               if (typeof raw !== "string" || raw === "") continue;

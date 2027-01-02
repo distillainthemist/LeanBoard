@@ -310,7 +310,7 @@ export function mountPriorities(parent: HTMLElement, opts: PrioritiesMountOpts =
     // live inputs. A failure leaves the tallies grey, never blocks the matrix.
     const initiativesP = timed("Initiatives", "initiatives", () => memo("initiatives", () => import("../store/initiatives").then((m) => m.listInitiatives()))).catch(() => [] as Initiative[]);
     const initActionsP = timed("Initiative actions", "initActions", () => memo("initActions", () => import("../store/actions").then((m) => m.actionsForInitiatives()))).catch(() => [] as LtkAction[]);
-    const initBoardsP = timed("Boards", "initBoards", () => memo("initBoards", () => import("../store/boards").then((m) => m.listBoards()))).catch(() => []);
+    const initBoardsP = timed("Initiative boards", "initBoards", () => memo("initBoards", () => import("../store/boards").then((m) => m.boardLayouts("initiatives")))).catch(() => []);
     const initRowsP = timed("Saved cards on initiative boards", "initRows", () => memo("initRows", () => import("../store/cards").then((m) => m.rowsForInitiativeBoards()))).catch(() => []);
     // the actions raised directly on priorities (2026-11-18)
     const priActionsP = timed("Priority actions", "priActions", () => memo("priActions", () => import("../store/actions").then((m) => m.actionsForPriorities()))).catch(() => [] as LtkAction[]);
@@ -520,7 +520,7 @@ export function mountPriorities(parent: HTMLElement, opts: PrioritiesMountOpts =
     const readMetrics = async () => {
       const [inits, boards, rows] = await Promise.all([
         import("../store/initiatives").then((m) => m.listInitiatives()),
-        import("../store/boards").then((m) => m.listBoards()),
+        import("../store/boards").then((m) => m.boardLayouts("initiatives")),
         import("../store/cards").then((m) => m.rowsForInitiativeBoards()),
       ]);
       const lasts = await loadMetricLasts(inits, boards).catch(() => new Map<string, DriverLast>());

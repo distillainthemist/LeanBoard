@@ -50,6 +50,24 @@ question. NOT seen: the browser's own Back, which needs the app itself (the
 address rule has a check on the code only). NEXT: merge after v0.122.0, push to
 dev, walk UAT-RIT-126 there, then put it to Ben.
 
+## Open: the list of boards without the layouts (Ben, 2027-01-02: "Can we address the listing boards loads every board's full layout?")
+
+R5 of the data review. On the branch `board-lists` (on top of `lost-work`), NOT
+on dev. `listBoards` names its columns; `boardLayouts` reads the layouts asked
+for. By caller:
+
+| Where | Read before | Reads now |
+|---|---|---|
+| Home | every layout | none in the list; then those of the boards its actions sit on |
+| Settings → Rituals, a site's roster, the rituals list, moving a process | every layout | none |
+| Improvement, Priorities, an initiative's status | every layout | the initiatives' boards |
+| An action dialog's links | every layout, and a second whole list for one name | every layout once a minute; the one board by itself |
+| Edit board, a pillar's topics, where a driver is used, an escalated confidential action | every layout | the same: they look across every board |
+
+R7 was done on 2026-12-29 (the hub asks for open actions and a week of closed
+ones): the lists that still call it undecided are out of date. Not measured on
+dev or in production yet; Home's load readout has a line "Names of cards".
+
 ## Released in v0.121.0: reliability (Ben, 2026-12-31: "Yes, cut the release, then start on reliability")
 
 The second group of the independent review (15 faults: D4, D6, D7, S12 to
@@ -678,7 +696,8 @@ in the two records below. What it LEFT:
   organisations. No rename there before that. Then UAT-RIT-084.
 - **Production may go straight to this release.** The checks owed under
   v0.116.0, v0.115.0 and v0.113.0, below, still stand.
-- **Not decided:** the data review's step 3 (R3, R5, R7, S4, S5).
+- **Not decided:** the data review's step 3 (R3, S4, S5; R7 was done
+  2026-12-29, R5 is built 2027-01-02).
 
 ## Record, released in v0.117.0: the Canvas keeps the cursor (Ben, 2026-12-29: "Yes, fix the Canvas cursor fault")
 
@@ -936,7 +955,8 @@ decisions and the test round are in the record below. What it LEFT:
 - **Production may go straight to this release:** its managed solution
   holds v0.115.0's table, columns and keys too. The checks owed under
   v0.115.0 and v0.113.0, below, still stand.
-- **Not decided:** the data review's step 3 (R3, R5, R7, S4, S5).
+- **Not decided:** the data review's step 3 (R3, S4, S5; R7 was done
+  2026-12-29, R5 is built 2027-01-02).
 
 ## Released in v0.115.0 (2026-12-29)
 
@@ -953,7 +973,8 @@ carried is in `release-record.md`. What it LEFT:
 - **Still owed from v0.113.0:** issue 8, issue 11 and the Power BI
   reload (below), before rows 8 and 11 of
   `issue-resolutions-2026-12-24.csv` are imported.
-- **Not decided:** the data review's step 3 (R3, R5, R7, S4, S5). A
+- **Not decided:** the data review's step 3 (R3, S4, S5; R7 was done
+  2026-12-29, R5 is built 2027-01-02). A
   board's first two rounds of reads could go together, about 0.2 s on
   dev: not proposed until production is measured.
 - **Not known:** the exported solution lists a key's columns by name

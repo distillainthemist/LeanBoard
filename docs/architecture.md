@@ -2981,6 +2981,11 @@ one-shot copy of it.
   (`onLeaving`, in `beginInlineEdit`): a card taken away by the browser's
   Back never left its box, and its words went (2027-01-02). An open card's
   clean-up also leaves the box first, for the cards that write on blur.
+- **A list of boards has no layouts** (`listBoards`, `store/boards.ts`,
+  2027-01-02; its type is `BoardHead`). `boardLayouts` reads them: of the
+  boards named, of the initiatives' boards (the metrics' readings), or of
+  all (where a card is picked from any board, or counted across them). Home
+  reads the layouts of the boards its actions sit on, to name their cards.
 - **The address on show** is `hashShown` (`navGuard.ts`). A screen that
   moves on by `pushState` calls `setHashShown`, or the router takes its
   Back for no move and asks nobody.

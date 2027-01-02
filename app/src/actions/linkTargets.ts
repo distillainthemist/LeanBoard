@@ -8,7 +8,7 @@
 import { currentViewer } from "../runtime";
 import { ImprovementViewer, Initiative, adminScopeFor, canSee, orgsOf, ownersLabel } from "../improvement/initiativeModel";
 import { archivedSites, orgOwnersMap } from "../store/config";
-import { canViewBoard, listBoards } from "../store/boards";
+import { boardLayouts, canViewBoard, getBoard, listBoards } from "../store/boards";
 import { listInitiatives } from "../store/initiatives";
 import { parseManifest } from "../store/mappers";
 import { viewerPerson } from "../store/people";
@@ -43,15 +43,17 @@ const join = (bits: string[]): string => bits.filter((b) => b !== "").join(" · 
 
 async function loadTargets(): Promise<LinkTarget[]> {
   const whoId = currentViewer()?.objectId ?? "";
-  const [boards, initiatives, me, archived] = await Promise.all([
+  const [boards, layouts, initiatives, me, archived] = await Promise.all([
     listBoards().catch(() => []),
+    boardLayouts("all").catch(() => []),
     visibleInitiatives(),
     whoId !== "" ? viewerPerson(whoId).catch(() => null) : Promise.resolve(null),
     archivedSites().catch(() => [] as string[]),
   ]);
   const mySite = me?.site ?? "";
-  const cardsOf = (manifestRaw: string): Record<string, string> =>
-    Object.fromEntries(parseManifest(manifestRaw).slots.map((sl) => [sl.cardId, sl.title || cardLabel(sl.cardType)]));
+  const layoutOf = new Map(layouts.map((l) => [l.boardId, l.manifestRaw]));
+  const cardsOf = (boardId: string): Record<string, string> =>
+    Object.fromEntries(parseManifest(layoutOf.get(boardId) ?? "").slots.map((sl) => [sl.cardId, sl.title || cardLabel(sl.cardType)]));
   const out: LinkTarget[] = [];
   for (const b of boards) {
     // rituals only: initiative boards are reached through their initiative
@@ -69,7 +71,7 @@ async function loadTargets(): Promise<LinkTarget[]> {
       keywords: [...(info?.participants ?? []).map((p) => p.who), ...(info?.alsoOrgs ?? []).map(orgLabel)].join(" "),
       mine: whoId !== "" && (info?.owner?.whoId === whoId || (info?.participants ?? []).some((p) => p.whoId === whoId)),
       near: mySite !== "" && (b.site === mySite || info?.org.site === mySite),
-      cards: cardsOf(b.manifestRaw),
+      cards: cardsOf(b.boardId),
     });
   }
   const boardById = new Map(boards.map((b) => [b.boardId, b]));
@@ -86,7 +88,7 @@ async function loadTargets(): Promise<LinkTarget[]> {
       keywords: [i.method, ...people.map((p) => p.who), ...orgsOf(i).map((o) => [o.site, o.department, o.area].join(" "))].join(" "),
       mine: whoId !== "" && people.some((p) => p.whoId === whoId),
       near: mySite !== "" && orgsOf(i).some((o) => o.site === mySite),
-      cards: board ? cardsOf(board.manifestRaw) : {},
+      cards: board ? cardsOf(board.boardId) : {},
     });
   }
   return out;
@@ -111,8 +113,8 @@ export async function loadLinkContext(): Promise<ActionLinkContext> {
   // does not carry (action-link-review-2026-10-30, finding 7)
   let openBoardTitle = "";
   if (open !== null) {
-    const b = (await listBoards(true).catch(() => [])).find((x) => x.boardId === open);
-    openBoardTitle = b?.name ?? "";
+    const b = await getBoard(open).catch(() => null);
+    openBoardTitle = b && !b.isTemplate ? b.name : "";
   }
   return {
     targets: await cached.value,

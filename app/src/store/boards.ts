@@ -4,7 +4,7 @@
 import { Ben_ltkboardsService as BoardsRows } from "../generated/services/Ben_ltkboardsService";
 import { allWhere, eq, firstWhere, upsertWhere, settle } from "./dv";
 import { memoRead, writing } from "./changes";
-import { BoardManifest, BoardSummary, boardFromRow, parseManifest, serializeManifest } from "./mappers";
+import { BoardHead, BoardManifest, BoardSummary, boardFromRow, parseManifest, serializeManifest } from "./mappers";
 import { allSiteTeams, rosterPatternLibrary, siteZones } from "./config";
 import { teamMembers } from "./people";
 import { coveredTeams, followSitePatternInBlob, placeOnPattern, storedParticipantCrews, withMemberPlaces, withTeamMembers } from "../../../shared/schema/teamRosters";
@@ -105,21 +105,63 @@ export async function memberPlaces(site: string, patternId: string): Promise<(wh
  *  above). The one list in Settings that says whom to put in a team
  *  first; a meeting leaves it when it is next saved. */
 export async function handSetCrews(site: string): Promise<{ boardId: string; name: string; people: { who: string; crew: string }[] }[]> {
-  const rows = await allWhere(Ben_ltkboardsService.getAll, `ben_istemplate ne true and ben_isarchived ne true and ${eq("ben_site", site)}`);
+  const rows = await allWhere(Ben_ltkboardsService.getAll, `${LIVING} and ${eq("ben_site", site)}`, HEAD);
   return rows
     .map(boardFromRow)
     .map((b) => ({ boardId: b.boardId, name: b.name, people: storedParticipantCrews(b.occurrenceSettingsRaw) }))
     .filter((m) => m.people.length > 0);
 }
 
-export async function listBoards(includeArchived = false): Promise<BoardSummary[]> {
-  const rows = await allWhere(
-    Ben_ltkboardsService.getAll,
-    includeArchived ? "ben_istemplate ne true" : "ben_istemplate ne true and ben_isarchived ne true",
-    undefined,
-    ["ben_name asc"]
+/** What a list of boards reads: all but the layout and the old people
+ *  list (2027-01-02). Every opening of Home brought every layout. */
+const HEAD = [
+  "ben_ltkboardid",
+  "ben_boardid",
+  "ben_name",
+  "ben_boardkind",
+  "ben_category",
+  "ben_site",
+  "ben_department",
+  "ben_area",
+  "ben_team",
+  "ben_placeid",
+  "ben_istemplate",
+  "ben_isarchived",
+  "ben_processnodeid",
+  "ben_occurrencesettings",
+];
+const LIVING = "ben_istemplate ne true and ben_isarchived ne true";
+
+export async function listBoards(includeArchived = false): Promise<BoardHead[]> {
+  const rows = await allWhere(Ben_ltkboardsService.getAll, includeArchived ? "ben_istemplate ne true" : LIVING, HEAD, ["ben_name asc"]);
+  return Promise.all(
+    rows.map(async (r) => {
+      const { manifestRaw: _layout, peopleRaw: _people, ...head } = await asRead(boardFromRow(r));
+      return head;
+    })
   );
-  return Promise.all(rows.map((r) => asRead(boardFromRow(r))));
+}
+
+/** One board's layout: what its cards are and how they are set. */
+export type BoardLayout = Pick<BoardSummary, "boardId" | "name" | "manifestRaw">;
+
+/** How many boards one request names. */
+const LAYOUTS_A_REQUEST = 25;
+
+/** The layouts of the boards named, of the initiatives' boards, or of all
+ *  (what is counted across every board, or picked from any of them). Ask
+ *  for the fewest that will do. Archived boards and templates are not
+ *  among them, as in `listBoards`. */
+export async function boardLayouts(which: string[] | "initiatives" | "all"): Promise<BoardLayout[]> {
+  const ids = Array.isArray(which) ? [...new Set(which)] : [];
+  const asked =
+    which === "all"
+      ? [LIVING]
+      : which === "initiatives"
+        ? [`${LIVING} and (ben_boardkind eq 'project' or startswith(ben_boardid,'init-'))`]
+        : Array.from({ length: Math.ceil(ids.length / LAYOUTS_A_REQUEST) }, (_, i) => `${LIVING} and (${ids.slice(i * LAYOUTS_A_REQUEST, (i + 1) * LAYOUTS_A_REQUEST).map((id) => eq("ben_boardid", id)).join(" or ")})`);
+  const rows = await Promise.all(asked.map((f) => allWhere(Ben_ltkboardsService.getAll, f, ["ben_boardid", "ben_name", "ben_manifestjson"], ["ben_name asc"])));
+  return rows.flat().map((r) => ({ boardId: r.ben_boardid, name: r.ben_name ?? r.ben_boardid, manifestRaw: r.ben_manifestjson ?? "" }));
 }
 
 /** One board's columns written, and the answer looked at: a refused
@@ -303,7 +345,7 @@ export async function replicateBoard(
  *  process reference moves to the site's clone — the column and the
  *  blob's meeting.processNodeId together, so the Cadence feed and the
  *  wizard agree. */
-export async function repointBoardProcess(board: BoardSummary, nodeId: string): Promise<void> {
+export async function repointBoardProcess(board: BoardHead, nodeId: string): Promise<void> {
   let blobRaw = board.occurrenceSettingsRaw;
   try {
     const blob = JSON.parse(blobRaw) as Record<string, unknown>;

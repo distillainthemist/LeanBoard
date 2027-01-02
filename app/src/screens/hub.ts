@@ -30,7 +30,7 @@ import { actionsAwaitingEndorsement, actionsForViewer, actionsRaisedBy, openActi
 import { track } from "../store/inflight";
 import { guardSave } from "../prompts";
 import { scopeTokens } from "../actions/orgStamp";
-import { canViewBoard, listBoards } from "../store/boards";
+import { boardLayouts, canViewBoard, listBoards } from "../store/boards";
 import { places } from "../store/places";
 import { selfHealCatalog } from "../store/catalog";
 import {
@@ -97,19 +97,42 @@ window.addEventListener("ltk-profile-changed", () => {
  *  round kept for the session reads nothing and is not timed. */
 let hubLoad: LoadClock | null = null;
 
-/** What each action's home is called: the board and the card, the
- *  board's own channel, or the priority it was raised on. */
-async function labelsFor(boards: HubData["visibleBoards"], actions: LtkAction[]): Promise<Record<string, string>> {
+/** The boards whose cards this sitting has named: a round read again
+ *  names them again. */
+const cardsNamed = new Set<string>();
+
+/** The boards whose cards these actions were raised on. */
+export function boardsOfCards(actions: Pick<LtkAction, "instanceId">[]): string[] {
+  const out = new Set<string>();
+  for (const a of actions) {
+    const [board, card] = a.instanceId.split(":");
+    if (card !== undefined && a.instanceId !== boardChannelKey(board) && !/^(hub|priority)$/.test(board)) out.add(board);
+  }
+  return [...out];
+}
+
+/** The layouts of the boards these actions sit on, and of those named
+ *  before: a layout is read for its cards' names alone (2027-01-02). One
+ *  that cannot be read leaves the board's name to stand for the card. */
+async function layoutsFor(actions: LtkAction[]): Promise<Map<string, string>> {
+  for (const id of boardsOfCards(actions)) cardsNamed.add(id);
+  const read = cardsNamed.size === 0 ? [] : await boardLayouts([...cardsNamed]).catch(() => []);
+  return new Map(read.map((l) => [l.boardId, l.manifestRaw]));
+}
+
+/** What each action's home is called: the board and the card, or the
+ *  board's own channel. */
+function labelsFor(boards: HubData["visibleBoards"], layouts: Map<string, string>): Record<string, string> {
   const sourceLabels: Record<string, string> = {};
   for (const b of boards) {
     // the board's own channel (quick add, a relink onto an initiative)
     sourceLabels[boardChannelKey(b.boardId)] = b.name;
-    for (const slot of parseManifest(b.manifestRaw).slots) {
+    for (const slot of parseManifest(layouts.get(b.boardId) ?? "").slots) {
       // actions carry instanceId = boardId:cardId (the app's action key)
       sourceLabels[`${b.boardId}:${slot.cardId}`] = `${b.name} · ${slot.title || cardLabel(slot.cardType)}`;
     }
   }
-  return { ...sourceLabels, ...(await priorityLabels(actions)) };
+  return sourceLabels;
 }
 
 /** Actions raised on a priority: named by its statement, one row each. */
@@ -147,7 +170,7 @@ async function fetchHubData(
   const meP = timed("You", () => viewerPerson(viewerId), { rows: () => null });
   const actionsP = timed("Your actions", () => actionsForViewer(viewerId));
   const nodesP = timed("Processes", listProcessNodes).catch(() => []);
-  const [meFirst, allBoards, roster, myActions, org, prefs, cats, archived, processNodes, siteRoots, protectedFirst, named] = await Promise.all([
+  const [meFirst, allBoards, roster, myActions, org, prefs, cats, archived, processNodes, siteRoots, protectedFirst, named, layouts] = await Promise.all([
     meP,
     timed("Boards", () => listBoards()),
     timed("People", () => listPeople()),
@@ -160,6 +183,7 @@ async function fetchHubData(
     nodesP.then(() => allSiteProcessRoots()).catch(() => ({}) as Record<string, string>),
     meP.then((p) => (p && p.site !== "" ? protectedTimesJson(p.site) : "[]")),
     actionsP.then((list) => (list.some((a) => priorityOfKey(a.instanceId) !== "") ? timed("Names of priorities", () => priorityLabels(list), { rows: (v) => Object.keys(v).length }) : {})),
+    actionsP.then((list) => timed("Names of cards", () => layoutsFor(list), { rows: (v) => v.size })),
   ]);
   // self-register the viewer into the roster on first visit
   let me = meFirst;
@@ -186,7 +210,9 @@ async function fetchHubData(
   const boards = allBoards.filter(
     (b) => canViewBoard(b.occurrenceSettingsRaw, viewerId) && !(b.site !== "" && archived.includes(b.site))
   );
-  const sourceLabels = { ...(await labelsFor(boards, [])), ...named };
+  // cards named for another list while this round was read stay named
+  const before = hubCache?.viewerId === viewerId ? hubCache.sourceLabels : {};
+  const sourceLabels = { ...before, ...labelsFor(boards, layouts), ...named };
   return {
     viewerId,
     site,
@@ -403,7 +429,7 @@ export function mountHub(parent: HTMLElement): () => void {
       // if raised for someone else: the line then has a row to show
       raised: () =>
         hosted
-          ? actionsRaisedBy(viewerId)
+          ? actionsRaisedBy(viewerId).then(async (list) => (await nameCards(list), list))
           : Promise.resolve(
               parseActionsJson(JSON.stringify(ACTIONS)).map((a, k) =>
                 k === 0 ? { ...a, id: `${a.id}-held`, assignees: [{ whoId: "demo-other", who: "Sam Patel", done: false }] } : a
@@ -647,9 +673,24 @@ export function mountHub(parent: HTMLElement): () => void {
     const [waiting, { waitsForViewer }] = await Promise.all([actionsAwaitingEndorsement(), import("../actions/endorsement")]);
     return waiting.filter(await waitsForViewer());
   };
+  /** Name the cards of a list that may sit on boards not named yet (the
+   *  endorsement queue, an organisation's actions). Until they are, and
+   *  where they cannot be read, the board's name stands for the card. */
+  const nameCards = async (actions: LtkAction[]): Promise<void> => {
+    const fresh = boardsOfCards(actions).filter((id) => !cardsNamed.has(id));
+    if (fresh.length === 0 || hubCache === null) return;
+    for (const id of fresh) cardsNamed.add(id);
+    const read = await boardLayouts(fresh).catch(() => null);
+    if (read === null) for (const id of fresh) cardsNamed.delete(id);
+    if (read === null || dead || view === null || hubCache === null) return;
+    const layouts = new Map(read.map((l) => [l.boardId, l.manifestRaw]));
+    hubCache.sourceLabels = { ...hubCache.sourceLabels, ...labelsFor(hubCache.visibleBoards.filter((b) => layouts.has(b.boardId)), layouts) };
+    view.setSourceLabels(hubCache.sourceLabels);
+  };
   const feedEndorseQueue = async () => {
     try {
       const mine = await endorseQueue();
+      await nameCards(mine);
       if (!dead && view) view.setEndorseQueue(mine);
     } catch {
       /* the queue is a convenience — the board's band and column show it too */
@@ -665,7 +706,8 @@ export function mountHub(parent: HTMLElement): () => void {
     // A new board is made elsewhere; `keepFresh` sees to it.
     void actionsForViewer(v.objectId)
       .then(async (mine) => {
-        const labels = { ...(hubCache?.sourceLabels ?? {}), ...(await priorityLabels(mine)) };
+        const [names] = await Promise.all([priorityLabels(mine), nameCards(mine)]);
+        const labels = { ...(hubCache?.sourceLabels ?? {}), ...names };
         if (dead || view === null) return;
         if (hubCache !== null) Object.assign(hubCache, { actions: mine, sourceLabels: labels });
         view.setActions(mine);
@@ -739,6 +781,7 @@ export function mountHub(parent: HTMLElement): () => void {
       showing: () => signedIn() && view!.showsActions(),
       read: async () => {
         const mine = await endorseQueue();
+        await nameCards(mine);
         return () => {
           if (!dead) view?.setEndorseQueue(mine);
         };
@@ -755,6 +798,7 @@ export function mountHub(parent: HTMLElement): () => void {
     const at = touched;
     const scope = view.scopeToRead();
     const [mine, scoped] = await Promise.all([actionsForViewer(v.objectId), scope !== null ? readScope(scope) : null]);
+    await nameCards([...mine, ...(scoped?.actions ?? []), ...(scoped?.raisedElsewhere ?? [])]);
     if (dead || view === null) return true;
     // changed or being changed here since the read began: it would put
     // the old words back on the screen
@@ -836,6 +880,7 @@ export function mountHub(parent: HTMLElement): () => void {
       const out = await readScope(scope, (soFar, read) => {
         if (!stale()) view?.setScopedActions(soFar, { loading: `Loading… ${read.toLocaleString()} actions read so far` });
       });
+      await nameCards([...out.actions, ...out.raisedElsewhere]);
       if (!stale()) view?.setScopedActions(out.actions, { raisedElsewhere: out.raisedElsewhere });
     } catch {
       if (!stale()) view?.setScopedActions([]);
