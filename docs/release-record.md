@@ -134,6 +134,10 @@ text stood in `CLAUDE.md` until 2026-12-10 and is unchanged from it.
   status, made ready by choosing another or clearing it. WHAT WENT OUT UNSEEN:
   an ingestion run after such a file was mended; Done from Settings (✕ was
   seen). A phone's browser does not reliably ask before it closes.
+  THE WORKFLOW: green (run 53271903463); three assets,
+  `LeanBoardApp_v0.123.1.zip`, `LeanBoardUtilitiesApp_v0.123.1.zip`,
+  `LeanBoard_v0.123.1_managed.zip`, each opened and stamped with the tag; the
+  managed solution reads 0.123.1. Dev holds the tag's own build.
   v0.123.0 (2027-01-02, app-only, no schema; Utilities unchanged). Cut at
   Ben's word ("Pass, cut the release"). WHAT IT CARRIED. **Work that could
   still be lost**: words still in a Canvas box are kept however the card is
