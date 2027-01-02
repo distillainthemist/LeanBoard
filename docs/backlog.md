@@ -187,7 +187,19 @@ shown, today's lost its Start the same way.
 | A last meeting older than the schedule's days | NOT seen: no ritual on dev has one. Tests cover the choice, not the board's opening of it |
 | An action's own link | NOT seen; tests only |
 
-Ben's test: put to him 2027-01-02.
+Ben's test: put to him 2027-01-02, for after 13:00. SEEN ON DEV by Claude at
+about 14:25 that day: the weekly Test Meeting opens on Monday 4 January,
+which somebody had started since the morning (Claude had not), and no longer
+on Thursday 31 December, as the rule says from 12:58 on. Ben has not said he
+ran it. Bottling line standup opens on Friday's 19:00 on a Saturday, asking
+nothing: it does not meet at weekends.
+LEFT: an action's own link, put to Ben 2027-01-02 with "Fix it" of Bottling
+line standup (the link is only in a sent message, so Claude cannot open one).
+That shows the link lands on the right meeting; that it never asks to start
+one needs a ritual whose meeting of the day nobody has started, and every one
+Claude could open had been started by then: tests only, NOT seen.
+Left on dev by a press of Claude's on the wrong row: Test Ritual Junior's
+meeting of Saturday 9 January is started.
 
 What changes with decision 1 as proposed, all by the ritual's own site:
 today's meeting and the days ahead (`board.ts`), past or still to start and
