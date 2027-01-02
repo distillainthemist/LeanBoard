@@ -23,6 +23,25 @@ places). NEXT: "a site's own clock", to be walked before it is built.
 What it LEFT: **to test in production by Ben**, a real sign-in in the panel
 (UAT-RIT-112); its record is in "one Power BI sign-in for a board" below.
 
+## Open: work that could still be lost (Ben, 2027-01-02: "Yes, start on the four lost-work gaps")
+
+On the branch `lost-work`, NOT on dev and not in v0.122.0 until he says so.
+Checked in the code first: two of the four, offered to him from the lists
+below, were already closed.
+
+| Gap | Found | Done |
+|---|---|---|
+| A save that waits says nothing | Closed already, in v0.121.0 | Nothing |
+| A refused delete says nothing | Closed already: each of the four goes through `removeRow` (v0.119.0) and is told (v0.121.0) | Nothing |
+| Archive in the card setup drops edits | True. Save, Cancel, Escape and Duplicate all asked | It asks as Duplicate does, and archives only once the save has landed |
+| Long rich text is lost on leaving | True, and WIDER: a Canvas box handed its words over on a timer, so words of ANY length went where the card closed first (the browser's Back, Escape in the setup) | Words are handed over as the card goes; too long, every way out asks |
+
+Mended on the way: Escape over a question in the card setup opened a second
+one; a settings change redrew the card over words too long to keep; Back after
+moving from card to card by the tabs was taken for no move, so no guard was
+asked. Not covered: the window closed on words too long to keep. Test case:
+UAT-RIT-126.
+
 ## Released in v0.121.0: reliability (Ben, 2026-12-31: "Yes, cut the release, then start on reliability")
 
 The second group of the independent review (15 faults: D4, D6, D7, S12 to
@@ -357,6 +376,8 @@ for longer, the bar came. Steps 3 and 4 (the circle, the Gantt) not done.
 Noticed, not built: until the player gives up, a save that is waiting shows
 nothing, and closing the window then could lose it unsaid. A line after about
 10 seconds ("not saved yet, keep this window open") would close that.
+BUILT 2027-01-01, released in v0.121.0: "Still saving … Keep this window open
+until this line goes" (`prompts.ts` `guardSave`).
 
 NOT seen on dev: the rest with the connection off (UAT-ACT-036 steps 3 and 4, HC-015,
 SET-055, refused saves and time-outs), text pasted from Word, two real people
@@ -366,10 +387,10 @@ and the steps named above as not done.
 
 Noticed and NOT fixed: the 8,000 characters of the Improvement settings need a
 wider column (solution-carrying); Edit details copies readings into a driver
-before Save; Archive in the card studio drops unsaved edits; deletes still
-silent for templates, driver trees, scenarios and document libraries; rich
-text over the limit is lost if the person leaves the card; dependent
-picklists in a Canvas mini table are not wired to their parent.
+before Save; dependent
+picklists in a Canvas mini table are not wired to their parent. (Archive,
+silent deletes and long rich text stood here too: see "work that could still
+be lost", 2027-01-02.)
 
 Smaller: Done in "Edit meeting" goes to Settings, not back to the board
 (dev); a late weekly meeting loses its week's topic (dev); the Process map

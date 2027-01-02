@@ -16,3 +16,17 @@ export function setLeaveGuard(fn: LeaveGuard | null): void {
 export function getLeaveGuard(): LeaveGuard | null {
   return guard;
 }
+
+/** The address of the screen on show: what the router compares the next one
+ *  with, and goes back to where leaving is refused. A screen that moves on
+ *  by itself (`pushState` tells the router nothing) says so here, or its
+ *  Back reads as no move at all and nobody is asked (2027-01-02). */
+let shown = "#/";
+
+export function hashShown(): string {
+  return shown;
+}
+
+export function setHashShown(): void {
+  shown = window.location.hash || "#/";
+}

@@ -29,7 +29,8 @@ import { el } from "../../../shared/ui/dom";
 import { statusChip } from "../../../shared/ui/format";
 import { cardMounter, supportedCardTypes } from "../cardRegistry";
 import { MenuEntry, MenuHandle, openMenu } from "../menu";
-import { guardSave } from "../prompts";
+import { getLeaveGuard, setHashShown, setLeaveGuard } from "../navGuard";
+import { guardSave, mayLeaveLongWords } from "../prompts";
 import { appLeaving, onLeaving } from "../../../shared/ui/leaving";
 import { track } from "../store/inflight";
 import { appTheme, editorHost } from "../cardHost";
@@ -143,6 +144,15 @@ export function mountCardEditor(
   routeCleanups.push(() => {
     for (const fn of innerCleanups) fn();
   });
+  // words too long to keep: leaving the screen asks first. Only while they
+  // stand there, because the update notice waits for a guard (release/gate)
+  const askFirst = () => mayLeaveLongWords(parent);
+  const heldByWords = () => {
+    const long = parent.querySelector(".ltk-cv-toolong") !== null;
+    if (long && getLeaveGuard() === null) setLeaveGuard(askFirst);
+    else if (!long && getLeaveGuard() === askFirst) setLeaveGuard(null);
+  };
+  for (const e of ["input", "focusout"]) parent.addEventListener(e, heldByWords);
   let currentWrap: HTMLElement | null = null;
   // two quick hops can resolve out of order (a memo-warm target beats a
   // cold one) — only the LATEST show may take the screen
@@ -189,8 +199,12 @@ export function mountCardEditor(
     const hop = (targetCardId: string, href: string) => (e: MouseEvent) => {
       if (e.ctrlKey || e.metaKey || e.shiftKey || e.button !== 0) return;
       e.preventDefault();
-      window.history.pushState(null, "", href);
-      show(targetCardId, false);
+      void mayLeaveLongWords(wrap).then((ok) => {
+        if (!ok) return;
+        window.history.pushState(null, "", href);
+        setHashShown();
+        show(targetCardId, false);
+      });
     };
   // first entry paints the standard loading state; hops keep the old
   // card visible instead
@@ -473,6 +487,10 @@ export function mountCardEditor(
     // `appLeaving` is the one list of what waits (2026-12-29), the words
     // still being typed in the card before the document they go into
     cleanups.push(() => {
+      // a box being typed in writes as it is left, and a card taken away
+      // (the browser's Back) never left it (2027-01-02)
+      const at = document.activeElement;
+      if (at instanceof HTMLElement && wrap.contains(at)) at.blur();
       appLeaving();
       void flushActions();
     });

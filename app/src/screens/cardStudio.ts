@@ -36,7 +36,7 @@ import { markDialog, trapFocus } from "../focusTrap";
 import { helpButton, helpName } from "../help/help";
 import { helpShapes } from "../help/dot";
 import DESIGN_SHAPES from "../help/shapes/design.generated.json";
-import { promptConfirm, promptUnsaved } from "../prompts";
+import { mayLeaveLongWords, promptConfirm, promptUnsaved } from "../prompts";
 import { ensureLiveRow, liveRow } from "../store/cards";
 import { openStored } from "../store/openCard";
 import { appPalettes } from "../store/config";
@@ -172,6 +172,7 @@ export function openCardStudio(opts: StudioOptions): Promise<StudioResult> {
         void (async () => {
           // duplicating copies what is SAVED, so settle the edit first
           takeEdits();
+          if (!(await mayLeaveLongWords(cardHost))) return;
           if (dirty) {
             const choice = await promptUnsaved();
             if (choice === "cancel") return;
@@ -194,6 +195,14 @@ export function openCardStudio(opts: StudioOptions): Promise<StudioResult> {
             confirmLabel: "Archive card",
           });
           if (!ok) return;
+          // it is kept as it was last SAVED, so settle the edit first
+          takeEdits();
+          if (!(await mayLeaveLongWords(cardHost))) return;
+          if (dirty) {
+            const choice = await promptUnsaved();
+            if (choice === "cancel") return;
+            if (choice === "save") return void doSave("archived", opts.onArchive);
+          }
           await opts.onArchive!();
           close("archived");
         })();
@@ -333,6 +342,7 @@ export function openCardStudio(opts: StudioOptions): Promise<StudioResult> {
     const tryCancel = () => {
       void (async () => {
         takeEdits();
+        if (!(await mayLeaveLongWords(cardHost))) return;
         if (!dirty) return close("cancelled");
         const choice = await promptUnsaved();
         if (choice === "cancel") return;
@@ -341,9 +351,11 @@ export function openCardStudio(opts: StudioOptions): Promise<StudioResult> {
       })();
     };
 
-    const doSave = async (then: StudioResult = "saved") => {
+    /** `last` is done once all of it is saved, before the studio closes. */
+    const doSave = async (then: StudioResult = "saved", last?: () => Promise<void>) => {
       if (saving) return;
       takeEdits();
+      if (!(await mayLeaveLongWords(cardHost)) || saving) return;
       saving = true;
       saveBtn.disabled = true;
       cancelBtn.disabled = true;
@@ -367,6 +379,7 @@ export function openCardStudio(opts: StudioOptions): Promise<StudioResult> {
           if (row)
             await openStored({ ...row, outputJson: baseDoc }, opts.slot.cardType, opts.slot.settings).put({ outputJson: pendingDoc, tileSvg: pendingSvg || null });
         }
+        await last?.();
         close(then);
       } catch (err) {
         console.warn("card studio save failed", err);
@@ -379,6 +392,7 @@ export function openCardStudio(opts: StudioOptions): Promise<StudioResult> {
     };
 
     const onKey = (e: KeyboardEvent) => {
+      if (document.querySelector(".app-modal-top")) return; // a question is open: the keys are its own
       if (e.key === "Escape") {
         e.stopPropagation();
         tryCancel();
@@ -409,6 +423,12 @@ export function openCardStudio(opts: StudioOptions): Promise<StudioResult> {
     /** (Re)mount the card with the CURRENT draft settings + buffered doc. */
     const mountCard = () => {
       takeEdits(); // the roster and the colours can land while somebody types
+      // words too long to keep are not taken away: it is drawn once they fit
+      if (cardHost.querySelector(".ltk-cv-toolong")) {
+        if (remountTimer !== null) clearTimeout(remountTimer);
+        remountTimer = setTimeout(mountCard, 1000);
+        return;
+      }
       unmountCard();
       unmountCard = () => undefined;
       selectOnCard = null; // the mounter re-registers if it can

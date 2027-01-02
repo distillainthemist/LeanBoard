@@ -10,7 +10,7 @@ import { helpBarButton, helpButton } from "./help/help";
 import { setPopupHelp } from "../../shared/ui/helpName";
 import { capDateYears } from "../../shared/ui/dateYear";
 import { boardOrigin, REOPEN_PRIORITY_KEY } from "./improvement/boardOrigin";
-import { getLeaveGuard, setLeaveGuard } from "./navGuard";
+import { getLeaveGuard, hashShown, setHashShown, setLeaveGuard } from "./navGuard";
 import "./style.css";
 import { releaseFramesExcept } from "./embedFrames";
 
@@ -440,7 +440,7 @@ function route(): void {
 // hashchange event — the old revert-then-proceed dance fired three
 // routes and stacked three screens). Only a refused guard reverts the
 // hash, and that one event is swallowed via `suppressNext`.
-let currentHash = window.location.hash || "#/";
+setHashShown();
 let suppressNext = false;
 let guardBusy = false;
 
@@ -450,7 +450,7 @@ async function onHashChange(): Promise<void> {
     return;
   }
   const target = window.location.hash || "#/";
-  if (target !== currentHash) {
+  if (target !== hashShown()) {
     const guard = getLeaveGuard();
     if (guard) {
       if (guardBusy) return; // one prompt at a time
@@ -461,13 +461,13 @@ async function onHashChange(): Promise<void> {
       guardBusy = false;
       if (!ok) {
         suppressNext = true;
-        window.location.hash = currentHash; // stay put
+        window.location.hash = hashShown(); // stay put
         return;
       }
       setLeaveGuard(null);
     }
   }
-  currentHash = window.location.hash || "#/";
+  setHashShown();
   route();
 }
 
