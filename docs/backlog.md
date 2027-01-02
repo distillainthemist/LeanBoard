@@ -16,6 +16,17 @@ On the branch `three-faults`, from v0.123.0. App-only, no schema.
 | Done and ✕ in Edit meeting went to Settings from a board too | Both go back to the board, with the meeting that was open. The address carries it (`editMeetingHash`, `afterEditMeeting`) | UAT-RIT-060 step 3 |
 | The window closed on rich text too long to save, and nothing asked | The browser asks, in its own words, while the line under the field stands (`buildRichTextEditor`). A phone never asks: its browser does not offer it | UAT-RIT-126 step 6 |
 
+All 3,749 tests, the type checks and the gates pass. On dev since 2027-01-02,
+build v0.123.0-2-g79d81d2d. Walked there by Claude: RIT-060 step 3, the board's
+own two ways out and Settings' (29 December still open after both); DOC-183
+steps 1 to 4, with a throwaway status added and deleted again, but no run was
+made. The term manager let that status be deleted while a file carried it: its
+count comes from search, which lags. RIT-126 step 6 NOT seen: the built-in
+browser shows no such question (the app's frame is not sandboxed, so nothing
+there forbids it); put to Ben 2027-01-02. Left on dev: an owner on one file of
+"Legacy SOPs Packaging". Noticed, not built: the warning sign's words need two
+presses by finger, the first shows and hides them (read in the code).
+
 Ben is defining the larger pieces himself meanwhile: standard tasks first was
 my suggestion, then the SOP sign-off.
 
