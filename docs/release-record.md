@@ -137,6 +137,11 @@ text stood in `CLAUDE.md` until 2026-12-10 and is unchanged from it.
   WHAT WENT OUT UNSEEN, automated tests only: the 24-hour lock by the site's
   clock; an action's link on a day whose meeting nobody has started; a board
   whose last meeting is older than the schedule's days.
+  THE WORKFLOW: green (run 53249536018); three assets,
+  `LeanBoardApp_v0.122.0.zip`, `LeanBoardUtilitiesApp_v0.122.0.zip`,
+  `LeanBoard_v0.122.0_managed.zip`, each opened; the managed solution reads
+  0.122.0 and holds v0.119.0's two tables; the app is the tag's. Dev holds
+  the tag's own build.
   v0.121.0 (2027-01-01, app-only, no schema; Utilities unchanged). Cut at
   Ben's word ("Yes, test in prod, cut the release"). WHAT IT CARRIED.
   **The reliability round** (the rest of the independent review's faults
